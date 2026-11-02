@@ -32,7 +32,13 @@ const t = (key, params = {}) => {
 
 const stored = () => ({
   entries: [
-    { id: 'a', name: 'Hetzner — Helsinki', production: true },
+    {
+      id: 'a',
+      name: 'Hetzner — Helsinki',
+      production: true,
+      selfHosted: true,
+      failover: 'Falkenstein',
+    },
     { id: 'b', name: 'OVHcloud — Roubaix' },
   ],
   backup: true,
@@ -68,14 +74,26 @@ describe('infraProviders flow', () => {
 
     apply(draft, addName(draft, ' Scaleway — Paris '))
     expect(draft.added).toEqual(['Scaleway — Paris'])
-    expect(entriesOf(draft).at(-1)).toEqual({ id: '', name: 'Scaleway — Paris', production: true })
+    expect(entriesOf(draft).at(-1)).toEqual({
+      id: '',
+      name: 'Scaleway — Paris',
+      production: true,
+      selfHosted: false,
+      failover: '',
+    })
   })
 
   it('declares a suggestion only once it runs production or holds backups', () => {
     const draft = seedDraft(stored())
     expect(entriesOf(draft).map(e => e.name)).toEqual(['Hetzner — Helsinki', 'OVHcloud — Roubaix'])
     apply(draft, toggleBackupAt(draft, 'AWS'))
-    expect(entriesOf(draft).at(-1)).toEqual({ id: '', name: 'AWS', production: false })
+    expect(entriesOf(draft).at(-1)).toEqual({
+      id: '',
+      name: 'AWS',
+      production: false,
+      selfHosted: false,
+      failover: '',
+    })
     apply(draft, toggleBackupAt(draft, 'AWS'))
     apply(draft, toggleProduction(draft, 'OVHcloud — Roubaix'))
     expect(entriesOf(draft).map(e => e.name)).toEqual(['Hetzner — Helsinki', 'OVHcloud — Roubaix'])
@@ -110,8 +128,14 @@ describe('infraProviders flow', () => {
     expect(systemAPI.projectSetInfrastructure).toHaveBeenCalledWith({
       projectID: '11',
       entries: [
-        { id: 'a', name: 'Hetzner — Helsinki', production: true },
-        { id: 'b', name: 'OVHcloud — Roubaix', production: true },
+        {
+          id: 'a',
+          name: 'Hetzner — Helsinki',
+          production: true,
+          selfHosted: true,
+          failover: 'Falkenstein',
+        },
+        { id: 'b', name: 'OVHcloud — Roubaix', production: true, selfHosted: false, failover: '' },
       ],
       backup: true,
       backupAt: ['b'],
@@ -135,7 +159,13 @@ describe('infraProviders flow', () => {
     const calls = systemAPI.projectSetInfrastructure.mock.calls.map(c => c[0])
     expect(calls[0].backupAt).toEqual([])
     expect(calls[1]).toMatchObject({ backup: true, backupAt: ['n1'] })
-    expect(calls[1].entries.at(-1)).toEqual({ id: 'n1', name: 'AWS', production: false })
+    expect(calls[1].entries.at(-1)).toEqual({
+      id: 'n1',
+      name: 'AWS',
+      production: false,
+      selfHosted: false,
+      failover: '',
+    })
   })
 
   it('puts the declaration back when the second save fails', async () => {
@@ -154,7 +184,12 @@ describe('infraProviders flow', () => {
     )
     expect(result.ok).toBe(false)
     expect(systemAPI.projectSetInfrastructure.mock.calls[2][0]).toMatchObject({
-      entries: stored().entries.map(e => ({ ...e, production: !!e.production })),
+      entries: stored().entries.map(e => ({
+        ...e,
+        production: !!e.production,
+        selfHosted: !!e.selfHosted,
+        failover: e.failover || '',
+      })),
       backupAt: ['b'],
     })
   })

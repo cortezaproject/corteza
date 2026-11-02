@@ -71,14 +71,24 @@ export const addName = (draft, text) => {
   }
 }
 
-// What applying declares: every declared environment, and any other the
-// draft runs production on or holds backups on.
+// What applying declares: every declared environment, keeping how it is
+// hosted and its failover, and any other the draft runs production on or
+// holds backups on.
 export const entriesOf = draft =>
   poolOf(draft)
     .filter(
       p => p.origin === 'declared' || has(draft.production, p.name) || has(draft.backupAt, p.name),
     )
-    .map(p => ({ id: p.id, name: p.name, production: has(draft.production, p.name) }))
+    .map(p => {
+      const live = draft.live.entries.find(e => p.id && e.id === p.id)
+      return {
+        id: p.id,
+        name: p.name,
+        production: has(draft.production, p.name),
+        selfHosted: !!live?.selfHosted,
+        failover: live?.failover || '',
+      }
+    })
 
 // The backup locations in pool order.
 export const backupNamesOf = draft =>

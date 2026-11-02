@@ -55,33 +55,83 @@
           >
             {{ $t(`${BASE}.none`) }}
           </p>
-          <div v-else class="flex flex-col gap-2">
-            <CChoiceCard
+          <div v-else class="flex flex-col gap-3">
+            <div
               v-for="e in infra.entries"
               :key="e.id"
-              :model-value="e.production"
-              :disabled="!canEdit || saving"
-              :input-id="`ip-check-${e.id}`"
-              :hint="$t(`${BASE}.${e.production ? 'runsProduction' : 'notProduction'}`)"
-              :data-test-id="`ip-row-${e.id}`"
-              @update:model-value="save(setProduction(infra, e.id, $event))"
+              class="flex flex-col gap-2"
+              :data-test-id="`ip-entry-${e.id}`"
             >
-              <span data-test-id="ip-name">{{ e.name }}</span>
-              <template v-if="canEdit" #end>
-                <Button
-                  icon="pi pi-trash"
-                  size="small"
-                  severity="danger"
-                  variant="outlined"
-                  :aria-label="$t(`${BASE}.remove`, { name: e.name })"
-                  v-tooltip.top="$t(`${BASE}.remove`, { name: e.name })"
+              <CChoiceCard
+                :model-value="e.production"
+                :disabled="!canEdit || saving"
+                :input-id="`ip-check-${e.id}`"
+                :hint="$t(`${BASE}.${e.production ? 'runsProduction' : 'notProduction'}`)"
+                :data-test-id="`ip-row-${e.id}`"
+                @update:model-value="save(setProduction(infra, e.id, $event))"
+              >
+                <span data-test-id="ip-name">{{ e.name }}</span>
+                <template v-if="canEdit" #end>
+                  <Button
+                    icon="pi pi-trash"
+                    size="small"
+                    severity="danger"
+                    variant="outlined"
+                    :aria-label="$t(`${BASE}.remove`, { name: e.name })"
+                    v-tooltip.top="$t(`${BASE}.remove`, { name: e.name })"
+                    :disabled="saving"
+                    class="shrink-0 whitespace-nowrap"
+                    :data-test-id="`ip-remove-${e.id}`"
+                    @click="save(removeEntry(infra, e.id))"
+                  />
+                </template>
+              </CChoiceCard>
+
+              <div
+                v-if="canEdit"
+                class="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)] items-start pl-3.5"
+                :data-test-id="`ip-continuity-${e.id}`"
+              >
+                <CInputChoices
+                  :model-value="e.selfHosted"
+                  :options="hostingOptions"
+                  option-label="label"
+                  option-value="value"
+                  option-test-id="testId"
+                  buttons
+                  :label="$t(`${BASE}.hosting`)"
                   :disabled="saving"
-                  class="shrink-0 whitespace-nowrap"
-                  :data-test-id="`ip-remove-${e.id}`"
-                  @click="save(removeEntry(infra, e.id))"
+                  :data-test-id="`ip-hosting-${e.id}`"
+                  @update:model-value="save(setSelfHosted(infra, e.id, $event))"
                 />
-              </template>
-            </CChoiceCard>
+                <CFormGroup :input-id="`ip-failover-${e.id}`" :label="$t(`${BASE}.failover`)">
+                  <InputText
+                    :id="`ip-failover-${e.id}`"
+                    v-model="failovers[e.id]"
+                    :placeholder="$t(`${BASE}.failoverPlaceholder`)"
+                    :disabled="saving"
+                    :data-test-id="`ip-failover-${e.id}`"
+                    @blur="saveFailover(e)"
+                    @keydown.enter="saveFailover(e)"
+                  />
+                </CFormGroup>
+              </div>
+              <p
+                v-else
+                class="text-caption whitespace-normal break-words pl-3.5"
+                :data-test-id="`ip-continuity-${e.id}`"
+              >
+                {{ continuityLine(e) }}
+              </p>
+
+              <CNotice
+                v-if="lacksFailover(e)"
+                tone="attention"
+                :data-test-id="`ip-no-failover-${e.id}`"
+              >
+                {{ $t(`${BASE}.noFailover`) }}
+              </CNotice>
+            </div>
           </div>
 
           <AddRow
@@ -158,10 +208,13 @@ import {
   backupStanding,
   canAddEntry,
   emptyInfrastructure,
+  lacksFailover,
   normalizeInfrastructure,
   productionCount,
   removeEntry,
+  setFailover,
   setProduction,
+  setSelfHosted,
   toggleBackupAt,
   untakenSuggestions,
 } from '../../config/infrastructure'
@@ -173,9 +226,10 @@ import PanelBody from '../shared/PanelBody.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Setup › Infrastructure Providers: what the project declares it runs on,
-// whether each entry runs production, and where its backups are held. Every
-// change saves the whole declaration at once; changing it takes a draft and
-// Edit on Setup › Infrastructure Providers.
+// whether each entry runs production, is self-hosted or managed and where it
+// fails over to, and where its backups are held. Every change saves the whole
+// declaration at once, a failover target when its field is left; changing it
+// takes a draft and Edit on Setup › Infrastructure Providers.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -186,7 +240,8 @@ defineOptions({ inheritAttrs: false })
 const BASE = 'project.console.infraProviders'
 const FLOW = '1.6'
 
-const { CCard, CCardGrid, CEmptyState, CInputToggleCard, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CInputChoices, CInputToggleCard, CNotice, CPill } =
+  components
 
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
@@ -207,6 +262,40 @@ const production = computed(() => productionCount(infra.value))
 const standing = computed(() => backupStanding(infra.value))
 
 const suggestions = computed(() => untakenSuggestions(infra.value))
+
+const hostingOptions = computed(() =>
+  [false, true].map(value => ({
+    value,
+    label: t(`${BASE}.${value ? 'selfHosted' : 'managed'}`),
+    testId: `ip-hosting-${value ? 'self' : 'managed'}`,
+  })),
+)
+
+// What a reader sees of an entry's hosting and failover.
+const continuityLine = e =>
+  t(`${BASE}.continuity`, {
+    hosting: t(`${BASE}.${e.selfHosted ? 'selfHosted' : 'managed'}`),
+    failover: e.failover || t(`${BASE}.noFailoverDeclared`),
+  })
+
+// The failover fields as typed, by entry; each follows the saved declaration.
+const failovers = ref({})
+
+watch(
+  infra,
+  now => {
+    failovers.value = Object.fromEntries(now.entries.map(e => [e.id, e.failover]))
+  },
+  { immediate: true },
+)
+
+// Saves entry e's typed failover when it differs; a refused save puts the
+// saved one back in the field.
+const saveFailover = async e => {
+  const typed = String(failovers.value[e.id] ?? '').trim()
+  if (saving.value || typed === e.failover) return
+  if (!(await save(setFailover(infra.value, e.id, typed)))) failovers.value[e.id] = e.failover
+}
 
 const load = async () => {
   loading.value = true

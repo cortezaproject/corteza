@@ -6311,6 +6311,14 @@ console:
     runsProduction: Runs this project in production. Untick it when it only holds backups.
     notProduction: Holds backups only. Tick it when this project also runs here in production.
     runsProductionTag: Runs production
+    hosting: Hosting
+    managed: Managed
+    selfHosted: Self-hosted
+    failover: Failover
+    failoverPlaceholder: Region or site it fails over to, for example eu-west-1
+    continuity: '{hosting} · failover: {failover}'
+    noFailoverDeclared: none declared
+    noFailover: Runs this project in production with no failover declared. Name the region or site it fails over to.
     remove: Remove {name}
     add: New infrastructure provider
     addPlaceholder: Name and region, for example Hetzner — Helsinki

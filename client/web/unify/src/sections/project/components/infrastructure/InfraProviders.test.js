@@ -5,6 +5,7 @@ import {
 } from '@planetcrust/human-test-utils'
 import { flushPromises } from '@vue/test-utils'
 import CChoiceCard from '@planetcrust/human-vue/src/components/input/CChoiceCard.vue'
+import CFormGroup from '@planetcrust/human-vue/src/components/input/CFormGroup.vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import InfraProviders from './InfraProviders.vue'
 import { auth, rolesWith } from '../connections/fixtures'
@@ -46,7 +47,7 @@ describe('InfraProviders', () => {
           ...props,
         },
         global: {
-          components: { CChoiceCard },
+          components: { CChoiceCard, CFormGroup },
           stubs: {
             Checkbox: CheckboxStub,
             ToggleSwitch: ToggleStub,
@@ -99,14 +100,72 @@ describe('InfraProviders', () => {
     expect(api.projectSetInfrastructure).toHaveBeenCalledWith({
       projectID: '11',
       entries: [
-        { id: 'a', name: 'Hetzner — Helsinki', production: true },
-        { id: '', name: 'OVHcloud — Roubaix', production: true },
+        {
+          id: 'a',
+          name: 'Hetzner — Helsinki',
+          production: true,
+          selfHosted: false,
+          failover: '',
+        },
+        {
+          id: '',
+          name: 'OVHcloud — Roubaix',
+          production: true,
+          selfHosted: false,
+          failover: '',
+        },
       ],
       backup: false,
       backupAt: [],
     })
     expect(w.findAll('[data-test-id="ip-name"]')).toHaveLength(2)
     expect(w.find('[data-test-id="ip-add-input"]').element.value).toBe('')
+  })
+
+  it('declares an entry self-hosted, and its failover when the field is left', async () => {
+    const w = mountInfra()
+    await flushPromises()
+    expect(w.find('[data-test-id="ip-no-failover-a"]').exists()).toBe(true)
+
+    await w.find('[data-test-id="ip-hosting-self"]').trigger('click')
+    await flushPromises()
+    expect(api.projectSetInfrastructure).toHaveBeenLastCalledWith(
+      expect.objectContaining({ entries: [expect.objectContaining({ selfHosted: true })] }),
+    )
+
+    const field = w.find('[data-test-id="ip-failover-a"]')
+    await field.setValue('  Falkenstein ')
+    await field.trigger('blur')
+    await flushPromises()
+    expect(api.projectSetInfrastructure).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        entries: [expect.objectContaining({ selfHosted: true, failover: 'Falkenstein' })],
+      }),
+    )
+    expect(w.find('[data-test-id="ip-no-failover-a"]').exists()).toBe(false)
+
+    const calls = api.projectSetInfrastructure.mock.calls.length
+    await field.trigger('blur')
+    await flushPromises()
+    expect(api.projectSetInfrastructure).toHaveBeenCalledTimes(calls)
+  })
+
+  it('a backups-only entry is not flagged for its missing failover', async () => {
+    stored.entries[0].production = false
+    const w = mountInfra()
+    await flushPromises()
+    expect(w.find('[data-test-id="ip-no-failover-a"]').exists()).toBe(false)
+  })
+
+  it('a published version reads how each entry is hosted and fails over', async () => {
+    stored.entries[0] = { ...stored.entries[0], selfHosted: true, failover: 'Falkenstein' }
+    const w = mountInfra({ editable: false })
+    await flushPromises()
+    expect(w.find('[data-test-id="ip-failover-a"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="ip-continuity-a"]').text()).toContain('continuity')
+    expect(w.vm.$.setupState.continuityLine(stored.entries[0])).toBe(
+      'project.console.infraProviders.continuity',
+    )
   })
 
   it('a name already entered cannot be added again', async () => {

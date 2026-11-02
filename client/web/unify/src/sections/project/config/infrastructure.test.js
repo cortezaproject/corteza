@@ -3,10 +3,13 @@ import {
   addEntry,
   backupStanding,
   canAddEntry,
+  lacksFailover,
   normalizeInfrastructure,
   productionCount,
   removeEntry,
+  setFailover,
   setProduction,
+  setSelfHosted,
   toggleBackupAt,
   untakenSuggestions,
 } from './infrastructure'
@@ -33,6 +36,8 @@ describe('infrastructure', () => {
       id: '',
       name: 'AWS',
       production: true,
+      selfHosted: false,
+      failover: '',
     })
   })
 
@@ -50,6 +55,24 @@ describe('infrastructure', () => {
     expect(backupStanding(onProd).key).toBe('allProduction')
     expect(backupStanding(setProduction(onProd, 'a', false)).key).toBe('offProduction')
     expect(backupStanding(toggleBackupAt(infra, 'b', false)).key).toBe('none')
+  })
+
+  it('reads an entry saved without hosting or failover as managed with none declared', () => {
+    expect(infra.entries[0]).toMatchObject({ selfHosted: false, failover: '' })
+  })
+
+  it('sets how an entry is hosted and its failover, trimmed', () => {
+    const next = setFailover(setSelfHosted(infra, 'a', true), 'a', '  Falkenstein ')
+    expect(next.entries[0]).toMatchObject({ selfHosted: true, failover: 'Falkenstein' })
+    expect(next.entries[1]).toMatchObject({ selfHosted: false, failover: '' })
+  })
+
+  it('flags only an entry running production with no failover', () => {
+    const [a, b] = infra.entries
+    expect(lacksFailover(a)).toBe(true)
+    expect(lacksFailover(b)).toBe(false)
+    expect(lacksFailover(setFailover(infra, 'a', 'Falkenstein').entries[0])).toBe(false)
+    expect(lacksFailover(setFailover(infra, 'a', '   ').entries[0])).toBe(true)
   })
 
   it('suggests names not entered yet', () => {
