@@ -10,16 +10,18 @@
          an author copies — a gap drawn in CSS would still hand a reader, a
          clipboard and a screen reader one run-on token. -->
     <template v-for="chip in chips" :key="chip">
-      <component
-        :is="insertable ? 'button' : 'span'"
-        :type="insertable ? 'button' : undefined"
+      <button
+        v-if="insertable"
+        type="button"
         class="c-expression-hint__chip"
-        :class="{ 'c-expression-hint__chip--static': !insertable }"
-        :title="insertable ? $t('block.content.interpolationFootnoteInsert') : undefined"
-        @click="insertable && emit('insert', chip)"
+        :title="$t('block.content.interpolationFootnoteInsert')"
+        @click="emit('insert', chip)"
       >
         <code>{{ chip }}</code>
-      </component>
+      </button>
+      <span v-else class="c-expression-hint__chip c-expression-hint__chip--static">
+        <code>{{ chip }}</code>
+      </span>
       {{ ' ' }}
     </template>
     <template v-if="dependsOnPlacement">

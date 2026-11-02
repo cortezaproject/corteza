@@ -255,6 +255,16 @@ describe('CExpressionHint', () => {
     expect(w.emitted('insert')?.[0]).toEqual(['${recordID}'])
   })
 
+  it('draws an insertable chip as a native button, never the app-wide Button', () => {
+    // the app registers PrimeVue's Button globally, as `Button`
+    const w = mount(CExpressionHint, {
+      props: { scope },
+      global: { components: { Button: { template: '<b data-pc-name="button"><slot /></b>' } } },
+    })
+    expect(w.find('[data-pc-name="button"]').exists()).toBe(false)
+    expect(w.findAll('button.c-expression-hint__chip').length).toBeGreaterThan(0)
+  })
+
   it('separates the chips instead of running them into one token', () => {
     const raw = mountHint({ dependsOnPlacement: true }).element.textContent || ''
     // A run of whitespace is one space once rendered, so the comparison is
