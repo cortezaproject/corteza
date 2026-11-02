@@ -28,7 +28,7 @@ func TestCheckCustomBlocks(t *testing.T) {
 	var (
 		ctx     = context.Background()
 		modules = moduleStoreStub{ids: map[string]uint64{"task": 42}}
-		check   = func(bb types.PageBlocks) error { return checkCustomBlocks(ctx, modules, 1, bb) }
+		check   = func(bb types.PageBlocks) error { return checkCustomBlocks(ctx, modules, 1, bb, nil) }
 		custom  = func(opts map[string]any) types.PageBlocks {
 			return types.PageBlocks{{Kind: "Content"}, {Kind: "Custom", Options: opts}}
 		}
@@ -85,19 +85,51 @@ func TestCheckCustomBlocksResolvesWhatItDeclares(t *testing.T) {
 
 	// Each module is stored beside its ID, whatever the caller sent there.
 	bb := block(map[string]any{"modules": []any{"task"}, "moduleIDs": map[string]any{"task": "999"}})
-	require.NoError(t, checkCustomBlocks(ctx, modules, 1, bb))
+	require.NoError(t, checkCustomBlocks(ctx, modules, 1, bb, nil))
 	require.Equal(t, map[string]string{"task": "42"}, bb[0].Options["moduleIDs"])
 
-	err := checkCustomBlocks(ctx, modules, 1, block(map[string]any{"modules": []any{"lead"}}))
+	err := checkCustomBlocks(ctx, modules, 1, block(map[string]any{"modules": []any{"lead"}}), nil)
 	require.ErrorContains(t, err, `there is no module "lead" in this page's namespace`)
 
 	// A module of another namespace is no module of this page's.
-	err = checkCustomBlocks(ctx, modules, 2, block(map[string]any{"modules": []any{"task"}}))
+	err = checkCustomBlocks(ctx, modules, 2, block(map[string]any{"modules": []any{"task"}}), nil)
 	require.ErrorContains(t, err, `no module "task"`)
 
-	err = checkCustomBlocks(ctx, modules, 1, block(map[string]any{"modules": []any{"task"}, "writes": []any{"lead"}}))
+	err = checkCustomBlocks(ctx, modules, 1, block(map[string]any{"modules": []any{"task"}, "writes": []any{"lead"}}), nil)
 	require.ErrorContains(t, err, `may change module "lead" but does not read it`)
 
-	err = checkCustomBlocks(ctx, modules, 1, block(map[string]any{"modules": []any{"task"}, "deletes": []any{"lead"}}))
+	err = checkCustomBlocks(ctx, modules, 1, block(map[string]any{"modules": []any{"task"}, "deletes": []any{"lead"}}), nil)
 	require.ErrorContains(t, err, `may delete from module "lead" but does not read it`)
+}
+
+// On a project's page, a Custom block may declare and load, and a Content
+// block load, files only from what its version approves.
+func TestCheckCustomBlocks_ProjectHosts(t *testing.T) {
+	var (
+		ctx     = context.Background()
+		modules = moduleStoreStub{ids: map[string]uint64{}}
+		allowed = []string{"https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com"}
+		check   = func(allowed []string, bb ...types.PageBlock) error {
+			return checkCustomBlocks(ctx, modules, 1, types.PageBlocks(bb), allowed)
+		}
+		custom = func(opts map[string]any) types.PageBlock { return types.PageBlock{Kind: "Custom", Options: opts} }
+		body   = func(html string) types.PageBlock {
+			return types.PageBlock{Kind: "Content", Options: map[string]any{"body": html}}
+		}
+	)
+
+	require.NoError(t, check(allowed, custom(map[string]any{"source": "<p>hi</p>", "origins": []any{"https://cdn.jsdelivr.net"}})))
+	require.NoError(t, check(allowed, body(`<img src="https://cdn.jsdelivr.net/x.png">`)))
+
+	require.ErrorContains(t,
+		check(allowed, custom(map[string]any{"source": "<p>hi</p>", "origins": []any{"https://unpkg.com"}})),
+		"block 1 (Custom): https://unpkg.com is not an approved content delivery network")
+	require.ErrorContains(t,
+		check([]string{"https://cdn.jsdelivr.net"}, custom(map[string]any{"source": `<script src="https://cdnjs.cloudflare.com/ajax/libs/x.js"></script>`})),
+		"block 1 (Custom): https://cdnjs.cloudflare.com is switched off")
+	require.ErrorContains(t,
+		check(allowed, body(`<p>hi</p>`), body(`<link rel="stylesheet" href="https://fonts.googleapis.com/css">`)),
+		"block 2 (Content): https://fonts.googleapis.com is not an approved")
+
+	require.NoError(t, check(nil, body(`<img src="https://anywhere.example.com/x.png">`)), "outside a project nothing is held to it")
 }

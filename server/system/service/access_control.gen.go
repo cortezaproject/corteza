@@ -166,6 +166,7 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ProjectDpiaRbacResource(0)),
 		rbac.NewResource(types.ProjectExternalFormRbacResource(0)),
 		rbac.NewResource(types.ProjectPwaRbacResource(0)),
+		rbac.NewResource(types.ProjectCdnRbacResource(0)),
 		rbac.NewResource(types.ProjectKnowledgeRegisterRbacResource(0)),
 		rbac.NewResource(types.ProjectRuntimeEnforcementRbacResource(0)),
 		rbac.NewResource(types.ProjectMonitoringRuleRbacResource(0)),
@@ -766,6 +767,21 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "delete",
 		},
 		{
+			"type": types.ProjectCdnResourceType,
+			"any":  types.ProjectCdnRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.ProjectCdnResourceType,
+			"any":  types.ProjectCdnRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ProjectCdnResourceType,
+			"any":  types.ProjectCdnRbacResource(0),
+			"op":   "delete",
+		},
+		{
 			"type": types.ProjectKnowledgeRegisterResourceType,
 			"any":  types.ProjectKnowledgeRegisterRbacResource(0),
 			"op":   "read",
@@ -1219,6 +1235,16 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "project-pwas.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-cdn.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-cdns.search",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -2184,6 +2210,27 @@ func (svc accessControl) CanDeleteProjectPwa(ctx context.Context, r *types.Proje
 	return svc.can(ctx, "delete", r)
 }
 
+// CanReadProjectCdn checks if current user can read content delivery network
+//
+// This function is auto-generated
+func (svc accessControl) CanReadProjectCdn(ctx context.Context, r *types.ProjectCdn) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateProjectCdn checks if current user can update content delivery network
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateProjectCdn(ctx context.Context, r *types.ProjectCdn) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteProjectCdn checks if current user can delete content delivery network
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteProjectCdn(ctx context.Context, r *types.ProjectCdn) bool {
+	return svc.can(ctx, "delete", r)
+}
+
 // CanReadProjectKnowledgeRegister checks if current user can read knowledge register entry
 //
 // This function is auto-generated
@@ -2897,6 +2944,22 @@ func (svc accessControl) CanSearchProjectPwas(ctx context.Context) bool {
 	return svc.can(ctx, "project-pwas.search", r)
 }
 
+// CanCreateProjectCdn checks if current user can create content delivery networks
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateProjectCdn(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-cdn.create", r)
+}
+
+// CanSearchProjectCdns checks if current user can list, search or filter content delivery networks
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchProjectCdns(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-cdns.search", r)
+}
+
 // CanCreateProjectKnowledgeRegister checks if current user can create knowledge register entries
 //
 // This function is auto-generated
@@ -3026,6 +3089,8 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacProjectExternalFormResourceValidator(r, oo...)
 	case types.ProjectPwaResourceType:
 		return rbacProjectPwaResourceValidator(r, oo...)
+	case types.ProjectCdnResourceType:
+		return rbacProjectCdnResourceValidator(r, oo...)
 	case types.ProjectKnowledgeRegisterResourceType:
 		return rbacProjectKnowledgeRegisterResourceValidator(r, oo...)
 	case types.ProjectRuntimeEnforcementResourceType:
@@ -3243,6 +3308,12 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadProjectPwa(ctx, svc.store, ids[0])
+	case types.ProjectCdnResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.ProjectCdnRbacResource(ids[0])), nil
+		}
+
+		return loadProjectCdn(ctx, svc.store, ids[0])
 	case types.ProjectKnowledgeRegisterResourceType:
 		if hasWildcard {
 			return rbac.NewResource(types.ProjectKnowledgeRegisterRbacResource(ids[0])), nil
@@ -3493,6 +3564,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 		}
+	case types.ProjectCdnResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
 	case types.ProjectKnowledgeRegisterResourceType:
 		return map[string]bool{
 			"read":   true,
@@ -3601,6 +3678,8 @@ func rbacResourceOperations(r string) map[string]bool {
 			"project-external-forms.search":       true,
 			"project-pwa.create":                  true,
 			"project-pwas.search":                 true,
+			"project-cdn.create":                  true,
+			"project-cdns.search":                 true,
 			"project-knowledge-register.create":   true,
 			"project-knowledge-registers.search":  true,
 			"project-runtime-enforcement.create":  true,
@@ -4955,6 +5034,51 @@ func rbacProjectPwaResourceValidator(r string, oo ...string) error {
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for projectPwa resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacProjectCdnResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacProjectCdnResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.ProjectCdnResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for projectCdn resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.ProjectCdnResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for projectCdn resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

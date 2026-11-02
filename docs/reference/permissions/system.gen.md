@@ -89,6 +89,8 @@ Every operation is denied unless a role is granted it.
 | `project-external-forms.search` | List, search or filter external forms |
 | `project-pwa.create` | Create progressive web apps |
 | `project-pwas.search` | List, search or filter progressive web apps |
+| `project-cdn.create` | Create content delivery networks |
+| `project-cdns.search` | List, search or filter content delivery networks |
 | `project-knowledge-register.create` | Create knowledge register entries |
 | `project-knowledge-registers.search` | List, search or filter knowledge register entries |
 | `project-runtime-enforcement.create` | Create runtime enforcements |
@@ -364,6 +366,14 @@ Every operation is denied unless a role is granted it.
 | `read` | Read progressive web app |
 | `update` | Update progressive web app |
 | `delete` | Delete progressive web app |
+
+## Project Cdn
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read content delivery network |
+| `update` | Update content delivery network |
+| `delete` | Delete content delivery network |
 
 ## Project Knowledge Register
 

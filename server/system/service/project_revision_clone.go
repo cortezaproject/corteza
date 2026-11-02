@@ -411,6 +411,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy progressive web apps into revision: %w", err)
 	}
 
+	if err = svc.cloneProjectCdns(ctx, s, c); err != nil {
+		return fmt.Errorf("copy content delivery networks into revision: %w", err)
+	}
+
 	if err = svc.cloneProjectKnowledgeRegister(ctx, s, c); err != nil {
 		return fmt.Errorf("copy knowledge register into revision: %w", err)
 	}
@@ -1449,6 +1453,39 @@ func (svc *project) cloneProjectPwas(ctx context.Context, s store.Storer, c *pro
 		cp.DeletedAt, cp.DeletedBy = nil, 0
 
 		if err = store.CreateProjectPwa(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	return
+}
+
+// cloneProjectCdns copies the content delivery networks. The AI system each
+// names is repointed at its copy; the member who decided it belongs to the
+// whole chain, so it is kept as it is.
+func (svc *project) cloneProjectCdns(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	cc, _, err := store.SearchProjectCdns(ctx, s, types.ProjectCdnFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range cc {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		cp.AiSystemID, _ = c.ids.get(kindProjectAiSystem, src.AiSystemID)
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateProjectCdn(ctx, s, &cp); err != nil {
 			return err
 		}
 	}

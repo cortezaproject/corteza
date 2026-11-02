@@ -59,6 +59,9 @@ _projectDefs: {
 				// The version's approval gates; nil carries the default set.
 				// Written only by the gates endpoint.
 				{name: "Gates", goType: "*ProjectGates", json: "gates,omitempty"},
+				// Whether the version's own code may not load from cdnjs, the
+				// platform's default CDN. Written only by the CDN endpoint.
+				{name: "CdnjsOff", type: "bool", json: "cdnjsOff,omitempty"},
 	]}
 
 	// Which areas a version gates, and how a gate is signed.

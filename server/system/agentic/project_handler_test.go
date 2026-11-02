@@ -56,6 +56,11 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_pwa_create": hmcp.RiskWrite,
 		"system_project_pwa_update": hmcp.RiskWrite,
 		"system_project_pwa_delete": hmcp.RiskDestructive,
+		"system_project_cdn_lookup": hmcp.RiskRead,
+		"system_project_cdn_create": hmcp.RiskWrite,
+		"system_project_cdn_update": hmcp.RiskWrite,
+		"system_project_cdn_delete": hmcp.RiskDestructive,
+		"system_project_cdnjs_set":  hmcp.RiskWrite,
 
 		"system_project_end_user_notice_lookup":  hmcp.RiskRead,
 		"system_project_end_user_notice_update":  hmcp.RiskWrite,

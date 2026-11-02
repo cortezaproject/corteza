@@ -793,7 +793,7 @@ Store the HTML of a custom application — the whole document the app view rende
 | `namespace` | string |  | Handle of the compose namespace the app reads from. Omit in patch mode to keep the stored one. |
 | `new_string` | string |  | Patch mode: what old_string becomes. Pass an empty string to delete the matched text. Required whenever old_string is given. |
 | `old_string` | string |  | Patch mode: the exact text to replace, whitespace included. It must occur exactly once in the stored source — read it with system_application_source_get first. |
-| `origins` | string |  | JSON array of exact https origins the page may load scripts, styles, fonts and images from besides https://cdnjs.cloudflare.com, e.g. ["https://cdn.jsdelivr.net","https://fonts.googleapis.com","https://fonts.gstatic.com"]. Scheme and host only, no path and no wildcard; a stylesheet's fonts need their own origin listed too. fetch and XMLHttpRequest stay blocked whatever is listed. Omit in patch mode to keep the stored list. |
+| `origins` | string |  | JSON array of exact https origins the page may load scripts, styles, fonts and images from besides https://cdnjs.cloudflare.com, e.g. ["https://cdn.jsdelivr.net","https://fonts.googleapis.com","https://fonts.gstatic.com"]. Scheme and host only, no path and no wildcard; a stylesheet's fonts need their own origin listed too. fetch and XMLHttpRequest stay blocked whatever is listed. In a project each must be a host of one of the version's approved content delivery networks (system_project_cdn_lookup), and cdnjs is admitted only while the version has it on; any other host, listed or loaded in the source, is refused. Omit in patch mode to keep the stored list. |
 | `source` | string |  | The whole HTML document, replacing whatever is stored. Capped at the application's unify.sourceMaxSize (KB; 4 MB when unset); aim well under that. Cannot be combined with old_string. |
 | `writes` | string |  | JSON array of the declared module handles the app may also create and change records in, e.g. ["Lead"]; every one must be in modules too. Leave it out for a read-only app. Each viewer is asked in Human before the app changes anything (see ask_writes), and changes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
 
@@ -1601,7 +1601,7 @@ Store the HTML of a custom application — the whole document the app view rende
 | `modules` | string |  | JSON array of module handles the app may query, as strings, e.g. ["Lead","Deal"]. This is the allowlist the bridge enforces; a module left out is refused at runtime. Omit in patch mode to keep the stored list. |
 | `new_string` | string |  | Patch mode: what old_string becomes. Pass an empty string to delete the matched text. Required whenever old_string is given. |
 | `old_string` | string |  | Patch mode: the exact text to replace, whitespace included. It must occur exactly once in the stored source — read it with system_project_application_source_get first. |
-| `origins` | string |  | JSON array of exact https origins the page may load scripts, styles, fonts and images from besides https://cdnjs.cloudflare.com, e.g. ["https://cdn.jsdelivr.net","https://fonts.googleapis.com","https://fonts.gstatic.com"]. Scheme and host only, no path and no wildcard; a stylesheet's fonts need their own origin listed too. fetch and XMLHttpRequest stay blocked whatever is listed. Omit in patch mode to keep the stored list. |
+| `origins` | string |  | JSON array of exact https origins the page may load scripts, styles, fonts and images from besides https://cdnjs.cloudflare.com, e.g. ["https://cdn.jsdelivr.net","https://fonts.googleapis.com","https://fonts.gstatic.com"]. Scheme and host only, no path and no wildcard; a stylesheet's fonts need their own origin listed too. fetch and XMLHttpRequest stay blocked whatever is listed. In a project each must be a host of one of the version's approved content delivery networks (system_project_cdn_lookup), and cdnjs is admitted only while the version has it on; any other host, listed or loaded in the source, is refused. Omit in patch mode to keep the stored list. |
 | `source` | string |  | The whole HTML document, replacing whatever is stored. Capped at the application's unify.sourceMaxSize (KB; 4 MB when unset); aim well under that. Cannot be combined with old_string. |
 | `writes` | string |  | JSON array of the declared module handles the app may also create and change records in, e.g. ["Lead"]; every one must be in modules too. Leave it out for a read-only app. Each viewer is asked in Human before the app changes anything (see ask_writes), and changes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
 
@@ -1713,6 +1713,95 @@ Update an auth client of a project: its handle, name and description, whether it
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `validFrom` | string |  | Client is unusable before this time. RFC3339, e.g. 2026-08-03T09:00:00Z. Empty removes the restriction. |
 | `validGrant` | string |  | OAuth2 grant type: "authorization_code" or "client_credentials". Empty clears it. client_credentials needs an impersonation user this tool does not set. |
+
+### `system_project_cdn_create` {#system_project_cdn_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Add a content delivery network to a draft project (Setup › Content Delivery Networks): an external host the version's code may load files from once it is approved. Give what it is, why the project needs it, the hosts, what it serves, whether what it serves is an AI system (and which of the version's AI systems, from system_project_ai_system_lookup), the assets with their versions and pins, what data reaches it and where it serves from. Ask the user for each; never mark one approved, or name an approver, unless the human says so. Only an approved CDN's hosts, and cdnjs while it is on, may be named by the version's code: a custom app's origins or source, a Custom block's origins or source, a Content block's HTML and a template's markup are refused when stored if they load from any other host. 'usedBy' lists what of the version's code names one of a CDN's hosts. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `hosts` | string | Yes | The hosts it is reached on, as a JSON array or a comma-separated list of exact https origins (https://host, no path, no wildcard), e.g. https://cdn.jsdelivr.net. A host another CDN of the version lists is refused, and so is cdnjs (https://cdnjs.cloudflare.com), which is switched with system_project_cdnjs_set instead of listed. |
+| `name` | string | Yes | What it is called, e.g. "jsDelivr". |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `ai` | boolean |  | Whether what it serves is an AI system, e.g. model weights run in the browser. |
+| `aiSystemID` | string |  | The version's AI system it serves, from system_project_ai_system_lookup; kept only with ai true. |
+| `aiWhy` | string |  | Why it is or is not an AI system. |
+| `approverUserID` | string |  | The project member who approved or declined it, as a string, from system_project_member_lookup. |
+| `assets` | string |  | The files it serves, as a JSON array of {"name", "version", "kind", "pin"}: e.g. {"name": "chart.js", "version": "4.4.1", "kind": "JavaScript", "pin": "sha384 pinned"}. Each needs a name. The list is replaced whole. |
+| `dataLeaves` | string |  | What data reaches it when a file is fetched, e.g. the visitor's IP address. |
+| `declineReason` | string |  | Why it was declined. |
+| `description` | string |  | What it is. |
+| `nature` | string |  | What it serves and how that runs. |
+| `operator` | string |  | Who runs it, e.g. "Cloudflare, Inc.". |
+| `purpose` | string |  | Why this project needs it. |
+| `region` | string |  | Where it serves from. |
+| `status` | string |  | Where its approval stands: awaiting (the default), approved or declined. Only an approved CDN's hosts may be loaded from. approved and declined need approverUserID; declined also declineReason. Set it only as the human says it was decided. |
+
+### `system_project_cdn_delete` {#system_project_cdn_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Remove a content delivery network from a draft project (Setup › Content Delivery Networks). Code already stored that loads from its hosts keeps doing so until it is next stored, which is then refused. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cdnID` | string | Yes | Content delivery network ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+
+### `system_project_cdn_lookup` {#system_project_cdn_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up a project's content delivery networks (Setup › Content Delivery Networks) — the only external hosts the version's own code may load files from. Provide 'cdnID' to fetch one in full (hosts, what it serves, AI designation, assets, approval, usedBy); omit it to list the version's CDNs with each one's hosts, status and usedBy, and whether cdnjs is on. A CDN belongs to one version, so each version lists its own. Only an approved CDN's hosts, and cdnjs while it is on, may be named by the version's code: a custom app's origins or source, a Custom block's origins or source, a Content block's HTML and a template's markup are refused when stored if they load from any other host. 'usedBy' lists what of the version's code names one of a CDN's hosts.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `cdnID` | string |  | Content delivery network ID as a string. Omit to list instead. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List filter: matches the name. |
+| `status` | string |  | List filter: awaiting, approved or declined. |
+
+### `system_project_cdn_update` {#system_project_cdn_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change a content delivery network of a draft project (Setup › Content Delivery Networks). Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies as in system_project_cdn_create: status awaiting|approved|declined. Declining or removing a host does not refuse code already stored; it is refused the next time it is stored. Only an approved CDN's hosts, and cdnjs while it is on, may be named by the version's code: a custom app's origins or source, a Custom block's origins or source, a Content block's HTML and a template's markup are refused when stored if they load from any other host. 'usedBy' lists what of the version's code names one of a CDN's hosts. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cdnID` | string | Yes | Content delivery network ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `ai` | boolean |  | Whether what it serves is an AI system. false also unlinks its AI system. |
+| `aiSystemID` | string |  | The version's AI system it serves. Empty unlinks it. |
+| `aiWhy` | string |  | Why it is or is not an AI system. Empty clears it. |
+| `approverUserID` | string |  | The project member who approved or declined it. Empty clears it. |
+| `assets` | string |  | The files it serves, as a JSON array of {"name", "version", "kind", "pin"}: e.g. {"name": "chart.js", "version": "4.4.1", "kind": "JavaScript", "pin": "sha384 pinned"}. Each needs a name. The list is replaced whole. [] clears it. |
+| `dataLeaves` | string |  | What data reaches it. Empty clears it. |
+| `declineReason` | string |  | Why it was declined. Empty clears it. |
+| `description` | string |  | What it is. Empty clears it. |
+| `hosts` | string |  | The hosts it is reached on, as a JSON array or a comma-separated list of exact https origins (https://host, no path, no wildcard), e.g. https://cdn.jsdelivr.net. A host another CDN of the version lists is refused, and so is cdnjs (https://cdnjs.cloudflare.com), which is switched with system_project_cdnjs_set instead of listed. The list is replaced whole and cannot be emptied. |
+| `name` | string |  | New name. Cannot be emptied. |
+| `nature` | string |  | What it serves and how that runs. Empty clears it. |
+| `operator` | string |  | Who runs it. Empty clears it. |
+| `purpose` | string |  | Why this project needs it. Empty clears it. |
+| `region` | string |  | Where it serves from. Empty clears it. |
+| `status` | string |  | Where its approval stands: awaiting (the default), approved or declined. Only an approved CDN's hosts may be loaded from. approved and declined need approverUserID; declined also declineReason. Set it only as the human says it was decided. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
+
+### `system_project_cdnjs_set` {#system_project_cdnjs_set}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Switch cdnjs (https://cdnjs.cloudflare.com), the platform's default CDN, on or off for a draft project (Setup › Content Delivery Networks). It is on unless switched off. Off, the version's custom apps and Custom blocks are served without it at once, and code naming it is refused when stored. Ask the human before switching it off: a page that loads a library from cdnjs stops working. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `allowed` | boolean | Yes | true switches cdnjs on, false off. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 
 ### `system_project_chart_color_scheme_create` {#system_project_chart_color_scheme_create}
 

@@ -57,6 +57,7 @@ tags:
     - name: Project sensitive data register
     - name: Project external forms
     - name: Project progressive web apps
+    - name: Project content delivery networks
     - name: Project DPIA processes
     - name: Project knowledge register
     - name: Project runtime enforcements
@@ -7359,6 +7360,341 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/cdns/:
+        get:
+            operationId: projectCdn.list
+            summary: List content delivery networks
+            tags:
+                - Project content delivery networks
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the name)
+                  schema:
+                    type: string
+                - name: projectCdnID
+                  in: query
+                  required: false
+                  description: Filter by content delivery network IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: status
+                  in: query
+                  required: false
+                  description: Status filter (awaiting|approved|declined)
+                  schema:
+                    type: string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectCdn.create
+            summary: Create content delivery network
+            tags:
+                - Project content delivery networks
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                ai:
+                                    type: boolean
+                                    description: Whether what it serves is an AI system
+                                aiSystemID:
+                                    type: string
+                                    format: uint64
+                                    description: The project's AI system it serves, when it serves one; 0 for none
+                                aiWhy:
+                                    type: string
+                                    description: Why it is or is not an AI system
+                                approverID:
+                                    type: string
+                                    format: uint64
+                                    description: The project member who approved or declined it
+                                assets:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectCdnAsset
+                                    description: The files it serves, each with its version, kind and pin
+                                dataLeaves:
+                                    type: string
+                                    description: What data reaches it when a file is fetched
+                                declineReason:
+                                    type: string
+                                    description: Why it was declined
+                                description:
+                                    type: string
+                                    description: What it is
+                                hosts:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: The https origins it is reached on, e.g. https://cdn.jsdelivr.net
+                                name:
+                                    type: string
+                                    description: Name of the CDN
+                                nature:
+                                    type: string
+                                    description: What it serves and how that runs
+                                operator:
+                                    type: string
+                                    description: Who runs it
+                                purpose:
+                                    type: string
+                                    description: Why this project needs it
+                                region:
+                                    type: string
+                                    description: Where it serves from
+                                status:
+                                    type: string
+                                    description: Where its approval stands (awaiting|approved|declined)
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/cdns/{projectCdnID}:
+        delete:
+            operationId: projectCdn.delete
+            summary: Delete content delivery network
+            tags:
+                - Project content delivery networks
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectCdnID
+                  in: path
+                  required: true
+                  description: Content delivery network ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectCdn.read
+            summary: Read content delivery network
+            tags:
+                - Project content delivery networks
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectCdnID
+                  in: path
+                  required: true
+                  description: Content delivery network ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectCdn.update
+            summary: Update content delivery network
+            tags:
+                - Project content delivery networks
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectCdnID
+                  in: path
+                  required: true
+                  description: Content delivery network ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                ai:
+                                    type: boolean
+                                    description: Whether what it serves is an AI system
+                                aiSystemID:
+                                    type: string
+                                    format: uint64
+                                    description: The project's AI system it serves, when it serves one; 0 for none
+                                aiWhy:
+                                    type: string
+                                    description: Why it is or is not an AI system
+                                approverID:
+                                    type: string
+                                    format: uint64
+                                    description: The project member who approved or declined it
+                                assets:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectCdnAsset
+                                    description: The files it serves, each with its version, kind and pin
+                                dataLeaves:
+                                    type: string
+                                    description: What data reaches it when a file is fetched
+                                declineReason:
+                                    type: string
+                                    description: Why it was declined
+                                description:
+                                    type: string
+                                    description: What it is
+                                hosts:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: The https origins it is reached on, e.g. https://cdn.jsdelivr.net
+                                name:
+                                    type: string
+                                    description: Name of the CDN
+                                nature:
+                                    type: string
+                                    description: What it serves and how that runs
+                                operator:
+                                    type: string
+                                    description: Who runs it
+                                purpose:
+                                    type: string
+                                    description: Why this project needs it
+                                region:
+                                    type: string
+                                    description: Where it serves from
+                                status:
+                                    type: string
+                                    description: Where its approval stands (awaiting|approved|declined)
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/cdns/cdnjs:
+        put:
+            operationId: projectCdn.cdnjs
+            summary: Switch cdnjs, the platform's default CDN, on or off for a project version
+            tags:
+                - Project content delivery networks
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                allowed:
+                                    type: boolean
+                                    description: Whether the version's code may load from cdnjs
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

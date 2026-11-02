@@ -124,6 +124,11 @@ namespace builds outside it.
   `https://fonts.gstatic.com`). Anything else: inline it or use `data:` URIs.
   Every listed origin can see what the page asks it for, so list only the CDN
   you load from.
+- In a project, every origin the page lists or loads from has to be a host of
+  one of the version's approved content delivery networks
+  (`system_project_cdn_lookup`), and cdnjs works only while the version has it
+  on. Anything else is refused when the page is stored: ask the human to add
+  and approve the CDN in Setup › Content Delivery Networks first.
 - No `fetch`, `XMLHttpRequest` or `WebSocket`. The sandbox is served with
   `connect-src 'none'`, so they fail with nothing to render. Data comes from
   `human.*` only.

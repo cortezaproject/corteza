@@ -1,0 +1,141 @@
+# List of loggable service actions
+
+resource: system:project-cdn
+service: projectCdn
+title: "Content Delivery Network Actions"
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectCdn
+    type: "*types.ProjectCdn"
+    fields: [ name, ID ]
+  - name: new
+    type: "*types.ProjectCdn"
+    fields: [ name, ID ]
+  - name: update
+    type: "*types.ProjectCdn"
+    fields: [ name, ID ]
+  - name: search
+    type: "*types.ProjectCdnFilter"
+    fields: [ ]
+  - name: project
+    type: "*types.Project"
+    fields: [ handle, ID ]
+
+actions:
+  - action: search
+    title: "Search Content Delivery Networks"
+    log: "searched for content delivery networks"
+    severity: info
+
+  - action: lookup
+    title: "View Content Delivery Network"
+    log: "looked-up for a {{projectCdn}}"
+    severity: info
+
+  - action: create
+    title: "Create Content Delivery Network"
+    log: "created {{projectCdn}}"
+
+  - action: update
+    title: "Update Content Delivery Network"
+    log: "updated {{projectCdn}}"
+
+  - action: delete
+    title: "Delete Content Delivery Network"
+    log: "deleted {{projectCdn}}"
+
+  - action: cdnjs
+    title: "Switch cdnjs"
+    log: "switched cdnjs on or off for {{project}}"
+
+errors:
+  - error: notFound
+    message: "content delivery network not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: missingName
+    message: "name is required"
+    severity: warning
+
+  - error: noHosts
+    message: "a content delivery network needs at least one host it is reached on"
+    severity: warning
+
+  - error: invalidHost
+    message: "a host must be an exact https origin, such as https://cdn.jsdelivr.net, with no path and no wildcard"
+    severity: warning
+
+  - error: defaultHost
+    message: "cdnjs is the platform's default CDN; it is switched on or off rather than listed"
+    severity: warning
+
+  - error: duplicateHost
+    message: "a host is already listed by another content delivery network of this version"
+    severity: warning
+
+  - error: invalidStatus
+    message: "the status must be awaiting, approved or declined"
+    severity: warning
+
+  - error: approverRequired
+    message: "an approved or declined content delivery network names the project member who decided it"
+    severity: warning
+
+  - error: approverNotMember
+    message: "the approver must be a member of the project"
+    severity: warning
+
+  - error: declineReasonRequired
+    message: "a declined content delivery network says why it was declined"
+    severity: warning
+
+  - error: aiSystemNotInProject
+    message: "the AI system must be one of this project version's own"
+    severity: warning
+
+  - error: invalidAsset
+    message: "each asset needs a name"
+    severity: warning
+
+  - error: staleData
+    message: "content delivery network was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to create a content delivery network"
+    log: "failed to create a content delivery network; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this content delivery network"
+    log: "failed to read {{projectCdn.name}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list content delivery networks"
+    log: "failed to search or list content delivery networks; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this content delivery network"
+    log: "failed to update {{projectCdn.name}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this content delivery network"
+    log: "failed to delete {{projectCdn.name}}; insufficient permissions"
+
+  - error: notAllowedToSwitchCdnjs
+    message: "not allowed to switch cdnjs for this project version"
+    log: "failed to switch cdnjs for {{project.handle}}; insufficient permissions"

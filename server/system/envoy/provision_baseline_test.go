@@ -95,7 +95,7 @@ func TestProvisionBaseAccessControl(t *testing.T) {
 		"project-runtime-enforcements.search",
 		"project-monitoring-rules.search",
 		"project-risk-frameworks.search", "project-fria-scenarios.search", "project-ai-systems.search", "project-dpias.search",
-		"project-requests.search", "project-external-forms.search", "project-pwas.search",
+		"project-requests.search", "project-external-forms.search", "project-pwas.search", "project-cdns.search",
 		"agents.search", "chatbots.search", "knowledge-bases.search", "configured-connections.search",
 	} {
 		baseline = append(baseline, ruleKey{"authenticated", "corteza::system/", op})

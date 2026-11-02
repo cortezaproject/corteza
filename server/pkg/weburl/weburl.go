@@ -242,6 +242,11 @@ func ProjectPwas(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/build/pwa")
 }
 
+// ProjectCdns is the project's content delivery networks, in its Setup stage.
+func ProjectCdns(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/setup/cdn")
+}
+
 // ProjectDpia is the project's DPIA processes, in its Govern stage.
 func ProjectDpia(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/dpia")

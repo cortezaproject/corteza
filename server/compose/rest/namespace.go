@@ -42,6 +42,10 @@ type (
 		CanCreateChart     bool `json:"canCreateChart"`
 		CanExportCharts    bool `json:"canExportCharts"`
 		CanCreatePage      bool `json:"canCreatePage"`
+
+		// Whether the namespace's project version has switched cdnjs off, so
+		// a Custom block shown on its pages may not load from it.
+		NoCdnjs bool `json:"noCdnjs,omitempty"`
 	}
 
 	namespaceSetPayload struct {
@@ -351,8 +355,18 @@ func (ctrl Namespace) makePayload(ctx context.Context, ns *types.Namespace, err 
 		return nil, err
 	}
 
+	var noCdnjs bool
+	if ns.ProjectID != 0 {
+		on, err := systemService.ProjectCdnjsAllowed(ctx, systemService.DefaultStore, ns.ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		noCdnjs = !on
+	}
+
 	return &namespacePayload{
 		Namespace: ns,
+		NoCdnjs:   noCdnjs,
 
 		CanGrant:           ctrl.ac.CanGrant(ctx),
 		CanExportNamespace: ctrl.ac.CanExportNamespace(ctx, ns),

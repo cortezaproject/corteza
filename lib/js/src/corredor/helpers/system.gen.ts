@@ -93,6 +93,7 @@ const refs: RefSpec = {
     parents: ['projectID'],
   },
   projectPwa: { idField: 'projectPwaID', list: 'projectPwaList', by: [], parents: ['projectID'] },
+  projectCdn: { idField: 'projectCdnID', list: 'projectCdnList', by: [], parents: ['projectID'] },
   projectDpia: {
     idField: 'projectDpiaID',
     list: 'projectDpiaList',
@@ -2615,6 +2616,56 @@ export default class GeneratedSystemHelper {
     args.projectID = await this.resolveRef('project', args.projectID, args)
     args.projectPwaID = await this.resolveRef('projectPwa', args.projectPwaID, args)
     return this.SystemAPI.projectPwaDelete(args, extra)
+  }
+
+  // List content delivery networks
+  // Mirrors SystemAPI.projectCdnList.
+  async findProjectCdns(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectCdnList(args, extra)
+  }
+
+  // Create content delivery network
+  // Mirrors SystemAPI.projectCdnCreate.
+  async createProjectCdn(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectCdnCreate(args, extra)
+  }
+
+  // Read content delivery network
+  // Mirrors SystemAPI.projectCdnRead.
+  async findProjectCdnByID(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectCdnID = await this.resolveRef('projectCdn', args.projectCdnID, args)
+    return this.SystemAPI.projectCdnRead(args, extra)
+  }
+
+  // Update content delivery network
+  // Mirrors SystemAPI.projectCdnUpdate.
+  async updateProjectCdn(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectCdnID = await this.resolveRef('projectCdn', args.projectCdnID, args)
+    return this.SystemAPI.projectCdnUpdate(args, extra)
+  }
+
+  // Delete content delivery network
+  // Mirrors SystemAPI.projectCdnDelete.
+  async deleteProjectCdn(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectCdnID = await this.resolveRef('projectCdn', args.projectCdnID, args)
+    return this.SystemAPI.projectCdnDelete(args, extra)
+  }
+
+  // Switch cdnjs, the platform's default CDN, on or off for a project version
+  async projectCdnCdnjs(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectCdnCdnjs(args, extra)
   }
 
   // List DPIA processes

@@ -992,7 +992,8 @@
   "requester": "ProjectMemberRole",
   "evidence": "string",
   "lapse": "string"
-}
+},
+  "cdnjsOff": "bool"
 },
   "meta": {
   "short": "string",
@@ -1254,6 +1255,40 @@
 },
   "maintainer": "ProjectExternalMaintainer",
   "source": "ProjectExternalSource"
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedBy": "uint64",
+  "deletedBy": "uint64"
+} },
+  { "project-cdn": {
+  "projectCdnID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "name": "string",
+  "status": "string",
+  "aiSystemID": "uint64",
+  "meta": {
+  "hosts": "string",
+  "operator": "string",
+  "description": "string",
+  "purpose": "string",
+  "nature": "string",
+  "ai": "bool",
+  "aiWhy": "string",
+  "assets": {
+  "name": "string",
+  "version": "string",
+  "kind": "string",
+  "pin": "string"
+},
+  "dataLeaves": "string",
+  "region": "string",
+  "approverID": "string",
+  "decidedAt": "string",
+  "declineReason": "string"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

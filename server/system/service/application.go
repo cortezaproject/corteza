@@ -278,6 +278,19 @@ func (svc *application) onSetSource(ctx context.Context, aProps *applicationActi
 		return err
 	}
 
+	if app.ProjectID != 0 {
+		allowed, err := ProjectAllowedOrigins(ctx, svc.store, app.ProjectID)
+		if err != nil {
+			return err
+		}
+		if err = CheckProjectOrigins(meta.Origins, allowed); err != nil {
+			return err
+		}
+		if err = CheckProjectHTML(source, allowed); err != nil {
+			return err
+		}
+	}
+
 	if err = CheckApplicationLinks(source, meta.Links); err != nil {
 		return err
 	}

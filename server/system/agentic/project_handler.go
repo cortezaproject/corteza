@@ -369,7 +369,8 @@ func projectCreateNext(projectID uint64) string {
 			"Policies and Risk records through system_project_policy_*, system_project_sensitive_data_*, "+
 			"system_project_risk_framework_* and system_project_risk_scenario_*, Govern › Knowledge Bases' "+
 			"knowledge register through system_project_knowledge_register_*, Govern › DPIA's processes through "+
-			"system_project_dpia_*, Govern › AI Systems through system_project_ai_system_*, Govern › Runtime "+
+			"system_project_dpia_*, Govern › AI Systems through system_project_ai_system_*, Setup › Content "+
+			"Delivery Networks through system_project_cdn_* and system_project_cdnjs_set, Govern › Runtime "+
 			"Enforcement through system_project_runtime_enforcement_*, Govern › Monitoring Rules through "+
 			"system_project_monitoring_rule_*, Manage's incidents, feature requests, tasks and the like through "+
 			"system_project_request_*, and the build through "+

@@ -413,7 +413,13 @@
       "projectPwa create": "createProjectPwa",
       "projectPwa read": "findProjectPwaByID",
       "projectPwa update": "updateProjectPwa",
-      "projectPwa delete": "deleteProjectPwa"
+      "projectPwa delete": "deleteProjectPwa",
+      "projectCdn list": "findProjectCdns",
+      "projectCdn create": "createProjectCdn",
+      "projectCdn read": "findProjectCdnByID",
+      "projectCdn update": "updateProjectCdn",
+      "projectCdn delete": "deleteProjectCdn",
+      "projectCdn cdnjs": "projectCdnCdnjs"
     },
     "compose": {
       "namespace list": "findNamespaces",

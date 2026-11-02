@@ -96,6 +96,11 @@ triggers:
   - system_project_pwa_create
   - system_project_pwa_update
   - system_project_pwa_delete
+  - system_project_cdn_lookup
+  - system_project_cdn_create
+  - system_project_cdn_update
+  - system_project_cdn_delete
+  - system_project_cdnjs_set
 ---
 
 # Projects
@@ -223,7 +228,7 @@ Only now build, with the project tools, in this order. The `module_building`, `p
 3. **Knowledge bases** — `system_project_knowledge_base_create` describes a set of the project's modules for an agent. Build › Agents.
 4. **Agents and chatbots** — `system_project_agent_create` (the lines it must keep to go in `behavior.rules`, one sentence each, never as a "Rules" part of `systemPrompt` — they are prompt instructions, and what must be enforced goes in Govern › Runtime enforcement; its `behavior.knowledgeBases`, the namespaces in `access.allow` and the `taq_<id>` / `workflow_<id>` entries in `access.tools` may name only this project's resources, or global ones; at run time the agent is told the project's namespace handle and ID), `system_project_chatbot_create` (a scenario hands visitors only to this project's agents, or global ones). Build › Agents, Build › Chatbots.
 5. **Pages** — a list page plus a record page per module, `system_project_page_create`. Build › Pages.
-6. **Custom apps**, if wanted — the `custom_app` skill with `system_project_application_create`; an app built outside the project is brought in with `system_project_application_link`. Build › Custom apps.
+6. **Custom apps**, if wanted — the `custom_app` skill with `system_project_application_create`; an app built outside the project is brought in with `system_project_application_link`. Build › Custom apps. Every host a custom app, a Custom or Content block or a template loads files from has to be an approved CDN of the version first — `system_project_cdn_create` with its hosts, what it serves, whether that is an AI system and its pinned assets; mark it approved, naming the member who approved it, only when the human says so. cdnjs is on unless `system_project_cdnjs_set` switched it off. Setup › Content Delivery Networks.
 7. **End-user roles** — `system_project_role_create`: the roles the people using the application hold (agent, supervisor, …). Build › Roles.
 8. **Permissions** — `system_project_permission_allow` (and `system_project_permission_revoke` to take one back), one capability per call: every role needs `app` → `open`, then `view` (and `create` / `edit` / `delete`) on the modules it works with, `view` on each page it opens, `use` / `answer` / `run` / `open` on the agents, chatbots, automations and custom apps it needs. Where people should only reach their own records (their own leave requests, their own tickets), allow `view` / `edit` / `delete` with `scope` `own`. To keep one sensitive field from a role that sees the module, revoke `view` (or `edit`) on `{"kind":"field","module":…,"ref":…}`: that is a deny on the field, which also wins over any other role the same person holds, so ask before hiding a field from a role people share with others who need it. Read the matrix with `system_project_permission_lookup` before and after (`kind` `field` lists the fields). Propose the matrix and confirm it with the user first. Build › Permissions.
 9. **End-users** — first the privacy notice they accept: `system_project_end_user_notice_update` writes the draft of the next version (title and a Markdown body: what personal data the application keeps, why, how long, who sees it, whom to contact; the sensitive data register is the source), `system_project_end_user_notice_publish` makes it current, and every end-user is then asked to accept it when they open the application; `system_project_end_user_notice_lookup` reads it (Policies and Risk › Privacy Notice). Publish only what the user has confirmed. Then `system_project_end_user_create` for a new person (name, email, roles, and `privacyNoticeAccepted` only when the user says they accepted the current version outside the application), `system_project_end_user_update` to give an existing account roles or change them; `system_project_user_lookup` finds the account. Build › Users.

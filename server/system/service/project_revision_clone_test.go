@@ -542,6 +542,17 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		},
 		CreatedAt: time.Now(),
 	}))
+	require.NoError(t, store.CreateProjectCdn(ctx, s, &types.ProjectCdn{
+		ID:         nextID(),
+		ProjectID:  parent.ID,
+		Name:       "Hugging Face",
+		Status:     types.CdnStatusApproved,
+		AiSystemID: aiSystem.ID,
+		Meta:       types.ProjectCdnMeta{Hosts: []string{"https://cdn-lfs.huggingface.co"}, AI: true, ApproverID: "7"},
+		CreatedAt:  time.Now(),
+	}))
+	parent.Config.CdnjsOff = true
+	require.NoError(t, store.UpdateProject(ctx, s, parent))
 	require.NoError(t, store.CreateProjectKnowledgeRegister(ctx, s, &types.ProjectKnowledgeRegister{
 		ID:        nextID(),
 		ProjectID: parent.ID,
@@ -737,6 +748,16 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	require.Len(t, draftPwas, 1)
 	require.Equal(t, formClient, draftPwas[0].ClientID)
 	require.Equal(t, "inspections", draftPwas[0].Meta.Stores[0].Name)
+
+	// CDNs: per revision, pointing at the draft's own AI system; the cdnjs
+	// switch goes with the version.
+	draftCdns, _, err := store.SearchProjectCdns(ctx, s, types.ProjectCdnFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftCdns, 1)
+	require.Equal(t, draftSystem.ID, draftCdns[0].AiSystemID)
+	require.Equal(t, []string{"https://cdn-lfs.huggingface.co"}, draftCdns[0].Meta.Hosts)
+	require.Equal(t, "7", draftCdns[0].Meta.ApproverID)
+	require.True(t, rev.Config.CdnjsOff)
 
 	draftRegister, _, err := store.SearchProjectKnowledgeRegisters(ctx, s, types.ProjectKnowledgeRegisterFilter{ProjectID: rev.ID})
 	require.NoError(t, err)

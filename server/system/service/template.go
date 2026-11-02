@@ -75,6 +75,22 @@ func (svc *template) validate(ctx context.Context, t *types.Template) error {
 	if t.Meta.Short == "" {
 		return TemplateErrMissingShort()
 	}
+	// An update carries no project; the stored template's is the one.
+	projectID := t.ProjectID
+	if projectID == 0 && t.ID != 0 {
+		if res, err := loadTemplate(ctx, svc.store, t.ID); err == nil {
+			projectID = res.ProjectID
+		}
+	}
+	if projectID != 0 {
+		allowed, err := ProjectAllowedOrigins(ctx, svc.store, projectID)
+		if err != nil {
+			return err
+		}
+		if err = CheckProjectHTML(t.Template, allowed); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

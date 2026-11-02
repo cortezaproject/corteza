@@ -196,6 +196,11 @@ func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, linke
 				func(x *types.ProjectPwa) error { return store.UpdateProjectPwa(ctx, s, x) }, at, was)
 		},
 		func() error {
+			set, _, err := store.SearchProjectCdns(ctx, s, types.ProjectCdnFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectCdn) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectCdn) error { return store.UpdateProjectCdn(ctx, s, x) }, at, was)
+		},
+		func() error {
 			set, _, err := store.SearchProjectKnowledgeRegisters(ctx, s, types.ProjectKnowledgeRegisterFilter{ProjectID: id, Deleted: all})
 			return stamp(set, err, func(x *types.ProjectKnowledgeRegister) **time.Time { return &x.DeletedAt },
 				func(x *types.ProjectKnowledgeRegister) error { return store.UpdateProjectKnowledgeRegister(ctx, s, x) }, at, was)

@@ -20,8 +20,20 @@ import (
 // handle beside its ID, so a viewer reads by ID and needs no search. A block
 // naming an application carries no HTML and is checked when that
 // application's page is stored.
-func checkCustomBlocks(ctx context.Context, s store.ComposeModules, namespaceID uint64, blocks types.PageBlocks) error {
+//
+// On a page of a project, allowed holds the origins its version approves
+// (systemService.ProjectAllowedOrigins): a Custom block may declare and load,
+// and a Content block load, files only from those. Outside a project it is
+// nil and nothing is held to it.
+func checkCustomBlocks(ctx context.Context, s store.ComposeModules, namespaceID uint64, blocks types.PageBlocks, allowed []string) error {
 	for i, b := range blocks {
+		if b.Kind == "Content" && allowed != nil {
+			if err := systemService.CheckProjectHTML(cast.ToString(b.Options["body"]), allowed); err != nil {
+				return fmt.Errorf("block %d (Content): %w", i+1, err)
+			}
+			continue
+		}
+
 		if b.Kind != "Custom" {
 			continue
 		}
@@ -40,6 +52,14 @@ func checkCustomBlocks(ctx context.Context, s store.ComposeModules, namespaceID 
 
 		if err = systemService.CheckApplicationSource(source, origins, systemService.ApplicationSourceMaxSize); err != nil {
 			return fail(err)
+		}
+		if allowed != nil {
+			if err = systemService.CheckProjectOrigins(origins, allowed); err != nil {
+				return fail(err)
+			}
+			if err = systemService.CheckProjectHTML(source, allowed); err != nil {
+				return fail(err)
+			}
 		}
 		if err = systemService.CheckApplicationLinks(source, cast.ToBool(b.Options["links"])); err != nil {
 			return fail(err)
@@ -82,4 +102,13 @@ func checkCustomBlocks(ctx context.Context, s store.ComposeModules, namespaceID 
 	}
 
 	return nil
+}
+
+// projectOrigins is what a page of namespace ns may load files from: the
+// origins its project version approves, or nil outside a project.
+func projectOrigins(ctx context.Context, s store.Storer, ns *types.Namespace) ([]string, error) {
+	if ns == nil || ns.ProjectID == 0 {
+		return nil, nil
+	}
+	return systemService.ProjectAllowedOrigins(ctx, s, ns.ProjectID)
 }

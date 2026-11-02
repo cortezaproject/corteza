@@ -121,6 +121,7 @@ func (h *projectHandler) register() {
 	h.registerAuthClients()
 	h.registerExternalForms()
 	h.registerPwas()
+	h.registerCdns()
 	h.registerPermissions()
 	h.registerApplications()
 }

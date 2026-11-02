@@ -816,3 +816,29 @@ func TestDeskApprovalsSpanTheCallersProjects(t *testing.T) {
 	}
 	require.Equal(t, map[uint64]uint64{alpha.RootProjectID(): alpha.ID, beta.ID: betaDraft.ID}, got)
 }
+
+func TestSignOffCoversTheDraftsCdns(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+
+	root := seedRevisionProject(t, s, "gates-cdn")
+	fp := func() string {
+		stored, err := loadProject(ctx, s, root.ID)
+		require.NoError(t, err)
+		f, err := svc.versionFingerprint(ctx, stored)
+		require.NoError(t, err)
+		return f
+	}
+
+	before := fp()
+	require.NoError(t, store.CreateProjectCdn(ctx, s, &types.ProjectCdn{
+		ID: nextID(), ProjectID: root.ID, Name: "jsDelivr", Status: types.CdnStatusAwaiting,
+		Meta: types.ProjectCdnMeta{Hosts: []string{"https://cdn.jsdelivr.net"}},
+	}))
+	withCdn := fp()
+	require.NotEqual(t, before, withCdn, "a CDN on the draft is part of what was signed")
+
+	root.Config.CdnjsOff = true
+	require.NoError(t, store.UpdateProject(ctx, s, root))
+	require.NotEqual(t, withCdn, fp(), "switching cdnjs off is part of what was signed")
+}

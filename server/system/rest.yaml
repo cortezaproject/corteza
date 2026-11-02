@@ -6221,6 +6221,113 @@ endpoints:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: projectPwaID, required: true, title: Progressive web app ID }
 
+  - title: Project content delivery networks
+    path: '/projects/{projectID}/cdns'
+    entrypoint: projectCdn
+    genController: true
+    compound: false
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - time
+      - github.com/crusttech/human/server/system/types
+    apis:
+      - name: list
+        method: GET
+        title: List content delivery networks
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: query, title: Search query (matches the name) }
+            - { type: '[]string', name: projectCdnID, title: Filter by content delivery network IDs }
+            - { type: string, name: status, title: 'Status filter (awaiting|approved|declined)' }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: create
+        method: POST
+        title: Create content delivery network
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: name, title: Name of the CDN }
+            - { type: string, name: status, title: 'Where its approval stands (awaiting|approved|declined)' }
+            - { type: uint64, name: aiSystemID, title: "The project's AI system it serves, when it serves one; 0 for none" }
+            - { type: '[]string', name: hosts, title: 'The https origins it is reached on, e.g. https://cdn.jsdelivr.net', genHook: true }
+            - { type: string, name: operator, title: Who runs it, genHook: true }
+            - { type: string, name: description, title: What it is, genHook: true }
+            - { type: string, name: purpose, title: Why this project needs it, genHook: true }
+            - { type: string, name: nature, title: What it serves and how that runs, genHook: true }
+            - { type: bool, name: ai, title: Whether what it serves is an AI system, genHook: true }
+            - { type: string, name: aiWhy, title: Why it is or is not an AI system, genHook: true }
+            - { type: '[]types.ProjectCdnAsset', name: assets, title: 'The files it serves, each with its version, kind and pin', genHook: true }
+            - { type: string, name: dataLeaves, title: What data reaches it when a file is fetched, genHook: true }
+            - { type: string, name: region, title: Where it serves from, genHook: true }
+            - { type: uint64, name: approverID, title: The project member who approved or declined it, genHook: true }
+            - { type: string, name: declineReason, title: Why it was declined, genHook: true }
+
+      - name: read
+        method: GET
+        title: Read content delivery network
+        path: '/{projectCdnID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectCdnID, required: true, title: Content delivery network ID }
+
+      - name: update
+        method: PUT
+        title: Update content delivery network
+        path: '/{projectCdnID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectCdnID, required: true, title: Content delivery network ID }
+          post:
+            - { type: string, name: name, title: Name of the CDN }
+            - { type: string, name: status, title: 'Where its approval stands (awaiting|approved|declined)' }
+            - { type: uint64, name: aiSystemID, title: "The project's AI system it serves, when it serves one; 0 for none" }
+            - { type: '[]string', name: hosts, title: 'The https origins it is reached on, e.g. https://cdn.jsdelivr.net', genHook: true }
+            - { type: string, name: operator, title: Who runs it, genHook: true }
+            - { type: string, name: description, title: What it is, genHook: true }
+            - { type: string, name: purpose, title: Why this project needs it, genHook: true }
+            - { type: string, name: nature, title: What it serves and how that runs, genHook: true }
+            - { type: bool, name: ai, title: Whether what it serves is an AI system, genHook: true }
+            - { type: string, name: aiWhy, title: Why it is or is not an AI system, genHook: true }
+            - { type: '[]types.ProjectCdnAsset', name: assets, title: 'The files it serves, each with its version, kind and pin', genHook: true }
+            - { type: string, name: dataLeaves, title: What data reaches it when a file is fetched, genHook: true }
+            - { type: string, name: region, title: Where it serves from, genHook: true }
+            - { type: uint64, name: approverID, title: The project member who approved or declined it, genHook: true }
+            - { type: string, name: declineReason, title: Why it was declined, genHook: true }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Delete content delivery network
+        path: '/{projectCdnID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectCdnID, required: true, title: Content delivery network ID }
+
+      - name: cdnjs
+        method: PUT
+        title: Switch cdnjs, the platform's default CDN, on or off for a project version
+        path: '/cdnjs'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: bool, name: allowed, title: Whether the version's code may load from cdnjs }
+
   - title: Project DPIA processes
     path: '/projects/{projectID}/dpia'
     entrypoint: projectDpia

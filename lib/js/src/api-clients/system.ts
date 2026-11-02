@@ -15144,6 +15144,334 @@ export default class System {
     return `/projects/${projectID}/pwas/${projectPwaID}`
   }
 
+  // List content delivery networks
+  async projectCdnList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, query, projectCdnID, status, deleted, limit, incTotal, pageCursor, sort } =
+      (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectCdnListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      query,
+      projectCdnID,
+      status,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectCdnListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectCdnList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectCdnListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/cdns/`
+  }
+
+  // Create content delivery network
+  async projectCdnCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      name,
+      status,
+      aiSystemID,
+      hosts,
+      operator,
+      description,
+      purpose,
+      nature,
+      ai,
+      aiWhy,
+      assets,
+      dataLeaves,
+      region,
+      approverID,
+      declineReason,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectCdnCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      name,
+      status,
+      aiSystemID,
+      hosts,
+      operator,
+      description,
+      purpose,
+      nature,
+      ai,
+      aiWhy,
+      assets,
+      dataLeaves,
+      region,
+      approverID,
+      declineReason,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectCdnCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectCdnCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectCdnCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/cdns/`
+  }
+
+  // Read content delivery network
+  async projectCdnRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectCdnID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectCdnID) {
+      throw Error('field projectCdnID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectCdnReadEndpoint({
+        projectID,
+        projectCdnID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectCdnReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectCdnRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectCdnReadEndpoint(a: KV): string {
+    const { projectID, projectCdnID } = a || {}
+    return `/projects/${projectID}/cdns/${projectCdnID}`
+  }
+
+  // Update content delivery network
+  async projectCdnUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      projectCdnID,
+      name,
+      status,
+      aiSystemID,
+      hosts,
+      operator,
+      description,
+      purpose,
+      nature,
+      ai,
+      aiWhy,
+      assets,
+      dataLeaves,
+      region,
+      approverID,
+      declineReason,
+      updatedAt,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectCdnID) {
+      throw Error('field projectCdnID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectCdnUpdateEndpoint({
+        projectID,
+        projectCdnID,
+      }),
+    }
+    cfg.data = {
+      name,
+      status,
+      aiSystemID,
+      hosts,
+      operator,
+      description,
+      purpose,
+      nature,
+      ai,
+      aiWhy,
+      assets,
+      dataLeaves,
+      region,
+      approverID,
+      declineReason,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectCdnUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectCdnUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectCdnUpdateEndpoint(a: KV): string {
+    const { projectID, projectCdnID } = a || {}
+    return `/projects/${projectID}/cdns/${projectCdnID}`
+  }
+
+  // Delete content delivery network
+  async projectCdnDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectCdnID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectCdnID) {
+      throw Error('field projectCdnID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectCdnDeleteEndpoint({
+        projectID,
+        projectCdnID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectCdnDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectCdnDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectCdnDeleteEndpoint(a: KV): string {
+    const { projectID, projectCdnID } = a || {}
+    return `/projects/${projectID}/cdns/${projectCdnID}`
+  }
+
+  // Switch cdnjs, the platform&#x27;s default CDN, on or off for a project version
+  async projectCdnCdnjs(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, allowed } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectCdnCdnjsEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      allowed,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectCdnCdnjsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectCdnCdnjs(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectCdnCdnjsEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/cdns/cdnjs`
+  }
+
   // List DPIA processes
   async projectDpiaList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID, query, projectDpiaID, result, deleted, limit, incTotal, pageCursor, sort } =

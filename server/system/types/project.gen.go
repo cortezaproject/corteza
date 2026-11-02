@@ -47,6 +47,7 @@ type (
 		RolesChangedAt              map[ProjectMemberRole]time.Time         `json:"rolesChangedAt,omitempty"`
 		RolesPerVersion             bool                                    `json:"rolesPerVersion,omitempty"`
 		Gates                       *ProjectGates                           `json:"gates,omitempty"`
+		CdnjsOff                    bool                                    `json:"cdnjsOff,omitempty"`
 	}
 
 	ProjectGates struct {
@@ -320,6 +321,10 @@ func (r ProjectConfig) Diff(cmp *ProjectConfig) []*revisions.Change {
 			c.Key = "gates." + c.Key
 			out = append(out, c)
 		}
+	}
+
+	if r.CdnjsOff != cmp.CdnjsOff {
+		out = append(out, &revisions.Change{Key: "cdnjsOff", Old: []any{cmp.CdnjsOff}, New: []any{r.CdnjsOff}})
 	}
 
 	return out

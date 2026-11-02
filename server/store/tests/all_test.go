@@ -170,6 +170,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectAiSystemEntry", func(t *testing.T) {
 		testProjectAiSystemEntrys(t, s)
 	})
+	t.Run("projectCdn", func(t *testing.T) {
+		testProjectCdns(t, s)
+	})
 	t.Run("projectDpia", func(t *testing.T) {
 		testProjectDpias(t, s)
 	})

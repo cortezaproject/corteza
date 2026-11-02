@@ -56,6 +56,7 @@ component: schema.#component & {
 		"project-dpia":                 project_dpia
 		"project-external-form":        project_external_form
 		"project-pwa":                  project_pwa
+		"project-cdn":                  project_cdn
 		"project-knowledge-register":   project_knowledge_register
 		"project-runtime-enforcement":  project_runtime_enforcement
 		"project-monitoring-rule":      project_monitoring_rule
@@ -187,6 +188,8 @@ component: schema.#component & {
 		"project-external-forms.search": description: "List, search or filter external forms"
 		"project-pwa.create": description: "Create progressive web apps"
 		"project-pwas.search": description: "List, search or filter progressive web apps"
+		"project-cdn.create": description: "Create content delivery networks"
+		"project-cdns.search": description: "List, search or filter content delivery networks"
 
 		"project-knowledge-register.create": description: "Create knowledge register entries"
 		"project-knowledge-registers.search": description: "List, search or filter knowledge register entries"

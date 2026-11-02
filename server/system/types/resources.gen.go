@@ -55,6 +55,7 @@ const (
 	ProjectDpiaResourceType                 = "corteza::system:project-dpia"
 	ProjectExternalFormResourceType         = "corteza::system:project-external-form"
 	ProjectPwaResourceType                  = "corteza::system:project-pwa"
+	ProjectCdnResourceType                  = "corteza::system:project-cdn"
 	ProjectKnowledgeRegisterResourceType    = "corteza::system:project-knowledge-register"
 	ProjectRuntimeEnforcementResourceType   = "corteza::system:project-runtime-enforcement"
 	ProjectMonitoringRuleResourceType       = "corteza::system:project-monitoring-rule"

@@ -400,6 +400,19 @@ func SystemProjectPwaRbacReferences(projectPwa string) (res *Ref, pp []*Ref, err
 	return
 }
 
+// SystemProjectCdnRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectCdnRbacReferences(projectCdn string) (res *Ref, pp []*Ref, err error) {
+	if projectCdn != "*" {
+		res = &Ref{ResourceType: types.ProjectCdnResourceType, Identifiers: MakeIdentifiers(projectCdn)}
+	}
+
+	return
+}
+
 // SystemProjectKnowledgeRegisterRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

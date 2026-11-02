@@ -96,6 +96,7 @@ type (
 		Projects
 		ProjectAiSystems
 		ProjectAiSystemEntrys
+		ProjectCdns
 		ProjectDpias
 		ProjectExternalForms
 		ProjectFriaScenarios
@@ -806,6 +807,18 @@ type (
 		DeleteProjectAiSystemEntryByProjectAiSystemIDResourceRef(ctx context.Context, projectAiSystemID uint64, resourceRef string) error
 		TruncateProjectAiSystemEntrys(ctx context.Context) error
 		LookupProjectAiSystemEntryByProjectAiSystemIDResourceRef(ctx context.Context, projectAiSystemID uint64, resourceRef string) (*systemType.ProjectAiSystemEntry, error)
+	}
+
+	ProjectCdns interface {
+		SearchProjectCdns(ctx context.Context, f systemType.ProjectCdnFilter) (systemType.ProjectCdnSet, systemType.ProjectCdnFilter, error)
+		CreateProjectCdn(ctx context.Context, rr ...*systemType.ProjectCdn) error
+		UpdateProjectCdn(ctx context.Context, rr ...*systemType.ProjectCdn) error
+		UpsertProjectCdn(ctx context.Context, rr ...*systemType.ProjectCdn) error
+		DeleteProjectCdn(ctx context.Context, rr ...*systemType.ProjectCdn) error
+
+		DeleteProjectCdnByID(ctx context.Context, id uint64) error
+		TruncateProjectCdns(ctx context.Context) error
+		LookupProjectCdnByID(ctx context.Context, id uint64) (*systemType.ProjectCdn, error)
 	}
 
 	ProjectDpias interface {
@@ -4595,6 +4608,64 @@ func TruncateProjectAiSystemEntrys(ctx context.Context, s ProjectAiSystemEntrys)
 // This function is auto-generated
 func LookupProjectAiSystemEntryByProjectAiSystemIDResourceRef(ctx context.Context, s ProjectAiSystemEntrys, projectAiSystemID uint64, resourceRef string) (*systemType.ProjectAiSystemEntry, error) {
 	return s.LookupProjectAiSystemEntryByProjectAiSystemIDResourceRef(ctx, projectAiSystemID, resourceRef)
+}
+
+// SearchProjectCdns returns all matching ProjectCdns from store
+//
+// This function is auto-generated
+func SearchProjectCdns(ctx context.Context, s ProjectCdns, f systemType.ProjectCdnFilter) (systemType.ProjectCdnSet, systemType.ProjectCdnFilter, error) {
+	return s.SearchProjectCdns(ctx, f)
+}
+
+// CreateProjectCdn creates one or more ProjectCdns in store
+//
+// This function is auto-generated
+func CreateProjectCdn(ctx context.Context, s ProjectCdns, rr ...*systemType.ProjectCdn) error {
+	return s.CreateProjectCdn(ctx, rr...)
+}
+
+// UpdateProjectCdn updates one or more (existing) ProjectCdns in store
+//
+// This function is auto-generated
+func UpdateProjectCdn(ctx context.Context, s ProjectCdns, rr ...*systemType.ProjectCdn) error {
+	return s.UpdateProjectCdn(ctx, rr...)
+}
+
+// UpsertProjectCdn creates new or updates existing one or more ProjectCdns in store
+//
+// This function is auto-generated
+func UpsertProjectCdn(ctx context.Context, s ProjectCdns, rr ...*systemType.ProjectCdn) error {
+	return s.UpsertProjectCdn(ctx, rr...)
+}
+
+// DeleteProjectCdn deletes one or more ProjectCdns from store
+//
+// This function is auto-generated
+func DeleteProjectCdn(ctx context.Context, s ProjectCdns, rr ...*systemType.ProjectCdn) error {
+	return s.DeleteProjectCdn(ctx, rr...)
+}
+
+// DeleteProjectCdnByID deletes one or more ProjectCdns from store
+//
+// This function is auto-generated
+func DeleteProjectCdnByID(ctx context.Context, s ProjectCdns, id uint64) error {
+	return s.DeleteProjectCdnByID(ctx, id)
+}
+
+// TruncateProjectCdns Deletes all ProjectCdns from store
+//
+// This function is auto-generated
+func TruncateProjectCdns(ctx context.Context, s ProjectCdns) error {
+	return s.TruncateProjectCdns(ctx)
+}
+
+// LookupProjectCdnByID searches for content delivery network by ID
+//
+// It also returns deleted content delivery networks.
+//
+// This function is auto-generated
+func LookupProjectCdnByID(ctx context.Context, s ProjectCdns, id uint64) (*systemType.ProjectCdn, error) {
+	return s.LookupProjectCdnByID(ctx, id)
 }
 
 // SearchProjectDpias returns all matching ProjectDpias from store

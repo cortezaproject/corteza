@@ -64,9 +64,17 @@ type (
 
 	// The one response that carries a custom application's HTML.
 	applicationSourcePayload struct {
-		ApplicationID uint64                       `json:"applicationID,string"`
-		Source        string                       `json:"source"`
-		SourceMeta    *types.ApplicationSourceMeta `json:"sourceMeta,omitempty"`
+		ApplicationID uint64            `json:"applicationID,string"`
+		Source        string            `json:"source"`
+		SourceMeta    *servedSourceMeta `json:"sourceMeta,omitempty"`
+	}
+
+	// servedSourceMeta is the declaration as the sandbox is built from it:
+	// what the page declared, and whether its project version has switched
+	// cdnjs off.
+	servedSourceMeta struct {
+		*types.ApplicationSourceMeta
+		NoCdnjs bool `json:"noCdnjs,omitempty"`
 	}
 
 	// The public settings and the key of the link, to whoever may change them;
@@ -194,11 +202,23 @@ func (ctrl *Application) SourceRead(ctx context.Context, r *request.ApplicationS
 		return nil, service.ApplicationErrNotAllowedToRead()
 	}
 
-	return &applicationSourcePayload{
-		ApplicationID: app.ID,
-		Source:        app.Source,
-		SourceMeta:    app.SourceMeta,
-	}, nil
+	out := &applicationSourcePayload{ApplicationID: app.ID, Source: app.Source}
+	if app.SourceMeta != nil {
+		out.SourceMeta = &servedSourceMeta{ApplicationSourceMeta: app.SourceMeta}
+	}
+	if app.ProjectID != 0 {
+		on, err := service.ProjectCdnjsAllowed(ctx, service.DefaultStore, app.ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		if !on {
+			if out.SourceMeta == nil {
+				out.SourceMeta = &servedSourceMeta{ApplicationSourceMeta: &types.ApplicationSourceMeta{}}
+			}
+			out.SourceMeta.NoCdnjs = true
+		}
+	}
+	return out, nil
 }
 
 func (ctrl *Application) SourceSet(ctx context.Context, r *request.ApplicationSourceSet) (interface{}, error) {

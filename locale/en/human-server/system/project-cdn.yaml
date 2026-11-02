@@ -1,0 +1,23 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  aiSystemNotInProject: The AI system has to be one of this project version's own, from Govern › AI Systems.
+  approverNotMember: The person who approved or declined it has to be a member of the project.
+  approverRequired: Name the project member who approved or declined this content delivery network.
+  declineReasonRequired: Say why this content delivery network was declined.
+  defaultHost: cdnjs is the platform's default CDN. Switch it on or off instead of listing it.
+  duplicateHost: Another content delivery network of this version already lists one of these hosts.
+  invalidAsset: Each asset needs a name.
+  invalidHost: A host has to be an exact https address such as https://cdn.jsdelivr.net, with no path and no wildcard.
+  invalidID: The content delivery network ID is missing or isn't valid.
+  invalidStatus: A content delivery network is awaiting approval, approved or declined.
+  missingName: A content delivery network needs a name.
+  missingProject: A content delivery network needs a project.
+  noHosts: List at least one host the content delivery network is reached on.
+  notAllowedToCreate: You don't have permission to add content delivery networks.
+  notAllowedToDelete: You don't have permission to remove this content delivery network.
+  notAllowedToRead: You don't have permission to view this content delivery network.
+  notAllowedToSearch: You don't have permission to search or list content delivery networks.
+  notAllowedToSwitchCdnjs: You don't have permission to switch cdnjs for this project version.
+  notAllowedToUpdate: You don't have permission to change this content delivery network.
+  notFound: This content delivery network doesn't exist or has been removed.
+  staleData: Someone else changed this content delivery network after you opened it. Refresh to see the latest version.

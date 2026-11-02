@@ -193,7 +193,8 @@ type (
 		// The modules of Modules it may also delete records from.
 		Deletes []string `json:"deletes"`
 		// Exact https origins the page may load scripts, styles, fonts and
-		// images from, besides cdnjs.
+		// images from, besides cdnjs. On a page of a project, only hosts of the
+		// version's approved content delivery networks.
 		Origins []string `json:"origins"`
 		// Handles of the workflows and TAQs the page may run.
 		Automations []string `json:"automations"`

@@ -215,6 +215,16 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 		}
 	}
 
+	cdns, _, err := store.SearchProjectCdns(ctx, svc.store, types.ProjectCdnFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range cdns {
+		if err = add("cdn", r); err != nil {
+			return nil, err
+		}
+	}
+
 	kbr, _, err := store.SearchProjectKnowledgeRegisters(ctx, svc.store, types.ProjectKnowledgeRegisterFilter{ProjectID: draft.ID})
 	if err != nil {
 		return nil, err
@@ -270,6 +280,11 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 	}
 	if err = add("gates", draft.Config.GateSet()); err != nil {
 		return nil, err
+	}
+	// Only a switched-off cdnjs is a line, so a version that never touched it
+	// keeps the fingerprint it had.
+	if draft.Config.CdnjsOff {
+		lines = append(lines, "cdnjs\x1foff")
 	}
 
 	for _, r := range types.ProjectMemberRoles {

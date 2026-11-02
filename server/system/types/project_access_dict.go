@@ -33,6 +33,7 @@ var (
 	ProjectDpiaSections               = []string{"govern.dpia"}
 	ProjectKnowledgeRegisterSections  = []string{"govern.knowledgeBases"}
 	ProjectRuntimeEnforcementSections = []string{"govern.runtimeEnforcement"}
+	ProjectCdnSections                = []string{"setup.cdn"}
 	ProjectMonitoringRuleSections     = []string{"govern.monitoringRules"}
 )
 
@@ -75,6 +76,7 @@ var ProjectResourceSections = map[string][]string{
 	AuthClientResourceType:                AuthClientSections,
 	ProjectExternalFormResourceType:       ExternalFormSections,
 	ProjectPwaResourceType:                PwaSections,
+	ProjectCdnResourceType:                ProjectCdnSections,
 }
 
 func (r ProjectKnowledgeRegister) Dict() map[string]interface{} {
@@ -115,6 +117,10 @@ func (r ProjectExternalForm) Dict() map[string]interface{} {
 
 func (r ProjectPwa) Dict() map[string]interface{} {
 	return projectaccess.DictOfBuildSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, PwaSections...)
+}
+
+func (r ProjectCdn) Dict() map[string]interface{} {
+	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectCdnSections...)
 }
 
 func (r Agent) Dict() map[string]interface{} {

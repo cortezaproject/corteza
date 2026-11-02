@@ -179,6 +179,8 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	// written by the gate endpoints alone.
 	new.Approvals = types.ProjectApprovals{}
 	new.Config.Gates = nil
+	// cdnjs starts on; the CDN endpoint alone switches it.
+	new.Config.CdnjsOff = false
 	new.ArchivedAt = nil
 	// Never shelved, so there is nothing for an unarchive to restore. Cleared
 	// rather than trusted: config arrives from the client wholesale.
@@ -370,6 +372,9 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 
 	// The gate set is written by the gates endpoint alone.
 	upd.Config.Gates = res.Config.Gates
+
+	// The cdnjs switch is written by the CDN endpoint alone.
+	upd.Config.CdnjsOff = res.Config.CdnjsOff
 
 	// Permitted connectors are written by the connector endpoint alone.
 	upd.Config.ResourceManagement.Connections = res.Config.ResourceManagement.Connections

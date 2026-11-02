@@ -367,3 +367,40 @@ func TestProjectRuleGuardOnApplications(t *testing.T) {
 	require.Equal(t, "ruleOutsideProject", errType(guard(ctx, allow(p.role.ID, "corteza::system:application/*", "access"))))
 	require.NoError(t, guard(ctx, &rbac.Rule{RoleID: p.role.ID, Resource: res(theirs.ID), Operation: "access", Access: rbac.Inherit}))
 }
+
+// A project's application may name and load only the hosts its version
+// approves, and cdnjs while it is on; one outside a project may name any.
+func TestProjectApplicationLoadsFromApprovedCdnsOnly(t *testing.T) {
+	ctx := context.Background()
+	s := newGuardStore(t)
+	svc := newProjectApplicationService(s)
+
+	draft := seedGuardedProject(t, s, types.ProjectStatusDraft)
+	app, err := svc.Create(ctx, &types.Application{Name: "Board", ProjectID: draft.project.ID, Unify: &types.ApplicationUnify{Kind: ApplicationKindCustom}})
+	require.NoError(t, err)
+
+	set := func(source string, origins ...string) error {
+		return svc.SetSource(ctx, app, source, &types.ApplicationSourceMeta{Origins: origins})
+	}
+
+	require.ErrorContains(t, set("<p>x</p>", "https://cdn.jsdelivr.net"), "https://cdn.jsdelivr.net is not an approved content delivery network")
+
+	require.NoError(t, store.CreateProjectCdn(ctx, s, &types.ProjectCdn{
+		ID: nextID(), ProjectID: draft.project.ID, Name: "jsDelivr", Status: types.CdnStatusApproved,
+		Meta: types.ProjectCdnMeta{Hosts: []string{"https://cdn.jsdelivr.net"}},
+	}))
+	require.NoError(t, set("<p>x</p>", "https://cdn.jsdelivr.net"))
+
+	cdnjs := `<script src="https://cdnjs.cloudflare.com/ajax/libs/chart.js/4.4.1/chart.umd.min.js"></script>`
+	require.NoError(t, set(cdnjs), "cdnjs is on by default")
+
+	p, err := store.LookupProjectByID(ctx, s, draft.project.ID)
+	require.NoError(t, err)
+	p.Config.CdnjsOff = true
+	require.NoError(t, store.UpdateProject(ctx, s, p))
+	require.ErrorContains(t, set(cdnjs), "https://cdnjs.cloudflare.com is switched off")
+
+	loose, err := svc.Create(ctx, &types.Application{Name: "Loose", Unify: &types.ApplicationUnify{Kind: ApplicationKindCustom}})
+	require.NoError(t, err)
+	require.NoError(t, svc.SetSource(ctx, loose, "<p>x</p>", &types.ApplicationSourceMeta{Origins: []string{"https://unpkg.com"}}), "outside a project the page sets its origins")
+}

@@ -158,6 +158,7 @@ var (
 	DefaultProjectDpia               *projectDpia
 	DefaultProjectExternalForm       *projectExternalForm
 	DefaultProjectPwa                *projectPwa
+	DefaultProjectCdn                *projectCdn
 	DefaultProjectKnowledgeRegister  *projectKnowledgeRegister
 	DefaultProjectRuntimeEnforcement *projectRuntimeEnforcement
 	DefaultProjectMonitoringRule     *projectMonitoringRule
@@ -361,6 +362,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectDpia = ProjectDpia()
 	DefaultProjectExternalForm = ProjectExternalForm()
 	DefaultProjectPwa = ProjectPwa()
+	DefaultProjectCdn = ProjectCdn()
 	DefaultProjectKnowledgeRegister = ProjectKnowledgeRegister()
 	DefaultProjectRuntimeEnforcement = ProjectRuntimeEnforcement()
 	DefaultProjectMonitoringRule = ProjectMonitoringRule()

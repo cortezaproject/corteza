@@ -62,6 +62,9 @@ type sourcePayload struct {
 	AskLinks   string   `json:"askLinks,omitempty"`
 	Links      bool     `json:"links,omitempty"`
 
+	// Whether the app's project version has switched cdnjs off.
+	NoCdnjs bool `json:"noCdnjs,omitempty"`
+
 	// The instance's saved palettes, as the webapp reads them from
 	// ui.studio.themes: a visitor cannot read settings.
 	Themes any `json:"themes,omitempty"`
@@ -85,6 +88,14 @@ func (c *Controller) source(w http.ResponseWriter, r *http.Request) {
 		out.Namespace, out.Origins, out.Chatbots = m.Namespace, m.Origins, m.Chatbots
 		out.Modules, out.Writes, out.Deletes, out.Automation = m.Modules, m.Writes, m.Deletes, m.Automations
 		out.AskLinks, out.Links = m.AskLinks, m.Links
+	}
+	if app.ProjectID != 0 {
+		on, err := sysService.ProjectCdnjsAllowed(r.Context(), c.store, app.ProjectID)
+		if err != nil {
+			reply(w, http.StatusInternalServerError, map[string]any{"error": "the app could not be loaded"})
+			return
+		}
+		out.NoCdnjs = !on
 	}
 
 	w.Header().Set("Cache-Control", "no-store")

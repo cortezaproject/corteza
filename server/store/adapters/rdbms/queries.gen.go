@@ -6285,6 +6285,126 @@ var (
 		}
 	}
 
+	// projectCdnTable represents projectCdns store table
+	//
+	// This value is auto-generated
+	projectCdnTable = goqu.T("project_cdns")
+
+	// projectCdnSelectQuery assembles select query for fetching projectCdns
+	//
+	// This function is auto-generated
+	projectCdnSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"name",
+			"status",
+			"rel_ai_system",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectCdnTable)
+	}
+
+	// projectCdnInsertQuery assembles query inserting projectCdns
+	//
+	// This function is auto-generated
+	projectCdnInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectCdn) *goqu.InsertDataset {
+		return d.Insert(projectCdnTable).
+			Rows(goqu.Record{
+				"id":            res.ID,
+				"rel_tenant":    res.TenantID,
+				"rel_project":   res.ProjectID,
+				"name":          res.Name,
+				"status":        res.Status,
+				"rel_ai_system": res.AiSystemID,
+				"meta":          res.Meta,
+				"created_at":    res.CreatedAt,
+				"updated_at":    res.UpdatedAt,
+				"deleted_at":    res.DeletedAt,
+				"created_by":    res.CreatedBy,
+				"updated_by":    res.UpdatedBy,
+				"deleted_by":    res.DeletedBy,
+			})
+	}
+
+	// projectCdnUpsertQuery assembles (insert+on-conflict) query for replacing projectCdns
+	//
+	// This function is auto-generated
+	projectCdnUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectCdn) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectCdnInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":    res.TenantID,
+						"rel_project":   res.ProjectID,
+						"name":          res.Name,
+						"status":        res.Status,
+						"rel_ai_system": res.AiSystemID,
+						"meta":          res.Meta,
+						"created_at":    res.CreatedAt,
+						"updated_at":    res.UpdatedAt,
+						"deleted_at":    res.DeletedAt,
+						"created_by":    res.CreatedBy,
+						"updated_by":    res.UpdatedBy,
+						"deleted_by":    res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectCdnUpdateQuery assembles query for updating projectCdns
+	//
+	// This function is auto-generated
+	projectCdnUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectCdn) *goqu.UpdateDataset {
+		return d.Update(projectCdnTable).
+			Set(goqu.Record{
+				"rel_tenant":    res.TenantID,
+				"rel_project":   res.ProjectID,
+				"name":          res.Name,
+				"status":        res.Status,
+				"rel_ai_system": res.AiSystemID,
+				"meta":          res.Meta,
+				"created_at":    res.CreatedAt,
+				"updated_at":    res.UpdatedAt,
+				"deleted_at":    res.DeletedAt,
+				"created_by":    res.CreatedBy,
+				"updated_by":    res.UpdatedBy,
+				"deleted_by":    res.DeletedBy,
+			}).
+			Where(projectCdnPrimaryKeys(res))
+	}
+
+	// projectCdnDeleteQuery assembles delete query for removing projectCdns
+	//
+	// This function is auto-generated
+	projectCdnDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectCdnTable).Where(ee...)
+	}
+
+	// projectCdnDeleteQuery assembles delete query for removing projectCdns
+	//
+	// This function is auto-generated
+	projectCdnTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectCdnTable)
+	}
+
+	// projectCdnPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectCdnPrimaryKeys = func(res *systemType.ProjectCdn) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectDpiaTable represents projectDpias store table
 	//
 	// This value is auto-generated

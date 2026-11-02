@@ -310,7 +310,11 @@ func (svc page) handleUpdate(ctx context.Context, upd *types.Page) pageUpdateHan
 			return pageUnchanged, err
 		}
 
-		if err := checkCustomBlocks(ctx, svc.store, ns.ID, upd.Blocks); err != nil {
+		allowed, err := projectOrigins(ctx, svc.store, ns)
+		if err != nil {
+			return pageUnchanged, err
+		}
+		if err := checkCustomBlocks(ctx, svc.store, ns.ID, upd.Blocks, allowed); err != nil {
 			return pageUnchanged, err
 		}
 
@@ -493,7 +497,11 @@ func (svc *page) onCreate(ctx context.Context, new *types.Page) error {
 			return err
 		}
 
-		if err = checkCustomBlocks(ctx, s, ns.ID, new.Blocks); err != nil {
+		allowed, err := projectOrigins(ctx, s, ns)
+		if err != nil {
+			return err
+		}
+		if err = checkCustomBlocks(ctx, s, ns.ID, new.Blocks, allowed); err != nil {
 			return err
 		}
 
