@@ -768,6 +768,52 @@ func TestComposePageCloneWithoutPage(t *testing.T) {
 	req.Zero(cloned.(*ComposePage).GetValue().ID)
 }
 
+// A create event carries a nil old resource (oldNamespace, oldModule), and a
+// workflow session clones every scope variable into its stack trace frames.
+func TestComposeTypesCloneWithoutValue(t *testing.T) {
+	tcc := []struct {
+		name string
+		new  func() (expr.TypedValue, error)
+		id   func(expr.TypedValue) uint64
+	}{
+		{
+			name: "namespace",
+			new:  func() (expr.TypedValue, error) { return NewComposeNamespace((*types.Namespace)(nil)) },
+			id:   func(v expr.TypedValue) uint64 { return v.(*ComposeNamespace).GetValue().ID },
+		},
+		{
+			name: "module",
+			new:  func() (expr.TypedValue, error) { return NewComposeModule((*types.Module)(nil)) },
+			id:   func(v expr.TypedValue) uint64 { return v.(*ComposeModule).GetValue().ID },
+		},
+		{
+			name: "attachment",
+			new:  func() (expr.TypedValue, error) { return NewAttachment((*types.Attachment)(nil)) },
+			id:   func(v expr.TypedValue) uint64 { return v.(*Attachment).GetValue().ID },
+		},
+	}
+
+	for _, tc := range tcc {
+		t.Run(tc.name, func(t *testing.T) {
+			var (
+				req  = require.New(t)
+				vars = &expr.Vars{}
+			)
+
+			val, err := tc.new()
+			req.NoError(err)
+			req.NoError(vars.Set(tc.name, val))
+
+			clone, err := vars.Clone()
+			req.NoError(err)
+
+			cloned, err := clone.(*expr.Vars).Select(tc.name)
+			req.NoError(err)
+			req.Zero(tc.id(cloned))
+		})
+	}
+}
+
 // TestComposePageInputResolution walks the path a page automation button takes:
 // the webapp posts the page as {"@type":"ComposePage","@value":{…}}, the REST
 // layer unmarshals that into an expr.Unresolved and resolves it against the

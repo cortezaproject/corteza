@@ -25,6 +25,10 @@ func CastToComposeNamespace(val interface{}) (out *types.Namespace, err error) {
 
 	switch val := expr.UntypedValue(val).(type) {
 	case *types.Namespace:
+		if val == nil {
+			val = &types.Namespace{}
+		}
+
 		return val, nil
 	case map[string]interface{}:
 		out = &types.Namespace{}
@@ -48,6 +52,10 @@ func CastToComposeModule(val interface{}) (out *types.Module, err error) {
 
 	switch val := expr.UntypedValue(val).(type) {
 	case *types.Module:
+		if val == nil {
+			val = &types.Module{}
+		}
+
 		return val, nil
 	case map[string]interface{}:
 		out = &types.Module{}
@@ -565,6 +573,10 @@ func isNil(i interface{}) bool {
 func CastToAttachment(val interface{}) (out *types.Attachment, err error) {
 	switch val := expr.UntypedValue(val).(type) {
 	case *types.Attachment:
+		if val == nil {
+			val = &types.Attachment{}
+		}
+
 		return val, nil
 	default:
 		return nil, fmt.Errorf("unable to cast type %T to %T", val, out)
