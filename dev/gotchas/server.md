@@ -275,3 +275,7 @@ In the `tests/system` apitest assertions, `$.response.set[?(@.id=="1")].list` yi
 ### Some component searches are denied to `authenticated`
 
 `provision/000_base/system_access_control.yaml` ends in a `deny:` block that takes back `auth-clients.search`, `users.search` and `roles.search` from every logged-in user, so a project kind built on one of them cannot copy the "authenticated may search, each result filtered by read" pattern the other project kinds use: the deny wins for members too. Project auth clients admit the search in the service instead (`CanReadInProject` on the filter's project, `system/service/auth_client.go` Search) and keep the per-client read check.
+
+### Every grant to `authenticated` is pinned by a test
+
+`system/envoy/provision_baseline_test.go` (`TestProvisionBaseAccessControl`) decodes `system_access_control.yaml` and fails on any rule granted to `authenticated` it does not list. A new project kind's `project-<kind>s.search` grant goes into its list of project searches in the same change.

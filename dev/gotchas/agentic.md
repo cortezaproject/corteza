@@ -73,3 +73,7 @@ In `executeTools`, `policy.MapValues(call.Args)` is the same map, not a copy, so
 ## A shipped agent's tools are re-validated on every admin update
 
 `systemagents/catalogue.go` grants the Human Assistant tool groups, and an admin's update (`service/agent.go` `onUpdate`) puts the release's tools back with `lockedUpdate` and then runs `ValidateAgentAccess` on them. A group the catalogue grants must therefore be in `agentGrantGroups` (`service/agent_access.go`), or switching the assistant off fails with `group "…" is not one of`. The `project` group is separate from `configuring`: `system_project_create`, lookup, status and every governance register sit only there. `server/tests/mcp/assistant_test.go` checks that every tool and skill a shipped agent's prompt names is one its grants reach.
+
+## The console link is the result's `url`, and it overwrites a field of that name
+
+`toolkit.JSONResultWith(v, links)` sets each link as a top-level key of `v`'s JSON, after it, so a link named `url` (the convention: `weburl.<Kind>(id)`) silently replaces a resource's own `url` field — a single-form result showed the console link where the form's address should be. A kind with an address of its own returns it under another name (`formURL` in `project_external_form_handler.go`).
