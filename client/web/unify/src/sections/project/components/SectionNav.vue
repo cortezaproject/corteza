@@ -17,8 +17,8 @@
       @click="open = !open"
     >
       <CEntityLabel
-        :icon="currentSection.icon"
-        :hue="currentSection.hue"
+        :icon="currentSection.navIcon || currentSection.icon"
+        :hue="currentSection.navHue || currentSection.hue"
         size="sm"
         :title="$t(currentSection.navLabelKey || currentSection.labelKey)"
         :subtitle="currentSubItem ? $t(currentSubItem.labelKey) : ''"
@@ -58,8 +58,8 @@
             @click="select(section.key)"
           >
             <CEntityLabel
-              :icon="section.icon"
-              :hue="section.hue"
+              :icon="section.navIcon || section.icon"
+              :hue="section.navHue || section.hue"
               size="sm"
               class="flex-1"
               :class="{ [UNBUILT]: section.unbuilt }"
@@ -174,8 +174,8 @@
               @click="select(section.key)"
             >
               <CEntityLabel
-                :icon="section.icon"
-                :hue="section.hue"
+                :icon="section.navIcon || section.icon"
+                :hue="section.navHue || section.hue"
                 size="sm"
                 class="flex-1"
                 :class="{ [UNBUILT]: section.unbuilt }"

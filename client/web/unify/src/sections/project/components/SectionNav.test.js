@@ -170,6 +170,19 @@ describe('SectionNav', () => {
     )
   })
 
+  it('draws the pages section in its menu icon, keeping its own for the pane', () => {
+    const label = key =>
+      mountNav({ current: key })
+        .get(`[data-test-id="section-${key}"]`)
+        .findComponent({ name: 'CEntityLabel' })
+    expect(label('pages').props('icon')).toBe('pi pi-box')
+    expect(label('dataLayer').props('icon')).toBe('pi pi-database')
+    expect(mountNav({ current: 'pages' }).get('[data-test-id="nav-fold-toggle"]').html()).toContain(
+      'pi-box',
+    )
+    expect(BUILD.sections.find(s => s.key === 'pages').icon).toBe('pi pi-th-large')
+  })
+
   // A section not built yet is dimmed and carries an hourglass, in the steps
   // and in the grouped rows; a built one has neither.
   it('marks the sections not built yet', () => {

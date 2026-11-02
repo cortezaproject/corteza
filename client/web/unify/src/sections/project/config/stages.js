@@ -37,8 +37,16 @@ export const withSubs = (s, subs) => ({
   subs: subs.map(([key, icon]) => sub(s.key, key, icon)),
 })
 
-// `s` named in the section menu by its own label, not its section label.
-const navLabel = s => ({ ...s, navLabelKey: `project.console.navLabels.${s.key}` })
+// `s` named in the section menu by its own label, not its section label, and
+// given `type`, drawn there in that kind's icon and hue.
+const navLabel = (s, type) => {
+  const look = type ? resourceKind(type) : null
+  return {
+    ...s,
+    navLabelKey: `project.console.navLabels.${s.key}`,
+    ...(look ? { navIcon: look.icon, navHue: look.hue } : {}),
+  }
+}
 
 // Build's steps, under headings: what the application holds and does, the
 // interfaces its end-users get, and its guides.
@@ -175,7 +183,7 @@ export const STAGES = [
       section('permissions', 'pi-lock', 'slate', 'backend'),
       kindSection('users', 'system:user', 'backend'),
       kindSection('clients', 'system:auth-client', 'backend'),
-      navLabel(kindSection('pages', 'compose:page', 'interface')),
+      navLabel(kindSection('pages', 'compose:page', 'interface'), 'compose:namespace'),
       kindSection('customApp', 'system:application', 'interface'),
       kindSection('chatbots', 'system:chatbot', 'interface'),
       section('externalForms', 'pi-list', 'orange', 'interface'),
