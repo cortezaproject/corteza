@@ -1,0 +1,14 @@
+workflows:
+  on_role_update:
+    enabled: true
+    triggers:
+      - enabled: true
+        stepID: 1
+        resourceType: system:role
+        eventType: afterUpdate
+
+    steps:
+      - stepID: 1
+        kind: expressions
+        arguments:
+          - { target: seen, type: Boolean, expr: 'true' }

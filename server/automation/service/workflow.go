@@ -848,30 +848,8 @@ func makeWorkflowHandler(svc *workflow, wf *types.Workflow, t *types.Trigger) ev
 			}
 		}
 
-		wait, _, err := svc.exec(ctx, wf, types.WorkflowExecParams{
-			StepID:       t.StepID,
-			EventType:    t.EventType,
-			ResourceType: t.ResourceType,
-			Input:        t.Input.MustMerge(scope),
-
-			Async: false,
-		})
-
-		if err != nil {
-			return
-		}
-
-		if wf.CheckDeferred() {
-			// deferred workflow, return right away and keep the workflow session
-			// running without waiting for the execution
-			return
-		}
-
-		// wait for the workflow to complete
-		// reuse scope for results
-		// this will be decoded back to event properties
-		scope, _, _, _, err = wait(ctx)
-		if err != nil {
+		scope, err = svc.execTriggered(ctx, wf, t, scope)
+		if err != nil || scope == nil {
 			return
 		}
 
@@ -881,6 +859,34 @@ func makeWorkflowHandler(svc *workflow, wf *types.Workflow, t *types.Trigger) ev
 
 		return
 	}
+}
+
+// execTriggered runs a workflow for one of its triggers and logs it as
+// executed, the run's own events under that entry. Who may fire a trigger was
+// settled when it was configured, so no execute check applies. A deferred
+// workflow returns once started, with no scope.
+func (svc *workflow) execTriggered(ctx context.Context, wf *types.Workflow, t *types.Trigger, scope *expr.Vars) (out *expr.Vars, err error) {
+	aProps := &workflowActionProps{workflow: wf, trigger: t}
+
+	err = func() error {
+		wait, _, err := svc.exec(aProps.begin(ctx), wf, types.WorkflowExecParams{
+			StepID:       t.StepID,
+			EventType:    t.EventType,
+			ResourceType: t.ResourceType,
+			Input:        t.Input.MustMerge(scope),
+
+			Async: false,
+		})
+		if err != nil || wf.CheckDeferred() {
+			return err
+		}
+
+		// the results are decoded back into the event's properties
+		out, _, _, _, err = wait(ctx)
+		return err
+	}()
+
+	return out, svc.recordAction(ctx, aProps, WorkflowActionExecute, err)
 }
 
 // handleToID resolves a handle to a workflow of the given project, or to one
