@@ -542,7 +542,7 @@ describe('review', () => {
     expect(value('identity')).toBe('Question Agent · question_agent · active')
     expect(value('ceilings')).toBe('1 iteration · 50,000 tokens · 500 per reply · 30s')
     expect(value('access')).toBe(
-      'None — answers from what it knows · every namespace the invoker can reach · TAQ: None · Workflow: None',
+      'None — answers from what it knows · every native app the invoker can reach · TAQ: None · Workflow: None',
     )
   })
 })

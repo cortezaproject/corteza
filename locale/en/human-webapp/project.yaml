@@ -108,7 +108,7 @@ console:
         page: page
         page-layout: page layout
         chart: chart
-        namespace: namespace
+        namespace: native app
       automation:
         ng-automation: TAQ automation
         workflow: workflow
@@ -621,7 +621,7 @@ console:
     settings: Settings
     log: Activity
   navLabels:
-    pages: Namespace
+    pages: Native app
   subs:
     approvals:
       gateApprovals: Gate approvals
@@ -656,7 +656,7 @@ console:
     versions: Versions
     versionsOpen: 'Versions, {version} {state} is open'
     view: View
-    namespace: Namespace
+    namespace: Native app
     customApp: Custom app
   landing:
     title: Projects
@@ -3002,7 +3002,7 @@ console:
           title: Why the module list comes before the fields
           plain: Fields only make sense once the things they belong to are settled. Naming the modules first also surfaces the relationships — a field that points at another module can only exist once both are on the list.
           plainExtra: 'Fewer, clearer modules beat many thin ones: if two would always be created and deleted together, they are one module.'
-          technical: An existing module ticked here is updated in place, matched by its ID — it keeps its name and handle, and only your field edits are folded in. A module you name here is created in this version's namespace with a handle generated from its name, unique among the namespace's modules.
+          technical: An existing module ticked here is updated in place, matched by its ID — it keeps its name and handle, and only your field edits are folded in. A module you name here is created in this version's native app with a handle generated from its name, unique among the native app's modules.
         fields:
           title: Why the type matters more than the name
           plain: A name can be corrected later without consequence; a type cannot. Text where a date belongs means no reminder can ever fire on it, and Text where a relation belongs means the two modules never actually connect.
@@ -3195,11 +3195,11 @@ console:
       access:
         worksIn:
           label: Works in
-          any: Every namespace the invoker can reach
+          any: Every native app the invoker can reach
           project: This project only
           projectRead: This project, read-only
           hint: Every tool this agent uses is confined to what is chosen here.
-          noNamespace: This project version has no data namespace yet, so the agent can only be confined to what its invoker can reach.
+          noNamespace: This project version has no native app yet, so the agent can only be confined to what its invoker can reach.
         tools:
           label: Tools
           none: None — answers from what it knows
@@ -3282,12 +3282,12 @@ console:
           title: Why a topic is not the same as a tool
           plain: A topic tells the agent what exists and how it is shaped; a tool lets it go and read a record. An agent with topics and no tools can explain your data model and cannot tell you what is in it — which is often exactly what you want.
           plainExtra: Topics can be changed later in the agent editor, where they appear as a knowledge base.
-          technical: The ticked modules become one knowledge base of this project, named after the agent, whose context is this version's namespace and those modules; the agent is linked to it. With no module ticked, no knowledge base is created.
+          technical: The ticked modules become one knowledge base of this project, named after the agent, whose context is this version's native app and those modules; the agent is linked to it. With no module ticked, no knowledge base is created.
         access:
           title: Why “no wider access” is not the same as “no risk”
           plain: The permission boundary is the invoker's, so an agent cannot reach what its user could not. But it can reach all of it faster, in more places, and without the pause a person takes — which is why the write grant is the one worth arguing about.
           plainExtra: The confirmation step is the cheapest control here — it keeps the speed for everything reversible and takes it away only where it matters.
-          technical: Writes the agent's scope (none, or this version's namespace), one tool grant over the data-and-execution group capped at read or write — with writes run without asking only for the last level — and the TAQ it may run. Every tool call runs under the invoker's permissions.
+          technical: Writes the agent's scope (none, or this version's native app), one tool grant over the data-and-execution group capped at read or write — with writes run without asking only for the last level — and the TAQ it may run. Every tool call runs under the invoker's permissions.
         review:
           title: What creating does
           plain: The agent appears in Build › Agents with its prompt, rules, ceilings and grants intact. It belongs to this draft version of the project, like everything else built here.
@@ -3715,7 +3715,7 @@ console:
       why:
         application:
           title: Why the page map comes before any page
-          plain: "{'@'}Human applications are built from the data outwards: namespace, then modules, then pages, then the links between pages. A page built before the module it reads exists saves successfully and is broken — nothing errors until somebody opens it."
+          plain: "{'@'}Human applications are built from the data outwards: native app, then modules, then pages, then the links between pages. A page built before the module it reads exists saves successfully and is broken — nothing errors until somebody opens it."
           plainExtra: Deciding the whole map first is what stops that happening one page at a time.
           technical: Pages are created list before detail, because a detail page names its list page as its parent. Each page is created with its blocks and their positions, and those positions seed the page's primary layout — the layout is what the page renders.
         subjects:
@@ -5062,7 +5062,7 @@ console:
       disabled: Disabled
     app:
       name: Open the application
-      desc: Open this project's application in the Namespaces app, see its menu of pages, and load its modules and charts. Nothing else works without it.
+      desc: Open this project's native app, see its menu of pages, and load its modules and charts. Nothing else works without it.
     desc:
       view: 'See the records in “{name}” and the value of every field.'
       create: 'Add records to “{name}” and fill in their fields.'
@@ -5543,7 +5543,7 @@ console:
     visibleCount: '{count} in the menu'
     empty: No pages yet.
     designPage: Design {page}
-    noNamespace: This project version has no data namespace, so it has no pages.
+    noNamespace: This project version has no native app, so it has no pages.
     loadFailed: The pages of this project version could not be loaded
     createFailed: The page could not be created
     visibilityFailed: The page could not be shown or hidden
@@ -5566,7 +5566,7 @@ console:
       pageTitle: Title
       pageDescription: Description
       pageDescriptionPlaceholder: What people do on this page
-      missing: This page is not in this project version's namespace. It may have been deleted — go back to all pages to pick another one.
+      missing: This page is not in this project version's native app. It may have been deleted — go back to all pages to pick another one.
       viewPage: View page
       viewNeedsRecord: A record page shows one record, so it opens from a row of its list rather than on its own.
       palette: What you can put on a screen
@@ -5643,7 +5643,7 @@ console:
     noFields: No fields yet — nothing can be stored against this module.
     noFieldsShort: No fields yet
     empty: No modules yet.
-    noNamespace: This project version has no data namespace yet, so it has no modules to show.
+    noNamespace: This project version has no native app yet, so it has no modules to show.
     loadFailed: The modules of this project version could not be loaded
     createFailed: The module could not be created
     saveFailed: 'The module could not be saved. Your changes are still here: correct them and save again, or leave to discard them.'
