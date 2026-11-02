@@ -119,6 +119,7 @@ func (h *projectHandler) register() {
 	h.registerEndUsers()
 	h.registerEndUserNotice()
 	h.registerAuthClients()
+	h.registerExternalForms()
 	h.registerPermissions()
 	h.registerApplications()
 }

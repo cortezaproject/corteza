@@ -2507,6 +2507,7 @@ var enumLabels = map[string]string{
 	"bias-and-fairness":         "bias-fairness",
 	"every-6-months":            "six-monthly",
 	"on-material-change":        "on-change",
+	"sign-in":                   "signin",
 }
 
 // enumKey reads a vocabulary value the way a person writes it: the key itself,

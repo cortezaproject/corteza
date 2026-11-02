@@ -2081,6 +2081,82 @@ Set which of a version's end-user roles a person holds, or record on their behal
 | `privacyNoticeNote` | string |  | With privacyNoticeAccepted true: how the acceptance was given, for example "signed paper copy". Shown beside the acceptance. |
 | `roles` | string |  | JSON array of the version's end-user roles, each an ID (as a string), a handle or a name: ["Agent","Supervisor"]. system_project_role_lookup lists them; a role of another project, or a global one, is refused. Omit to keep the roles as they are. |
 
+### `system_project_external_form_create` {#system_project_external_form_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Register an external form in a draft project (Build › External Forms): a form end-users fill in that is built and hosted outside Human. Give its URL, whether it is public or behind sign-in, the project auth client it reaches the application through (system_project_auth_client_lookup; a sign-in form needs an authorization_code client), the controls in place, who maintains it (a person is a member's userID from system_project_member_lookup) and the repository and pinned ref of its source. Ask the user for each; never assume a control is in place. The result carries the form's four go-live requirements, each met or not: auth (a live auth client of the project, and for a sign-in form one a person signs in through — reason missing or machine), sec (every control its access requires — missing lists the rest), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | What the form is, e.g. "Claim intake". |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `access` | string |  | Who fills the form in: public (anyone, no sign-in) or signin (an end-user signed in to the application). Defaults to public. |
+| `clientID` | string |  | The project auth client the form reaches the application through: its ID as a string or its handle, from system_project_auth_client_lookup. A sign-in form needs an authorization_code client; a client of another project is refused. |
+| `controls` | string |  | The security controls in place, as a JSON array or a comma-separated list. Every form needs https (served over HTTPS only), validate (validated again on the server), nostore (nothing kept in the browser after submit) and csp (a Content Security Policy set); a public form also bot (bot and spam protection), rate (rate-limited per address) and scope (its client can only submit this form); a sign-in form also session (the session times out when idle). |
+| `description` | string |  | What the form collects and who fills it in. Markdown, shown formatted. |
+| `maintainerContact` | string |  | How to reach the maintainer, e.g. an email address. |
+| `maintainerName` | string |  | An AI or organisation maintainer's name. |
+| `maintainerType` | string |  | Who maintains the form: person (a project member, in maintainerUserID), ai (an AI agent, named in maintainerName) or org (an organisation, named in maintainerName). |
+| `maintainerUserID` | string |  | A person maintainer's user ID, as a string. Must be a member of the project — take it from system_project_member_lookup; the call fails for anyone else. |
+| `sourceNote` | string |  | Anything else about the source or how it is deployed. |
+| `sourceRef` | string |  | The pinned ref deployed: a tag or commit hash, not a branch. |
+| `sourceRepo` | string |  | The repository holding the form's source, e.g. a Git URL. |
+| `sourceVersion` | string |  | The version of the form's source that is deployed, e.g. "1.4.0". |
+| `url` | string |  | Where the form is served: an absolute http(s) URL. |
+
+### `system_project_external_form_delete` {#system_project_external_form_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Remove an external form from a draft project (Build › External Forms). The form itself keeps running where it is hosted; only its record in the project goes, and its auth client stays. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `externalFormID` | string | Yes | External form ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+
+### `system_project_external_form_lookup` {#system_project_external_form_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up a project's external forms (Build › External Forms) — forms end-users fill in that are built and hosted outside Human and reach the application through one of the project's auth clients. Provide 'externalFormID' to fetch one in full (controls, maintainer, source, requirements); omit it to list the version's forms with each one's name, URL, access, auth client and the requirements still open. A form belongs to one version, so each version lists its own. The result carries the form's four go-live requirements, each met or not: auth (a live auth client of the project, and for a sign-in form one a person signs in through — reason missing or machine), sec (every control its access requires — missing lists the rest), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `access` | string |  | List filter: public or signin. |
+| `externalFormID` | string |  | External form ID as a string. Omit to list instead. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List filter: matches the name. |
+
+### `system_project_external_form_update` {#system_project_external_form_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change an external form of a draft project (Build › External Forms). Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies as in system_project_external_form_create: access public|signin, controls https|validate|nostore|csp|bot|rate|scope|session, maintainerType person|ai|org. The result carries the form's four go-live requirements, each met or not: auth (a live auth client of the project, and for a sign-in form one a person signs in through — reason missing or machine), sec (every control its access requires — missing lists the rest), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `externalFormID` | string | Yes | External form ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `access` | string |  | Who fills the form in: public (anyone, no sign-in) or signin (an end-user signed in to the application). |
+| `clientID` | string |  | The project auth client the form reaches the application through: its ID as a string or its handle, from system_project_auth_client_lookup. A sign-in form needs an authorization_code client; a client of another project is refused. Empty unlinks it. |
+| `controls` | string |  | The security controls in place, as a JSON array or a comma-separated list. Every form needs https (served over HTTPS only), validate (validated again on the server), nostore (nothing kept in the browser after submit) and csp (a Content Security Policy set); a public form also bot (bot and spam protection), rate (rate-limited per address) and scope (its client can only submit this form); a sign-in form also session (the session times out when idle). The list is replaced whole; empty clears it. |
+| `description` | string |  | What the form collects and who fills it in. Markdown, shown formatted. Empty clears it. |
+| `maintainerContact` | string |  | How to reach the maintainer. Empty clears it. |
+| `maintainerName` | string |  | An AI or organisation maintainer's name. Empty clears it. |
+| `maintainerType` | string |  | Who maintains the form: person (a project member, in maintainerUserID), ai (an AI agent, named in maintainerName) or org (an organisation, named in maintainerName). Empty clears the maintainer. |
+| `maintainerUserID` | string |  | A person maintainer's user ID, as a string, from system_project_member_lookup. Empty clears it. |
+| `name` | string |  | New name. Cannot be emptied. |
+| `sourceNote` | string |  | Anything else about the source. Empty clears it. |
+| `sourceRef` | string |  | The pinned ref deployed: a tag or commit hash. Empty clears it. |
+| `sourceRepo` | string |  | The repository holding the source. Empty clears it. |
+| `sourceVersion` | string |  | The deployed version of the source. Empty clears it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
+| `url` | string |  | Where the form is served: an absolute http(s) URL. Empty clears it. |
+
 ### `system_project_gate_lookup` {#system_project_gate_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
