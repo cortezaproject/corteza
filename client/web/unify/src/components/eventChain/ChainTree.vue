@@ -49,15 +49,11 @@
             <span v-if="row.entry.hidden" class="text-muted-color">
               {{ $t('general.eventChain.hidden') }}
             </span>
-            <component
-              :is="selectable ? 'button' : 'span'"
-              v-else
-              v-bind="selectable ? { type: 'button' } : {}"
-              :class="[
-                'text-left whitespace-normal break-words',
-                selectable ? 'hover:underline' : '',
-              ]"
-              @click="selectable && $emit('select', row.entry)"
+            <button
+              v-else-if="selectable"
+              type="button"
+              class="text-left whitespace-normal break-words hover:underline"
+              @click="$emit('select', row.entry)"
             >
               <i
                 v-if="Number(row.entry.severity) <= 3"
@@ -71,7 +67,21 @@
               <span v-if="detail(row.entry)" class="text-muted-color">
                 · {{ detail(row.entry) }}
               </span>
-            </component>
+            </button>
+            <span v-else class="text-left whitespace-normal break-words">
+              <i
+                v-if="Number(row.entry.severity) <= 3"
+                class="pi pi-times-circle text-red-500 mr-1"
+              />
+              <i
+                v-else-if="Number(row.entry.severity) === 4"
+                class="pi pi-exclamation-triangle text-orange-500 mr-1"
+              />
+              <span class="font-medium">{{ label(row.entry) }}</span>
+              <span v-if="detail(row.entry)" class="text-muted-color">
+                · {{ detail(row.entry) }}
+              </span>
+            </span>
 
             <CPill v-if="row.focus" tone="blue" variant="outline" class="shrink-0">
               {{ $t('general.eventChain.thisEvent') }}
