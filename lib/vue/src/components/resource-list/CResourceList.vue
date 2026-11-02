@@ -96,6 +96,7 @@
             tableContainer: { class: 'flex-1 overflow-auto max-w-full' },
             emptyMessageCell: { class: 'h-full' },
             footer: { class: 'p-0 border-0' },
+            rowExpansion: { class: EXPANSION_ROW },
           }"
           @sort="onSort"
           @row-click="$emit('row-click', $event)"
@@ -440,6 +441,10 @@ const computedFields = computed(() => {
 
 /** Every header cell, the frozen actions column included, shares one look. */
 const headerCellClass = 'bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide'
+
+// An expanded row's panel keeps the table's own row colours under the pointer;
+// the row hover is for the rows themselves.
+const EXPANSION_ROW = '!bg-[var(--p-datatable-row-background)] !text-[var(--p-datatable-row-color)]'
 
 // show() rather than toggle(): one popup serves every row, so clicking a second
 // row's button must re-anchor and open there rather than close the first.

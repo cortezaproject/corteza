@@ -61,6 +61,8 @@ composing a DataTable by hand.
   sortable columns (CodeSnippets).
 - Cell content via `body-<field.key>` slots; also `header`, `filter`, `footer`,
   `expansion` slots. `translations` prop carries all user-facing strings.
+- An expanded row's panel keeps the table's own row colours: the row hover
+  is for the rows, never the panel under them.
 - useResourceList(apiFn, options): `apiFn` gets encoded params ({ limit, sort,
   pageCursor, incTotal, ...filter }) and must return { response, cancel }
   (abortable). Returns readonly `items`/`loading`/`error`, reactive
