@@ -189,10 +189,10 @@ export const STAGES = [
     sections: [
       kindSection('sensitiveData', 'system:project-sensitive-data'),
       kindSection('dpia', 'system:project-dpia'),
+      kindSection('privacyNotice', 'system:project-privacy-notice'),
       kindSection('knowledgeBases', 'system:knowledge-base'),
       kindSection('aiSystems', 'system:project-ai-system'),
       kindSection('riskScenarios', 'system:project-fria-scenario'),
-      kindSection('privacyNotice', 'system:project-privacy-notice'),
       kindSection('runtimeEnforcement', 'system:project-runtime-enforcement'),
       kindSection('monitoringRules', 'system:project-monitoring-rule'),
       section('residualRisk', 'pi-calculator', 'amber'),

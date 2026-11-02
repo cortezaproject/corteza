@@ -74,10 +74,10 @@ describe('STAGES', () => {
       [
         'sensitiveData',
         'dpia',
+        'privacyNotice',
         'knowledgeBases',
         'aiSystems',
         'riskScenarios',
-        'privacyNotice',
         'runtimeEnforcement',
         'monitoringRules',
         'residualRisk',
