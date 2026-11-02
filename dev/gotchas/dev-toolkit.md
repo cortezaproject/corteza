@@ -126,6 +126,10 @@ A patch applied with `--3way` lands in the index, so a following `git commit -m 
 
 An unhandled rejection after the assertions makes vitest exit 1 with every test passed, and the json reporter does not mention it. Judge a teeth check by the exit code (`npx vitest run <file> >/dev/null 2>&1; echo $?`); `dev_test_run` does.
 
+### Vitest's worker count is set by RAM
+
+Each jsdom worker holds ~250–300 MB, and vitest's own default (one per CPU thread but one) took ~4 GB at peak on a 16-thread machine, enough to freeze a WSL that has the default half of the host's RAM. Both `vitest.config`s cap it at one worker per 2 GB of total RAM; `VITEST_MAX_WORKERS=<n>` or `--maxWorkers=<n>` overrides the cap.
+
 ### Mounting in unit tests
 
 The compose view suites mount `shallow: true` without PrimeVue, so `Button`, `Message` and `Form` render as lowercase tags with props as attributes (`findAll('button')` + `attributes('label')`); only mocked `human-vue` components get `-stub` tags, and the mock needs `CViewContainer: { template: '<div><slot /></div>' }` or the view renders nothing. A PrimeVue component registered in `global.components` without `plugins: [PrimeVue]` throws reading `config`. A stub declaring props as an array receives `''`, never `true`, for a bare attribute — declare `{ type: Boolean }`.
