@@ -88,6 +88,7 @@ const BODIES = {
     externalForms: defineAsyncComponent(
       () => import('../components/externalForms/ExternalFormRegister.vue'),
     ),
+    pwa: defineAsyncComponent(() => import('../components/pwa/PwaRegister.vue')),
   },
   govern: {
     sensitiveData,
@@ -136,6 +137,7 @@ const VIEWS = {
     'users',
     'clients',
     'externalForms',
+    'pwa',
   ],
   govern: [
     'sensitiveData',

@@ -323,7 +323,7 @@ const nameOfMember = id =>
 // Each requirement of a saved form as a card's row: what it is and its value.
 const gateRows = f =>
   f.requirements.map(r => {
-    const G = `${BASE}.cardGate.${r.key}`
+    const G = `project.console.${['code', 'maint'].includes(r.key) ? 'external' : 'externalForms'}.cardGate.${r.key}`
     let value = ''
     if (r.key === 'auth') {
       value =
@@ -354,7 +354,9 @@ const rows = computed(() =>
         ...f,
         subtitle: `${t(`${BASE}.access.${f.access}`)} · ${f.url || t(`${BASE}.noURL`)}`,
         readiness,
-        readinessLabel: n ? t(`${BASE}.open`, { count: n }, n) : t(`${BASE}.readiness.ready`),
+        readinessLabel: n
+          ? t('project.console.external.open', { count: n }, n)
+          : t(`${BASE}.readiness.ready`),
         tone: n ? 'negative' : 'positive',
         gates: gateRows(f),
         sourceLabel: f.source.version

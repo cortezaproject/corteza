@@ -187,11 +187,11 @@ describe('SectionNav', () => {
   // and in the grouped rows; a built one has neither.
   it('marks the sections not built yet', () => {
     const build = mountNav()
-    const pwa = build.get('[data-test-id="section-pwa"]')
-    expect(pwa.find('[data-test-id="section-unbuilt-pwa"]').attributes('aria-label')).toBe(
+    const other = build.get('[data-test-id="section-other"]')
+    expect(other.find('[data-test-id="section-unbuilt-other"]').attributes('aria-label')).toBe(
       'project.console.unbuilt',
     )
-    expect(pwa.find('.opacity-50').exists()).toBe(true)
+    expect(other.find('.opacity-50').exists()).toBe(true)
     const built = build.get('[data-test-id="section-externalForms"]')
     expect(built.find('[data-test-id^="section-unbuilt-"]').exists()).toBe(false)
     expect(built.find('.opacity-50').exists()).toBe(false)

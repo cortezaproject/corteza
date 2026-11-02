@@ -187,7 +187,7 @@ export const STAGES = [
       kindSection('customApp', 'system:application', 'interface'),
       kindSection('chatbots', 'system:chatbot', 'interface'),
       section('externalForms', 'pi-list', 'orange', 'interface'),
-      unbuilt(section('pwa', 'pi-mobile', 'blue', 'interface')),
+      section('pwa', 'pi-mobile', 'blue', 'interface'),
       unbuilt(section('other', 'pi-ellipsis-h', 'gray', 'interface')),
       unbuilt(section('guide', 'pi-book', 'gray', 'guides')),
     ],

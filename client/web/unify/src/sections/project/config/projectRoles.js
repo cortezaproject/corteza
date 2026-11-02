@@ -67,6 +67,7 @@ export const REGISTER_SECTIONS = {
   agents: ['build.agents'],
   chatbots: ['build.chatbots'],
   externalForms: ['build.externalForms'],
+  pwa: ['build.pwa'],
   knowledgeBases: ['build.agents', 'govern.knowledgeBases'],
   connections: ['build.connections', 'setup.connections'],
   endUserRoles: ['build.roles', 'build.users', 'build.permissions'],

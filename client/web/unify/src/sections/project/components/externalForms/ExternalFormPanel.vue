@@ -23,35 +23,7 @@
     />
 
     <PanelBody class="flex flex-col gap-4">
-      <CPanel data-test-id="ef-gates">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-item-title flex-1 min-w-0">{{ $t(`${F}.goLive`) }}</span>
-          <CPill
-            :tone="open ? 'negative' : 'positive'"
-            :data-test-id="`ef-gates-${open ? 'open' : 'ready'}`"
-          >
-            {{ open ? $t(`${BASE}.open`, { count: open }, open) : $t(`${F}.allMet`) }}
-          </CPill>
-        </div>
-        <div class="grid gap-2 sm:grid-cols-2">
-          <div
-            v-for="g in gates"
-            :key="g.key"
-            class="flex items-start gap-2.5 rounded-lg border border-surface px-3 py-2.5"
-            :data-test-id="`ef-gate-${g.key}-${g.met ? 'met' : 'open'}`"
-          >
-            <i
-              class="pi mt-0.5 text-sm"
-              :class="g.met ? `pi-check-circle ${MET}` : `pi-times-circle ${OPEN}`"
-              aria-hidden="true"
-            />
-            <div class="min-w-0">
-              <div class="text-item-title">{{ $t(`${BASE}.rules.${g.key}.label`) }}</div>
-              <div class="text-caption whitespace-normal break-words">{{ g.text }}</div>
-            </div>
-          </div>
-        </div>
-      </CPanel>
+      <ExternalGates :gates="gates" test-id="ef" />
 
       <CPanel>
         <PartHeading :title="$t(`${F}.about`)" />
@@ -123,7 +95,7 @@
             :data-test-id="`ef-control-${c.key}`"
           >
             <template #end>
-              <CPill tone="neutral">{{ $t(`${F}.when.${c.when}`) }}</CPill>
+              <CPill tone="neutral">{{ $t(`project.console.external.when.${c.when}`) }}</CPill>
             </template>
           </CChoiceCard>
         </div>
@@ -158,125 +130,40 @@
         </CNotice>
       </CPanel>
 
-      <CPanel>
-        <PartHeading :title="$t(`${F}.maintainer`)" :text="$t(`${F}.maintainerHint`)" />
-        <CSegmented
-          v-model="form.maintainer.type"
-          option-value="key"
-          :options="maintainerTypes"
-          :disabled="!editable"
-          test-id="ef-maintainer-type"
-        />
-        <CFormGroup
-          v-if="form.maintainer.type === 'person'"
-          input-id="ef-maintainer-user"
-          :label="$t(`${F}.maintainerUser`)"
-        >
-          <CInputSelect
-            v-model="form.maintainer.userID"
-            input-id="ef-maintainer-user"
-            :options="memberOptions"
-            option-label="name"
-            option-value="id"
-            :disabled="!editable"
-            :placeholder="ph(`${F}.maintainerUserPlaceholder`)"
-            data-test-id="ef-maintainer-user"
-          />
-        </CFormGroup>
-        <CFormGroup
-          v-else-if="form.maintainer.type"
-          input-id="ef-maintainer-name"
-          :label="$t(`${F}.maintainerName.${form.maintainer.type}`)"
-        >
-          <InputText
-            id="ef-maintainer-name"
-            v-model="form.maintainer.name"
-            :disabled="!editable"
-            :placeholder="ph(`${F}.maintainerNamePlaceholder.${form.maintainer.type}`)"
-            data-test-id="ef-maintainer-name"
-          />
-        </CFormGroup>
-        <CFormGroup
-          v-if="form.maintainer.type"
-          input-id="ef-maintainer-contact"
-          :label="$t(`${F}.maintainerContact`)"
-        >
-          <InputText
-            id="ef-maintainer-contact"
-            v-model="form.maintainer.contact"
-            :disabled="!editable"
-            :placeholder="ph(`${F}.maintainerContactPlaceholder`)"
-            data-test-id="ef-maintainer-contact"
-          />
-        </CFormGroup>
-      </CPanel>
+      <ExternalMaintainer
+        v-model="form.maintainer"
+        :members="members"
+        :editable="editable"
+        test-id="ef"
+      />
 
-      <CPanel>
-        <PartHeading :title="$t(`${F}.source`)" :text="$t(`${F}.sourceHint`)" />
-        <div class="grid gap-3 sm:grid-cols-2">
-          <CFormGroup input-id="ef-source-version" :label="$t(`${F}.sourceVersion`)">
-            <InputText
-              id="ef-source-version"
-              v-model="form.source.version"
-              :disabled="!editable"
-              :placeholder="editable ? 'v1.0.0' : ''"
-              data-test-id="ef-source-version"
-            />
-          </CFormGroup>
-          <CFormGroup
-            input-id="ef-source-ref"
-            :label="$t(`${F}.sourceRef`)"
-            :description="$t(`${F}.sourceRefHint`)"
-          >
-            <InputText
-              id="ef-source-ref"
-              v-model="form.source.ref"
-              :disabled="!editable"
-              :placeholder="editable ? 'v1.0.0 or 3f2a9c1' : ''"
-              data-test-id="ef-source-ref"
-            />
-          </CFormGroup>
-        </div>
-        <CFormGroup input-id="ef-source-repo" :label="$t(`${F}.sourceRepo`)">
-          <InputText
-            id="ef-source-repo"
-            v-model="form.source.repo"
-            :disabled="!editable"
-            :placeholder="editable ? 'https://git.example.com/forms/benefit-change' : ''"
-            data-test-id="ef-source-repo"
-          />
-        </CFormGroup>
-        <CFormGroup input-id="ef-source-note" :label="$t(`${F}.sourceNote`)">
-          <Textarea
-            id="ef-source-note"
-            v-model="form.source.note"
-            auto-resize
-            rows="2"
-            :disabled="!editable"
-            :placeholder="ph(`${F}.sourceNotePlaceholder`)"
-            data-test-id="ef-source-note"
-          />
-        </CFormGroup>
-      </CPanel>
+      <ExternalSource
+        v-model="form.source"
+        :editable="editable"
+        repo-placeholder="https://git.example.com/forms/benefit-change"
+        test-id="ef"
+      />
     </PanelBody>
   </div>
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { sharedGateText } from '../../config/external'
 import {
   ACCESS,
   CONTROLS,
   formChanged,
   formProblems,
-  MAINTAINERS,
-  openRequirements,
   requirementsOf,
   toForm,
 } from '../../config/externalForms'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import ExternalGates from '../external/ExternalGates.vue'
+import ExternalMaintainer from '../external/ExternalMaintainer.vue'
+import ExternalSource from '../external/ExternalSource.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PartHeading from '../shared/PartHeading.vue'
@@ -286,7 +173,7 @@ import PartHeading from '../shared/PartHeading.vue'
 // auth client it reaches @Human through, who maintains it and the source of
 // this version. The four go-live requirements on top follow the form as it is
 // edited. Changes wait for Save; going back asks before dropping them.
-const { CChoiceCard, CInputSelect, CNotice, CPanel, CPill, CSegmented } = components
+const { CChoiceCard, CInputSelect, CNotice, CPanel, CPill } = components
 
 const props = defineProps({
   // The form being edited; none while making one.
@@ -305,8 +192,6 @@ const emit = defineEmits(['back', 'submit', 'delete'])
 
 const BASE = 'project.console.externalForms'
 const F = `${BASE}.form`
-const MET = hue('green').text
-const OPEN = hue('red').text
 
 const { t } = useI18n()
 
@@ -327,10 +212,6 @@ watch(
 
 const controls = computed(() => CONTROLS.filter(c => c.when === 'all' || c.when === form.access))
 
-const maintainerTypes = computed(() =>
-  MAINTAINERS.map(key => ({ key, label: t(`${BASE}.maintainers.${key}`) })),
-)
-
 // A client or member the form names that is no longer on offer still shows,
 // by its ID, so it can be changed.
 const withMissing = (options, id, label) =>
@@ -347,22 +228,15 @@ const clientOptions = computed(() =>
   ),
 )
 
-const memberOptions = computed(() =>
-  withMissing(props.members, form.maintainer.userID, `${F}.missingMember`),
-)
-
 // A field's placeholder, shown only while the form can be edited.
 const ph = key => (props.editable ? t(key) : '')
 
 const nameOfClient = id => props.clients.find(c => c.id === id)?.name || id
 const nameOfMember = id => props.members.find(m => m.id === id)?.name || id
 
-const requirements = computed(() => requirementsOf(form, props.clients))
-const open = computed(() => openRequirements(requirements.value))
-
 // Each requirement with the line saying where it stands.
 const gates = computed(() =>
-  requirements.value.map(r => {
+  requirementsOf(form, props.clients).map(r => {
     const R = `${BASE}.gate.${r.key}`
     let text = ''
     if (r.key === 'auth') {
@@ -377,14 +251,10 @@ const gates = computed(() =>
       text = r.met
         ? t(`${R}.met.${form.access}`)
         : t(`${R}.open`, { count: r.missing.length, total }, r.missing.length)
-    } else if (r.key === 'code') {
-      text = r.met ? t(`${R}.met`, { version: form.source.version.trim() }) : t(`${R}.open`)
     } else {
-      const mt = form.maintainer
-      const name = mt.type === 'person' ? nameOfMember(mt.userID) : mt.name.trim()
-      text = r.met ? t(`${R}.met.${mt.type}`, { name }) : t(`${R}.open`)
+      text = sharedGateText(t, r, form, nameOfMember)
     }
-    return { ...r, text }
+    return { ...r, label: t(`${BASE}.rules.${r.key}.label`), text }
   }),
 )
 
