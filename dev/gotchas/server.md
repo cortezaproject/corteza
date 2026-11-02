@@ -169,7 +169,7 @@ A `final` map (`desk.queues`) is unmarshalled into the map already in `CurrentSe
 - The service constructor lives in the hand-written companion file; hand code never goes in `.gen.go`.
 - Generated `Update` copies every field, zeroing omitted ones; guard with `service.omitUpdateFields`.
 - `store/tests/all_test.go` calls a hand-written `test<Resources>` per resource; a missing one stops the package compiling.
-- Expr types need hand-written `CastTo<Type>` and `Clone()`.
+- Expr types need hand-written `CastTo<Type>` and `Clone()`. A create event carries a nil old resource and a workflow clones every scope variable into its frames, so `CastTo<Type>` turns a nil pointer into an empty value (`CastToComposePage`); a value-receiver `Clone` on nil panics the whole server.
 - Never `cue fmt` `server/app/options/*.cue`; `defaultGoExpr: ""` is a no-op.
 - CUE does not short-circuit `&&`: reading `attr.dal.type` when `dal` is optional fails to compile even behind `attr.dal != _|_ &&`. Guard with a separate `if`, as `codegen/server.options.cue` does, or pick with `[ if attr.dal != _|_ { attr.dal.type }, "" ][0]`.
 - `resource_schema.gen.json` comes out reordered each run and holds duplicate `"-"` keys: add the new line by text and compare with `jq -S`, never a JSON load and dump.
