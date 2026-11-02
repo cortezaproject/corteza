@@ -6201,6 +6201,7 @@ console:
         title: This project may not connect to any external system yet.
         body: The systems a project may connect to are added in Setup › Connections. Add the ones this project needs there, then come back here to set each one up.
         link: Open Setup › Connections
+  unbuilt: Not built yet
   sections:
     members: Project roles and members
     gates: Approval Gates

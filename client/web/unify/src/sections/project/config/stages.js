@@ -15,6 +15,10 @@ const section = (key, icon, hue, group) => ({
   ...(group ? { group } : {}),
 })
 
+// A section that is not built yet: the nav marks it, and it opens its
+// placeholder. Set by hand.
+const unbuilt = s => ({ ...s, unbuilt: true })
+
 // A section holding one kind of resource, in that kind's icon and hue.
 const kindSection = (key, type, group) => {
   const { icon, hue } = resourceKind(type)
@@ -93,12 +97,12 @@ const category = (key, icon, hue) => withSubs(section(key, icon, hue, 'categorie
 
 const MANAGE_SECTIONS = [
   deskView('my', 'pi-inbox', 'slate'),
-  deskView('watching', 'pi-eye', 'teal'),
-  deskView('triage', 'pi-sparkles', 'purple'),
-  deskView('nearBreach', 'pi-stopwatch', 'amber'),
+  unbuilt(deskView('watching', 'pi-eye', 'teal')),
+  unbuilt(deskView('triage', 'pi-sparkles', 'purple')),
+  unbuilt(deskView('nearBreach', 'pi-stopwatch', 'amber')),
   deskView('major', 'pi-megaphone', 'red'),
   deskView('board', 'pi-objects-column', 'blue'),
-  deskView('overview', 'pi-gauge', 'teal'),
+  unbuilt(deskView('overview', 'pi-gauge', 'teal')),
   // Gate requests are signed, not tested, so they are worked only in the
   // Service Desk; the project's roles still say who reads them.
   { ...category('approvals', 'pi-check-circle', 'green'), deskOnly: true },
@@ -137,9 +141,9 @@ export const STAGES = [
       section('encryption', 'pi-lock', 'teal'),
       kindSection('aiProviders', 'system:llm-provider'),
       section('infraProviders', 'pi-server', 'orange'),
-      section('cdn', 'pi-globe', 'teal'),
+      unbuilt(section('cdn', 'pi-globe', 'teal')),
       kindSection('connections', 'system:connection'),
-      section('history', 'pi-history', 'gray'),
+      unbuilt(section('history', 'pi-history', 'gray')),
     ],
   },
   {
@@ -175,9 +179,9 @@ export const STAGES = [
       kindSection('customApp', 'system:application', 'interface'),
       kindSection('chatbots', 'system:chatbot', 'interface'),
       section('externalForms', 'pi-list', 'orange', 'interface'),
-      section('pwa', 'pi-mobile', 'blue', 'interface'),
-      section('other', 'pi-ellipsis-h', 'gray', 'interface'),
-      section('guide', 'pi-book', 'gray', 'guides'),
+      unbuilt(section('pwa', 'pi-mobile', 'blue', 'interface')),
+      unbuilt(section('other', 'pi-ellipsis-h', 'gray', 'interface')),
+      unbuilt(section('guide', 'pi-book', 'gray', 'guides')),
     ],
   },
   {
@@ -195,7 +199,7 @@ export const STAGES = [
       kindSection('riskScenarios', 'system:project-fria-scenario'),
       kindSection('runtimeEnforcement', 'system:project-runtime-enforcement'),
       kindSection('monitoringRules', 'system:project-monitoring-rule'),
-      section('residualRisk', 'pi-calculator', 'amber'),
+      unbuilt(section('residualRisk', 'pi-calculator', 'amber')),
     ],
   },
   {
@@ -214,10 +218,10 @@ export const STAGES = [
     hue: 'rose',
     nav: 'steps',
     sections: [
-      section('euAiAct', 'pi-building-columns', 'blue'),
-      section('iso42001', 'pi-verified', 'teal'),
-      section('uk', 'pi-building', 'rose'),
-      section('gdpr', 'pi-shield', 'purple'),
+      unbuilt(section('euAiAct', 'pi-building-columns', 'blue')),
+      unbuilt(section('iso42001', 'pi-verified', 'teal')),
+      unbuilt(section('uk', 'pi-building', 'rose')),
+      unbuilt(section('gdpr', 'pi-shield', 'purple')),
     ],
   },
 ]
@@ -231,8 +235,8 @@ export const PUBLISH = {
   nav: 'steps',
   sections: [
     section('publish', 'pi-send', 'blue'),
-    section('environments', 'pi-clone', 'indigo'),
-    section('rollback', 'pi-undo', 'slate'),
+    unbuilt(section('environments', 'pi-clone', 'indigo')),
+    unbuilt(section('rollback', 'pi-undo', 'slate')),
   ],
 }
 

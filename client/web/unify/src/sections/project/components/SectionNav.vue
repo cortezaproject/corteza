@@ -57,13 +57,27 @@
             :data-state="stepState(i)"
             @click="select(section.key)"
           >
-            <CEntityLabel :icon="section.icon" :hue="section.hue" size="sm" class="flex-1">
+            <CEntityLabel
+              :icon="section.icon"
+              :hue="section.hue"
+              size="sm"
+              class="flex-1"
+              :class="{ [UNBUILT]: section.unbuilt }"
+            >
               <template #title>
                 <span :class="isCurrent(section) ? 'font-semibold' : 'font-medium'">
                   {{ $t(section.navLabelKey || section.labelKey) }}
                 </span>
               </template>
             </CEntityLabel>
+            <i
+              v-if="section.unbuilt"
+              class="pi pi-hourglass text-xs text-muted-color"
+              role="img"
+              :title="$t('project.console.unbuilt')"
+              :aria-label="$t('project.console.unbuilt')"
+              :data-test-id="`section-unbuilt-${section.key}`"
+            />
           </button>
           <div
             v-if="i < stage.sections.length - 1 && !headingAt(i + 1)"
@@ -159,13 +173,27 @@
               :data-test-id="`section-${section.key}`"
               @click="select(section.key)"
             >
-              <CEntityLabel :icon="section.icon" :hue="section.hue" size="sm" class="flex-1">
+              <CEntityLabel
+                :icon="section.icon"
+                :hue="section.hue"
+                size="sm"
+                class="flex-1"
+                :class="{ [UNBUILT]: section.unbuilt }"
+              >
                 <template #title>
                   <span :class="isCurrent(section) ? 'font-semibold' : 'font-medium'">
                     {{ $t(section.labelKey) }}
                   </span>
                 </template>
               </CEntityLabel>
+              <i
+                v-if="section.unbuilt"
+                class="pi pi-hourglass text-xs text-muted-color"
+                role="img"
+                :title="$t('project.console.unbuilt')"
+                :aria-label="$t('project.console.unbuilt')"
+                :data-test-id="`section-unbuilt-${section.key}`"
+              />
               <CCount
                 v-if="counts[section.key] != null"
                 :value="counts[section.key]"
@@ -189,12 +217,16 @@ import { computed, ref } from 'vue'
 
 const { CCount, CEntityLabel } = components
 
+// How a section not built yet reads: its tile and name dimmed.
+const UNBUILT = 'opacity-50'
+
 // Left section menu for one stage. Two shapes, chosen by `stage.nav`: the
 // steps most stages use, where the rail above the current one reads as
 // passed, under headings when the stage has groups (Build), or
 // grouped rows with count badges (Manage, the Service Desk), where a group of
 // queues shows each category as a heading over its queues and a group with
-// no heading opens under a rule. Each row carries its section's solid hue tile. The current step lists its
+// no heading opens under a rule. Each row carries its section's solid hue tile;
+// a section not built yet is dimmed, with an hourglass at its end. The current step lists its
 // sub-items, if it has any, under itself. Below lg the list folds behind a
 // row naming the current section and closes again once a row is picked;
 // there it joins the pane below it as the pane's header.
