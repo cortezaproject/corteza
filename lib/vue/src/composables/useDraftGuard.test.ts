@@ -125,6 +125,27 @@ describe('useDraftGuard', () => {
     expect(router.currentRoute.value.path).toBe('/')
   })
 
+  it('adopts a server-side change without dirtying the draft', async () => {
+    const { guard, draft } = await mountGuarded()
+
+    guard.capture()
+    guard.adopt(d => (d.nested = { n: 9 }))
+
+    expect(draft.value!.nested!.n).toBe(9)
+    expect(guard.isDirty()).toBe(false)
+  })
+
+  it('keeps unsaved edits unsaved through an adopt', async () => {
+    const { guard, draft } = await mountGuarded()
+
+    guard.capture()
+    draft.value!.name = 'edited'
+    guard.adopt(d => (d.nested = { n: 9 }))
+
+    expect(draft.value!.name).toBe('edited')
+    expect(guard.isDirty()).toBe(true)
+  })
+
   it('compares deeply, not by reference', async () => {
     leave.answer = false
     const { router, guard, draft } = await mountGuarded()

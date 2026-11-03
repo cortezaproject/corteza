@@ -25,7 +25,21 @@
               <CPill v-if="userState" :tone="USER_STATE_TONE[userState]" data-testid="user-state">
                 {{ $t(`general.resourceList.state.${userState}`) }}
               </CPill>
+              <CPill v-if="!user.emailConfirmed" tone="amber" data-testid="user-email-unconfirmed">
+                {{ $t('system.users.list.unconfirmed') }}
+              </CPill>
             </template>
+            <Button
+              v-if="canConfirmEmail"
+              :label="$t('system.users.editor.info.confirmEmail')"
+              icon="pi pi-check-circle"
+              severity="success"
+              size="small"
+              outlined
+              :loading="confirmingEmail"
+              data-testid="user-confirm-email"
+              @click="handleConfirmEmail"
+            />
             <Button
               v-if="canSetPassword"
               :label="$t('system.users.editor.password.set')"
@@ -203,7 +217,11 @@
           :title="$t('system.users.editor.externalAuth.title')"
           :description="$t('system.users.editor.externalAuth.description')"
         >
-          <UserExternalAuth ref="externalAuthRef" :userID="user.userID" />
+          <UserExternalAuth
+            ref="externalAuthRef"
+            :userID="user.userID"
+            :user-label="user.name || user.handle || user.email || user.userID"
+          />
         </CEditorSection>
 
         <CNotice v-if="!canEdit" tone="attention">
@@ -332,7 +350,8 @@ useAgentScreen(() => {
     suspended: !!u.suspendedAt || undefined,
   }
 })
-const { capture, markSaved } = useDraftGuard({
+const confirmingEmail = ref(false)
+const { capture, adopt, markSaved } = useDraftGuard({
   draft: user,
   busy: () => saving.value || deleting.value,
   extra: () => [...membershipIDs.value].sort(),
@@ -353,6 +372,10 @@ const canEdit = computed(() => !isEdit.value || !!user.value?.canUpdateUser)
 // The server refuses a password for a system user.
 const canSetPassword = computed(
   () => isEdit.value && !!user.value?.canUpdateUser && user.value?.kind !== 'sys',
+)
+
+const canConfirmEmail = computed(
+  () => isEdit.value && !!user.value?.canUpdateUser && !user.value?.emailConfirmed,
 )
 
 // The same tag and colours the user list shows for a row in that state.
@@ -704,6 +727,29 @@ function confirmUnsuspend(event) {
       handleUnsuspend()
     },
   })
+}
+
+// Stored at once, outside the form's Save; the new stamp keeps a later Save
+// from reading as a conflict.
+async function handleConfirmEmail() {
+  confirmingEmail.value = true
+  try {
+    const saved = await $SystemAPI.userPartialUpdate(
+      { userID: user.value.userID },
+      { data: [{ op: 'replace', path: '/emailConfirmed', value: true }] },
+    )
+    adopt(u => {
+      u.emailConfirmed = true
+      if (saved?.updatedAt) u.updatedAt = saved.updatedAt
+    })
+    userStore.storeUsers([user.value])
+    $toast.toastSuccess(t('notification.user.emailConfirm.success'))
+  } catch (e) {
+    console.error('Failed to confirm email:', e)
+    $toast.toastErrorHandler(t('notification.user.emailConfirm.error'))(e)
+  } finally {
+    confirmingEmail.value = false
+  }
 }
 
 async function handleRevokeSessions() {

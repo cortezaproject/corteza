@@ -632,6 +632,9 @@ user:
   delete:
     error: User delete failed
     success: User deleted
+  emailConfirm:
+    error: Confirming the email address failed
+    success: Email address confirmed
   external-auth-providers:
     error: External auth providers fetch failed
     success: External auth providers updated

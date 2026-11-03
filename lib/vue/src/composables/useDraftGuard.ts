@@ -46,6 +46,17 @@ export function useDraftGuard<T>(options: DraftGuardOptions<T>) {
     baseline = snapshot()
   }
 
+  /**
+   * Apply a change the server already holds (a flag set by its own action, a
+   * new stamp) to the draft and the baseline alike: it does not read as
+   * unsaved, and edits that are unsaved stay so.
+   */
+  function adopt(apply: (draft: NonNullable<T>) => void) {
+    const live = toValue(draft)
+    if (live != null) apply(live as NonNullable<T>)
+    if (baseline?.draft != null) apply(baseline.draft as NonNullable<T>)
+  }
+
   /** Forget the baseline, so the guard stays quiet until the next capture(). */
   function reset() {
     baseline = null
@@ -65,5 +76,5 @@ export function useDraftGuard<T>(options: DraftGuardOptions<T>) {
 
   const { markSaved } = useUnsavedGuard({ isDirty, messageKey, tabClose })
 
-  return { isDirty, capture, reset, markSaved }
+  return { isDirty, capture, adopt, reset, markSaved }
 }
