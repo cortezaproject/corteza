@@ -37,6 +37,14 @@
         />
       </CFormGroup>
 
+      <CFormGroup
+        :label="$t('general.resourceLabels.field.label')"
+        :description="$t('general.resourceLabels.field.help')"
+        class="lg:col-span-2"
+      >
+        <CInputLabel v-model="chatbot.labels" :projectID="projectID" :disabled="disabled" />
+      </CFormGroup>
+
       <CInputToggleCard
         v-model="chatbot.enabled"
         :label="$t('chatbot.editor.enabled.label')"
@@ -153,11 +161,12 @@ import { computed, inject } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 
-const { CEditorSection, CInputDuration, CInputToggleCard } = components
+const { CEditorSection, CInputDuration, CInputLabel, CInputToggleCard } = components
 
 const props = defineProps({
   isCreate: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
+  projectID: { type: String, default: null },
 })
 
 const chatbot = defineModel('chatbot', { type: Object, required: true })

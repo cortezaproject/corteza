@@ -90,6 +90,18 @@
                   />
                 </CFormGroup>
 
+                <CFormGroup
+                  :label="$t('general.resourceLabels.field.label')"
+                  :description="$t('general.resourceLabels.field.help')"
+                  class="lg:col-span-2"
+                >
+                  <CInputLabel
+                    v-model="chart.labels"
+                    :projectID="namespace.projectID"
+                    :disabled="hideSave"
+                  />
+                </CFormGroup>
+
                 <CFormGroup :label="$t('chart.colorScheme.label')" input-id="colorScheme">
                   <div class="flex items-center gap-2">
                     <CInputSelect
@@ -391,6 +403,7 @@ const {
   CEditorToolbar,
   CInputColorPicker,
   CInputDelete,
+  CInputLabel,
   CInputSelect,
   CLoadingState,
   CSaveConflictDialog,

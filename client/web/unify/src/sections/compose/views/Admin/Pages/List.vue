@@ -504,5 +504,6 @@ provide('pageTree', {
   actionItems,
   showActionsMenu,
   recordPageLabel,
+  projectID: computed(() => props.namespace?.projectID),
 })
 </script>

@@ -80,6 +80,17 @@
             <CFormGroup name="handle" :label="$t('page.label.handle')">
               <InputText id="handle" name="handle" v-model="page.handle" />
             </CFormGroup>
+
+            <CFormGroup
+              :label="$t('general.resourceLabels.field.label')"
+              :description="$t('general.resourceLabels.field.help')"
+            >
+              <CInputLabel
+                v-model="page.labels"
+                :projectID="namespace.projectID"
+                :disabled="!canSave"
+              />
+            </CFormGroup>
           </CFormSection>
 
           <CFormGroup :label="$t('page.label.description')" input-id="description" class="mb-6">
@@ -817,6 +828,7 @@ const {
   CFileDropZone,
   CInputDelete,
   CInputIconColor,
+  CInputLabel,
   CInputSelect,
   CInputToggleCard,
   CLoadingState,
@@ -1326,6 +1338,7 @@ async function handleSubmit({ valid }) {
       title: page.value.title,
       handle: page.value.handle,
       description: page.value.description,
+      labels: page.value.labels,
       visible: page.value.visible,
       selfID: page.value.selfID || '0',
       blocks: page.value.blocks || [],

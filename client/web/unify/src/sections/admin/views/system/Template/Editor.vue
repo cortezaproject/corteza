@@ -77,6 +77,14 @@
               />
             </CFormGroup>
 
+            <CFormGroup
+              :label="$t('general.resourceLabels.field.label')"
+              :description="$t('general.resourceLabels.field.help')"
+              class="md:col-span-2"
+            >
+              <CInputLabel v-model="template.labels" :disabled="!canEdit" />
+            </CFormGroup>
+
             <CInputToggleCard
               v-model="template.partial"
               :label="$t('system.templates.editor.info.partial')"
@@ -228,6 +236,7 @@ const {
   CEditorToolbar,
   CManualScriptButtons,
   CInputDelete,
+  CInputLabel,
   CInputSelect,
   CInputToggleCard,
   CLoadingState,
@@ -376,6 +385,7 @@ async function handleSubmit({ valid }) {
       language: template.value.language,
       partial: template.value.partial,
       template: template.value.template,
+      labels: template.value.labels,
     }
 
     if (isEdit.value) {

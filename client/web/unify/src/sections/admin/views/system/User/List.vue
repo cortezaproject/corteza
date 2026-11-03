@@ -84,6 +84,7 @@
               <CPill v-if="!data.emailConfirmed" tone="amber">
                 {{ $t('system.users.list.unconfirmed') }}
               </CPill>
+              <CLabelList :labels="data.labels" :projectID="data.projectID" />
             </div>
             <span
               v-if="data.name"
@@ -123,6 +124,10 @@
           :states="['suspended', 'deleted']"
           @update:filter="Object.assign(filter, $event)"
         />
+        <CLabelFilter
+          :model-value="filter.labels"
+          @update:model-value="Object.assign(filter, { labels: $event })"
+        />
       </div>
     </Popover>
   </CViewContainer>
@@ -150,6 +155,8 @@ import { useGroupNames } from '@/sections/admin/components/UserGroup/groupNames'
 
 const {
   CAvatar,
+  CLabelFilter,
+  CLabelList,
   CManualScriptButtons,
   CPill,
   CResourceList,
@@ -205,7 +212,7 @@ const {
   handlePageChange,
   filterList,
 } = useResourceList(params => $SystemAPI.userListCancellable(params), {
-  filter: { query: '', suspended: '0', deleted: '0' },
+  filter: { query: '', suspended: '0', deleted: '0', labels: [] },
   pagination: { limit: 50 },
 })
 

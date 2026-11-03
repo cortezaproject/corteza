@@ -179,6 +179,17 @@
                         :invalid="!!module.handle && !isValidHandle(module.handle)"
                       />
                     </CFormGroup>
+
+                    <CFormGroup
+                      :label="$t('general.resourceLabels.field.label')"
+                      :description="$t('general.resourceLabels.field.help')"
+                    >
+                      <CInputLabel
+                        v-model="module.labels"
+                        :projectID="namespace.projectID"
+                        :disabled="isEdit && !module.canUpdateModule"
+                      />
+                    </CFormGroup>
                   </CFormSection>
 
                   <Divider />
@@ -461,6 +472,7 @@ import {
 const {
   CConsequencesDialog,
   CFieldMessage,
+  CInputLabel,
   CInputSelect,
   CLoadingState,
   CRouterLinkButton,
@@ -924,6 +936,7 @@ async function handleSubmit({ valid }) {
       fields: module.value.fields,
       config: module.value.config,
       meta: module.value.meta,
+      labels: module.value.labels,
     }
 
     if (isEdit.value) {

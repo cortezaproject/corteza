@@ -56,7 +56,10 @@
 
       <template #body-name="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.name || data.handle || '-' }}</span>
+          <span class="flex flex-wrap items-center gap-2">
+            {{ data.name || data.handle || '-' }}
+            <CLabelList :labels="data.labels" :projectID="data.projectID" />
+          </span>
           <span
             v-if="data.handle && data.name"
             class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
@@ -94,6 +97,10 @@
           :states="['deleted']"
           @update:filter="Object.assign(filter, $event)"
         />
+        <CLabelFilter
+          :model-value="filter.labels"
+          @update:model-value="Object.assign(filter, { labels: $event })"
+        />
       </div>
     </Popover>
   </CViewContainer>
@@ -114,8 +121,15 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useChatbotStore } from '@planetcrust/human-vue'
 
-const { CPill, CResourceList, CResourceStatusFilter, CRouterLinkButton, CViewContainer } =
-  components
+const {
+  CLabelFilter,
+  CLabelList,
+  CPill,
+  CResourceList,
+  CResourceStatusFilter,
+  CRouterLinkButton,
+  CViewContainer,
+} = components
 
 const router = useRouter()
 const { t } = useI18n()
@@ -153,7 +167,7 @@ const {
   handlePageChange,
   filterList,
 } = useResourceList(params => $SystemAPI.chatbotListCancellable(params), {
-  filter: { query: '', deleted: '0' },
+  filter: { query: '', deleted: '0', labels: [] },
   pagination: { limit: 50 },
 })
 

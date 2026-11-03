@@ -93,6 +93,12 @@
             :data-test-id="`namespace-card-${namespace.namespaceID}`"
             @click="openNamespace(namespace)"
           >
+            <template #title>
+              <span class="inline-flex flex-wrap items-center gap-2">
+                {{ namespace.name }}
+                <CLabelList :labels="namespace.labels" :projectID="namespace.projectID" />
+              </span>
+            </template>
             <template v-if="namespace.meta?.subtitle" #subtitle>
               <span class="whitespace-normal break-words" data-test-id="namespace-card-subtitle">
                 {{ namespace.meta.subtitle }}
@@ -252,7 +258,10 @@
             class="font-bold shrink-0 mr-1 !w-10 !h-10 !text-sm"
           />
           <div class="flex flex-col min-w-0">
-            <span class="text-sm whitespace-normal break-words">{{ data.name || '—' }}</span>
+            <span class="flex flex-wrap items-center gap-2">
+              <span class="text-sm whitespace-normal break-words">{{ data.name || '—' }}</span>
+              <CLabelList :labels="data.labels" :projectID="data.projectID" />
+            </span>
             <span
               v-if="data.meta?.subtitle"
               class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
@@ -279,12 +288,18 @@
   <!-- One status filter for both modes -->
   <Popover ref="filterMenu">
     <div class="p-2 w-64">
-      <CResourceStatusFilter
-        :filter="filter"
-        :states="NAMESPACE_STATES"
-        all
-        @update:filter="onFilterUpdate"
-      />
+      <div class="flex flex-col gap-4">
+        <CResourceStatusFilter
+          :filter="filter"
+          :states="NAMESPACE_STATES"
+          all
+          @update:filter="onFilterUpdate"
+        />
+        <CLabelFilter
+          :model-value="filter.labels"
+          @update:model-value="onFilterUpdate({ labels: $event })"
+        />
+      </div>
     </div>
   </Popover>
 
@@ -311,6 +326,7 @@ import {
   changedAtText,
   changedAtField,
   components,
+  labelKeys,
   resourceKind,
   useConfirmDelete,
   usePermissions,
@@ -325,6 +341,8 @@ const {
   CCard,
   CCardGrid,
   CInputSearch,
+  CLabelFilter,
+  CLabelList,
   CMarkdownLine,
   CPageHeader,
   CPermissionsButton,
@@ -370,7 +388,7 @@ const query = ref('')
 const normalizedQuery = computed(() => (query.value || '').trim().toUpperCase())
 
 const isNamespaceVisible = namespace => {
-  if (!matchesStatus(namespace)) return false
+  if (!matchesStatus(namespace) || !matchesLabels(namespace)) return false
   const q = normalizedQuery.value
   if (!q) return true
   return (namespace.slug + namespace.name).toUpperCase().indexOf(q) > -1
@@ -392,6 +410,12 @@ function matchesStatus(namespace) {
   }
 }
 
+// The Labels filter on the cards: a namespace carries every key picked.
+function matchesLabels(namespace) {
+  const carried = namespace.labels || {}
+  return labelKeys(filter.labels).every(k => Object.prototype.hasOwnProperty.call(carried, k))
+}
+
 const filterMenu = ref()
 function toggleFilterMenu(event) {
   filterMenu.value.toggle(event)
@@ -400,10 +424,13 @@ function toggleFilterMenu(event) {
 // Each mode has its own Filter button; an open popover would lose its anchor.
 watch(viewMode, () => filterMenu.value?.hide())
 
-// Marks the Filter button while it shows something other than the default.
-const filterBadge = computed(() =>
-  String(filter.disabled) === String(filterDefaults.disabled) ? undefined : '1',
-)
+// Counts the filters on the Filter button that differ from their default.
+const filterBadge = computed(() => {
+  const n =
+    (String(filter.disabled) === String(filterDefaults.disabled) ? 0 : 1) +
+    (labelKeys(filter.labels).length ? 1 : 0)
+  return n ? String(n) : undefined
+})
 
 const sortedNamespaces = computed(() =>
   [...namespaceStore.set].sort((a, b) =>
@@ -493,7 +520,7 @@ const {
   handlePageChange,
   filterList,
 } = useResourceList(params => $ComposeAPI.namespaceListCancellable(params), {
-  filter: { query: '', disabled: '0' },
+  filter: { query: '', disabled: '0', labels: [] },
   pagination: { limit: 50 },
 })
 

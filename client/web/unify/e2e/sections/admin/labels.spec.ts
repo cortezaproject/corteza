@@ -1,17 +1,52 @@
+import type { Page } from '@playwright/test'
 import { byTestId, expect, test } from '../../fixtures'
 
 // Contract under test: a label made in Admin › Labels, with a name, a colour
-// and an icon, is added to an agent in the agent editor, shows as that pill
-// after the agent's name in the agents list, and filters the list to what
-// carries it. The agent and the label are removed again in `afterAll`.
+// and an icon, is added to an agent and to a role in their editors, shows as
+// that pill after the name in the agents and roles lists, and filters each
+// list to what carries it. The agent, the role and the label are removed again
+// in `afterAll`.
 
 const STAMP = Date.now()
 const LABEL = `E2E label ${STAMP}`
 const KEY = `e2e-label-${STAMP}`
 const AGENT = `E2E labelled agent ${STAMP}`
+const ROLE = `E2E labelled role ${STAMP}`
+
+// Adds the label through the editor's picker. "Add label" can sit below the
+// fold, and a scroll closes an open popover. Playwright's scroll-and-click
+// clicks while the scroll is still under way (a smooth-scrolling editor keeps
+// moving for a while), so the button is scrolled to first and held still for
+// five frames before the click.
+async function pickLabel(page: Page) {
+  await page.waitForLoadState('networkidle')
+  const add = page.locator('[data-input-label-add]')
+  await add.scrollIntoViewIfNeeded()
+  await add.evaluate(
+    el =>
+      new Promise(resolve => {
+        let last = el.getBoundingClientRect().top
+        let still = 0
+        const tick = () => {
+          const top = el.getBoundingClientRect().top
+          still = top === last ? still + 1 : 0
+          last = top
+          if (still >= 5) resolve(null)
+          else requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      }),
+  )
+  await add.click()
+  await page.locator('[data-input-label-search]').fill(LABEL)
+  await page.locator(`[data-input-label-option="${KEY}"]`).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-input-label] > [data-label]')).toHaveText([LABEL])
+}
 
 test.describe.serial('labels', () => {
   let agentID = ''
+  let roleID = ''
   let labelDefinitionID = ''
 
   test.beforeAll(async ({ api }) => {
@@ -35,6 +70,7 @@ test.describe.serial('labels', () => {
 
   test.afterAll(async ({ api }) => {
     if (agentID) await api.system('agentDelete', { agentID }).catch(() => {})
+    if (roleID) await api.system('roleDelete', { roleID }).catch(() => {})
     if (labelDefinitionID) {
       await api.system('labelDefinitionDelete', { labelDefinitionID }).catch(() => {})
     }
@@ -61,21 +97,7 @@ test.describe.serial('labels', () => {
 
   test('the agent editor adds it, and the list shows and filters by it', async ({ page, api }) => {
     await page.goto(`/agentic/${agentID}/edit`)
-    // "Add label" sits below the fold. A scroll closes an open popover, and the
-    // scroll event lands a frame after Playwright's scroll-and-click, so the
-    // button is scrolled to first and the scroll is let settle.
-    await page.waitForLoadState('networkidle')
-    const add = page.locator('[data-input-label-add]')
-    await add.scrollIntoViewIfNeeded()
-    await page.evaluate(
-      () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))),
-    )
-    await add.click()
-    await page.locator('[data-input-label-search]').fill(LABEL)
-    await page.locator(`[data-input-label-option="${KEY}"]`).click()
-    await page.keyboard.press('Escape')
-
-    await expect(page.locator('[data-input-label] > [data-label]')).toHaveText([LABEL])
+    await pickLabel(page)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect
       .poll(async () => Object.keys((await api.system('agentRead', { agentID })).labels || {}))
@@ -88,6 +110,27 @@ test.describe.serial('labels', () => {
     await page.goto(`/agentic?labels=${KEY}`)
     await expect(page.locator('tbody tr', { hasText: AGENT })).toBeVisible()
     await expect(page.locator('tbody tr')).toHaveCount(1)
+    await expect(byTestId(page, 'active-filters').locator('[data-label]')).toHaveText(LABEL)
+  })
+
+  test('the role editor adds it, and the roles list shows and filters by it', async ({
+    page,
+    api,
+  }) => {
+    roleID = (await api.system('roleCreate', { name: ROLE, handle: `e2e_label_role_${STAMP}` }))
+      .roleID
+
+    await page.goto(`/admin/system/roles/${roleID}`)
+    await pickLabel(page)
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect
+      .poll(async () => Object.keys((await api.system('roleRead', { roleID })).labels || {}))
+      .toContain(KEY)
+
+    await page.goto(`/admin/system/roles?labels=${KEY}`)
+    await expect(page.locator('tbody tr', { hasText: ROLE })).toBeVisible()
+    await expect(page.locator('tbody tr')).toHaveCount(1)
+    await expect(page.locator('tbody tr [data-label]')).toHaveText(LABEL)
     await expect(byTestId(page, 'active-filters').locator('[data-label]')).toHaveText(LABEL)
   })
 })

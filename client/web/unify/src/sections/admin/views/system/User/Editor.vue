@@ -135,6 +135,14 @@
                 :disabled="!canEdit"
               />
             </CFormGroup>
+
+            <CFormGroup
+              :label="$t('general.resourceLabels.field.label')"
+              :description="$t('general.resourceLabels.field.help')"
+              class="md:col-span-2"
+            >
+              <CInputLabel v-model="user.labels" :disabled="!canEdit" />
+            </CFormGroup>
           </CFormSection>
 
           <!-- Corredor scripts bound to this slot of the user editor -->
@@ -272,6 +280,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputLabel,
   CInputUserGroup,
   CLoadingState,
   CManualScriptButtons,
@@ -483,6 +492,7 @@ async function handleSubmit({ valid }) {
       handle: user.value.handle,
       userGroupID: user.value.userGroupID || '0',
       meta: user.value.meta, // To save MFA toggles!
+      labels: user.value.labels,
     }
 
     if (isEdit.value) {

@@ -68,6 +68,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <span>{{ data.meta?.name || data.handle || '-' }}</span>
             <CTypeChip v-if="data.meta?.subWorkflow" :label="$t('general.subworkflow')" />
+            <CLabelList :labels="data.labels" :projectID="data.projectID" />
           </div>
           <span
             v-if="data.meta?.description"
@@ -129,6 +130,10 @@
           :states="['disabled', 'deleted']"
           @update:filter="Object.assign(filter, $event)"
         />
+        <CLabelFilter
+          :model-value="filter.labels"
+          @update:model-value="Object.assign(filter, { labels: $event })"
+        />
 
         <!-- SubWorkflow filter -->
         <div class="flex flex-col gap-2">
@@ -170,6 +175,8 @@ import Export from '../components/Export.vue'
 import NamespaceModuleSelector from '../components/NamespaceModuleSelector.vue'
 
 const {
+  CLabelFilter,
+  CLabelList,
   CMarkdownLine,
   CPill,
   CResourceList,
@@ -251,9 +258,13 @@ const {
   handlePageChange,
   filterList,
 } = useResourceList(
-  params => $AutomationAPI.workflowListCancellable({ ...params, labels: labelsFilter.value }),
+  params =>
+    $AutomationAPI.workflowListCancellable({
+      ...params,
+      labels: [...(params.labels || []), ...labelsFilter.value],
+    }),
   {
-    filter: { query: '', subWorkflow: '1', disabled: '0', deleted: '0' },
+    filter: { query: '', subWorkflow: '1', disabled: '0', deleted: '0', labels: [] },
     pagination: { limit: 50 },
   },
 )

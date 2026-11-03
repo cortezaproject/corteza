@@ -64,7 +64,10 @@
 
       <template #body-name="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.name || '-' }}</span>
+          <span class="flex flex-wrap items-center gap-2">
+            {{ data.name || '-' }}
+            <CLabelList :labels="data.labels" :projectID="data.projectID" />
+          </span>
           <span
             v-if="data.meta?.description"
             class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
@@ -127,6 +130,10 @@
           :states="['archived', 'deleted']"
           @update:filter="Object.assign(filter, $event)"
         />
+        <CLabelFilter
+          :model-value="filter.labels"
+          @update:model-value="Object.assign(filter, { labels: $event })"
+        />
 
         <CFormGroup :label="$t('system.roles.list.columns.kind')" input-id="role-kind-filter">
           <CInputSelect
@@ -163,6 +170,8 @@ import { useRouter } from 'vue-router'
 
 const {
   CInputSelect,
+  CLabelFilter,
+  CLabelList,
   CManualScriptButtons,
   CMarkdownLine,
   CResourceList,
@@ -271,7 +280,7 @@ const {
   handlePageChange,
   filterList,
 } = useResourceList(params => $SystemAPI.roleListCancellable(params), {
-  filter: { query: '', deleted: '0', archived: '0', kind: '' },
+  filter: { query: '', deleted: '0', archived: '0', kind: '', labels: [] },
   pagination: { limit: 50 },
 })
 

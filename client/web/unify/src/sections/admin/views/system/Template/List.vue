@@ -74,6 +74,7 @@
               icon="pi pi-clone"
               :label="$t('system.templates.list.partial')"
             />
+            <CLabelList :labels="data.labels" :projectID="data.projectID" />
           </span>
           <span
             v-if="data.meta?.description"
@@ -116,6 +117,10 @@
           :states="['deleted']"
           @update:filter="Object.assign(filter, $event)"
         />
+        <CLabelFilter
+          :model-value="filter.labels"
+          @update:model-value="Object.assign(filter, { labels: $event })"
+        />
       </div>
     </Popover>
   </CViewContainer>
@@ -137,6 +142,8 @@ import {
 import { templateType } from '@/sections/admin/components/Template/templateTypes'
 
 const {
+  CLabelFilter,
+  CLabelList,
   CManualScriptButtons,
   CMarkdownLine,
   CResourceList,
@@ -188,7 +195,7 @@ const {
   handlePageChange,
   filterList,
 } = useResourceList(params => $SystemAPI.templateListCancellable({ ...params }), {
-  filter: { query: '', deleted: '0' },
+  filter: { query: '', deleted: '0', labels: [] },
   pagination: { limit: 50 },
 })
 

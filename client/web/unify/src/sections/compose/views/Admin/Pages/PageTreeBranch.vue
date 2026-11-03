@@ -50,6 +50,11 @@
         >
           {{ node.label }}
         </span>
+        <CLabelList
+          :labels="node.data.labels"
+          :projectID="tree.projectID?.value"
+          class="shrink-0"
+        />
         <span
           v-if="node.data.description"
           class="text-xs text-muted-color truncate min-w-0"
@@ -123,7 +128,7 @@ const iconOf = page => {
   return image ? { image, tile: 'bg-emphasis' } : null
 }
 
-const { CMarkdownLine, CTypeChip } = components
+const { CLabelList, CMarkdownLine, CTypeChip } = components
 </script>
 
 <style scoped>

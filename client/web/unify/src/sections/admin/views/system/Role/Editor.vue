@@ -107,6 +107,14 @@
               />
             </CFormGroup>
 
+            <CFormGroup
+              :label="$t('general.resourceLabels.field.label')"
+              :description="$t('general.resourceLabels.field.help')"
+              class="md:col-span-2"
+            >
+              <CInputLabel v-model="role.labels" :disabled="!canEdit || role.isClosed" />
+            </CFormGroup>
+
             <CInputToggleCard
               v-if="!role.isClosed"
               v-model="isContextual"
@@ -262,6 +270,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputLabel,
   CInputToggleCard,
   CLoadingState,
   CManualScriptButtons,
@@ -444,6 +453,7 @@ async function handleSubmit({ valid }) {
       name: role.value.name,
       handle: role.value.handle,
       meta: role.value.meta,
+      labels: role.value.labels,
     }
 
     if (isEdit.value) {

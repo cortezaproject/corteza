@@ -58,6 +58,14 @@
               />
             </CFormGroup>
 
+            <CFormGroup
+              :label="$t('general.resourceLabels.field.label')"
+              :description="$t('general.resourceLabels.field.help')"
+              class="md:col-span-2"
+            >
+              <CInputLabel v-model="application.labels" :disabled="!canEdit" />
+            </CFormGroup>
+
             <CInputToggleCard
               v-model="application.enabled"
               :label="$t('system.applications.editor.info.enabled')"
@@ -259,6 +267,7 @@ const {
   CEditorToolbar,
   CFileDropZone,
   CInputDelete,
+  CInputLabel,
   CInputToggleCard,
   CLoadingState,
   CNotice,
@@ -427,6 +436,7 @@ async function handleSubmit({ valid }) {
       weight: application.value.weight,
       meta: application.value.meta,
       unify: application.value.unify,
+      labels: application.value.labels,
     }
 
     if (isEdit.value) {

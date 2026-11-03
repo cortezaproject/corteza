@@ -89,6 +89,14 @@
                         :disabled="!canEdit"
                       />
                     </CFormGroup>
+
+                    <CFormGroup
+                      :label="$t('general.resourceLabels.field.label')"
+                      :description="$t('general.resourceLabels.field.help')"
+                      class="md:col-span-2"
+                    >
+                      <CInputLabel v-model="connection.labels" :disabled="!canEdit" />
+                    </CFormGroup>
                   </CFormSection>
 
                   <CFormGroup name="service" :label="$t('system.connections.editor.service.title')">
@@ -201,7 +209,7 @@ import { system } from '@planetcrust/human-js'
 import { components, useConfirmDelete, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import ConfiguredConnectionsPanel from './ConfiguredConnectionsPanel.vue'
 
-const { CInputDelete, CLoadingState, CNotice, CViewContainer } = components
+const { CInputDelete, CInputLabel, CLoadingState, CNotice, CViewContainer } = components
 
 const route = useRoute()
 const rbac = useRBACStore()

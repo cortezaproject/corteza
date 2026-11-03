@@ -67,6 +67,7 @@
             <CPill v-if="!data.enabled" tone="amber" variant="outline" icon="pi pi-ban">
               {{ $t('general.label.disabled') }}
             </CPill>
+            <CLabelList :labels="data.labels" :projectID="data.projectID" />
           </div>
           <span
             v-if="data.meta?.description"
@@ -112,6 +113,10 @@
           :states="['disabled', 'deleted']"
           @update:filter="Object.assign(filter, $event)"
         />
+        <CLabelFilter
+          :model-value="filter.labels"
+          @update:model-value="Object.assign(filter, { labels: $event })"
+        />
       </div>
     </Popover>
   </CViewContainer>
@@ -132,8 +137,16 @@ import {
 import { useWorkflowStore } from '@planetcrust/human-vue'
 import TriggerChips from '@/sections/admin/components/Automation/TriggerChips.vue'
 
-const { CMarkdownLine, CPill, CResourceList, CResourceStatusFilter, CUserAvatar, CViewContainer } =
-  components
+const {
+  CLabelFilter,
+  CLabelList,
+  CMarkdownLine,
+  CPill,
+  CResourceList,
+  CResourceStatusFilter,
+  CUserAvatar,
+  CViewContainer,
+} = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
@@ -181,7 +194,7 @@ const {
   handlePageChange,
   filterList,
 } = useResourceList(params => $AutomationAPI.workflowListCancellable({ ...params }), {
-  filter: { query: '', deleted: '0', disabled: '0' },
+  filter: { query: '', deleted: '0', disabled: '0', labels: [] },
   pagination: { limit: 50 },
 })
 

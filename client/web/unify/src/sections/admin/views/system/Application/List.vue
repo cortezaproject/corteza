@@ -88,6 +88,7 @@
               >
                 {{ $t('system.applications.list.unlisted') }}
               </CPill>
+              <CLabelList :labels="data.labels" :projectID="data.projectID" />
             </div>
             <span
               v-if="data.meta?.description"
@@ -132,6 +133,10 @@
           :states="['deleted']"
           @update:filter="Object.assign(filter, $event)"
         />
+        <CLabelFilter
+          :model-value="filter.labels"
+          @update:model-value="Object.assign(filter, { labels: $event })"
+        />
       </div>
     </Popover>
   </CViewContainer>
@@ -154,8 +159,16 @@ import {
 } from '@planetcrust/human-vue'
 import { appIconMap } from '@/utils/appIcons'
 
-const { CMarkdownLine, CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } =
-  components
+const {
+  CLabelFilter,
+  CLabelList,
+  CMarkdownLine,
+  CPill,
+  CResourceList,
+  CResourceStatusFilter,
+  CTypeChip,
+  CViewContainer,
+} = components
 
 const { t } = useI18n()
 const onLogoError = appIconFallback(appIconMap)
@@ -201,7 +214,7 @@ const {
   handlePageChange,
   filterList,
 } = useResourceList(params => $SystemAPI.applicationListCancellable({ ...params }), {
-  filter: { query: '', deleted: '0' },
+  filter: { query: '', deleted: '0', labels: [] },
   pagination: { limit: 50 },
 })
 

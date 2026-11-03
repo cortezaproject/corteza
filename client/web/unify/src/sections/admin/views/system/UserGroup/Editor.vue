@@ -73,6 +73,14 @@
               />
             </CFormGroup>
 
+            <CFormGroup
+              :label="$t('general.resourceLabels.field.label')"
+              :description="$t('general.resourceLabels.field.help')"
+              class="md:col-span-2"
+            >
+              <CInputLabel v-model="userGroup.labels" :disabled="!canEdit" />
+            </CFormGroup>
+
             <!-- Parent hierarchy (non-root groups) -->
             <CFormGroup
               v-if="!userGroup.isRoot"
@@ -225,6 +233,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputLabel,
   CInputUserGroup,
   CLoadingState,
   CManualScriptButtons,
@@ -366,6 +375,7 @@ async function handleSubmit({ valid }) {
       handle: userGroup.value.handle,
       meta: userGroup.value.meta,
       config: userGroup.value.config,
+      labels: userGroup.value.labels,
     }
 
     if (isEdit.value) {

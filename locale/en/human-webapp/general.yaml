@@ -485,6 +485,9 @@ resourceLabels:
   createAndAdd: Create and add
   createNamed: 'Create label "{name}"'
   empty: There are no labels yet. Create the first one below.
+  field:
+    help: Labels group this with other resources across the console, and lists can filter by them.
+    label: Labels
   filter:
     help: Shows only what carries every label picked.
     label: Labels

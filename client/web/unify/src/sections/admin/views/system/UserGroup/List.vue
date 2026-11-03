@@ -63,6 +63,7 @@
               icon="pi pi-sitemap"
               :label="$t('system.user-groups.list.root')"
             />
+            <CLabelList :labels="data.labels" :projectID="data.projectID" />
           </div>
           <span
             v-if="data.meta?.description"
@@ -113,6 +114,10 @@
           :states="['archived', 'deleted']"
           @update:filter="Object.assign(filter, $event)"
         />
+        <CLabelFilter
+          :model-value="filter.labels"
+          @update:model-value="Object.assign(filter, { labels: $event })"
+        />
       </div>
     </Popover>
 
@@ -143,6 +148,8 @@ import { userGroupDeleteBlockers } from '@/sections/admin/components/UserGroup/d
 import { useGroupNames } from '@/sections/admin/components/UserGroup/groupNames'
 
 const {
+  CLabelFilter,
+  CLabelList,
   CMarkdownLine,
   CResourceList,
   CResourceStatusFilter,
@@ -203,7 +210,7 @@ const {
   handlePageChange,
   filterList,
 } = useResourceList(params => $SystemAPI.userGroupListCancellable(params), {
-  filter: { query: '', deleted: '0', archived: '0' },
+  filter: { query: '', deleted: '0', archived: '0', labels: [] },
   pagination: { limit: 50 },
 })
 

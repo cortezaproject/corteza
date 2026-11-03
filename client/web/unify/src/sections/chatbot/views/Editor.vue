@@ -46,6 +46,7 @@
           <General
             v-model:chatbot="chatbot"
             :is-create="isCreate"
+            :projectID="projectID"
             :disabled="!canEdit"
             @regenerate-key="handleRegenerateKey"
           />
@@ -211,8 +212,12 @@ const canSave = computed(() => {
   return true
 })
 
+// The chatbot's project, whose labels the picker offers next to the global ones.
+const projectID = ref(null)
+
 function applyChatbot(res) {
   chatbot.value = new system.Chatbot(res)
+  projectID.value = res?.projectID && res.projectID !== '0' ? res.projectID : null
   capture()
 }
 

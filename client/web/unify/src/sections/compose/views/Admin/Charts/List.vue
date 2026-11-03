@@ -61,7 +61,10 @@
 
       <template #body-name="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.name }}</span>
+          <span class="flex flex-wrap items-center gap-2">
+            {{ data.name }}
+            <CLabelList :labels="data.labels" :projectID="namespace?.projectID" />
+          </span>
           <span
             v-if="data.meta?.description"
             class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
@@ -78,7 +81,28 @@
       <template #body-changedAt="{ data }">
         {{ changedAtText(data) }}
       </template>
+
+      <template #filter>
+        <Button
+          :label="$t('general.filter.label')"
+          icon="pi pi-filter"
+          severity="secondary"
+          size="small"
+          outlined
+          @click="toggleFilterMenu"
+        />
+      </template>
     </CResourceList>
+
+    <Popover ref="filterMenu">
+      <div class="p-2 w-64">
+        <CLabelFilter
+          :model-value="filter.labels"
+          :projectID="namespace?.projectID"
+          @update:model-value="Object.assign(filter, { labels: $event })"
+        />
+      </div>
+    </Popover>
 
     <!-- Chart Type Selector Dialog -->
     <CDialog v-model:visible="showTypeSelector" :title="$t('chart.createLabel')" size="md">
@@ -111,7 +135,7 @@ import { inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
-const { CMarkdownLine, CResourceList, CViewContainer } = components
+const { CLabelFilter, CLabelList, CMarkdownLine, CResourceList, CViewContainer } = components
 
 const props = defineProps({
   namespace: {
@@ -129,6 +153,11 @@ const $ComposeAPI = inject('$ComposeAPI')
 const chartStore = useChartStore()
 
 const resourceListRef = ref()
+const filterMenu = ref()
+
+function toggleFilterMenu(event) {
+  filterMenu.value.toggle(event)
+}
 const showTypeSelector = ref(false)
 
 const chartTypes = [
@@ -171,7 +200,7 @@ const {
       ...params,
     }),
   {
-    filter: { query: '' },
+    filter: { query: '', labels: [] },
     pagination: { limit: 50 },
   },
 )

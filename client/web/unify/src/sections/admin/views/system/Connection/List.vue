@@ -48,7 +48,10 @@
             class="!w-10 !h-10 shrink-0 text-muted-color"
           />
           <div class="flex flex-col min-w-0">
-            <span class="text-sm whitespace-normal break-words">{{ nameOf(data) }}</span>
+            <span class="flex flex-wrap items-center gap-2">
+              <span class="text-sm whitespace-normal break-words">{{ nameOf(data) }}</span>
+              <CLabelList :labels="data.labels" :projectID="data.projectID" />
+            </span>
             <span
               v-if="isCatalog(data)"
               class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
@@ -133,7 +136,12 @@
               <template #icon>
                 <ConnectorLogo :icon="c.meta?.icon" :name="nameOf(c)" />
               </template>
-              <template #title>{{ nameOf(c) }}</template>
+              <template #title>
+                <span class="inline-flex flex-wrap items-center gap-2">
+                  {{ nameOf(c) }}
+                  <CLabelList :labels="c.labels" :projectID="c.projectID" />
+                </span>
+              </template>
               <template #subtitle>{{ providerOf(c) }}</template>
               <template v-if="isInstalled(c)" #aside>
                 <CPill
@@ -197,7 +205,12 @@
                 :data-test-id="`connection-custom-${c.connectionID}`"
                 @click="handleCustomClick(c)"
               >
-                <template #title>{{ nameOf(c) }}</template>
+                <template #title>
+                  <span class="inline-flex flex-wrap items-center gap-2">
+                    {{ nameOf(c) }}
+                    <CLabelList :labels="c.labels" :projectID="c.projectID" />
+                  </span>
+                </template>
                 <template #aside>
                   <CPill :tone="c.status === 'active' ? 'green' : 'neutral'">
                     {{ $t(`system.connections.editor.statusValues.${c.status || 'draft'}`) }}
@@ -266,6 +279,7 @@
           class="w-full"
         />
       </div>
+      <CLabelFilter v-model="labelFilter" />
       <Button
         v-if="activeFilters"
         :label="$t('general.resourceList.filter.reset')"
@@ -307,6 +321,8 @@ const {
   CEmptyState,
   CInputDelete,
   CInputSelect,
+  CLabelFilter,
+  CLabelList,
   CLoadingState,
   CMarkdownLine,
   CPageHeader,
@@ -368,6 +384,7 @@ watch(viewMode, () => filterMenu.value?.hide())
 const stateFilter = ref('all')
 const providerFilter = ref([])
 const categoryFilter = ref([])
+const labelFilter = ref([])
 
 const STATES = ['all', 'installed', 'updateAvailable', 'notInstalled', 'custom']
 const stateOptions = computed(() =>
@@ -384,13 +401,17 @@ const categoryOptions = computed(() =>
 
 const activeFilters = computed(
   () =>
-    (stateFilter.value !== 'all') + !!providerFilter.value.length + !!categoryFilter.value.length,
+    (stateFilter.value !== 'all') +
+    !!providerFilter.value.length +
+    !!categoryFilter.value.length +
+    !!labelFilter.value.length,
 )
 
 const resetFilters = () => {
   stateFilter.value = 'all'
   providerFilter.value = []
   categoryFilter.value = []
+  labelFilter.value = []
 }
 
 const STATE_MATCH = {
@@ -404,13 +425,18 @@ const STATE_MATCH = {
 const matchesFilters = c =>
   STATE_MATCH[stateFilter.value](c) &&
   (!providerFilter.value.length || providerFilter.value.includes(providerOf(c))) &&
-  (!categoryFilter.value.length || tagsOf(c).some(tag => categoryFilter.value.includes(tag)))
+  (!categoryFilter.value.length || tagsOf(c).some(tag => categoryFilter.value.includes(tag))) &&
+  matchesLabels(c)
+
+// A connection carries every label the Labels filter picks.
+const matchesLabels = c =>
+  labelFilter.value.every(k => Object.prototype.hasOwnProperty.call(c.labels || {}, k))
 
 const visibleCustom = computed(() =>
   ['all', 'custom'].includes(stateFilter.value) &&
   !providerFilter.value.length &&
   !categoryFilter.value.length
-    ? customConnections.value
+    ? customConnections.value.filter(matchesLabels)
     : [],
 )
 

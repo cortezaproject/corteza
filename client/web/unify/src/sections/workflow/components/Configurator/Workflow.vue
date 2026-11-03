@@ -63,11 +63,18 @@
       </CFormGroup>
 
       <CFormGroup :label="$t('configurator.labels.label')">
-        <namespace-module-selector
-          :namespace-labels="localWorkflow?.labels?.ref_namespace || []"
-          :module-labels="localWorkflow?.labels?.ref_module || []"
-          @change="handleLabelsChange"
-        />
+        <div class="flex flex-col gap-3">
+          <CInputLabel
+            v-model="localWorkflow.labels"
+            :projectID="localWorkflow.projectID !== '0' ? localWorkflow.projectID : null"
+            :disabled="!canUpdateWorkflow"
+          />
+          <namespace-module-selector
+            :namespace-labels="localWorkflow?.labels?.ref_namespace || []"
+            :module-labels="localWorkflow?.labels?.ref_module || []"
+            @change="handleLabelsChange"
+          />
+        </div>
       </CFormGroup>
 
       <Divider class="!my-1" />
@@ -216,7 +223,7 @@ import Export from '../Export.vue'
 import NamespaceModuleSelector from '../NamespaceModuleSelector.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
-const { CInputSelect, CInputUser } = components
+const { CInputLabel, CInputSelect, CInputUser } = components
 
 const handleRe = /^[A-Za-z][0-9A-Za-z_\-.]*[A-Za-z0-9]$/
 
@@ -235,6 +242,7 @@ export default {
   },
 
   components: {
+    CInputLabel,
     CInputSelect,
     CInputUser,
     Import,

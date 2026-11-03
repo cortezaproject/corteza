@@ -58,6 +58,18 @@
               />
             </CFormGroup>
 
+            <CFormGroup
+              :label="$t('general.resourceLabels.field.label')"
+              :description="$t('general.resourceLabels.field.help')"
+              class="md:col-span-2"
+            >
+              <CInputLabel
+                v-model="workflow.labels"
+                :projectID="workflow.projectID !== '0' ? workflow.projectID : null"
+                :disabled="isEdit && !workflow.canUpdateWorkflow"
+              />
+            </CFormGroup>
+
             <CInputToggleCard
               v-model="workflow.enabled"
               :label="$t('automation.workflows.editor.info.enabled')"
@@ -138,6 +150,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputLabel,
   CLoadingState,
   CSaveConflictDialog,
   CViewContainer,
@@ -234,6 +247,7 @@ async function handleSubmit({ valid }) {
       handle: workflow.value.handle,
       enabled: workflow.value.enabled,
       meta: workflow.value.meta,
+      labels: workflow.value.labels,
     }
 
     if (isEdit.value) {

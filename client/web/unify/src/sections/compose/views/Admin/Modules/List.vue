@@ -79,9 +79,10 @@
 
       <template #body-name="{ data }">
         <div class="flex flex-col">
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <span>{{ data.name }}</span>
             <CPill v-if="isFederated(data)" tone="info">{{ $t('module.federated') }}</CPill>
+            <CLabelList :labels="data.labels" :projectID="namespace?.projectID" />
           </div>
           <span
             v-if="data.meta?.description"
@@ -99,7 +100,28 @@
       <template #body-changedAt="{ data }">
         {{ changedAtText(data) }}
       </template>
+
+      <template #filter>
+        <Button
+          :label="$t('general.filter.label')"
+          icon="pi pi-filter"
+          severity="secondary"
+          size="small"
+          outlined
+          @click="toggleFilterMenu"
+        />
+      </template>
     </CResourceList>
+
+    <Popover ref="filterMenu">
+      <div class="p-2 w-64">
+        <CLabelFilter
+          :model-value="filter.labels"
+          :projectID="namespace?.projectID"
+          @update:model-value="Object.assign(filter, { labels: $event })"
+        />
+      </div>
+    </Popover>
 
     <CConsequencesDialog
       v-bind="consequences.dialog"
@@ -129,6 +151,8 @@ import { consequenceUseLink } from '@/sections/project/config/consequenceLinks'
 
 const {
   CConsequencesDialog,
+  CLabelFilter,
+  CLabelList,
   CMarkdownLine,
   CPill,
   CResourceList,
@@ -153,6 +177,11 @@ const moduleStore = useModuleStore()
 
 const resourceListRef = ref()
 const permissionsMenu = ref()
+const filterMenu = ref()
+
+function toggleFilterMenu(event) {
+  filterMenu.value.toggle(event)
+}
 
 // Column definitions
 const moduleFields = [
@@ -186,7 +215,7 @@ const {
       ...params,
     }),
   {
-    filter: { query: '' },
+    filter: { query: '', labels: [] },
     pagination: { limit: 50 },
   },
 )
