@@ -95,29 +95,56 @@ const definitions: Record<string, PromptDefinition> = {
     },
   },
   recordPage: {
+    // Opens a record's page, or the module's create form when there is no
+    // record. Namespace and module come as an ID, a resource or a handle; a new
+    // record's `values` travel in the navigation's history state as
+    // `recordValues`, so they never show in the URL and a new tab opens blank.
     async handler(v) {
-      const namespace = pVal(v, 'namespace')
-      const record = pVal(v, 'record')
+      const module = pVal<any>(v, 'module')
+      const namespace = pVal<any>(v, 'namespace')
+      const record = pVal<any>(v, 'record')
+      const values = (pVal(v, 'values') || {}) as Record<string, unknown>
       const edit = !!pVal(v, 'edit')
       const delay = Number(pVal(v, 'delay', 0) || 0)
       const openMode = pVal(v, 'openMode', 'sameTab')
+      const fail = (what: string) =>
+        this.$toast?.toastDanger?.(`${what} not resolved`, 'Prompt error')
 
       let namespaceID = ''
       let slug = ''
-      let recordID = ''
       let moduleID = ''
+      let recordID = ''
 
       if (pType(v, 'record') === 'ComposeRecord') {
         namespaceID = record.namespaceID
         moduleID = record.moduleID
         recordID = record.recordID
       } else {
-        recordID = String(record || '')
+        recordID = record ? String(record) : ''
+
         if (pType(v, 'namespace') === 'ComposeNamespace') {
           namespaceID = namespace.namespaceID
-          slug = namespace.slug || namespace.namespaceID
-        } else {
+          slug = namespace.slug || ''
+        } else if (pType(v, 'namespace') === 'ID') {
           namespaceID = String(namespace || '')
+        } else {
+          const { set: nn = [] } = await this.$ComposeAPI.namespaceList({ slug: namespace })
+          if (nn.length !== 1) return fail('Namespace')
+          namespaceID = nn[0].namespaceID
+          slug = nn[0].slug
+        }
+
+        if (pType(v, 'module') === 'ComposeModule') {
+          moduleID = module.moduleID
+        } else if (pType(v, 'module') === 'ID') {
+          moduleID = String(module || '')
+        } else {
+          const { set: mm = [] } = await this.$ComposeAPI.moduleList({
+            handle: module,
+            namespaceID,
+          })
+          if (mm.length !== 1) return fail('Module')
+          moduleID = mm[0].moduleID
         }
       }
 
@@ -127,15 +154,15 @@ const definitions: Record<string, PromptDefinition> = {
       }
 
       const { set: pages = [] } = await this.$ComposeAPI.pageList({ namespaceID, moduleID })
-      if (!pages.length) {
-        this.$toast?.toastDanger?.('Record page not resolved', 'Prompt error')
-        return
-      }
+      const page = pages.find((p: any) => p.moduleID === moduleID)
+      if (!moduleID || !page) return fail('Record page')
 
+      const isNew = !recordID || recordID === '0'
       const target = {
         name: 'page.record',
-        params: { slug, pageID: pages[0].pageID, recordID },
-        query: edit ? { edit: '1' } : {},
+        params: { slug, pageID: page.pageID, recordID: isNew ? '0' : recordID },
+        query: edit && !isNew ? { edit: '1' } : {},
+        ...(isNew && Object.keys(values).length ? { state: { recordValues: { ...values } } } : {}),
       }
 
       window.setTimeout(() => {

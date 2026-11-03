@@ -225,6 +225,7 @@ import { usePageStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
 import { compose, validator, NoID } from '@planetcrust/human-js'
 import { evaluatePrefilter, usesRecordVariables } from '@/sections/compose/lib/record-filter'
+import { applyPrefillValues } from '@/sections/compose/lib/record-prefill'
 import { isScriptAbort, scriptConstraintMatcher } from '@/sections/compose/lib/script-events'
 import { usePageEditFlag } from '@/sections/compose/lib/record-modal'
 import { components, useHistoryBack, usePresence, useSaveConflict } from '@planetcrust/human-vue'
@@ -778,6 +779,9 @@ async function loadPage() {
             } else {
               record.value = new compose.Record(mod, { ownedBy: $Auth?.user?.userID })
             }
+
+            // Values a workflow's redirect-to-record prompt handed over
+            applyPrefillValues(record.value, mod, window.history.state?.recordValues)
 
             const refField = route.query.refField
             const refValue = route.query.refValue
