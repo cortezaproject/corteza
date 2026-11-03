@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	stdErrors "errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -77,14 +78,31 @@ func readSSE(r io.Reader, fn func(sseEvent) error) error {
 // postStream sends body as JSON and returns the response for the caller to
 // read as a stream. A non-2xx answer is turned into an error naming the
 // provider's own message.
-func postStream(ctx context.Context, url string, headers map[string]string, body any, timeout time.Duration) (*http.Response, error) {
+//
+// silence is how long the provider may send nothing — before it answers, or
+// between the pieces of a streamed answer — before the call is given up. A
+// reply that keeps arriving is never cut: the whole call is bounded by the
+// caller's deadline, or by defaultTimeout when the caller sets none.
+func postStream(ctx context.Context, url string, headers map[string]string, body any, silence time.Duration) (*http.Response, error) {
 	raw, err := json.Marshal(body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal request: %w", err)
 	}
 
+	// A caller's earlier deadline wins over this one.
+	ctx, cancelTotal := context.WithTimeout(ctx, defaultTimeout)
+	ctx, cancel := context.WithCancelCause(ctx)
+	quiet := errSilent{silence}
+	watchdog := time.AfterFunc(silence, func() { cancel(quiet) })
+	stop := func() {
+		watchdog.Stop()
+		cancel(context.Canceled)
+		cancelTotal()
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(raw))
 	if err != nil {
+		stop()
 		return nil, fmt.Errorf("failed to create HTTP request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
@@ -93,18 +111,65 @@ func postStream(ctx context.Context, url string, headers map[string]string, body
 		req.Header.Set(k, v)
 	}
 
-	resp, err := pkgHttp.RestrictedClientWithTimeout(timeout).Do(req)
+	resp, err := pkgHttp.RestrictedClientWithTimeout(0).Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("HTTP request failed: %w", err)
+		stop()
+		return nil, fmt.Errorf("HTTP request failed: %w", silentOr(ctx, err))
 	}
+	watchdog.Reset(silence)
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		defer resp.Body.Close()
+		defer stop()
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
 		return nil, providerError(resp.StatusCode, b)
 	}
 
+	resp.Body = &watchedBody{ReadCloser: resp.Body, ctx: ctx, watchdog: watchdog, silence: silence, stop: stop}
 	return resp, nil
+}
+
+// errSilent is a call given up because the provider sent nothing for the
+// provider's timeout.
+type errSilent struct{ after time.Duration }
+
+func (e errSilent) Error() string {
+	return fmt.Sprintf("LLM provider sent nothing for %s (provider timeout)", e.after)
+}
+
+// silentOr is err, or the silence that caused it when the watchdog fired.
+func silentOr(ctx context.Context, err error) error {
+	var quiet errSilent
+	if stdErrors.As(context.Cause(ctx), &quiet) {
+		return quiet
+	}
+	return err
+}
+
+// watchedBody restarts the silence watchdog each time the provider sends
+// something, and releases the call's context when closed.
+type watchedBody struct {
+	io.ReadCloser
+	ctx      context.Context
+	watchdog *time.Timer
+	silence  time.Duration
+	stop     func()
+}
+
+func (b *watchedBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	if n > 0 {
+		b.watchdog.Reset(b.silence)
+	}
+	if err != nil && err != io.EOF {
+		err = silentOr(b.ctx, err)
+	}
+	return n, err
+}
+
+func (b *watchedBody) Close() error {
+	defer b.stop()
+	return b.ReadCloser.Close()
 }
 
 // providerError extracts the message an API put in an error body; the shapes

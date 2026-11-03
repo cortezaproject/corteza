@@ -206,12 +206,20 @@ func newKey(p *sysTypes.LlmProvider, apiKey string) *sysTypes.Credential {
 // OpenAI-compatible server.
 var kinds = map[string]bool{"anthropic": true, "openai": true, "azure": true, "mistral": true, "other": true}
 
-// normalise refuses a kind no adapter speaks and stores the prompt URL as the
-// base the adapters append their paths to: no trailing slash, and for
-// Anthropic no "/v1", which the adapter adds itself.
+// normalise refuses a kind no adapter speaks and a timeout that is not a
+// positive duration, and stores the prompt URL as the base the adapters append
+// their paths to: no trailing slash, and for Anthropic no "/v1", which the
+// adapter adds itself.
 func normalise(p *sysTypes.LlmProvider) error {
 	if !kinds[p.Provider] {
 		return errors.InvalidData("unknown LLM provider kind %q; use anthropic, openai, azure, mistral or other", p.Provider)
+	}
+
+	p.Config.Timeout = strings.TrimSpace(p.Config.Timeout)
+	if p.Config.Timeout != "" {
+		if d, err := time.ParseDuration(p.Config.Timeout); err != nil || d <= 0 {
+			return errors.InvalidData("LLM provider timeout %q is not a duration; use a number with a unit, e.g. \"90s\" or \"5m\", or leave it empty for %s", p.Config.Timeout, defaultTimeout)
+		}
 	}
 
 	u := strings.TrimRight(strings.TrimSpace(p.Config.PromptURL), "/")
@@ -512,8 +520,9 @@ func (svc *Service) noProvider(ctx context.Context) error {
 	return fmt.Errorf("%w; set execution.model.llmProviderID to one of: %s", ErrProviderNotChosen, strings.Join(names, ", "))
 }
 
-// defaultTimeout bounds one model turn when the provider sets no timeout of
-// its own. A streamed turn of a reasoning model can run for minutes.
+// defaultTimeout is how long a provider with no timeout of its own may stay
+// silent, and bounds one model turn whose caller sets no deadline. A streamed
+// turn of a reasoning model can run for minutes.
 const defaultTimeout = 10 * time.Minute
 
 // Chat sends one model turn through the adapter the model's profile names.

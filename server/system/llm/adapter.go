@@ -19,7 +19,7 @@ type call struct {
 	apiKey           string
 	providerKind     string
 	anthropicVersion string
-	timeout          time.Duration
+	timeout          time.Duration // how long the provider may stay silent
 
 	model       string
 	profile     Profile
