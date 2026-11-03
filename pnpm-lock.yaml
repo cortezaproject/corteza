@@ -617,6 +617,9 @@ importers:
       axios:
         specifier: ^1.15.0
         version: 1.20.0
+      cronstrue:
+        specifier: 3.32.0
+        version: 3.32.0
       echarts:
         specifier: ^6.0.0
         version: 6.1.0
@@ -5023,6 +5026,13 @@ packages:
       {
         integrity: sha512-VQ2MBenTq1fWZUH9DJNGti7kKv6EeAuYr3cLwxUWhIu1baTaXh4Ib5W2CqHVqib4/MqbYGJqiL3Zb8GJZr3l4g==,
       }
+
+  cronstrue@3.32.0:
+    resolution:
+      {
+        integrity: sha512-OHTec7+5nosN4UsitwgBDQ0bofGZF3H4pLqgqa93NR3nExNlhtVHcO2JY3jRognrFH8Bl9oAooT0hyCjSyOU+Q==,
+      }
+    hasBin: true
 
   cross-spawn@7.0.6:
     resolution:
@@ -12549,6 +12559,8 @@ snapshots:
   create-require@1.1.1: {}
 
   crelt@1.0.6: {}
+
+  cronstrue@3.32.0: {}
 
   cross-spawn@7.0.6:
     dependencies:

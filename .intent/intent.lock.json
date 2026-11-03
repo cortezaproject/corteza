@@ -5046,6 +5046,21 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-15"
     },
+    "lib/vue/src/components/input/CInputSchedule.gallery.ts": {
+      "h": "2f24292e15bb",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-03"
+    },
+    "lib/vue/src/components/input/CInputSchedule.test.ts": {
+      "h": "d885779c3b9a",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-03"
+    },
+    "lib/vue/src/components/input/CInputSchedule.vue": {
+      "h": "446d765156a6",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-03"
+    },
     "lib/vue/src/components/input/CInputSearch.vue": {
       "h": "d38642336143",
       "doc": "lib/vue/src/components/input/input.intent.md",
@@ -5207,7 +5222,17 @@
       "t": "2026-11-03"
     },
     "lib/vue/src/components/input/index.ts": {
-      "h": "1675b9f0948a",
+      "h": "fd4bd6259a7c",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-03"
+    },
+    "lib/vue/src/components/input/schedule.test.ts": {
+      "h": "4ce48c02a453",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-03"
+    },
+    "lib/vue/src/components/input/schedule.ts": {
+      "h": "25fe46b8a02f",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-11-03"
     },

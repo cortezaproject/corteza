@@ -442,6 +442,32 @@ liveChange:
 presence:
   alsoHere: "{name} is on this page"
   editingHere: "{name} is editing this {subject}"
+schedule:
+  at: at
+  atMinute: at
+  dayOfMonth: Day of the month
+  days: Days of the week
+  editExpression: Edit as cron expression
+  empty: No schedule set.
+  every: Every
+  expression: Cron expression
+  invalid: The server can't read this schedule. Use five fields (minute, hour, day of month, month, day of week), such as 0 6 * * *.
+  minutePast: minutes past the hour
+  mode:
+    daily: Daily
+    hours: Hourly
+    minutes: Minutes
+    monthly: Monthly
+    weekly: Weekly
+  onDay: On day
+  reading: '{words}, server time.'
+  repeat: Repeat
+  time: Time
+  unit:
+    daily: day | days
+    hours: hour | hours
+    minutes: minute | minutes
+  useBuilder: Use the schedule builder
 typing:
   one: "{name} is typing"
   two: "{first} and {second} are typing"
