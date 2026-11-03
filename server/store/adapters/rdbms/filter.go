@@ -180,6 +180,10 @@ func DefaultFilters() (f *extendedFilters) {
 			return
 		}
 
+		if name := strings.TrimSpace(f.Name); name != "" {
+			ee = append(ee, goqu.C("name").Eq(name))
+		}
+
 		if len(f.Filter) > 0 {
 			keyConditions := make([]goqu.Expression, 0, len(f.Filter))
 

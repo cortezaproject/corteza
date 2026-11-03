@@ -124,11 +124,101 @@ func (svc labelSvc) activeIDsForKind(ctx context.Context, kind string, ids []uin
 			result[r.ID] = true
 		}
 
-	case "namespace":
+	case "compose:namespace":
 		rr, _, err := store.SearchComposeNamespaces(ctx, svc.store, composeTypes.NamespaceFilter{
 			NamespaceID: strIDs,
 			Deleted:     filter.StateExcluded,
 		})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rr {
+			result[r.ID] = true
+		}
+
+	case "compose:module":
+		rr, _, err := store.SearchComposeModules(ctx, svc.store, composeTypes.ModuleFilter{ModuleID: strIDs, Deleted: filter.StateExcluded})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rr {
+			result[r.ID] = true
+		}
+
+	case "compose:page":
+		rr, _, err := store.SearchComposePages(ctx, svc.store, composeTypes.PageFilter{PageID: strIDs, Deleted: filter.StateExcluded})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rr {
+			result[r.ID] = true
+		}
+
+	case "compose:chart":
+		rr, _, err := store.SearchComposeCharts(ctx, svc.store, composeTypes.ChartFilter{ChartID: strIDs, Deleted: filter.StateExcluded})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rr {
+			result[r.ID] = true
+		}
+
+	case "workflow":
+		rr, _, err := store.SearchAutomationWorkflows(ctx, svc.store, automationTypes.WorkflowFilter{WorkflowID: strIDs, Deleted: filter.StateExcluded, Disabled: filter.StateInclusive})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rr {
+			result[r.ID] = true
+		}
+
+	case "chatbot":
+		rr, _, err := store.SearchChatbots(ctx, svc.store, systemTypes.ChatbotFilter{ChatbotID: strIDs, Deleted: filter.StateExcluded})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rr {
+			result[r.ID] = true
+		}
+
+	case "project":
+		rr, _, err := store.SearchProjects(ctx, svc.store, systemTypes.ProjectFilter{ProjectID: strIDs, Deleted: filter.StateExcluded})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rr {
+			result[r.ID] = true
+		}
+
+	case "role":
+		rr, _, err := store.SearchRoles(ctx, svc.store, systemTypes.RoleFilter{RoleID: strIDs, Deleted: filter.StateExcluded, Archived: filter.StateInclusive})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rr {
+			result[r.ID] = true
+		}
+
+	case "userGroup":
+		rr, _, err := store.SearchUserGroups(ctx, svc.store, systemTypes.UserGroupFilter{UserGroupID: strIDs, Deleted: filter.StateExcluded})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rr {
+			result[r.ID] = true
+		}
+
+	case "template":
+		rr, _, err := store.SearchTemplates(ctx, svc.store, systemTypes.TemplateFilter{TemplateID: strIDs, Deleted: filter.StateExcluded})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rr {
+			result[r.ID] = true
+		}
+
+	case "user":
+		rr, _, err := store.SearchUsers(ctx, svc.store, systemTypes.UserFilter{UserID: strIDs, Deleted: filter.StateExcluded, Suspended: filter.StateInclusive})
 		if err != nil {
 			return nil, err
 		}
