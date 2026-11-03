@@ -1,4 +1,4 @@
-import { User, Role, Application, SinkResponse, SinkRequest } from '../system'
+import { User, Role, Application, SinkResponse, SinkRequest, Template } from '../system'
 import { Module, Page, Namespace, Record } from '../compose'
 import { Caster, GenericCaster, GenericCasterFreezer } from './shared'
 
@@ -58,6 +58,7 @@ HumanTypes.set('user', GenericCaster(User))
 HumanTypes.set('oldUser', GenericCasterFreezer(User))
 HumanTypes.set('role', GenericCaster(Role))
 HumanTypes.set('oldRole', GenericCasterFreezer(Role))
+HumanTypes.set('template', GenericCaster(Template))
 HumanTypes.set('record', recordCaster)
 HumanTypes.set('oldRecord', recordCasterFreezer)
 HumanTypes.set('request', GenericCasterFreezer(SinkRequest))
