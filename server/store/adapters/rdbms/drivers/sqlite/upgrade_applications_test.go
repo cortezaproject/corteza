@@ -2,6 +2,7 @@ package sqlite_test
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"github.com/crusttech/human/server/store"
@@ -39,11 +40,37 @@ func cortezaApplicationsStore(t *testing.T, name string) *rdbms.Store {
 		{5, "Reports", true, "https://reports.example.com/reporter/"},
 	} {
 		_, err = rs.DB.ExecContext(ctx, `INSERT INTO applications VALUES (?, ?, 0, ?, 0, ?, CURRENT_TIMESTAMP, NULL, NULL, 0, 0)`,
-			a.id, a.name, a.enabled, `{"url":"`+a.url+`"}`)
+			a.id, a.name, a.enabled, `{"url":"`+a.url+`","listed":true,"icon":"applications/app.png"}`)
 		require.NoError(t, err)
 	}
 
 	return rs
+}
+
+func listedApplications(t *testing.T, s *rdbms.Store) (names []string) {
+	rows, err := s.DB.QueryContext(context.Background(), `SELECT name, unify FROM applications ORDER BY id`)
+	require.NoError(t, err)
+	defer rows.Close()
+
+	for rows.Next() {
+		var (
+			name  string
+			raw   string
+			unify struct {
+				Listed bool   `json:"listed"`
+				Icon   string `json:"icon"`
+			}
+		)
+		require.NoError(t, rows.Scan(&name, &raw))
+		require.NoError(t, json.Unmarshal([]byte(raw), &unify))
+		require.Equal(t, "applications/app.png", unify.Icon, "the rest of %s's launcher entry is kept", name)
+		if unify.Listed {
+			names = append(names, name)
+		}
+	}
+
+	require.NoError(t, rows.Err())
+	return
 }
 
 func enabledApplications(t *testing.T, s *rdbms.Store) (names []string) {
@@ -61,18 +88,20 @@ func enabledApplications(t *testing.T, s *rdbms.Store) (names []string) {
 	return
 }
 
-// The first boot on a Corteza database disables the webapps Human does not
-// serve; a later boot leaves alone whatever an admin turned back on.
+// The first boot on a Corteza database disables and unlists the webapps Human
+// does not serve; a later boot leaves alone whatever an admin turned back on.
 func TestUpgradeDisablesCortezaOnlyApplications(t *testing.T) {
 	ctx := context.Background()
 	s := cortezaApplicationsStore(t, "upgrade_corteza_applications")
 
 	require.NoError(t, store.Upgrade(ctx, zap.NewNop(), s))
 	require.Equal(t, []string{"Namespaces", "Reports"}, enabledApplications(t, s))
+	require.Equal(t, []string{"Namespaces", "Reports"}, listedApplications(t, s))
 
-	_, err := s.DB.ExecContext(ctx, `UPDATE applications SET enabled = true WHERE id = 2`)
+	_, err := s.DB.ExecContext(ctx, `UPDATE applications SET enabled = true, unify = '{"url":"reporter/","listed":true,"icon":"applications/app.png"}' WHERE id = 2`)
 	require.NoError(t, err)
 
 	require.NoError(t, store.Upgrade(ctx, zap.NewNop(), s))
 	require.Equal(t, []string{"Namespaces", "Reporter", "Reports"}, enabledApplications(t, s))
+	require.Equal(t, []string{"Namespaces", "Reporter", "Reports"}, listedApplications(t, s))
 }

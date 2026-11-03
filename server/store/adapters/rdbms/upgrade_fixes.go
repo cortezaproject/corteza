@@ -578,7 +578,8 @@ func fix_2026_04_00_addChatbotColumnToAgents(ctx context.Context, s *Store) (err
 // today, so an admin picking between two similarly named ones has nothing to
 // go on. Existing rows get an empty meta object.
 // fix_2026_10_08_disableCortezaOnlyApplications disables the launcher entries
-// of Corteza webapps this webapp does not serve. It acts only on a database
+// of Corteza webapps this webapp does not serve and takes them off the app
+// menu. It acts only on a database
 // Human has not booted on, one whose applications table still lacks the meta
 // column the next fix adds, so an entry an admin re-enables stays enabled.
 func fix_2026_10_08_disableCortezaOnlyApplications(ctx context.Context, s *Store) error {
@@ -601,15 +602,18 @@ func fix_2026_10_08_disableCortezaOnlyApplications(ctx context.Context, s *Store
 	}
 	defer rows.Close()
 
-	var ids []uint64
+	type unservedApp struct {
+		id    uint64
+		unify []byte
+	}
+
+	var apps []unservedApp
 	for rows.Next() {
 		var (
 			id      uint64
 			enabled bool
 			raw     []byte
-			unify   struct {
-				URL string `json:"url"`
-			}
+			unify   map[string]any
 		)
 		if err = rows.Scan(&id, &enabled, &raw); err != nil {
 			return err
@@ -617,19 +621,26 @@ func fix_2026_10_08_disableCortezaOnlyApplications(ctx context.Context, s *Store
 		if !enabled || len(raw) == 0 || json.Unmarshal(raw, &unify) != nil {
 			continue
 		}
-		if unserved[strings.Trim(unify.URL, "/")] {
-			ids = append(ids, id)
+		url, _ := unify["url"].(string)
+		if !unserved[strings.Trim(url, "/")] {
+			continue
 		}
+
+		unify["listed"] = false
+		if raw, err = json.Marshal(unify); err != nil {
+			return err
+		}
+		apps = append(apps, unservedApp{id: id, unify: raw})
 	}
 	if err = rows.Err(); err != nil {
 		return err
 	}
 	rows.Close()
 
-	query := s.DB.Rebind("UPDATE applications SET enabled = ? WHERE id = ?")
-	for _, id := range ids {
-		s.log(ctx).Info("disabling a Corteza application this webapp does not serve", zap.Uint64("id", id))
-		if _, err = s.DB.ExecContext(ctx, query, false, id); err != nil {
+	query := s.DB.Rebind("UPDATE applications SET enabled = ?, unify = ? WHERE id = ?")
+	for _, app := range apps {
+		s.log(ctx).Info("disabling and unlisting a Corteza application this webapp does not serve", zap.Uint64("id", app.id))
+		if _, err = s.DB.ExecContext(ctx, query, false, string(app.unify), app.id); err != nil {
 			return err
 		}
 	}
