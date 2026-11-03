@@ -286,3 +286,7 @@ In the `tests/system` apitest assertions, `$.response.set[?(@.id=="1")].list` yi
 ### An API error says what `*_actions.yaml` says, not the server locale file
 
 A service error reaches REST and MCP callers with the `message:` of its entry in `system/service/<x>_actions.yaml`; `locale/en/human-server/system/<x>.yaml` words the same key differently and is not what the caller reads. A check or test matching on an error's text takes its words from the actions file.
+
+### A label write only happens when the stored side was loaded
+
+A service writes labels with `if label.Changed(res.Labels, upd.Labels) { label.Update(...) }`, and `label.Update` deletes every stored key the update does not carry. When `res` comes from a bare `load<X>` its labels are nil, so a clear (`{}`) compares equal and is dropped, and a `*res = *upd` in `onUpdate` makes the two sides one map, so nothing is ever written. A service loads `res` labels before the compare only when `upd.Labels != nil` (a REST update that omits labels must not wipe them); a lookup that skips `label.Load` returns a resource whose update then cannot see what it is replacing. MCP tools set labels through `system/agentic/labelargs`, which reads a stored resource's labels from the store to keep its bookkeeping keys (`human/…`, `installedByProject`) whatever the lookup loaded.
