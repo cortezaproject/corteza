@@ -907,9 +907,6 @@ email:
         label: User
     title: Email settings
 labels:
-  create:
-    invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
-    namePlaceholder: Enter label name...
   editor:
     agents:
       columns:
@@ -933,8 +930,9 @@ labels:
       namePlaceholder: Automation name...
       title: TAQ Automations
     info:
-      name: Label Name
-      title: Label Information
+      description: How the label looks wherever it is shown, and the key resources store it under.
+      missing: This key has no label in the catalogue, so it is not shown anywhere.
+      title: Label
     namespaces:
       columns:
         enabled: Status
@@ -955,12 +953,26 @@ labels:
       created: Resource created successfully
       deleteError: Failed to delete resource
       deleted: Resource deleted successfully
+    usage:
+      columns:
+        count: Resources
+        kind: Kind
+      description: Every kind of resource that carries this label, and how many of each.
+      empty: Nothing carries this label yet.
+      open: Open the filtered list
+      title: Where it is used
+  form:
+    editTitle: Edit label
   list:
     columns:
-      name: Name
+      key: Key
+      name: Label
       resources: Resources
+      scope: Applies to
     createLabel: New Label
-    description: A label tags namespaces, agents and TAQs that belong together, so related resources are found in one place; the count shows how many carry each label.
+    deleteConfirm: Delete this label? Resources keep its key, but the label is no longer shown on them or offered in pickers.
+    deleted: Label deleted
+    description: Labels group resources across the console. Each has a name, a colour and an icon; global labels apply everywhere, a project's labels only inside that project.
     filterForm:
       query:
         placeholder: Search for labels

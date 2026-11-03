@@ -9,13 +9,14 @@
       :title="$t('system.labels.list.title')"
       :description="$t('system.labels.list.description')"
       ref="resourceListRef"
-      primary-key="_rowKey"
+      primary-key="labelDefinitionID"
       :fields="fields"
       :items="items"
       :filter="filter"
       :sorting="sorting"
       :pagination="pagination"
       :loading="loading"
+      :action-items="actionItems"
       :translations="{
         searchPlaceholder: $t('system.labels.list.filterForm.query.placeholder'),
         showingPagination: 'general.resourceList.pagination.showing',
@@ -38,46 +39,49 @@
           :label="$t('system.labels.list.createLabel')"
           icon="pi pi-plus"
           size="small"
-          @click="showCreateDialog = true"
+          data-test-id="label-create"
+          @click="openForm()"
         />
       </template>
 
+      <template #body-name="{ data }">
+        <div class="flex flex-col gap-1 items-start">
+          <CLabel :name="data.name" :color="data.color" :icon="data.icon" />
+          <span
+            v-if="data.description"
+            class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
+          >
+            {{ data.description }}
+          </span>
+        </div>
+      </template>
+
+      <template #body-key="{ data }">
+        <code class="text-xs text-muted-color">{{ data.key }}</code>
+      </template>
+
+      <template #body-scope="{ data }">
+        <span :class="{ 'text-muted-color': isGlobal(data) }">
+          {{
+            isGlobal(data) ? $t('general.resourceLabels.scope.global') : projectName(data.projectID)
+          }}
+        </span>
+      </template>
+
       <template #body-resourceCount="{ data }">
-        <span class="tabular-nums" :class="{ 'text-muted-color': !data.resourceCount }">
-          {{ data.resourceCount || 0 }}
+        <span class="tabular-nums" :class="{ 'text-muted-color': !counts[data.key] }">
+          {{ counts[data.key] || 0 }}
         </span>
       </template>
     </CResourceList>
   </CViewContainer>
 
   <CDialog
-    v-model:visible="showCreateDialog"
-    :title="$t('system.labels.list.createLabel')"
-    @hide="newLabelName = ''"
+    v-model:visible="formVisible"
+    :title="editing ? $t('system.labels.form.editTitle') : $t('system.labels.list.createLabel')"
     size="sm"
   >
-    <Form
-      ref="createFormRef"
-      :resolver="createResolver"
-      :initialValues="{ name: newLabelName }"
-      @submit="submitCreate"
-    >
-      <CFormGroup
-        name="name"
-        input-id="new-label-name"
-        :label="$t('system.labels.editor.info.name')"
-        class="pt-2"
-      >
-        <InputText
-          id="new-label-name"
-          name="name"
-          v-model="newLabelName"
-          :placeholder="$t('system.labels.create.namePlaceholder')"
-          autofocus
-          fluid
-        />
-      </CFormGroup>
-    </Form>
+    <CLabelForm v-model="draft" :error="formError" @submit="saveForm" />
 
     <template #footer>
       <div class="flex justify-end gap-2">
@@ -86,38 +90,45 @@
           severity="secondary"
           text
           size="small"
-          @click="showCreateDialog = false"
+          @click="formVisible = false"
         />
-        <Button :label="$t('general.label.save')" size="small" @click="createFormRef?.submit?.()" />
+        <Button
+          :label="$t('general.label.save')"
+          size="small"
+          :loading="saving"
+          data-test-id="label-save"
+          @click="saveForm"
+        />
       </div>
     </template>
   </CDialog>
 </template>
 
 <script setup>
-import { inject, ref } from 'vue'
+import { inject, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { components, useResourceList } from '@planetcrust/human-vue'
+import {
+  components,
+  invalidateLabelCatalogue,
+  useConfirmDelete,
+  useResourceList,
+} from '@planetcrust/human-vue'
 
-const { CResourceList, CViewContainer } = components
+const { CLabel, CLabelForm, CResourceList, CViewContainer } = components
 
 const { t } = useI18n()
 const router = useRouter()
-
+const { confirmDelete } = useConfirmDelete()
 const $SystemAPI = inject('$SystemAPI')
+const $toast = inject('$toast')
 
 const resourceListRef = ref()
-const showCreateDialog = ref(false)
-const newLabelName = ref('')
-const createFormRef = ref(null)
 
 const fields = [
-  {
-    key: 'name',
-    sortable: false,
-    header: t('system.labels.list.columns.name'),
-  },
+  { key: 'name', sortable: true, header: t('system.labels.list.columns.name') },
+  { key: 'key', sortable: true, header: t('system.labels.list.columns.key') },
+  { key: 'scope', sortable: false, header: t('system.labels.list.columns.scope') },
   {
     key: 'resourceCount',
     sortable: false,
@@ -127,78 +138,147 @@ const fields = [
   },
 ]
 
-function labelListCancellable(params) {
-  const { response, cancel } = $SystemAPI.labelListCancellable({
-    ...params,
-    name: params.query || undefined,
-  })
+// How many live resources carry each key, across every scope.
+const counts = reactive({})
+// The names of the projects that own a label, by project ID.
+const projects = reactive({})
 
+const isGlobal = d => !d.projectID || d.projectID === '0'
+const projectName = id => projects[id] || id
+
+async function loadCounts() {
+  const res = await $SystemAPI.labelList({}).catch(() => ({ set: [] }))
+  for (const k of Object.keys(counts)) delete counts[k]
+  for (const { name, resourceCount } of res?.set || []) counts[name] = resourceCount
+}
+
+async function loadProjects(set) {
+  const ids = [...new Set(set.filter(d => !isGlobal(d)).map(d => d.projectID))]
+  await Promise.all(
+    ids
+      .filter(id => !(id in projects))
+      .map(id =>
+        $SystemAPI
+          .projectRead({ projectID: id })
+          .then(p => (projects[id] = p?.meta?.short || p?.handle || id))
+          .catch(() => (projects[id] = id)),
+      ),
+  )
+}
+
+function listLabels(params) {
+  const { response, cancel } = $SystemAPI.labelDefinitionListCancellable(params)
   return {
     response: async () => {
       const result = await response()
-      const set = Array.isArray(result) ? result : result.set || []
-
-      const enriched = set.map((item, idx) => ({
-        ...item,
-        _rowKey: `${item.kind || ''}_${item.name || ''}_${idx}`,
-      }))
-
-      if (Array.isArray(result)) {
-        return enriched
-      }
-
-      // The endpoint counts nothing itself; the rows it returns are the total.
-      return {
-        ...result,
-        filter: {
-          ...result.filter,
-          incTotal: true,
-          total: result.filter?.total ?? enriched.length,
-        },
-        set: enriched,
-      }
+      loadCounts()
+      loadProjects(result?.set || [])
+      return result
     },
     cancel,
   }
 }
 
-const { items, loading, filter, sorting, pagination, handleSort, handlePageChange } =
-  useResourceList(params => labelListCancellable(params), {
+const { items, loading, filter, sorting, pagination, handleSort, handlePageChange, filterList } =
+  useResourceList(listLabels, {
     filter: { query: '' },
-    sorting: {},
+    sorting: { sortBy: 'name', sortDesc: false },
     pagination: { limit: 100 },
   })
 
 function onRowClick({ data }) {
-  if (data?.name) {
-    router.push({
-      name: 'system.labels.edit',
-      params: { labelID: encodeURIComponent(data.name) },
-    })
-  }
-}
-
-const HANDLE_PATTERN = /^[A-Za-z][0-9A-Za-z_\-.]*[A-Za-z0-9]$|^[A-Za-z]$/
-
-function createResolver({ values }) {
-  const errors = {}
-  const name = (values?.name || '').trim()
-  if (!name) {
-    errors.name = [{ message: t('general.label.required') }]
-  } else if (!HANDLE_PATTERN.test(name)) {
-    errors.name = [{ message: t('system.labels.create.invalid-handle-characters') }]
-  }
-  return { errors }
-}
-
-function submitCreate({ valid, values }) {
-  if (!valid) return
-  const name = (values?.name || newLabelName.value).trim()
-  if (!name) return
-  showCreateDialog.value = false
   router.push({
     name: 'system.labels.edit',
-    params: { labelID: encodeURIComponent(name) },
+    params: { labelID: encodeURIComponent(data.key) },
+    query: isGlobal(data) ? {} : { projectID: data.projectID },
+  })
+}
+
+function actionItems(d) {
+  const items = []
+  if (d.canUpdate) {
+    items.push({
+      label: t('general.label.edit'),
+      icon: 'pi pi-pencil',
+      command: () => {
+        resourceListRef.value?.hideActionsMenu?.()
+        openForm(d)
+      },
+    })
+  }
+  if (d.canDelete) {
+    items.push({
+      label: t('general.label.delete'),
+      icon: 'pi pi-trash',
+      class: 'text-red-500',
+      command: () => {
+        resourceListRef.value?.hideActionsMenu?.()
+        remove(d)
+      },
+    })
+  }
+  return items
+}
+
+// Create and edit
+const formVisible = ref(false)
+const editing = ref(null)
+const draft = ref({ name: '', color: 'gray', icon: 'pi pi-tag' })
+const formError = ref('')
+const saving = ref(false)
+
+function openForm(d = null) {
+  editing.value = d
+  draft.value = d
+    ? { name: d.name, color: d.color, icon: d.icon }
+    : { name: '', color: 'gray', icon: 'pi pi-tag' }
+  formError.value = ''
+  formVisible.value = true
+}
+
+async function saveForm() {
+  if (!draft.value.name.trim()) {
+    formError.value = t('general.resourceLabels.form.nameRequired')
+    return
+  }
+  saving.value = true
+  formError.value = ''
+  try {
+    const body = { ...draft.value, name: draft.value.name.trim() }
+    if (editing.value) {
+      await $SystemAPI.labelDefinitionUpdate({
+        ...body,
+        labelDefinitionID: editing.value.labelDefinitionID,
+        description: editing.value.description,
+        updatedAt: editing.value.updatedAt,
+      })
+    } else {
+      await $SystemAPI.labelDefinitionCreate(body)
+    }
+    invalidateLabelCatalogue()
+    formVisible.value = false
+    filterList()
+  } catch (e) {
+    formError.value = e?.message || t('general.resourceLabels.form.failed')
+  } finally {
+    saving.value = false
+  }
+}
+
+function remove(d) {
+  confirmDelete({
+    message: t('system.labels.list.deleteConfirm'),
+    header: d.name,
+    onConfirm: async () => {
+      try {
+        await $SystemAPI.labelDefinitionDelete({ labelDefinitionID: d.labelDefinitionID })
+        invalidateLabelCatalogue()
+        $toast.toastSuccess(t('system.labels.list.deleted'))
+        filterList()
+      } catch (e) {
+        $toast.toastErrorHandler(t('system.labels.editor.toast.deleteError'))(e)
+      }
+    },
   })
 }
 </script>
