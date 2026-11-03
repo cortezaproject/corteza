@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/crusttech/human/server/pkg/payload"
+	"github.com/crusttech/human/server/system/types"
 	"github.com/go-chi/chi/v5"
 	"io"
 	"mime/multipart"
@@ -111,6 +112,23 @@ type (
 	}
 
 	ProjectRequestDeskApprovals struct {
+	}
+
+	ProjectRequestDeskSettings struct {
+		// Sla POST parameter
+		//
+		// Service levels: targets by priority, warning percent, which waits pause
+		Sla types.DeskSLASettings
+
+		// Queues POST parameter
+		//
+		// Each queue's owner and next review, by the queue
+		Queues map[string]types.DeskQueueSettings
+
+		// Reason POST parameter
+		//
+		// Why the settings change
+		Reason string
 	}
 )
 
@@ -339,6 +357,131 @@ func (r ProjectRequestDeskApprovals) Auditable() map[string]interface{} {
 
 // Fill processes request and fills internal variables
 func (r *ProjectRequestDeskApprovals) Fill(req *http.Request) (err error) {
+
+	return err
+}
+
+// NewProjectRequestDeskSettings request
+func NewProjectRequestDeskSettings() *ProjectRequestDeskSettings {
+	return &ProjectRequestDeskSettings{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskSettings) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"sla":    r.Sla,
+		"queues": r.Queues,
+		"reason": r.Reason,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskSettings) GetSla() types.DeskSLASettings {
+	return r.Sla
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskSettings) GetQueues() map[string]types.DeskQueueSettings {
+	return r.Queues
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskSettings) GetReason() string {
+	return r.Reason
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestDeskSettings) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["sla[]"]; ok {
+				r.Sla, err = types.ParseDeskSLASettings(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["sla"]; ok {
+				r.Sla, err = types.ParseDeskSLASettings(val)
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["queues[]"]; ok {
+				r.Queues, err = types.ParseDeskQueues(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["queues"]; ok {
+				r.Queues, err = types.ParseDeskQueues(val)
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["reason"]; ok && len(val) > 0 {
+				r.Reason, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["sla[]"]; ok {
+			r.Sla, err = types.ParseDeskSLASettings(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["sla"]; ok {
+			r.Sla, err = types.ParseDeskSLASettings(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["queues[]"]; ok {
+			r.Queues, err = types.ParseDeskQueues(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["queues"]; ok {
+			r.Queues, err = types.ParseDeskQueues(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["reason"]; ok && len(val) > 0 {
+			r.Reason, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	return err
 }

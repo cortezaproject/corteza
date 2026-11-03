@@ -47,6 +47,7 @@
 import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { SLA_BAR, SLA_TONE, slaClocks } from '../../config/sla'
+import { useConsoleStore } from '../../stores/console'
 import PartHeading from '../shared/PartHeading.vue'
 import { useMinuteNow, useSlaText } from './useSla'
 
@@ -64,5 +65,6 @@ const S = 'project.console.requests.serviceLevel'
 const { duration, clockName, stateText } = useSlaText()
 const now = useMinuteNow()
 
-const clocks = computed(() => slaClocks(props.request, now.value))
+const store = useConsoleStore()
+const clocks = computed(() => slaClocks(props.request, now.value, store.deskWarn))
 </script>

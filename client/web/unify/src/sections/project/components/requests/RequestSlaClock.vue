@@ -27,7 +27,7 @@
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
-import { activeClock, SLA_BAR, SLA_TONE } from '../../config/sla'
+import { activeClock, SLA_BAR, SLA_TONE, WARN } from '../../config/sla'
 import { useSlaText } from './useSla'
 
 // The clock a request runs now, in a line: its short name and where it
@@ -37,10 +37,12 @@ const { CPill } = components
 const props = defineProps({
   request: { type: Object, required: true },
   now: { type: Number, required: true },
+  // The share of a target that warns, as the desk sets it.
+  warn: { type: Number, default: WARN },
   bar: { type: Boolean, default: false },
   testId: { type: String, required: true },
 })
 
 const { clockName, stateText } = useSlaText()
-const clock = computed(() => activeClock(props.request, props.now))
+const clock = computed(() => activeClock(props.request, props.now, props.warn))
 </script>

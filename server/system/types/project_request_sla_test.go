@@ -18,7 +18,7 @@ func slaRequest(queue, priority, status string) *ProjectRequest {
 // due date and nothing else.
 func TestProjectRequestSLA_Targets(t *testing.T) {
 	r := slaRequest("first_line", "high", ProjectRequestStatusNew)
-	r.ApplySLA(nil, slaT0)
+	r.ApplySLA(nil, slaT0, DeskSLASettings{})
 	require.Equal(t, SLAStandard, r.Meta.SLAPolicy)
 	require.Equal(t, slaT0.Add(30*time.Minute), *r.RespondBy)
 	require.Equal(t, slaT0.Add(8*time.Hour), *r.ResolveBy)
@@ -27,30 +27,30 @@ func TestProjectRequestSLA_Targets(t *testing.T) {
 
 	sar := slaRequest("subject_access", "medium", ProjectRequestStatusNew)
 	sar.Meta.Fields = map[string]string{"received_at": "2026-11-01T09:00"}
-	sar.ApplySLA(nil, slaT0)
+	sar.ApplySLA(nil, slaT0, DeskSLASettings{})
 	received := time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC)
 	require.Equal(t, received.Add(24*time.Hour), *sar.RespondBy)
 	require.Equal(t, received.Add(30*24*time.Hour), *sar.ResolveBy)
 
 	sar.Meta.Fields["received_at"] = "2026-11-05T09:00"
-	sar.ApplySLA(nil, slaT0)
+	sar.ApplySLA(nil, slaT0, DeskSLASettings{})
 	require.Equal(t, slaT0.Add(30*24*time.Hour), *sar.ResolveBy, "a receipt after it was raised is not its start")
 
 	breach := slaRequest("breach", "low", ProjectRequestStatusNew)
-	breach.ApplySLA(nil, slaT0)
+	breach.ApplySLA(nil, slaT0, DeskSLASettings{})
 	require.Equal(t, slaT0.Add(72*time.Hour), *breach.ResolveBy)
 
 	due := slaT0.Add(48 * time.Hour)
 	item := slaRequest("work_items", "medium", ProjectRequestStatusNew)
 	item.DueAt = &due
-	item.ApplySLA(nil, slaT0)
+	item.ApplySLA(nil, slaT0, DeskSLASettings{})
 	require.Equal(t, SLADueDate, item.Meta.SLAPolicy)
 	require.Nil(t, item.RespondBy)
 	require.Equal(t, due, *item.ResolveBy)
 	require.Equal(t, 48*60, item.Meta.ResolveMins)
 
 	none := slaRequest("", "medium", ProjectRequestStatusNew)
-	none.ApplySLA(nil, slaT0)
+	none.ApplySLA(nil, slaT0, DeskSLASettings{})
 	require.Empty(t, none.Meta.SLAPolicy)
 	require.Nil(t, none.ResolveBy)
 }
@@ -59,13 +59,13 @@ func TestProjectRequestSLA_Targets(t *testing.T) {
 // resume moves both deadlines later by the wait.
 func TestProjectRequestSLA_ResponseAndPause(t *testing.T) {
 	r := slaRequest("first_line", "high", ProjectRequestStatusNew)
-	r.ApplySLA(nil, slaT0)
+	r.ApplySLA(nil, slaT0, DeskSLASettings{})
 
 	step := func(status string, at time.Time) {
 		t.Helper()
 		old := r.Clone()
 		r.Status = status
-		r.ApplySLA(old, at)
+		r.ApplySLA(old, at, DeskSLASettings{})
 	}
 
 	step("assigned", slaT0.Add(20*time.Minute))
@@ -97,41 +97,41 @@ func TestProjectRequestSLA_ResponseAndPause(t *testing.T) {
 // the time already paused; a due date never pauses.
 func TestProjectRequestSLA_Retarget(t *testing.T) {
 	r := slaRequest("first_line", "medium", "in_progress")
-	r.ApplySLA(nil, slaT0)
+	r.ApplySLA(nil, slaT0, DeskSLASettings{})
 	require.Equal(t, slaT0, *r.RespondedAt, "raised past New, it responded when raised")
 
 	old := r.Clone()
 	r.Status = "waiting_customer"
-	r.ApplySLA(old, slaT0.Add(time.Hour))
+	r.ApplySLA(old, slaT0.Add(time.Hour), DeskSLASettings{})
 	old = r.Clone()
 	r.Status = "in_progress"
-	r.ApplySLA(old, slaT0.Add(3*time.Hour))
+	r.ApplySLA(old, slaT0.Add(3*time.Hour), DeskSLASettings{})
 	require.Equal(t, slaT0.Add(26*time.Hour), *r.ResolveBy)
 
 	old = r.Clone()
 	r.Priority = "critical"
-	r.ApplySLA(old, slaT0.Add(4*time.Hour))
+	r.ApplySLA(old, slaT0.Add(4*time.Hour), DeskSLASettings{})
 	require.Equal(t, 240, r.Meta.ResolveMins)
 	require.Equal(t, slaT0.Add(6*time.Hour), *r.ResolveBy, "P1's 4h plus the 2h already paused")
 
 	old = r.Clone()
 	r.Queue = "breach"
-	r.ApplySLA(old, slaT0.Add(5*time.Hour))
+	r.ApplySLA(old, slaT0.Add(5*time.Hour), DeskSLASettings{})
 	require.Equal(t, SLAStatutory72, r.Meta.SLAPolicy)
 	require.Equal(t, slaT0.Add(74*time.Hour), *r.ResolveBy)
 
 	due := slaT0.Add(24 * time.Hour)
 	item := slaRequest("fixes", "medium", "in_progress")
 	item.DueAt = &due
-	item.ApplySLA(nil, slaT0)
+	item.ApplySLA(nil, slaT0, DeskSLASettings{})
 	old = item.Clone()
 	item.Status = "waiting_customer"
-	item.ApplySLA(old, slaT0.Add(time.Hour))
+	item.ApplySLA(old, slaT0.Add(time.Hour), DeskSLASettings{})
 	require.Nil(t, item.PausedAt)
 	moved := due.Add(24 * time.Hour)
 	old = item.Clone()
 	item.DueAt = &moved
-	item.ApplySLA(old, slaT0.Add(2*time.Hour))
+	item.ApplySLA(old, slaT0.Add(2*time.Hour), DeskSLASettings{})
 	require.Equal(t, moved, *item.ResolveBy)
 }
 
@@ -141,7 +141,7 @@ func TestProjectRequestSLA_FillAndIgnore(t *testing.T) {
 	upd := slaT0.Add(3 * time.Hour)
 	r := slaRequest("first_line", "low", "waiting_customer")
 	r.UpdatedAt = &upd
-	r.FillSLA()
+	r.FillSLA(DeskSLASettings{})
 	require.Equal(t, slaT0.Add(80*time.Hour), *r.ResolveBy)
 	require.Equal(t, slaT0, *r.RespondedAt)
 	require.Equal(t, upd, *r.PausedAt)
@@ -149,7 +149,7 @@ func TestProjectRequestSLA_FillAndIgnore(t *testing.T) {
 	old := r.Clone()
 	forged := slaT0.Add(1000 * time.Hour)
 	r.ResolveBy, r.PausedAt, r.Meta.ResolveMins = &forged, nil, 99999
-	r.ApplySLA(old, slaT0.Add(4*time.Hour))
+	r.ApplySLA(old, slaT0.Add(4*time.Hour), DeskSLASettings{})
 	require.Equal(t, slaT0.Add(80*time.Hour), *r.ResolveBy)
 	require.Equal(t, upd, *r.PausedAt)
 	require.Equal(t, 80*60, r.Meta.ResolveMins)
@@ -159,14 +159,14 @@ func TestProjectRequestSLA_FillAndIgnore(t *testing.T) {
 // is given, then the resolution; a pause or a resolve takes the warning away.
 func TestProjectRequestSLA_WarnAt(t *testing.T) {
 	r := slaRequest("first_line", "high", ProjectRequestStatusNew)
-	r.ApplySLA(nil, slaT0)
+	r.ApplySLA(nil, slaT0, DeskSLASettings{})
 	require.Equal(t, slaT0.Add(22*time.Minute+30*time.Second), *r.SlaWarnAt, "75% of 30m")
 
 	step := func(status string, at time.Time) {
 		t.Helper()
 		old := r.Clone()
 		r.Status = status
-		r.ApplySLA(old, at)
+		r.ApplySLA(old, at, DeskSLASettings{})
 	}
 	step("in_progress", slaT0.Add(10*time.Minute))
 	require.Equal(t, slaT0.Add(6*time.Hour), *r.SlaWarnAt, "75% of 8h")
@@ -183,6 +183,6 @@ func TestProjectRequestSLA_WarnAt(t *testing.T) {
 	old.Meta.SLAPolicy, old.Meta.ResolveMins = SLAStandard, 80*60
 	due := slaT0.Add(80 * time.Hour)
 	old.ResolveBy, old.RespondedAt = &due, &slaT0
-	old.FillSLA()
+	old.FillSLA(DeskSLASettings{})
 	require.Equal(t, slaT0.Add(60*time.Hour), *old.SlaWarnAt, "a request with clocks but no warning gets one")
 }

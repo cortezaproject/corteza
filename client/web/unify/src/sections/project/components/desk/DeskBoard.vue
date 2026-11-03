@@ -88,7 +88,13 @@
                   <CIconTile :icon="projectOf(r).icon" :hue="projectOf(r).hue" size="xs" />
                   <span class="min-w-0 whitespace-normal break-words">{{ projectOf(r).name }}</span>
                 </span>
-                <RequestSlaClock :request="r" :now="now" bar :test-id="`board-sla-${r.id}`" />
+                <RequestSlaClock
+                  :request="r"
+                  :now="now"
+                  :warn="warn"
+                  bar
+                  :test-id="`board-sla-${r.id}`"
+                />
               </span>
               <span
                 class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 border-t border-surface text-xs text-muted-color"
@@ -142,6 +148,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { OPEN_STATUSES, PRIORITIES, PRIORITY_TONE, STATUS_TONE } from '../../config/requests'
 import { formatDate, relativeTime } from '../../utils/time'
+import { WARN } from '../../config/sla'
 import RequestSlaClock from '../requests/RequestSlaClock.vue'
 import { useMinuteNow } from '../requests/useSla'
 
@@ -156,6 +163,8 @@ import { useMinuteNow } from '../requests/useSla'
 // or fails puts it back. Each column scrolls its own cards.
 const props = defineProps({
   requests: { type: Array, required: true },
+  // The share of a target that warns, as the desk sets it.
+  warn: { type: Number, default: WARN },
   // What the columns are: `owner`, `status` or `priority`.
   group: { type: String, default: 'owner' },
   // Who gets a column even with nothing open: `{ id, name }`.

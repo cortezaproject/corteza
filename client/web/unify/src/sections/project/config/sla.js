@@ -2,8 +2,68 @@
 // at a moment. The server sets the deadlines, moves them later after a pause
 // and records the first response; this only says where each clock stands.
 
-// The share of a target after which a clock is near breach.
+// The share of a target after which a clock is near breach, unless the desk
+// sets another.
 export const WARN = 0.75
+
+// The standard policy's first response and resolution targets in minutes,
+// by priority, unless the desk sets others; the law's are fixed.
+export const DEFAULT_TARGETS = {
+  critical: [15, 240],
+  high: [30, 480],
+  medium: [240, 1440],
+  low: [480, 4800],
+}
+export const STATUTORY_TARGETS = { statutory_30d: [1440, 43200], statutory_72h: [60, 4320] }
+
+// A desk's service level settings with every unset part at its default.
+export const slaSettings = (sla = {}) => ({
+  targets: Object.fromEntries(
+    Object.entries(DEFAULT_TARGETS).map(([p, t]) => {
+      const own = sla.targets?.[p]
+      return [p, own?.[0] > 0 && own?.[1] > 0 ? [own[0], own[1]] : [...t]]
+    }),
+  ),
+  warnPct: sla.warnPct >= 1 && sla.warnPct <= 99 ? sla.warnPct : WARN * 100,
+  pauseCustomer: sla.pauseCustomer ?? true,
+  pauseThirdParty: sla.pauseThirdParty ?? true,
+})
+
+export const slaWarnShare = sla => slaSettings(sla).warnPct / 100
+
+// Minutes as a Go duration for a duration input, and back.
+export const minutesToDuration = mins => (mins % 60 ? `${mins}m` : `${mins / 60}h`)
+const UNIT_MINUTES = { s: 1 / 60, m: 1, h: 60, d: 1440 }
+export const durationToMinutes = value => {
+  let total = 0
+  for (const [, n, unit] of String(value || '').matchAll(/(\d+(?:\.\d+)?)([smhd])/g))
+    total += Number(n) * UNIT_MINUTES[unit]
+  return Math.round(total)
+}
+
+// What a save of the desk's settings changes, as the server logs it: each
+// field from old to new as text.
+export const deskChanges = (old, next) => {
+  const [a, b] = [slaSettings(old.sla), slaSettings(next.sla)]
+  const out = []
+  const add = (field, o, n) =>
+    String(o) !== String(n) && out.push({ field, old: String(o), new: String(n) })
+  for (const p of Object.keys(DEFAULT_TARGETS)) {
+    add(`sla.targets.${p}.respond`, a.targets[p][0], b.targets[p][0])
+    add(`sla.targets.${p}.resolve`, a.targets[p][1], b.targets[p][1])
+  }
+  add('sla.warnPct', a.warnPct, b.warnPct)
+  add('sla.pauseCustomer', a.pauseCustomer, b.pauseCustomer)
+  add('sla.pauseThirdParty', a.pauseThirdParty, b.pauseThirdParty)
+  const queues = [
+    ...new Set([...Object.keys(old.queues || {}), ...Object.keys(next.queues || {})]),
+  ].sort()
+  for (const q of queues) {
+    add(`queues.${q}.ownerID`, old.queues?.[q]?.ownerID || '', next.queues?.[q]?.ownerID || '')
+    add(`queues.${q}.reviewOn`, old.queues?.[q]?.reviewOn || '', next.queues?.[q]?.reviewOn || '')
+  }
+  return out
+}
 
 export const POLICIES = ['standard', 'statutory_30d', 'statutory_72h', 'due_date']
 
@@ -31,7 +91,7 @@ const ms = v => (v ? new Date(v).getTime() : NaN)
 // request has no such deadline. `state` is ok, near, breached, paused, met or
 // late; `minutes` is the time left, or past the deadline once breached or
 // late; `pct` is the share of the target used, for a bar.
-export const slaClock = (r, which, now = Date.now()) => {
+export const slaClock = (r, which, now = Date.now(), warn = WARN) => {
   const sla = r?.sla
   const respond = which === 'respond'
   const deadline = ms(respond ? sla?.respondBy : sla?.resolveBy)
@@ -57,7 +117,7 @@ export const slaClock = (r, which, now = Date.now()) => {
       ? 'paused'
       : left <= 0
         ? 'breached'
-        : pct >= WARN
+        : pct >= warn
           ? 'near'
           : 'ok'
   return {
@@ -71,15 +131,15 @@ export const slaClock = (r, which, now = Date.now()) => {
 
 // The clocks a request shows: a due date alone under a due-date policy, else
 // its first response and its resolution.
-export const slaClocks = (r, now = Date.now()) =>
+export const slaClocks = (r, now = Date.now(), warn = WARN) =>
   (r?.sla?.policy === 'due_date' ? ['resolve'] : ['respond', 'resolve'])
-    .map(which => slaClock(r, which, now))
+    .map(which => slaClock(r, which, now, warn))
     .filter(Boolean)
 
 // The clock that runs now: the first response until it is given, then the
 // resolution.
-export const activeClock = (r, now = Date.now()) => {
-  const clocks = slaClocks(r, now)
+export const activeClock = (r, now = Date.now(), warn = WARN) => {
+  const clocks = slaClocks(r, now, warn)
   const respond = clocks.find(c => c.which === 'respond')
   if (respond && respond.state !== 'met' && respond.state !== 'late') return respond
   return clocks.find(c => c.which === 'resolve') || null
@@ -122,8 +182,8 @@ export const SLA_BAR = {
 
 // Whether a request's running clock is near its breach or past it: open,
 // not paused, at the warning share of its target or beyond.
-export const isHot = (r, now = Date.now()) => {
-  const c = activeClock(r, now)
+export const isHot = (r, now = Date.now(), warn = WARN) => {
+  const c = activeClock(r, now, warn)
   return !!c && (c.state === 'near' || c.state === 'breached')
 }
 

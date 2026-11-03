@@ -163,6 +163,7 @@ var (
 	DefaultProjectRuntimeEnforcement *projectRuntimeEnforcement
 	DefaultProjectMonitoringRule     *projectMonitoringRule
 	DefaultProjectRequest            *projectRequest
+	DefaultDeskSettings              *deskSettings
 	DefaultProjectRiskFramework      *projectRiskFramework
 	DefaultTenant                    *tenant
 	DefaultAgenticRuntime            AgenticRunner
@@ -365,6 +366,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectRuntimeEnforcement = ProjectRuntimeEnforcement()
 	DefaultProjectMonitoringRule = ProjectMonitoringRule()
 	DefaultProjectRequest = ProjectRequest()
+	DefaultDeskSettings = DeskSettings()
 	DefaultMonitoringEvaluator = MonitoringEvaluator(DefaultStore, log, DefaultProjectMonitoringRule)
 	DefaultProjectRiskFramework = ProjectRiskFramework()
 	DefaultTenant = Tenant()

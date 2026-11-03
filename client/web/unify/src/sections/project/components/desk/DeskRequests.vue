@@ -119,6 +119,7 @@
       v-else-if="isBoard"
       class="flex-1 min-h-0"
       :requests="shown"
+      :warn="store.deskWarn"
       :group="boardGroup"
       :people="boardPeople"
       :name-of="memberName"
@@ -218,7 +219,12 @@
         </Column>
         <Column :header="$t(`${T}.columns.sla`)">
           <template #body="{ data: r }">
-            <RequestSlaClock :request="r" :now="now" :test-id="`requests-sla-${r.id}`" />
+            <RequestSlaClock
+              :request="r"
+              :now="now"
+              :warn="store.deskWarn"
+              :test-id="`requests-sla-${r.id}`"
+            />
           </template>
         </Column>
         <Column :header="$t(`${T}.columns.assignee`)">
@@ -276,7 +282,13 @@
         </template>
         <span class="flex flex-col gap-2">
           <span class="whitespace-normal break-words">{{ originLine(r) }}</span>
-          <RequestSlaClock :request="r" :now="now" bar :test-id="`requests-card-sla-${r.id}`" />
+          <RequestSlaClock
+            :request="r"
+            :now="now"
+            :warn="store.deskWarn"
+            bar
+            :test-id="`requests-card-sla-${r.id}`"
+          />
         </span>
         <template #chips>
           <CPill :tone="STATUS_TONE[r.status]" :data-test-id="`requests-status-${r.id}`">
@@ -545,7 +557,11 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  // The desk's warning share; the Service Desk shell loads it for the desk.
+  if (!isDesk.value) store.loadDeskSettings().catch(() => {})
+})
 watch([projectID, () => JSON.stringify(props.desk), benchClosed, queue], load)
 
 // What the view lists: a request saved out of its slice, or resolved off the
@@ -554,7 +570,7 @@ const inView = r =>
   (!props.priority || r.priority === props.priority) &&
   (!queue.value || r.queue === queue.value) &&
   (!isBoard.value || isOpen(r)) &&
-  (!isHotView.value || isHot(r, now.value))
+  (!isHotView.value || isHot(r, now.value, store.deskWarn))
 const listed = computed(() => items.value.filter(inView))
 
 const byId = id => items.value.find(r => r.id === String(id)) || null
@@ -622,7 +638,8 @@ const filterSpecs = computed(() => [
     options: SLA_STATES.map(value => ({ value, label: t(`${D}.slaFilter.${value}`) })),
   },
 ])
-const slaMatches = r => !filter.value.sla || activeClock(r, now.value)?.state === filter.value.sla
+const slaMatches = r =>
+  !filter.value.sla || activeClock(r, now.value, store.deskWarn)?.state === filter.value.sla
 
 // My work and About to breach put the nearest service level first; the rest
 // the newest.

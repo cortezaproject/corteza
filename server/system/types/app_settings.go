@@ -1,6 +1,7 @@
 package types
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -19,6 +20,36 @@ type (
 	DeskQueueSettings struct {
 		OwnerID  string `json:"ownerID"`
 		ReviewOn string `json:"reviewOn"`
+	}
+
+	// DeskSLASettings are the Service Desk's service levels: the standard
+	// policy's targets by priority, the percent of a target that warns, and
+	// whether each wait stops the clocks. Each unset part takes its default.
+	DeskSLASettings struct {
+		// First response and resolution targets in minutes, by priority ("high").
+		Targets map[string][2]int `json:"targets,omitempty"`
+		WarnPct int               `json:"warnPct,omitempty"`
+
+		PauseCustomer   *bool `json:"pauseCustomer,omitempty"`
+		PauseThirdParty *bool `json:"pauseThirdParty,omitempty"`
+	}
+
+	// DeskChange is one save of the Service Desk settings: who made it, when,
+	// what it changed and why.
+	DeskChange struct {
+		At      time.Time           `json:"at"`
+		By      uint64              `json:"by,string"`
+		Changes []DeskSettingChange `json:"changes"`
+		Reason  string              `json:"reason"`
+	}
+
+	// DeskSettingChange is one value a save changed: "sla.targets.high.resolve",
+	// "sla.warnPct", "sla.pauseCustomer" or "queues.first_line.ownerID", from
+	// old to new as text.
+	DeskSettingChange struct {
+		Field string `json:"field"`
+		Old   string `json:"old"`
+		New   string `json:"new"`
 	}
 
 	// AppSettings type is structured representation of all application settings
@@ -41,6 +72,10 @@ type (
 		Desk struct {
 			// Each queue's owner and next review, by the queue ("first_line").
 			Queues map[string]DeskQueueSettings `kv:"queues,final" json:"queues"`
+			// The service levels requests are raised with.
+			SLA DeskSLASettings `kv:"sla,final" json:"sla"`
+			// Every save of these settings, newest first.
+			ChangeLog []DeskChange `kv:"change-log,final" json:"changeLog"`
 		} `kv:"desk" json:"desk"`
 
 		Notification struct {
@@ -836,4 +871,20 @@ func (eap ExternalAuthProvider) empty() bool {
 			eap.Secret+
 			eap.Key,
 	) == 0
+}
+
+// ParseDeskSLASettings reads the desk's service levels from a form value.
+func ParseDeskSLASettings(ss []string) (s DeskSLASettings, err error) {
+	if len(ss) == 0 {
+		return
+	}
+	return s, json.Unmarshal([]byte(ss[0]), &s)
+}
+
+// ParseDeskQueues reads each queue's settings from a form value.
+func ParseDeskQueues(ss []string) (qq map[string]DeskQueueSettings, err error) {
+	if len(ss) == 0 {
+		return
+	}
+	return qq, json.Unmarshal([]byte(ss[0]), &qq)
 }

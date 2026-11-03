@@ -6531,6 +6531,37 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/project-requests/settings:
+        put:
+            operationId: projectRequestDesk.settings
+            summary: Save the Service Desk settings with why they change; the change is logged with who made it and when, and a new warning share moves every open request's warning
+            tags:
+                - Service desk
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                queues:
+                                    type: object
+                                    description: Each queue's owner and next review, by the queue
+                                reason:
+                                    type: string
+                                    description: Why the settings change
+                                sla:
+                                    type: object
+                                    description: 'Service levels: targets by priority, warning percent, which waits pause'
+                            required:
+                                - reason
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects:
         post:
             operationId: project.create

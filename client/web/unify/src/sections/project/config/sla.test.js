@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { activeClock, bySla, durationParts, isHot, slaClock, slaClocks, slaFromApi } from './sla'
+import {
+  activeClock,
+  bySla,
+  deskChanges,
+  durationParts,
+  durationToMinutes,
+  isHot,
+  minutesToDuration,
+  slaClock,
+  slaClocks,
+  slaFromApi,
+  slaSettings,
+} from './sla'
 
 const T0 = Date.parse('2026-11-03T09:00:00Z')
 const at = mins => new Date(T0 + mins * 60000).toISOString()
@@ -138,5 +150,46 @@ describe('bySla', () => {
       .sort(([, a], [, b]) => bySla(now(400))(a, b))
       .map(([k]) => k)
     expect(order).toEqual(['later', 'late', 'near', 'early', 'paused', 'none'])
+  })
+})
+
+describe("the desk's service level settings", () => {
+  it('fills every unset part with its default', () => {
+    const s = slaSettings({ targets: { high: [20, 360], low: [0, 10] }, warnPct: 50 })
+    expect(s.targets.high).toEqual([20, 360])
+    expect(s.targets.low).toEqual([480, 4800])
+    expect(s.warnPct).toBe(50)
+    expect(s.pauseCustomer).toBe(true)
+    expect(slaSettings({ warnPct: 150 }).warnPct).toBe(75)
+  })
+
+  it('warns at the share the desk sets', () => {
+    const r = p2({}, { respondedAt: at(10) })
+    expect(slaClock(r, 'resolve', now(250)).state).toBe('ok')
+    expect(slaClock(r, 'resolve', now(250), 0.5).state).toBe('near')
+    expect(isHot(r, now(250), 0.5)).toBe(true)
+  })
+
+  it('reads and writes a duration input in minutes', () => {
+    expect(minutesToDuration(480)).toBe('8h')
+    expect(minutesToDuration(45)).toBe('45m')
+    expect(durationToMinutes('8h')).toBe(480)
+    expect(durationToMinutes('1.5h')).toBe(90)
+    expect(durationToMinutes('2d')).toBe(2880)
+    expect(durationToMinutes('')).toBe(0)
+  })
+
+  it('lists what a save changes, as the server logs it', () => {
+    const next = {
+      sla: slaSettings({ targets: { high: [30, 360] }, warnPct: 50, pauseCustomer: false }),
+      queues: { first_line: { ownerID: '42', reviewOn: '' } },
+    }
+    expect(deskChanges({ sla: {}, queues: {} }, next)).toEqual([
+      { field: 'sla.targets.high.resolve', old: '480', new: '360' },
+      { field: 'sla.warnPct', old: '75', new: '50' },
+      { field: 'sla.pauseCustomer', old: 'true', new: 'false' },
+      { field: 'queues.first_line.ownerID', old: '', new: '42' },
+    ])
+    expect(deskChanges({ sla: {}, queues: {} }, { sla: slaSettings({}), queues: {} })).toEqual([])
   })
 })

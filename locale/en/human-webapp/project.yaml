@@ -1795,6 +1795,51 @@ console:
     settings:
       readOnly: Only an administrator who manages the organisation's settings can change the desk settings. You can view them.
       saveFailed: The desk settings could not be saved.
+      tabs:
+        sla: SLA policies
+        queues: Queues
+        log: Change log
+      unsaved: 'No unsaved changes | 1 unsaved change | {count} unsaved changes'
+      reason: Why
+      reasonPlaceholder: What makes this change right, kept with it in the change log
+      discard: Discard
+      save: Save changes
+      changes:
+        none: none
+        'on': 'on'
+        'off': 'off'
+        target: '{priority} {clock}: {from} → {to}'
+        warnPct: 'Warn at {from}% → {to}%'
+        pauseCustomer: 'Pause while waiting on the customer: {from} → {to}'
+        pauseThirdParty: 'Pause while waiting on a third party: {from} → {to}'
+        owner: '{queue} owner: {from} → {to}'
+        review: '{queue} next review: {from} → {to}'
+      sla:
+        lead: The service levels every request is raised with. A change applies to requests raised after it, and to an open request whose priority or queue changes; the others keep the targets they started with. A new warning share applies to every open request at once.
+        standard: Standard policy
+        standardHint: Used by every queue without a statutory or due-date policy, by priority.
+        priority: Priority
+        respond: First response
+        resolve: Resolution
+        targetOf: '{priority} {clock} target'
+        warn: Warn at
+        warnHint: A clock is near its breach once it has used this share of its target, and About to breach lists it.
+        percent: '{n}% of the target'
+        pauseCustomer: Pause while waiting on the customer
+        pauseCustomerHint: The clocks stop while the request waits for the requester to reply.
+        pauseThirdParty: Pause while waiting on a third party
+        pauseThirdPartyHint: The clocks stop while a supplier or another organisation acts. A request already waiting keeps its pause until it moves on.
+        calendar: Targets are counted around the clock, nights and weekends included.
+        fixed: Statutory and due-date policies
+        locked: Fixed
+        fixedWhy:
+          statutory_30d: GDPR Art. 12(3) — subject access, erasure and rectification are answered within one month.
+          statutory_72h: GDPR Art. 33 — a personal data breach is assessed for notification within 72 hours of becoming aware.
+          due_date: Corrective actions, fixes and work items run to the due date set on each item.
+      log:
+        lead: Every save of the desk settings, newest first, with who made it, when, what it changed and why.
+        empty: Nothing in the desk settings has been changed yet.
+        why: 'Why: {reason}'
       queues:
         lead: Who owns each queue, and when the way it is worked is next reviewed. The queue's page shows both.
         queue: Queue

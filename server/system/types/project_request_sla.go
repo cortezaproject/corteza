@@ -53,27 +53,63 @@ var (
 	ProjectRequestPausedStatuses = []string{"waiting_customer", "waiting_third_party"}
 )
 
+// Target is a policy's first response and resolution targets in minutes:
+// the standard policy's by priority as the desk sets them, the law's fixed.
+func (s DeskSLASettings) Target(key string) ([2]int, bool) {
+	if t, ok := s.Targets[key]; ok && t[0] > 0 && t[1] > 0 && slices.Contains(ProjectRequestPriorities, key) {
+		return t, true
+	}
+	t, ok := ProjectRequestSLATargets[key]
+	return t, ok
+}
+
+// Warn is the share of a target after which a clock is near its breach.
+func (s DeskSLASettings) Warn() float64 {
+	return float64(s.WarnPercent()) / 100
+}
+
+// WarnPercent is Warn as a whole percent.
+func (s DeskSLASettings) WarnPercent() int {
+	if s.WarnPct < 1 || s.WarnPct > 99 {
+		return int(ProjectRequestSLAWarn * 100)
+	}
+	return s.WarnPct
+}
+
+// Pauses reports whether a status stops the clocks: each wait does unless
+// the desk turned it off.
+func (s DeskSLASettings) Pauses(status string) bool {
+	switch status {
+	case "waiting_customer":
+		return s.PauseCustomer == nil || *s.PauseCustomer
+	case "waiting_third_party":
+		return s.PauseThirdParty == nil || *s.PauseThirdParty
+	}
+	return false
+}
+
 // SLAPaused reports whether its clocks are stopped: it waits on someone else
-// under a policy that runs a clock. A due date does not move.
-func (r ProjectRequest) SLAPaused() bool {
+// under a policy that runs a clock, and the desk pauses for that wait. A due
+// date does not move.
+func (r ProjectRequest) SLAPaused(sla DeskSLASettings) bool {
 	p := ProjectRequestQueuePolicies[r.Queue]
-	return p != "" && p != SLADueDate && slices.Contains(ProjectRequestPausedStatuses, r.Status)
+	return p != "" && p != SLADueDate && sla.Pauses(r.Status)
 }
 
 // FillSLA gives a request raised before service levels the clocks it would
 // have had: targets from when it was raised, a first response when it left
 // New, and a pause from when it last changed while it waits.
-func (r *ProjectRequest) FillSLA() {
-	defer r.setSLAWarnAt()
+func (r *ProjectRequest) FillSLA(sla DeskSLASettings) {
+	defer r.SetSLAWarnAt(sla)
 	if r.Meta.SLAPolicy != "" || ProjectRequestQueuePolicies[r.Queue] == "" {
 		return
 	}
-	r.setSLATargets(0, 0)
+	r.setSLATargets(sla, 0, 0)
 	if r.RespondedAt == nil && r.Status != ProjectRequestStatusNew {
 		at := r.CreatedAt
 		r.RespondedAt = &at
 	}
-	if r.PausedAt == nil && r.SLAPaused() {
+	if r.PausedAt == nil && r.SLAPaused(sla) {
 		at := r.CreatedAt
 		if r.UpdatedAt != nil {
 			at = *r.UpdatedAt
@@ -86,19 +122,21 @@ func (r *ProjectRequest) FillSLA() {
 // resume moves its deadlines later by the pause, the first status after New
 // is its first response, and a new queue, priority, due date or receipt time
 // sets its targets again, keeping the time it already stood paused.
-func (r *ProjectRequest) ApplySLA(old *ProjectRequest, now time.Time) {
-	defer r.setSLAWarnAt()
+func (r *ProjectRequest) ApplySLA(old *ProjectRequest, now time.Time, sla DeskSLASettings) {
+	defer r.SetSLAWarnAt(sla)
 	if old == nil {
 		r.Meta.SLAPolicy, r.RespondBy, r.ResolveBy, r.RespondedAt, r.PausedAt = "", nil, nil, nil, nil
-		r.FillSLA()
+		r.FillSLA(sla)
 		return
 	}
 	old = old.Clone()
-	old.FillSLA()
+	old.FillSLA(sla)
 	r.Meta.SLAPolicy, r.Meta.RespondMins, r.Meta.ResolveMins = old.Meta.SLAPolicy, old.Meta.RespondMins, old.Meta.ResolveMins
 	r.RespondBy, r.ResolveBy, r.RespondedAt, r.PausedAt = old.RespondBy, old.ResolveBy, old.RespondedAt, old.PausedAt
 
-	switch was, is := old.SLAPaused(), r.SLAPaused(); {
+	// A clock stands paused until a status that does not pause, whatever the
+	// desk has changed since.
+	switch was, is := old.PausedAt != nil, r.SLAPaused(sla); {
 	case was && !is && r.PausedAt != nil:
 		d := now.Sub(*r.PausedAt)
 		if d > 0 {
@@ -124,13 +162,13 @@ func (r *ProjectRequest) ApplySLA(old *ProjectRequest, now time.Time) {
 		served := *old
 		served.RespondBy, served.ResolveBy = r.RespondBy, r.ResolveBy
 		respondShift, resolveShift := served.slaShifts()
-		r.setSLATargets(respondShift, resolveShift)
+		r.setSLATargets(sla, respondShift, resolveShift)
 	}
 }
 
-// setSLAWarnAt is when its running clock, the first response until it is
+// SetSLAWarnAt is when its running clock, the first response until it is
 // given and then the resolution, reaches the warning share of its target.
-func (r *ProjectRequest) setSLAWarnAt() {
+func (r *ProjectRequest) SetSLAWarnAt(sla DeskSLASettings) {
 	r.SlaWarnAt = nil
 	if r.Resolved() || r.PausedAt != nil || r.Meta.SLAPolicy == "" {
 		return
@@ -142,13 +180,13 @@ func (r *ProjectRequest) setSLAWarnAt() {
 	if deadline == nil {
 		return
 	}
-	at := deadline.Add(-time.Duration(float64(mins) * (1 - ProjectRequestSLAWarn) * float64(time.Minute)))
+	at := deadline.Add(-time.Duration(float64(mins) * (1 - sla.Warn()) * float64(time.Minute)))
 	r.SlaWarnAt = &at
 }
 
 // setSLATargets fixes its policy and deadlines from its start, moved later by
 // the time each clock already stood paused.
-func (r *ProjectRequest) setSLATargets(respondShift, resolveShift time.Duration) {
+func (r *ProjectRequest) setSLATargets(sla DeskSLASettings, respondShift, resolveShift time.Duration) {
 	policy := ProjectRequestQueuePolicies[r.Queue]
 	r.Meta.SLAPolicy, r.Meta.RespondMins, r.Meta.ResolveMins = policy, 0, 0
 	r.RespondBy, r.ResolveBy = nil, nil
@@ -167,7 +205,7 @@ func (r *ProjectRequest) setSLATargets(respondShift, resolveShift time.Duration)
 	if policy == SLAStandard {
 		key = r.Priority
 	}
-	t, ok := ProjectRequestSLATargets[key]
+	t, ok := sla.Target(key)
 	if !ok {
 		return
 	}

@@ -16,10 +16,13 @@ type ProjectRequestDesk struct {
 	projects interface {
 		DeskApprovals(ctx context.Context) ([]*types.ProjectApprovalItem, error)
 	}
+	settings interface {
+		Update(context.Context, service.DeskSettingsUpdate) (*types.DeskChange, error)
+	}
 }
 
 func (ProjectRequestDesk) New() *ProjectRequestDesk {
-	return &ProjectRequestDesk{ProjectRequest: *ProjectRequest{}.New(), projects: service.DefaultProject}
+	return &ProjectRequestDesk{ProjectRequest: *ProjectRequest{}.New(), projects: service.DefaultProject, settings: service.DefaultDeskSettings}
 }
 
 func (ctrl *ProjectRequestDesk) Approvals(ctx context.Context, _ *request.ProjectRequestDeskApprovals) (interface{}, error) {
@@ -28,6 +31,12 @@ func (ctrl *ProjectRequestDesk) Approvals(ctx context.Context, _ *request.Projec
 		return nil, err
 	}
 	return map[string]any{"set": set}, nil
+}
+
+// Settings saves the desk's service levels and queues and returns the change
+// log entry the save made.
+func (ctrl *ProjectRequestDesk) Settings(ctx context.Context, r *request.ProjectRequestDeskSettings) (interface{}, error) {
+	return ctrl.settings.Update(ctx, service.DeskSettingsUpdate{SLA: r.Sla, Queues: r.Queues, Reason: r.Reason})
 }
 
 func (ctrl *ProjectRequestDesk) List(ctx context.Context, r *request.ProjectRequestDeskList) (interface{}, error) {

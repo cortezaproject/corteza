@@ -775,7 +775,7 @@ func fix_2026_11_03_addSlaWarnAtOnProjectRequests(ctx context.Context, s *Store)
 		return err
 	}
 	for _, r := range set {
-		r.FillSLA()
+		r.FillSLA(systemType.DeskSLASettings{})
 		if err = s.UpdateProjectRequest(ctx, r); err != nil {
 			return err
 		}

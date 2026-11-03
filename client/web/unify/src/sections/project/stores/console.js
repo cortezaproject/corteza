@@ -19,6 +19,7 @@ import { ownerRoleBase, ownerRolePayload } from '../config/permissions'
 import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
 import { deskQuery, personQuery, queueCounts, sectionFilter } from '../config/desk'
 import { OPEN_STATUSES, SECTION_TYPES } from '../config/requests'
+import { slaWarnShare } from '../config/sla'
 
 // Version state a revision's status reads as in the picker: the live one is
 // current, the draft is the one being edited, everything else is history.
@@ -396,25 +397,36 @@ export const useConsoleStore = defineStore('project-console', () => {
     return keepApprovals(DESK_APPROVALS, set)
   }
 
-  // The Service Desk's queue settings: each queue's owner and the month its
-  // handling is next reviewed, by the queue as a request stores it.
+  // The Service Desk's settings: each queue's owner and the month its
+  // handling is next reviewed, by the queue as a request stores it; the
+  // service levels requests are raised with; and every save, newest first.
   const deskQueues = ref({})
+  const deskSla = ref({})
+  const deskChangeLog = ref([])
+  const deskWarn = computed(() => slaWarnShare(deskSla.value))
+
+  const takeDesk = desk => {
+    deskQueues.value = desk.queues || {}
+    deskSla.value = desk.sla || {}
+    deskChangeLog.value = desk.changeLog || []
+  }
 
   async function loadDeskSettings() {
     const { desk = {} } = (await $SystemAPI.settingsCurrent()) || {}
-    deskQueues.value = desk.queues || {}
-    const owners = Object.values(deskQueues.value).map(q => q.ownerID)
-    await ensureUsers(owners.filter(Boolean)).catch(() => {})
+    takeDesk(desk)
+    const people = [
+      ...Object.values(deskQueues.value).map(q => q.ownerID),
+      ...deskChangeLog.value.map(c => c.by),
+    ]
+    await ensureUsers(people.filter(Boolean)).catch(() => {})
     return deskQueues.value
   }
 
-  async function saveDeskQueue(queue, patch) {
-    const queues = {
-      ...deskQueues.value,
-      [queue]: { ownerID: '', reviewOn: '', ...deskQueues.value[queue], ...patch },
-    }
-    await $SystemAPI.settingsUpdate({ values: [{ name: 'desk.queues', value: queues }] })
-    deskQueues.value = queues
+  // Saves the desk's service levels and queues with why they change; the
+  // server logs the save and answers with its entry.
+  async function saveDeskSettings({ sla, queues, reason }) {
+    await $SystemAPI.projectRequestDeskSettings({ sla, queues, reason })
+    return loadDeskSettings()
   }
 
   // End-user roles: system roles of one version (not the chain), each with
@@ -781,7 +793,10 @@ export const useConsoleStore = defineStore('project-console', () => {
     loadApprovals,
     loadDeskApprovals,
     loadDeskSettings,
-    saveDeskQueue,
+    saveDeskSettings,
+    deskSla,
+    deskChangeLog,
+    deskWarn,
     loadPlan,
     loadChangelog,
     loadEventLog,

@@ -3,69 +3,65 @@
     <CNotice v-if="!canEdit" tone="neutral" data-test-id="desk-settings-read-only">
       {{ $t(`${S}.readOnly`) }}
     </CNotice>
-    <SectionLead :text="$t(`${S}.queues.lead`)" />
+    <div class="flex flex-wrap items-center gap-3">
+      <CSegmented v-model="tab" :options="tabs" option-value="key" test-id="desk-settings-tab" />
+    </div>
+    <SectionLead :text="$t(`${S}.${tab}.lead`)" />
+    <DeskSlaPolicies
+      v-if="tab === 'sla'"
+      :sla="draft.sla"
+      :editable="canEdit"
+      @update="draft.sla = $event"
+    />
+    <DeskQueues
+      v-else-if="tab === 'queues'"
+      :queues="draft.queues"
+      :editable="canEdit"
+      @update="draft.queues = $event"
+    />
+    <DeskChangeLog v-else />
 
-    <CPanel flush data-test-id="desk-settings-queues">
-      <div
-        class="hidden md:flex items-center gap-4 px-4 py-2 border-b border-surface text-xs font-bold uppercase tracking-wide text-muted-color"
-      >
-        <span style="flex: 2 1 14rem">{{ $t(`${S}.queues.queue`) }}</span>
-        <span style="flex: 1 1 12rem">{{ $t(`${S}.queues.owner`) }}</span>
-        <span style="flex: 1 1 10rem">{{ $t(`${S}.queues.review`) }}</span>
-      </div>
-      <div class="divide-y divide-surface">
-        <div
-          v-for="q in rows"
-          :key="q.value"
-          class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
-          :data-test-id="`desk-queue-${q.value}`"
-        >
-          <CEntityLabel
-            size="sm"
-            :icon="q.icon"
-            :hue="q.hue"
-            :subtitle="q.category"
-            style="flex: 2 1 14rem"
-          >
-            <template #title>{{ q.name }}</template>
-          </CEntityLabel>
-          <span class="min-w-0" style="flex: 1 1 12rem">
-            <CInputUser
-              v-if="canEdit"
-              :model-value="q.ownerID"
-              :placeholder="$t(`${S}.queues.noOwner`)"
-              :disabled="saving === q.value"
-              :data-test-id="`desk-queue-${q.value}-owner`"
-              class="w-full"
-              @update:model-value="save(q.value, { ownerID: $event || '' })"
-            />
-            <CUserAvatar
-              v-else-if="q.ownerID"
-              :userID="q.ownerID"
-              :name="userName(q.ownerID)"
-              with-name
-            />
-            <span v-else class="text-sm text-muted-color">{{ $t(`${S}.queues.noOwner`) }}</span>
-          </span>
-          <span class="min-w-0" style="flex: 1 1 10rem">
-            <CInputSelect
-              v-if="canEdit"
-              :model-value="q.reviewOn || null"
-              :options="reviewOptions(q.reviewOn)"
-              option-label="label"
-              option-value="value"
-              :placeholder="$t(`${S}.queues.noReview`)"
-              show-clear
-              :disabled="saving === q.value"
-              :aria-label="$t(`${S}.queues.reviewOf`, { queue: q.name })"
-              class="w-full"
-              :data-test-id="`desk-queue-${q.value}-review`"
-              @update:model-value="save(q.value, { reviewOn: $event || '' })"
-            />
-            <span v-else class="text-sm" :class="q.reviewOn ? '' : 'text-muted-color'">
-              {{ q.reviewOn ? monthLabel(q.reviewOn, locale) : $t(`${S}.queues.noReview`) }}
-            </span>
-          </span>
+    <CPanel
+      v-if="canEdit && changes.length"
+      class="sticky bottom-0"
+      data-test-id="desk-settings-save-bar"
+    >
+      <div class="flex flex-col gap-3">
+        <span class="text-item-title">
+          {{ $t(`${S}.unsaved`, { count: changes.length }, changes.length) }}
+        </span>
+        <ul class="m-0 pl-5 flex flex-col gap-0.5 text-sm" data-test-id="desk-settings-changes">
+          <li v-for="c in changes" :key="c.field" class="whitespace-normal break-words">
+            {{ changeText(c) }}
+          </li>
+        </ul>
+        <CFormGroup input-id="desk-settings-reason" :label="$t(`${S}.reason`)">
+          <InputText
+            id="desk-settings-reason"
+            v-model="reason"
+            :placeholder="$t(`${S}.reasonPlaceholder`)"
+            fluid
+            data-test-id="desk-settings-reason"
+          />
+        </CFormGroup>
+        <div class="flex flex-wrap justify-end gap-2">
+          <Button
+            :label="$t(`${S}.discard`)"
+            severity="secondary"
+            outlined
+            size="small"
+            :disabled="saving"
+            data-test-id="desk-settings-discard"
+            @click="reset"
+          />
+          <Button
+            :label="$t(`${S}.save`)"
+            size="small"
+            :loading="saving"
+            :disabled="!reason.trim()"
+            data-test-id="desk-settings-save"
+            @click="save"
+          />
         </div>
       </div>
     </CPanel>
@@ -74,57 +70,67 @@
 
 <script setup>
 import { components, useRBACStore } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { monthLabel, monthsFrom } from '../../config/desk'
-import { queuesOf, stageByKey } from '../../config/stages'
+import { deskChanges, slaSettings } from '../../config/sla'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
+import DeskChangeLog from './DeskChangeLog.vue'
+import DeskQueues from './DeskQueues.vue'
+import DeskSlaPolicies from './DeskSlaPolicies.vue'
+import { useDeskChanges } from './useDeskChanges'
 
-// Desk settings › Queues: who owns each queue and when its handling is next
-// reviewed. Whoever may manage the organisation's settings changes them; the
-// rest of the desk reads them.
-const { CEntityLabel, CInputSelect, CInputUser, CNotice, CPanel, CUserAvatar } = components
+// Desk settings: the service levels requests are raised with, who owns each
+// queue, and the log of every change. Each tab edits one draft; the Save bar
+// lists what it changes and saves it with why, and the server logs it.
+// Whoever may manage the organisation's settings changes them; the rest of
+// the desk reads them.
+const { CNotice, CPanel, CSegmented } = components
+
 const S = 'project.console.desk.settings'
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
 const rbac = useRBACStore()
+const { changeText } = useDeskChanges()
 
 const canEdit = computed(() => rbac.can('system/', 'settings.manage'))
 
-const categories = stageByKey('manage').sections.filter(s => s.group === 'categories')
-
-const rows = computed(() =>
-  categories.flatMap(c =>
-    queuesOf(c.key).map(q => ({
-      ...q,
-      name: t(q.labelKey),
-      category: t(c.labelKey),
-      icon: c.subs.find(s => s.key === q.key)?.icon || c.icon,
-      hue: c.hue,
-      ...store.deskQueues[q.value],
-    })),
-  ),
+const tab = ref('sla')
+const tabs = computed(() =>
+  ['sla', 'queues', 'log'].map(key => ({ key, label: t(`${S}.tabs.${key}`) })),
 )
 
-const userName = id => store.userById(id)?.name || id
+const stored = () => ({
+  sla: slaSettings(store.deskSla),
+  queues: JSON.parse(JSON.stringify(store.deskQueues || {})),
+})
+const draft = ref(stored())
+const reason = ref('')
+const reset = () => {
+  draft.value = stored()
+  reason.value = ''
+}
+const changes = computed(() =>
+  deskChanges({ sla: store.deskSla, queues: store.deskQueues }, draft.value),
+)
+// What another tab or session saved shows, unless this one has edits.
+watch(
+  () => [store.deskSla, store.deskQueues],
+  () => !changes.value.length && reset(),
+)
 
-const MONTHS = monthsFrom(new Date(), 18)
-const reviewOptions = current =>
-  [...new Set([...(current && !MONTHS.includes(current) ? [current] : []), ...MONTHS])].map(
-    value => ({ value, label: monthLabel(value, locale.value) }),
-  )
-
-const saving = ref('')
-const save = async (queue, patch) => {
-  saving.value = queue
+const saving = ref(false)
+async function save() {
+  saving.value = true
   try {
-    await store.saveDeskQueue(queue, patch)
+    await store.saveDeskSettings({ ...draft.value, reason: reason.value.trim() })
+    reset()
+    tab.value = 'log'
   } catch (err) {
     $toast?.toastErrorHandler(t(`${S}.saveFailed`))(err)
   } finally {
-    saving.value = ''
+    saving.value = false
   }
 }
 

@@ -3007,6 +3007,12 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectRequestDeskApprovals(extra)
   }
 
+  // Save the Service Desk settings with why they change; the change is logged with who made it and when, and a new warning share moves every open request's warning
+  projectRequestDeskSettings(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.projectRequestDeskSettings(args, extra)
+  }
+
   // List risk frameworks
   // Mirrors SystemAPI.projectRiskFrameworkList.
   async findProjectRiskFrameworks(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

@@ -17275,6 +17275,46 @@ export default class System {
     return '/project-requests/approvals'
   }
 
+  // Save the Service Desk settings with why they change; the change is logged with who made it and when, and a new warning share moves every open request&#x27;s warning
+  async projectRequestDeskSettings(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { sla, queues, reason } = (a as KV) || {}
+    if (!reason) {
+      throw Error('field reason is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectRequestDeskSettingsEndpoint(),
+    }
+    cfg.data = {
+      sla,
+      queues,
+      reason,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestDeskSettingsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestDeskSettings(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestDeskSettingsEndpoint(): string {
+    return '/project-requests/settings'
+  }
+
   // List risk frameworks
   async projectRiskFrameworkList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

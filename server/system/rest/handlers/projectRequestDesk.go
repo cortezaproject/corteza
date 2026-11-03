@@ -21,12 +21,14 @@ type (
 	ProjectRequestDeskAPI interface {
 		List(context.Context, *request.ProjectRequestDeskList) (interface{}, error)
 		Approvals(context.Context, *request.ProjectRequestDeskApprovals) (interface{}, error)
+		Settings(context.Context, *request.ProjectRequestDeskSettings) (interface{}, error)
 	}
 
 	// HTTP API interface
 	ProjectRequestDesk struct {
 		List      func(http.ResponseWriter, *http.Request)
 		Approvals func(http.ResponseWriter, *http.Request)
+		Settings  func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -64,6 +66,22 @@ func NewProjectRequestDesk(h ProjectRequestDeskAPI) *ProjectRequestDesk {
 
 			api.Send(w, r, value)
 		},
+		Settings: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectRequestDeskSettings()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Settings(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 	}
 }
 
@@ -72,5 +90,6 @@ func (h ProjectRequestDesk) MountRoutes(r chi.Router, middlewares ...func(http.H
 		r.Use(middlewares...)
 		r.Get("/project-requests/", h.List)
 		r.Get("/project-requests/approvals", h.Approvals)
+		r.Put("/project-requests/settings", h.Settings)
 	})
 }

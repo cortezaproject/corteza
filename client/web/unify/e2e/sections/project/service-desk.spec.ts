@@ -349,16 +349,25 @@ test.describe.serial('the Service Desk', () => {
       year: 'numeric',
     })
     const original = (await api.system('settingsCurrent')).desk?.queues || {}
+    const originalLog = (await api.system('settingsCurrent')).desk?.changeLog || []
     try {
       const admin = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
       const adminPage = await admin.newPage()
-      await open(adminPage, '/desk/deskSettings', 'desk-queue-ai_behaviour-owner')
+      await open(adminPage, '/desk/deskSettings', 'desk-settings-tab-queues')
       await expect(byTestId(adminPage, 'desk-settings-read-only')).toHaveCount(0)
+      await byTestId(adminPage, 'desk-settings-tab-queues').click()
       await byTestId(adminPage, 'desk-queue-ai_behaviour-owner').click()
       await adminPage.locator('.p-select-filter').fill(name)
       await adminPage.getByRole('option', { name }).click()
       await byTestId(adminPage, 'desk-queue-ai_behaviour-review').click()
       await adminPage.getByRole('option', { name: month }).click()
+      // Nothing is saved until it says why.
+      await expect(byTestId(adminPage, 'desk-settings-changes')).toContainText(
+        `AI behaviour owner: none → ${name}`,
+      )
+      await expect(byTestId(adminPage, 'desk-settings-save')).toBeDisabled()
+      await byTestId(adminPage, 'desk-settings-reason').fill('Takes over AI behaviour')
+      await byTestId(adminPage, 'desk-settings-save').click()
       await expect
         .poll(async () => (await api.system('settingsCurrent')).desk?.queues?.ai_behaviour)
         .toMatchObject({ ownerID: userIDs[0] })
@@ -366,6 +375,7 @@ test.describe.serial('the Service Desk', () => {
 
       await signIn(page.context(), OWNER, PASSWORD)
       await open(page, '/desk/deskSettings', 'desk-settings-read-only')
+      await byTestId(page, 'desk-settings-tab-queues').click()
       await expect(byTestId(page, 'desk-queue-ai_behaviour')).toContainText(name)
       await expect(byTestId(page, 'desk-queue-ai_behaviour')).toContainText(month)
       await expect(byTestId(page, 'desk-queue-ai_behaviour-owner')).toHaveCount(0)
@@ -380,7 +390,12 @@ test.describe.serial('the Service Desk', () => {
         ...original,
         ai_behaviour: original.ai_behaviour || { ownerID: '', reviewOn: '' },
       }
-      await api.system('settingsUpdate', { values: [{ name: 'desk.queues', value }] })
+      await api.system('settingsUpdate', {
+        values: [
+          { name: 'desk.queues', value },
+          { name: 'desk.change-log', value: originalLog },
+        ],
+      })
     }
   })
 
@@ -617,5 +632,54 @@ test.describe.serial('the Service Desk', () => {
     await page.goto('/desk/incidents')
     await expect(byTestId(page, `requests-card-sla-${fresh}-state`)).toHaveText(/left$/)
     await context.close()
+  })
+
+  test('an administrator shortens a target with a reason: new tickets run to it, open ones keep theirs', async ({
+    api,
+    browser,
+  }) => {
+    const { sla = {}, changeLog = [] } = (await api.system('settingsCurrent')).desk || {}
+    const context = await contextAs(browser, OWNER, PASSWORD)
+    const owner = await openApi(context)
+    try {
+      const before = await incident(owner, projects[0], `Before Alpha ${STAMP}`, 'high')
+      const admin = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+      const adminPage = await admin.newPage()
+      await open(adminPage, '/desk/deskSettings', 'desk-sla-high-resolve')
+      await byTestId(adminPage, 'desk-sla-high-resolve-choice').click()
+      await adminPage.getByRole('option', { name: '4 hours' }).click()
+      await expect(byTestId(adminPage, 'desk-settings-changes')).toHaveText(
+        'High Resolution: 8h → 4h',
+      )
+      await byTestId(adminPage, 'desk-settings-reason').fill('Aligned with the supplier contract')
+      await byTestId(adminPage, 'desk-settings-save').click()
+      await expect(byTestId(adminPage, 'desk-log-0')).toContainText('High Resolution: 8h → 4h')
+      await expect(byTestId(adminPage, 'desk-log-0-reason')).toHaveText(
+        'Why: Aligned with the supplier contract',
+      )
+      await expect(byTestId(adminPage, 'desk-settings-save-bar')).toHaveCount(0)
+      await shot(adminPage, 'service-desk-sla-settings')
+      await admin.close()
+
+      const after = await incident(owner, projects[0], `After Alpha ${STAMP}`, 'high')
+      const page = await context.newPage()
+      for (const [id, target] of [
+        [after, 'target 4h'],
+        [before, 'target 8h'],
+      ]) {
+        await page.goto('/desk/my')
+        await open(page, '/desk/incidents', `requests-card-${id}`)
+        await byTestId(page, `requests-card-${id}`).click()
+        await expect(byTestId(page, 'request-sla-resolve-target')).toHaveText(target)
+      }
+    } finally {
+      await api.system('settingsUpdate', {
+        values: [
+          { name: 'desk.sla', value: sla },
+          { name: 'desk.change-log', value: changeLog },
+        ],
+      })
+      await context.close()
+    }
   })
 })
