@@ -3,15 +3,13 @@ package service
 import (
 	"context"
 	"fmt"
-	"html"
-	"regexp"
 	"strconv"
-	"strings"
 
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
+	richmention "github.com/crusttech/human/server/pkg/mention"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
 	systemService "github.com/crusttech/human/server/system/service"
@@ -54,11 +52,6 @@ type (
 const mentionUserLimit = 10
 
 var (
-	mentionSpan  = regexp.MustCompile(`<span\b[^>]*\bdata-type="mention"[^>]*>`)
-	mentionID    = regexp.MustCompile(`\bdata-id="(\d+)"`)
-	blockTag     = regexp.MustCompile(`(?i)<(/?(p|div|li|ul|ol|h[1-6]|blockquote|tr|td|th|pre)\b[^>]*|br\s*/?)>`)
-	htmlTag      = regexp.MustCompile(`<[^>]*>`)
-	spaceRun     = regexp.MustCompile(`\s+`)
 	errNoMention = errors.InvalidData("mentions are not enabled on this comments block")
 )
 
@@ -72,31 +65,6 @@ func Mention() *mention {
 			n.EmailDueAt = &due
 		},
 	}
-}
-
-// MentionedUserIDs are the users a rich-text value mentions, in order of
-// first mention.
-func MentionedUserIDs(content string) (ids []uint64) {
-	seen := map[uint64]bool{}
-	for _, span := range mentionSpan.FindAllString(content, -1) {
-		m := mentionID.FindStringSubmatch(span)
-		if m == nil {
-			continue
-		}
-		id, err := strconv.ParseUint(m[1], 10, 64)
-		if err != nil || id == 0 || seen[id] {
-			continue
-		}
-		seen[id] = true
-		ids = append(ids, id)
-	}
-	return
-}
-
-// plainText is a rich-text value as one line of text.
-func plainText(content string) string {
-	text := htmlTag.ReplaceAllString(blockTag.ReplaceAllString(content, " "), "")
-	return strings.TrimSpace(spaceRun.ReplaceAllString(html.UnescapeString(text), " "))
 }
 
 // scope loads the Comments block as the caller sees it; mentions must be on.
@@ -164,7 +132,7 @@ func (svc mention) Notify(ctx context.Context, namespaceID, pageID, blockID, rec
 		title = fmt.Sprintf("%s mentioned you on %s", firstNonEmpty(by.Name, by.Handle, by.Email), title)
 	}
 
-	for _, userID := range MentionedUserIDs(content) {
+	for _, userID := range richmention.UserIDs(content) {
 		if userID == caller {
 			continue
 		}
@@ -190,7 +158,7 @@ func (svc mention) Notify(ctx context.Context, namespaceID, pageID, blockID, rec
 			n.Config.Record.RecordID = parent.ID
 		}
 		if svc.rbac.Can(ses, "record.value.read", contentField) {
-			n.Config.Record.Description = plainText(content)
+			n.Config.Record.Description = richmention.PlainText(content)
 		}
 
 		n.CreatedAt = *now()
