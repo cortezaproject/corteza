@@ -244,6 +244,36 @@ test.describe.serial('the Service Desk', () => {
     await page.reload()
     await expect(card('unassigned')).toBeVisible()
 
+    // A card names its type, and no project while the board shows one.
+    await expect(byTestId(page, `board-type-${live[0]}`)).toHaveText('Incident')
+    await expect(byTestId(page, `board-project-${live[0]}`)).toHaveCount(0)
+
+    // Grouped by status or priority, a drop sets that, and the grouping
+    // stays in the link.
+    await byTestId(page, 'board-group-status').click()
+    await expect(page).toHaveURL(/[?&]group=status/)
+    await expect(card('new')).toBeVisible()
+    await expect(byTestId(page, `board-status-${live[0]}`)).toHaveCount(0)
+    await drag('in_progress')
+    await expect(card('in_progress')).toBeVisible()
+    await page.reload()
+    await expect(card('in_progress')).toBeVisible()
+    await drag('new')
+    await expect(card('new')).toBeVisible()
+    await byTestId(page, 'board-group-priority').click()
+    await expect(page).toHaveURL(/[?&]group=priority/)
+    await expect(card('medium')).toBeVisible()
+    await drag('high')
+    await expect(card('high')).toBeVisible()
+    await shot(page, 'service-desk-board-priority')
+    await page.reload()
+    await expect(card('high')).toBeVisible()
+    await drag('medium')
+    await expect(card('medium')).toBeVisible()
+    await page.reload()
+    await expect(card('medium')).toBeVisible()
+    await expect(byTestId(page, `board-status-${live[0]}`)).toHaveText('New')
+
     // A click opens the ticket.
     await byTestId(page, `board-open-${live[0]}`).click()
     await expect(page).toHaveURL(new RegExp(`${live[0]}`))
@@ -368,6 +398,7 @@ test.describe.serial('the Service Desk', () => {
     await page.goto('/desk/board')
     await expect(byTestId(page, `board-card-${live[0]}`)).toBeVisible()
     await expect(byTestId(page, `board-card-${live[0]}`)).not.toHaveAttribute('data-drag-item')
+    await expect(byTestId(page, `board-project-${live[0]}`)).toHaveText(`e2e Desk Alpha ${STAMP}`)
   })
 
   test('a reader watches a ticket, an editor joins it, and a move tells who is on it', async ({

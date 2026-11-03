@@ -75,8 +75,17 @@
             </template>
           </Menu>
         </template>
+        <span v-if="isBoard" class="flex items-center gap-2" data-test-id="board-group">
+          <span class="text-sm text-muted-color">{{ $t(`${D}.board.groupBy`) }}</span>
+          <CSegmented
+            v-model="boardGroup"
+            :options="groupOptions"
+            option-value="key"
+            test-id="board-group"
+          />
+        </span>
         <CSegmented
-          v-if="!isBoard"
+          v-else
           v-model="tab"
           :options="tabs"
           option-value="key"
@@ -108,13 +117,16 @@
       v-else-if="isBoard"
       class="flex-1 min-h-0"
       :requests="shown"
+      :group="boardGroup"
       :people="boardPeople"
       :name-of="memberName"
-      :line-of="boardLine"
+      :kind-of="kindOf"
+      :project-of="boardProject"
       :options-for="moveOptions"
       :moving="moving"
       @open="open"
       @move="move"
+      @change="change"
     />
     <CEmptyState v-else-if="!shown.length" data-test-id="requests-empty">
       {{ emptyText }}
@@ -285,6 +297,7 @@
 import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { deskQuery, deskTabs, filterQuery, inTab, personQuery } from '../../config/desk'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import {
@@ -682,10 +695,44 @@ async function move(r, assigneeID) {
   }
 }
 
-const boardLine = r =>
-  isDesk.value && chainName(r.projectID)
-    ? `${kindLabel(r.type)} · ${chainName(r.projectID)}`
-    : kindLabel(r.type)
+// A status or priority set by dropping a card on its column: a save of the
+// request as listed, refused when it changed since.
+async function change(r, patch) {
+  moving.value = r.id
+  try {
+    const raw = await $SystemAPI.projectRequestUpdate({
+      projectID: workedOn(r),
+      requestID: r.id,
+      ...requestPayload({ ...r, ...patch }),
+      updatedAt: r.updatedAt || r.createdAt,
+    })
+    onSaved(requestFromApi(raw), false)
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${D}.board.moveFailed`))(err)
+  } finally {
+    moving.value = ''
+  }
+}
+
+// What the board's columns are, kept in the `group` query param so a grouped
+// board can be linked to; by owner unless it names another.
+const GROUPS = ['owner', 'status', 'priority']
+const route = useRoute()
+const router = useRouter()
+const boardGroup = computed({
+  get: () => (GROUPS.includes(route.query.group) ? route.query.group : GROUPS[0]),
+  set: group => {
+    const { group: _group, ...query } = route.query
+    router.replace({ query: group === GROUPS[0] ? query : { ...query, group } })
+  },
+})
+const groupOptions = computed(() =>
+  GROUPS.map(key => ({ key, label: t(`${D}.board.groups.${key}`) })),
+)
+
+const kindOf = r => ({ label: kindLabel(r.type), icon: categoryOf(r).icon, hue: categoryOf(r).hue })
+// A card names its project when the desk shows every project's requests.
+const boardProject = r => (isDesk.value && !rootID.value ? chainName(r.projectID) : '')
 
 const priorityLabel = p => t(`${T}.priorities.${p}`)
 const statusLabel = s => t(`${T}.statuses.${s}`)

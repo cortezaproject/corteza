@@ -14,24 +14,29 @@ vi.mock('@planetcrust/human-vue', () => ({
     },
     CInputSelect: { template: '<div />' },
     CPill: { template: '<span><slot /></span>' },
+    CTypeChip: { props: ['label'], template: '<span>{{ label }}</span>' },
     CUserAvatar: { template: '<span />' },
   },
 }))
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k, locale: { value: 'en' } }) }))
 
 import DeskBoard from './DeskBoard.vue'
 
 // Ann and Bob are members of project A; Cy is of project B only. r1 waits
 // unassigned, r2 is Ann's, r3 is a project the viewer may not change.
-const req = (id, assigneeID, project = 'A') => ({
+const req = (id, assigneeID, project = 'A', more = {}) => ({
   id,
   ref: id.toUpperCase(),
   title: `Request ${id}`,
+  type: 'incident',
+  status: assigneeID ? 'assigned' : 'new',
   priority: 'medium',
   assigneeID,
   createdAt: '2026-11-01',
+  canUpdate: id !== 'r3',
   project,
+  ...more,
 })
 const MEMBERS = { A: ['ann', 'bob'], B: ['cy'] }
 // As the desk offers them: back to nobody when assigned, then every member
@@ -50,7 +55,7 @@ const mountBoard = (props = {}) =>
       requests: [req('r1', ''), req('r2', 'ann'), req('r3', 'bob')],
       people: ['ann', 'bob', 'cy'].map(id => ({ id, name: id })),
       nameOf: id => id,
-      lineOf: () => '',
+      kindOf: r => ({ label: `kind-${r.type}`, icon: 'pi pi-x', hue: 'red' }),
       optionsFor,
       ...props,
     },
@@ -154,5 +159,72 @@ describe('DeskBoard', () => {
     expect(w.get('[data-test-id="board-card-r3"]').attributes()).not.toHaveProperty(
       'data-drag-item',
     )
+  })
+
+  it('lays out a column for each open status or priority, empty ones included', async () => {
+    const w = mountBoard({ group: 'status' })
+    const keys = () =>
+      w.findAll('[data-test-id^="board-column-"]').map(c => c.attributes('data-test-id'))
+    expect(keys().filter(k => k !== 'board-column-count')).toEqual(
+      ['new', 'assigned', 'in_progress', 'waiting_customer', 'waiting_third_party'].map(
+        k => `board-column-${k}`,
+      ),
+    )
+    expect(idsIn(w, 'new')).toEqual(['r1'])
+    expect(idsIn(w, 'assigned')).toEqual(['r2', 'r3'])
+    await w.setProps({
+      group: 'priority',
+      requests: [req('r1', '', 'A', { priority: 'critical' }), req('r2', 'ann')],
+    })
+    expect(keys().filter(k => k !== 'board-column-count')).toEqual(
+      ['critical', 'high', 'medium', 'low'].map(k => `board-column-${k}`),
+    )
+    expect(idsIn(w, 'critical')).toEqual(['r1'])
+    expect(idsIn(w, 'medium')).toEqual(['r2'])
+  })
+
+  it('changes the status or priority of a card dropped on its column', async () => {
+    const w = mountBoard({ group: 'status' })
+    const [r1] = w.props('requests')
+    await drop(w, r1, 'new', 'in_progress')
+    await w.setProps({ group: 'priority' })
+    await drop(w, r1, 'medium', 'critical')
+    expect(w.emitted('change')).toEqual([
+      [r1, { status: 'in_progress' }],
+      [r1, { priority: 'critical' }],
+    ])
+    expect(w.emitted('move')).toBeUndefined()
+  })
+
+  it('opens every other status column to a card the viewer may change, and none to one they may not', async () => {
+    const w = mountBoard({ group: 'status' })
+    const { put } = listOf(w, 'new').props('group')
+    const can = (id, key) =>
+      put({ el: { dataset: { dragKey: key } } }, null, { dataset: { requestId: id } })
+    expect(can('r1', 'waiting_customer')).toBe(true)
+    expect(can('r1', 'new')).toBe(false)
+    expect(can('r3', 'in_progress')).toBe(false)
+    expect(w.get('[data-test-id="board-card-r3"]').attributes()).not.toHaveProperty(
+      'data-drag-item',
+    )
+  })
+
+  it('names a card’s type, priority, owner, status and age, leaving off what the columns stand for', async () => {
+    const w = mountBoard()
+    const has = what => w.find(`[data-test-id="board-${what}-r2"]`).exists()
+    expect(w.get('[data-test-id="board-type-r2"]').text()).toBe('kind-incident')
+    expect([has('priority'), has('owner'), has('status'), has('opened')]).toEqual([
+      true,
+      false,
+      true,
+      true,
+    ])
+    await w.setProps({ group: 'status' })
+    expect([has('priority'), has('owner'), has('status')]).toEqual([true, true, false])
+    await w.setProps({ group: 'priority' })
+    expect([has('priority'), has('owner'), has('status')]).toEqual([false, true, true])
+    expect(has('project')).toBe(false)
+    await w.setProps({ projectOf: r => `Project ${r.project}` })
+    expect(w.get('[data-test-id="board-project-r2"]').text()).toBe('Project A')
   })
 })

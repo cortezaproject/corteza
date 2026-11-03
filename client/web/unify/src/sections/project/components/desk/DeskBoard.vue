@@ -12,15 +12,20 @@
         <header
           class="shrink-0 flex items-center gap-2 px-3 py-2.5 bg-surface border-b border-surface"
         >
-          <CUserAvatar v-if="col.id" :userID="col.id" :name="col.name" />
-          <span
-            v-else
-            class="w-8 h-8 shrink-0 rounded-full border border-dashed border-surface grid place-items-center text-xs text-muted-color"
-          >
-            —
-          </span>
-          <span class="flex-1 min-w-0 text-sm font-semibold whitespace-normal break-words">
-            {{ col.name }}
+          <template v-if="group === 'owner'">
+            <CUserAvatar v-if="col.id" :userID="col.id" :name="col.name" />
+            <span
+              v-else
+              class="w-8 h-8 shrink-0 rounded-full border border-dashed border-surface grid place-items-center text-xs text-muted-color"
+            >
+              —
+            </span>
+            <span class="flex-1 min-w-0 text-sm font-semibold whitespace-normal break-words">
+              {{ col.name }}
+            </span>
+          </template>
+          <span v-else class="flex-1 min-w-0 flex">
+            <CPill :tone="col.tone">{{ col.name }}</CPill>
           </span>
           <span class="text-xs font-semibold text-muted-color" data-test-id="board-column-count">
             {{ col.cards.length }}
@@ -29,7 +34,7 @@
         <CDraggableList
           v-model="lists[col.id]"
           :drag-key="col.id"
-          :group="group"
+          :group="sortable"
           class="flex flex-col gap-2 min-h-16 p-2 overflow-y-auto"
           @start="onStart"
           @add="onAdd"
@@ -39,26 +44,91 @@
             v-for="r in lists[col.id]"
             :key="r.id"
             class="shrink-0 bg-surface border border-surface rounded-lg overflow-hidden shadow-sm transition-shadow hover:shadow-md hover:border-surface-hover"
-            :class="optionsFor(r).length ? 'cursor-grab' : ''"
-            :data-drag-item="optionsFor(r).length ? '' : undefined"
+            :class="draggable(r) ? 'cursor-grab' : ''"
+            :data-drag-item="draggable(r) ? '' : undefined"
             :data-request-id="r.id"
             :data-test-id="`board-card-${r.id}`"
           >
             <div
               role="button"
               tabindex="0"
-              class="w-full flex flex-col gap-1.5 px-3 py-2.5 text-left hover:bg-emphasis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+              class="w-full flex flex-col gap-2 text-left hover:bg-emphasis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
               :data-test-id="`board-open-${r.id}`"
               @click="$emit('open', r.id)"
               @keydown.enter.prevent="$emit('open', r.id)"
               @keydown.space.prevent="$emit('open', r.id)"
             >
-              <span class="flex items-center gap-2">
-                <CPill :tone="PRIORITY_TONE[r.priority]">{{ priorityLabel(r.priority) }}</CPill>
-                <span class="font-mono text-xs text-muted-color">{{ r.ref }}</span>
+              <span class="flex flex-col gap-2 px-3 pt-2.5">
+                <span class="flex flex-wrap items-center gap-2">
+                  <CTypeChip
+                    :icon="kindOf(r).icon"
+                    :hue="kindOf(r).hue"
+                    :label="kindOf(r).label"
+                    filled
+                    :data-test-id="`board-type-${r.id}`"
+                  />
+                  <span class="flex-1" />
+                  <CPill
+                    v-if="group !== 'priority'"
+                    :tone="PRIORITY_TONE[r.priority]"
+                    :data-test-id="`board-priority-${r.id}`"
+                  >
+                    {{ priorityLabel(r.priority) }}
+                  </CPill>
+                </span>
+                <span class="text-sm whitespace-normal break-words">
+                  <span class="font-mono text-xs text-muted-color mr-2">{{ r.ref }}</span>
+                  <span class="font-semibold">{{ r.title }}</span>
+                </span>
+                <span
+                  v-if="projectOf(r)"
+                  class="flex items-start gap-1.5 text-caption whitespace-normal break-words"
+                  :data-test-id="`board-project-${r.id}`"
+                >
+                  <i class="pi pi-folder text-xs leading-5" />
+                  {{ projectOf(r) }}
+                </span>
               </span>
-              <span class="text-sm font-semibold whitespace-normal break-words">{{ r.title }}</span>
-              <span class="text-caption whitespace-normal break-words">{{ lineOf(r) }}</span>
+              <span
+                class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 border-t border-surface text-xs text-muted-color"
+              >
+                <span
+                  v-if="group !== 'owner'"
+                  class="inline-flex items-center gap-2 min-w-0 text-color"
+                  :data-test-id="`board-owner-${r.id}`"
+                >
+                  <CUserAvatar
+                    v-if="r.assigneeID"
+                    :userID="r.assigneeID"
+                    :name="nameOf(r.assigneeID)"
+                    with-name
+                  />
+                  <template v-else>
+                    <span
+                      class="w-8 h-8 shrink-0 rounded-full border border-dashed border-surface grid place-items-center text-muted-color"
+                    >
+                      —
+                    </span>
+                    <span class="text-muted-color">{{ $t(`${T}.unassigned`) }}</span>
+                  </template>
+                </span>
+                <CPill
+                  v-if="group !== 'status'"
+                  :tone="STATUS_TONE[r.status]"
+                  :data-test-id="`board-status-${r.id}`"
+                >
+                  {{ statusLabel(r.status) }}
+                </CPill>
+                <span class="flex-1" />
+                <span
+                  class="inline-flex items-center gap-1.5 whitespace-nowrap"
+                  :title="formatDate(r.createdAt, locale)"
+                  :data-test-id="`board-opened-${r.id}`"
+                >
+                  <i class="pi pi-clock text-xs" />
+                  {{ $t(`${T}.opened`, { when: relativeTime(r.createdAt, locale) }) }}
+                </span>
+              </span>
             </div>
           </article>
           <div
@@ -77,62 +147,92 @@
 import { components } from '@planetcrust/human-vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PRIORITIES, PRIORITY_TONE } from '../../config/requests'
+import { OPEN_STATUSES, PRIORITIES, PRIORITY_TONE, STATUS_TONE } from '../../config/requests'
+import { formatDate, relativeTime } from '../../utils/time'
 
-// The Team board: the open requests shown, one column for each person
-// working them and one for those nobody is. A card opens its ticket; one the
-// viewer may change is dragged onto the column of another member of its
-// project, or onto Unassigned. While a card is carried, the columns it cannot
-// go to fade; a move that is refused or fails puts it back. Each column
-// scrolls its own cards.
+// The Team board: the open requests shown in columns by `group` — who works
+// them (one column for each person and one for nobody), their status, or
+// their priority. A card names its type, priority, owner, status, when it
+// was opened and, across projects, its project; the one the columns stand
+// for is left off. A card opens its ticket; one the viewer may change is
+// dragged onto another column: by owner onto another member of its project,
+// or onto Unassigned; by status or priority onto another of them. While a
+// card is carried, the columns it cannot go to fade; a move that is refused
+// or fails puts it back. Each column scrolls its own cards.
 const props = defineProps({
   requests: { type: Array, required: true },
+  // What the columns are: `owner`, `status` or `priority`.
+  group: { type: String, default: 'owner' },
   // Who gets a column even with nothing open: `{ id, name }`.
   people: { type: Array, default: () => [] },
   nameOf: { type: Function, required: true },
-  lineOf: { type: Function, required: true },
+  // A request's type as its chip shows it: `{ label, icon, hue }`.
+  kindOf: { type: Function, required: true },
+  // The project a card names; '' leaves it off.
+  projectOf: { type: Function, default: () => '' },
   // The members a request may move to; none when the viewer cannot move it.
   optionsFor: { type: Function, required: true },
   // The request whose move is being saved.
   moving: { type: String, default: '' },
 })
 
-const emit = defineEmits(['open', 'move'])
+const emit = defineEmits(['open', 'move', 'change'])
 
-const { CDraggableList, CPill, CUserAvatar } = components
+const { CDraggableList, CPill, CTypeChip, CUserAvatar } = components
 const T = 'project.console.requests'
 const D = 'project.console.desk'
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const priorityLabel = p => t(`${T}.priorities.${p}`)
+const statusLabel = s => t(`${T}.statuses.${s}`)
 
 // Most urgent first, then newest.
 const byUrgency = (a, b) =>
   PRIORITIES.indexOf(a.priority) - PRIORITIES.indexOf(b.priority) ||
   String(b.createdAt).localeCompare(String(a.createdAt))
 
-const columns = computed(() => {
+// The value of request r the columns are keyed by.
+const keyOf = r => (props.group === 'owner' ? r.assigneeID || '' : r[props.group])
+
+const ownerColumns = () => {
   const ids = new Set(props.people.map(p => p.id))
   for (const r of props.requests) if (r.assigneeID) ids.add(r.assigneeID)
   const people = [...ids]
     .map(id => ({ id, name: props.nameOf(id) }))
     .sort((a, b) => a.name.localeCompare(b.name))
-  return [{ id: '', name: t(`${T}.unassigned`) }, ...people].map(col => ({
+  return [{ id: '', name: t(`${T}.unassigned`) }, ...people]
+}
+
+const columns = computed(() => {
+  const heads =
+    props.group === 'status'
+      ? OPEN_STATUSES.map(id => ({ id, name: statusLabel(id), tone: STATUS_TONE[id] }))
+      : props.group === 'priority'
+        ? PRIORITIES.map(id => ({ id, name: priorityLabel(id), tone: PRIORITY_TONE[id] }))
+        : ownerColumns()
+  return heads.map(col => ({
     ...col,
-    cards: props.requests.filter(r => (r.assigneeID || '') === col.id).sort(byUrgency),
+    cards: props.requests.filter(r => keyOf(r) === col.id).sort(byUrgency),
   }))
 })
 
-// The move option a column stands for: a member, or back to nobody.
+// The move option an owner column stands for: a member, or back to nobody.
 const UNASSIGN = 'unassign'
 const targetOf = col => col.id || UNASSIGN
 
 const byID = computed(() => new Map(props.requests.map(r => [r.id, r])))
 
-// Whether request r may be dropped on column col: one of its move options,
-// other than the column it is in.
-const holds = (r, col) => (r.assigneeID || '') === col.id
-const accepts = (r, col) => !holds(r, col) && props.optionsFor(r).some(o => o.id === targetOf(col))
+// Whether request r may be carried at all: by owner, when it has somewhere
+// to go; by status or priority, when the viewer may change it.
+const draggable = r =>
+  props.group === 'owner' ? props.optionsFor(r).length > 0 : !!r.canUpdate && !r.archived
+
+// Whether request r may be dropped on column col: by owner, one of its move
+// options; by status or priority, any column but its own.
+const holds = (r, col) => keyOf(r) === col.id
+const accepts = (r, col) =>
+  !holds(r, col) &&
+  (props.group === 'owner' ? props.optionsFor(r).some(o => o.id === targetOf(col)) : draggable(r))
 
 // The request being carried.
 const dragging = ref(null)
@@ -164,7 +264,7 @@ const onEnd = ({ fromKey, toKey }) => {
   if (stale || fromKey === toKey) rebuild()
 }
 
-const group = {
+const sortable = {
   name: 'desk-board',
   pull: true,
   put: (to, _from, el) => {
@@ -177,6 +277,7 @@ const group = {
 const onAdd = ({ item, toKey }) => {
   const col = columns.value.find(c => c.id === (toKey ?? ''))
   if (!item || !col || !accepts(item, col)) return rebuild()
-  emit('move', item, targetOf(col))
+  if (props.group === 'owner') emit('move', item, targetOf(col))
+  else emit('change', item, { [props.group]: col.id })
 }
 </script>
