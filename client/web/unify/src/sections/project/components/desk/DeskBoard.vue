@@ -4,7 +4,7 @@
       <section
         v-for="col in columns"
         :key="col.id || 'unassigned'"
-        class="w-72 max-h-full shrink-0 flex flex-col bg-emphasis border border-surface rounded-xl overflow-hidden transition-opacity"
+        class="w-[26rem] max-h-full shrink-0 flex flex-col bg-emphasis border border-surface rounded-xl overflow-hidden transition-opacity"
         :class="dragging && !accepts(dragging, col) && !holds(dragging, col) ? 'opacity-50' : ''"
         :data-test-id="`board-column-${col.id || 'unassigned'}`"
         :data-drop="dragging ? (accepts(dragging, col) ? 'open' : 'closed') : undefined"
@@ -67,6 +67,7 @@
                     filled
                     :data-test-id="`board-type-${r.id}`"
                   />
+                  <span class="font-mono text-xs text-muted-color">{{ r.ref }}</span>
                   <span class="flex-1" />
                   <CPill
                     v-if="group !== 'priority'"
@@ -76,9 +77,8 @@
                     {{ priorityLabel(r.priority) }}
                   </CPill>
                 </span>
-                <span class="text-sm whitespace-normal break-words">
-                  <span class="font-mono text-xs text-muted-color mr-2">{{ r.ref }}</span>
-                  <span class="font-semibold">{{ r.title }}</span>
+                <span class="text-sm font-semibold whitespace-normal break-words">
+                  {{ r.title }}
                 </span>
                 <span
                   v-if="projectOf(r)"
@@ -119,9 +119,8 @@
                 >
                   {{ statusLabel(r.status) }}
                 </CPill>
-                <span class="flex-1" />
                 <span
-                  class="inline-flex items-center gap-1.5 whitespace-nowrap"
+                  class="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap"
                   :title="formatDate(r.createdAt, locale)"
                   :data-test-id="`board-opened-${r.id}`"
                 >
