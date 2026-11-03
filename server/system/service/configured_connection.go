@@ -1157,10 +1157,6 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 				wrapCalendarAttendees(vars)
 			}
 
-			if dbg, _ := json.Marshal(vars); dbg != nil {
-				fmt.Printf("[DEBUG] connector vars before template resolution: %s\n", string(dbg))
-			}
-
 			var respBody []byte
 			for _, step := range op.Steps {
 				// A step with a when-condition runs only when the named arg matches.
