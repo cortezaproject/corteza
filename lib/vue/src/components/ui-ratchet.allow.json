@@ -37,7 +37,6 @@
     "components/input/CInputAgent.vue": 1,
     "components/input/CInputChart.vue": 1,
     "components/input/CInputCorredorScript.vue": 1,
-    "components/input/CInputCron.vue": 1,
     "components/input/CInputDocumentType.vue": 1,
     "components/input/CInputKnowledgeBase.vue": 2,
     "components/input/CInputLLM.vue": 1,

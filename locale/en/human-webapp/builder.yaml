@@ -422,16 +422,6 @@ trace:
   skipped: Skipped
   startedBy: Started by {trigger}
   stepsExecuted: steps executed
-triggers:
-  interval:
-    custom: Custom
-    every15Minutes: Every 15 minutes
-    every5Minutes: Every 5 minutes
-    everyDay: Every day at midnight
-    everyHour: Every hour
-    everyMinute: Every minute
-    everyMonday: Every Monday at midnight
-    everyMonth: Every month on the 1st
 unsavedChanges:
   description: 'You have unsaved changes in this automation.
 

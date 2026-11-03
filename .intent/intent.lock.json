@@ -4941,11 +4941,6 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-09-22"
     },
-    "lib/vue/src/components/input/CInputCron.vue": {
-      "h": "20241f76b68b",
-      "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-08-13"
-    },
     "lib/vue/src/components/input/CInputDateTime.test.ts": {
       "h": "374d1b04c3cc",
       "doc": "lib/vue/src/components/input/input.intent.md",
@@ -5222,7 +5217,7 @@
       "t": "2026-11-03"
     },
     "lib/vue/src/components/input/index.ts": {
-      "h": "fd4bd6259a7c",
+      "h": "2ac40708e559",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-11-03"
     },
