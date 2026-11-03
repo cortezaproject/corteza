@@ -17,7 +17,7 @@
             option-label="label"
             option-value="value"
             size="small"
-            class="w-52 md:w-[22rem]"
+            class="w-auto min-w-48 max-w-[22rem]"
             :aria-label="$t(`${D}.filters.project`)"
             data-test-id="desk-project"
             @update:model-value="setFilter({ project: unpicked($event), version: '' })"
@@ -55,15 +55,12 @@
           </Button>
         </InputGroup>
         <!-- Below md the version is picked in the Filter popover only -->
-        <CInputSelect
+        <DeskVersionPicker
           v-if="versionOptions.length > 1"
           :model-value="versionFilter || EVERY"
           :options="versionOptions"
-          option-label="label"
-          option-value="value"
-          size="small"
-          class="hidden md:flex w-44"
-          :aria-label="$t(`${D}.filters.version`)"
+          :label="$t(`${D}.filters.version`)"
+          class="hidden md:inline-flex"
           data-test-id="desk-version"
           @update:model-value="setFilter({ version: unpicked($event) })"
         />
@@ -181,6 +178,7 @@ import {
 import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import DeskVersionPicker from '../components/DeskVersionPicker.vue'
 import PaneHeader from '../../project/components/PaneHeader.vue'
 import SectionNav from '../../project/components/SectionNav.vue'
 import SectionPlaceholder from '../../project/components/SectionPlaceholder.vue'
@@ -300,6 +298,8 @@ const approvalVersions = computed(() => [
       label: t(`project.console.approvals.version.${STATE_LABEL[v.state]}`, {
         n: v.revision + 1,
       }),
+      name: `v${v.revision + 1}`,
+      state: v.state,
     })),
 ])
 
@@ -323,7 +323,12 @@ const requestVersions = computed(() => [
   { value: 'all', label: t(`${D}.filters.allVersions`) },
   ...versions.value
     .filter(v => v.state === 'archive')
-    .map(v => ({ value: v.id, label: t(`${D}.filters.archived`, { version: v.label }) })),
+    .map(v => ({
+      value: v.id,
+      label: t(`${D}.filters.archived`, { version: v.label }),
+      name: v.label,
+      state: v.state,
+    })),
 ])
 
 // The picked project opens on the version picked; with none, on its live

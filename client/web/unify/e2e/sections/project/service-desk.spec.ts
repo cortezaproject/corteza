@@ -267,9 +267,13 @@ test.describe.serial('the Service Desk', () => {
     await expect(page).toHaveURL(new RegExp(`[?&]project=${projects[0]}`))
     await expect(page.locator('.p-select-overlay')).toHaveCount(0)
     await byTestId(page, 'desk-version').click()
-    await expect(page.getByRole('option')).toHaveText(['All versions', 'v2 · Draft', 'v1 · Live'])
+    await expect(byTestId(page, 'desk-version-menu').getByRole('option')).toHaveText([
+      'All versions',
+      /^v2\s*Draft$/,
+      /^v1\s*Live$/,
+    ])
     await page.keyboard.press('Escape')
-    await expect(page.locator('.p-select-overlay')).toHaveCount(0)
+    await expect(byTestId(page, 'desk-version-menu')).toHaveCount(0)
     await byTestId(page, 'approvals-filter').click()
     await byTestId(page, 'approvals-filter-version').click()
     await expect(page.getByRole('option')).toHaveText(['v2 · Draft', 'v1 · Live'])
@@ -286,9 +290,10 @@ test.describe.serial('the Service Desk', () => {
     await page.keyboard.press('Escape')
 
     await byTestId(page, 'desk-version').click()
-    const options = page.getByRole('option')
-    await expect(options).toHaveText(['All versions', 'v2 · Draft', 'v1 · Live'])
-    await page.getByRole('option', { name: 'v2 · Draft' }).click()
+    const options = byTestId(page, 'desk-version-menu').getByRole('option')
+    await expect(options).toHaveText(['All versions', /^v2\s*Draft$/, /^v1\s*Live$/])
+    await byTestId(page, `desk-version-option-${draftID}`).click()
+    await expect(byTestId(page, 'desk-version')).toContainText('v2 · Draft')
     await expect(card(draftGate)).toBeVisible()
     await expect(card(liveGate)).toHaveCount(0)
     await expect(byTestId(page, 'desk-open-project')).toHaveAttribute(
