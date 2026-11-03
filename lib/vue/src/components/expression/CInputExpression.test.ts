@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import CInputExpression from './CInputExpression.vue'
 import CExpressionHint from './CExpressionHint.vue'
-import { buildScope } from './catalog'
+import { buildRoleScope, buildScope } from './catalog'
 import { currentCompletions, startCompletion } from '@codemirror/autocomplete'
 import { EditorView } from '@codemirror/view'
 
@@ -216,6 +216,25 @@ describe('CInputExpression completion wiring', () => {
 
 describe('CExpressionHint', () => {
   const mountHint = (props = {}) => mount(CExpressionHint, { props: { scope, ...props } })
+
+  it('offers given paths, bare, under its own footnote, and only those the scope has', () => {
+    const roleScope = buildRoleScope(['corteza::compose:namespace'])
+    const w = mountHint({
+      scope: roleScope,
+      paths: ['user.email', 'memberOf', 'resource.ownedBy'],
+      template: false,
+      footnote: 'This expression can read:',
+    })
+    const chips = w.findAll('code').map(c => c.text())
+    expect(chips).toEqual(['user.email', 'memberOf'])
+    expect(w.text()).toContain('This expression can read:')
+  })
+
+  it('inserts a bare path when clicked', async () => {
+    const w = mountHint({ scope: buildRoleScope([]), paths: ['memberOf'], template: false })
+    await w.find('button').trigger('click')
+    expect(w.emitted('insert')?.[0]).toEqual(['memberOf'])
+  })
 
   it('names the record variables on a record page', () => {
     const text = mountHint().text()

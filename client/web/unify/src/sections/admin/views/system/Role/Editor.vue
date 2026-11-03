@@ -128,26 +128,43 @@
         >
           <CFormSection :columns="2">
             <CFormGroup
-              :label="$t('system.roles.editor.info.context.expression-label')"
+              :label="$t('system.roles.editor.info.context.applies-to-label')"
+              :description="$t('system.roles.editor.info.context.applies-to-description')"
               class="md:col-span-2"
             >
-              <InputText v-model="role.meta.context.expr" :disabled="!canEdit" />
-            </CFormGroup>
-            <CFormGroup
-              :label="$t('system.roles.editor.info.context.resource-types-label')"
-              class="md:col-span-2"
-            >
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                 <CCheckbox
                   v-for="rt in resourceTypes"
                   :key="rt.value"
                   v-model="role.meta.context.resourceTypes"
                   :value="rt.value"
-                  :label="rt.label"
+                  :label="$t(`system.roles.editor.info.context.types.${rt.key}`)"
                   :input-id="rt.value"
                   :disabled="!canEdit"
                 />
               </div>
+            </CFormGroup>
+            <CFormGroup
+              :label="$t('system.roles.editor.info.context.expression-label')"
+              class="md:col-span-2"
+            >
+              <CInputExpression
+                ref="exprInput"
+                v-model="role.meta.context.expr"
+                dialect="expr"
+                :scope="roleScope"
+                :min-lines="2"
+                :disabled="!canEdit"
+                :placeholder="$t('system.roles.editor.info.context.expression-placeholder')"
+              />
+              <CExpressionHint
+                v-if="canEdit"
+                :scope="roleScope"
+                :paths="ROLE_HINT_PATHS"
+                :template="false"
+                :footnote="$t('system.roles.editor.info.context.variables')"
+                @insert="exprInput?.insert($event)"
+              />
             </CFormGroup>
           </CFormSection>
         </CEditorSection>
@@ -235,6 +252,7 @@ import {
   useRBACStore,
   useSaveConflict,
   usePresence,
+  buildRoleScope,
 } from '@planetcrust/human-vue'
 import RoleMembers from '@/sections/admin/components/Role/RoleMembers.vue'
 import RolePermissionClone from '@/sections/admin/components/Role/RolePermissionClone.vue'
@@ -310,15 +328,31 @@ watch(isContextual, val => {
 })
 
 const resourceTypes = [
-  { value: 'corteza::system:auth-client', label: 'system:auth-client' },
-  { value: 'corteza::system:role', label: 'system:role' },
-  { value: 'corteza::system:user', label: 'system:user' },
-  { value: 'corteza::compose:module', label: 'compose:module' },
-  { value: 'corteza::compose:namespace', label: 'compose:namespace' },
-  { value: 'corteza::compose:page', label: 'compose:page' },
-  { value: 'corteza::compose:record', label: 'compose:record' },
-  { value: 'corteza::automation:workflow', label: 'automation:workflow' },
+  { value: 'corteza::compose:record', key: 'record' },
+  { value: 'corteza::compose:module', key: 'module' },
+  { value: 'corteza::compose:namespace', key: 'namespace' },
+  { value: 'corteza::compose:page', key: 'page' },
+  { value: 'corteza::automation:workflow', key: 'workflow' },
+  { value: 'corteza::system:user', key: 'user' },
+  { value: 'corteza::system:role', key: 'role' },
+  { value: 'corteza::system:auth-client', key: 'authClient' },
 ]
+
+// Offered as chips under the expression, where the role's scope has them
+const ROLE_HINT_PATHS = [
+  'user.email',
+  'user.handle',
+  'user.labels',
+  'user.suspended',
+  'userID',
+  'memberOf',
+  'resource.ownedBy',
+  'resource.values',
+]
+
+const exprInput = ref(null)
+
+const roleScope = computed(() => buildRoleScope(role.value?.meta?.context?.resourceTypes || []))
 
 const pageTitle = computed(() => {
   return isEdit.value ? t('system.roles.editor.title.edit') : t('system.roles.editor.title.create')

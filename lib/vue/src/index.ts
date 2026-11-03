@@ -173,6 +173,7 @@ export {
   buildScope,
   buildExprScope,
   buildFieldExprScope,
+  buildRoleScope,
   buildWorkflowScope,
   membersAt,
   resolvePath,

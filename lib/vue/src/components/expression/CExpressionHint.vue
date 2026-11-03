@@ -1,9 +1,10 @@
 <template>
   <small v-if="chips.length" class="text-muted-color">
     {{
-      hasRecord
+      footnote ||
+      (hasRecord
         ? $t('block.content.interpolationFootnote')
-        : $t('block.content.interpolationFootnoteNonRecord')
+        : $t('block.content.interpolationFootnoteNonRecord'))
     }}
     <!-- The separator is a real space, not a margin: whitespace-only text
          between two elements is dropped at compile time, and these are snippets
@@ -46,6 +47,13 @@ const props = defineProps({
   // text body — the chips then read as labels rather than offering an action
   // that would do nothing.
   insertable: { type: Boolean, default: true },
+  // Paths to offer in place of the template variables, for an expression with
+  // its own scope (a contextual role).
+  paths: { type: Array, default: null },
+  // Chips read `${path}` in a template, the bare path in an expression.
+  template: { type: Boolean, default: true },
+  // Replaces the leading sentence.
+  footnote: { type: String, default: '' },
 })
 
 const emit = defineEmits(['insert'])
@@ -57,8 +65,16 @@ const CANDIDATES = ['recordID', 'ownerID', 'userID', 'record.values.*', 'user.na
 
 const hasRecord = computed(() => resolvePath(props.scope, ['recordID']).status === 'found')
 
+const wrap = path => (props.template ? `\${${path}}` : path)
+
 const chips = computed(() => {
   const out = []
+
+  if (props.paths) {
+    return props.paths
+      .filter(p => resolvePath(props.scope, p.split('.')).status === 'found')
+      .map(wrap)
+  }
 
   for (const candidate of CANDIDATES) {
     if (candidate === 'record.values.*') {

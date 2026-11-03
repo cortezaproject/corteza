@@ -1127,8 +1127,20 @@ roles:
         hint: The expression is checked at runtime against the resource types selected for the role.
         expression-label: Expression
         label: Contextual role
-        resource-types-label: Resource type
-        sectionDescription: The runtime expression and the resource types that decide when this contextual role applies.
+        applies-to-label: Applies to
+        applies-to-description: The kinds of resource this role can grant access to. The expression is checked only on these.
+        expression-placeholder: "For example: user.email == \"ada{'@'}example.com\" {'||'} has(user.labels.teams, \"ops\")"
+        variables: 'This expression can read (click to insert):'
+        types:
+          authClient: Auth clients
+          module: Modules
+          namespace: Namespaces
+          page: Pages
+          record: Records
+          role: Roles
+          user: Users
+          workflow: Workflows
+        sectionDescription: The resources this contextual role applies to, and the expression that decides when it does.
         title: Context
       createdAt: Created at
       createdBy: Created by

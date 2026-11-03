@@ -192,6 +192,86 @@ function recordDict(module?: ScopeModule | null): ScopeEntry {
   }
 }
 
+// What a contextual role expression reads as `user` (rbacUserProps on the
+// server): Corteza's properties and the user's status.
+const ROLE_USER_PROPERTIES: ScopeEntry[] = [
+  { name: 'email', type: 'String' },
+  { name: 'handle', type: 'String' },
+  { name: 'name', type: 'String' },
+  { name: 'username', type: 'String' },
+  { name: 'labels', type: 'Object' },
+  { name: 'suspended', type: 'Bool' },
+  { name: 'emailConfirmed', type: 'Bool' },
+  { name: 'kind', type: 'String' },
+]
+
+const OWNED_RESOURCE: ScopeEntry[] = [
+  { name: 'ID', type: 'ID' },
+  { name: 'ownedBy', type: 'ID' },
+  { name: 'createdAt', type: 'DateTime' },
+  { name: 'createdBy', type: 'ID' },
+  { name: 'updatedAt', type: 'DateTime' },
+  { name: 'updatedBy', type: 'ID' },
+  { name: 'deletedAt', type: 'DateTime' },
+  { name: 'deletedBy', type: 'ID' },
+  { name: 'projectID', type: 'ID', suggest: false },
+  { name: 'projectMembers', type: 'Array', suggest: false },
+  { name: 'projectBuilders', type: 'Array', suggest: false },
+]
+
+// The members of `resource` per resource type, as the type's Dict() gives
+// them; a type without a Dict() gives the expression no `resource`.
+const ROLE_RESOURCES: Record<string, ScopeEntry[]> = {
+  'corteza::compose:record': [
+    ...RECORD_DICT,
+    { name: 'values', type: 'Object' },
+    { name: 'projectID', type: 'ID', suggest: false },
+    { name: 'projectMembers', type: 'Array', suggest: false },
+    { name: 'projectBuilders', type: 'Array', suggest: false },
+  ],
+  'corteza::system:auth-client': [
+    ...OWNED_RESOURCE,
+    { name: 'labels', type: 'Object' },
+    { name: 'scope', type: 'String' },
+    { name: 'validGrant', type: 'String' },
+    { name: 'redirectURI', type: 'String' },
+    { name: 'trusted', type: 'Bool' },
+    { name: 'enabled', type: 'Bool' },
+    { name: 'validFrom', type: 'DateTime' },
+    { name: 'expiresAt', type: 'DateTime' },
+  ],
+  'corteza::automation:workflow': [
+    ...OWNED_RESOURCE,
+    { name: 'workflowID', type: 'ID' },
+    { name: 'labels', type: 'Object' },
+  ],
+}
+
+// Variables of a contextual role expression (rbac getSessionRoles), for the
+// resource types the role applies to. `resource` carries every member any of
+// those types gives it.
+export function buildRoleScope(resourceTypes: string[] = []): ScopeEntry[] {
+  const resource = new Map<string, ScopeEntry>()
+  for (const type of resourceTypes) {
+    for (const entry of ROLE_RESOURCES[type] || []) {
+      if (!resource.has(entry.name)) resource.set(entry.name, entry)
+    }
+  }
+
+  const entries: ScopeEntry[] = [
+    { name: 'user', type: 'User', fields: ROLE_USER_PROPERTIES },
+    { name: 'userID', type: 'ID' },
+    { name: 'memberOf', type: 'Array', label: 'IDs of the roles the user holds' },
+    { name: 'agentID', type: 'ID' },
+  ]
+
+  if (resource.size) {
+    entries.push({ name: 'resource', type: 'Resource', fields: [...resource.values()] })
+  }
+
+  return entries
+}
+
 // Which field expression is being written. Each gets a different scope from the
 // server, so they cannot share one:
 //
