@@ -2,6 +2,7 @@ import axios from 'axios'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CHANGED_AT_KEY, CHANGED_AT_SORT } from './useChangedAt'
+import { labelFilterParam } from '../components/label/labels'
 
 interface PaginationState {
   limit: number
@@ -173,6 +174,10 @@ export function useResourceList<T = any>(
       if (isSet(value)) {
         filterParams[key] = value
       }
+    }
+    // A `labels` filter holds catalogue keys; the API takes them as key=value.
+    if (Array.isArray(filterParams.labels)) {
+      filterParams.labels = labelFilterParam(filterParams.labels)
     }
 
     return {

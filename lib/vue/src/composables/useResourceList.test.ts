@@ -299,6 +299,21 @@ describe('useResourceList', () => {
     })
   })
 
+  describe('labels filter', () => {
+    it('sends the picked catalogue keys as key=value, and nothing when none are picked', async () => {
+      const api = makeAPI([])
+      const { list } = mountList(api, { filter: { query: '', labels: [] } })
+      await flushPromises()
+      expect(api.mock.calls[0][0].labels).toBeUndefined()
+
+      list.filter.labels = ['gdpr', 'high-priority']
+      api.mockClear()
+      list.filterList()
+      await flushPromises()
+      expect(api.mock.calls[0][0].labels).toEqual(['gdpr=', 'high-priority='])
+    })
+  })
+
   describe('filterList()', () => {
     it('resets page to 1 and fetches', async () => {
       const api = makeAPI([])

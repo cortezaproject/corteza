@@ -2,6 +2,7 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import CInputLabel from '../input/CInputLabel.vue'
 import CLabelList from './CLabelList.vue'
+import CResourceList from '../resource-list/CResourceList.vue'
 import { invalidateLabelCatalogue } from '../../composables/useLabelCatalogue'
 
 const catalogue = [
@@ -106,5 +107,40 @@ describe('CLabelList', () => {
       [],
     ])
     expect($SystemAPI.labelDefinitionList).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('CResourceList labels chip', () => {
+  window.matchMedia =
+    window.matchMedia ||
+    ((() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never)
+
+  const mountList = (filter: Record<string, unknown>) =>
+    mount(CResourceList, {
+      props: {
+        primaryKey: 'id',
+        fields: [{ key: 'name', header: 'Name' }],
+        items: [],
+        filter,
+        sorting: {},
+        pagination: { total: 0, limit: 10, page: 1 },
+      },
+      global: { provide: { $SystemAPI } },
+    })
+
+  it('shows the picked labels as their pills, and clears to none', async () => {
+    const w = mountList({ query: '', labels: ['gdpr'] })
+    await flushPromises()
+    const chip = w.find('[data-test-id="active-filters"] [data-pc-name="chip"]')
+    expect(chip.text()).toContain('general.resourceLabels.filter.label')
+    expect(chip.findAll('[data-label]').map(l => l.text())).toEqual(['GDPR'])
+
+    await chip.find('[data-pc-section="removeicon"]').trigger('click')
+    expect(w.emitted('update:filter')?.[0]).toEqual([{ labels: [] }])
+  })
+
+  it('shows no chip while no label is picked', () => {
+    const w = mountList({ query: '', labels: [] })
+    expect(w.find('[data-test-id="active-filters"]').exists()).toBe(false)
   })
 })

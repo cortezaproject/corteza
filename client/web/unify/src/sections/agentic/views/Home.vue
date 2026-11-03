@@ -14,9 +14,6 @@
       :items="agentList"
       :filter="filter"
       :filter-defaults="filterDefaults"
-      :filter-labels="{
-        labels: { label: $t('general.resourceLabels.filter.label'), value: () => '' },
-      }"
       :states="['deleted']"
       @update:filter="Object.assign(filter, $event)"
       :sorting="sorting"
@@ -76,10 +73,6 @@
         </div>
       </template>
 
-      <template #filter-chip-labels="{ value }">
-        <CLabelList :labels="value" />
-      </template>
-
       <template #body-status="{ data }">
         <CPill :tone="data.status === 'active' ? 'positive' : 'neutral'">
           {{ $t(`agent.list.status.${data.status || 'inactive'}`) }}
@@ -124,7 +117,6 @@ import {
   changedAtText,
   changedAtField,
   components,
-  labelFilterParam,
   useConfirmDelete,
   usePermissions,
   useRBACStore,
@@ -191,13 +183,10 @@ const {
   handleSort,
   handlePageChange,
   filterList,
-} = useResourceList(
-  params => $SystemAPI.agentListCancellable({ ...params, labels: labelFilterParam(params.labels) }),
-  {
-    filter: { query: '', deleted: '0', labels: [] },
-    pagination: { limit: 50 },
-  },
-)
+} = useResourceList(params => $SystemAPI.agentListCancellable(params), {
+  filter: { query: '', deleted: '0', labels: [] },
+  pagination: { limit: 50 },
+})
 
 // Methods
 function handleRowClick({ data }) {

@@ -60,7 +60,8 @@
             <template v-else>
               <span class="font-semibold text-primary">{{ chip.label }}</span>
               <slot :name="`filter-chip-${chip.key}`" :value="filter[chip.key]" :text="chip.value">
-                <span>{{ chip.value }}</span>
+                <CLabelList v-if="chip.labels" :labels="filter[chip.key]" />
+                <span v-else>{{ chip.value }}</span>
               </slot>
             </template>
           </Chip>
@@ -264,6 +265,7 @@ import CInputSearch from '../input/CInputSearch.vue'
 import CPager from './CPager.vue'
 import CPageHeader from '../page/CPageHeader.vue'
 import CPanel from '../card/CPanel.vue'
+import CLabelList from '../label/CLabelList.vue'
 import { CHANGED_AT_KEY, changedAtTitle, resourceState } from '../../composables/useChangedAt'
 import { statusFilter, statusOf } from '../../composables/useResourceStatus'
 import { useTableBusy } from '../../composables/useTableBusy'
@@ -540,6 +542,12 @@ const filterChips = computed(() => {
     }
   }
 
+  // A `labels` filter holds catalogue keys and is shown as their pills.
+  const labels = props.filter.labels
+  if (!('labels' in props.filterLabels) && Array.isArray(labels) && labels.length) {
+    chips.push({ key: 'labels', label: t('general.resourceLabels.filter.label'), labels: true })
+  }
+
   return chips
 })
 
@@ -547,6 +555,7 @@ function clearFilters(keys) {
   const reset = {}
   for (const k of keys) {
     if (k === STATUS_CHIP) Object.assign(reset, statusFilter('active', props.states))
+    else if (k === 'labels') reset[k] = props.filterDefaults[k] ?? []
     else reset[k] = props.filterDefaults[k]
   }
   emit('update:filter', reset)
