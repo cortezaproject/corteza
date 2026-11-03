@@ -70,3 +70,11 @@ Each version has its own end-user roles, so a publish moves end-users to new rol
 ## A draft version starts with no records
 
 Branching a draft clones the namespace without its records; publish migrates them across. A check that asks whether a module holds data must ask the live version too on a draft: `module.HasRecords` (`compose/service/module.go`) does, through `parentModule`, which matches the live module by handle.
+
+## A card's title is not the uppercase label
+
+Field labels (`CFormGroup`, `dt`) are small uppercase; a card's title is `shared/PartHeading` and a group inside a card is `text-item-title`. A card titled with the uppercase label reads as one more field.
+
+## `manage-incidents.spec.ts:276` can fail in a set run
+
+"the next draft is an empty bench…" timed out on `requests-card-<id>` when run with `manage-desk` and `rule-actions`, then passed alone with and without the change. Re-run it alone before blaming a diff.
