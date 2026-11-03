@@ -9,7 +9,7 @@ import {
   CInputDateTime,
   CInputAgent,
   CInputSwitch,
-  CInputCron,
+  CInputSchedule,
   CInputWorkflow,
   CInputTemplate,
   CInputDocumentType,
@@ -139,8 +139,8 @@ export const INPUT_REGISTRY: Record<string, Component> = {
 
   // Date/Time/Cron
   DateTime: CInputDateTime,
-  Cron: CInputCron,
-  Interval: CInputCron,
+  Cron: CInputSchedule,
+  Interval: CInputSchedule,
 
   // Field-value map (for aggregate record values)
   FieldValueMap: CInputFieldValueMap,

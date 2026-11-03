@@ -2506,10 +2506,15 @@
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-09-22"
     },
+    "client/web/unify/src/sections/taq/components/builder/form/inputs/registry.schedule.test.ts": {
+      "h": "ee109946440f",
+      "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
+      "t": "2026-11-03"
+    },
     "client/web/unify/src/sections/taq/components/builder/form/inputs/registry.ts": {
-      "h": "ba2e41d6af40",
+      "h": "9974d6d00e67",
       "doc": "client/web/unify/src/sections/taq/components/builder/form/inputs/registry.intent.md",
-      "t": "2026-09-22"
+      "t": "2026-11-03"
     },
     "client/web/unify/src/sections/taq/components/builder/form/InputSchemaEditor.vue": {
       "h": "92a9cd8ad1de",
@@ -2852,9 +2857,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/workflow/components/Configurator/Trigger.vue": {
-      "h": "e64e6e9f985a",
+      "h": "4c7a4e548ffb",
       "doc": "client/web/unify/src/sections/workflow/components/Configurator/Configurator.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-03"
     },
     "client/web/unify/src/sections/workflow/components/Configurator/Workflow.vue": {
       "h": "a70b56d2b4c5",
@@ -5052,7 +5057,7 @@
       "t": "2026-11-03"
     },
     "lib/vue/src/components/input/CInputSchedule.vue": {
-      "h": "f328a1f83990",
+      "h": "7867834e7e6c",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-11-03"
     },

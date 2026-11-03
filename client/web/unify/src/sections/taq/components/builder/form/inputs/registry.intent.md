@@ -40,6 +40,10 @@ builder's step-config forms.
   script's arguments to a user's email, so it maps to a plain text box rather
   than to the expression editor the compose configurators use: the form writes
   what is typed as a literal, and nothing evaluates it.
+- `Cron` and `Interval` (the interval trigger's schedule) map to lib/vue
+  `CInputSchedule`, a builder that writes the five-field cron the scheduler
+  reads; the construct's preset options are not offered: the builder shows
+  each of them but the yearly one, which opens as its expression.
 - `isTypedValueInput(type)` answers whether a type is typed in rather than
   picked, by asking this registry which component it resolves to. The step form
   words its placeholder from that, so an unmapped type reads as typed without

@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-3" :data-test-id="testId">
+  <div class="flex flex-col gap-3" :class="$attrs.class" :data-test-id="testId">
     <CSegmented
       :model-value="raw ? null : schedule.mode"
       :options="modeOptions"
@@ -154,6 +154,10 @@ import {
   cronShape,
   parseSchedule,
 } from './schedule'
+
+// Form hosts such as the TAQ builder bind a placeholder and options to every
+// input; only a class is taken from them.
+defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{

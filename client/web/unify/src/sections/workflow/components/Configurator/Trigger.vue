@@ -167,11 +167,11 @@
             @update:modelValue="emitChange"
           />
 
-          <InputText
+          <CInputSchedule
             v-else
             v-model="item.triggers.constraints[0].values[0]"
-            placeholder="0 6 * * *"
-            @input="emitChange"
+            test-id="interval"
+            @update:model-value="emitChange"
           />
         </CFormGroup>
       </CFormGroup>
@@ -196,13 +196,14 @@ import { components } from '@planetcrust/human-vue'
 import { getConstraintNameLabel } from '../../lib/constraint'
 import { camelToTitle } from '../../lib/string'
 import eventBus from '../../lib/eventBus'
-const { CInputDateTime, CInputDelete, CInputSelect } = components
+const { CInputDateTime, CInputDelete, CInputSchedule, CInputSelect } = components
 
 export default {
   components: {
     CInputSelect,
     CInputDateTime,
     CInputDelete,
+    CInputSchedule,
   },
 
   extends: base,
