@@ -5795,6 +5795,18 @@ console:
       usedBy: Used by
       usedByHint: The custom apps, pages and templates of this version that load from one of its hosts.
       notInUse: Nothing in this version loads from it yet.
+  labels:
+    columns:
+      key: Key
+      label: Label
+      scope: Applies to
+    count: '{own} of its own, {global} global'
+    deleteConfirm: Delete this label? This project's resources keep its key, but the label is no longer shown on them or offered in pickers.
+    deleteFailed: The label could not be deleted
+    editTitle: Edit label
+    empty: No labels yet.
+    globalNote: Global labels are managed in Admin › Labels.
+    new: New label
   automations:
     search: Search automations…
     new: New automation
@@ -6555,6 +6567,7 @@ console:
     infraProviders: Infrastructure Providers
     clients: Auth clients
     cdn: Content Delivery Networks
+    labels: Labels
     connections: Connections
     history: MCP sessions
     policies: Policies
@@ -6613,6 +6626,7 @@ console:
     infraProviders: The infrastructure this project runs on, and where its backups are held.
     clients: "The auth clients this project's interfaces and outside systems sign in through: the platform's shared client for Pages and Custom apps, and one each for External Forms, Progressive web apps and the outside systems that call the project."
     cdn: The only external hosts custom code in this project may load files from. Each entry says what the CDN is, why it is needed, what it serves, whether what it serves is an AI system, and who approved it. Anything not listed here is blocked by the project's content security policy.
+    labels: The labels this project's resources can carry, with a name, a colour and an icon. Its own labels are made here and stay in this project; the global ones come from Admin › Labels and can be used everywhere.
     connections: Connect the external systems and data sources this project draws on. Pick one from the catalogue and enter its credentials so later steps can reuse it.
     history: "Every session an MCP client — Claude Desktop, Claude Code, a Claude.ai connector — opened against the {'@'}Human MCP server for this project: who authorised it, which tools it called, what changed, and where it is recorded. The server records tool calls, not the chat around them. Each new session opens a new card."
     policies: The written policies this project is governed by. Draft them here, number their clauses, and keep each one tied to the project version it applies to.

@@ -44,6 +44,7 @@ describe('STAGES', () => {
         'aiProviders',
         'infraProviders',
         'cdn',
+        'labels',
         'connections',
         'history',
       ],

@@ -151,6 +151,7 @@ export const STAGES = [
       kindSection('aiProviders', 'system:llm-provider'),
       section('infraProviders', 'pi-server', 'orange'),
       section('cdn', 'pi-globe', 'teal'),
+      section('labels', 'pi-tag', 'violet'),
       kindSection('connections', 'system:connection'),
       unbuilt(section('history', 'pi-history', 'gray')),
     ],
