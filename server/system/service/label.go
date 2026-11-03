@@ -181,6 +181,15 @@ func (svc labelSvc) activeIDsForKind(ctx context.Context, kind string, ids []uin
 			result[r.ID] = true
 		}
 
+	case "knowledgeBase":
+		rr, _, err := store.SearchKnowledgeBases(ctx, svc.store, systemTypes.KnowledgeBaseFilter{KnowledgeBaseID: ids, Deleted: filter.StateExcluded})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rr {
+			result[r.ID] = true
+		}
+
 	case "project":
 		rr, _, err := store.SearchProjects(ctx, svc.store, systemTypes.ProjectFilter{ProjectID: strIDs, Deleted: filter.StateExcluded})
 		if err != nil {

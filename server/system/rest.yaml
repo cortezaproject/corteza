@@ -4180,8 +4180,10 @@ endpoints:
     serviceField: svc
     authentication: []
     imports:
+      - github.com/crusttech/human/server/pkg/label
       - github.com/crusttech/human/server/system/types
       - time
+      - labelTypes github.com/crusttech/human/server/pkg/label/types
     apis:
       - name: list
         method: GET
@@ -4196,6 +4198,12 @@ endpoints:
                 type: uint,
                 name: deleted,
                 title: 'Exclude (0, default), include (1) or return only (2) deleted knowledge bases',
+              }
+            - {
+                type: 'map[string]labelTypes.LabelValue',
+                name: labels,
+                title: Labels,
+                parser: label.ParseStrings,
               }
             - { type: uint, name: limit, title: Limit }
             - { type: bool, name: incTotal, title: Include total counter }
@@ -4216,6 +4224,12 @@ endpoints:
                 name: context,
                 title: Compose context,
                 parser: 'types.ParseKnowledgeBaseContext',
+              }
+            - {
+                type: 'map[string]labelTypes.LabelValue',
+                name: labels,
+                title: Labels,
+                parser: label.ParseStrings,
               }
       - name: read
         method: GET
@@ -4240,6 +4254,12 @@ endpoints:
                 name: context,
                 title: Compose context,
                 parser: 'types.ParseKnowledgeBaseContext',
+              }
+            - {
+                type: 'map[string]labelTypes.LabelValue',
+                name: labels,
+                title: Labels,
+                parser: label.ParseStrings,
               }
             - {
                 type: '*time.Time',

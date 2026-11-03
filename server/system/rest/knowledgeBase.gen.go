@@ -31,6 +31,7 @@ func (ctrl *KnowledgeBase) Create(ctx context.Context, r *request.KnowledgeBaseC
 		ProjectID:   r.ProjectID,
 		Title:       r.Title,
 		Description: r.Description,
+		Labels:      r.Labels,
 	}
 
 	if err := ctrl.beforeCreate(ctx, res, r); err != nil {
@@ -52,6 +53,7 @@ func (ctrl *KnowledgeBase) Update(ctx context.Context, r *request.KnowledgeBaseU
 		Handle:      r.Handle,
 		Title:       r.Title,
 		Description: r.Description,
+		Labels:      r.Labels,
 		UpdatedAt:   r.UpdatedAt,
 	}
 

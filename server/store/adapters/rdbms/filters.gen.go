@@ -1734,6 +1734,10 @@ func KnowledgeBaseFilter(d drivers.Dialect, f systemType.KnowledgeBaseFilter) (e
 		ee = append(ee, goqu.C("handle").Eq(f.Handle))
 	}
 
+	if len(f.LabeledIDs) > 0 {
+		ee = append(ee, goqu.I("id").In(f.LabeledIDs))
+	}
+
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
 		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))

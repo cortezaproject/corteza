@@ -903,10 +903,12 @@ func TestCreateRevision_KnowledgeBasesFollowTheDraft(t *testing.T) {
 			{NamespaceID: parentNs.ID, ModuleIDs: types.KnowledgeBaseIDList{customers.ID, invoices.ID}},
 			{NamespaceID: otherNsID, ModuleIDs: types.KnowledgeBaseIDList{otherModID}},
 		}},
+		Labels:    map[string]labelTypes.LabelValue{"gdpr": {Val: ""}},
 		CreatedAt: time.Now(),
 	}
 	shared := &types.KnowledgeBase{ID: nextID(), Handle: "shared-kb", Title: "Shared", CreatedAt: time.Now()}
 	require.NoError(t, store.CreateKnowledgeBase(ctx, s, owned, shared))
+	require.NoError(t, label.Create(ctx, s, owned))
 
 	require.NoError(t, store.CreateAgent(ctx, s, &types.Agent{
 		ID:        nextID(),
@@ -938,6 +940,9 @@ func TestCreateRevision_KnowledgeBasesFollowTheDraft(t *testing.T) {
 		{NamespaceID: rev.Config.NamespaceID, ModuleIDs: types.KnowledgeBaseIDList{draftModByHandle["kb-customers"], draftModByHandle["kb-invoices"]}},
 		{NamespaceID: otherNsID, ModuleIDs: types.KnowledgeBaseIDList{otherModID}},
 	}, cp.Context.Namespaces)
+
+	require.NoError(t, label.Load(ctx, s, cp))
+	require.Equal(t, map[string]labelTypes.LabelValue{"gdpr": {Val: ""}}, cp.Labels, "the copy keeps its labels")
 
 	// The parent's row is untouched by the remap.
 	src, err := store.LookupKnowledgeBaseByID(ctx, s, owned.ID)

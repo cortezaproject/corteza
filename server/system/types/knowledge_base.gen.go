@@ -9,6 +9,7 @@ package types
 import (
 	"database/sql/driver"
 	"encoding/json"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/pkg/revisions"
 	"github.com/crusttech/human/server/pkg/sql"
 	"reflect"
@@ -18,19 +19,20 @@ import (
 
 type (
 	KnowledgeBase struct {
-		ID          uint64                `json:"knowledgeBaseID,string"`
-		TenantID    uint64                `json:"tenantID,string,omitempty"`
-		ProjectID   uint64                `json:"projectID,string,omitempty"`
-		Handle      string                `json:"handle"`
-		Title       string                `json:"title"`
-		Description string                `json:"description,omitempty"`
-		Context     *KnowledgeBaseContext `json:"context,omitempty"`
-		CreatedAt   time.Time             `json:"createdAt,omitempty"`
-		UpdatedAt   *time.Time            `json:"updatedAt,omitempty"`
-		DeletedAt   *time.Time            `json:"deletedAt,omitempty"`
-		CreatedBy   uint64                `json:"createdBy,string"`
-		UpdatedBy   uint64                `json:"updatedBy,string,omitempty"`
-		DeletedBy   uint64                `json:"deletedBy,string,omitempty"`
+		ID          uint64                           `json:"knowledgeBaseID,string"`
+		TenantID    uint64                           `json:"tenantID,string,omitempty"`
+		ProjectID   uint64                           `json:"projectID,string,omitempty"`
+		Handle      string                           `json:"handle"`
+		Title       string                           `json:"title"`
+		Description string                           `json:"description,omitempty"`
+		Context     *KnowledgeBaseContext            `json:"context,omitempty"`
+		CreatedAt   time.Time                        `json:"createdAt,omitempty"`
+		UpdatedAt   *time.Time                       `json:"updatedAt,omitempty"`
+		DeletedAt   *time.Time                       `json:"deletedAt,omitempty"`
+		CreatedBy   uint64                           `json:"createdBy,string"`
+		UpdatedBy   uint64                           `json:"updatedBy,string,omitempty"`
+		DeletedBy   uint64                           `json:"deletedBy,string,omitempty"`
+		Labels      map[string]labelTypes.LabelValue `json:"labels,omitempty"`
 	}
 
 	KnowledgeBaseContext struct {
@@ -62,6 +64,12 @@ func (r KnowledgeBase) Clone() *KnowledgeBase {
 		dup.DeletedAt = &v
 	}
 
+	if r.Labels != nil {
+		dup.Labels = make(map[string]labelTypes.LabelValue, len(r.Labels))
+		for k, v := range r.Labels {
+			dup.Labels[k] = v
+		}
+	}
 	return &dup
 }
 
@@ -127,6 +135,9 @@ func (r KnowledgeBase) Diff(cmp *KnowledgeBase) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "deletedBy", Old: []any{cmp.DeletedBy}, New: []any{r.DeletedBy}})
 	}
 
+	if !reflect.DeepEqual(r.Labels, cmp.Labels) {
+		out = append(out, &revisions.Change{Key: "labels", Old: []any{cmp.Labels}, New: []any{r.Labels}})
+	}
 	return out
 }
 

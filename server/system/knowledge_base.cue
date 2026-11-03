@@ -16,7 +16,8 @@ _knowledge_baseDefs: {
 
 knowledge_base: {
 	features: {
-		labels: false
+		labels:            true
+		labelResourceType: "knowledgeBase"
 	}
 
 	types: {

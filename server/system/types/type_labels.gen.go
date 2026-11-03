@@ -210,6 +210,26 @@ func (m Agent) LabelResourceID() uint64 {
 	return m.ID
 }
 
+func (m *KnowledgeBase) SetLabel(key string, value labelTypes.LabelValue) {
+	if m.Labels == nil {
+		m.Labels = make(map[string]labelTypes.LabelValue)
+	}
+
+	m.Labels[key] = value
+}
+
+func (m KnowledgeBase) GetLabels() map[string]labelTypes.LabelValue {
+	return m.Labels
+}
+
+func (KnowledgeBase) LabelResourceKind() string {
+	return "knowledgeBase"
+}
+
+func (m KnowledgeBase) LabelResourceID() uint64 {
+	return m.ID
+}
+
 func (m *Chatbot) SetLabel(key string, value labelTypes.LabelValue) {
 	if m.Labels == nil {
 		m.Labels = make(map[string]labelTypes.LabelValue)

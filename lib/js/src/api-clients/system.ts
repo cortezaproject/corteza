@@ -9833,7 +9833,8 @@ export default class System {
 
   // List knowledge bases
   async knowledgeBaseList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { query, projectID, handle, deleted, limit, incTotal, pageCursor, sort } = (a as KV) || {}
+    const { query, projectID, handle, deleted, labels, limit, incTotal, pageCursor, sort } =
+      (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -9844,6 +9845,7 @@ export default class System {
       projectID,
       handle,
       deleted,
+      labels,
       limit,
       incTotal,
       pageCursor,
@@ -9876,7 +9878,7 @@ export default class System {
 
   // Create knowledge base
   async knowledgeBaseCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { handle, projectID, title, description, context } = (a as KV) || {}
+    const { handle, projectID, title, description, context, labels } = (a as KV) || {}
     if (!title) {
       throw Error('field title is empty')
     }
@@ -9891,6 +9893,7 @@ export default class System {
       title,
       description,
       context,
+      labels,
     }
     return this.api()
       .request(cfg)
@@ -9957,7 +9960,8 @@ export default class System {
 
   // Update knowledge base
   async knowledgeBaseUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { knowledgeBaseID, handle, title, description, context, updatedAt } = (a as KV) || {}
+    const { knowledgeBaseID, handle, title, description, context, labels, updatedAt } =
+      (a as KV) || {}
     if (!knowledgeBaseID) {
       throw Error('field knowledgeBaseID is empty')
     }
@@ -9973,6 +9977,7 @@ export default class System {
       title,
       description,
       context,
+      labels,
       updatedAt,
     }
     return this.api()

@@ -62,6 +62,7 @@ func (ctrl *KnowledgeBase) makeFilter(ctx context.Context, r *request.KnowledgeB
 			ProjectID: r.ProjectID,
 			Handle:    r.Handle,
 			Deleted:   filter.State(r.Deleted),
+			Labels:    r.Labels,
 		}
 	)
 

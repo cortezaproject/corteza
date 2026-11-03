@@ -708,6 +708,11 @@ func (svc *project) cloneProjectKnowledgeBases(ctx context.Context, s store.Stor
 		return err
 	}
 
+	// Labels live in their own table, which the store search does not join in.
+	if err = label.Load(ctx, s, toLabeledKnowledgeBases(kk)...); err != nil {
+		return err
+	}
+
 	invoker := a.GetIdentityFromContext(ctx).Identity()
 
 	for _, src := range kk {
@@ -726,6 +731,10 @@ func (svc *project) cloneProjectKnowledgeBases(ctx context.Context, s store.Stor
 		}
 
 		if err = store.CreateKnowledgeBase(ctx, s, &cp); err != nil {
+			return err
+		}
+
+		if err = label.Create(ctx, s, &cp); err != nil {
 			return err
 		}
 

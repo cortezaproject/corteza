@@ -5013,6 +5013,9 @@ paths:
                                 handle:
                                     type: string
                                     description: Handle
+                                labels:
+                                    type: object
+                                    description: Labels
                                 projectID:
                                     type: string
                                     format: uint64
@@ -5062,6 +5065,13 @@ paths:
                   description: Exclude (0, default), include (1) or return only (2) deleted knowledge bases
                   schema:
                     type: integer
+                - name: labels
+                  in: query
+                  required: false
+                  description: Labels
+                  schema:
+                    type: object
+                    description: map[string]labelTypes.LabelValue
                 - name: limit
                   in: query
                   required: false
@@ -5166,6 +5176,9 @@ paths:
                                 handle:
                                     type: string
                                     description: Handle
+                                labels:
+                                    type: object
+                                    description: Labels
                                 title:
                                     type: string
                                     description: Title

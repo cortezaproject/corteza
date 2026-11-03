@@ -3,6 +3,7 @@ package types
 import (
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 )
 
 type (
@@ -12,6 +13,9 @@ type (
 		Handle          string       `json:"handle"`
 		Query           string       `json:"query"`
 		Deleted         filter.State `json:"deleted"`
+
+		LabeledIDs []uint64                         `json:"-"`
+		Labels     map[string]labelTypes.LabelValue `json:"labels,omitempty"`
 
 		Check func(*KnowledgeBase) (bool, error) `json:"-"`
 

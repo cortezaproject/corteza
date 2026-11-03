@@ -12,6 +12,7 @@ import (
 	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/handle"
+	"github.com/crusttech/human/server/pkg/label"
 	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/store"
 	types "github.com/crusttech/human/server/system/types"
@@ -75,7 +76,28 @@ func (svc *knowledgeBase) Search(ctx context.Context, filter types.KnowledgeBase
 			return KnowledgeBaseErrNotAllowedToSearch()
 		}
 
+		if len(filter.Labels) > 0 {
+			filter.LabeledIDs, err = label.Search(
+				ctx,
+				svc.store,
+				types.KnowledgeBase{}.LabelResourceKind(),
+				filter.Labels,
+			)
+			if err != nil {
+				return err
+			}
+
+			// labels specified but no labeled resources found
+			if len(filter.LabeledIDs) == 0 {
+				return nil
+			}
+		}
+
 		if set, f, err = store.SearchKnowledgeBases(ctx, svc.store, filter); err != nil {
+			return err
+		}
+
+		if err = label.Load(ctx, svc.store, toLabeledKnowledgeBases(set)...); err != nil {
 			return err
 		}
 
@@ -111,6 +133,10 @@ func (svc *knowledgeBase) Create(ctx context.Context, new *types.KnowledgeBase) 
 			return
 		}
 
+		if err = label.Create(ctx, svc.store, new); err != nil {
+			return
+		}
+
 		res = new
 		return nil
 	}()
@@ -126,6 +152,10 @@ func (svc *knowledgeBase) Update(ctx context.Context, upd *types.KnowledgeBase) 
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		if res, err = loadKnowledgeBase(ctx, s, upd.ID); err != nil {
 			return
+		}
+
+		if err = label.Load(ctx, svc.store, res); err != nil {
+			return err
 		}
 
 		aProps.setKnowledgeBase(res)
@@ -157,6 +187,13 @@ func (svc *knowledgeBase) Update(ctx context.Context, upd *types.KnowledgeBase) 
 
 		if err = store.UpdateKnowledgeBase(ctx, s, res); err != nil {
 			return err
+		}
+
+		if label.Changed(res.Labels, upd.Labels) {
+			if err = label.Update(ctx, s, upd); err != nil {
+				return
+			}
+			res.Labels = upd.Labels
 		}
 
 		return nil
@@ -213,6 +250,10 @@ func (svc *knowledgeBase) UndeleteByID(ctx context.Context, ID uint64) (err erro
 			return
 		}
 
+		if err = label.Load(ctx, svc.store, res); err != nil {
+			return err
+		}
+
 		aProps.setKnowledgeBase(res)
 
 		if err = svc.guard(ctx, res); err != nil {
@@ -235,6 +276,20 @@ func loadKnowledgeBase(ctx context.Context, s store.KnowledgeBases, ID uint64) (
 	}
 
 	return
+}
+
+// toLabeledKnowledgeBases converts to []label.LabeledResource
+func toLabeledKnowledgeBases(set []*types.KnowledgeBase) []label.LabeledResource {
+	if len(set) == 0 {
+		return nil
+	}
+
+	ll := make([]label.LabeledResource, len(set))
+	for i := range set {
+		ll[i] = set[i]
+	}
+
+	return ll
 }
 
 func (svc *knowledgeBase) checkScope(ctx context.Context, cap scope.Capability) error {

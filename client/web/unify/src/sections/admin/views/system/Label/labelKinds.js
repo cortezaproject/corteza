@@ -12,6 +12,7 @@ export const LABEL_KINDS = {
     list: key => ({ name: 'agentic', query: { labels: key } }),
   },
   chatbot: { resource: 'system:chatbot', name: 'chatbot' },
+  knowledgeBase: { resource: 'system:knowledge-base', name: 'knowledge-base' },
   application: { resource: 'system:application', name: 'application' },
   authClient: { resource: 'system:auth-client', name: 'auth-client' },
   role: { resource: 'system:role', name: 'role' },

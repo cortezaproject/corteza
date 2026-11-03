@@ -303,6 +303,9 @@ label:
   hours: hours
   import: Import
   importPlaceholder: Upload files to import
+  knowledge-base:
+    plural: Knowledge bases
+    single: Knowledge base
   label:
     plural: Labels
     single: Label

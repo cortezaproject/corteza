@@ -11,6 +11,8 @@ package request
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/pkg/label"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/pkg/payload"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/go-chi/chi/v5"
@@ -55,6 +57,11 @@ type (
 		//
 		// Exclude (0, default), include (1) or return only (2) deleted knowledge bases
 		Deleted uint
+
+		// Labels GET parameter
+		//
+		// Labels
+		Labels map[string]labelTypes.LabelValue
 
 		// Limit GET parameter
 		//
@@ -102,6 +109,11 @@ type (
 		//
 		// Compose context
 		Context types.KnowledgeBaseContext
+
+		// Labels POST parameter
+		//
+		// Labels
+		Labels map[string]labelTypes.LabelValue
 	}
 
 	KnowledgeBaseRead struct {
@@ -137,6 +149,11 @@ type (
 		// Compose context
 		Context types.KnowledgeBaseContext
 
+		// Labels POST parameter
+		//
+		// Labels
+		Labels map[string]labelTypes.LabelValue
+
 		// UpdatedAt POST parameter
 		//
 		// Last update (used for stale data check)
@@ -170,6 +187,7 @@ func (r KnowledgeBaseList) Auditable() map[string]interface{} {
 		"projectID":  r.ProjectID,
 		"handle":     r.Handle,
 		"deleted":    r.Deleted,
+		"labels":     r.Labels,
 		"limit":      r.Limit,
 		"incTotal":   r.IncTotal,
 		"pageCursor": r.PageCursor,
@@ -195,6 +213,11 @@ func (r KnowledgeBaseList) GetHandle() string {
 // Auditable returns all auditable/loggable parameters
 func (r KnowledgeBaseList) GetDeleted() uint {
 	return r.Deleted
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseList) GetLabels() map[string]labelTypes.LabelValue {
+	return r.Labels
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -248,6 +271,17 @@ func (r *KnowledgeBaseList) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+		if val, ok := tmp["labels[]"]; ok {
+			r.Labels, err = label.ParseStrings(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["labels"]; ok {
+			r.Labels, err = label.ParseStrings(val)
+			if err != nil {
+				return err
+			}
+		}
 		if val, ok := tmp["limit"]; ok && len(val) > 0 {
 			r.Limit, err = payload.ParseUint(val[0]), nil
 			if err != nil {
@@ -290,6 +324,7 @@ func (r KnowledgeBaseCreate) Auditable() map[string]interface{} {
 		"title":       r.Title,
 		"description": r.Description,
 		"context":     r.Context,
+		"labels":      r.Labels,
 	}
 }
 
@@ -316,6 +351,11 @@ func (r KnowledgeBaseCreate) GetDescription() string {
 // Auditable returns all auditable/loggable parameters
 func (r KnowledgeBaseCreate) GetContext() types.KnowledgeBaseContext {
 	return r.Context
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseCreate) GetLabels() map[string]labelTypes.LabelValue {
+	return r.Labels
 }
 
 // Fill processes request and fills internal variables
@@ -378,6 +418,18 @@ func (r *KnowledgeBaseCreate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["labels[]"]; ok {
+				r.Labels, err = label.ParseStrings(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["labels"]; ok {
+				r.Labels, err = label.ParseStrings(val)
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -423,6 +475,18 @@ func (r *KnowledgeBaseCreate) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["context"]; ok {
 			r.Context, err = types.ParseKnowledgeBaseContext(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["labels[]"]; ok {
+			r.Labels, err = label.ParseStrings(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["labels"]; ok {
+			r.Labels, err = label.ParseStrings(val)
 			if err != nil {
 				return err
 			}
@@ -480,6 +544,7 @@ func (r KnowledgeBaseUpdate) Auditable() map[string]interface{} {
 		"title":           r.Title,
 		"description":     r.Description,
 		"context":         r.Context,
+		"labels":          r.Labels,
 		"updatedAt":       r.UpdatedAt,
 	}
 }
@@ -507,6 +572,11 @@ func (r KnowledgeBaseUpdate) GetDescription() string {
 // Auditable returns all auditable/loggable parameters
 func (r KnowledgeBaseUpdate) GetContext() types.KnowledgeBaseContext {
 	return r.Context
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseUpdate) GetLabels() map[string]labelTypes.LabelValue {
+	return r.Labels
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -568,6 +638,18 @@ func (r *KnowledgeBaseUpdate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["labels[]"]; ok {
+				r.Labels, err = label.ParseStrings(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["labels"]; ok {
+				r.Labels, err = label.ParseStrings(val)
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["updatedAt"]; ok && len(val) > 0 {
 				r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
 				if err != nil {
@@ -612,6 +694,18 @@ func (r *KnowledgeBaseUpdate) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["context"]; ok {
 			r.Context, err = types.ParseKnowledgeBaseContext(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["labels[]"]; ok {
+			r.Labels, err = label.ParseStrings(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["labels"]; ok {
+			r.Labels, err = label.ParseStrings(val)
 			if err != nil {
 				return err
 			}
