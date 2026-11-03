@@ -5,6 +5,7 @@
       :options="modeOptions"
       :disabled="disabled"
       :test-id="`${testId}-mode`"
+      fluid
       :aria-label="$t('general.schedule.repeat')"
       @update:model-value="setMode"
     />

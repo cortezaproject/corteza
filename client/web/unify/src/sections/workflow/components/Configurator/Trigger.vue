@@ -42,10 +42,11 @@
     </div>
 
     <div v-if="showConstraints" class="configurator-section">
-      <CFormGroup :label="$t('steps.trigger.configurator.constraints')">
-        <template #actions>
+      <CFormGroup
+        :label="constraintNameTypes.length ? $t('steps.trigger.configurator.constraints') : ''"
+      >
+        <template v-if="constraintNameTypes.length" #actions>
           <Button
-            v-if="constraintNameTypes.length"
             :label="$t('general.label.add')"
             icon="pi pi-plus"
             severity="secondary"
