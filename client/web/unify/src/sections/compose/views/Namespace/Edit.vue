@@ -502,15 +502,11 @@ async function onLogoSelect(files) {
     const token = $ComposeAPI.accessTokenFn ? $ComposeAPI.accessTokenFn() : ''
     const att = await uploadLogoRaw(file, { url: endpoint, token })
 
-    if (att?.attachmentID) {
-      // Build the relative URL to store in meta.logo
-      const url = $ComposeAPI.attachmentOriginalEndpoint({
-        kind: 'namespace',
-        namespaceID: namespace.value.namespaceID || '0',
-        attachmentID: att.attachmentID,
-        name: att.name || file.name,
-      })
-      namespace.value.meta.logo = url
+    if (att?.attachmentID && att.url) {
+      // The signed URL the upload answers with, absolute, as Corteza stored
+      // it: a logo belongs to no namespace, so it is served only there.
+      namespace.value.meta.logo = $ComposeAPI.baseURL + att.url
+      namespace.value.meta.logoID = att.attachmentID
     }
   } catch {
     // logoError is set by composable
@@ -519,6 +515,7 @@ async function onLogoSelect(files) {
 
 function onLogoClear() {
   namespace.value.meta.logo = ''
+  namespace.value.meta.logoID = '0'
   resetLogoUpload()
 }
 
