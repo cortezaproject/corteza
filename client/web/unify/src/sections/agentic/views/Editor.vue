@@ -29,44 +29,6 @@
               :create-to="!isCreate && canCreate ? { name: 'agentic.create' } : null"
               :create-label="$t('agent.list.create')"
             >
-              <template #start>
-                <CFormGroup
-                  name="name"
-                  input-id="name"
-                  class="flex-1 min-w-64 max-w-md"
-                  data-testid="agent-name"
-                >
-                  <InputText
-                    id="name"
-                    name="name"
-                    v-model="agent.meta.short"
-                    :aria-label="$t('agent.editor.name.label')"
-                    :placeholder="$t('agent.editor.name.placeholder')"
-                    :disabled="!canEditDefinition"
-                    fluid
-                  />
-                </CFormGroup>
-                <label
-                  class="flex items-center gap-2"
-                  v-tooltip.bottom="$t('agent.editor.status.help')"
-                  data-testid="agent-status"
-                >
-                  <ToggleSwitch
-                    input-id="status"
-                    :model-value="agent.status === 'active'"
-                    :aria-label="$t('agent.editor.status.label')"
-                    :disabled="!canEdit"
-                    @update:model-value="on => (agent.status = on ? 'active' : 'inactive')"
-                  />
-                  <CPill :tone="agent.status === 'active' ? 'green' : 'neutral'">
-                    {{
-                      agent.status === 'active'
-                        ? $t('agent.list.status.active')
-                        : $t('agent.list.status.inactive')
-                    }}
-                  </CPill>
-                </label>
-              </template>
               <CPermissionsButton
                 v-if="!isCreate && agent.canGrant"
                 v-tooltip.bottom="$t('general.label.permissions')"
@@ -85,6 +47,39 @@
             :description="$t('agent.editor.panels.instructionsDescription')"
           >
             <div class="grid grid-cols-1 gap-4">
+              <CFormSection :columns="2">
+                <CFormGroup
+                  name="name"
+                  :label="$t('agent.editor.name.label')"
+                  input-id="name"
+                  required
+                  data-testid="agent-name"
+                >
+                  <InputText
+                    id="name"
+                    name="name"
+                    v-model="agent.meta.short"
+                    :placeholder="$t('agent.editor.name.placeholder')"
+                    :disabled="!canEditDefinition"
+                  />
+                </CFormGroup>
+                <CFormGroup
+                  :label="$t('agent.editor.handle.label')"
+                  :description="$t('agent.editor.handle.help')"
+                  input-id="handle"
+                >
+                  <InputText id="handle" v-model="agent.handle" :disabled="!canEditDefinition" />
+                </CFormGroup>
+                <CInputToggleCard
+                  :model-value="agent.status === 'active'"
+                  :label="$t('agent.editor.status.label')"
+                  :description="$t('agent.editor.status.help')"
+                  :disabled="!canEdit"
+                  data-testid="agent-status"
+                  @update:model-value="on => (agent.status = on ? 'active' : 'inactive')"
+                />
+              </CFormSection>
+
               <CFormGroup
                 :label="$t('agent.editor.description.label')"
                 :description="$t('agent.editor.description.help')"
@@ -169,13 +164,6 @@
               <Divider class="my-2" />
 
               <CFormSection :columns="2">
-                <CFormGroup
-                  :label="$t('agent.editor.handle.label')"
-                  :description="$t('agent.editor.handle.help')"
-                  input-id="handle"
-                >
-                  <InputText id="handle" v-model="agent.handle" :disabled="!canEditDefinition" />
-                </CFormGroup>
                 <CFormGroup
                   :label="$t('agent.editor.labels.label')"
                   :description="$t('agent.editor.labels.help')"
@@ -916,7 +904,6 @@ const {
   CInputToggleCard,
   CLoadingState,
   CNotice,
-  CPill,
   CResourceList,
   CSaveConflictDialog,
   CTypeChip,
