@@ -3,8 +3,11 @@ package system
 import (
 	"context"
 	"encoding/json"
+	"sort"
 	"strconv"
 	"testing"
+
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/agentic"
@@ -129,4 +132,68 @@ func TestProjectLabelToolsStayInsideTheProject(t *testing.T) {
 		"projectID": pid, "label": "onboarding", "color": "teal",
 	})
 	require.NoError(t, err)
+}
+
+// An agent takes labels on create, has them replaced on update, keeps them
+// when an update names none and has them cleared by []; the bookkeeping key
+// the platform keeps on it survives every one of those.
+func TestAgentToolsSetLabelsAndKeepBookkeeping(t *testing.T) {
+	h := newHelper(t)
+	h.labelTools()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "agent.create", "agents.search")
+	helpers.AllowMe(h, types.AgentRbacResource(0), "read", "update", "delete")
+	ctx := h.secCtx()
+
+	for _, n := range []string{"GDPR", "VIP"} {
+		_, err := service.DefaultLabelDefinition.Create(ctx, &types.LabelDefinition{Name: n})
+		h.noError(err)
+	}
+
+	tools := toolCapture{}
+	agentic.AgentHandler(tools)
+	call := func(name string, args map[string]any) string {
+		out, err := callTool(ctx, tools[name], name, args)
+		require.NoError(t, err)
+		return out
+	}
+
+	var created struct {
+		ID string `json:"agentID"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(call("system_agent_create", map[string]any{
+		"handle": "lbl_" + rs(), "meta": `{"short":"Labelled"}`, "labels": `["gdpr"]`,
+	})), &created))
+	agentID, err := strconv.ParseUint(created.ID, 10, 64)
+	h.noError(err)
+
+	agent := &types.Agent{ID: agentID}
+	h.noError(store.UpsertLabel(context.Background(), service.DefaultStore, &labelTypes.Label{
+		Kind: agent.LabelResourceKind(), ResourceID: agentID, Name: "human/connection-id", Value: labelTypes.LabelValue{Val: "42"},
+	}))
+	keys := func() []string {
+		var out []string
+		for k := range storedLabels(t, agent) {
+			out = append(out, k)
+		}
+		sort.Strings(out)
+		return out
+	}
+	require.Equal(t, []string{"gdpr", "human/connection-id"}, keys())
+
+	call("system_agent_update", map[string]any{"agent": created.ID, "labels": `["vip"]`})
+	require.Equal(t, []string{"human/connection-id", "vip"}, keys(), "replaced, bookkeeping kept")
+
+	call("system_agent_update", map[string]any{"agent": created.ID, "status": "active"})
+	require.Equal(t, []string{"human/connection-id", "vip"}, keys(), "an update naming no labels leaves them")
+
+	listed := call("system_agent_lookup", map[string]any{"labels": `["vip"]`})
+	require.Contains(t, listed, created.ID)
+	require.Contains(t, listed, `"labels":["vip"]`, "a row shows catalogue keys only")
+	require.NotContains(t, call("system_agent_lookup", map[string]any{"labels": `["gdpr"]`}), created.ID)
+
+	call("system_agent_update", map[string]any{"agent": created.ID, "labels": `[]`})
+	require.Equal(t, []string{"human/connection-id"}, keys(), "[] clears the catalogue keys only")
+
+	_, err = callTool(ctx, tools["system_agent_update"], "system_agent_update", map[string]any{"agent": created.ID, "labels": `["nope"]`})
+	require.ErrorContains(t, err, "not in the label catalogue")
 }
