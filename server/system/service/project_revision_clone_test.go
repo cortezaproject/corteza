@@ -953,6 +953,35 @@ func TestCreateRevision_KnowledgeBasesFollowTheDraft(t *testing.T) {
 	require.Equal(t, types.KnowledgeBaseIDList{cp.ID, shared.ID}, agent.Behavior.KnowledgeBases)
 }
 
+func TestCreateRevision_ComposeLabelsFollowTheDraft(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+
+	parent := seedRevisionProject(t, s, "project-revision-clone-compose-labels")
+	parentNs, err := store.LookupComposeNamespaceByID(ctx, s, parent.Config.NamespaceID)
+	require.NoError(t, err)
+
+	tickets := seedCloneModule(t, s, parent.ID, parentNs.ID, "lbl-tickets", "Tickets")
+	tickets.Labels = map[string]labelTypes.LabelValue{"gdpr": {Val: ""}}
+	require.NoError(t, label.Create(ctx, s, tickets))
+	parentNs.Labels = map[string]labelTypes.LabelValue{"tier": {Val: ""}}
+	require.NoError(t, label.Create(ctx, s, parentNs))
+
+	rev, err := svc.CreateRevision(ctx, parent.ID)
+	require.NoError(t, err)
+
+	draftNs, err := store.LookupComposeNamespaceByID(ctx, s, rev.Config.NamespaceID)
+	require.NoError(t, err)
+	require.NoError(t, label.Load(ctx, s, draftNs))
+	require.Equal(t, map[string]labelTypes.LabelValue{"tier": {Val: ""}}, draftNs.Labels)
+
+	draftMods, _, err := store.SearchComposeModules(ctx, s, composeTypes.ModuleFilter{NamespaceID: rev.Config.NamespaceID, Handle: "lbl-tickets"})
+	require.NoError(t, err)
+	require.Len(t, draftMods, 1)
+	require.NoError(t, label.Load(ctx, s, draftMods[0]))
+	require.Equal(t, map[string]labelTypes.LabelValue{"gdpr": {Val: ""}}, draftMods[0].Labels)
+}
+
 // TL;DR: an agent's own access scope follows the draft, and a scope an earlier
 // branch left on an older version's namespace heals onto the draft's.
 // Example: the triage agent of a branched support desk answered that the

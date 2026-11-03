@@ -13,6 +13,7 @@ import (
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/label"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/store"
@@ -429,6 +430,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 
 	if err = svc.cloneProjectLabels(ctx, s, c); err != nil {
 		return fmt.Errorf("copy labels into revision: %w", err)
+	}
+
+	if err = cloneComposeResourceLabels(ctx, s, c); err != nil {
+		return fmt.Errorf("copy compose labels into revision: %w", err)
 	}
 
 	if err = svc.repointWorkflowRefs(ctx, s, c); err != nil {
@@ -1178,6 +1183,46 @@ func (svc *project) cloneProjectPolicies(ctx context.Context, s store.Storer, c 
 	}
 
 	return
+}
+
+// composeLabelKinds pairs each compose kind the namespace clone copies with the
+// kind its labels are stored under.
+var composeLabelKinds = map[string]string{
+	resourceref.KindComposeNamespace: "compose:namespace",
+	resourceref.KindComposeModule:    "compose:module",
+	resourceref.KindComposePage:      "compose:page",
+	resourceref.KindComposeChart:     "compose:chart",
+}
+
+// cloneComposeResourceLabels gives the namespace clone's copies the labels of
+// the resources they were copied from; the clone itself carries none.
+func cloneComposeResourceLabels(ctx context.Context, s store.Storer, c *projectClone) error {
+	for refKind, labelKind := range composeLabelKinds {
+		ids := c.ids[refKind]
+		if len(ids) == 0 {
+			continue
+		}
+
+		src := make([]uint64, 0, len(ids))
+		for old := range ids {
+			src = append(src, old)
+		}
+
+		ll, _, err := store.SearchLabels(ctx, s, labelTypes.LabelFilter{Kind: labelKind, ResourceID: src})
+		if err != nil {
+			return err
+		}
+
+		for _, l := range ll {
+			cp := *l
+			cp.ResourceID = ids[l.ResourceID]
+			if err = store.UpsertLabel(ctx, s, &cp); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }
 
 // cloneProjectLabels copies the project's own label catalogue. The copied
