@@ -94,8 +94,8 @@ test.describe.serial('the service desk', () => {
 
   test('Major incidents is a list, and unbuilt views open their placeholder', async ({ page }) => {
     await signIn(page.context(), OWNER, PASSWORD)
-    await open(page, `/projects/${projectID}/manage/watching`, 'section-placeholder')
-    await expect(byTestId(page, 'section-placeholder')).toContainText('Watching')
+    await open(page, `/projects/${projectID}/manage/triage`, 'section-placeholder')
+    await expect(byTestId(page, 'section-placeholder')).toContainText('Triage')
 
     for (const key of ['triage', 'nearBreach', 'major', 'board', 'overview']) {
       await expect(byTestId(page, `section-${key}`)).toBeVisible()
