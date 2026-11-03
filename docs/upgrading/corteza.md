@@ -71,8 +71,9 @@ Then start it with `docker compose up -d server`.
   A user whose roles allow reading a module but not its fields sees its
   records without values.
 
-- Corteza's Reporter, Privacy and Jitsi applications are disabled, because
-  Human does not serve them. Reports saved in Reporter stay in the database.
+- Corteza's Reporter, Privacy and Jitsi applications are disabled and
+  unlisted, because Human does not serve them. Reports saved in Reporter stay
+  in the database.
   If you serve Reporter or Jitsi elsewhere, enable it again under **Admin
   Area → System → Applications**; it stays enabled. The Privacy application
   cannot be used with Human, which has no API for it.
