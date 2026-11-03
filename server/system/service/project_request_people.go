@@ -16,10 +16,12 @@ import (
 )
 
 // RequestPeople are a request's collaborators and watchers, and who may be
-// added to it: the members of its chain who read its section.
+// added to it: the members of its chain who read its section. Names holds
+// the name of each, by ID, for a reader who may not look users up.
 type RequestPeople struct {
 	People   types.ProjectRequestPersonSet `json:"people"`
 	Eligible []string                      `json:"eligible"`
+	Names    map[string]string             `json:"names"`
 }
 
 // requestStatusLabels name a status in a notice.
@@ -52,8 +54,16 @@ func (svc *projectRequest) People(ctx context.Context, ID uint64) (*RequestPeopl
 	}
 
 	out := &RequestPeople{People: set, Eligible: []string{}}
+	named := map[uint64]bool{}
 	for _, id := range requestReaders(r) {
 		out.Eligible = append(out.Eligible, strconv.FormatUint(id, 10))
+		named[id] = true
+	}
+	for _, p := range set {
+		named[p.UserID] = true
+	}
+	if out.Names, err = monitoringActorNames(ctx, svc.store, named); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

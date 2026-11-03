@@ -94,6 +94,9 @@ const me = computed(() => String(store.currentUserID || ''))
 
 const people = ref([])
 const eligible = ref([])
+// Names the server gives, which a viewer who may not look users up reads
+// in place of a masked user.
+const names = ref({})
 const failed = ref(false)
 const busy = ref('')
 
@@ -102,6 +105,7 @@ const ids = () => ({ projectID: String(props.project.projectID), requestID: prop
 const absorb = res => {
   people.value = (res?.people || []).map(p => ({ userID: String(p.userID), kind: p.kind }))
   eligible.value = (res?.eligible || []).map(String)
+  names.value = res?.names || {}
   store.ensureUsers([...eligible.value, ...people.value.map(p => p.userID)])
 }
 
@@ -121,7 +125,10 @@ watch(
 )
 
 const nameOf = id =>
-  store.userById(id)?.name || props.members.find(m => m.id === id)?.name || t(`${P}.someone`)
+  names.value[id] ||
+  store.userById(id)?.name ||
+  props.members.find(m => m.id === id)?.name ||
+  t(`${P}.someone`)
 
 const live = computed(() => !props.request.archived)
 const mayManage = computed(() => props.editable && live.value)

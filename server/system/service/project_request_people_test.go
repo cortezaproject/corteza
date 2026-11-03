@@ -2,11 +2,13 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strconv"
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/projectaccess"
+	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
 
@@ -61,6 +63,7 @@ func TestProjectRequest_People(t *testing.T) {
 	editor, assignee, reader, bob, stranger := nextID(), nextID(), nextID(), nextID(), nextID()
 	svc, _, r, _ := peopleChain(t, editor, assignee, reader, bob)
 	const watch, collab = types.RequestPersonWatcher, types.RequestPersonCollaborator
+	require.NoError(t, store.CreateUser(context.Background(), svc.store, &types.User{ID: reader, Name: "Rea Der", Handle: fmt.Sprintf("reader-%d", reader), Email: fmt.Sprintf("reader-%d@example.test", reader), CreatedAt: *now()}))
 
 	p, err := svc.AddPerson(asUser(reader), r.ID, 0, watch)
 	require.NoError(t, err)
@@ -69,6 +72,7 @@ func TestProjectRequest_People(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, r.UpdatedAt, same.UpdatedAt, "an open ticket still saves: the request is not touched")
 	require.ElementsMatch(t, []string{strconv.FormatUint(editor, 10), strconv.FormatUint(assignee, 10), strconv.FormatUint(reader, 10), strconv.FormatUint(bob, 10)}, p.Eligible)
+	require.Equal(t, "Rea Der", p.Names[strconv.FormatUint(reader, 10)], "named for a reader who may not look users up")
 
 	_, err = svc.AddPerson(asUser(reader), r.ID, bob, watch)
 	requireErrMessage(t, err, "not allowed to update this request")
