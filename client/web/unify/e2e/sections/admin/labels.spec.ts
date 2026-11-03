@@ -13,35 +13,31 @@ const KEY = `e2e-label-${STAMP}`
 const AGENT = `E2E labelled agent ${STAMP}`
 const ROLE = `E2E labelled role ${STAMP}`
 
-// Adds the label through the editor's picker. "Add label" can sit below the
-// fold, and a scroll closes an open popover. Playwright's scroll-and-click
-// clicks while the scroll is still under way (a smooth-scrolling editor keeps
-// moving for a while), so the button is scrolled to first and held still for
-// five frames before the click.
+// Adds the label through the editor's picker: typed into its search and taken
+// with Enter. A scroll closes an open popover, and Playwright's scroll-and-click
+// can land while a smooth-scrolling editor is still moving, so the picker is
+// reopened and the step retried until the pill is there; a label already
+// added is never toggled off again.
 async function pickLabel(page: Page) {
   await page.waitForLoadState('networkidle')
   const add = page.locator('[data-input-label-add]')
+  const search = page.locator('[data-input-label-search]')
+  const pills = page.locator('[data-input-label] > [data-label]')
   await add.scrollIntoViewIfNeeded()
-  await add.evaluate(
-    el =>
-      new Promise(resolve => {
-        let last = el.getBoundingClientRect().top
-        let still = 0
-        const tick = () => {
-          const top = el.getBoundingClientRect().top
-          still = top === last ? still + 1 : 0
-          last = top
-          if (still >= 5) resolve(null)
-          else requestAnimationFrame(tick)
-        }
-        requestAnimationFrame(tick)
-      }),
-  )
-  await add.click()
-  await page.locator('[data-input-label-search]').fill(LABEL)
-  await page.locator(`[data-input-label-option="${KEY}"]`).click()
-  await page.keyboard.press('Escape')
-  await expect(page.locator('[data-input-label] > [data-label]')).toHaveText([LABEL])
+
+  await expect(async () => {
+    if ((await pills.allTextContents()).includes(LABEL)) return
+    if (!(await search.isVisible())) await add.click()
+    await search.fill(LABEL, { timeout: 2000 })
+    await expect(page.locator(`[data-input-label-option="${KEY}"]`)).toHaveCount(1, {
+      timeout: 2000,
+    })
+    await search.press('Enter', { timeout: 2000 })
+    await expect(pills).toHaveText([LABEL], { timeout: 2000 })
+  }).toPass({ timeout: 20000 })
+
+  if (await search.isVisible()) await page.keyboard.press('Escape')
+  await expect(pills).toHaveText([LABEL])
 }
 
 test.describe.serial('labels', () => {
