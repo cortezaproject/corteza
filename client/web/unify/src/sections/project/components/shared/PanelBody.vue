@@ -2,7 +2,10 @@
   <div class="panel-body" v-bind="rest">
     <div
       class="panel-body__row"
-      :class="{ 'panel-body__row--aside': !!$slots.aside }"
+      :class="{
+        'panel-body__row--aside': !!$slots.aside,
+        'panel-body__row--fill-aside': !!$slots.aside && fillAside,
+      }"
       data-panel-body-row
     >
       <div v-if="$slots.aside && asideFirst" class="panel-body__aside" data-panel-body-aside>
@@ -27,11 +30,13 @@ import { computed, useAttrs } from 'vue'
 // or up to 1296px less the rail's room once 1549px wide), and an optional
 // `aside` column of side cards, 320px to 480px wide, beside it; below 880px
 // the aside stacks under the main column. `asideFirst` puts the aside before
-// it. A class lands on the main column; other attributes on the body.
+// it. `fillAside` lets the aside grow past 480px to the body's edge. A class
+// lands on the main column; other attributes on the body.
 defineOptions({ inheritAttrs: false })
 
 defineProps({
   asideFirst: { type: Boolean, default: false },
+  fillAside: { type: Boolean, default: false },
 })
 
 const attrs = useAttrs()
@@ -67,6 +72,9 @@ const rest = computed(() => {
     min-width: 320px;
     max-width: 480px;
     align-self: stretch;
+  }
+  .panel-body__row--fill-aside > .panel-body__aside {
+    max-width: none;
   }
 }
 @container (min-width: 1549px) {

@@ -13,6 +13,8 @@ import { useUnsavedGuard } from './useUnsavedGuard'
 // error but a `conflict` for the pane's dialog: `keepEditing` closes it,
 // `overwrite` runs `write(item, { overwrite: true })`, `reload` runs the
 // pane's `reload` (the stored item again) and forgets the change.
+// `markSaved` says saved for a part of the item stored on its own (its people,
+// a message), unless the draft holds changes still to save.
 export function usePanelSave({
   draft,
   editable = true,
@@ -38,6 +40,13 @@ export function usePanelSave({
 
   const succeed = () => {
     saved.value = current()
+    savedAt.value = new Date()
+    error.value = null
+    status.value = 'saved'
+  }
+
+  const markSaved = () => {
+    if (dirty.value || status.value === 'saving') return
     savedAt.value = new Date()
     error.value = null
     status.value = 'saved'
@@ -124,6 +133,7 @@ export function usePanelSave({
     conflict,
     save,
     run,
+    markSaved,
     reset,
     retry: save,
     keepEditing,

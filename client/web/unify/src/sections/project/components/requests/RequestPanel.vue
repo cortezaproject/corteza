@@ -25,7 +25,7 @@
       @save="saving.save"
     />
 
-    <PanelBody>
+    <PanelBody fill-aside>
       <div class="flex flex-col gap-4 min-w-0">
         <p v-if="draft.archived" class="text-description" data-test-id="request-archived">
           {{ $t(`${T}.archivedNote`) }}
@@ -120,16 +120,15 @@
               @click="editingDescription = true"
             />
           </div>
-          <template v-if="!draft.id">
-            <CFormGroup input-id="request-title" :label="$t(`${T}.fields.title`)">
-              <InputText
-                id="request-title"
-                v-model="draft.title"
-                :placeholder="$t(`${T}.fields.titlePlaceholder`)"
-                data-test-id="request-title"
-              />
-            </CFormGroup>
-          </template>
+          <CFormGroup input-id="request-title" :label="$t(`${T}.fields.title`)">
+            <InputText
+              id="request-title"
+              v-model="draft.title"
+              :placeholder="$t(`${T}.fields.titlePlaceholder`)"
+              :disabled="!editable"
+              data-test-id="request-title"
+            />
+          </CFormGroup>
           <MarkdownTextarea
             v-if="!draft.id || editingDescription"
             v-model="draft.description"
@@ -178,64 +177,6 @@
               </RouterLink>
             </li>
           </ul>
-        </section>
-
-        <section v-if="draft.ruleID" :class="CARD" data-test-id="request-inherited">
-          <PartHeading :title="$t(`${T}.inherited.title`)" />
-          <div
-            class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
-          >
-            <div class="flex flex-col gap-1">
-              <span :class="LABEL">{{ $t(`${T}.fields.riskScenario`) }}</span>
-              <span class="text-body">
-                {{ scenarioName(draft.riskScenarioID) }}
-              </span>
-            </div>
-            <div class="flex flex-col gap-1">
-              <span :class="LABEL">{{ $t(`${T}.fields.aiSystem`) }}</span>
-              <span class="text-body">
-                {{ systemName(draft.aiSystemID) }}
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section v-else :class="CARD" data-test-id="request-upstream">
-          <PartHeading :title="$t(`${T}.upstream.title`)" :text="$t(`${T}.upstream.note`)" />
-          <div
-            class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
-          >
-            <CFormGroup input-id="request-scenario" :label="$t(`${T}.fields.riskScenario`)">
-              <CInputSelect
-                v-model="draft.riskScenarioID"
-                input-id="request-scenario"
-                :options="scenarioOptions"
-                option-label="label"
-                option-value="value"
-                :placeholder="$t(`${T}.upstream.none`)"
-                show-clear
-                :hide-search="false"
-                :disabled="!editable"
-                data-test-id="request-scenario"
-                @update:model-value="draft.riskScenarioID = $event || ''"
-              />
-            </CFormGroup>
-            <CFormGroup input-id="request-system" :label="$t(`${T}.fields.aiSystem`)">
-              <CInputSelect
-                v-model="draft.aiSystemID"
-                input-id="request-system"
-                :options="systemOptions"
-                option-label="label"
-                option-value="value"
-                :placeholder="$t(`${T}.upstream.none`)"
-                show-clear
-                :hide-search="false"
-                :disabled="!editable"
-                data-test-id="request-system"
-                @update:model-value="draft.aiSystemID = $event || ''"
-              />
-            </CFormGroup>
-          </div>
         </section>
 
         <section :class="CARD" data-test-id="request-provenance">
@@ -299,6 +240,60 @@
               />
             </template>
           </div>
+          <div
+            v-if="draft.ruleID"
+            class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
+            data-test-id="request-inherited"
+          >
+            <div class="flex flex-col gap-1">
+              <span :class="LABEL">{{ $t(`${T}.fields.riskScenario`) }}</span>
+              <span class="text-body">
+                {{ scenarioName(draft.riskScenarioID) }}
+              </span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span :class="LABEL">{{ $t(`${T}.fields.aiSystem`) }}</span>
+              <span class="text-body">
+                {{ systemName(draft.aiSystemID) }}
+              </span>
+            </div>
+          </div>
+          <div
+            v-else
+            class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
+            data-test-id="request-upstream"
+          >
+            <CFormGroup input-id="request-scenario" :label="$t(`${T}.fields.riskScenario`)">
+              <CInputSelect
+                v-model="draft.riskScenarioID"
+                input-id="request-scenario"
+                :options="scenarioOptions"
+                option-label="label"
+                option-value="value"
+                :placeholder="$t(`${T}.upstream.none`)"
+                show-clear
+                :hide-search="false"
+                :disabled="!editable"
+                data-test-id="request-scenario"
+                @update:model-value="draft.riskScenarioID = $event || ''"
+              />
+            </CFormGroup>
+            <CFormGroup input-id="request-system" :label="$t(`${T}.fields.aiSystem`)">
+              <CInputSelect
+                v-model="draft.aiSystemID"
+                input-id="request-system"
+                :options="systemOptions"
+                option-label="label"
+                option-value="value"
+                :placeholder="$t(`${T}.upstream.none`)"
+                show-clear
+                :hide-search="false"
+                :disabled="!editable"
+                data-test-id="request-system"
+                @update:model-value="draft.aiSystemID = $event || ''"
+              />
+            </CFormGroup>
+          </div>
           <template v-if="firing">
             <p
               v-if="!siblings.length"
@@ -360,6 +355,103 @@
             class="grid gap-x-4 gap-y-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
           >
             <span :class="['text-item-title', GROUP]">{{ $t(`${T}.groups.envelope`) }}</span>
+            <CFormGroup input-id="request-source" :label="$t(`${T}.fields.source`)">
+              <CInputSelect
+                v-model="draft.source"
+                input-id="request-source"
+                :options="sourceOptions"
+                option-label="label"
+                option-value="value"
+                :disabled="!editable"
+                data-test-id="request-source"
+              />
+            </CFormGroup>
+            <CFormGroup input-id="request-tags" :label="$t(`${T}.fields.tags`)">
+              <CInputTags
+                v-model="draft.tags"
+                :placeholder="$t(`${T}.fields.tagsPlaceholder`)"
+                :disabled="!editable"
+                test-id="request-tags"
+              />
+            </CFormGroup>
+
+            <RequestFieldGroups
+              v-model="draft.fields"
+              :type="type"
+              :show-all="showAll"
+              :editable="editable"
+            />
+          </div>
+        </section>
+      </div>
+
+      <template #aside>
+        <div class="flex flex-col gap-4 min-w-0" data-test-id="request-aside">
+          <section v-if="draft.id" :class="CARD" data-test-id="request-status">
+            <div class="flex items-center gap-2">
+              <PartHeading class="flex-1" :title="$t(`${T}.status.title`)" />
+              <CPill :tone="STATUS_TONE[draft.status]" data-test-id="request-status-pill">
+                {{ statusLabel(draft.status) }}
+              </CPill>
+            </div>
+            <template v-if="editable">
+              <div
+                v-if="resolving && regulatoryKey"
+                class="flex flex-col gap-2 rounded-lg border border-surface p-3"
+                data-test-id="request-regulatory"
+              >
+                <span class="text-item-title">{{ $t(`${T}.status.regulatory.title`) }}</span>
+                <span class="text-body">
+                  {{ $t(`${T}.status.regulatory.${regulatoryKey}`) }}
+                </span>
+                <CSegmented
+                  option-value="key"
+                  :model-value="draft.fields[regulatoryKey] || ''"
+                  :options="answerOptions"
+                  class="self-start"
+                  :test-id="`request-regulatory-${regulatoryKey}`"
+                  @update:model-value="draft.fields = { ...draft.fields, [regulatoryKey]: $event }"
+                />
+              </div>
+              <MarkdownTextarea
+                v-if="resolving"
+                v-model="draft.resolution"
+                rows="3"
+                auto-resize
+                :placeholder="$t(`${T}.status.resolutionPlaceholder`)"
+                data-test-id="request-resolution"
+              />
+              <MarkdownText
+                v-else-if="draft.resolution"
+                class="text-sm text-color"
+                :source="draft.resolution"
+              />
+              <div class="flex flex-wrap gap-2">
+                <Button
+                  v-for="a in actions"
+                  :key="a.to"
+                  :label="$t(`${T}.status.actions.${a.key}`)"
+                  :severity="a.primary ? undefined : 'secondary'"
+                  :outlined="!a.primary"
+                  size="small"
+                  :disabled="saveStatus === 'saving' || (a.needsNote && !mayResolve)"
+                  :data-test-id="`request-action-${a.key}`"
+                  @click="move(a.to)"
+                />
+              </div>
+            </template>
+            <MarkdownText
+              v-else-if="draft.resolution"
+              class="text-sm text-color"
+              :source="draft.resolution"
+            />
+            <p v-if="answeredLine" class="text-body" data-test-id="request-regulatory-answer">
+              {{ answeredLine }}
+            </p>
+          </section>
+
+          <section :class="CARD" data-test-id="request-routing">
+            <PartHeading :title="$t(`${T}.routing.title`)" />
             <CFormGroup input-id="request-priority" :label="$t(`${T}.fields.priority`)">
               <CInputSelect
                 v-model="draft.priority"
@@ -387,25 +479,6 @@
                 data-test-id="request-queue"
               />
             </CFormGroup>
-            <CFormGroup v-if="draft.id" input-id="request-title" :label="$t(`${T}.fields.title`)">
-              <InputText
-                id="request-title"
-                v-model="draft.title"
-                :disabled="!editable"
-                data-test-id="request-title"
-              />
-            </CFormGroup>
-            <CFormGroup input-id="request-source" :label="$t(`${T}.fields.source`)">
-              <CInputSelect
-                v-model="draft.source"
-                input-id="request-source"
-                :options="sourceOptions"
-                option-label="label"
-                option-value="value"
-                :disabled="!editable"
-                data-test-id="request-source"
-              />
-            </CFormGroup>
             <CFormGroup input-id="request-due" :label="$t(`${T}.fields.dueAt`)">
               <DatePicker
                 :model-value="dueDate"
@@ -419,133 +492,53 @@
                 @update:model-value="setDue"
               />
             </CFormGroup>
-            <CFormGroup input-id="request-tags" :label="$t(`${T}.fields.tags`)">
-              <CInputTags
-                v-model="draft.tags"
-                :placeholder="$t(`${T}.fields.tagsPlaceholder`)"
+            <CFormGroup input-id="request-assignee" :label="$t(`${T}.assignee.title`)">
+              <CInputUser
+                :model-value="draft.assigneeID"
+                input-id="request-assignee"
+                :users="members.map(m => m.id)"
+                :placeholder="$t(`${T}.unassigned`)"
                 :disabled="!editable"
-                test-id="request-tags"
+                data-test-id="request-assignee-select"
+                @update:model-value="draft.assigneeID = $event || ''"
               />
             </CFormGroup>
-
-            <RequestFieldGroups
-              v-model="draft.fields"
-              :type="type"
-              :show-all="showAll"
-              :editable="editable"
+            <Button
+              v-if="editable && isMember && draft.assigneeID !== me"
+              :label="$t(`${T}.assignee.take`)"
+              icon="pi pi-user"
+              severity="secondary"
+              outlined
+              size="small"
+              class="self-start"
+              data-test-id="request-take"
+              @click="draft.assigneeID = me"
             />
-          </div>
-        </section>
+            <RequestPeople
+              v-if="draft.id"
+              :project="project"
+              :request="draft"
+              :members="members"
+              :editable="editable"
+              @changed="peopleStored"
+            />
+          </section>
 
-        <section :class="CARD" data-test-id="request-assignee">
-          <PartHeading :title="$t(`${T}.assignee.title`)" />
-          <CInputUser
-            :model-value="draft.assigneeID"
-            input-id="request-assignee"
-            :users="members.map(m => m.id)"
-            :placeholder="$t(`${T}.unassigned`)"
-            :disabled="!editable"
-            data-test-id="request-assignee-select"
-            @update:model-value="draft.assigneeID = $event || ''"
-          />
-          <Button
-            v-if="editable && isMember && draft.assigneeID !== me"
-            :label="$t(`${T}.assignee.take`)"
-            icon="pi pi-user"
-            severity="secondary"
-            outlined
-            size="small"
-            class="self-start"
-            data-test-id="request-take"
-            @click="draft.assigneeID = me"
-          />
-          <RequestPeople
+          <RequestDiscussion
             v-if="draft.id"
             :project="project"
             :request="draft"
             :members="members"
             :editable="editable"
-            @changed="peopleChanged += 1"
-          />
-        </section>
-
-        <section v-if="draft.id" :class="CARD" data-test-id="request-status">
-          <div class="flex items-center gap-2">
-            <PartHeading class="flex-1" :title="$t(`${T}.status.title`)" />
-            <CPill :tone="STATUS_TONE[draft.status]" data-test-id="request-status-pill">
-              {{ statusLabel(draft.status) }}
-            </CPill>
-          </div>
-          <template v-if="editable">
-            <div
-              v-if="resolving && regulatoryKey"
-              class="flex flex-col gap-2 rounded-lg border border-surface p-3"
-              data-test-id="request-regulatory"
-            >
-              <span class="text-item-title">{{ $t(`${T}.status.regulatory.title`) }}</span>
-              <span class="text-body">
-                {{ $t(`${T}.status.regulatory.${regulatoryKey}`) }}
-              </span>
-              <CSegmented
-                option-value="key"
-                :model-value="draft.fields[regulatoryKey] || ''"
-                :options="answerOptions"
-                class="self-start"
-                :test-id="`request-regulatory-${regulatoryKey}`"
-                @update:model-value="draft.fields = { ...draft.fields, [regulatoryKey]: $event }"
-              />
-            </div>
-            <MarkdownTextarea
-              v-if="resolving"
-              v-model="draft.resolution"
-              rows="3"
-              auto-resize
-              :placeholder="$t(`${T}.status.resolutionPlaceholder`)"
-              data-test-id="request-resolution"
-            />
-            <MarkdownText
-              v-else-if="draft.resolution"
-              class="text-sm text-color"
-              :source="draft.resolution"
-            />
-            <div class="flex flex-wrap gap-2">
-              <Button
-                v-for="a in actions"
-                :key="a.to"
-                :label="$t(`${T}.status.actions.${a.key}`)"
-                :severity="a.primary ? undefined : 'secondary'"
-                :outlined="!a.primary"
-                size="small"
-                :disabled="saveStatus === 'saving' || (a.needsNote && !mayResolve)"
-                :data-test-id="`request-action-${a.key}`"
-                @click="move(a.to)"
-              />
-            </div>
-          </template>
-          <MarkdownText
-            v-else-if="draft.resolution"
-            class="text-sm text-color"
-            :source="draft.resolution"
-          />
-          <p v-if="answeredLine" class="text-body" data-test-id="request-regulatory-answer">
-            {{ answeredLine }}
-          </p>
-        </section>
-      </div>
-
-      <template v-if="draft.id" #aside>
-        <div class="flex flex-col gap-4 min-w-0" data-test-id="request-aside">
-          <RequestDiscussion
-            :project="project"
-            :request="draft"
-            :members="members"
-            :editable="editable"
+            :privacy="draft.type === PRIVACY || parent?.type === PRIVACY"
             :card="CARD"
             @use-as-resolution="useAsResolution"
+            @stored="saving.markSaved()"
             @backlog-made="loadFamily().catch(() => {})"
           />
 
           <RequestTimeline
+            v-if="draft.id"
             :project="project"
             :request="draft"
             :rule-name="rule?.name || ''"
@@ -636,6 +629,7 @@ const { CInputSelect, CInputTags, CInputUser, CPill, CSaveConflictDialog, CSegme
   components
 
 const T = 'project.console.requests'
+const PRIVACY = 'privacy_request'
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 const GROUP = 'col-span-full border-t border-surface pt-3 first:border-t-0 first:pt-0'
@@ -680,6 +674,10 @@ const isMember = computed(() => props.members.some(m => m.id === me.value))
 // Bumped when a collaborator or watcher is added or taken off, which the
 // timeline logs without a save of the request.
 const peopleChanged = ref(0)
+const peopleStored = () => {
+  peopleChanged.value += 1
+  saving.markSaved()
+}
 
 const draft = ref(null)
 const editingDescription = ref(false)

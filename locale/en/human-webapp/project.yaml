@@ -2029,6 +2029,8 @@ console:
     assignee:
       title: Assigned to
       take: Take it
+    routing:
+      title: Routing
     facts:
       version: Version
       opened: Opened
@@ -2046,14 +2048,10 @@ console:
         review: What is to be reviewed, and against what
         issue_backlog: What the problem or idea is, and where it was found
       from: 'From {source} · {when}'
-    inherited:
-      title: Inherited from the rule action
     upstream:
-      title: Upstream association
-      note: Set by hand. A request raised in this section has no rule behind it, so nothing is inherited — choose the scenario and system it belongs to, or leave it unassociated.
       none: Not associated
     provenance:
-      title: Provenance and siblings
+      title: Origin
       byRule: The rule action that opened this request, the logged events behind it, and everything else the same firing filed.
       byRuleByHand: Filed by hand from an action of this rule, so no firing and no logged events are behind it.
       fired: 'Fired {count} times'
@@ -2064,7 +2062,7 @@ console:
       evidenceTitle: The logged events this request was filed on
       openRule: Open the rule
       siblingsNone: Nothing else was filed alongside this request.
-      byHand: Raised by hand in this section. No runtime enforcement, monitoring rule or rule action is associated with it, and none can be — only a rule that fires can open a request with that provenance.
+      byHand: Raised by hand · no rule behind it. Link the risk scenario and AI system it belongs to, or leave it unassociated.
     record:
       title: The record
       allFields: 'All canonical fields ({count} more)'

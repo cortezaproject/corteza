@@ -40,6 +40,19 @@ const setup = async (write, initial = { id: '1', title: 'A' }) => {
 describe('usePanelSave', () => {
   beforeEach(() => require.mockReset())
 
+  it('says saved for a part stored on its own, never over unsaved changes', async () => {
+    const { api } = await setup(vi.fn())
+    api().markSaved()
+    expect(api().status.value).toBe('saved')
+    expect(api().savedAt.value).toBeInstanceOf(Date)
+
+    api().reset()
+    api().draft.value.title = 'B'
+    api().markSaved()
+    expect(api().status.value).toBe('idle')
+    expect(api().dirty.value).toBe(true)
+  })
+
   it('opens clean when the right to edit arrives after the item', async () => {
     let api
     const editable = ref(false)

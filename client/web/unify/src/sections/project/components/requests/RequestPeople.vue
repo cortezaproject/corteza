@@ -11,9 +11,11 @@
       :data-test-id="`request-${g.kind}s`"
     >
       <div class="flex items-center gap-2">
-        <span class="flex-1 min-w-0 text-sm whitespace-normal break-words">
-          <span class="font-semibold">{{ $t(`${P}.${g.kind}s`) }}</span>
-          <span class="text-muted-color">· {{ $t(`${P}.${g.kind}sHint`) }}</span>
+        <span class="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span class="text-item-title">{{ $t(`${P}.${g.kind}s`) }}</span>
+          <span class="text-caption whitespace-normal break-words">
+            {{ $t(`${P}.${g.kind}sHint`) }}
+          </span>
         </span>
         <Button
           v-if="g.kind === WATCHER && canWatchSelf"
