@@ -178,6 +178,18 @@
                 data-test-id="pgb-page-description"
               />
             </CFormGroup>
+            <CFormGroup
+              :label="$t('general.resourceLabels.field.label')"
+              :description="$t('general.resourceLabels.field.help')"
+              class="md:col-span-2"
+              data-test-id="pgb-page-labels"
+            >
+              <CInputLabel
+                v-model="draft.labels"
+                :projectID="project.projectID"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
             <CInputIconColor
               v-model:icon="draft.icon"
               v-model:color="draft.hue"
@@ -263,7 +275,7 @@ const props = defineProps({
   composeHref: { type: String, default: '' },
   // Whether the page's title and description can be changed here.
   editable: { type: Boolean, default: false },
-  // Stores `{ title, description, icon, hue }` for the page shown; resolves
+  // Stores `{ title, description, icon, hue, labels }` for the page shown; resolves
   // to the page.
   saveDetails: { type: Function, default: null },
 })
@@ -281,7 +293,7 @@ const COMPANION_BUTTON = [hue('purple').bg, hue('purple').text, hue('purple').ri
 // block companions.
 const PAGE_FLOWS = ['6.2', ...BLOCK_FLOWS.map(f => f.key)]
 
-const { CEmptyState, CInputIconColor, CLoadingState, CPanel } = components
+const { CEmptyState, CInputIconColor, CInputLabel, CLoadingState, CPanel } = components
 const { t, te } = useI18n()
 const $toast = inject('$toast', null)
 const $ComposeAPI = inject('$ComposeAPI', null)
@@ -294,13 +306,18 @@ const kindName = kind => {
 
 const page = computed(() => props.entry?.page || {})
 
-// The page's title, description and icon preset as edited, kept until Save.
+// The page's title, description, labels and icon preset as edited, kept until
+// Save.
 const detailsOf = p => ({
   id: String(p.pageID || ''),
   title: p.title || '',
   description: p.description || '',
+  labels: { ...(p.labels || {}) },
   ...(pagePreset(p) || { icon: '', hue: '' }),
 })
+
+// The labels with their keys in order, for comparing.
+const sortedLabels = labels => Object.entries(labels || {}).sort()
 const draft = ref(detailsOf(page.value))
 
 const canEdit = computed(() => props.editable && !!page.value.canUpdatePage && !!props.saveDetails)
@@ -311,7 +328,8 @@ const imageIcon = computed(() => pageIconImage(page.value, $ComposeAPI?.baseURL 
 const saving = usePanelSave({
   draft,
   editable: canEdit,
-  snapshot: d => JSON.stringify([d.title, d.description, d.icon, d.icon ? d.hue : '']),
+  snapshot: d =>
+    JSON.stringify([d.title, d.description, d.icon, d.icon ? d.hue : '', sortedLabels(d.labels)]),
   write: d => props.saveDetails(d),
   onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
 })

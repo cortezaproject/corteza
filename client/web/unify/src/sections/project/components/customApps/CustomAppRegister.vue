@@ -88,7 +88,10 @@
         @click="open(c.applicationID)"
       >
         <template #title>
-          <span data-test-id="ca-card-name">{{ c.facts.name }}</span>
+          <span class="inline-flex flex-wrap items-center gap-1.5">
+            <span data-test-id="ca-card-name">{{ c.facts.name }}</span>
+            <CLabelList :labels="c.facts.labels" :projectID="project.projectID" small />
+          </span>
         </template>
         <template #subtitle>
           <span>{{ $t(`${BASE}.kind`) }}</span>
@@ -165,10 +168,10 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import CustomAppEditor from './CustomAppEditor.vue'
 
-// Build › Custom apps: the custom applications of the shown version as
-// cards, each with the modules its source reads (and changes), whether it is
-// enabled and when its source last changed. A card opens the app's editor in
-// place (`?panel=`); its open action serves the app in a new tab. On the
+// Build › Custom apps: the custom applications of the shown version as cards,
+// each with its labels, the modules its source reads (and changes), whether it
+// is enabled and when its source last changed. A card opens the app's editor
+// in place (`?panel=`); its open action serves the app in a new tab. On the
 // draft, New app creates one in the version and Disable / Enable takes one out
 // of its members' app menu or puts it back.
 const props = defineProps({
@@ -183,7 +186,7 @@ const APP = resourceKind('system:application')
 const ICON = APP.icon
 const BASE = 'project.console.customApps'
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CLabelList, CPill } = components
 const { t, locale } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')

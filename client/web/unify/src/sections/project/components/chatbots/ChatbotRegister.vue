@@ -51,10 +51,16 @@
               size="sm"
               :icon="ICON"
               :hue="hueOf(c.facts)"
-              :title="c.facts.name"
               :subtitle="excerptOf(c.facts)"
               :data-test-id="`cb-row-${c.chatbotID}`"
-            />
+            >
+              <template #title>
+                <span class="inline-flex flex-wrap items-center gap-1.5">
+                  {{ c.facts.name }}
+                  <CLabelList :labels="c.facts.labels" :projectID="project.projectID" small />
+                </span>
+              </template>
+            </CEntityLabel>
           </template>
         </Column>
         <Column :header="$t('project.console.chatbots.columns.status')">
@@ -124,7 +130,10 @@
         @click="openEditor(c)"
       >
         <template #title>
-          <span data-test-id="cb-card-name">{{ c.facts.name }}</span>
+          <span class="inline-flex flex-wrap items-center gap-1.5">
+            <span data-test-id="cb-card-name">{{ c.facts.name }}</span>
+            <CLabelList :labels="c.facts.labels" :projectID="project.projectID" small />
+          </span>
         </template>
         <template #subtitle>
           <span data-test-id="cb-card-kind">{{ kindOf(c.facts) }}</span>
@@ -203,12 +212,12 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
-// Build › Chatbots: the chatbots of the shown version as cards or a list,
-// each with its journey, whether it is enabled, whether it hands off to a
-// person, the agents it runs and whether a site's chat can reach it. One
-// opens in the chatbot editor in a new tab. On the draft, New chatbot adds
-// a disabled "Chatbot N", and the companion (flow 3.5) builds a configured
-// one; the list is read again after each companion apply.
+// Build › Chatbots: the chatbots of the shown version as cards or a list, each
+// with its labels, its journey, whether it is enabled, whether it hands off to
+// a person, the agents it runs and whether a site's chat can reach it. One
+// opens in the chatbot editor in a new tab. On the draft, New chatbot adds a
+// disabled "Chatbot N", and the companion (flow 3.5) builds a configured one;
+// the list is read again after each companion apply.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -228,6 +237,7 @@ const {
   CCardGrid,
   CEmptyState,
   CEntityLabel,
+  CLabelList,
   CMarkdownLine,
   CPanel,
   CPill,

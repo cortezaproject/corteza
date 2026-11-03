@@ -473,15 +473,17 @@ export const useConsoleStore = defineStore('project-console', () => {
     return role
   }
 
-  async function createEndUserRole(project, { name, description }) {
+  async function createEndUserRole(project, { name, description, labels }) {
     const raw = await $SystemAPI.roleCreate(
-      newEndUserRolePayload({ projectID: project.projectID, name, description }),
+      newEndUserRolePayload({ projectID: project.projectID, name, description, labels }),
     )
     return putEndUserRole(project, toEndUserRole(raw))
   }
 
-  async function updateEndUserRole(project, role, { name, description }) {
-    const raw = await $SystemAPI.roleUpdate(updatedEndUserRolePayload(role, { name, description }))
+  async function updateEndUserRole(project, role, { name, description, labels }) {
+    const raw = await $SystemAPI.roleUpdate(
+      updatedEndUserRolePayload(role, { name, description, labels }),
+    )
     return putEndUserRole(project, toEndUserRole(raw, role.userIDs))
   }
 

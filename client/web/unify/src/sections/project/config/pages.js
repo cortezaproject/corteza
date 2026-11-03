@@ -223,12 +223,13 @@ export const pagePayload = (page, changes = {}) => ({
 export const visibilityPayload = (page, visible) => pagePayload(page, { visible: !!visible })
 
 // The update request that gives `page` a new title, description and, when
-// `icon` is given, nav icon preset (see withPagePreset).
-export const detailsPayload = (page, { title, description, icon, hue }) =>
+// given, nav icon preset (see withPagePreset) and labels.
+export const detailsPayload = (page, { title, description, icon, hue, labels }) =>
   pagePayload(page, {
     title: String(title).trim(),
     description: String(description).trim(),
     ...(icon === undefined ? {} : { config: withPagePreset(page.config || {}, { icon, hue }) }),
+    ...(labels === undefined ? {} : { labels: { ...labels } }),
   })
 
 // The update request that puts `page` under `selfID` ('0': the top level).

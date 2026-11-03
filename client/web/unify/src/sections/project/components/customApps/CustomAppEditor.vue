@@ -52,6 +52,18 @@
               data-test-id="ca-description"
             />
           </CFormGroup>
+          <CFormGroup
+            :label="$t('general.resourceLabels.field.label')"
+            :description="$t('general.resourceLabels.field.help')"
+            class="md:col-span-2"
+          >
+            <CInputLabel
+              v-model="app.labels"
+              :projectID="project.projectID"
+              :disabled="!canUpdate"
+              data-test-id="ca-labels"
+            />
+          </CFormGroup>
         </CFormSection>
       </CPanel>
 
@@ -103,7 +115,7 @@ const APP = resourceKind('system:application')
 const ICON = APP.icon
 const BASE = 'project.console.customApps.editor'
 
-const { CInputToggleCard, CLoadingState, CPanel } = components
+const { CInputLabel, CInputToggleCard, CLoadingState, CPanel } = components
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
 const $SystemAPI = inject('$SystemAPI')
@@ -143,6 +155,7 @@ const fields = () => ({
   name: app.value?.name,
   enabled: app.value?.enabled,
   description: app.value?.meta?.description || '',
+  labels: { ...(app.value?.labels || {}) },
 })
 
 const appChanged = computed(() => !!app.value && !isEqual(fields(), baseline.value))

@@ -42,20 +42,21 @@ export const nextEndUserRoleNumber = (roles, nameOf) => {
   return n
 }
 
-export const newEndUserRolePayload = ({ projectID, name, description = '' }) => ({
+export const newEndUserRolePayload = ({ projectID, name, description = '', labels }) => ({
   projectID: String(projectID),
   name: String(name).trim(),
   meta: { description: String(description).trim() },
+  ...(labels ? { labels: { ...labels } } : {}),
 })
 
-// An existing role with a new name and description; the rest of its meta,
-// its handle and labels are sent back as they are.
-export const updatedEndUserRolePayload = (role, { name, description = '' }) => ({
+// An existing role with a new name, description and, when given, labels; the
+// rest of its meta and its handle are sent back as they are.
+export const updatedEndUserRolePayload = (role, { name, description = '', labels }) => ({
   roleID: role.roleID,
   name: String(name).trim(),
   handle: role.handle,
   meta: { ...(role.meta || {}), description: String(description).trim() },
-  labels: role.labels,
+  labels: labels ? { ...labels } : role.labels,
   updatedAt: role.updatedAt,
 })
 

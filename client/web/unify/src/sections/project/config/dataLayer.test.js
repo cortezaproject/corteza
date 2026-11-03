@@ -219,6 +219,13 @@ describe('edits', () => {
       moduleSnapshot({ name: 'M', fields: [field('A', 'Number')] }),
     )
   })
+
+  it('snapshots the labels, whatever order their keys come in', () => {
+    const a = { name: 'M', fields: [], labels: { gdpr: '', tier: '' } }
+    expect(moduleSnapshot(a)).toBe(moduleSnapshot({ ...a, labels: { tier: '', gdpr: '' } }))
+    expect(moduleSnapshot(a)).not.toBe(moduleSnapshot({ ...a, labels: { gdpr: '' } }))
+    expect(moduleSnapshot({ ...a, labels: undefined })).toBe(moduleSnapshot({ ...a, labels: {} }))
+  })
 })
 
 describe('kind guess', () => {

@@ -57,7 +57,12 @@
               :hue="identityOf(m).hue"
               :data-test-id="`dl-row-${m.moduleID}`"
             >
-              <template #title>{{ m.name }}</template>
+              <template #title>
+                <span class="inline-flex flex-wrap items-center gap-1.5">
+                  {{ m.name }}
+                  <CLabelList :labels="m.labels" :projectID="project.projectID" small />
+                </span>
+              </template>
               <template v-if="m.meta?.description" #subtitle>
                 <span data-test-id="dl-row-description">
                   <CMarkdownLine :source="m.meta.description" />
@@ -144,7 +149,10 @@
         @click="open(m.moduleID)"
       >
         <template #title>
-          <span data-test-id="dl-card-name">{{ m.name }}</span>
+          <span class="inline-flex flex-wrap items-center gap-1.5">
+            <span data-test-id="dl-card-name">{{ m.name }}</span>
+            <CLabelList :labels="m.labels" :projectID="project.projectID" small />
+          </span>
         </template>
         <div class="h-full flex flex-col gap-3">
           <p v-if="m.meta?.description" class="text-description" data-test-id="dl-card-description">
@@ -230,12 +238,12 @@ import ModulePanel from './ModulePanel.vue'
 import FieldChips from '../shared/FieldChips.vue'
 import RelationChip from './RelationChip.vue'
 
-// Build › Data Layer: the modules of the shown version's namespace as cards
-// or a list, each with its field count, field kinds and relations. One
-// opens in a panel of its fields. On the draft, New module adds "Module N"
-// with a single text field and keeps the list in view, and the companion
-// (flow 3.1) builds several modules at once; the list is read again after
-// each companion apply.
+// Build › Data Layer: the modules of the shown version's namespace as cards or
+// a list, each with its labels, its field count, field kinds and relations.
+// One opens in a panel of its fields. On the draft, New module adds "Module N"
+// with a single text field and keeps the list in view, and the companion (flow
+// 3.1) builds several modules at once; the list is read again after each
+// companion apply.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -248,8 +256,16 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '3.1'
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CMarkdownLine, CPanel, CTableSkeleton } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CLabelList,
+  CMarkdownLine,
+  CPanel,
+  CTableSkeleton,
+} = components
 const { t, locale } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)

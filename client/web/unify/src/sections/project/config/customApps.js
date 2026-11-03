@@ -31,6 +31,7 @@ export const customAppFacts = (app, modules = []) => ({
   modules: declaredModules(app, modules),
   hasSource: !!app?.sourceMeta?.size,
   updatedAt: app?.sourceMeta?.updatedAt || app?.updatedAt || app?.createdAt || '',
+  labels: app?.labels || {},
 })
 
 // Applications by name, then ID.
@@ -73,5 +74,6 @@ export const customAppUpdatePayload = app => ({
   enabled: !!app.enabled,
   weight: app.weight,
   meta: app.meta || {},
+  labels: { ...(app.labels || {}) },
   unify: { ...(app.unify || {}), kind: CUSTOM },
 })

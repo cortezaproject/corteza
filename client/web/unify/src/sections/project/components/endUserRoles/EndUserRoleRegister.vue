@@ -41,7 +41,10 @@
           <template #body="{ data: r }">
             <CEntityLabel size="sm" :icon="ICON" :hue="HUE" :data-test-id="`eur-row-${r.roleID}`">
               <template #title>
-                <span data-test-id="eur-row-name">{{ r.name }}</span>
+                <span class="inline-flex flex-wrap items-center gap-1.5">
+                  <span data-test-id="eur-row-name">{{ r.name }}</span>
+                  <CLabelList :labels="r.labels" :projectID="project.projectID" small />
+                </span>
               </template>
               <template #subtitle>
                 <MarkdownText
@@ -108,7 +111,10 @@
         @click="openRole(r)"
       >
         <template #title>
-          <span data-test-id="eur-card-name">{{ r.name }}</span>
+          <span class="inline-flex flex-wrap items-center gap-1.5">
+            <span data-test-id="eur-card-name">{{ r.name }}</span>
+            <CLabelList :labels="r.labels" :projectID="project.projectID" small />
+          </span>
         </template>
         <template #subtitle>
           <span data-test-id="eur-card-kind">{{ $t(`${BASE}.kind`) }}</span>
@@ -184,6 +190,17 @@
             data-test-id="eur-panel-description"
           />
         </CFormGroup>
+        <CFormGroup
+          :label="$t('general.resourceLabels.field.label')"
+          :description="$t('general.resourceLabels.field.help')"
+          data-test-id="eur-panel-labels"
+        >
+          <CInputLabel
+            v-model="form.labels"
+            :projectID="project.projectID"
+            :disabled="!formWritable"
+          />
+        </CFormGroup>
         <CFormGroup v-if="formRole" input-id="eur-holders" :label="$t(`${BASE}.form.holders`)">
           <EndUserRoleHolders
             :role="formRole"
@@ -212,6 +229,7 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, resourceKind, useConfirmDelete, useHeldLoading } from '@planetcrust/human-vue'
+import { isEqual } from 'lodash-es'
 import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUserRoles'
@@ -226,11 +244,12 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserRoleHolders from './EndUserRoleHolders.vue'
 
-// Build › End-user roles: the access roles of the shown version and the
-// people who hold each, as cards or a list. A role opens in the pane with its
-// name, description and holders. On the draft, roles are made, renamed,
-// described and deleted there; name and description wait for Save. Who holds a role is shared by every version,
-// so people are added and removed on any version.
+// Build › End-user roles: the access roles of the shown version and the people
+// who hold each, as cards or a list, with its labels. A role opens in the pane
+// with its name, description, labels and holders. On the draft, roles are
+// made, renamed, described, labelled and deleted there; name, description and
+// labels wait for Save. Who holds a role is shared by every version, so people
+// are added and removed on any version.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -244,7 +263,17 @@ const BASE = 'project.console.endUserRoles'
 const ICON = resourceKind('system:role').icon
 const HUE = resourceKind('system:role').hue
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTableSkeleton } = components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CInputLabel,
+  CLabelList,
+  CPanel,
+  CPill,
+  CTableSkeleton,
+} = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
@@ -321,8 +350,9 @@ const formRole = computed(() =>
     : null,
 )
 
-// Name and description as edited, kept until Save; going back drops them.
-const form = reactive({ name: '', description: '', saving: false })
+// Name, description and labels as edited, kept until Save; going back drops
+// them.
+const form = reactive({ name: '', description: '', labels: {}, saving: false })
 const savedAt = ref(null)
 
 const nameOfNew = n => t(`${BASE}.newName`, { n })
@@ -335,18 +365,21 @@ watch(
     Object.assign(form, {
       name: r ? r.name : nameOfNew(nextEndUserRoleNumber(roles.value, nameOfNew)),
       description: r ? r.description || '' : '',
+      labels: { ...(r?.labels || {}) },
       saving: false,
     })
   },
   { immediate: true },
 )
 
-// Whether the name and description can be changed.
+// Whether the name, description and labels can be changed.
 const formWritable = computed(() => (formRole.value ? canEdit(formRole.value) : props.editable))
 
 const formDirty = computed(() =>
   formRole.value
-    ? form.name !== formRole.value.name || form.description !== (formRole.value.description || '')
+    ? form.name !== formRole.value.name ||
+      form.description !== (formRole.value.description || '') ||
+      !isEqual(form.labels, formRole.value.labels || {})
     : openId.value === 'new',
 )
 
@@ -362,7 +395,7 @@ const openRole = r => open(r.roleID)
 const submit = async () => {
   if (!form.name.trim() || form.saving || !formDirty.value) return
   form.saving = true
-  const values = { name: form.name, description: form.description }
+  const values = { name: form.name, description: form.description, labels: form.labels }
   const existing = formRole.value
   try {
     if (existing) {

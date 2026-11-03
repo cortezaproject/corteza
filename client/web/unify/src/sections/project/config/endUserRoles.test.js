@@ -63,6 +63,9 @@ describe('end-user roles', () => {
     expect(
       newEndUserRolePayload({ projectID: 5, name: ' Auditor ', description: ' Reads ' }),
     ).toEqual({ projectID: '5', name: 'Auditor', meta: { description: 'Reads' } })
+    expect(
+      newEndUserRolePayload({ projectID: 5, name: 'Auditor', labels: { gdpr: '' } }).labels,
+    ).toEqual({ gdpr: '' })
   })
 
   it('updates name and description and sends the rest back as it was', () => {
@@ -75,6 +78,13 @@ describe('end-user roles', () => {
       labels: { a: '1' },
       updatedAt: '2026-10-01T11:00:00Z',
     })
+  })
+
+  it('sends the labels picked in place of the stored ones', () => {
+    const role = toEndUserRole(raw())
+    expect(
+      updatedEndUserRolePayload(role, { name: 'End user', labels: { gdpr: '', a: '1' } }).labels,
+    ).toEqual({ gdpr: '', a: '1' })
   })
 
   it('words who holds a role', () => {

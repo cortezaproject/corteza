@@ -64,6 +64,8 @@ import { composeTreeNodes } from '../../config/pages'
 const props = defineProps({
   // buildTree() output
   tree: { type: Array, required: true },
+  // the project version whose own labels the rows show next to the global ones
+  projectID: { type: [String, Number], default: '' },
   // moduleID → name
   modules: { type: Object, default: () => ({}) },
   // the namespace's ID, as Compose's routes take it
@@ -133,6 +135,7 @@ const actionItems = page => {
 
 provide('pageTree', {
   canDrag: computed(() => props.draggable),
+  projectID: computed(() => props.projectID),
   carriedKey,
   targetKey,
   onGripDown,

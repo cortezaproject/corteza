@@ -79,6 +79,7 @@
     <div v-else data-test-id="pg-rows">
       <PageTree
         :tree="tree"
+        :projectID="project.projectID"
         :modules="modulesByID"
         :slug="namespaceID"
         :editable="editable"
@@ -246,12 +247,12 @@ const createPage = async () => {
   }
 }
 
-// Gives the page shown a new title, description and icon preset, read fresh
-// first so the update carries what is stored now.
-const saveDetails = async ({ id, title, description, icon, hue }) => {
+// Gives the page shown a new title, description, icon preset and labels, read
+// fresh first so the update carries what is stored now.
+const saveDetails = async ({ id, title, description, icon, hue, labels }) => {
   const fresh = await $ComposeAPI.pageRead({ namespaceID: namespaceID.value, pageID: id })
   const saved = await $ComposeAPI.pageUpdate(
-    detailsPayload(fresh, { title, description, icon, hue }),
+    detailsPayload(fresh, { title, description, icon, hue, labels }),
   )
   replacePage(saved)
   return saved

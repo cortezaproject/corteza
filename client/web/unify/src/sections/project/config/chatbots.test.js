@@ -72,7 +72,9 @@ describe('card facts', () => {
       agents: ['Question Agent'],
       live: true,
       missing: [],
+      labels: {},
     })
+    expect(chatbotFacts(live({ labels: { tier: '' } })).labels).toEqual({ tier: '' })
   })
 
   it('carry the description, trimmed', () => {

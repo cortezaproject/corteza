@@ -163,7 +163,9 @@ describe('card facts', () => {
       start: { key: 'record.after', params: { verb: 'Create', module: 'Students' } },
       excerpt: 'unattended',
       runAs: '508',
+      labels: {},
     })
+    expect(automationFacts({ ...taq, labels: { gdpr: '' } }, modules).labels).toEqual({ gdpr: '' })
   })
 
   it('fall back to the handle, and read a TAQ with no enabled flag as enabled', () => {
@@ -284,6 +286,10 @@ describe('workflows', () => {
       start: { key: 'record.after', params: { verb: 'Create', module: 'Students' } },
       excerpt: 'unattended',
       runAs: '508',
+      labels: {},
+    })
+    expect(workflowFacts({ ...welcome, labels: { tier: '' } }, rows, modules).labels).toEqual({
+      tier: '',
     })
     expect(workflowFacts({ ...helper, enabled: false }, rows, modules)).toEqual({
       name: 'format_name',
@@ -293,6 +299,7 @@ describe('workflows', () => {
       start: { key: 'subWorkflow' },
       excerpt: 'subWorkflow',
       runAs: '',
+      labels: {},
     })
     expect(workflowFacts({ workflowID: '9', meta: {} }, rows).excerpt).toBe('manual')
   })

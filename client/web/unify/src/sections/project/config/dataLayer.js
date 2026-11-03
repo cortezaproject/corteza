@@ -338,13 +338,18 @@ export const defaultLabel = (field, yesNo = v => v) => {
 // The expression that calculates the field's value; empty when it is typed in.
 export const calculatedOf = field => field?.expressions?.value || ''
 
-// What a module save compares: its name, description, stored icon and hue,
-// the fields as edited (required, options, default, calculation and rules),
-// and its uniqueness rules.
+// A resource's labels with their keys in order, for comparing.
+const sortedLabels = labels =>
+  Object.fromEntries(Object.entries(labels || {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+
+// What a module save compares: its name, description, labels, stored icon and
+// hue, the fields as edited (required, options, default, calculation and
+// rules), and its uniqueness rules.
 export const moduleSnapshot = module =>
   JSON.stringify({
     name: module.name,
     description: module.meta?.description || '',
+    labels: sortedLabels(module.labels),
     icon: module.meta?.ui?.icon || '',
     hue: module.meta?.ui?.hue || '',
     fields: userFields(module).map(f => ({

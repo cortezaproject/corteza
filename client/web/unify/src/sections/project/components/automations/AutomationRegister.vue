@@ -98,8 +98,9 @@
                 />
               </template>
               <template #title>
-                <span class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex flex-wrap items-center gap-1.5">
                   {{ nameOf(a) }}
+                  <CLabelList :labels="a.facts.labels" :projectID="project.projectID" small />
                   <CPill
                     v-if="a.facts.subWorkflow"
                     variant="outline"
@@ -179,7 +180,10 @@
           />
         </template>
         <template #title>
-          <span data-test-id="au-card-name">{{ nameOf(a) }}</span>
+          <span class="inline-flex flex-wrap items-center gap-1.5">
+            <span data-test-id="au-card-name">{{ nameOf(a) }}</span>
+            <CLabelList :labels="a.facts.labels" :projectID="project.projectID" small />
+          </span>
         </template>
         <template #subtitle>
           <span data-test-id="au-card-kind">{{ startOf(a.facts) }}</span>
@@ -259,11 +263,11 @@ import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Automations: the TAQs and the workflows of the shown version in one
-// register, as cards or a list, each marked with its type and showing what
-// starts it, whether it is enabled and who it runs as; filtered by type and
-// status. One opens in its own editor in a new tab; New asks which type, then
-// opens the editor on a new one of this project; deleting is the editor's.
-// The register is read again when the window regains focus.
+// register, as cards or a list, each marked with its type and showing its
+// labels, what starts it, whether it is enabled and who it runs as; filtered
+// by type and status. One opens in its own editor in a new tab; New asks which
+// type, then opens the editor on a new one of this project; deleting is the
+// editor's. The register is read again when the window regains focus.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -280,6 +284,7 @@ const {
   CCardGrid,
   CEmptyState,
   CEntityLabel,
+  CLabelList,
   CMarkdownLine,
   CPanel,
   CPill,

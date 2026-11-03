@@ -290,6 +290,14 @@ describe('writes', () => {
     )
   })
 
+  it('sends the labels picked, and the stored ones when none are given', () => {
+    const labelled = page('7', 'P', { labels: { gdpr: '' } })
+    expect(
+      detailsPayload(labelled, { title: 'P', description: '', labels: { tier: '' } }).labels,
+    ).toEqual({ tier: '' })
+    expect(detailsPayload(labelled, { title: 'P', description: '' }).labels).toEqual({ gdpr: '' })
+  })
+
   it('names a new page after the first free number', () => {
     const nameOf = n => `Page ${n}`
     expect(nextPageNumber([page('1', 'Page 1'), page('2', 'Page 3')], nameOf)).toBe(2)

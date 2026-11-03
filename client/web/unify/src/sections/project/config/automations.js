@@ -119,6 +119,7 @@ export const automationFacts = (taq, modules = []) => ({
   start: startSummary(taq, modules),
   excerpt: excerptKey(taq),
   runAs: runAsID(taq),
+  labels: taq?.labels || {},
 })
 
 // Rows in creation order by their `key` ID; IDs grow with creation.
@@ -168,6 +169,7 @@ export const workflowFacts = (wf, triggers = [], modules = []) => {
     start: workflowStart(wf, own, modules),
     excerpt: workflowExcerptKey(wf, own),
     runAs: runAsID(wf),
+    labels: wf?.labels || {},
   }
 }
 

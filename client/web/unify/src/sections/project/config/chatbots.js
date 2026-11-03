@@ -58,6 +58,7 @@ export const chatbotFacts = (chatbot, agents = []) => {
     agents: boundAgentIDs(chatbot).map(id => agentLabel(id, agents)),
     live: !missing.length,
     missing,
+    labels: chatbot?.labels || {},
   }
 }
 

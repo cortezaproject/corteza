@@ -55,6 +55,11 @@ describe('what a custom app card states', () => {
     expect(customAppFacts(app('2')).updatedAt).toBe('')
   })
 
+  it('carries the labels an application wears', () => {
+    expect(customAppFacts(app('3', { labels: { foo: '' } })).labels).toEqual({ foo: '' })
+    expect(customAppFacts(app('4')).labels).toEqual({})
+  })
+
   it('sorts by name, then ID', () => {
     expect(
       sortCustomApps([
@@ -93,6 +98,7 @@ describe('what New app creates', () => {
     const a = app('7', {
       enabled: 0,
       weight: 3,
+      labels: { gdpr: '', 'human/origin': 'x' },
       unify: { kind: '', name: 'N', url: 'app/7' },
       sourceMeta: { size: 10 },
     })
@@ -102,6 +108,7 @@ describe('what New app creates', () => {
       enabled: false,
       weight: 3,
       meta: {},
+      labels: { gdpr: '', 'human/origin': 'x' },
       unify: { kind: 'custom', name: 'N', url: 'app/7' },
     })
   })

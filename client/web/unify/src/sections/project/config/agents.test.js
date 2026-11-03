@@ -79,8 +79,16 @@ describe('card facts', () => {
       missing: [],
       rules: 1,
       tools: false,
+      labels: {},
     })
     expect(agentFacts({ handle: 'h', status: 'inactive' }).name).toBe('h')
+  })
+
+  it('carries the labels an agent wears', () => {
+    expect(agentFacts(agent({ labels: { gdpr: '', 'human/x': '1' } })).labels).toEqual({
+      gdpr: '',
+      'human/x': '1',
+    })
   })
 
   it('reads one state: inactive, active, or active but needing what it lacks first', () => {

@@ -69,6 +69,18 @@
               data-test-id="dl-module-description"
             />
           </CFormGroup>
+          <CFormGroup
+            :label="$t('general.resourceLabels.field.label')"
+            :description="$t('general.resourceLabels.field.help')"
+            class="md:col-span-2"
+            data-test-id="dl-module-labels"
+          >
+            <CInputLabel
+              v-model="draft.module.labels"
+              :projectID="project.projectID"
+              :disabled="!canEdit"
+            />
+          </CFormGroup>
           <div class="md:col-span-2 grid gap-4 md:grid-cols-2" data-test-id="dl-module-identity">
             <CInputIconColor
               :icon="identity.icon"
@@ -236,10 +248,10 @@ import FieldSensitivityDialog from './FieldSensitivityDialog.vue'
 import RuleDialog from './RuleDialog.vue'
 import RuleTab from './RuleTab.vue'
 
-// One module of the Data Layer: its name, colour, description and icon,
-// field count, relations and the version it belongs to, then its fields and their
-// sanitization, validation and formatting rules, a tab each. On an editable
-// version all of it edits in place and Save writes the whole module.
+// One module of the Data Layer: its name, colour, description, labels and
+// icon, field count, relations and the version it belongs to, then its fields
+// and their sanitization, validation and formatting rules, a tab each. On an
+// editable version all of it edits in place and Save writes the whole module.
 const props = defineProps({
   module: { type: compose.Module, required: true },
   modules: { type: Array, default: () => [] },
@@ -250,7 +262,7 @@ const props = defineProps({
   sensitiveData: { type: Array, default: () => [] },
 })
 
-const { CConsequencesDialog, CInputIconColor, CPanel, CPill } = components
+const { CConsequencesDialog, CInputIconColor, CInputLabel, CPanel, CPill } = components
 
 // Whether the viewer's project roles read the Sensitive Data Registry; a
 // field's level shows as restricted when they do not.

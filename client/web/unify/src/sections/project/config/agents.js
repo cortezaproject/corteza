@@ -58,6 +58,7 @@ export const agentFacts = (agent, providers = []) => {
     missing,
     rules: ruleCount(agent),
     tools: grantsTools(agent),
+    labels: agent?.labels || {},
   }
 }
 

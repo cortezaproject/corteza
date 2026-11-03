@@ -51,10 +51,15 @@
               size="sm"
               :icon="ICON"
               :hue="hueOf(a.facts)"
-              :title="a.facts.name"
               :subtitle="$t('project.console.agents.noDescription')"
               :data-test-id="`ag-row-${a.agentID}`"
             >
+              <template #title>
+                <span class="inline-flex flex-wrap items-center gap-1.5">
+                  {{ a.facts.name }}
+                  <CLabelList :labels="a.facts.labels" :projectID="project.projectID" small />
+                </span>
+              </template>
               <template v-if="a.facts.description" #subtitle>
                 <CMarkdownLine :source="a.facts.description" />
               </template>
@@ -130,7 +135,10 @@
         @click="openEditor(a)"
       >
         <template #title>
-          <span data-test-id="ag-card-name">{{ a.facts.name }}</span>
+          <span class="inline-flex flex-wrap items-center gap-1.5">
+            <span data-test-id="ag-card-name">{{ a.facts.name }}</span>
+            <CLabelList :labels="a.facts.labels" :projectID="project.projectID" small />
+          </span>
         </template>
         <template #aside>
           <CPill
@@ -206,8 +214,8 @@ import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Agents: the agents of the shown version as cards or a list, each
-// with its status, whether it can be invoked, its rules and its tool
-// grants. One opens in the agent editor in a new tab. On the draft, New
+// with its labels, its status, whether it can be invoked, its rules and its
+// tool grants. One opens in the agent editor in a new tab. On the draft, New
 // agent adds an inactive "Agent N", and the companion (flow 3.4) builds a
 // configured one; the list is read again after each companion apply.
 const props = defineProps({
@@ -228,6 +236,7 @@ const {
   CCardGrid,
   CEmptyState,
   CEntityLabel,
+  CLabelList,
   CMarkdownLine,
   CPanel,
   CPill,
