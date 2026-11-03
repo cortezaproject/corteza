@@ -44,6 +44,8 @@ export class BaseChart {
 
   public meta: ChartMeta = {}
 
+  public labels: object = {}
+
   constructor(def: PartialChart = {}) {
     this.merge(def)
   }
@@ -112,6 +114,10 @@ export class BaseChart {
     Apply(this, c, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt')
     Apply(this, c, Boolean, 'canUpdateChart', 'canDeleteChart', 'canGrant')
     Apply(this, c, Object, 'config', 'meta')
+
+    if (typeof c.labels === 'object' && c.labels) {
+      this.labels = { ...c.labels }
+    }
 
     if (typeof c.config === 'object') {
       // Verify & normalize

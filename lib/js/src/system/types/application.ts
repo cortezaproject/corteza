@@ -76,6 +76,8 @@ export class Application {
 
   public sourceMeta?: SourceMeta = { size: 0 }
 
+  public labels: Record<string, string> = {}
+
   public canGrant: boolean = true
   public canAccessApplication: boolean = true
   public canUpdateApplication: boolean = true
@@ -107,6 +109,10 @@ export class Application {
       'canManageSourceOnApplication',
       'canManagePublicOnApplication',
     )
+
+    if (r && IsOf(r, 'labels')) {
+      this.labels = { ...r.labels }
+    }
 
     if (r && IsOf(r, 'meta')) {
       this.meta = { ...this.meta, ...r.meta }
