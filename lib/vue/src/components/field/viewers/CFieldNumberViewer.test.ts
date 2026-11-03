@@ -85,6 +85,20 @@ describe('CFieldNumberViewer', () => {
       expect(wrapper.find('[data-testid="progress-bar"]').exists()).toBe(false)
     })
 
+    it('marks the bar animated only when the field is', () => {
+      const animated = mountViewer({
+        field: field({ options: { display: 'progress', animated: true } }),
+        record: record({ score: '50' }),
+      })
+      expect(animated.find('[data-testid="progress-bar"]').classes()).toContain('animated')
+
+      const still = mountViewer({
+        field: field({ options: { display: 'progress' } }),
+        record: record({ score: '50' }),
+      })
+      expect(still.find('[data-testid="progress-bar"]').classes()).not.toContain('animated')
+    })
+
     it('renders one progress bar per multi-value', () => {
       const wrapper = mountViewer({
         field: field({ isMulti: true, options: { display: 'progress' } }),

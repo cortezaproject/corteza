@@ -131,6 +131,7 @@
                     },
                   ]
                 : []),
+              { value: 'animated', label: $t('field.kind.number.progress.animated') },
             ]"
           />
         </CFormSection>
@@ -308,6 +309,7 @@ const previewKey = computed(() => {
     o.showValue,
     o.showRelative,
     o.showProgress,
+    o.animated,
     JSON.stringify(o.thresholds || []),
   ].join('|')
 })
