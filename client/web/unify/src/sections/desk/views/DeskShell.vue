@@ -5,7 +5,7 @@
         {{ $t('project.console.desk.title') }}
       </span>
       <span
-        v-if="!isSettings"
+        v-if="!isSettings && !isOverview"
         class="ml-2 flex items-center gap-2 leading-normal"
         data-title-exclude
         data-test-id="desk-scope"
@@ -71,7 +71,7 @@
   <div class="h-full flex flex-col bg-emphasis" data-test-id="desk-shell">
     <div class="flex-1 min-h-0 flex flex-col lg:flex-row lg:gap-4 p-2 lg:p-4">
       <SectionNav
-        :stage="DESK"
+        :stage="deskStage"
         :current="sectionKey"
         :current-sub="subKey"
         :counts="counts"
@@ -107,7 +107,7 @@
           <div
             class="flex-1 min-h-0 overflow-auto"
             :class="
-              body || isSettings
+              body || isSettings || isOverview
                 ? '[--c-card-gap:16px]'
                 : 'border border-surface rounded-xl body-bg'
             "
@@ -148,6 +148,7 @@
               />
             </template>
             <DeskSettings v-else-if="isSettings" />
+            <DeskOverview v-else-if="isOverview" />
             <SectionPlaceholder
               v-else-if="section"
               :icon="section.icon"
@@ -175,7 +176,7 @@ import {
   ref,
   watch,
 } from 'vue'
-import { components } from '@planetcrust/human-vue'
+import { components, useRBACStore } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import DeskVersionPicker from '../components/DeskVersionPicker.vue'
@@ -204,6 +205,9 @@ const ApprovalsInbox = defineAsyncComponent(
 )
 const DeskSettings = defineAsyncComponent(
   () => import('../../project/components/desk/DeskSettings.vue'),
+)
+const DeskOverview = defineAsyncComponent(
+  () => import('../../project/components/desk/DeskOverview.vue'),
 )
 const DeskRequests = defineAsyncComponent(
   () => import('../../project/components/desk/DeskRequests.vue'),
@@ -424,6 +428,16 @@ const lead = computed(() => {
 const placeholderText = computed(() => lead.value)
 
 const isSettings = computed(() => sectionKey.value === 'deskSettings')
+const isOverview = computed(() => sectionKey.value === 'overview')
+
+// The desk's sections this viewer is shown: the Service overview only to
+// whoever may change the desk settings.
+const rbac = useRBACStore()
+const deskStage = computed(() =>
+  rbac.can('system/', 'settings.manage')
+    ? DESK
+    : { ...DESK, sections: DESK.sections.filter(s => !s.settingsOnly) },
+)
 
 // A queue's owner and next review, as Desk settings sets them.
 const queueFacts = computed(() => {
@@ -455,7 +469,7 @@ provide('projectPaneToolbar', '#pane-toolbar')
 provide(
   'registerScope',
   computed(() => {
-    if (isSettings.value) return null
+    if (isSettings.value || isOverview.value) return null
     const spec = (key, options) => ({
       key,
       label: t(`${D}.filters.${key}`),

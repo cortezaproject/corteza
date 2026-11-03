@@ -3007,6 +3007,11 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectRequestDeskApprovals(extra)
   }
 
+  // Count each queue's requests the caller may read: open, unassigned, near breach, breached, and of those resolved in the last 30 days how many met their service level
+  projectRequestDeskOverview(extra: AxiosRequestConfig = {}): Promise<KV> {
+    return this.SystemAPI.projectRequestDeskOverview(extra)
+  }
+
   // Save the Service Desk settings with why they change; the change is logged with who made it and when, and a new warning share moves every open request's warning
   projectRequestDeskSettings(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)

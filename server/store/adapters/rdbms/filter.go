@@ -356,6 +356,10 @@ func DefaultFilters() (f *extendedFilters) {
 			ee = append(ee, goqu.C("sla_warn_at").Lte(time.Now()))
 		}
 
+		if f.ResolvedAfter != nil {
+			ee = append(ee, goqu.C("resolved_at").Gte(*f.ResolvedAfter))
+		}
+
 		return ee, f, nil
 	}
 

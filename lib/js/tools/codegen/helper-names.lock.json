@@ -419,7 +419,8 @@
       "labelDefinition read": "findLabelDefinitionByID",
       "labelDefinition update": "updateLabelDefinition",
       "labelDefinition delete": "deleteLabelDefinition",
-      "projectRequestDesk settings": "projectRequestDeskSettings"
+      "projectRequestDesk settings": "projectRequestDeskSettings",
+      "projectRequestDesk overview": "projectRequestDeskOverview"
     },
     "compose": {
       "namespace list": "findNamespaces",

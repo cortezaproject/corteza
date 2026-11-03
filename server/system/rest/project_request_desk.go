@@ -2,6 +2,7 @@ package rest
 
 import (
 	"context"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/system/rest/request"
@@ -19,10 +20,18 @@ type ProjectRequestDesk struct {
 	settings interface {
 		Update(context.Context, service.DeskSettingsUpdate) (*types.DeskChange, error)
 	}
+	overview interface {
+		DeskOverview(context.Context, time.Time) (map[string]*service.DeskQueueOverview, error)
+	}
 }
 
 func (ProjectRequestDesk) New() *ProjectRequestDesk {
-	return &ProjectRequestDesk{ProjectRequest: *ProjectRequest{}.New(), projects: service.DefaultProject, settings: service.DefaultDeskSettings}
+	return &ProjectRequestDesk{
+		ProjectRequest: *ProjectRequest{}.New(),
+		projects:       service.DefaultProject,
+		settings:       service.DefaultDeskSettings,
+		overview:       service.DefaultProjectRequest,
+	}
 }
 
 func (ctrl *ProjectRequestDesk) Approvals(ctx context.Context, _ *request.ProjectRequestDeskApprovals) (interface{}, error) {
@@ -37,6 +46,15 @@ func (ctrl *ProjectRequestDesk) Approvals(ctx context.Context, _ *request.Projec
 // log entry the save made.
 func (ctrl *ProjectRequestDesk) Settings(ctx context.Context, r *request.ProjectRequestDeskSettings) (interface{}, error) {
 	return ctrl.settings.Update(ctx, service.DeskSettingsUpdate{SLA: r.Sla, Queues: r.Queues, Reason: r.Reason})
+}
+
+// Overview counts each queue's requests the caller reads, by the queue.
+func (ctrl *ProjectRequestDesk) Overview(ctx context.Context, _ *request.ProjectRequestDeskOverview) (interface{}, error) {
+	queues, err := ctrl.overview.DeskOverview(ctx, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"queues": queues}, nil
 }
 
 func (ctrl *ProjectRequestDesk) List(ctx context.Context, r *request.ProjectRequestDeskList) (interface{}, error) {

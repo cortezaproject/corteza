@@ -114,6 +114,9 @@ type (
 	ProjectRequestDeskApprovals struct {
 	}
 
+	ProjectRequestDeskOverview struct {
+	}
+
 	ProjectRequestDeskSettings struct {
 		// Sla POST parameter
 		//
@@ -357,6 +360,22 @@ func (r ProjectRequestDeskApprovals) Auditable() map[string]interface{} {
 
 // Fill processes request and fills internal variables
 func (r *ProjectRequestDeskApprovals) Fill(req *http.Request) (err error) {
+
+	return err
+}
+
+// NewProjectRequestDeskOverview request
+func NewProjectRequestDeskOverview() *ProjectRequestDeskOverview {
+	return &ProjectRequestDeskOverview{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskOverview) Auditable() map[string]interface{} {
+	return map[string]interface{}{}
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestDeskOverview) Fill(req *http.Request) (err error) {
 
 	return err
 }

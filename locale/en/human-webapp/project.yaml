@@ -1868,6 +1868,23 @@ console:
     emptyMine: Nothing open here is assigned to you or has you as a collaborator.
     emptyWatching: You are not watching anything open here. Open a request and choose Watch to follow it.
     emptyNearBreach: Nothing open here has used 75% of its service level target or gone past it.
+    overview:
+      notAllowed: Only those who can change the desk settings see the service overview.
+      failed: The service overview could not be loaded.
+      columns:
+        queue: Queue
+        open: Open
+        unassigned: Unassigned
+        nearBreach: Near breach
+        breached: Breached
+        met: SLA met · 30 days
+      metPct: '{n}%'
+      escalations: Escalations
+      noEscalations: No open request has warned or escalated.
+      warned: 'Warned {names}'
+      nobodyToWarn: Nobody to warn
+      escalatedTo: 'Escalated to {names}'
+      nobodyToEscalate: Nobody to escalate to
     slaFilter:
       label: Service level
       all: Any service level
@@ -6755,7 +6772,7 @@ console:
     nearBreach: Every open request you can see whose first response or resolution has used 75% or more of its target, or gone past it, the most urgent first. Paused requests are left out until their clock runs again.
     major: Incidents at Critical priority. One raised here starts at Critical.
     board: Every open request, by who is working it, its status or its priority. Drag one to another column to hand it to another member of its project, or to change its status or priority.
-    overview: Every queue on the desk, how it is holding against its service level, and what has been escalated to the service manager.
+    overview: Every queue on the desk and how it is holding against its service level, counting the requests you can read, with the share of the last 30 days' resolved requests that met it. Below, every open request whose clock has warned or escalated, the most urgent first, and who was told.
     deskSettings: "How the desk runs: its service levels, its queues and who works each one, the approval matrix, the channels requests arrive by, the projects it serves, its members, and the change log of all of it."
     eventLog: Everything recorded against this version of the project, configuration and operations alike, failures included.
     incidents: Something went wrong in production and somebody has to respond.

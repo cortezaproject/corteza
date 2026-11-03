@@ -3,6 +3,7 @@ package types
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/weburl"
@@ -36,8 +37,11 @@ type (
 		ParentID uint64 `json:"parentID,string,omitempty"`
 		// Only those whose running clock has reached its warning share or its
 		// deadline, at the time of the search.
-		SLAHot bool   `json:"slaHot,omitempty"`
-		Query  string `json:"query,omitempty"`
+		SLAHot bool `json:"slaHot,omitempty"`
+
+		// Only those resolved at or after this time.
+		ResolvedAfter *time.Time `json:"resolvedAfter,omitempty"`
+		Query         string     `json:"query,omitempty"`
 
 		Deleted filter.State `json:"deleted"`
 		// Test requests: left out by default, the only ones when exclusive.

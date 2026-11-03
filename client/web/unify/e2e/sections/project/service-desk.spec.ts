@@ -682,4 +682,74 @@ test.describe.serial('the Service Desk', () => {
       await context.close()
     }
   })
+  test('an administrator names who breaches escalate to, and the Service overview counts and lists them', async ({
+    api,
+    browser,
+    page,
+  }) => {
+    const name = OWNER.split('@')[0]
+    const { sla = {}, changeLog = [] } = (await api.system('settingsCurrent')).desk || {}
+    const admin = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+    try {
+      const adminPage = await admin.newPage()
+      await open(adminPage, '/desk/deskSettings', 'desk-sla-escalate')
+      await byTestId(adminPage, 'desk-sla-escalate').click()
+      await adminPage.locator('.p-select-filter').fill(name)
+      await adminPage.getByRole('option', { name }).click()
+      await expect(byTestId(adminPage, 'desk-settings-changes')).toHaveText(
+        `Escalate breaches to: none → ${name}`,
+      )
+      await byTestId(adminPage, 'desk-settings-reason').fill('On call this week')
+      await byTestId(adminPage, 'desk-settings-save').click()
+      await expect(byTestId(adminPage, 'desk-log-0')).toContainText(
+        `Escalate breaches to: none → ${name}`,
+      )
+
+      const breached = byTestId(adminPage, 'desk-overview-work_items-breached')
+      await open(adminPage, '/desk/overview', 'desk-overview-work_items')
+      const before = Number(await breached.innerText())
+
+      const context = await contextAs(browser, OWNER, PASSWORD)
+      const owner = await openApi(context)
+      const yesterday = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+      const id = String(
+        (
+          await owner.system('projectRequestCreate', {
+            projectID: projects[0],
+            type: 'issue_backlog',
+            title: `Escalated Alpha ${STAMP}`,
+            dueAt: yesterday,
+          })
+        ).requestID,
+      )
+      await context.close()
+
+      await adminPage.reload()
+      await expect(breached).toHaveText(String(before + 1))
+      await expect(byTestId(adminPage, `desk-overview-escalation-${id}-told`)).toHaveText(
+        `Escalated to ${name}`,
+      )
+      await expect(byTestId(adminPage, `desk-overview-escalation-${id}-sla-state`)).toHaveText(
+        /^Overdue by 1d/,
+      )
+      await shot(adminPage, 'service-desk-overview')
+      await byTestId(adminPage, `desk-overview-escalation-${id}`).click()
+      await expect(adminPage).toHaveURL(new RegExp(`/desk/backlog\\?sub=workItems&panel=${id}`))
+      await open(adminPage, `/desk/backlog?sub=workItems&panel=${id}`, 'request-sla-policy')
+
+      // Only those who may change the desk settings see it.
+      await signIn(page.context(), OWNER, PASSWORD)
+      await open(page, '/desk/my', 'section-my')
+      await expect(byTestId(page, 'section-overview')).toHaveCount(0)
+    } finally {
+      await admin.close()
+      // A key left out lingers in the server's settings; clear it instead.
+      await api.system('settingsUpdate', {
+        values: [
+          { name: 'desk.sla', value: { ...sla, escalateTo: sla.escalateTo || '' } },
+          { name: 'desk.change-log', value: changeLog },
+        ],
+      })
+    }
+  })
 })

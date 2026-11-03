@@ -17275,6 +17275,38 @@ export default class System {
     return '/project-requests/approvals'
   }
 
+  // Count each queue&#x27;s requests the caller may read: open, unassigned, near breach, breached, and of those resolved in the last 30 days how many met their service level
+  async projectRequestDeskOverview(extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectRequestDeskOverviewEndpoint(),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestDeskOverviewCancellable(extra: AxiosRequestConfig = {}): {
+    response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>
+    cancel: () => void
+  } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestDeskOverview(options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestDeskOverviewEndpoint(): string {
+    return '/project-requests/overview'
+  }
+
   // Save the Service Desk settings with why they change; the change is logged with who made it and when, and a new warning share moves every open request&#x27;s warning
   async projectRequestDeskSettings(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { sla, queues, reason } = (a as KV) || {}

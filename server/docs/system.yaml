@@ -6531,6 +6531,19 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/project-requests/overview:
+        get:
+            operationId: projectRequestDesk.overview
+            summary: 'Count each queue''s requests the caller may read: open, unassigned, near breach, breached, and of those resolved in the last 30 days how many met their service level'
+            tags:
+                - Service desk
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/project-requests/settings:
         put:
             operationId: projectRequestDesk.settings

@@ -7046,6 +7046,10 @@ endpoints:
         method: GET
         title: List the gate requests the caller may see on every version of every project they may read
         path: '/approvals'
+      - name: overview
+        method: GET
+        title: 'Count each queue''s requests the caller may read: open, unassigned, near breach, breached, and of those resolved in the last 30 days how many met their service level'
+        path: '/overview'
       - name: settings
         method: PUT
         title: 'Save the Service Desk settings with why they change; the change is logged with who made it and when, and a new warning share moves every open request''s warning'

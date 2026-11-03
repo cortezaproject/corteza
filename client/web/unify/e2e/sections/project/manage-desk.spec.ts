@@ -97,15 +97,17 @@ test.describe.serial('the service desk', () => {
     await open(page, `/projects/${projectID}/manage/triage`, 'section-placeholder')
     await expect(byTestId(page, 'section-placeholder')).toContainText('Triage')
 
-    for (const key of ['triage', 'nearBreach', 'major', 'board', 'overview']) {
+    for (const key of ['triage', 'nearBreach', 'major', 'board']) {
       await expect(byTestId(page, `section-${key}`)).toBeVisible()
     }
+    // Gate approvals and the Service overview are the Service Desk's alone.
     await expect(byTestId(page, 'section-approvals')).toHaveCount(0)
+    await expect(byTestId(page, 'section-overview')).toHaveCount(0)
     await byTestId(page, 'section-major').click()
     await expect(byTestId(page, 'requests-register')).toBeVisible()
     await expect(byTestId(page, 'section-placeholder')).toHaveCount(0)
-    await byTestId(page, 'section-overview').click()
-    await expect(byTestId(page, 'section-placeholder')).toContainText('Service overview')
+    await byTestId(page, 'section-triage').click()
+    await expect(byTestId(page, 'section-placeholder')).toContainText('Triage')
     await shot(page, 'manage-desk-placeholder')
   })
 

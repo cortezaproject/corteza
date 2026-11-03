@@ -111,7 +111,8 @@ const MANAGE_SECTIONS = [
   deskView('nearBreach', 'pi-stopwatch', 'amber'),
   deskView('major', 'pi-megaphone', 'red'),
   deskView('board', 'pi-objects-column', 'blue'),
-  unbuilt(deskView('overview', 'pi-gauge', 'teal')),
+  // Shown to whoever may change the desk settings.
+  { ...deskView('overview', 'pi-gauge', 'teal'), deskOnly: true, settingsOnly: true },
   // Gate requests are signed, not tested, so they are worked only in the
   // Service Desk; the project's roles still say who reads them.
   { ...category('approvals', 'pi-check-circle', 'green'), deskOnly: true },
