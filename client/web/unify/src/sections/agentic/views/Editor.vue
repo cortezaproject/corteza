@@ -760,53 +760,48 @@
         class="shrink-0 flex flex-col p-4 pl-0 overflow-hidden"
         :style="{ width: chatWidth + 'px' }"
       >
-        <Card
-          :pt="{
-            body: { class: 'p-0 h-full flex flex-col' },
-            content: { class: 'p-0 h-full flex flex-col min-h-0' },
-          }"
-          class="flex-1 min-h-0 overflow-hidden"
+        <div
+          class="flex-1 min-h-0 flex flex-col overflow-hidden bg-surface border border-surface rounded-xl"
+          data-testid="agent-chat-pane"
         >
-          <template #content>
-            <div
-              v-if="isCreate"
-              class="flex items-center justify-center h-full p-6 text-muted-color text-sm text-center"
-            >
-              {{ $t('agent.editor.split.chatPlaceholder') }}
-            </div>
-            <AiChat
-              v-else
-              :key="activeConvIndex"
-              :agent="agent"
-              :conversation="activeConversation"
-              :isCreate="isCreate"
-              :showTrace="false"
-            >
-              <template #header>
-                <CConversationTabs
-                  :tabs="conversations"
-                  :active-index="activeConvIndex"
-                  guard-close-when-last
-                  @update:active-index="idx => (activeConvIndex = idx)"
-                  @close="closeConversation"
-                >
-                  <template #actions>
-                    <Button
-                      icon="pi pi-plus"
-                      severity="secondary"
-                      variant="text"
-                      rounded
-                      size="small"
-                      class="!w-7 !h-7"
-                      :disabled="isCreate"
-                      @click="addConversation"
-                    />
-                  </template>
-                </CConversationTabs>
-              </template>
-            </AiChat>
-          </template>
-        </Card>
+          <div
+            v-if="isCreate"
+            class="flex items-center justify-center h-full p-6 text-muted-color text-sm text-center"
+          >
+            {{ $t('agent.editor.split.chatPlaceholder') }}
+          </div>
+          <AiChat
+            v-else
+            :key="activeConvIndex"
+            :agent="agent"
+            :conversation="activeConversation"
+            :isCreate="isCreate"
+            :showTrace="false"
+          >
+            <template #header>
+              <CConversationTabs
+                :tabs="conversations"
+                :active-index="activeConvIndex"
+                guard-close-when-last
+                @update:active-index="idx => (activeConvIndex = idx)"
+                @close="closeConversation"
+              >
+                <template #actions>
+                  <Button
+                    icon="pi pi-plus"
+                    severity="secondary"
+                    variant="text"
+                    rounded
+                    size="small"
+                    class="!w-7 !h-7"
+                    :disabled="isCreate"
+                    @click="addConversation"
+                  />
+                </template>
+              </CConversationTabs>
+            </template>
+          </AiChat>
+        </div>
       </div>
     </div>
 
