@@ -77,3 +77,7 @@ In `executeTools`, `policy.MapValues(call.Args)` is the same map, not a copy, so
 ## The console link is the result's `url`, and it overwrites a field of that name
 
 `toolkit.JSONResultWith(v, links)` sets each link as a top-level key of `v`'s JSON, after it, so a link named `url` (the convention: `weburl.<Kind>(id)`) silently replaces a resource's own `url` field — a single-form result showed the console link where the form's address should be. A kind with an address of its own returns it under another name (`formURL` in `project_external_form_handler.go`).
+
+## An LLM provider's timeout is a silence timeout, and a slow stub tests it live
+
+`config.timeout` on a provider is how long the vendor may send nothing — before the headers or between streamed chunks (`llm/sse.go` watchdog); a stream that keeps arriving is bounded only by the caller's deadline (the agent's `execution.limits.timeout`) or 10 minutes. `http.Client.Timeout` counts the body read, so it must not come back on `postStream`: a long streamed answer would be cut mid-token with `Client.Timeout … while reading body`. To exercise it end to end, point a kind `other` provider at a local Python SSE stub on `127.0.0.1` (link-local restriction lets loopback through); the stub must answer `GET /v1/models` or the provider stays `unreachable` and no agent runs on it.
