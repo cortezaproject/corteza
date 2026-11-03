@@ -200,7 +200,7 @@ describe('decodeWorkflow', () => {
     expect(te.target).toBe('10')
   })
 
-  it('converts child absolute positions to relative (swimlane)', () => {
+  it('places a swimlane child at its stored parent-relative position', () => {
     const parent = makeStep({
       stepID: '100',
       kind: 'visual',
@@ -208,18 +208,11 @@ describe('decodeWorkflow', () => {
     })
     const child = makeStep({
       stepID: '101',
-      meta: {
-        visual: {
-          id: '101',
-          xywh: [250, 350, 200, 80], // absolute: parent offset + 50,50
-          parent: '100',
-        },
-      },
+      meta: { visual: { id: '101', xywh: [50, 50, 200, 80], parent: '100' } },
     })
     const { nodes } = decodeWorkflow(makeWorkflow([parent, child]), [])
     const childNode = nodes.find(n => n.id === '101')
     expect(childNode.parentNode).toBe('100')
-    // Relative position should be absolute - parent position
     expect(childNode.position).toEqual({ x: 50, y: 50 })
   })
 
@@ -308,22 +301,41 @@ describe('encodeWorkflow', () => {
     expect(triggers[0].meta.visual.edges).toHaveLength(1)
   })
 
-  it('resolves child absolute position from relative (swimlane encode)', () => {
-    const parent = makeStep({
-      stepID: '100',
-      kind: 'visual',
-      meta: { visual: { id: '100', xywh: [200, 300, 400, 240], parent: '1' } },
-    })
-    const child = makeStep({
-      stepID: '101',
-      meta: { visual: { id: '101', xywh: [250, 350, 200, 80], parent: '100' } },
-    })
-    const { nodes, edges } = decodeWorkflow(makeWorkflow([parent, child]), [])
-    const { steps } = encodeWorkflow(nodes, edges)
-    const childStep = steps.find(s => s.stepID === '101')
-    // Encoded xywh should be absolute (parent pos + relative pos)
-    expect(childStep.meta.visual.xywh[0]).toBe(250) // 200 + 50
-    expect(childStep.meta.visual.xywh[1]).toBe(350) // 300 + 50
+  it('stores a swimlane child relative to its parent', () => {
+    const nodes = [
+      {
+        id: '100',
+        type: 'visual',
+        position: { x: 200, y: 300 },
+        data: { stepID: '100', kind: 'visual', ref: 'swimlane', width: 400, height: 240 },
+      },
+      {
+        id: '101',
+        type: 'workflow',
+        position: { x: 50, y: 50 },
+        parentNode: '100',
+        data: { stepID: '101', kind: 'expressions' },
+      },
+    ]
+    const { steps } = encodeWorkflow(nodes, [])
+    const childVisual = steps.find(s => s.stepID === '101').meta.visual
+    expect(childVisual.parent).toBe('100')
+    expect(childVisual.xywh.slice(0, 2)).toEqual([50, 50])
+  })
+
+  it('stores a child whose parent is gone at the top level', () => {
+    const nodes = [
+      {
+        id: '101',
+        type: 'workflow',
+        position: { x: 50, y: 50 },
+        parentNode: '999',
+        data: { stepID: '101', kind: 'expressions' },
+      },
+    ]
+    const { steps } = encodeWorkflow(nodes, [])
+    expect(steps[0].meta.visual.parent).toBe('1')
+    expect(steps[0].meta.visual.xywh.slice(0, 2)).toEqual([50, 50])
   })
 })
 
@@ -506,6 +518,88 @@ describe('node size on the grid', () => {
     expect(nodes[0].style).toEqual({
       width: `${VISUAL_NODE.content.width}px`,
       height: `${VISUAL_NODE.content.height}px`,
+    })
+  })
+})
+
+// ─── Corteza data ─────────────────────────────────────────────────────────────
+
+describe('a workflow stored by Corteza', () => {
+  // Steps inside a swimlane as Corteza 2026.9 stores them: mxGraph geometry,
+  // xywh relative to the swimlane.
+  const corteza = {
+    steps: [
+      {
+        stepID: '50',
+        kind: 'visual',
+        ref: 'swimlane',
+        meta: {
+          visual: {
+            defaultName: false,
+            edges: null,
+            id: '50',
+            parent: '1',
+            value: 'Lane',
+            xywh: [400, 300, 700, 260],
+          },
+        },
+      },
+      {
+        stepID: '51',
+        kind: 'expressions',
+        ref: '',
+        meta: {
+          visual: {
+            defaultName: false,
+            edges: null,
+            id: '51',
+            parent: '50',
+            value: 'Inside',
+            xywh: [60, 80, 200, 80],
+          },
+        },
+      },
+      {
+        stepID: '52',
+        kind: 'termination',
+        ref: '',
+        meta: {
+          visual: {
+            defaultName: false,
+            edges: null,
+            id: '52',
+            parent: '50',
+            value: 'End',
+            xywh: [400, 80, 200, 80],
+          },
+        },
+      },
+    ],
+    paths: [
+      {
+        parentID: '51',
+        childID: '52',
+        meta: {
+          visual: { id: '53', parent: '1', points: null, style: null, value: '' },
+        },
+      },
+    ],
+  }
+
+  it('draws steps inside their swimlane', () => {
+    const { nodes } = decodeWorkflow(corteza, [])
+    const inside = nodes.find(n => n.id === '51')
+    expect(inside.parentNode).toBe('50')
+    expect(inside.position).toEqual({ x: 60, y: 80 })
+  })
+
+  it('keeps every step where Corteza put it after a save', () => {
+    const { nodes, edges } = decodeWorkflow(corteza, [])
+    const { steps } = encodeWorkflow(nodes, edges)
+    corteza.steps.forEach(({ stepID, meta }) => {
+      const saved = steps.find(s => s.stepID === stepID).meta.visual
+      expect(saved.parent).toBe(meta.visual.parent)
+      expect(saved.xywh.slice(0, 2)).toEqual(meta.visual.xywh.slice(0, 2))
     })
   })
 })

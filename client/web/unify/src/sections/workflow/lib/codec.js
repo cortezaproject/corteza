@@ -329,23 +329,15 @@ export function decodeWorkflow(workflow, triggers = []) {
     })
   })
 
-  // 2b. Convert absolute → relative positions for children of visual parents.
-  // Human stores xywh in absolute canvas coordinates; VueFlow interprets a
-  // child's `position` as relative to its `parentNode`. Without this pass,
-  // nodes nested in a swimlane jump to the wrong spot on decode.
-  const nodeById = new Map(nodes.map(n => [n.id, n]))
+  // 2b. A nested node's xywh is relative to its parent (the mxGraph model
+  // Corteza stores), which is what VueFlow reads from `position` under a
+  // `parentNode`. A node whose parent is missing sits at the top level with
+  // its stored coordinates, as mxGraph places it.
+  const nodeIds = new Set(nodes.map(n => n.id))
   nodes.forEach(n => {
-    if (!n.parentNode) return
-    const parent = nodeById.get(n.parentNode)
-    if (!parent) {
-      // Parent missing — treat as top-level to avoid orphaned relative coords.
+    if (n.parentNode && !nodeIds.has(n.parentNode)) {
       n.parentNode = undefined
       n.extent = undefined
-      return
-    }
-    n.position = {
-      x: (n.position?.x || 0) - (parent.position?.x || 0),
-      y: (n.position?.y || 0) - (parent.position?.y || 0),
     }
   })
 
@@ -397,29 +389,16 @@ export function encodeWorkflow(nodes, edges) {
     }
   })
 
-  // Resolve absolute positions: a child of a visual parent carries a position
-  // relative to the parent, but Human expects absolute xywh. Walk parents
-  // up to the root, summing offsets, and expose the result via `absPos`.
-  const nodeById = new Map(nodes.map(n => [n.id, n]))
-  function absolutePosition(node) {
-    let x = node.position?.x || 0
-    let y = node.position?.y || 0
-    let cur = node.parentNode ? nodeById.get(node.parentNode) : null
-    const guard = new Set()
-    while (cur && !guard.has(cur.id)) {
-      guard.add(cur.id)
-      x += cur.position?.x || 0
-      y += cur.position?.y || 0
-      cur = cur.parentNode ? nodeById.get(cur.parentNode) : null
-    }
-    return { x, y }
-  }
+  // A nested node's xywh is stored relative to its parent, as VueFlow holds
+  // it; a node whose parent is gone is stored at the top level.
+  const nodeIds = new Set(nodes.map(n => n.id))
 
   // Encode nodes
   nodes.forEach(node => {
     const { data = {} } = node
 
-    const abs = absolutePosition(node)
+    const pos = { x: node.position?.x || 0, y: node.position?.y || 0 }
+    const parent = node.parentNode && nodeIds.has(node.parentNode) ? node.parentNode : '1'
 
     if (node.type === 'trigger' || data.kind === 'trigger') {
       // Trigger node → trigger entry
@@ -445,7 +424,7 @@ export function encodeWorkflow(nodes, edges) {
             visual: {
               id: e.id,
               value: e.label || '',
-              parent: node.parentNode || '1',
+              parent,
               points: e.data?.points || [],
               style,
             },
@@ -467,8 +446,8 @@ export function encodeWorkflow(nodes, edges) {
             id: node.id,
             value: data.label || '',
             defaultName: data.defaultName || false,
-            xywh: [abs.x, abs.y, STEP_NODE.width, STEP_NODE.height],
-            parent: node.parentNode || '1',
+            xywh: [pos.x, pos.y, STEP_NODE.width, STEP_NODE.height],
+            parent,
             edges: triggerEdges,
           },
         },
@@ -515,12 +494,12 @@ export function encodeWorkflow(nodes, edges) {
             value: data.label || '',
             defaultName: data.defaultName || false,
             xywh: [
-              abs.x,
-              abs.y,
+              pos.x,
+              pos.y,
               data.width || styleInfo.width || STEP_NODE.width,
               data.height || styleInfo.height || STEP_NODE.height,
             ],
-            parent: node.parentNode || '1',
+            parent,
           },
         },
       })
