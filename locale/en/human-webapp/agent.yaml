@@ -83,15 +83,8 @@ editor:
     placeholder: Select topics...
     title: Title
   labels:
-    createNew: Create new
-    dialogCreate: Create Label
-    dialogEdit: Edit Label
     help: Labels used to group and categorize this agent
     label: Labels
-    name: Name
-    placeholder: Select label to add...
-    value: Value
-    valueHelp: Optional value for this label
   limits:
     label: Limits
   maxIterations:

@@ -479,6 +479,44 @@ recordNavigation:
   next: Next record
   prev: Previous record
 reset: Reset
+resourceLabels:
+  add: Add label
+  create: Create a new label
+  createAndAdd: Create and add
+  createNamed: 'Create label "{name}"'
+  empty: There are no labels yet. Create the first one below.
+  filter:
+    help: Shows only what carries every label picked.
+    label: Labels
+    placeholder: Any labels
+  form:
+    colour: Colour
+    failed: The label could not be saved. Try again.
+    icon: Icon
+    name: Name
+    namePlaceholder: Label name
+    nameRequired: Give the label a name.
+    preview: Preview
+  hues:
+    amber: Amber
+    blue: Blue
+    emerald: Emerald
+    gray: Grey
+    green: Green
+    indigo: Indigo
+    orange: Orange
+    purple: Purple
+    red: Red
+    rose: Rose
+    teal: Teal
+    violet: Violet
+  noMatch: No label matches your search.
+  none: No labels
+  remove: 'Remove label "{name}"'
+  scope:
+    global: Global
+    project: This project
+  search: Search labels
 resourceList:
   filter:
     exclusive: Only

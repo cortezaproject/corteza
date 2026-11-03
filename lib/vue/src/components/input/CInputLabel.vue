@@ -1,245 +1,219 @@
 <template>
-  <div class="flex flex-col gap-3">
-    <!-- MultiSelect + Create button -->
-    <div class="flex gap-2">
-      <MultiSelect
-        :model-value="selectedLabelObjects"
-        :options="allLabels"
-        option-label="name"
-        :placeholder="placeholder"
-        :disabled="disabled"
-        :loading="loading"
-        class="flex-1"
-        display="chip"
-        filter
-        fluid
-        @update:model-value="onSelectionChange"
-        @show="onShow"
-      >
-        <template #option="{ option }">
-          <span>{{ option.name }}</span>
+  <div class="flex flex-wrap items-center gap-1.5" data-input-label v-bind="$attrs">
+    <CLabel
+      v-for="d in selected"
+      :key="d.key"
+      :name="d.name"
+      :color="d.color"
+      :icon="d.icon"
+      :removable="!disabled"
+      :remove-label="t('general.resourceLabels.remove', { name: d.name })"
+      @remove="toggle(d.key)"
+    />
+    <button
+      v-if="!disabled"
+      type="button"
+      class="inline-flex items-center gap-1 rounded-full border border-dashed border-surface px-2.5 py-1 text-sm text-muted-color hover:text-color hover:border-primary focus-visible:outline-2"
+      data-input-label-add
+      @click="open"
+    >
+      <i class="pi pi-plus text-xs" aria-hidden="true" />
+      {{ t('general.resourceLabels.add') }}
+    </button>
+    <span v-else-if="!selected.length" class="text-sm text-muted-color">
+      {{ t('general.resourceLabels.none') }}
+    </span>
+
+    <Popover ref="popover" @hide="reset">
+      <div class="w-72 flex flex-col gap-2" data-input-label-popover>
+        <template v-if="!creating">
+          <IconField>
+            <InputIcon class="pi pi-search" />
+            <InputText
+              v-model="query"
+              :placeholder="t('general.resourceLabels.search')"
+              size="small"
+              fluid
+              autofocus
+              data-input-label-search
+              @keydown.enter.prevent="onEnter"
+            />
+          </IconField>
+
+          <ul
+            class="flex flex-col max-h-64 overflow-y-auto"
+            role="listbox"
+            aria-multiselectable="true"
+          >
+            <li
+              v-for="d in matches"
+              :key="d.key"
+              role="option"
+              :aria-selected="isOn(d.key)"
+              tabindex="0"
+              class="flex items-center gap-2 rounded-md px-2 py-1.5 cursor-pointer hover:bg-emphasis focus-visible:outline-2"
+              :class="{ 'bg-primary/10': isOn(d.key) }"
+              :data-input-label-option="d.key"
+              @click="toggle(d.key)"
+              @keydown.enter.prevent="toggle(d.key)"
+              @keydown.space.prevent="toggle(d.key)"
+            >
+              <i
+                class="pi text-xs w-3"
+                :class="isOn(d.key) ? 'pi-check text-primary' : ''"
+                aria-hidden="true"
+              />
+              <CLabel :name="d.name" :color="d.color" :icon="d.icon" small />
+              <span v-if="projectID" class="ml-auto text-xs text-muted-color whitespace-nowrap">
+                {{
+                  d.projectID && d.projectID !== '0'
+                    ? t('general.resourceLabels.scope.project')
+                    : t('general.resourceLabels.scope.global')
+                }}
+              </span>
+            </li>
+            <li v-if="!matches.length && !loading" class="px-2 py-1.5 text-sm text-muted-color">
+              {{ query ? t('general.resourceLabels.noMatch') : t('general.resourceLabels.empty') }}
+            </li>
+          </ul>
+
+          <button
+            type="button"
+            class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-primary font-medium border-t border-surface pt-2 hover:bg-emphasis focus-visible:outline-2"
+            data-input-label-create
+            @click="startCreate"
+          >
+            <i class="pi pi-plus text-xs" aria-hidden="true" />
+            <span class="whitespace-normal break-words text-left">
+              {{
+                query.trim()
+                  ? t('general.resourceLabels.createNamed', { name: query.trim() })
+                  : t('general.resourceLabels.create')
+              }}
+            </span>
+          </button>
         </template>
-      </MultiSelect>
-      <Button
-        icon="pi pi-plus"
-        :aria-label="createLabel"
-        v-tooltip.top="createLabel"
-        @click="openCreateDialog"
-        :disabled="disabled"
-      />
-    </div>
 
-    <!-- Create Label Dialog -->
-    <CDialog v-model:visible="dialogVisible" :title="createDialogLabel" size="sm">
-      <Form
-        ref="dialogFormRef"
-        :resolver="dialogResolver"
-        :initialValues="dialogInitialValues"
-        @submit="onDialogSubmit"
-      >
-        <div class="flex flex-col gap-4">
-          <CFormGroup name="name" :label="nameLabel" input-id="label-name">
-            <InputText id="label-name" name="name" v-model="dialogForm.name" />
-          </CFormGroup>
-        </div>
-      </Form>
-
-      <template #footer>
-        <div class="flex justify-end gap-2">
-          <Button
-            :label="cancelBtnLabel"
-            severity="secondary"
-            text
-            size="small"
-            @click="dialogVisible = false"
-          />
-          <Button
-            :label="saveBtnLabel"
-            severity="primary"
-            size="small"
-            @click="dialogFormRef?.submit?.()"
-          />
-        </div>
-      </template>
-    </CDialog>
+        <template v-else>
+          <CLabelForm v-model="draft" :error="error" @submit="saveDraft" />
+          <div class="flex justify-end gap-2">
+            <Button
+              :label="t('general.label.cancel')"
+              severity="secondary"
+              text
+              size="small"
+              @click="creating = false"
+            />
+            <Button
+              :label="t('general.resourceLabels.createAndAdd')"
+              size="small"
+              :loading="saving"
+              data-input-label-save
+              @click="saveDraft"
+            />
+          </div>
+        </template>
+      </div>
+    </Popover>
   </div>
 </template>
 
-<script setup>
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+<script setup lang="ts">
+import { computed, ref, toRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import CLabel from '../label/CLabel.vue'
+import CLabelForm, { type LabelDraft } from '../label/CLabelForm.vue'
+import { useLabelCatalogue } from '../../composables/useLabelCatalogue'
+import { LABEL_HUE_DEFAULT, LABEL_ICON_DEFAULT } from '../label/labels'
 
-defineOptions({ inheritAttrs: false })
+// The labels a resource carries, edited as pills: remove one with its ×, add
+// one from the catalogue through "Add label", or create one there. Only
+// catalogue labels are shown; any other key the resource carries (bookkeeping
+// such as human/connection-id) is kept as it is. `projectID` is the
+// resource's project, whose labels are offered next to the global ones.
+defineOptions({ name: 'CInputLabel', inheritAttrs: false })
 
-const props = defineProps({
-  modelValue: {
-    type: Object,
-    default: () => ({}),
-  },
-  placeholder: {
-    type: String,
-    default: 'Select labels...',
-  },
-  disabled: {
-    type: Boolean,
-    default: false,
-  },
-  kind: {
-    type: String,
-    default: '',
-  },
-  // Labels (i18n injected from parent)
-  createLabel: { type: String, default: 'Create new' },
-  createDialogLabel: { type: String, default: 'Create Label' },
-  nameLabel: { type: String, default: 'Name' },
-  saveBtnLabel: { type: String, default: 'Save' },
-  cancelBtnLabel: { type: String, default: 'Cancel' },
-  requiredMessage: { type: String, default: 'Name is required' },
-  invalidHandleMessage: {
-    type: String,
-    default:
-      'Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number',
-  },
-})
-
-const HANDLE_PATTERN = /^[A-Za-z][0-9A-Za-z_\-.]*[A-Za-z0-9]$|^[A-Za-z]$/
-
-const emit = defineEmits(['update:modelValue'])
-
-const $SystemAPI = inject('$SystemAPI')
-
-const allLabels = ref([])
-const loading = ref(false)
-
-// Dialog state
-const dialogVisible = ref(false)
-const dialogForm = ref({ name: '' })
-const dialogFormRef = ref(null)
-
-let cancelCurrentRequest = null
-
-// Convert modelValue map keys into label objects for MultiSelect binding
-const selectedLabelObjects = computed(() => {
-  if (!props.modelValue || typeof props.modelValue !== 'object') return []
-  return Object.keys(props.modelValue)
-    .map(name => allLabels.value.find(l => l.name === name))
-    .filter(Boolean)
-})
-
-// --- Fetching Labels ---
-
-async function fetchLabels() {
-  if (cancelCurrentRequest) {
-    cancelCurrentRequest()
-    cancelCurrentRequest = null
-  }
-
-  loading.value = true
-  try {
-    const params = { limit: 200 }
-    if (props.kind) {
-      params.kind = props.kind
-    }
-
-    const { response, cancel } = $SystemAPI.labelListCancellable(params)
-    cancelCurrentRequest = cancel
-
-    const result = await response()
-    const set = Array.isArray(result) ? result : result.set || []
-
-    allLabels.value = set.map(l => ({
-      name: l.name || '',
-    }))
-
-    // Ensure any labels in modelValue that aren't in the API response are still in the options
-    ensureModelValueInOptions()
-  } catch (e) {
-    if (e?.message !== 'canceled') {
-      allLabels.value = []
-    }
-  } finally {
-    loading.value = false
-    cancelCurrentRequest = null
-  }
-}
-
-function ensureModelValueInOptions() {
-  if (!props.modelValue) return
-  for (const name of Object.keys(props.modelValue)) {
-    if (!allLabels.value.find(l => l.name === name)) {
-      allLabels.value.push({ name })
-    }
-  }
-}
-
-function onShow() {
-  if (allLabels.value.length === 0) {
-    fetchLabels()
-  }
-}
-
-// --- Selection handling ---
-
-function onSelectionChange(selected) {
-  const labels = {}
-  for (const item of selected) {
-    labels[item.name] = props.modelValue?.[item.name] || ''
-  }
-  emit('update:modelValue', labels)
-}
-
-// --- Dialog ---
-
-const dialogInitialValues = computed(() => ({ name: '' }))
-
-function dialogResolver({ values }) {
-  const errors = {}
-  const name = (values?.name || '').trim()
-  if (!name) {
-    errors.name = [{ message: props.requiredMessage }]
-  } else if (!HANDLE_PATTERN.test(name)) {
-    errors.name = [{ message: props.invalidHandleMessage }]
-  }
-  return { errors }
-}
-
-function openCreateDialog() {
-  dialogForm.value = { name: '' }
-  dialogVisible.value = true
-}
-
-function onDialogSubmit({ valid, values }) {
-  if (!valid) return
-  const name = (values?.name || dialogForm.value.name || '').trim()
-  if (!name) return
-
-  // Add to options if not already there
-  if (!allLabels.value.find(l => l.name === name)) {
-    allLabels.value = [...allLabels.value, { name }]
-  }
-
-  // Add to selection
-  const updated = { ...(props.modelValue || {}) }
-  updated[name] = ''
-  emit('update:modelValue', updated)
-
-  dialogVisible.value = false
-}
-
-// --- Watchers ---
-
-watch(
-  () => props.modelValue,
-  () => ensureModelValueInOptions(),
-  { deep: true },
+const props = withDefaults(
+  defineProps<{
+    modelValue?: Record<string, unknown> | null
+    projectID?: string | number | null
+    disabled?: boolean
+  }>(),
+  { modelValue: () => ({}), projectID: null, disabled: false },
 )
 
-onMounted(() => {
-  fetchLabels()
+const emit = defineEmits<{ 'update:modelValue': [Record<string, unknown>] }>()
+
+const { t } = useI18n()
+const { definitions, loading, resolve, create } = useLabelCatalogue(toRef(props, 'projectID'))
+
+const popover = ref<{ toggle: (e: Event) => void; hide: () => void } | null>(null)
+const query = ref('')
+const creating = ref(false)
+const saving = ref(false)
+const error = ref('')
+const draft = ref<LabelDraft>(blankDraft())
+
+function blankDraft(name = ''): LabelDraft {
+  return { name, color: LABEL_HUE_DEFAULT, icon: LABEL_ICON_DEFAULT }
+}
+
+const current = computed(() => props.modelValue || {})
+const selected = computed(() => resolve(current.value))
+const isOn = (key: string) => Object.prototype.hasOwnProperty.call(current.value, key)
+
+const matches = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q) return definitions.value
+  return definitions.value.filter(
+    d => d.name.toLowerCase().includes(q) || d.key.toLowerCase().includes(q),
+  )
 })
 
-onBeforeUnmount(() => {
-  if (cancelCurrentRequest) {
-    cancelCurrentRequest()
+function toggle(key: string) {
+  const next = { ...current.value }
+  if (isOn(key)) delete next[key]
+  else next[key] = ''
+  emit('update:modelValue', next)
+}
+
+function open(e: Event) {
+  popover.value?.toggle(e)
+}
+
+function reset() {
+  query.value = ''
+  creating.value = false
+  error.value = ''
+}
+
+function onEnter() {
+  if (matches.value.length === 1) toggle(matches.value[0].key)
+  else if (!matches.value.length && query.value.trim()) startCreate()
+}
+
+function startCreate() {
+  draft.value = blankDraft(query.value.trim())
+  error.value = ''
+  creating.value = true
+}
+
+async function saveDraft() {
+  if (!draft.value.name.trim()) {
+    error.value = t('general.resourceLabels.form.nameRequired')
+    return
   }
-})
+  saving.value = true
+  error.value = ''
+  try {
+    const d = await create({ ...draft.value, name: draft.value.name.trim() })
+    emit('update:modelValue', { ...current.value, [d.key]: '' })
+    creating.value = false
+    query.value = ''
+  } catch (e: unknown) {
+    error.value = (e as { message?: string })?.message || t('general.resourceLabels.form.failed')
+  } finally {
+    saving.value = false
+  }
+}
 </script>

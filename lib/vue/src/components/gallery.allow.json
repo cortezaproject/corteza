@@ -44,7 +44,6 @@
   "CInputKeyValueMap",
   "CInputKnowledgeBase",
   "CInputLLM",
-  "CInputLabel",
   "CInputLocation",
   "CInputModel",
   "CInputModule",

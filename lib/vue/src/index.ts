@@ -64,6 +64,9 @@ export type {
 export { useAgentTurn } from './composables/useAgentTurn'
 export { useDecoratedMentions } from './composables/useDecoratedMentions'
 export { useResourceList } from './composables/useResourceList'
+export { useLabelCatalogue, invalidateLabelCatalogue } from './composables/useLabelCatalogue'
+export { LABEL_HUES, LABEL_ICONS, labelFilterParam, labelKeys } from './components/label/labels'
+export type { LabelDefinition, LabelSet } from './components/label/labels'
 export {
   CHANGED_AT_KEY,
   CHANGED_AT_SORT,

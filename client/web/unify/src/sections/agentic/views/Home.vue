@@ -14,6 +14,9 @@
       :items="agentList"
       :filter="filter"
       :filter-defaults="filterDefaults"
+      :filter-labels="{
+        labels: { label: $t('general.resourceLabels.filter.label'), value: () => '' },
+      }"
       :states="['deleted']"
       @update:filter="Object.assign(filter, $event)"
       :sorting="sorting"
@@ -62,6 +65,7 @@
               icon="pi pi-box"
               :label="$t('agent.list.builtIn')"
             />
+            <CLabelList :labels="data.labels" :projectID="data.projectID" />
           </span>
           <span
             v-if="data.meta?.description"
@@ -70,6 +74,10 @@
             <CMarkdownLine :source="data.meta.description" />
           </span>
         </div>
+      </template>
+
+      <template #filter-chip-labels="{ value }">
+        <CLabelList :labels="value" />
       </template>
 
       <template #body-status="{ data }">
@@ -95,11 +103,17 @@
 
     <Popover ref="filterMenu">
       <div class="p-2 w-64">
-        <CResourceStatusFilter
-          :filter="filter"
-          :states="['deleted']"
-          @update:filter="Object.assign(filter, $event)"
-        />
+        <div class="flex flex-col gap-4">
+          <CResourceStatusFilter
+            :filter="filter"
+            :states="['deleted']"
+            @update:filter="Object.assign(filter, $event)"
+          />
+          <CLabelFilter
+            :model-value="filter.labels"
+            @update:model-value="Object.assign(filter, { labels: $event })"
+          />
+        </div>
       </div>
     </Popover>
   </CViewContainer>
@@ -110,6 +124,7 @@ import {
   changedAtText,
   changedAtField,
   components,
+  labelFilterParam,
   useConfirmDelete,
   usePermissions,
   useRBACStore,
@@ -121,6 +136,8 @@ import { useRouter } from 'vue-router'
 import { useAgentStore } from '@planetcrust/human-vue'
 
 const {
+  CLabelFilter,
+  CLabelList,
   CMarkdownLine,
   CPill,
   CResourceList,
@@ -174,10 +191,13 @@ const {
   handleSort,
   handlePageChange,
   filterList,
-} = useResourceList(params => $SystemAPI.agentListCancellable(params), {
-  filter: { query: '', deleted: '0' },
-  pagination: { limit: 50 },
-})
+} = useResourceList(
+  params => $SystemAPI.agentListCancellable({ ...params, labels: labelFilterParam(params.labels) }),
+  {
+    filter: { query: '', deleted: '0', labels: [] },
+    pagination: { limit: 50 },
+  },
+)
 
 // Methods
 function handleRowClick({ data }) {

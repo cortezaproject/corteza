@@ -53,15 +53,7 @@
       </CFormGroup>
 
       <CFormGroup :label="$t('list.dialog.create.labels')">
-        <CInputLabel
-          v-model="form.labels"
-          :placeholder="$t('list.dialog.create.labelsPlaceholder')"
-          :create-label="$t('list.dialog.create.labelsCreateNew')"
-          :create-dialog-label="$t('list.dialog.create.labelsDialogCreate')"
-          :name-label="$t('list.dialog.create.labelsName')"
-          :save-btn-label="$t('list.button.create')"
-          :cancel-btn-label="$t('list.button.cancel')"
-        />
+        <CInputLabel v-model="form.labels" :projectID="projectID" />
       </CFormGroup>
     </div>
     <template #footer>
@@ -103,6 +95,8 @@ const props = defineProps({
   initialDescription: { type: String, default: '' },
   initialLabels: { type: Object, default: () => ({}) },
   initialRunAs: { type: [String, Number], default: null },
+  // The TAQ's project, whose labels are offered next to the global ones.
+  projectID: { type: [String, Number], default: null },
   // Shows the settings without taking any input or offering Apply.
   readOnly: { type: Boolean, default: false },
 })

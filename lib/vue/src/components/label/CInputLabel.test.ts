@@ -1,0 +1,110 @@
+import { beforeEach, describe, it, expect, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import CInputLabel from '../input/CInputLabel.vue'
+import CLabelList from './CLabelList.vue'
+import { invalidateLabelCatalogue } from '../../composables/useLabelCatalogue'
+
+const catalogue = [
+  { labelDefinitionID: '1', key: 'gdpr', name: 'GDPR', color: 'violet', icon: 'pi pi-shield' },
+  {
+    labelDefinitionID: '2',
+    key: 'high-priority',
+    name: 'High priority',
+    color: 'red',
+    icon: 'pi pi-flag',
+  },
+]
+
+const api = () => ({
+  labelDefinitionList: vi.fn(async () => ({ set: catalogue })),
+  labelDefinitionCreate: vi.fn(async (d: Record<string, string>) => ({
+    labelDefinitionID: '3',
+    key: 'onboarding',
+    ...d,
+  })),
+})
+
+let $SystemAPI: ReturnType<typeof api>
+
+const mountInput = async (modelValue: Record<string, unknown>) => {
+  const w = mount(CInputLabel, {
+    props: { modelValue },
+    global: {
+      provide: { $SystemAPI },
+      stubs: { Popover: { template: '<div><slot /></div>', methods: { toggle() {}, hide() {} } } },
+    },
+  })
+  await flushPromises()
+  return w
+}
+
+const lastModel = (w: ReturnType<typeof mount>) =>
+  (w.emitted('update:modelValue') || []).at(-1)?.[0] as Record<string, unknown>
+
+beforeEach(() => {
+  invalidateLabelCatalogue()
+  $SystemAPI = api()
+})
+
+describe('CInputLabel', () => {
+  it('shows only catalogue labels, never a bookkeeping key', async () => {
+    const w = await mountInput({ gdpr: '', 'human/connection-revision': '3' })
+    const pills = w.findAll('[data-input-label] > [data-label]')
+    expect(pills.map(p => p.text())).toEqual(['GDPR'])
+    expect(w.text()).not.toContain('human/connection-revision')
+  })
+
+  it('adds and removes a label, keeping bookkeeping keys as they were', async () => {
+    const w = await mountInput({ gdpr: '', 'human/connection-revision': '3' })
+
+    await w.get('[data-input-label-option="high-priority"]').trigger('click')
+    expect(lastModel(w)).toEqual({
+      gdpr: '',
+      'human/connection-revision': '3',
+      'high-priority': '',
+    })
+
+    await w.get('[data-label-remove]').trigger('click')
+    expect(lastModel(w)).toEqual({ 'human/connection-revision': '3' })
+  })
+
+  it('creates a label in place and adds it', async () => {
+    const w = await mountInput({})
+    await w.get('[data-input-label-search]').setValue('Onboarding')
+    await w.get('[data-input-label-create]').trigger('click')
+    await w.get('[data-hue-swatch="teal"]').trigger('click')
+    await w.get('[data-input-label-save]').trigger('click')
+    await flushPromises()
+
+    expect($SystemAPI.labelDefinitionCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Onboarding', color: 'teal', icon: 'pi pi-tag' }),
+    )
+    expect(lastModel(w)).toEqual({ onboarding: '' })
+  })
+
+  it('asks for the project and the global labels inside a project', async () => {
+    mount(CInputLabel, {
+      props: { modelValue: {}, projectID: '42' },
+      global: { provide: { $SystemAPI } },
+    })
+    await flushPromises()
+    expect($SystemAPI.labelDefinitionList).toHaveBeenCalledWith(
+      expect.objectContaining({ projectID: '42', includeGlobal: true }),
+    )
+  })
+})
+
+describe('CLabelList', () => {
+  it('draws the catalogue labels a resource carries, one fetch for many rows', async () => {
+    const rows = [{ gdpr: '' }, { 'high-priority': '', installedByProject: '7' }, {}].map(labels =>
+      mount(CLabelList, { props: { labels }, global: { provide: { $SystemAPI } } }),
+    )
+    await flushPromises()
+    expect(rows.map(r => r.findAll('[data-label]').map(p => p.text()))).toEqual([
+      ['GDPR'],
+      ['High priority'],
+      [],
+    ])
+    expect($SystemAPI.labelDefinitionList).toHaveBeenCalledTimes(1)
+  })
+})

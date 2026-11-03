@@ -565,6 +565,7 @@
       :initial-description="editor.automation.value.meta?.description"
       :initial-labels="editor.automation.value.labels"
       :initial-run-as="editor.automation.value.runAs"
+      :project-i-d="editor.automation.value.projectID"
       :read-only="editor.readOnly.value"
       @saved="handleConfigSave"
     />

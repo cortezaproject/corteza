@@ -14,13 +14,6 @@ dialog:
     descriptionPlaceholder: What does this automation do?
     header: Create New TAQ
     labels: Labels
-    labelsCreateNew: Create new
-    labelsDialogCreate: Create Label
-    labelsDialogEdit: Edit Label
-    labelsName: Name
-    labelsPlaceholder: Select label to add...
-    labelsValue: Value
-    labelsValueHelp: Optional value for this label
     name: TAQ Name
     namePlaceholder: Enter TAQ name...
     nameRequired: Name is required

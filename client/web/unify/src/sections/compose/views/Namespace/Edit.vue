@@ -94,15 +94,7 @@
             <!-- Labels -->
             <div class="flex gap-4">
               <CFormGroup :label="$t('namespace.labels.label')" class="flex-1">
-                <CInputLabel
-                  v-model="namespace.labels"
-                  :placeholder="$t('namespace.labels.placeholder')"
-                  :create-label="$t('namespace.labels.createNew')"
-                  :create-dialog-label="$t('namespace.labels.dialogCreate')"
-                  :name-label="$t('namespace.labels.name')"
-                  :save-btn-label="$t('general.label.save')"
-                  :cancel-btn-label="$t('general.label.cancel')"
-                />
+                <CInputLabel v-model="namespace.labels" :projectID="namespace.projectID" />
               </CFormGroup>
               <div class="flex-1" />
             </div>

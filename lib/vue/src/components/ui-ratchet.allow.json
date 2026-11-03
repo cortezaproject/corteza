@@ -40,7 +40,6 @@
     "components/input/CInputDocumentType.vue": 1,
     "components/input/CInputKnowledgeBase.vue": 2,
     "components/input/CInputLLM.vue": 1,
-    "components/input/CInputLabel.vue": 1,
     "components/input/CInputModel.vue": 1,
     "components/input/CInputModule.vue": 2,
     "components/input/CInputModuleField.vue": 2,

@@ -33,11 +33,7 @@ import:
 label:
   permissions: Permissions
 labels:
-  createNew: Create new
-  dialogCreate: Create Label
   label: Labels
-  name: Name
-  placeholder: Select label to add...
 logo:
   label: Logo
   placeholder: Choose an image for namespace logo or drop it here...

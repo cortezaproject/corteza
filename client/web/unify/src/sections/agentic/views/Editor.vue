@@ -181,12 +181,7 @@
                 >
                   <CInputLabel
                     v-model="agent.labels"
-                    :placeholder="$t('agent.editor.labels.placeholder')"
-                    :create-label="$t('agent.editor.labels.createNew')"
-                    :create-dialog-label="$t('agent.editor.labels.dialogCreate')"
-                    :name-label="$t('agent.editor.labels.name')"
-                    :save-btn-label="$t('general.label.save')"
-                    :cancel-btn-label="$t('general.label.cancel')"
+                    :projectID="agent.projectID"
                     :disabled="!canEditDefinition"
                   />
                 </CFormGroup>
