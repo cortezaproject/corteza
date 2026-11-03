@@ -144,7 +144,7 @@
         <div class="flex flex-col gap-2" role="radiogroup">
           <template v-for="g in PATTERN_GROUPS" :key="g.key">
             <span
-              class="pt-1 first:pt-0 text-xs font-semibold uppercase tracking-wide text-muted-color"
+              class="pt-1 first:pt-0 text-item-title"
               :data-test-id="`mr-pattern-group-${g.key}`"
             >
               {{ $t(`${T}.pattern.groups.${g.key}`) }}
