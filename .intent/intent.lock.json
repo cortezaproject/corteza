@@ -4961,6 +4961,21 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/components/input/CInputDuration.gallery.ts": {
+      "h": "fafbab4d82ab",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-03"
+    },
+    "lib/vue/src/components/input/CInputDuration.test.ts": {
+      "h": "472775bd4987",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-03"
+    },
+    "lib/vue/src/components/input/CInputDuration.vue": {
+      "h": "6d087c3e1a00",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-03"
+    },
     "lib/vue/src/components/input/CInputFile.vue": {
       "h": "636910810e50",
       "doc": "lib/vue/src/components/input/input.intent.md",
@@ -5181,10 +5196,20 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-28"
     },
-    "lib/vue/src/components/input/index.ts": {
-      "h": "d97ddfe67b87",
+    "lib/vue/src/components/input/duration.test.ts": {
+      "h": "f0a0e52252a4",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-03"
+    },
+    "lib/vue/src/components/input/duration.ts": {
+      "h": "a3acd0b90923",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-03"
+    },
+    "lib/vue/src/components/input/index.ts": {
+      "h": "1675b9f0948a",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-03"
     },
     "lib/vue/src/components/loader/CLoaderLogo.vue": {
       "h": "5b257053930e",

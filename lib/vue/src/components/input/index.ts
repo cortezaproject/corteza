@@ -41,6 +41,7 @@ export { default as CInputAttachmentUploadSingle } from './CInputAttachmentUploa
 export { default as CInputFileField } from './CInputFileField.vue'
 export { default as CInputCorredorScript } from './CInputCorredorScript.vue'
 export { default as CInputCron } from './CInputCron.vue'
+export { default as CInputDuration } from './CInputDuration.vue'
 export { default as CInputChart } from './CInputChart.vue'
 export { default as CInputLabel } from './CInputLabel.vue'
 export { default as CInputLocation } from './CInputLocation.vue'

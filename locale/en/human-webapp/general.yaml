@@ -15,6 +15,17 @@ deleted: Deleted
 description: Description
 disable: Disable
 disabled: Disabled
+duration:
+  amount: Amount
+  choose: Choose a duration
+  custom: Custom…
+  unit:
+    d: days
+    h: hours
+    label: Unit
+    m: minutes
+    s: seconds
+  unreadable: 'The stored value "{value}" is not a duration this form can read. Choose one to replace it.'
 edit-workflow: Edit Workflow
 editor:
   configure: Configure
