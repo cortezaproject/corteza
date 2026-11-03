@@ -16,7 +16,7 @@ tests: []
 ## Intention
 
 Create or reconfigure one LLM provider: identity, provider kind, prompt URL,
-and the API key — the credential AI features depend on.
+response timeout, and the API key — the credential AI features depend on.
 
 ## UX capabilities
 
@@ -46,6 +46,11 @@ and the API key — the credential AI features depend on.
   only, never to loading a record: a stored provider opens as stored and clean.
   Validation reads the kind from the record, since the watcher changes it
   without the form hearing of it.
+- "Response timeout" (`config.timeout`): how long the provider may send
+  nothing — before it answers, or between parts of a streamed answer —
+  before a call fails. A reply that keeps arriving is never cut; the agent's
+  own timeout bounds the run. Empty means 10 minutes. The form refuses, and
+  the server rejects, anything but a positive Go duration ("90s", "5m").
 - "Default for new agents" (`config.default`): the provider a new agent naming
   none is given when it is created. At most one is the default; the server
   clears the others and refuses it on a guard provider.

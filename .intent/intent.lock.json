@@ -916,10 +916,20 @@
       "doc": "client/web/unify/src/sections/admin/views/system/Label/List.intent.md",
       "t": "2026-10-27"
     },
+    "client/web/unify/src/sections/admin/views/system/LLMProvider/duration.js": {
+      "h": "2e522f741a7d",
+      "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/LLMProvider.intent.md",
+      "t": "2026-11-03"
+    },
+    "client/web/unify/src/sections/admin/views/system/LLMProvider/duration.test.js": {
+      "h": "708d61fb4fd2",
+      "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/LLMProvider.intent.md",
+      "t": "2026-11-03"
+    },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.vue": {
-      "h": "b0c276c1dd3e",
+      "h": "6326c91a708a",
       "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-03"
     },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/List.vue": {
       "h": "11cc10734056",
