@@ -457,6 +457,15 @@ var resourceScopeExempt = map[string]bool{
 	"system_chatbot_undelete":       true,
 	"system_chatbot_regenerate_key": true,
 
+	// The label catalogue is instance-wide, or a project's own: neither has a
+	// namespace or module for checkAllow to narrow on. The service gates every
+	// call with its label-definition rights, a create in a project with the
+	// project's build right as well.
+	"system_label_lookup": true,
+	"system_label_create": true,
+	"system_label_update": true,
+	"system_label_delete": true,
+
 	// An LLM provider is one instance-wide connection to a model vendor. There
 	// is no namespace or module for checkAllow to narrow on; the lookup goes
 	// through Search, which checks CanSearchLlmProviders, and the update

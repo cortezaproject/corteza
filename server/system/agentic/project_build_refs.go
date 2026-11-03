@@ -245,3 +245,27 @@ func knowledgeBaseInProject(ctx context.Context, projectID uint64, ref string, d
 		},
 	)
 }
+
+// labelInProject resolves a label among the project's own; a global label is
+// not the project's to change.
+func labelInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
+	return inProject("label", projectID, ref,
+		func(id uint64) (owned, error) {
+			d, err := sysService.DefaultLabelDefinition.FindByID(ctx, id)
+			if err != nil {
+				return owned{}, err
+			}
+			return owned{d.ID, d.ProjectID}, nil
+		},
+		func(key string) ([]owned, error) {
+			set, _, err := sysService.DefaultLabelDefinition.Search(ctx, sysTypes.LabelDefinitionFilter{
+				ProjectID: projectID, Key: []string{key}, Paging: filter.Paging{Limit: 2},
+			})
+			out := make([]owned, 0, len(set))
+			for _, d := range set {
+				out = append(out, owned{d.ID, d.ProjectID})
+			}
+			return out, err
+		},
+	)
+}

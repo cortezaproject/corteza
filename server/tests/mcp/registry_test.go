@@ -74,6 +74,7 @@ func buildRegistry(t *testing.T) *hmcp.Registry {
 	sysAgentic.LlmProviderHandler(reg)
 	sysAgentic.ScriptHandler(reg)
 	sysAgentic.ChatbotHandler(reg)
+	sysAgentic.LabelHandler(reg)
 	sysAgentic.ProjectHandler(reg)
 	sysAgentic.ProjectBuildHandler(reg, nil)
 	sysAgentic.DiscoveryHandler(reg, "http://discovery.invalid", stubSigner{})
@@ -471,7 +472,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"ChartHandler(", "PageLayoutHandler(", "TAQHandler(", "WorkflowHandler(", "TriggerHandler(", "EventTypeHandler(", "ConstructHandler(", "ReminderHandler(",
 		"DiscoveryHandler(", "UserHandler(", "UserGroupHandler(", "RoleHandler(", "PermissionHandler(",
 		"AuthClientHandler(", "FederationHandler(", "ApplicationHandler(", "ThemeHandler(", "SkillHandler(",
-		"AgentHandler(", "ChatbotHandler(", "LlmProviderHandler(", "ScriptHandler(", "ProjectHandler(",
+		"AgentHandler(", "ChatbotHandler(", "LabelHandler(", "LlmProviderHandler(", "ScriptHandler(", "ProjectHandler(",
 		"ProjectBuildHandler(",
 	} {
 		assert.Containsf(t, src, ctor,
@@ -489,7 +490,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"UserHandler": true, "UserGroupHandler": true, "RoleHandler": true,
 		"PermissionHandler": true,
 		"AuthClientHandler": true, "FederationHandler": true, "ApplicationHandler": true, "ThemeHandler": true,
-		"SkillHandler": true, "AgentHandler": true, "ChatbotHandler": true,
+		"SkillHandler": true, "AgentHandler": true, "ChatbotHandler": true, "LabelHandler": true,
 		"LlmProviderHandler": true, "ScriptHandler": true, "ProjectHandler": true, "ProjectBuildHandler": true,
 	}
 	for _, line := range strings.Split(src, "\n") {

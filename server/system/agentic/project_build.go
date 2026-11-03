@@ -31,8 +31,8 @@ import (
 //
 //   - a compose resource belongs to the project through its namespace, so the
 //     project's namespace is passed as the source's `namespace`;
-//   - an agent, chatbot, custom application, role, TAQ, workflow or trigger
-//     carries a ProjectID
+//   - an agent, chatbot, custom application, role, TAQ, workflow, trigger or
+//     label carries a ProjectID
 //     column, so the project
 //     travels on the context (projectlink) for the source handler to stamp on
 //     what it creates and to narrow a listing by, and every reference argument
@@ -189,6 +189,10 @@ var projectBuildKinds = []buildKind{
 		src("automation_trigger_update", "trigger", "triggerID", "workflow"),
 		src("automation_trigger_delete", "trigger", "triggerID"), src("automation_trigger_undelete", "trigger"),
 	}},
+	{resolve: labelInProject, sources: []buildSource{
+		src("system_label_lookup", "label"), src("system_label_create"),
+		src("system_label_update", "label"), src("system_label_delete", "label"),
+	}},
 }
 
 const (
@@ -265,6 +269,7 @@ func buildSources(reg toolRegistrar, agents projectBuildAgents) *buildCapture {
 	ChatbotHandler(sources)
 	ApplicationHandler(sources)
 	RoleHandler(sources)
+	LabelHandler(sources)
 
 	return sources
 }

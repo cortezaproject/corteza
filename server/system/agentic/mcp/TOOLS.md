@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (328)
+## Registered tools (336)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -128,6 +128,10 @@ too, so a live listing is two longer than this table.
 | `system_federation_node_undelete` | configuring | write | both, conditional |
 | `system_federation_node_update` | configuring | write | both, conditional |
 | `system_federation_shared_module_lookup` | configuring | read | both, conditional |
+| `system_label_create` | configuring | write | both |
+| `system_label_delete` | configuring | destructive | both |
+| `system_label_lookup` | configuring | read | both |
+| `system_label_update` | configuring | write | both |
 | `system_llm_provider_lookup` | configuring, project | read | both |
 | `system_llm_provider_update` | configuring | write | both |
 | `system_permission_grant` | configuring | write | both |
@@ -207,6 +211,10 @@ too, so a live listing is two longer than this table.
 | `system_project_knowledge_register_delete` | project | destructive | both |
 | `system_project_knowledge_register_lookup` | project | read | both |
 | `system_project_knowledge_register_update` | project | write | both |
+| `system_project_label_create` | project | write | both |
+| `system_project_label_delete` | project | destructive | both |
+| `system_project_label_lookup` | project | read | both |
+| `system_project_label_update` | project | write | both |
 | `system_project_lookup` | project | read | both |
 | `system_project_member_add` | project | write | both |
 | `system_project_member_lookup` | project | read | both |
@@ -376,12 +384,12 @@ Present in the table above, but not on every instance.
 
 | Dimension | Value | Tools |
 |---|---|---|
-| group | configuring | 119 |
+| group | configuring | 123 |
 | group | configuring, project | 6 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 4 |
-| group | project | 175 |
+| group | project | 179 |
 | group | usage | 23 |
-| risk | destructive | 56 |
-| risk | read | 93 |
-| risk | write | 179 |
+| risk | destructive | 58 |
+| risk | read | 95 |
+| risk | write | 183 |

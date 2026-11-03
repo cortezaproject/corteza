@@ -1258,6 +1258,58 @@ Look up the modules a paired node shares with this server — the ones it expose
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `sharedModuleID` | string |  | Shared module ID as a string, to prevent precision loss. Omit to list instead. |
 
+### `system_label_create` {#system_label_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Add a label to the catalogue. A label is a catalogue entry resources carry to be grouped and filtered across the console: a name people read, a colour and an icon its pill is drawn with, and a key resources store. Global labels can go on any resource; a project's own labels only on that project's resources. Resources take labels through the 'labels' argument of their own create and update tools, as a JSON array of keys. The key is derived from the name ("High priority" becomes "high-priority") unless given, and is refused when the label's scope already has it; check system_label_lookup first. Outside a project this makes a global label, which takes the right to manage labels; inside one, the project's own, which its builders make in a draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | The name people read on the pill, e.g. "High priority". |
+| `color` | string |  | The hue the pill is tinted in. Default gray. |
+| `description` | string |  | What the label means and when to use it, in a sentence. |
+| `icon` | string |  | A PrimeIcons class shown on the pill, e.g. "pi pi-flag", "pi pi-shield", "pi pi-star". Default "pi pi-tag". |
+| `key` | string |  | The key resources store, e.g. "high-priority": lower case letters, digits, '.', '_' and '-'. Omit to derive it from the name. It cannot be changed afterwards. |
+
+### `system_label_delete` {#system_label_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring`.
+
+Remove a label from the catalogue. A label is a catalogue entry resources carry to be grouped and filtered across the console: a name people read, a colour and an icon its pill is drawn with, and a key resources store. Global labels can go on any resource; a project's own labels only on that project's resources. Resources take labels through the 'labels' argument of their own create and update tools, as a JSON array of keys. Resources that carry it keep its key, but it is no longer shown on them, offered in pickers or accepted by the 'labels' argument of a create or update. To take it off resources instead, update them with the labels they should keep.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | string | Yes | The label's key, or its ID as a string to prevent precision loss. |
+
+### `system_label_lookup` {#system_label_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+Read the label catalogue. A label is a catalogue entry resources carry to be grouped and filtered across the console: a name people read, a colour and an icon its pill is drawn with, and a key resources store. Global labels can go on any resource; a project's own labels only on that project's resources. Resources take labels through the 'labels' argument of their own create and update tools, as a JSON array of keys. Provide 'label' (its key or ID) to fetch one with its description and how many live resources of each kind carry it; omit it to list the labels as {labelDefinitionID, key, name, color, icon, scope}. Call this before setting labels on a resource: only keys listed here are accepted, and a missing one is added with system_label_create.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | string |  | The label's key (e.g. "high-priority"), or its ID as a string to prevent precision loss. Omit to list. |
+| `limit` | string |  | Maximum labels to return when listing, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | Filter the listing to labels whose key or name contains this text. |
+
+### `system_label_update` {#system_label_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Change a label's name, colour, icon or description. A label is a catalogue entry resources carry to be grouped and filtered across the console: a name people read, a colour and an icon its pill is drawn with, and a key resources store. Global labels can go on any resource; a project's own labels only on that project's resources. Resources take labels through the 'labels' argument of their own create and update tools, as a JSON array of keys. The key stays as it is, so every resource carrying the label keeps it and shows the new name, colour and icon at once. Omitted arguments are left as they are. Find the label with system_label_lookup.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | string | Yes | The label's key, or its ID as a string to prevent precision loss. |
+| `color` | string |  | New hue. |
+| `description` | string |  | New description. Pass an empty string to clear it. |
+| `icon` | string |  | New PrimeIcons class, e.g. "pi pi-flag". |
+| `name` | string |  | New name. An empty string is ignored: a label needs one. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
+
 ### `system_llm_provider_lookup` {#system_llm_provider_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
@@ -2447,6 +2499,62 @@ Change an entry of a draft project's knowledge register. Only the arguments you 
 | `thirdPartyCategory` | string |  | high, limited, prohibited, minimal or not-applicable. Empty clears it. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `updatedOn` | string |  | Last update of the material, RFC3339. Empty clears it. |
+
+### `system_project_label_create` {#system_project_label_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Add a label to the catalogue. Scoped to a project: links what it creates to the project and refuses anything the project does not own. A label is a catalogue entry resources carry to be grouped and filtered across the console: a name people read, a colour and an icon its pill is drawn with, and a key resources store. Global labels can go on any resource; a project's own labels only on that project's resources. Resources take labels through the 'labels' argument of their own create and update tools, as a JSON array of keys. The key is derived from the name ("High priority" becomes "high-priority") unless given, and is refused when the label's scope already has it; check system_project_label_lookup first. Outside a project this makes a global label, which takes the right to manage labels; inside one, the project's own, which its builders make in a draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | The name people read on the pill, e.g. "High priority". |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `color` | string |  | The hue the pill is tinted in. Default gray. |
+| `description` | string |  | What the label means and when to use it, in a sentence. |
+| `icon` | string |  | A PrimeIcons class shown on the pill, e.g. "pi pi-flag", "pi pi-shield", "pi pi-star". Default "pi pi-tag". |
+| `key` | string |  | The key resources store, e.g. "high-priority": lower case letters, digits, '.', '_' and '-'. Omit to derive it from the name. It cannot be changed afterwards. |
+
+### `system_project_label_delete` {#system_project_label_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Remove a label from the catalogue. Scoped to a project: links what it creates to the project and refuses anything the project does not own. A label is a catalogue entry resources carry to be grouped and filtered across the console: a name people read, a colour and an icon its pill is drawn with, and a key resources store. Global labels can go on any resource; a project's own labels only on that project's resources. Resources take labels through the 'labels' argument of their own create and update tools, as a JSON array of keys. Resources that carry it keep its key, but it is no longer shown on them, offered in pickers or accepted by the 'labels' argument of a create or update. To take it off resources instead, update them with the labels they should keep.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | string | Yes | The label's key, or its ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_label_lookup` {#system_project_label_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Read the label catalogue. Scoped to a project: links what it creates to the project and refuses anything the project does not own. A label is a catalogue entry resources carry to be grouped and filtered across the console: a name people read, a colour and an icon its pill is drawn with, and a key resources store. Global labels can go on any resource; a project's own labels only on that project's resources. Resources take labels through the 'labels' argument of their own create and update tools, as a JSON array of keys. Provide 'label' (its key or ID) to fetch one with its description and how many live resources of each kind carry it; omit it to list the labels as {labelDefinitionID, key, name, color, icon, scope}. Call this before setting labels on a resource: only keys listed here are accepted, and a missing one is added with system_project_label_create.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `label` | string |  | The label's key (e.g. "high-priority"), or its ID as a string to prevent precision loss. Omit to list. |
+| `limit` | string |  | Maximum labels to return when listing, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | Filter the listing to labels whose key or name contains this text. |
+
+### `system_project_label_update` {#system_project_label_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change a label's name, colour, icon or description. Scoped to a project: links what it creates to the project and refuses anything the project does not own. A label is a catalogue entry resources carry to be grouped and filtered across the console: a name people read, a colour and an icon its pill is drawn with, and a key resources store. Global labels can go on any resource; a project's own labels only on that project's resources. Resources take labels through the 'labels' argument of their own create and update tools, as a JSON array of keys. The key stays as it is, so every resource carrying the label keeps it and shows the new name, colour and icon at once. Omitted arguments are left as they are. Find the label with system_project_label_lookup.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `label` | string | Yes | The label's key, or its ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `color` | string |  | New hue. |
+| `description` | string |  | New description. Pass an empty string to clear it. |
+| `icon` | string |  | New PrimeIcons class, e.g. "pi pi-flag". |
+| `name` | string |  | New name. An empty string is ignored: a label needs one. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_lookup` {#system_project_lookup}
 
