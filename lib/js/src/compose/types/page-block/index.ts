@@ -24,8 +24,11 @@ export { PageBlockCustom } from './custom'
 export function PageBlockMaker<T extends PageBlock>(i: { kind: string }): T {
   const PageBlockTemp = Registry.get(i.kind)
   if (PageBlockTemp === undefined) {
-    // Unknown block kind — return a plain PageBlock so the page can still load
-    return new PageBlock(i) as T
+    // Unknown block kind (one this webapp removed, or never had): a plain
+    // PageBlock that keeps its kind, so saving the page does not erase it
+    const block = new PageBlock(i)
+    block.kind = i.kind || ''
+    return block as T
   }
 
   if (i instanceof PageBlock) {

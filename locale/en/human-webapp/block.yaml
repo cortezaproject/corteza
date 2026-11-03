@@ -733,6 +733,10 @@ navigation:
   url: URL
   warning: Warning
 noConfiguration: Block not configured correctly
+unsupported:
+  SocialFeed: Social feed blocks are no longer supported.
+  Report: Report blocks are no longer supported.
+  other: This kind of block ({kind}) is not supported.
 progress:
   add: + Add
   aggregate:

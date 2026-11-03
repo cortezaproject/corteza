@@ -64,9 +64,7 @@
               :page="page"
               :record="record"
             />
-            <CEmptyState v-else bare class="h-full justify-center">
-              {{ tab.block.kind || $t('block.tabs.noBlock') }}
-            </CEmptyState>
+            <UnsupportedBlock v-else :kind="tab.block.kind" :empty="$t('block.tabs.noBlock')" />
           </div>
           <CEmptyState v-else bare class="h-full justify-center">
             {{ $t('block.tabs.noBlock') }}
@@ -83,6 +81,7 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
 import { resolveBlock } from '../registry'
+import UnsupportedBlock from './UnsupportedBlock.vue'
 import { interpolateDisplayString } from '../../../lib/record-filter'
 
 const { CEmptyState } = components

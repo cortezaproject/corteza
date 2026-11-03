@@ -11,6 +11,11 @@
         :page="page"
         :record="record"
       />
+      <UnsupportedBlock
+        v-else
+        :kind="visibleBlocks[0]?.kind"
+        :empty="$t('block.noConfiguration')"
+      />
       <CLoadingState v-if="loading" size="sm" fill class="block-busy" />
     </div>
   </div>
@@ -48,9 +53,7 @@
               :page="page"
               :record="record"
             />
-            <CEmptyState v-else bare class="h-full justify-center">
-              {{ block.kind || $t('block.noConfiguration') }}
-            </CEmptyState>
+            <UnsupportedBlock v-else :kind="block.kind" :empty="$t('block.noConfiguration')" />
             <CLoadingState v-if="loading" size="sm" fill class="block-busy" />
           </div>
         </div>
@@ -66,8 +69,9 @@ import 'gridstack/dist/gridstack.min.css'
 import { components } from '@planetcrust/human-vue'
 import { resolveBlock } from './registry'
 import { foldLayout } from './fold'
+import UnsupportedBlock from './Blocks/UnsupportedBlock.vue'
 
-const { CEmptyState, CLoadingState } = components
+const { CLoadingState } = components
 
 const COLS = 48
 
