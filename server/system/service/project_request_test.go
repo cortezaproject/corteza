@@ -432,3 +432,53 @@ func TestProjectRequest_Queues(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, set, 2)
 }
+
+// A request is raised with its service level's deadlines, a wait moves them
+// later when it ends, and one stored before service levels is read with the
+// clocks it would have had.
+func TestProjectRequest_ServiceLevel(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true}}
+
+	defer func(clock func() *time.Time) { now = clock }(now)
+	at := time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
+	now = func() *time.Time { v := at; return &v }
+
+	r, err := svc.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", Priority: "high"})
+	require.NoError(t, err)
+	require.Equal(t, types.SLAStandard, r.Meta.SLAPolicy)
+	require.Equal(t, at.Add(30*time.Minute), *r.RespondBy)
+	require.Equal(t, at.Add(8*time.Hour), *r.ResolveBy)
+
+	save := func(status string, after time.Duration) *types.ProjectRequest {
+		t.Helper()
+		at = time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC).Add(after)
+		res, err := svc.Update(ctx, &types.ProjectRequest{ID: r.ID, Title: "x", Status: status, Priority: "high", Source: "portal", UpdatedAt: r.UpdatedAt})
+		require.NoError(t, err)
+		r = res
+		return res
+	}
+	save("waiting_customer", time.Hour)
+	save("in_progress", 3*time.Hour)
+
+	got, err := svc.FindByID(ctx, r.ID)
+	require.NoError(t, err)
+	start := time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
+	require.Equal(t, start.Add(time.Hour), got.RespondedAt.UTC())
+	require.Equal(t, start.Add(10*time.Hour), got.ResolveBy.UTC())
+	require.Nil(t, got.PausedAt)
+
+	old := &types.ProjectRequest{ID: nextID(), ProjectID: rev.ID, RevisionID: rev.ID, LastRevisionID: rev.ID, Type: types.ProjectRequestIncident,
+		Title: "old", Status: "assigned", Priority: "low", Queue: "first_line", CreatedAt: start}
+	require.NoError(t, store.CreateProjectRequest(ctx, s, old))
+	set, _, err := svc.Search(ctx, types.ProjectRequestFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	for _, x := range set {
+		if x.ID == old.ID {
+			require.Equal(t, start.Add(80*time.Hour), x.ResolveBy.UTC())
+			require.Equal(t, start, x.RespondedAt.UTC())
+		}
+	}
+}

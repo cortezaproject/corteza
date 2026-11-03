@@ -42324,28 +42324,36 @@ func (s *Store) LookupProjectRequestByID(ctx context.Context, id uint64) (_ *sys
 // This function is auto-generated
 func (Store) sortableProjectRequestFields() map[string]string {
 	return map[string]string{
-		"assignee_id": "rel_assignee",
-		"assigneeid":  "rel_assignee",
-		"created_at":  "created_at",
-		"createdat":   "created_at",
-		"deleted_at":  "deleted_at",
-		"deletedat":   "deleted_at",
-		"due_at":      "due_at",
-		"dueat":       "due_at",
-		"id":          "id",
-		"priority":    "priority",
-		"queue":       "queue",
-		"ref_no":      "ref_no",
-		"refno":       "ref_no",
-		"resolved_at": "resolved_at",
-		"resolvedat":  "resolved_at",
-		"revision_id": "rel_revision",
-		"revisionid":  "rel_revision",
-		"status":      "status",
-		"title":       "title",
-		"type":        "type",
-		"updated_at":  "updated_at",
-		"updatedat":   "updated_at",
+		"assignee_id":  "rel_assignee",
+		"assigneeid":   "rel_assignee",
+		"created_at":   "created_at",
+		"createdat":    "created_at",
+		"deleted_at":   "deleted_at",
+		"deletedat":    "deleted_at",
+		"due_at":       "due_at",
+		"dueat":        "due_at",
+		"id":           "id",
+		"paused_at":    "paused_at",
+		"pausedat":     "paused_at",
+		"priority":     "priority",
+		"queue":        "queue",
+		"ref_no":       "ref_no",
+		"refno":        "ref_no",
+		"resolve_by":   "resolve_by",
+		"resolveby":    "resolve_by",
+		"resolved_at":  "resolved_at",
+		"resolvedat":   "resolved_at",
+		"respond_by":   "respond_by",
+		"respondby":    "respond_by",
+		"responded_at": "responded_at",
+		"respondedat":  "responded_at",
+		"revision_id":  "rel_revision",
+		"revisionid":   "rel_revision",
+		"status":       "status",
+		"title":        "title",
+		"type":         "type",
+		"updated_at":   "updated_at",
+		"updatedat":    "updated_at",
 	}
 }
 
@@ -42396,6 +42404,14 @@ func (s *Store) collectProjectRequestCursorValues(res *systemType.ProjectRequest
 					return res.DueAt
 				case "resolvedat", "resolved_at":
 					return res.ResolvedAt
+				case "respondby", "respond_by":
+					return res.RespondBy
+				case "resolveby", "resolve_by":
+					return res.ResolveBy
+				case "respondedat", "responded_at":
+					return res.RespondedAt
+				case "pausedat", "paused_at":
+					return res.PausedAt
 				case "createdat", "created_at":
 					return res.CreatedAt
 				case "updatedat", "updated_at":

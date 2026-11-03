@@ -5676,6 +5676,30 @@ var ProjectRequest = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "RespondBy", Sortable: true,
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "respond_by"},
+		},
+
+		&dal.Attribute{
+			Ident: "ResolveBy", Sortable: true,
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "resolve_by"},
+		},
+
+		&dal.Attribute{
+			Ident: "RespondedAt", Sortable: true,
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "responded_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "PausedAt", Sortable: true,
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "paused_at"},
+		},
+
+		&dal.Attribute{
 			Ident: "Meta",
 			Type: &dal.TypeJSON{
 				DefaultValue: "{}",

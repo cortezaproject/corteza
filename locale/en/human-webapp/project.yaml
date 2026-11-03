@@ -2036,6 +2036,37 @@ console:
       take: Take it
     routing:
       title: Routing
+    serviceLevel:
+      title: Service level
+      policies:
+        standard: Standard · targets by priority · counted around the clock
+        statutory_30d: Statutory · 30 calendar days
+        statutory_72h: Statutory · 72 hours
+        due_date: Due date · no service level clock
+      clocks:
+        respond: First response
+        resolve: Resolution
+        due: Due date
+      target: target {time}
+      noDueDate: No due date is set, so there is nothing to run to.
+      states:
+        ok: '{time} left'
+        near: '{time} left'
+        breached: Breached {time} ago
+        paused: Paused · {time} left
+        met: Met
+        late: Missed by {time}
+      dueStates:
+        ok: Due in {time}
+        near: Due in {time}
+        breached: Overdue by {time}
+        paused: Paused · due in {time}
+        met: Done
+        late: Done {time} late
+      units:
+        m: '{n}m'
+        h: '{n}h'
+        d: '{n}d'
     facts:
       version: Version
       opened: Opened

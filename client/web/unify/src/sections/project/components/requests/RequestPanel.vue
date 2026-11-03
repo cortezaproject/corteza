@@ -528,6 +528,8 @@
             />
           </section>
 
+          <RequestServiceLevel v-if="draft.id && draft.sla" :request="draft" :card="CARD" />
+
           <RequestDiscussion
             v-if="draft.id"
             :project="project"
@@ -602,6 +604,7 @@ import EvidenceModal from '../monitoringRules/EvidenceModal.vue'
 import RequestFieldGroups from './RequestFieldGroups.vue'
 import RequestDiscussion from './RequestDiscussion.vue'
 import RequestPeople from './RequestPeople.vue'
+import RequestServiceLevel from './RequestServiceLevel.vue'
 import RequestTimeline from './RequestTimeline.vue'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
@@ -739,6 +742,7 @@ const saving = usePanelSave({
     'projectID',
     'test',
     'resolvedAt',
+    'sla',
     'versions',
     'archived',
     'canUpdate',

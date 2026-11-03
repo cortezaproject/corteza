@@ -85,6 +85,7 @@ func (svc *projectRequest) Assign(ctx context.Context, projectID uint64, IDs []u
 			}
 			r.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 			r.UpdatedAt = now()
+			r.ApplySLA(olds[len(olds)-1], *r.UpdatedAt)
 			changed = append(changed, r)
 		}
 

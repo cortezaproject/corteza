@@ -21,6 +21,12 @@ _project_requestDefs: {
 		{name: "LastFiredAt", type: "time.Time", ptr: true, json: "lastFiredAt,omitempty"},
 		// A backlog item its parent cannot be resolved without, while open.
 		{name: "BlocksParent", type: "bool", json: "blocksParent,omitempty"},
+		// The service level it is worked to and its targets in minutes, fixed
+		// when it was raised; a due-date policy's resolve target is the time
+		// from its start to its due date.
+		{name: "SLAPolicy", type: "string", json: "slaPolicy,omitempty"},
+		{name: "RespondMins", type: "int", json: "respondMins,omitempty"},
+		{name: "ResolveMins", type: "int", json: "resolveMins,omitempty"},
 	]}
 }
 
@@ -174,6 +180,15 @@ project_request: {
 			}
 			due_at:      schema.SortableTimestampNilField
 			resolved_at: schema.SortableTimestampNilField
+			// When its first response and its resolution are due: its start plus
+			// the policy's targets, moved later by every pause. No first
+			// response is due under a due-date policy.
+			respond_by: schema.SortableTimestampNilField
+			resolve_by: schema.SortableTimestampNilField
+			// When it first left New.
+			responded_at: schema.SortableTimestampNilField
+			// When its clocks stopped for a waiting status; nil while they run.
+			paused_at: schema.SortableTimestampNilField
 			meta: {
 				type: _project_requestDefs.ProjectRequestMeta
 				dal: {type: "JSON", defaultEmptyObject: true}

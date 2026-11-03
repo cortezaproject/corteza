@@ -102,6 +102,7 @@ func (svc *projectRequest) Search(ctx context.Context, f types.ProjectRequestFil
 	aProps := &projectRequestActionProps{search: &f}
 
 	f.Check = func(res *types.ProjectRequest) (bool, error) {
+		res.FillSLA()
 		return svc.ac.CanReadProjectRequest(ctx, res), nil
 	}
 
@@ -237,6 +238,7 @@ func (svc *projectRequest) insert(ctx context.Context, p *types.Project, new *ty
 	if new.Resolved() {
 		new.ResolvedAt = now()
 	}
+	new.ApplySLA(nil, new.CreatedAt)
 
 	return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		if new.RefNo, err = nextProjectRequestRef(ctx, s, new.ProjectID, new.Type, new.Test); err != nil {
@@ -327,6 +329,7 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		res.Meta = upd.Meta
 		res.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 		res.UpdatedAt = now()
+		res.ApplySLA(old, *res.UpdatedAt)
 
 		return store.UpdateProjectRequest(ctx, svc.store, res)
 	}()
@@ -522,6 +525,9 @@ func loadProjectRequest(ctx context.Context, s store.ProjectRequests, ID uint64)
 	}
 	if res, err = store.LookupProjectRequestByID(ctx, s, ID); errors.IsNotFound(err) {
 		return nil, ProjectRequestErrNotFound()
+	}
+	if res != nil {
+		res.FillSLA()
 	}
 	return
 }

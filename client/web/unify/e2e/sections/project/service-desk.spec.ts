@@ -543,4 +543,36 @@ test.describe.serial('the Service Desk', () => {
     expect((await told(builderApi))[0].config.simple.title).toMatch(/ wrote on INC-/)
     await owner.close()
   })
+
+  test('a ticket runs its service level: first response, then a resolution that pauses while waiting', async ({
+    browser,
+  }) => {
+    const context = await contextAs(browser, OWNER, PASSWORD)
+    const id = await incident(await openApi(context), projects[0], `Clock Alpha ${STAMP}`, 'high')
+    const page = await context.newPage()
+    await open(page, '/desk/incidents', `requests-card-${id}`)
+    await byTestId(page, `requests-card-${id}`).click()
+
+    // A P2 raised just now: 30 minutes to respond, 8 hours to resolve.
+    await expect(byTestId(page, 'request-sla-policy')).toContainText('Standard')
+    await expect(byTestId(page, 'request-sla-respond-target')).toHaveText('target 30m')
+    await expect(byTestId(page, 'request-sla-resolve-target')).toHaveText('target 8h')
+    await expect(byTestId(page, 'request-sla-respond-state')).toHaveText(/^(29|30)m left$/)
+
+    // Starting it is the first response; waiting on the customer stops the
+    // resolution clock and resuming starts it again.
+    await byTestId(page, 'request-action-start').click()
+    await expect(byTestId(page, 'request-sla-respond-state')).toHaveText('Met')
+    await byTestId(page, 'request-action-waitCustomer').click()
+    await expect(byTestId(page, 'request-sla-resolve-state')).toHaveText(
+      /^Paused · (8h|7h 5\dm) left$/,
+    )
+    await shot(page, 'service-desk-service-level')
+    await byTestId(page, 'request-action-resume').click()
+    await expect(byTestId(page, 'request-sla-resolve-state')).toHaveText(/^(8h|7h 5\dm) left$/)
+    await expect(byTestId(page, 'request-timeline')).not.toContainText(
+      /respondBy|resolveBy|pausedAt|respondedAt/,
+    )
+    await context.close()
+  })
 })

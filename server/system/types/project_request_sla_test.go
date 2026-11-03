@@ -1,0 +1,156 @@
+package types
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+var slaT0 = time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
+
+func slaRequest(queue, priority, status string) *ProjectRequest {
+	return &ProjectRequest{Queue: queue, Priority: priority, Status: status, CreatedAt: slaT0}
+}
+
+// A standard request runs its priority's targets from when it was raised; a
+// statutory one the law's, from an earlier receipt; a due-date one runs to its
+// due date and nothing else.
+func TestProjectRequestSLA_Targets(t *testing.T) {
+	r := slaRequest("first_line", "high", ProjectRequestStatusNew)
+	r.ApplySLA(nil, slaT0)
+	require.Equal(t, SLAStandard, r.Meta.SLAPolicy)
+	require.Equal(t, slaT0.Add(30*time.Minute), *r.RespondBy)
+	require.Equal(t, slaT0.Add(8*time.Hour), *r.ResolveBy)
+	require.Nil(t, r.RespondedAt)
+	require.Nil(t, r.PausedAt)
+
+	sar := slaRequest("subject_access", "medium", ProjectRequestStatusNew)
+	sar.Meta.Fields = map[string]string{"received_at": "2026-11-01T09:00"}
+	sar.ApplySLA(nil, slaT0)
+	received := time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC)
+	require.Equal(t, received.Add(24*time.Hour), *sar.RespondBy)
+	require.Equal(t, received.Add(30*24*time.Hour), *sar.ResolveBy)
+
+	sar.Meta.Fields["received_at"] = "2026-11-05T09:00"
+	sar.ApplySLA(nil, slaT0)
+	require.Equal(t, slaT0.Add(30*24*time.Hour), *sar.ResolveBy, "a receipt after it was raised is not its start")
+
+	breach := slaRequest("breach", "low", ProjectRequestStatusNew)
+	breach.ApplySLA(nil, slaT0)
+	require.Equal(t, slaT0.Add(72*time.Hour), *breach.ResolveBy)
+
+	due := slaT0.Add(48 * time.Hour)
+	item := slaRequest("work_items", "medium", ProjectRequestStatusNew)
+	item.DueAt = &due
+	item.ApplySLA(nil, slaT0)
+	require.Equal(t, SLADueDate, item.Meta.SLAPolicy)
+	require.Nil(t, item.RespondBy)
+	require.Equal(t, due, *item.ResolveBy)
+	require.Equal(t, 48*60, item.Meta.ResolveMins)
+
+	none := slaRequest("", "medium", ProjectRequestStatusNew)
+	none.ApplySLA(nil, slaT0)
+	require.Empty(t, none.Meta.SLAPolicy)
+	require.Nil(t, none.ResolveBy)
+}
+
+// Leaving New is the first response, once; a wait stops the clocks and the
+// resume moves both deadlines later by the wait.
+func TestProjectRequestSLA_ResponseAndPause(t *testing.T) {
+	r := slaRequest("first_line", "high", ProjectRequestStatusNew)
+	r.ApplySLA(nil, slaT0)
+
+	step := func(status string, at time.Time) {
+		t.Helper()
+		old := r.Clone()
+		r.Status = status
+		r.ApplySLA(old, at)
+	}
+
+	step("assigned", slaT0.Add(20*time.Minute))
+	require.Equal(t, slaT0.Add(20*time.Minute), *r.RespondedAt)
+
+	step("waiting_customer", slaT0.Add(time.Hour))
+	require.Equal(t, slaT0.Add(time.Hour), *r.PausedAt)
+	require.Equal(t, slaT0.Add(8*time.Hour), *r.ResolveBy, "a pause moves nothing until it ends")
+
+	step("waiting_third_party", slaT0.Add(2*time.Hour))
+	require.Equal(t, slaT0.Add(time.Hour), *r.PausedAt, "one wait to another is the same pause")
+
+	step("in_progress", slaT0.Add(4*time.Hour))
+	require.Nil(t, r.PausedAt)
+	require.Equal(t, slaT0.Add(11*time.Hour), *r.ResolveBy)
+	require.Equal(t, slaT0.Add(30*time.Minute), *r.RespondBy, "a response already given keeps its deadline")
+	require.Equal(t, slaT0.Add(20*time.Minute), *r.RespondedAt, "the first response is kept")
+
+	step("waiting_customer", slaT0.Add(5*time.Hour))
+	step("resolved", slaT0.Add(6*time.Hour))
+	require.Nil(t, r.PausedAt)
+	require.Equal(t, slaT0.Add(12*time.Hour), *r.ResolveBy, "resolving ends a pause")
+
+	step("in_progress", slaT0.Add(20*time.Hour))
+	require.Equal(t, slaT0.Add(12*time.Hour), *r.ResolveBy, "a reopened request keeps its deadline")
+}
+
+// A new priority or queue sets the targets again from the same start, keeping
+// the time already paused; a due date never pauses.
+func TestProjectRequestSLA_Retarget(t *testing.T) {
+	r := slaRequest("first_line", "medium", "in_progress")
+	r.ApplySLA(nil, slaT0)
+	require.Equal(t, slaT0, *r.RespondedAt, "raised past New, it responded when raised")
+
+	old := r.Clone()
+	r.Status = "waiting_customer"
+	r.ApplySLA(old, slaT0.Add(time.Hour))
+	old = r.Clone()
+	r.Status = "in_progress"
+	r.ApplySLA(old, slaT0.Add(3*time.Hour))
+	require.Equal(t, slaT0.Add(26*time.Hour), *r.ResolveBy)
+
+	old = r.Clone()
+	r.Priority = "critical"
+	r.ApplySLA(old, slaT0.Add(4*time.Hour))
+	require.Equal(t, 240, r.Meta.ResolveMins)
+	require.Equal(t, slaT0.Add(6*time.Hour), *r.ResolveBy, "P1's 4h plus the 2h already paused")
+
+	old = r.Clone()
+	r.Queue = "breach"
+	r.ApplySLA(old, slaT0.Add(5*time.Hour))
+	require.Equal(t, SLAStatutory72, r.Meta.SLAPolicy)
+	require.Equal(t, slaT0.Add(74*time.Hour), *r.ResolveBy)
+
+	due := slaT0.Add(24 * time.Hour)
+	item := slaRequest("fixes", "medium", "in_progress")
+	item.DueAt = &due
+	item.ApplySLA(nil, slaT0)
+	old = item.Clone()
+	item.Status = "waiting_customer"
+	item.ApplySLA(old, slaT0.Add(time.Hour))
+	require.Nil(t, item.PausedAt)
+	moved := due.Add(24 * time.Hour)
+	old = item.Clone()
+	item.DueAt = &moved
+	item.ApplySLA(old, slaT0.Add(2*time.Hour))
+	require.Equal(t, moved, *item.ResolveBy)
+}
+
+// A request raised before service levels gets the clocks it would have had,
+// and a client cannot set them.
+func TestProjectRequestSLA_FillAndIgnore(t *testing.T) {
+	upd := slaT0.Add(3 * time.Hour)
+	r := slaRequest("first_line", "low", "waiting_customer")
+	r.UpdatedAt = &upd
+	r.FillSLA()
+	require.Equal(t, slaT0.Add(80*time.Hour), *r.ResolveBy)
+	require.Equal(t, slaT0, *r.RespondedAt)
+	require.Equal(t, upd, *r.PausedAt)
+
+	old := r.Clone()
+	forged := slaT0.Add(1000 * time.Hour)
+	r.ResolveBy, r.PausedAt, r.Meta.ResolveMins = &forged, nil, 99999
+	r.ApplySLA(old, slaT0.Add(4*time.Hour))
+	require.Equal(t, slaT0.Add(80*time.Hour), *r.ResolveBy)
+	require.Equal(t, upd, *r.PausedAt)
+	require.Equal(t, 80*60, r.Meta.ResolveMins)
+}

@@ -1,6 +1,8 @@
 // Manage requests: mapping between an API row and the request a Manage
 // section lists and works. Labels resolve under `project.console.requests`.
 
+import { slaFromApi } from './sla'
+
 // The request type each Manage section lists.
 export const SECTION_TYPES = {
   incidents: 'incident',
@@ -401,6 +403,8 @@ export const blankRequest = (type, revisionID = '') => ({
   lastFiredAt: '',
   dueAt: '',
   resolvedAt: '',
+  // The service level the server fixed for it (`slaFromApi`), once raised.
+  sla: null,
   tags: [],
   fields: {},
   resolution: '',
@@ -439,6 +443,7 @@ export const requestFromApi = raw => ({
   lastFiredAt: raw.meta?.lastFiredAt || '',
   dueAt: raw.dueAt || '',
   resolvedAt: raw.resolvedAt || '',
+  sla: slaFromApi(raw),
   tags: strings(raw.meta?.tags),
   fields: { ...(raw.meta?.fields || {}) },
   resolution: raw.meta?.resolution || '',

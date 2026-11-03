@@ -1116,6 +1116,10 @@ type (
 		ParentID       uint64                        `db:"parent_id"`
 		DueAt          *time.Time                    `db:"due_at"`
 		ResolvedAt     *time.Time                    `db:"resolved_at"`
+		RespondBy      *time.Time                    `db:"respond_by"`
+		ResolveBy      *time.Time                    `db:"resolve_by"`
+		RespondedAt    *time.Time                    `db:"responded_at"`
+		PausedAt       *time.Time                    `db:"paused_at"`
 		Meta           systemType.ProjectRequestMeta `db:"meta"`
 		CreatedAt      time.Time                     `db:"created_at"`
 		UpdatedAt      *time.Time                    `db:"updated_at"`
@@ -5344,6 +5348,10 @@ func (aux *auxProjectRequest) encode(res *systemType.ProjectRequest) (_ error) {
 	aux.ParentID = res.ParentID
 	aux.DueAt = res.DueAt
 	aux.ResolvedAt = res.ResolvedAt
+	aux.RespondBy = res.RespondBy
+	aux.ResolveBy = res.ResolveBy
+	aux.RespondedAt = res.RespondedAt
+	aux.PausedAt = res.PausedAt
 	aux.Meta = res.Meta
 	aux.CreatedAt = res.CreatedAt
 	aux.UpdatedAt = res.UpdatedAt
@@ -5381,6 +5389,10 @@ func (aux auxProjectRequest) decode() (res *systemType.ProjectRequest, _ error) 
 	res.ParentID = aux.ParentID
 	res.DueAt = aux.DueAt
 	res.ResolvedAt = aux.ResolvedAt
+	res.RespondBy = aux.RespondBy
+	res.ResolveBy = aux.ResolveBy
+	res.RespondedAt = aux.RespondedAt
+	res.PausedAt = aux.PausedAt
 	res.Meta = aux.Meta
 	res.CreatedAt = aux.CreatedAt
 	res.UpdatedAt = aux.UpdatedAt
@@ -5418,6 +5430,10 @@ func (aux *auxProjectRequest) scan(row scanner) error {
 		&aux.ParentID,
 		&aux.DueAt,
 		&aux.ResolvedAt,
+		&aux.RespondBy,
+		&aux.ResolveBy,
+		&aux.RespondedAt,
+		&aux.PausedAt,
 		&aux.Meta,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,

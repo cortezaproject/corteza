@@ -1486,6 +1486,10 @@
   "parentID": "uint64",
   "dueAt": "time.Time",
   "resolvedAt": "time.Time",
+  "respondBy": "time.Time",
+  "resolveBy": "time.Time",
+  "respondedAt": "time.Time",
+  "pausedAt": "time.Time",
   "meta": {
   "tags": "string",
   "fields": "map[string]string",
@@ -1493,7 +1497,10 @@
   "actionID": "string",
   "repeats": "int",
   "lastFiredAt": "time.Time",
-  "blocksParent": "bool"
+  "blocksParent": "bool",
+  "slaPolicy": "string",
+  "respondMins": "int",
+  "resolveMins": "int"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

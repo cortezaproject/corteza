@@ -39,6 +39,10 @@ type (
 		ParentID       uint64             `json:"parentID,string"`
 		DueAt          *time.Time         `json:"dueAt,omitempty"`
 		ResolvedAt     *time.Time         `json:"resolvedAt,omitempty"`
+		RespondBy      *time.Time         `json:"respondBy,omitempty"`
+		ResolveBy      *time.Time         `json:"resolveBy,omitempty"`
+		RespondedAt    *time.Time         `json:"respondedAt,omitempty"`
+		PausedAt       *time.Time         `json:"pausedAt,omitempty"`
 		Meta           ProjectRequestMeta `json:"meta"`
 		CreatedAt      time.Time          `json:"createdAt,omitempty"`
 		UpdatedAt      *time.Time         `json:"updatedAt,omitempty"`
@@ -56,6 +60,9 @@ type (
 		Repeats      int               `json:"repeats,omitempty"`
 		LastFiredAt  *time.Time        `json:"lastFiredAt,omitempty"`
 		BlocksParent bool              `json:"blocksParent,omitempty"`
+		SLAPolicy    string            `json:"slaPolicy,omitempty"`
+		RespondMins  int               `json:"respondMins,omitempty"`
+		ResolveMins  int               `json:"resolveMins,omitempty"`
 	}
 )
 
@@ -69,6 +76,26 @@ func (r ProjectRequest) Clone() *ProjectRequest {
 	if r.ResolvedAt != nil {
 		v := *r.ResolvedAt
 		dup.ResolvedAt = &v
+	}
+
+	if r.RespondBy != nil {
+		v := *r.RespondBy
+		dup.RespondBy = &v
+	}
+
+	if r.ResolveBy != nil {
+		v := *r.ResolveBy
+		dup.ResolveBy = &v
+	}
+
+	if r.RespondedAt != nil {
+		v := *r.RespondedAt
+		dup.RespondedAt = &v
+	}
+
+	if r.PausedAt != nil {
+		v := *r.PausedAt
+		dup.PausedAt = &v
 	}
 
 	dup.Meta = *r.Meta.Clone()
@@ -179,6 +206,22 @@ func (r ProjectRequest) Diff(cmp *ProjectRequest) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "resolvedAt", Old: []any{cmp.ResolvedAt}, New: []any{r.ResolvedAt}})
 	}
 
+	if !reflect.DeepEqual(r.RespondBy, cmp.RespondBy) {
+		out = append(out, &revisions.Change{Key: "respondBy", Old: []any{cmp.RespondBy}, New: []any{r.RespondBy}})
+	}
+
+	if !reflect.DeepEqual(r.ResolveBy, cmp.ResolveBy) {
+		out = append(out, &revisions.Change{Key: "resolveBy", Old: []any{cmp.ResolveBy}, New: []any{r.ResolveBy}})
+	}
+
+	if !reflect.DeepEqual(r.RespondedAt, cmp.RespondedAt) {
+		out = append(out, &revisions.Change{Key: "respondedAt", Old: []any{cmp.RespondedAt}, New: []any{r.RespondedAt}})
+	}
+
+	if !reflect.DeepEqual(r.PausedAt, cmp.PausedAt) {
+		out = append(out, &revisions.Change{Key: "pausedAt", Old: []any{cmp.PausedAt}, New: []any{r.PausedAt}})
+	}
+
 	for _, c := range r.Meta.Diff(&cmp.Meta) {
 		c.Key = "meta." + c.Key
 		out = append(out, c)
@@ -264,6 +307,18 @@ func (r ProjectRequestMeta) Diff(cmp *ProjectRequestMeta) []*revisions.Change {
 
 	if r.BlocksParent != cmp.BlocksParent {
 		out = append(out, &revisions.Change{Key: "blocksParent", Old: []any{cmp.BlocksParent}, New: []any{r.BlocksParent}})
+	}
+
+	if r.SLAPolicy != cmp.SLAPolicy {
+		out = append(out, &revisions.Change{Key: "slaPolicy", Old: []any{cmp.SLAPolicy}, New: []any{r.SLAPolicy}})
+	}
+
+	if r.RespondMins != cmp.RespondMins {
+		out = append(out, &revisions.Change{Key: "respondMins", Old: []any{cmp.RespondMins}, New: []any{r.RespondMins}})
+	}
+
+	if r.ResolveMins != cmp.ResolveMins {
+		out = append(out, &revisions.Change{Key: "resolveMins", Old: []any{cmp.ResolveMins}, New: []any{r.ResolveMins}})
 	}
 
 	return out

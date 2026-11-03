@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"time"
 
@@ -66,6 +67,13 @@ var requestTimelineEvents = map[string]string{
 	"removePerson": "personRemoved",
 }
 
+// requestTimelineClockKeys are the service level's bookkeeping, which follows
+// from the changes a timeline shows.
+var requestTimelineClockKeys = []string{
+	"respondBy", "resolveBy", "respondedAt", "pausedAt",
+	"meta.slaPolicy", "meta.respondMins", "meta.resolveMins",
+}
+
 // Timeline reads what was logged about the request to whoever may read it,
 // whether or not they may read the action log.
 func (svc *projectRequest) Timeline(ctx context.Context, ID uint64) (*RequestTimeline, error) {
@@ -102,7 +110,12 @@ func (svc *projectRequest) Timeline(ctx context.Context, ID uint64) (*RequestTim
 			users[a.ActorID] = true
 		}
 		if event == "updated" {
-			e.Changes = a.Delta
+			e.Changes = slices.DeleteFunc(slices.Clone(a.Delta), func(c *revisions.Change) bool {
+				return slices.Contains(requestTimelineClockKeys, c.Key)
+			})
+			if len(e.Changes) == 0 && len(a.Delta) > 0 {
+				continue
+			}
 			for _, c := range a.Delta {
 				if c.Key == "assigneeID" {
 					markUserIDs(users, c.Old, c.New)

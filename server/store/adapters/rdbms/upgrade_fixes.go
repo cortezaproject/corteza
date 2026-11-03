@@ -118,6 +118,7 @@ var (
 		fix_2026_10_27_addTestOnProjectRequests,
 		fix_2026_10_28_addQueueOnProjectRequests,
 		fix_2026_10_29_addParentOnProjectRequests,
+		fix_2026_11_03_addServiceLevelOnProjectRequests,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -747,6 +748,16 @@ func fix_2026_10_28_addQueueOnProjectRequests(ctx context.Context, s *Store) err
 func fix_2026_10_29_addParentOnProjectRequests(ctx context.Context, s *Store) error {
 	err, _ := addColumnExists(ctx, s, systemModel.ProjectRequest.Ident, systemModel.ProjectRequest.Attributes.FindByIdent("ParentID"))
 	return err
+}
+
+// A request's service level clocks; existing ones are given theirs when read.
+func fix_2026_11_03_addServiceLevelOnProjectRequests(ctx context.Context, s *Store) error {
+	for _, ident := range []string{"RespondBy", "ResolveBy", "RespondedAt", "PausedAt"} {
+		if err, _ := addColumnExists(ctx, s, systemModel.ProjectRequest.Ident, systemModel.ProjectRequest.Attributes.FindByIdent(ident)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // A held match keeps the action it matched as it was logged; rows held before
