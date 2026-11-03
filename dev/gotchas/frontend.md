@@ -207,3 +207,11 @@ A local-midnight range spans 30 calendar days but not 30 × 864e5 ms: a day acro
 ### `<component :is="'button'">` renders PrimeVue's Button
 
 A dynamic component given a string resolves it against registered components first, with the name capitalised, and `lib/vue/src/plugins/primevue-components.ts` registers PrimeVue's `Button` globally. So `:is="cond ? 'button' : 'span'"` draws a filled primary button, not a native `<button>`. A literal `<button>` in a template is compiled as the native element and is safe. Pick between native elements with `v-if`/`v-else`. A test that only checks text misses this; assert there is no `[data-pc-name="button"]`, as `ChainTree.test.js` and `CInputExpression.test.ts` do. `CCard` builds its root with `h(tag)`, which is also safe.
+
+### A Playwright click below the fold closes the popover it opens
+
+PrimeVue's `Popover` hides on any scroll of an ancestor of its target. Playwright scrolls an off-screen element into view and clicks it in the same frame, and the scroll event arrives a frame later, so the popover opens and closes about 20 ms after. Its options are then "not stable" or never found. Scroll first and let two frames pass: `await el.scrollIntoViewIfNeeded()`, then `page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))`, then click (`e2e/sections/admin/labels.spec.ts`). Focus a field inside a popover with `focus({ preventScroll: true })` for the same reason.
+
+### The agent editor's Save does nothing for an agent without a model
+
+The agent editor validates a provider and a model before saving. An agent made through the API without `execution.model` shows the editor normally, but Save only raises a form-errors toast and sends no request. A check that edits an agent must create it with `execution: { model: { llmProviderID, model } }` (`e2e/sections/collab/sweep-builders.spec.ts`).

@@ -238,7 +238,7 @@ No docker here, so `github.com/oauth2-proxy/mockoidc` in a throwaway Go module s
 
 ## List arguments to the dev MCP tools go as one space-separated string
 
-`dev_commit_create` `files`, `dev_intent_governing` `files` and `dev_e2e_run` `specs` take one string. A JSON array reaches them stringified: the commit fails with `pathspec '["…"' did not match`, and the intent tool reports "no intent doc governs" for mangled paths, which looks like a real answer, and the e2e run fails on `Invalid regular expression` with nothing run. `dev_commit_create` takes `a.go b.go`; for the intent tool, read the paths it echoes back before trusting a "none".
+`dev_commit_create` `files`, `dev_intent_governing` `files` and `dev_e2e_run` `specs` take one string. A JSON array reaches them stringified: the commit fails with `pathspec '["…"' did not match`, and the intent tool reports "no intent doc governs" for mangled paths, which looks like a real answer, and an e2e run either fails on `Invalid regular expression` with nothing run or ignores the filter and runs the whole suite (205 tests, 22 minutes). `dev_commit_create` takes `a.go b.go`; for the intent tool, read the paths it echoes back before trusting a "none".
 
 ## Claude Code settings `env` reaches the running session's shell
 
