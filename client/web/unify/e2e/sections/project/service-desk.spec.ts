@@ -214,7 +214,7 @@ test.describe.serial('the Service Desk', () => {
     // Dragged onto a column, the card moves there; dropped back, it returns.
     // SortableJS runs its own pointer drag here, so the mouse moves in steps,
     // over a viewport wide enough to show every column without scrolling.
-    await page.setViewportSize({ width: 1800, height: 1000 })
+    await page.setViewportSize({ width: 2600, height: 1000 })
     const drag = async (column: string) => {
       // A card can be carried once its members are known, and once the
       // loading screen a reload puts over it has gone.

@@ -13,6 +13,7 @@ vi.mock('@planetcrust/human-vue', () => ({
       template: '<div><slot /></div>',
     },
     CInputSelect: { template: '<div />' },
+    CIconTile: { template: '<span />' },
     CPill: { template: '<span><slot /></span>' },
     CTypeChip: { props: ['label'], template: '<span>{{ label }}</span>' },
     CUserAvatar: { template: '<span />' },
@@ -224,7 +225,9 @@ describe('DeskBoard', () => {
     await w.setProps({ group: 'priority' })
     expect([has('priority'), has('owner'), has('status')]).toEqual([false, true, true])
     expect(has('project')).toBe(false)
-    await w.setProps({ projectOf: r => `Project ${r.project}` })
+    await w.setProps({
+      projectOf: r => ({ name: `Project ${r.project}`, icon: 'pi pi-x', hue: 'teal' }),
+    })
     expect(w.get('[data-test-id="board-project-r2"]').text()).toBe('Project A')
   })
 })

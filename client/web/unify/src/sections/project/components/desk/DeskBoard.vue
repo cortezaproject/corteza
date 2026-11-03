@@ -82,11 +82,11 @@
                 </span>
                 <span
                   v-if="projectOf(r)"
-                  class="flex items-start gap-1.5 text-caption whitespace-normal break-words"
+                  class="flex items-center gap-2 text-caption"
                   :data-test-id="`board-project-${r.id}`"
                 >
-                  <i class="pi pi-folder text-xs leading-5" />
-                  {{ projectOf(r) }}
+                  <CIconTile :icon="projectOf(r).icon" :hue="projectOf(r).hue" size="xs" />
+                  <span class="min-w-0 whitespace-normal break-words">{{ projectOf(r).name }}</span>
                 </span>
               </span>
               <span
@@ -103,14 +103,7 @@
                     :name="nameOf(r.assigneeID)"
                     with-name
                   />
-                  <template v-else>
-                    <span
-                      class="w-8 h-8 shrink-0 rounded-full border border-dashed border-surface grid place-items-center text-muted-color"
-                    >
-                      —
-                    </span>
-                    <span class="text-muted-color">{{ $t(`${T}.unassigned`) }}</span>
-                  </template>
+                  <span v-else class="text-muted-color">{{ $t(`${T}.unassigned`) }}</span>
                 </span>
                 <CPill
                   v-if="group !== 'status'"
@@ -167,8 +160,8 @@ const props = defineProps({
   nameOf: { type: Function, required: true },
   // A request's type as its chip shows it: `{ label, icon, hue }`.
   kindOf: { type: Function, required: true },
-  // The project a card names; '' leaves it off.
-  projectOf: { type: Function, default: () => '' },
+  // The project a card names, `{ name, icon, hue }`; null leaves it off.
+  projectOf: { type: Function, default: () => null },
   // The members a request may move to; none when the viewer cannot move it.
   optionsFor: { type: Function, required: true },
   // The request whose move is being saved.
@@ -177,7 +170,7 @@ const props = defineProps({
 
 const emit = defineEmits(['open', 'move', 'change'])
 
-const { CDraggableList, CPill, CTypeChip, CUserAvatar } = components
+const { CDraggableList, CIconTile, CPill, CTypeChip, CUserAvatar } = components
 const T = 'project.console.requests'
 const D = 'project.console.desk'
 const { t, locale } = useI18n()

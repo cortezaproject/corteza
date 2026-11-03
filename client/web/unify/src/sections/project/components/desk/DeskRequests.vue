@@ -299,7 +299,13 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { deskQuery, deskTabs, filterQuery, inTab, personQuery } from '../../config/desk'
-import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import {
+  CARD_COLUMNS,
+  CARD_MIN_WIDTH,
+  LIST_PT,
+  projectColor,
+  projectIcon,
+} from '../../config/projects'
 import {
   byNewest,
   OPEN_STATUSES,
@@ -731,8 +737,14 @@ const groupOptions = computed(() =>
 )
 
 const kindOf = r => ({ label: kindLabel(r.type), icon: categoryOf(r).icon, hue: categoryOf(r).hue })
-// A card names its project when the desk shows every project's requests.
-const boardProject = r => (isDesk.value && !rootID.value ? chainName(r.projectID) : '')
+// A card names its project, in its own icon and colour, when the desk shows
+// every project's requests.
+const boardProject = r => {
+  if (!isDesk.value || rootID.value) return null
+  const head = store.heads.find(p => store.rootOf(p) === String(r.projectID))
+  const name = chainName(r.projectID)
+  return name ? { name, icon: projectIcon(head), hue: projectColor(head) } : null
+}
 
 const priorityLabel = p => t(`${T}.priorities.${p}`)
 const statusLabel = s => t(`${T}.statuses.${s}`)
