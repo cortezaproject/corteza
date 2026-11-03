@@ -1,7 +1,11 @@
+const DEFAULT_ICON = 'applications/default-app.png'
+
 /**
  * Resolves the logo/icon URL for an application.
  * Handles bundled icons, API paths, and absolute URLs.
  * iconMap is provided by the host app (e.g. unify) so the lib stays asset-free.
+ * A built-in `applications/…` path the map does not hold (one another product
+ * provisioned) resolves to the default icon: nothing serves those paths.
  */
 export function resolveAppLogoUrl(
   app: any,
@@ -10,9 +14,11 @@ export function resolveAppLogoUrl(
 ): string {
   const logo = app?.unify?.logo || app?.unify?.icon || ''
 
-  if (!logo) return iconMap['applications/default-app.png'] || ''
+  if (!logo) return iconMap[DEFAULT_ICON] || ''
 
   if (iconMap[logo]) return iconMap[logo]
+
+  if (logo.startsWith('applications/')) return iconMap[DEFAULT_ICON] || ''
 
   const apiSystem = '/api/system'
   const base = new URL(apiBaseUrl, window.location.origin).toString()
@@ -22,4 +28,19 @@ export function resolveAppLogoUrl(
 
   if (logo.startsWith('/') || logo.startsWith('http')) return logo
   return base.substring(0, base.length - apiSystem.length) + '/' + logo
+}
+
+/**
+ * An `<img>` error handler that shows the default application icon instead of
+ * a broken image, once: a default that fails too is left as it is.
+ */
+export function appIconFallback(iconMap: Record<string, string> = {}) {
+  return (event: Event) => {
+    const img = event.target as HTMLImageElement | null
+    const fallback = iconMap[DEFAULT_ICON]
+    if (!img || !fallback || img.dataset.iconFallback) return
+
+    img.dataset.iconFallback = '1'
+    img.src = fallback
+  }
 }

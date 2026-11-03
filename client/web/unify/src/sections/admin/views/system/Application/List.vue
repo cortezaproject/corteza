@@ -65,6 +65,7 @@
           <img
             :src="resolveAppLogoUrl(data, $SystemAPI.baseURL, appIconMap)"
             alt=""
+            @error="onLogoError"
             class="w-7 h-7 rounded-md object-contain shrink-0"
           />
           <div class="flex flex-col min-w-0">
@@ -140,6 +141,7 @@
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
+  appIconFallback,
   changedAtText,
   changedAtField,
   components,
@@ -156,6 +158,7 @@ const { CMarkdownLine, CPill, CResourceList, CResourceStatusFilter, CTypeChip, C
   components
 
 const { t } = useI18n()
+const onLogoError = appIconFallback(appIconMap)
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
 const rbac = useRBACStore()

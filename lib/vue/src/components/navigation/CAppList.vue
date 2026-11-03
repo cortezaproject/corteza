@@ -34,6 +34,7 @@
           <template v-if="variant === 'list'">
             <img
               :src="getAppLogoUrl(app)"
+              @error="onAppLogoError"
               :alt="app.unify?.name || app.name"
               class="w-16 h-16 object-contain rounded-md shrink-0"
               loading="lazy"
@@ -82,6 +83,7 @@
               <template #header>
                 <img
                   :src="getAppLogoUrl(app)"
+                  @error="onAppLogoError"
                   :alt="app.unify?.name || app.name"
                   class="w-full h-full object-contain"
                   loading="lazy"
@@ -148,7 +150,7 @@ import CDraggableList from '../drag/CDraggableList.vue'
 import { useRBACStore } from '../../composables/useRBAC'
 import { useInternalLink } from '../../composables/useInternalLink'
 import { useApplicationsStore } from '../../stores/useApplicationsStore'
-import { resolveAppLogoUrl } from '../../utils/appIcons'
+import { appIconFallback, resolveAppLogoUrl } from '../../utils/appIcons'
 import { resolveAppUrl } from '../../utils/appUrl'
 
 const $appIconMap = inject('$appIconMap', {})
@@ -239,6 +241,7 @@ const filteredApps = computed(() => apps.value.filter(isAppVisible))
 const areAppsVisible = computed(() => filteredApps.value.length > 0)
 
 const getAppLogoUrl = app => resolveAppLogoUrl(app, $SystemAPI.baseURL, $appIconMap)
+const onAppLogoError = appIconFallback($appIconMap)
 
 const getAppUrl = app => resolveAppUrl(app.unify?.url)
 
