@@ -297,46 +297,7 @@ func (e StoreEncoder) encodeApplication(ctx context.Context, p envoyx.EncodePara
 
 // matchupApplications returns an index with indicates what resources already exist
 func (e StoreEncoder) matchupApplications(ctx context.Context, s store.Storer, uu map[int]types.Application, scopes envoyx.NodeSet, nn envoyx.NodeSet) (err error) {
-	// @todo might need to do it smarter then this.
-	//       Most resources won't really be that vast so this should be acceptable for now.
-	aa, _, err := store.SearchApplications(ctx, s, types.ApplicationFilter{})
-	if err != nil {
-		return
-	}
-
-	idMap := make(map[uint64]*types.Application, len(aa))
-	strMap := make(map[string]*types.Application, len(aa))
-
-	for _, a := range aa {
-		idMap[a.ID] = a
-		strMap[a.Name] = a
-
-	}
-
-	var aux *types.Application
-	var ok bool
-	for i, n := range nn {
-
-		for _, idf := range n.Identifiers.Slice {
-			if id, err := strconv.ParseUint(idf, 10, 64); err == nil {
-				aux, ok = idMap[id]
-				if ok {
-					uu[i] = *aux
-					// When any identifier matches we can end it
-					break
-				}
-			}
-
-			aux, ok = strMap[idf]
-			if ok {
-				uu[i] = *aux
-				// When any identifier matches we can end it
-				break
-			}
-		}
-	}
-
-	return
+	return e.matchupApplicationsCustom(ctx, s, uu, scopes, nn)
 }
 
 // // // // // // // // // // // // // // // // // // // // // // // // //

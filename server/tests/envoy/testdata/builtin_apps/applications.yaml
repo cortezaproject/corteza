@@ -1,0 +1,16 @@
+applications:
+  - name: Service Desk
+    (envoy): { skipIf: '!missing' }
+    enabled: true
+    weight: 2
+    unify:
+      listed: true
+      url: desk/
+
+  - name: Notes
+    (envoy): { skipIf: '!missing' }
+    enabled: true
+    unify:
+      listed: true
+      kind: custom
+      url: app/999

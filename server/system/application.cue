@@ -216,6 +216,7 @@ application: {
 		}
 		store: {
 			handleField: "Name"
+			customMatchup: true
 		}
 	}
 

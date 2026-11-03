@@ -319,6 +319,10 @@ func (e StoreEncoder) encode{{.expIdent}}(ctx context.Context, p envoyx.EncodePa
 
 // matchup{{.expIdent}}s returns an index with indicates what resources already exist
 func (e StoreEncoder) matchup{{.expIdent}}s(ctx context.Context, s store.Storer, uu map[int]types.{{.expIdent}}, scopes envoyx.NodeSet, nn envoyx.NodeSet) (err error) {
+	{{- if .envoy.store.customMatchup }}
+	return e.matchup{{.expIdent}}sCustom(ctx, s, uu, scopes, nn)
+}
+	{{- else }}
   // @todo might need to do it smarter then this.
   //       Most resources won't really be that vast so this should be acceptable for now.
 	aa, _, err := store.Search{{.store.expIdentPlural}}(ctx, s, types.{{.expIdent}}Filter{})
@@ -373,6 +377,7 @@ func (e StoreEncoder) matchup{{.expIdent}}s(ctx context.Context, s store.Storer,
 
 	return
 }
+	{{- end }}
 
 {{end}}
 

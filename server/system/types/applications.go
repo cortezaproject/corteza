@@ -84,6 +84,20 @@ func (a *Application) IsProjectsApplication() bool {
 	return url == bareAppURL(ProjectsApplicationURL) || url == bareAppURL(DeskApplicationURL)
 }
 
+// SectionURL is the webapp section a registry application governs, read as
+// the webapp reads it; empty for a custom application, which is opened by its
+// own ID at app/<id>.
+func (a *Application) SectionURL() string {
+	if a.Unify == nil || a.Unify.Kind == "custom" {
+		return ""
+	}
+	url := bareAppURL(a.Unify.Url)
+	if url == "app" || strings.HasPrefix(url, "app/") {
+		return ""
+	}
+	return url
+}
+
 func bareAppURL(url string) string {
 	return strings.Trim(strings.ToLower(strings.TrimSpace(url)), "/")
 }
