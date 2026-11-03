@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 
-const { push, pages } = vi.hoisted(() => ({ push: vi.fn(), pages: [] }))
+const { push, pages, modules } = vi.hoisted(() => ({ push: vi.fn(), pages: [], modules: {} }))
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -13,7 +13,7 @@ vi.stubGlobal(
 )
 
 vi.mock('@planetcrust/human-vue', () => ({
-  useModuleStore: () => ({ getByID: () => null, findByID: vi.fn() }),
+  useModuleStore: () => ({ getByID: id => modules[id] || null, findByID: vi.fn() }),
   usePageStore: () => ({ set: pages }),
   localeFirstDayOfWeek: () => 1,
   components: { CLoadingState: { name: 'CLoadingState', template: '<div />' } },
@@ -93,5 +93,45 @@ describe('CalendarBlock opening a record from its event', () => {
       { canUpdateRecord: true },
     )
     expect(push.mock.calls[0][0].query).toEqual({ recordPageID: '501', recordID: '401', edit: '1' })
+  })
+})
+
+describe('CalendarBlock loading record feeds', () => {
+  beforeEach(() => {
+    modules['301'] = { moduleID: '301', fields: [] }
+  })
+
+  it('queries only the feeds that name a start field', async () => {
+    const recordList = vi.fn().mockResolvedValue({ set: [] })
+    const feed = startField => ({
+      resource: 'compose:record',
+      startField,
+      options: { moduleID: '301' },
+    })
+
+    const w = mount(CalendarBlock, {
+      props: {
+        block: { options: { feeds: [feed(''), feed('due')], header: { hide: true } } },
+        namespace: { namespaceID: '201' },
+      },
+      global: {
+        stubs: { Button: true, ProgressSpinner: true },
+        mocks: { $t: k => k },
+        provide: { $ComposeAPI: { recordList } },
+      },
+    })
+
+    w.findComponent({ name: 'FullCalendar' })
+      .props('options')
+      .datesSet({
+        start: new Date('2026-11-01T00:00:00Z'),
+        end: new Date('2026-12-01T00:00:00Z'),
+        view: { title: 'November 2026', type: 'dayGridMonth' },
+      })
+    await vi.waitFor(() => expect(recordList).toHaveBeenCalled())
+    await new Promise(r => setTimeout(r, 0))
+
+    expect(recordList).toHaveBeenCalledTimes(1)
+    expect(recordList.mock.calls[0][0].query).toContain('date(due)')
   })
 })

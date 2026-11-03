@@ -208,7 +208,14 @@ async function loadEvents(start, end) {
         continue
       }
 
-      if (feed.resource === feedResources.record && $ComposeAPI && feed.options?.moduleID) {
+      // A record feed without a module or a start field is one the page
+      // builder flags as unfinished; it has nothing to query.
+      if (
+        feed.resource === feedResources.record &&
+        $ComposeAPI &&
+        feed.options?.moduleID &&
+        feed.startField
+      ) {
         const mod = moduleStore.getByID(feed.options.moduleID)
         if (!mod) {
           // Try to load the module
