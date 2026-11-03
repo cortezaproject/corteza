@@ -171,7 +171,7 @@ editor:
     chatTitle: Chat with this agent
     openChat: Open chat
   status:
-    help: Only an active agent can be invoked. Switch it off to stop every chat, chatbot, workflow and TAQ from calling it
+    help: Only an active agent can be invoked; switch it off to stop every chat, chatbot, workflow and TAQ.
     label: Active
   systemPrompt:
     help: Instructions that define the agent's personality, capabilities, and constraints. This is sent to the LLM at the start of every conversation
