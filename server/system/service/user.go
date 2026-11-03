@@ -586,6 +586,8 @@ func (svc *user) onCreate(ctx context.Context, new *types.User) error {
 }
 
 func (svc *user) onUpdate(ctx context.Context, s store.Storer, upd, res *types.User, aProps *userActionProps, before, after func() error) error {
+	defer invalidateRbacUser(res.ID)
+
 	if upd.Kind == types.SystemUser || res.Kind == types.SystemUser {
 		return UserErrNotAllowedToUpdateSystem()
 	}
@@ -790,6 +792,8 @@ func placeInGroup(ctx context.Context, tree userGroupTree, userID, from, to uint
 }
 
 func (svc *user) onDelete(ctx context.Context, s store.Storer, res *types.User, aProps *userActionProps) error {
+	defer invalidateRbacUser(res.ID)
+
 	if res.Kind == types.SystemUser {
 		return UserErrNotAllowedToDelete()
 	}
@@ -820,6 +824,8 @@ func (svc *user) onDelete(ctx context.Context, s store.Storer, res *types.User, 
 }
 
 func (svc *user) onUndelete(ctx context.Context, s store.Storer, res *types.User, aProps *userActionProps) error {
+	defer invalidateRbacUser(res.ID)
+
 	if err := uniqueUserCheck(ctx, svc.store, res); err != nil {
 		return err
 	}
@@ -879,6 +885,8 @@ func (svc *user) onFindByHandle(ctx context.Context, aProps *userActionProps, h 
 }
 
 func (svc *user) onToggleEmailConfirmation(ctx context.Context, aProps *userActionProps, userID uint64, confirmed bool) error {
+	defer invalidateRbacUser(userID)
+
 	u, err := loadUser(ctx, svc.store, userID)
 	if err != nil {
 		return err
@@ -897,6 +905,8 @@ func (svc *user) onToggleEmailConfirmation(ctx context.Context, aProps *userActi
 }
 
 func (svc *user) onSuspend(ctx context.Context, aProps *userActionProps, userID uint64) error {
+	defer invalidateRbacUser(userID)
+
 	u, err := loadUser(ctx, svc.store, userID)
 	if err != nil {
 		return err
@@ -936,6 +946,8 @@ func (svc *user) onSuspend(ctx context.Context, aProps *userActionProps, userID 
 }
 
 func (svc *user) onUnsuspend(ctx context.Context, aProps *userActionProps, userID uint64) error {
+	defer invalidateRbacUser(userID)
+
 	u, err := loadUser(ctx, svc.store, userID)
 	if err != nil {
 		return err
@@ -962,6 +974,8 @@ func (svc *user) onUnsuspend(ctx context.Context, aProps *userActionProps, userI
 // onSetUsername sets the username, which a generic update leaves as stored:
 // it is the login identity a provisioning system (SCIM) manages.
 func (svc *user) onSetUsername(ctx context.Context, aProps *userActionProps, userID uint64, username string) error {
+	defer invalidateRbacUser(userID)
+
 	u, err := loadUser(ctx, svc.store, userID)
 	if err != nil {
 		return err

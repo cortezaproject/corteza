@@ -30,6 +30,10 @@ type (
 		orgTree *orgTree
 
 		store rbacRulesStore
+
+		// userResolver fills `user` in contextual role expressions
+		userResolver UserResolver
+		userCache    *userCache
 	}
 
 	// RuleFilter is a dummy struct to satisfy store codegen
@@ -75,7 +79,8 @@ func NewService(logger *zap.Logger, s rbacRulesStore) (svc *service) {
 		l: &sync.RWMutex{},
 		f: make(chan bool),
 
-		store: s,
+		store:     s,
+		userCache: newUserCache(),
 	}
 
 	if logger != nil {
@@ -83,6 +88,22 @@ func NewService(logger *zap.Logger, s rbacRulesStore) (svc *service) {
 	}
 
 	return
+}
+
+// SetUserResolver registers what loads a user's properties for the `user`
+// variable of contextual role expressions
+func (svc *service) SetUserResolver(fn UserResolver) {
+	svc.userResolver = fn
+}
+
+// InvalidateUser drops a user's cached properties, so the next contextual
+// role check reads them again
+func (svc *service) InvalidateUser(userID uint64) {
+	svc.userCache.delete(userID)
+}
+
+func (svc *service) resolveUser() UserResolver {
+	return svc.userCache.resolver(svc.userResolver)
 }
 
 // @todo consider a more graceful update
@@ -113,7 +134,7 @@ func (svc *service) Check(ses Session, op string, res Resource) (userAccess Acce
 		return Inherit
 	}
 
-	sesRoles := getSessionRoles(ses, res, svc.roles)
+	sesRoles := getSessionRoles(ses, res, svc.roles, svc.resolveUser())
 
 	// @todo probably move this somewhere
 	if member(sesRoles, BypassRole) {
@@ -133,7 +154,7 @@ func (svc *service) CheckWithoutContextRoles(ses Session, op string, res Resourc
 		return Inherit
 	}
 
-	sesRoles := getSessionRoles(ses, res, svc.roles)
+	sesRoles := getSessionRoles(ses, res, svc.roles, svc.resolveUser())
 
 	if member(sesRoles, BypassRole) {
 		return Allow
@@ -270,7 +291,7 @@ func (svc *service) Trace(ses Session, op string, res Resource) *Trace {
 	}
 
 	var (
-		fRoles = getSessionRoles(ses, res, svc.roles)
+		fRoles = getSessionRoles(ses, res, svc.roles, svc.resolveUser())
 	)
 
 	_ = check(svc.indexed, fRoles, op, res.RbacResource(), t)

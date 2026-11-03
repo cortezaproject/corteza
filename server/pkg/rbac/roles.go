@@ -119,7 +119,10 @@ func statRoles(rr ...*Role) (stats map[roleKind]int) {
 }
 
 // compare list of session roles (ids) with preloaded roles and calculate the final list
-func getSessionRoles(s Session, res Resource, preloadedRoles []*Role) (out partRoles) {
+//
+// resolveUser fills `user` for contextual role expressions; it runs at most
+// once, and only when a contextual role is about to be evaluated
+func getSessionRoles(s Session, res Resource, preloadedRoles []*Role, resolveUser UserResolver) (out partRoles) {
 	var (
 		mm    = slice.ToUint64BoolMap(s.Roles())
 		scope = make(map[string]interface{})
@@ -172,6 +175,22 @@ func getSessionRoles(s Session, res Resource, preloadedRoles []*Role) (out partR
 	// contextual roles share one conversion of the scope (see ScopeVars)
 	scope[scopeVarsKey] = &scopeVars{}
 
+	userResolved := false
+	withUser := func() {
+		if userResolved {
+			return
+		}
+
+		userResolved = true
+		if resolveUser == nil || s.Identity() == 0 {
+			return
+		}
+
+		if props := resolveUser(s.Identity()); props != nil {
+			scope["user"] = props
+		}
+	}
+
 	for _, r := range preloadedRoles {
 		if r.kind == ContextRole {
 			if hasWildcards(res.RbacResource()) {
@@ -194,6 +213,8 @@ func getSessionRoles(s Session, res Resource, preloadedRoles []*Role) (out partR
 				// expression not defined, skip contextual role
 				continue
 			}
+
+			withUser()
 
 			if !r.check(scope) {
 				// add role to the list ONLY of expression evaluated true

@@ -97,7 +97,7 @@ func Test_getContextRoles(t *testing.T) {
 				req = require.New(t)
 			)
 
-			req.Equal(partitionRoles(tc.output...), getSessionRoles(&session{rr: tc.sessionRoles}, tc.res, tc.preloadRoles))
+			req.Equal(partitionRoles(tc.output...), getSessionRoles(&session{rr: tc.sessionRoles}, tc.res, tc.preloadRoles, nil))
 		})
 	}
 }
@@ -114,6 +114,6 @@ func Test_getSessionRolesMemberOf(t *testing.T) {
 		}}
 	)
 
-	getSessionRoles(&session{rr: []uint64{3, 12}}, tres, []*Role{role})
+	getSessionRoles(&session{rr: []uint64{3, 12}}, tres, []*Role{role}, nil)
 	req.Equal([]string{"3", "12"}, seen)
 }

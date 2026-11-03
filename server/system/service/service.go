@@ -462,6 +462,8 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 		log.Error("could not provision system agents", zap.Error(err))
 	}
 
+	rbac.Global().SetUserResolver(rbacUserResolver(ctx, log, s))
+
 	automationService.DefaultUser = DefaultUser
 
 	automationService.Registry().AddTypes(
