@@ -162,6 +162,9 @@ type (
 		// optional label filter function called after the generated function
 		Label func(*Store, labelsType.LabelFilter) ([]goqu.Expression, labelsType.LabelFilter, error)
 
+		// optional labelDefinition filter function called after the generated function
+		LabelDefinition func(*Store, systemType.LabelDefinitionFilter) ([]goqu.Expression, systemType.LabelDefinitionFilter, error)
+
 		// optional llmProvider filter function called after the generated function
 		LlmProvider func(*Store, systemType.LlmProviderFilter) ([]goqu.Expression, systemType.LlmProviderFilter, error)
 
@@ -1756,6 +1759,33 @@ func LabelFilter(d drivers.Dialect, f labelsType.LabelFilter) (ee []goqu.Express
 
 	if len(f.ResourceID) > 0 {
 		ee = append(ee, goqu.C("rel_resource").In(f.ResourceID))
+	}
+
+	return ee, f, err
+}
+
+// LabelDefinitionFilter returns logical expressions
+//
+// This function is called from Store.QueryLabelDefinitions() and can be extended
+// by setting Store.Filters.LabelDefinition. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func LabelDefinitionFilter(d drivers.Dialect, f systemType.LabelDefinitionFilter) (ee []goqu.Expression, _ systemType.LabelDefinitionFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.LabelDefinitionID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.LabelDefinitionID))
+	}
+
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 2)
+		qq = append(qq, goqu.C("key").ILike("%"+f.Query+"%"))
+		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		ee = append(ee, goqu.Or(qq...))
 	}
 
 	return ee, f, err

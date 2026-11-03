@@ -503,6 +503,36 @@ func KnowledgeBaseRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for LabelDefinition by calling LabelDefinitionRbacResource fn
+//
+// RBAC resource is in the corteza::system:label-definition/... format
+//
+// This function is auto-generated
+func (r LabelDefinition) RbacResource() string {
+	return LabelDefinitionRbacResource(r.ID)
+}
+
+// LabelDefinitionRbacResource returns string representation of RBAC resource for LabelDefinition
+//
+// RBAC resource is in the corteza::system:label-definition/... format
+//
+// This function is auto-generated
+func LabelDefinitionRbacResource(id uint64) string {
+	cpts := []interface{}{LabelDefinitionResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(LabelDefinitionRbacResourceTpl(), cpts...)
+
+}
+
+func LabelDefinitionRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for Chatbot by calling ChatbotRbacResource fn
 //
 // RBAC resource is in the corteza::system:chatbot/... format

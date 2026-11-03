@@ -218,6 +218,19 @@ func SystemKnowledgeBaseRbacReferences(knowledgeBase string) (res *Ref, pp []*Re
 	return
 }
 
+// SystemLabelDefinitionRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemLabelDefinitionRbacReferences(labelDefinition string) (res *Ref, pp []*Ref, err error) {
+	if labelDefinition != "*" {
+		res = &Ref{ResourceType: types.LabelDefinitionResourceType, Identifiers: MakeIdentifiers(labelDefinition)}
+	}
+
+	return
+}
+
 // SystemChatbotRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

@@ -413,7 +413,12 @@
       "projectRequest removePerson": "projectRequestRemovePerson",
       "projectRequest messages": "projectRequestMessages",
       "projectRequest postMessage": "projectRequestPostMessage",
-      "projectRequest editMessage": "projectRequestEditMessage"
+      "projectRequest editMessage": "projectRequestEditMessage",
+      "labelDefinition list": "findLabelDefinitions",
+      "labelDefinition create": "createLabelDefinition",
+      "labelDefinition read": "findLabelDefinitionByID",
+      "labelDefinition update": "updateLabelDefinition",
+      "labelDefinition delete": "deleteLabelDefinition"
     },
     "compose": {
       "namespace list": "findNamespaces",

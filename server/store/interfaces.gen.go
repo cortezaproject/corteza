@@ -88,6 +88,7 @@ type (
 		Flags
 		KnowledgeBases
 		Labels
+		LabelDefinitions
 		LlmProviders
 		Notifications
 		Projects
@@ -708,6 +709,18 @@ type (
 		TruncateLabels(ctx context.Context) error
 		LookupLabelByKindResourceIDName(ctx context.Context, kind string, resourceID uint64, name string) (*labelsType.Label, error)
 		DeleteExtraLabels(ctx context.Context, kind string, resourceId uint64, name ...string) error
+	}
+
+	LabelDefinitions interface {
+		SearchLabelDefinitions(ctx context.Context, f systemType.LabelDefinitionFilter) (systemType.LabelDefinitionSet, systemType.LabelDefinitionFilter, error)
+		CreateLabelDefinition(ctx context.Context, rr ...*systemType.LabelDefinition) error
+		UpdateLabelDefinition(ctx context.Context, rr ...*systemType.LabelDefinition) error
+		UpsertLabelDefinition(ctx context.Context, rr ...*systemType.LabelDefinition) error
+		DeleteLabelDefinition(ctx context.Context, rr ...*systemType.LabelDefinition) error
+
+		DeleteLabelDefinitionByID(ctx context.Context, id uint64) error
+		TruncateLabelDefinitions(ctx context.Context) error
+		LookupLabelDefinitionByID(ctx context.Context, id uint64) (*systemType.LabelDefinition, error)
 	}
 
 	LlmProviders interface {
@@ -4121,6 +4134,64 @@ func LookupLabelByKindResourceIDName(ctx context.Context, s Labels, kind string,
 // This function is auto-generated
 func DeleteExtraLabels(ctx context.Context, s Labels, kind string, resourceId uint64, name ...string) error {
 	return s.DeleteExtraLabels(ctx, kind, resourceId, name...)
+}
+
+// SearchLabelDefinitions returns all matching LabelDefinitions from store
+//
+// This function is auto-generated
+func SearchLabelDefinitions(ctx context.Context, s LabelDefinitions, f systemType.LabelDefinitionFilter) (systemType.LabelDefinitionSet, systemType.LabelDefinitionFilter, error) {
+	return s.SearchLabelDefinitions(ctx, f)
+}
+
+// CreateLabelDefinition creates one or more LabelDefinitions in store
+//
+// This function is auto-generated
+func CreateLabelDefinition(ctx context.Context, s LabelDefinitions, rr ...*systemType.LabelDefinition) error {
+	return s.CreateLabelDefinition(ctx, rr...)
+}
+
+// UpdateLabelDefinition updates one or more (existing) LabelDefinitions in store
+//
+// This function is auto-generated
+func UpdateLabelDefinition(ctx context.Context, s LabelDefinitions, rr ...*systemType.LabelDefinition) error {
+	return s.UpdateLabelDefinition(ctx, rr...)
+}
+
+// UpsertLabelDefinition creates new or updates existing one or more LabelDefinitions in store
+//
+// This function is auto-generated
+func UpsertLabelDefinition(ctx context.Context, s LabelDefinitions, rr ...*systemType.LabelDefinition) error {
+	return s.UpsertLabelDefinition(ctx, rr...)
+}
+
+// DeleteLabelDefinition deletes one or more LabelDefinitions from store
+//
+// This function is auto-generated
+func DeleteLabelDefinition(ctx context.Context, s LabelDefinitions, rr ...*systemType.LabelDefinition) error {
+	return s.DeleteLabelDefinition(ctx, rr...)
+}
+
+// DeleteLabelDefinitionByID deletes one or more LabelDefinitions from store
+//
+// This function is auto-generated
+func DeleteLabelDefinitionByID(ctx context.Context, s LabelDefinitions, id uint64) error {
+	return s.DeleteLabelDefinitionByID(ctx, id)
+}
+
+// TruncateLabelDefinitions Deletes all LabelDefinitions from store
+//
+// This function is auto-generated
+func TruncateLabelDefinitions(ctx context.Context, s LabelDefinitions) error {
+	return s.TruncateLabelDefinitions(ctx)
+}
+
+// LookupLabelDefinitionByID searches for label definition by ID
+//
+// It also returns deleted label definitions.
+//
+// This function is auto-generated
+func LookupLabelDefinitionByID(ctx context.Context, s LabelDefinitions, id uint64) (*systemType.LabelDefinition, error) {
+	return s.LookupLabelDefinitionByID(ctx, id)
 }
 
 // SearchLlmProviders returns all matching LlmProviders from store

@@ -41,6 +41,14 @@ allow:
       - chatbots.search
       - knowledge-bases.search
       - configured-connections.search
+      # The label catalogue: pickers and pills read it wherever a labelled
+      # resource is shown.
+      - label-definitions.search
+
+    # A label's name, colour and icon are how every resource carrying it is
+    # drawn, so anyone signed in reads them.
+    corteza::system:label-definition/*:
+      - read
 
   # A project's members read it and what their role's matrix lets them read;
   # the project-member role applies only on resources of a project the user is
@@ -115,6 +123,9 @@ allow:
       - update
       - delete
     corteza::system:configured-connection/*:
+      - update
+      - delete
+    corteza::system:label-definition/*:
       - update
       - delete
     corteza::system:role/*:

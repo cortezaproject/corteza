@@ -83,6 +83,31 @@ func DefaultFilters() (f *extendedFilters) {
 		return ee, f, err
 	}
 
+	f.LabelDefinition = func(s *Store, f systemType.LabelDefinitionFilter) (ee []goqu.Expression, _ systemType.LabelDefinitionFilter, err error) {
+		if ee, f, err = LabelDefinitionFilter(s.Dialect, f); err != nil {
+			return
+		}
+
+		switch {
+		case f.ProjectID > 0 && f.IncludeGlobal:
+			ee = append(ee, goqu.C("rel_project").In(f.ProjectID, 0))
+		case f.ProjectID > 0:
+			ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+		case f.GlobalOnly:
+			ee = append(ee, goqu.C("rel_project").Eq(0))
+		}
+
+		if len(f.Key) > 0 {
+			kk := make([]string, len(f.Key))
+			for i, k := range f.Key {
+				kk[i] = strings.ToLower(k)
+			}
+			ee = append(ee, goqu.Func("LOWER", goqu.C("key")).In(kk))
+		}
+
+		return ee, f, nil
+	}
+
 	f.Notification = func(s *Store, f systemType.NotificationFilter) (ee []goqu.Expression, _ systemType.NotificationFilter, err error) {
 		if ee, f, err = NotificationFilter(s.Dialect, f); err != nil {
 			return

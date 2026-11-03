@@ -146,6 +146,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("label", func(t *testing.T) {
 		testLabels(t, s)
 	})
+	t.Run("labelDefinition", func(t *testing.T) {
+		testLabelDefinitions(t, s)
+	})
 	t.Run("llmProvider", func(t *testing.T) {
 		testLlmProviders(t, s)
 	})

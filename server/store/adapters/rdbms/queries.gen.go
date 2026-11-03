@@ -5370,6 +5370,130 @@ var (
 		}
 	}
 
+	// labelDefinitionTable represents labelDefinitions store table
+	//
+	// This value is auto-generated
+	labelDefinitionTable = goqu.T("label_definitions")
+
+	// labelDefinitionSelectQuery assembles select query for fetching labelDefinitions
+	//
+	// This function is auto-generated
+	labelDefinitionSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"key",
+			"name",
+			"color",
+			"icon",
+			"description",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(labelDefinitionTable)
+	}
+
+	// labelDefinitionInsertQuery assembles query inserting labelDefinitions
+	//
+	// This function is auto-generated
+	labelDefinitionInsertQuery = func(d goqu.DialectWrapper, res *systemType.LabelDefinition) *goqu.InsertDataset {
+		return d.Insert(labelDefinitionTable).
+			Rows(goqu.Record{
+				"id":          res.ID,
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"key":         res.Key,
+				"name":        res.Name,
+				"color":       res.Color,
+				"icon":        res.Icon,
+				"description": res.Description,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			})
+	}
+
+	// labelDefinitionUpsertQuery assembles (insert+on-conflict) query for replacing labelDefinitions
+	//
+	// This function is auto-generated
+	labelDefinitionUpsertQuery = func(d goqu.DialectWrapper, res *systemType.LabelDefinition) *goqu.InsertDataset {
+		var target = `,id`
+
+		return labelDefinitionInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":  res.TenantID,
+						"rel_project": res.ProjectID,
+						"key":         res.Key,
+						"name":        res.Name,
+						"color":       res.Color,
+						"icon":        res.Icon,
+						"description": res.Description,
+						"created_at":  res.CreatedAt,
+						"updated_at":  res.UpdatedAt,
+						"deleted_at":  res.DeletedAt,
+						"created_by":  res.CreatedBy,
+						"updated_by":  res.UpdatedBy,
+						"deleted_by":  res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// labelDefinitionUpdateQuery assembles query for updating labelDefinitions
+	//
+	// This function is auto-generated
+	labelDefinitionUpdateQuery = func(d goqu.DialectWrapper, res *systemType.LabelDefinition) *goqu.UpdateDataset {
+		return d.Update(labelDefinitionTable).
+			Set(goqu.Record{
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"key":         res.Key,
+				"name":        res.Name,
+				"color":       res.Color,
+				"icon":        res.Icon,
+				"description": res.Description,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			}).
+			Where(labelDefinitionPrimaryKeys(res))
+	}
+
+	// labelDefinitionDeleteQuery assembles delete query for removing labelDefinitions
+	//
+	// This function is auto-generated
+	labelDefinitionDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(labelDefinitionTable).Where(ee...)
+	}
+
+	// labelDefinitionDeleteQuery assembles delete query for removing labelDefinitions
+	//
+	// This function is auto-generated
+	labelDefinitionTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(labelDefinitionTable)
+	}
+
+	// labelDefinitionPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	labelDefinitionPrimaryKeys = func(res *systemType.LabelDefinition) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// llmProviderTable represents llmProviders store table
 	//
 	// This value is auto-generated

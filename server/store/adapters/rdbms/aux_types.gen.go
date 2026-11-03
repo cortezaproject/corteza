@@ -789,6 +789,24 @@ type (
 		Value      labelsType.LabelValue `db:"value"`
 	}
 
+	// auxLabelDefinition is an auxiliary structure used for transporting to/from RDBMS store
+	auxLabelDefinition struct {
+		ID          uint64     `db:"id"`
+		TenantID    uint64     `db:"tenant_id"`
+		ProjectID   uint64     `db:"project_id"`
+		Key         string     `db:"key"`
+		Name        string     `db:"name"`
+		Color       string     `db:"color"`
+		Icon        string     `db:"icon"`
+		Description string     `db:"description"`
+		CreatedAt   time.Time  `db:"created_at"`
+		UpdatedAt   *time.Time `db:"updated_at"`
+		DeletedAt   *time.Time `db:"deleted_at"`
+		CreatedBy   uint64     `db:"created_by"`
+		UpdatedBy   uint64     `db:"updated_by"`
+		DeletedBy   uint64     `db:"deleted_by"`
+	}
+
 	// auxLlmProvider is an auxiliary structure used for transporting to/from RDBMS store
 	auxLlmProvider struct {
 		ID           uint64                       `db:"id"`
@@ -4179,6 +4197,71 @@ func (aux *auxLabel) scan(row scanner) error {
 		&aux.ResourceID,
 		&aux.Name,
 		&aux.Value,
+	)
+}
+
+// encodes LabelDefinition to auxLabelDefinition
+//
+// This function is auto-generated
+func (aux *auxLabelDefinition) encode(res *systemType.LabelDefinition) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.Key = res.Key
+	aux.Name = res.Name
+	aux.Color = res.Color
+	aux.Icon = res.Icon
+	aux.Description = res.Description
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	aux.DeletedBy = res.DeletedBy
+	return
+}
+
+// decodes LabelDefinition from auxLabelDefinition
+//
+// This function is auto-generated
+func (aux auxLabelDefinition) decode() (res *systemType.LabelDefinition, _ error) {
+	res = new(systemType.LabelDefinition)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.Key = aux.Key
+	res.Name = aux.Name
+	res.Color = aux.Color
+	res.Icon = aux.Icon
+	res.Description = aux.Description
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	res.DeletedBy = aux.DeletedBy
+	return
+}
+
+// scans row and fills auxLabelDefinition fields
+//
+// This function is auto-generated
+func (aux *auxLabelDefinition) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.Key,
+		&aux.Name,
+		&aux.Color,
+		&aux.Icon,
+		&aux.Description,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+		&aux.DeletedBy,
 	)
 }
 

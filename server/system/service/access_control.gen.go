@@ -152,6 +152,7 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.AgentRbacResource(0)),
 		rbac.NewResource(types.AiConversationRbacResource(0)),
 		rbac.NewResource(types.KnowledgeBaseRbacResource(0)),
+		rbac.NewResource(types.LabelDefinitionRbacResource(0)),
 		rbac.NewResource(types.ChatbotRbacResource(0)),
 		rbac.NewResource(types.ChatbotSessionRbacResource(0)),
 		rbac.NewResource(types.ChatbotSessionStepRbacResource(0)),
@@ -508,6 +509,21 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.KnowledgeBaseResourceType,
 			"any":  types.KnowledgeBaseRbacResource(0),
+			"op":   "delete",
+		},
+		{
+			"type": types.LabelDefinitionResourceType,
+			"any":  types.LabelDefinitionRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.LabelDefinitionResourceType,
+			"any":  types.LabelDefinitionRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.LabelDefinitionResourceType,
+			"any":  types.LabelDefinitionRbacResource(0),
 			"op":   "delete",
 		},
 		{
@@ -919,6 +935,16 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "labels.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "label-definition.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "label-definitions.search",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -1827,6 +1853,27 @@ func (svc accessControl) CanDeleteKnowledgeBase(ctx context.Context, r *types.Kn
 	return svc.can(ctx, "delete", r)
 }
 
+// CanReadLabelDefinition checks if current user can read label
+//
+// This function is auto-generated
+func (svc accessControl) CanReadLabelDefinition(ctx context.Context, r *types.LabelDefinition) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateLabelDefinition checks if current user can update label
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateLabelDefinition(ctx context.Context, r *types.LabelDefinition) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteLabelDefinition checks if current user can delete label
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteLabelDefinition(ctx context.Context, r *types.LabelDefinition) bool {
+	return svc.can(ctx, "delete", r)
+}
+
 // CanReadChatbot checks if current user can read chatbot
 //
 // This function is auto-generated
@@ -2416,6 +2463,22 @@ func (svc accessControl) CanSearchLabels(ctx context.Context) bool {
 	return svc.can(ctx, "labels.search", r)
 }
 
+// CanCreateLabelDefinition checks if current user can create labels
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateLabelDefinition(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "label-definition.create", r)
+}
+
+// CanSearchLabelDefinitions checks if current user can list, search or filter the label catalogue
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchLabelDefinitions(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "label-definitions.search", r)
+}
+
 // CanSearchCorredorScripts checks if current user can list, search or filter corredor scripts
 //
 // This function is auto-generated
@@ -2997,6 +3060,8 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacAiConversationResourceValidator(r, oo...)
 	case types.KnowledgeBaseResourceType:
 		return rbacKnowledgeBaseResourceValidator(r, oo...)
+	case types.LabelDefinitionResourceType:
+		return rbacLabelDefinitionResourceValidator(r, oo...)
 	case types.ChatbotResourceType:
 		return rbacChatbotResourceValidator(r, oo...)
 	case types.ChatbotSessionResourceType:
@@ -3158,6 +3223,12 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadKnowledgeBase(ctx, svc.store, ids[0])
+	case types.LabelDefinitionResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.LabelDefinitionRbacResource(ids[0])), nil
+		}
+
+		return loadLabelDefinition(ctx, svc.store, ids[0])
 	case types.ChatbotResourceType:
 		if hasWildcard {
 			return rbac.NewResource(types.ChatbotRbacResource(ids[0])), nil
@@ -3399,6 +3470,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 		}
+	case types.LabelDefinitionResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
 	case types.ChatbotResourceType:
 		return map[string]bool{
 			"read":                    true,
@@ -3540,6 +3617,8 @@ func rbacResourceOperations(r string) map[string]bool {
 			"dal-connection.create":               true,
 			"dal-connections.search":              true,
 			"labels.search":                       true,
+			"label-definition.create":             true,
+			"label-definitions.search":            true,
 			"corredor-scripts.search":             true,
 			"corredor-scripts.test":               true,
 			"application.create":                  true,
@@ -4324,6 +4403,51 @@ func rbacKnowledgeBaseResourceValidator(r string, oo ...string) error {
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for knowledgeBase resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacLabelDefinitionResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacLabelDefinitionResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.LabelDefinitionResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for labelDefinition resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.LabelDefinitionResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for labelDefinition resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

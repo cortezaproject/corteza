@@ -4261,6 +4261,87 @@ endpoints:
           path:
             - { type: uint64, name: knowledgeBaseID, required: true, title: Knowledge Base ID }
 
+  # The label catalogue: the name, colour and icon each label key is shown
+  # with. A definition in no project is global; one in a project applies only
+  # to that project's resources.
+  - title: Label catalogue
+    path: '/label-definitions'
+    entrypoint: labelDefinition
+    genController: true
+    serviceField: svc
+    authentication: []
+    imports:
+      - time
+    apis:
+      - name: list
+        method: GET
+        title: List labels in the catalogue
+        path: '/'
+        parameters:
+          get:
+            - { type: string, name: query, title: Search query (matches the key and the name) }
+            - { type: '[]string', name: labelDefinitionID, title: Filter by label IDs }
+            - { type: uint64, name: projectID, title: Filter by project ID }
+            - {
+                type: bool,
+                name: includeGlobal,
+                title: With projectID, also return the global labels,
+              }
+            - { type: bool, name: globalOnly, title: Without projectID, return only global labels }
+            - { type: '[]string', name: key, title: Filter by label keys }
+            - {
+                type: uint,
+                name: deleted,
+                title: 'Exclude (0, default), include (1) or return only (2) deleted labels',
+              }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total counter }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort items }
+      - name: create
+        method: POST
+        title: Create label
+        path: '/'
+        parameters:
+          post:
+            - { type: uint64, name: projectID, title: Project the label belongs to; global when empty }
+            - { type: string, name: name, required: true, title: Name shown on the label }
+            - { type: string, name: key, title: 'Key resources store; derived from the name when empty' }
+            - { type: string, name: color, title: 'Colour, one of the catalogue hues' }
+            - { type: string, name: icon, title: 'Icon, a PrimeIcons class such as "pi pi-flag"' }
+            - { type: string, name: description, title: Description }
+      - name: read
+        method: GET
+        title: Read label
+        path: '/{labelDefinitionID}'
+        parameters:
+          path:
+            - { type: uint64, name: labelDefinitionID, required: true, title: Label ID }
+      - name: update
+        method: PUT
+        title: Update label
+        path: '/{labelDefinitionID}'
+        parameters:
+          path:
+            - { type: uint64, name: labelDefinitionID, required: true, title: Label ID }
+          post:
+            - { type: string, name: name, title: Name shown on the label }
+            - { type: string, name: color, title: 'Colour, one of the catalogue hues' }
+            - { type: string, name: icon, title: 'Icon, a PrimeIcons class such as "pi pi-flag"' }
+            - { type: string, name: description, title: Description }
+            - {
+                type: '*time.Time',
+                name: updatedAt,
+                title: Last update (used for stale data check),
+              }
+      - name: delete
+        method: DELETE
+        title: Delete label
+        path: '/{labelDefinitionID}'
+        parameters:
+          path:
+            - { type: uint64, name: labelDefinitionID, required: true, title: Label ID }
+
   - title: AI Conversations
     path: '/ai-conversations'
     entrypoint: aiConversation

@@ -58,6 +58,12 @@ const refs: RefSpec = {
     by: ['handle'],
     parents: [],
   },
+  labelDefinition: {
+    idField: 'labelDefinitionID',
+    list: 'labelDefinitionList',
+    by: [],
+    parents: [],
+  },
   aiConversation: { idField: 'aiConversationID', list: 'aiConversationList', by: [], parents: [] },
   chatbot: { idField: 'chatbotID', list: 'chatbotList', by: ['handle'], parents: [] },
   chatbotSession: { idField: 'sessionID', list: 'chatbotSessionList', by: [], parents: [] },
@@ -1742,6 +1748,44 @@ export default class GeneratedSystemHelper {
     const args = argsOf(a, 'knowledgeBaseID')
     args.knowledgeBaseID = await this.resolveRef('knowledgeBase', args.knowledgeBaseID, args)
     return this.SystemAPI.knowledgeBaseUndelete(args, extra)
+  }
+
+  // List labels in the catalogue
+  // Mirrors SystemAPI.labelDefinitionList.
+  findLabelDefinitions(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.labelDefinitionList(args, extra)
+  }
+
+  // Create label
+  // Mirrors SystemAPI.labelDefinitionCreate.
+  createLabelDefinition(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.labelDefinitionCreate(args, extra)
+  }
+
+  // Read label
+  // Mirrors SystemAPI.labelDefinitionRead.
+  async findLabelDefinitionByID(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'labelDefinitionID')
+    args.labelDefinitionID = await this.resolveRef('labelDefinition', args.labelDefinitionID, args)
+    return this.SystemAPI.labelDefinitionRead(args, extra)
+  }
+
+  // Update label
+  // Mirrors SystemAPI.labelDefinitionUpdate.
+  async updateLabelDefinition(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'labelDefinitionID')
+    args.labelDefinitionID = await this.resolveRef('labelDefinition', args.labelDefinitionID, args)
+    return this.SystemAPI.labelDefinitionUpdate(args, extra)
+  }
+
+  // Delete label
+  // Mirrors SystemAPI.labelDefinitionDelete.
+  async deleteLabelDefinition(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'labelDefinitionID')
+    args.labelDefinitionID = await this.resolveRef('labelDefinition', args.labelDefinitionID, args)
+    return this.SystemAPI.labelDefinitionDelete(args, extra)
   }
 
   // List AI conversations

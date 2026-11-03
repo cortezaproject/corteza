@@ -1,0 +1,15 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  invalidColor: Pick one of the label colours.
+  invalidIcon: The icon isn't valid. Pick one from the icon list.
+  invalidID: The label ID is missing or isn't valid.
+  invalidKey: This key isn't valid. A key has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
+  keyTaken: A label with this key already exists here or in the global labels. Choose a different name or key.
+  missingName: Give the label a name.
+  notAllowedToCreate: You don't have permission to create labels.
+  notAllowedToDelete: You don't have permission to delete this label.
+  notAllowedToRead: You don't have permission to view this label.
+  notAllowedToSearch: You don't have permission to search or list labels.
+  notAllowedToUpdate: You don't have permission to change this label.
+  notFound: This label doesn't exist or has been deleted.
+  staleData: Someone else changed this label after you opened it. Refresh to see the latest version.

@@ -28,6 +28,8 @@ Every operation is denied unless a role is granted it.
 | `dal-connection.create` | Create DAL connections |
 | `dal-connections.search` | List, search or filter DAL connections |
 | `labels.search` | List, search or filter labels |
+| `label-definition.create` | Create labels |
+| `label-definitions.search` | List, search or filter the label catalogue |
 | `corredor-scripts.search` | List, search or filter Corredor scripts |
 | `corredor-scripts.test` | Run any Corredor server script once outside its trigger, without applying its result |
 | `application.create` | Create applications |
@@ -242,6 +244,14 @@ Every operation is denied unless a role is granted it.
 | `read` | Read knowledge base |
 | `update` | Update knowledge base |
 | `delete` | Delete knowledge base |
+
+## Label Definition
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read label |
+| `update` | Update label |
+| `delete` | Delete label |
 
 ## Chatbot
 

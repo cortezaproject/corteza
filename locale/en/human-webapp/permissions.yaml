@@ -623,6 +623,12 @@ resources:
         knowledge-bases:
           search:
             title: List and search knowledge bases
+        label-definition:
+          create:
+            title: Create labels in the label catalogue
+        label-definitions:
+          search:
+            title: List and search the label catalogue
         labels:
           search:
             title: List and search labels
@@ -790,6 +796,20 @@ resources:
           specific: Update knowledge base "{target}"
           title: Update any knowledge base
       specific: knowledge base "{target}"
+    label-definition:
+      all: all labels
+      label: Labels
+      operations:
+        delete:
+          specific: Delete label "{target}"
+          title: Delete any label
+        read:
+          specific: Read label "{target}"
+          title: Read any label
+        update:
+          specific: Change label "{target}"
+          title: Change the name, colour and icon of any label
+      specific: label "{target}"
     llm-provider:
       all: all LLM providers
       label: LLM providers

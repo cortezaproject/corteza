@@ -1,0 +1,99 @@
+resource: system:label-definition
+service: labelDefinition
+title: "Label Catalogue Actions"
+
+defaultActionSeverity: notice
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: labelDefinition
+    type: "*types.LabelDefinition"
+    fields: [ key, ID ]
+  - name: new
+    type: "*types.LabelDefinition"
+    fields: [ key, ID ]
+  - name: update
+    type: "*types.LabelDefinition"
+    fields: [ key, ID ]
+  - name: search
+    type: "*types.LabelDefinitionFilter"
+    fields: [ labelDefinitionID, projectID, deleted ]
+
+actions:
+  - action: search
+    title: "Search Labels"
+    log: "searched for labels"
+    severity: info
+
+  - action: lookup
+    title: "View Label"
+    log: "looked-up for a {{labelDefinition}}"
+    severity: info
+
+  - action: create
+    title: "Create Label"
+    log: "created {{labelDefinition}}"
+
+  - action: update
+    title: "Update Label"
+    log: "updated {{labelDefinition}}"
+
+  - action: delete
+    title: "Delete Label"
+    log: "deleted {{labelDefinition}}"
+
+errors:
+  - error: notFound
+    message: "label not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: staleData
+    message: "label was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to create a label"
+    log: "failed to create a label; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list labels"
+    log: "failed to search or list labels; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this label"
+    log: "failed to read {{labelDefinition.key}}; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this label"
+    log: "failed to update {{labelDefinition.key}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this label"
+    log: "failed to delete {{labelDefinition.key}}; insufficient permissions"
+
+  - error: missingName
+    message: "label name is required"
+    severity: warning
+
+  - error: invalidKey
+    message: "invalid label key"
+    severity: warning
+
+  - error: keyTaken
+    message: "a label with this key already exists"
+    severity: warning
+
+  - error: invalidColor
+    message: "invalid label colour"
+    severity: warning
+
+  - error: invalidIcon
+    message: "invalid label icon"
+    severity: warning

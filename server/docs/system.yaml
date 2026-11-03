@@ -45,6 +45,7 @@ tags:
     - name: Agents
     - name: LLM Providers
     - name: Knowledge Bases
+    - name: Label catalogue
     - name: AI Conversations
     - name: Chatbots
     - name: Chatbot sessions
@@ -5194,6 +5195,219 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/label-definitions/:
+        get:
+            operationId: labelDefinition.list
+            summary: List labels in the catalogue
+            tags:
+                - Label catalogue
+            parameters:
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the key and the name)
+                  schema:
+                    type: string
+                - name: labelDefinitionID
+                  in: query
+                  required: false
+                  description: Filter by label IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: projectID
+                  in: query
+                  required: false
+                  description: Filter by project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: includeGlobal
+                  in: query
+                  required: false
+                  description: With projectID
+                  schema:
+                    type: boolean
+                - name: globalOnly
+                  in: query
+                  required: false
+                  description: Without projectID
+                  schema:
+                    type: boolean
+                - name: key
+                  in: query
+                  required: false
+                  description: Filter by label keys
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Exclude (0, default), include (1) or return only (2) deleted labels
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total counter
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort items
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: labelDefinition.create
+            summary: Create label
+            tags:
+                - Label catalogue
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                color:
+                                    type: string
+                                    description: Colour, one of the catalogue hues
+                                description:
+                                    type: string
+                                    description: Description
+                                icon:
+                                    type: string
+                                    description: Icon, a PrimeIcons class such as "pi pi-flag"
+                                key:
+                                    type: string
+                                    description: Key resources store; derived from the name when empty
+                                name:
+                                    type: string
+                                    description: Name shown on the label
+                                projectID:
+                                    type: string
+                                    format: uint64
+                                    description: Project the label belongs to; global when empty
+                            required:
+                                - name
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/label-definitions/{labelDefinitionID}:
+        delete:
+            operationId: labelDefinition.delete
+            summary: Delete label
+            tags:
+                - Label catalogue
+            parameters:
+                - name: labelDefinitionID
+                  in: path
+                  required: true
+                  description: Label ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: labelDefinition.read
+            summary: Read label
+            tags:
+                - Label catalogue
+            parameters:
+                - name: labelDefinitionID
+                  in: path
+                  required: true
+                  description: Label ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: labelDefinition.update
+            summary: Update label
+            tags:
+                - Label catalogue
+            parameters:
+                - name: labelDefinitionID
+                  in: path
+                  required: true
+                  description: Label ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                color:
+                                    type: string
+                                    description: Colour, one of the catalogue hues
+                                description:
+                                    type: string
+                                    description: Description
+                                icon:
+                                    type: string
+                                    description: Icon, a PrimeIcons class such as "pi pi-flag"
+                                name:
+                                    type: string
+                                    description: Name shown on the label
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update (used for stale data check)
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

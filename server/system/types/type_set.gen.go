@@ -36,6 +36,7 @@ type (
 	AgentSet                       []*Agent
 	AiConversationSet              []*AiConversation
 	KnowledgeBaseSet               []*KnowledgeBase
+	LabelDefinitionSet             []*LabelDefinition
 	ChatbotSet                     []*Chatbot
 	ChatbotSessionSet              []*ChatbotSession
 	ChatbotSessionStepSet          []*ChatbotSessionStep
@@ -1239,6 +1240,50 @@ func (set KnowledgeBaseSet) FindByID(ID uint64) *KnowledgeBase {
 }
 
 func (set KnowledgeBaseSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set LabelDefinitionSet) Walk(w func(*LabelDefinition) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set LabelDefinitionSet) Filter(f func(*LabelDefinition) (bool, error)) (out LabelDefinitionSet, err error) {
+	var ok bool
+	out = LabelDefinitionSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set LabelDefinitionSet) FindByID(ID uint64) *LabelDefinition {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set LabelDefinitionSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

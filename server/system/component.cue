@@ -37,6 +37,7 @@ component: schema.#component & {
 		"agent":                        agent
 		"ai-conversation":              ai_conversation
 		"knowledge-base":               knowledge_base
+		"label-definition":             label_definition
 		"chatbot":                      chatbot
 		"chatbot-session":              chatbot_session
 		"chatbot-session-step":         chatbot_session_step
@@ -97,6 +98,8 @@ component: schema.#component & {
 		"dal-connections.search": description: "List, search or filter DAL connections"
 
 		"labels.search": description:           "List, search or filter labels"
+		"label-definition.create": description:  "Create labels"
+		"label-definitions.search": description: "List, search or filter the label catalogue"
 		"corredor-scripts.search": description: "List, search or filter Corredor scripts"
 		"corredor-scripts.test": description:   "Run any Corredor server script once outside its trigger, without applying its result"
 

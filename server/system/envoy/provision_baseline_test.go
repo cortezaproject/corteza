@@ -96,9 +96,14 @@ func TestProvisionBaseAccessControl(t *testing.T) {
 		"project-risk-frameworks.search", "project-fria-scenarios.search", "project-ai-systems.search", "project-dpias.search",
 		"project-requests.search", "project-external-forms.search", "project-pwas.search", "project-cdns.search",
 		"agents.search", "chatbots.search", "knowledge-bases.search", "configured-connections.search",
+		"label-definitions.search",
 	} {
 		baseline = append(baseline, ruleKey{"authenticated", "corteza::system/", op})
 	}
+
+	// The one read granted to everyone: a label's name, colour and icon are how
+	// every resource carrying it is drawn.
+	baseline = append(baseline, ruleKey{"authenticated", "corteza::system:label-definition/*", "read"})
 
 	var authenticatedAllows []ruleKey
 	for k, v := range got {

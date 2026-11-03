@@ -481,6 +481,15 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		Meta:      types.ProjectRiskFrameworkMeta{Chapters: []string{"Safety"}},
 		CreatedAt: time.Now(),
 	}))
+	require.NoError(t, store.CreateLabelDefinition(ctx, s, &types.LabelDefinition{
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		Key:       "onboarding",
+		Name:      "Onboarding",
+		Color:     "teal",
+		Icon:      "pi pi-flag",
+		CreatedAt: time.Now(),
+	}))
 	require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{
 		ID:        nextID(),
 		ProjectID: parent.ID,
@@ -714,6 +723,13 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, draftPolicies, 1)
 	require.Equal(t, []string{"Be kind"}, draftPolicies[0].Meta.Clauses)
+
+	// The project's own labels: per revision, under the same keys.
+	draftLabels, _, err := store.SearchLabelDefinitions(ctx, s, types.LabelDefinitionFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftLabels, 1)
+	require.Equal(t, "onboarding", draftLabels[0].Key)
+	require.Equal(t, "teal", draftLabels[0].Color)
 
 	draftData, _, err := store.SearchProjectSensitiveDatas(ctx, s, types.ProjectSensitiveDataFilter{ProjectID: rev.ID})
 	require.NoError(t, err)

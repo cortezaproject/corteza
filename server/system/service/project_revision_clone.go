@@ -427,6 +427,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy roles into revision: %w", err)
 	}
 
+	if err = svc.cloneProjectLabels(ctx, s, c); err != nil {
+		return fmt.Errorf("copy labels into revision: %w", err)
+	}
+
 	if err = svc.repointWorkflowRefs(ctx, s, c); err != nil {
 		return fmt.Errorf("repoint workflow references: %w", err)
 	}
@@ -1160,6 +1164,37 @@ func (svc *project) cloneProjectPolicies(ctx context.Context, s store.Storer, c 
 		cp.DeletedAt, cp.DeletedBy = nil, 0
 
 		if err = store.CreateProjectPolicy(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	return
+}
+
+// cloneProjectLabels copies the project's own label catalogue. The copied
+// resources keep their label keys, so the same keys resolve to the copies.
+func (svc *project) cloneProjectLabels(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	dd, _, err := store.SearchLabelDefinitions(ctx, s, types.LabelDefinitionFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range dd {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateLabelDefinition(ctx, s, &cp); err != nil {
 			return err
 		}
 	}

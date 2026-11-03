@@ -193,3 +193,19 @@ func Update(ctx context.Context, s store.Labels, r LabeledResource) error {
 
 	return nil
 }
+
+// systemKeys are label keys the platform writes for its own bookkeeping; they
+// are never shown as labels and never get a catalogue entry.
+var systemKeys = map[string]bool{
+	"installedByProject": true,
+	"SCIM_externalId":    true,
+	"federation":         true,
+	"ref_namespace":      true,
+	"ref_module":         true,
+}
+
+// IsSystemKey reports whether a label key is platform bookkeeping: a key with
+// a '/' (human/connection-id, …) or one of the known bookkeeping keys.
+func IsSystemKey(key string) bool {
+	return strings.Contains(key, "/") || systemKeys[key]
+}

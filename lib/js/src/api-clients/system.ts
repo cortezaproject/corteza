@@ -10078,6 +10078,230 @@ export default class System {
     return `/knowledge-bases/${knowledgeBaseID}/undelete`
   }
 
+  // List labels in the catalogue
+  async labelDefinitionList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      query,
+      labelDefinitionID,
+      projectID,
+      includeGlobal,
+      globalOnly,
+      key,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.labelDefinitionListEndpoint(),
+    }
+    cfg.params = {
+      query,
+      labelDefinitionID,
+      projectID,
+      includeGlobal,
+      globalOnly,
+      key,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  labelDefinitionListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.labelDefinitionList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  labelDefinitionListEndpoint(): string {
+    return '/label-definitions/'
+  }
+
+  // Create label
+  async labelDefinitionCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, name, key, color, icon, description } = (a as KV) || {}
+    if (!name) {
+      throw Error('field name is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.labelDefinitionCreateEndpoint(),
+    }
+    cfg.data = {
+      projectID,
+      name,
+      key,
+      color,
+      icon,
+      description,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  labelDefinitionCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.labelDefinitionCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  labelDefinitionCreateEndpoint(): string {
+    return '/label-definitions/'
+  }
+
+  // Read label
+  async labelDefinitionRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { labelDefinitionID } = (a as KV) || {}
+    if (!labelDefinitionID) {
+      throw Error('field labelDefinitionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.labelDefinitionReadEndpoint({
+        labelDefinitionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  labelDefinitionReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.labelDefinitionRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  labelDefinitionReadEndpoint(a: KV): string {
+    const { labelDefinitionID } = a || {}
+    return `/label-definitions/${labelDefinitionID}`
+  }
+
+  // Update label
+  async labelDefinitionUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { labelDefinitionID, name, color, icon, description, updatedAt } = (a as KV) || {}
+    if (!labelDefinitionID) {
+      throw Error('field labelDefinitionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.labelDefinitionUpdateEndpoint({
+        labelDefinitionID,
+      }),
+    }
+    cfg.data = {
+      name,
+      color,
+      icon,
+      description,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  labelDefinitionUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.labelDefinitionUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  labelDefinitionUpdateEndpoint(a: KV): string {
+    const { labelDefinitionID } = a || {}
+    return `/label-definitions/${labelDefinitionID}`
+  }
+
+  // Delete label
+  async labelDefinitionDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { labelDefinitionID } = (a as KV) || {}
+    if (!labelDefinitionID) {
+      throw Error('field labelDefinitionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.labelDefinitionDeleteEndpoint({
+        labelDefinitionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  labelDefinitionDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.labelDefinitionDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  labelDefinitionDeleteEndpoint(a: KV): string {
+    const { labelDefinitionID } = a || {}
+    return `/label-definitions/${labelDefinitionID}`
+  }
+
   // List AI conversations
   async aiConversationList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { agentID, deleted, limit, incTotal, pageCursor, sort } = (a as KV) || {}
