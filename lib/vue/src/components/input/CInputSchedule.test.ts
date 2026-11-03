@@ -10,7 +10,7 @@ const i18n = createI18n({
   messages: { en: { general: { schedule: { reading: '{words}, server time.' } } } },
 })
 
-const mountSchedule = async (modelValue: string) => {
+const mountSchedule = async (modelValue: unknown) => {
   const w = mount(CInputSchedule, { props: { modelValue }, global: { plugins: [i18n] } })
   await vi.dynamicImportSettled()
   await flushPromises()
@@ -68,6 +68,15 @@ describe('CInputSchedule', () => {
     await w.get('[data-test-id="schedule-toggle"]').trigger('click')
     expect(mode(w)).toBe('monthly')
     expect(emitted(w)).toEqual([])
+  })
+
+  it('reads the expression out of the option a form host hands over', async () => {
+    for (const given of [{ label: 'Weekdays', value: '30 7 * * 1-5' }, ['30 7 * * 1-5']]) {
+      const w = await mountSchedule(given)
+      expect(mode(w)).toBe('weekly')
+      expect(reading(w)).toContain('Monday through Friday')
+      expect(emitted(w)).toEqual([])
+    }
   })
 
   it('says when a typed expression is not one the server reads', async () => {

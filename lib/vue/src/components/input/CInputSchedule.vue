@@ -161,8 +161,9 @@ defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
-    // A five-field cron expression in the server's time zone.
-    modelValue?: string | null
+    // A five-field cron expression in the server's time zone; a form host
+    // offering presets may hand over the matching option, `{ label, value }`.
+    modelValue?: string | { value?: unknown } | unknown[] | null
     disabled?: boolean
     inputId?: string
     testId?: string
@@ -174,7 +175,12 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const { t, locale } = useI18n()
 
-const value = computed(() => (props.modelValue || '').trim())
+// The expression, read out of an option or a one-item list when given one.
+const value = computed(() => {
+  let v: unknown = props.modelValue
+  while (v && typeof v === 'object') v = Array.isArray(v) ? v[0] : (v as { value?: unknown }).value
+  return typeof v === 'string' ? v.trim() : ''
+})
 const parsed = computed(() => parseSchedule(value.value))
 
 const schedule = ref<Schedule>({ ...DEFAULT_SCHEDULE })
