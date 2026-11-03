@@ -86,7 +86,7 @@
           class="shrink-0 rounded-t-none lg:rounded-t-xl overflow-hidden"
           :icon="section.icon"
           :tint="section.hue"
-          :title="$t(section.labelKey)"
+          :title="paneTitle"
           :lead="paneLead?.text || paneText"
         >
           <template v-if="!isSettings && showViews && !phone" #actions>
@@ -407,7 +407,13 @@ watch([projectFilter, versionFilter], loadCounts, { immediate: true })
 
 // --- pane ---------------------------------------------------------------------
 
+// The queue in view: a category always lists one of its queues.
+const queueShown = computed(() => (itemOpen.value ? null : subOf(section.value, subKey.value)))
+const paneTitle = computed(() => t(queueShown.value?.labelKey || section.value?.labelKey || ''))
+
 const lead = computed(() => {
+  const queueLead = queueShown.value?.leadKey
+  if (queueLead && te(queueLead)) return t(queueLead)
   const key = `${D}.leads.${sectionKey.value}`
   if (te(key)) return t(key)
   const own = section.value?.leadKey

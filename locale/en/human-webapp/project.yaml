@@ -644,6 +644,28 @@ console:
       correctiveActions: Corrective actions
       fixes: Fixes
       workItems: Work items
+  subLeads:
+    approvals:
+      gateApprovals: Approval requests raised at a Build, Govern or Publish gate.
+    incidents:
+      firstLine: Incidents reported through the portal, by email or by a user.
+      aiBehaviour: Incidents opened by a monitoring rule on an AI system.
+      problems: The root cause behind repeated incidents, worked to a known error and a fix.
+    features:
+      featureRequests: Requests for new or changed capability. Accepted ones become backlog in the Draft.
+    privacy:
+      subjectAccess: GDPR Art. 15 access requests.
+      erasure: GDPR Art. 16–17 requests.
+      breach: Possible personal data breaches. The authority is told within 72 hours if notification is required.
+    tasks:
+      operationalTasks: Planned and follow-up work.
+    reviews:
+      oversightReviews: Scheduled human-oversight samples and audits.
+      postIncidentReviews: Opened automatically when a major incident is resolved.
+    backlog:
+      correctiveActions: Actions that stop an incident, breach or review finding happening again. Each runs to a due date.
+      fixes: Problem fixes and changes made in the Draft version. A fix in the Draft passes through its approval gates.
+      workItems: Specific pieces of work a request needs before it can be resolved.
   version:
     label: Version
     current: Live

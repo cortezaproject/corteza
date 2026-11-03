@@ -28,6 +28,7 @@ const kindSection = (key, type, group) => {
 const sub = (section, key, icon) => ({
   key,
   labelKey: `project.console.subs.${section}.${key}`,
+  leadKey: `project.console.subLeads.${section}.${key}`,
   icon: `pi ${icon}`,
 })
 
