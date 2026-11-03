@@ -250,27 +250,26 @@ dispatching the event may make the whole event immutable — every `compose:reco
 
 What a server script can bind a trigger to.
 
-| resource                      | event types                                                                                                                                                                                  |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `system`                      | `onManual`, `onInterval`, `onTimestamp`                                                                                                                                                      |
-| `system:sink`                 | `onRequest`                                                                                                                                                                                  |
-| `system:mail`                 | `onManual`, `onReceive`, `onSend`                                                                                                                                                            |
-| `system:auth`                 | `beforeLogin`, `afterLogin`, `beforeSignup`, `afterSignup`                                                                                                                                   |
-| `system:auth-client`          | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
-| `system:user`                 | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`, `beforeSuspend`, `afterSuspend`                                                     |
-| `system:role`                 | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
-| `system:role:member`          | `beforeAdd`, `afterAdd`, `beforeRemove`, `afterRemove`                                                                                                                                       |
-| `system:user-group`           | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`, `beforeMemberAdd`, `afterMemberAdd`, `beforeMemberRemove`, `afterMemberRemove`      |
-| `system:application`          | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
-| `system:queue`                | `onMessage`                                                                                                                                                                                  |
-| `system:data-privacy-request` | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
-| `system:reminder`             | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`, `beforeDismiss`, `afterDismiss`, `beforeSnooze`, `afterSnooze`                      |
-| `compose`                     | `onManual`, `onInterval`, `onTimestamp`                                                                                                                                                      |
-| `compose:namespace`           | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
-| `compose:page`                | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
-| `compose:page-layout`         | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
-| `compose:module`              | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
-| `compose:record`              | `onManual`, `onIteration`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`, `beforeUndelete`, `afterUndelete`, `beforeOrganize`, `afterOrganize` |
+| resource              | event types                                                                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `system`              | `onManual`, `onInterval`, `onTimestamp`                                                                                                                                                      |
+| `system:sink`         | `onRequest`                                                                                                                                                                                  |
+| `system:mail`         | `onManual`, `onReceive`, `onSend`                                                                                                                                                            |
+| `system:auth`         | `beforeLogin`, `afterLogin`, `beforeSignup`, `afterSignup`                                                                                                                                   |
+| `system:auth-client`  | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
+| `system:user`         | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`, `beforeSuspend`, `afterSuspend`                                                     |
+| `system:role`         | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
+| `system:role:member`  | `beforeAdd`, `afterAdd`, `beforeRemove`, `afterRemove`                                                                                                                                       |
+| `system:user-group`   | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`, `beforeMemberAdd`, `afterMemberAdd`, `beforeMemberRemove`, `afterMemberRemove`      |
+| `system:application`  | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
+| `system:queue`        | `onMessage`                                                                                                                                                                                  |
+| `system:reminder`     | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`, `beforeDismiss`, `afterDismiss`, `beforeSnooze`, `afterSnooze`                      |
+| `compose`             | `onManual`, `onInterval`, `onTimestamp`                                                                                                                                                      |
+| `compose:namespace`   | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
+| `compose:page`        | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
+| `compose:page-layout` | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
+| `compose:module`      | `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`                                                                                      |
+| `compose:record`      | `onManual`, `onIteration`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`, `beforeUndelete`, `afterUndelete`, `beforeOrganize`, `afterOrganize` |
 
 ### System
 
@@ -389,17 +388,6 @@ Event types: `onMessage`
 | `payload` | raw `*types.QueueMessage` | read back on a mutable event |
 
 Constraints for `where(…)`: `payload.queue`
-
-#### `system:data-privacy-request`
-
-Event types: `onManual`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDelete`, `afterDelete`
-
-| argument                | type                            | notes                        |
-| ----------------------- | ------------------------------- | ---------------------------- |
-| `dataPrivacyRequest`    | raw `*types.DataPrivacyRequest` | read back on a mutable event |
-| `oldDataPrivacyRequest` | raw `*types.DataPrivacyRequest` | immutable — never read back  |
-
-Constraints for `where(…)`: `role.name`
 
 #### `system:reminder`
 
