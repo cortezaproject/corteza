@@ -197,3 +197,75 @@ func TestAgentToolsSetLabelsAndKeepBookkeeping(t *testing.T) {
 	_, err = callTool(ctx, tools["system_agent_update"], "system_agent_update", map[string]any{"agent": created.ID, "labels": `["nope"]`})
 	require.ErrorContains(t, err, "not in the label catalogue")
 }
+
+// A project's auth client takes the labels of the version named and the
+// global ones, refuses another project's, and has them replaced, kept and
+// cleared like any other labelled kind.
+func TestProjectAuthClientToolsSetLabels(t *testing.T) {
+	h := newHelper(t)
+	h.labelTools()
+	h.clearAuthClients()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "auth-client.create", "auth-clients.search")
+	helpers.AllowMe(h, types.AuthClientRbacResource(0), "read", "update")
+	helpers.AllowMe(h, types.ProjectRbacResource(0), "read", "update")
+	ctx := h.secCtx()
+
+	_, draft := h.repoMakeProjectChain()
+	_, other := h.repoMakeProjectChain()
+	for _, d := range []*types.LabelDefinition{
+		{Name: "GDPR"},
+		{Name: "Onboarding", ProjectID: draft.ID},
+		{Name: "Elsewhere", ProjectID: other.ID},
+	} {
+		_, err := service.DefaultLabelDefinition.Create(ctx, d)
+		h.noError(err)
+	}
+
+	tools := toolCapture{}
+	agentic.ProjectHandler(tools)
+	pid := strconv.FormatUint(draft.ID, 10)
+	call := func(name string, args map[string]any) string {
+		out, err := callTool(ctx, tools[name], name, args)
+		require.NoError(t, err)
+		return out
+	}
+
+	var created struct {
+		ID string `json:"authClientID"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(call("system_project_auth_client_create", map[string]any{
+		"projectID": pid, "name": "Portal", "labels": `["onboarding","gdpr"]`,
+	})), &created))
+	clientID, err := strconv.ParseUint(created.ID, 10, 64)
+	h.noError(err)
+
+	client := &types.AuthClient{ID: clientID}
+	keys := func() []string {
+		var out []string
+		for k := range storedLabels(t, client) {
+			out = append(out, k)
+		}
+		sort.Strings(out)
+		return out
+	}
+	require.Equal(t, []string{"gdpr", "onboarding"}, keys())
+
+	listed := call("system_project_auth_client_lookup", map[string]any{"projectID": pid, "labels": `["onboarding"]`})
+	require.Contains(t, listed, created.ID)
+	require.Contains(t, listed, `"labels":["gdpr","onboarding"]`)
+	require.NotContains(t, call("system_project_auth_client_lookup", map[string]any{"projectID": pid, "labels": `["elsewhere"]`}), created.ID)
+
+	_, err = callTool(ctx, tools["system_project_auth_client_update"], "system_project_auth_client_update", map[string]any{
+		"projectID": pid, "authClient": created.ID, "labels": `["elsewhere"]`,
+	})
+	require.ErrorContains(t, err, "not in the label catalogue", "another project's label is refused")
+
+	call("system_project_auth_client_update", map[string]any{"projectID": pid, "authClient": created.ID, "labels": `["gdpr"]`})
+	require.Equal(t, []string{"gdpr"}, keys(), "replaced")
+
+	call("system_project_auth_client_update", map[string]any{"projectID": pid, "authClient": created.ID, "description": "kept"})
+	require.Equal(t, []string{"gdpr"}, keys(), "an update naming no labels leaves them")
+
+	call("system_project_auth_client_update", map[string]any{"projectID": pid, "authClient": created.ID, "labels": `[]`})
+	require.Empty(t, keys(), "[] clears them")
+}

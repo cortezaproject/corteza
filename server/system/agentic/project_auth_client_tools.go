@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -35,7 +36,7 @@ func (h *projectHandler) registerAuthClients() {
 					"Auth clients. A client is shared by every version of the project, so any version lists the same "+
 					"ones. Provide 'authClient' to fetch one, which returns its full configuration, security settings "+
 					"included; omit it to list, which returns a compact form (ID, handle, name, enabled, isDefault, "+
-					"validFrom, expiresAt). "+
+					"validFrom, expiresAt, labels). "+
 					"No response from this tool ever includes a client secret. A client's secret is shown once, by "+
 					"system_project_auth_client_create, and there is no tool that reads it back or regenerates it — a "+
 					"client whose secret has been lost is replaced rather than recovered, or its secret is read by a "+
@@ -44,6 +45,7 @@ func (h *projectHandler) registerAuthClients() {
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(authClientProjectIDDoc)),
 			mcp.WithString("authClient", mcp.Description(authClientRefDoc+" Omit to list instead.")),
 			mcp.WithString("handle", mcp.Description("List only the client whose handle is exactly this. Ignored when 'authClient' is given; unlike a lookup by handle, an unknown value returns an empty list rather than an error.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupProject),
@@ -93,6 +95,7 @@ func (h *projectHandler) registerAuthClients() {
 			mcp.WithBoolean("trusted", mcp.Description("A trusted client skips the consent screen a person is otherwise shown when authorizing it. Set it only for clients the project itself owns.")),
 			mcp.WithString("validFrom", mcp.Description("Client cannot be used before this time. RFC3339, e.g. 2026-08-03T09:00:00Z. Omit for no lower bound.")),
 			mcp.WithString("expiresAt", mcp.Description("Client cannot be used after this time. RFC3339. Omit for a credential that never expires on its own.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),
@@ -104,7 +107,7 @@ func (h *projectHandler) registerAuthClients() {
 		mcp.NewTool("system_project_auth_client_update",
 			mcp.WithDescription(
 				"Update an auth client of a project: its handle, name and description, whether it is enabled and "+
-					"trusted, its OAuth2 grant type, redirect URI, scope and validity window. The console's Build › Auth "+
+					"trusted, its OAuth2 grant type, redirect URI, scope, validity window and labels. The console's Build › Auth "+
 					"clients; the client is shared by every version of the project, so any version works. "+
 					"Omit a field to leave it unchanged; pass it empty to clear it. "+
 					"This cannot read, set or regenerate the client secret, so an update never disturbs the credential "+
@@ -126,6 +129,7 @@ func (h *projectHandler) registerAuthClients() {
 			mcp.WithString("scope", mcp.Description("Space-separated OAuth2 scopes the client may request, e.g. \"profile api\". Empty clears it.")),
 			mcp.WithString("validFrom", mcp.Description("Client is unusable before this time. RFC3339, e.g. 2026-08-03T09:00:00Z. Empty removes the restriction.")),
 			mcp.WithString("expiresAt", mcp.Description("Client is unusable after this time. RFC3339. Empty removes the expiry.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			toolkit.WithUpdatedAt(),

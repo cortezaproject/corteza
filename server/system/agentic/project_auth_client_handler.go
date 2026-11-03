@@ -8,6 +8,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -72,6 +73,9 @@ func (h *projectHandler) authClientLookup(ctx context.Context, req mcp.CallToolR
 	}
 
 	f := sysTypes.AuthClientFilter{ProjectID: p.RootProjectID(), Handle: toolkit.Str(args, "handle")}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
+	}
 	page := toolkit.Page(args)
 	if f.Paging, err = filter.NewPaging(page.Limit, page.Cursor); err != nil {
 		return nil, fmt.Errorf("invalid pageCursor: %w", err)
@@ -160,6 +164,9 @@ func (h *projectHandler) authClientCreate(ctx context.Context, req mcp.CallToolR
 	if err = authClientRoleArgs(ctx, args, p, client.Security); err != nil {
 		return nil, err
 	}
+	if client.Labels, err = labelargs.Apply(ctx, args, p.ID, client); err != nil {
+		return nil, err
+	}
 
 	res, err := projectAuthClients.create(ctx, client)
 	if err != nil {
@@ -233,6 +240,10 @@ func (h *projectHandler) authClientUpdate(ctx context.Context, req mcp.CallToolR
 		} else if client.ExpiresAt, err = optTime(args, "expiresAt"); err != nil {
 			return nil, err
 		}
+	}
+
+	if client.Labels, err = labelargs.Apply(ctx, args, p.ID, client); err != nil {
+		return nil, err
 	}
 
 	if client.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
@@ -446,6 +457,7 @@ func projectAuthClientItem(c *sysTypes.AuthClient) authClientItem {
 		ValidFrom:    c.ValidFrom,
 		ExpiresAt:    c.ExpiresAt,
 		DeletedAt:    c.DeletedAt,
+		Labels:       labelargs.Keys(c.Labels),
 	}
 	if c.Meta != nil {
 		item.Name = c.Meta.Name
