@@ -351,29 +351,33 @@
               @click="showAll = !showAll"
             />
           </div>
-          <div
-            class="grid gap-x-4 gap-y-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
-          >
-            <span :class="['text-item-title', GROUP]">{{ $t(`${T}.groups.envelope`) }}</span>
-            <CFormGroup input-id="request-source" :label="$t(`${T}.fields.source`)">
-              <CInputSelect
-                v-model="draft.source"
-                input-id="request-source"
-                :options="sourceOptions"
-                option-label="label"
-                option-value="value"
-                :disabled="!editable"
-                data-test-id="request-source"
-              />
-            </CFormGroup>
-            <CFormGroup input-id="request-tags" :label="$t(`${T}.fields.tags`)">
-              <CInputTags
-                v-model="draft.tags"
-                :placeholder="$t(`${T}.fields.tagsPlaceholder`)"
-                :disabled="!editable"
-                test-id="request-tags"
-              />
-            </CFormGroup>
+          <div class="flex flex-col gap-3">
+            <div class="flex flex-col gap-3">
+              <span class="text-item-title">{{ $t(`${T}.groups.envelope`) }}</span>
+              <div
+                class="grid gap-x-4 gap-y-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
+              >
+                <CFormGroup input-id="request-source" :label="$t(`${T}.fields.source`)">
+                  <CInputSelect
+                    v-model="draft.source"
+                    input-id="request-source"
+                    :options="sourceOptions"
+                    option-label="label"
+                    option-value="value"
+                    :disabled="!editable"
+                    data-test-id="request-source"
+                  />
+                </CFormGroup>
+                <CFormGroup input-id="request-tags" :label="$t(`${T}.fields.tags`)">
+                  <CInputTags
+                    v-model="draft.tags"
+                    :placeholder="$t(`${T}.fields.tagsPlaceholder`)"
+                    :disabled="!editable"
+                    test-id="request-tags"
+                  />
+                </CFormGroup>
+              </div>
+            </div>
 
             <RequestFieldGroups
               v-model="draft.fields"
@@ -632,7 +636,6 @@ const T = 'project.console.requests'
 const PRIVACY = 'privacy_request'
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
-const GROUP = 'col-span-full border-t border-surface pt-3 first:border-t-0 first:pt-0'
 const CURRENT = hue('blue')
 
 // The steps bar; a request waiting on somebody stands on In progress.
