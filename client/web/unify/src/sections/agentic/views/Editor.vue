@@ -707,15 +707,13 @@
             </div>
           </CEditorSection>
           <template #view-exec>
-            <div
-              class="flex-1 min-h-0 flex flex-col bg-surface border border-surface rounded-xl overflow-hidden"
-            >
+            <CPanel fill flush class="flex-1 overflow-hidden">
               <AiTrace
                 :key="'trace-' + activeConvIndex"
                 :agent="agent"
                 :conversation="activeConversation"
               />
-            </div>
+            </CPanel>
           </template>
 
           <template #view-history>
@@ -774,10 +772,7 @@
         class="shrink-0 flex flex-col p-4 pl-0 overflow-hidden"
         :style="{ width: chatWidth + 'px' }"
       >
-        <div
-          class="flex-1 min-h-0 flex flex-col overflow-hidden bg-surface border border-surface rounded-xl"
-          data-testid="agent-chat-pane"
-        >
+        <CPanel fill flush class="flex-1 overflow-hidden" data-testid="agent-chat-pane">
           <div
             v-if="isCreate"
             class="flex items-center justify-center h-full p-6 text-muted-color text-sm text-center"
@@ -815,7 +810,7 @@
               </CConversationTabs>
             </template>
           </AiChat>
-        </div>
+        </CPanel>
       </CEditorAside>
     </div>
 
@@ -915,6 +910,7 @@ const {
   CInputToggleCard,
   CLoadingState,
   CNotice,
+  CPanel,
   CResourceList,
   CSaveConflictDialog,
   CTypeChip,
