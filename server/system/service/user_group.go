@@ -388,6 +388,14 @@ func (svc *userGroup) Update(ctx context.Context, upd *types.UserGroup) (r *type
 			return
 		}
 
+		// The stored labels, for the update to be compared against: an update
+		// that carries labels replaces them, one that carries none leaves them.
+		if upd.Labels != nil {
+			if err = label.Load(ctx, svc.store, r); err != nil {
+				return
+			}
+		}
+
 		old = r.Clone()
 		raProps.setUserGroup(r)
 

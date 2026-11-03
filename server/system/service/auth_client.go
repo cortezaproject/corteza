@@ -190,7 +190,7 @@ func (svc *authClient) lookupByID(ctx context.Context, ID uint64) (client *types
 			return AuthClientErrNotAllowedToRead()
 		}
 
-		return nil
+		return label.Load(ctx, svc.store, client)
 	}()
 
 	return client, err
@@ -287,6 +287,14 @@ func (svc *authClient) Update(ctx context.Context, upd *types.AuthClient) (res *
 
 		if res, err = loadAuthClient(ctx, svc.store, upd.ID); err != nil {
 			return
+		}
+
+		// The stored labels, for the update to be compared against: an update
+		// that carries labels replaces them, one that carries none leaves them.
+		if upd.Labels != nil {
+			if err = label.Load(ctx, svc.store, res); err != nil {
+				return
+			}
 		}
 
 		aaProps.setAuthClient(res)

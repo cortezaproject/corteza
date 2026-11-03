@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"github.com/crusttech/human/server/pkg/label"
 
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/handle"
@@ -43,6 +44,10 @@ func (svc *knowledgeBase) onLookup(ctx context.Context, ID uint64, aProps *knowl
 
 	if !svc.ac.CanReadKnowledgeBase(ctx, res) {
 		return nil, KnowledgeBaseErrNotAllowedToRead()
+	}
+
+	if err = label.Load(ctx, svc.store, res); err != nil {
+		return nil, err
 	}
 
 	return res, nil
@@ -92,7 +97,11 @@ func (svc *knowledgeBase) onUpdate(ctx context.Context, s store.Storer, upd, res
 		return err
 	}
 
+	// res keeps the stored labels: the generated Update writes upd's labels
+	// when they differ from these.
+	labels := res.Labels
 	*res = *upd
+	res.Labels = labels
 	return nil
 }
 

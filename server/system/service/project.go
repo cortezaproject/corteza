@@ -356,6 +356,14 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 		}
 	}
 
+	// The stored labels, for the update to be compared against: an update that
+	// carries labels replaces them, one that carries none leaves them alone.
+	if upd.Labels != nil {
+		if err := label.Load(ctx, svc.store, res); err != nil {
+			return err
+		}
+	}
+
 	upd.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 
 	// Namespace binding is immutable after creation. The unarchive bookkeeping
