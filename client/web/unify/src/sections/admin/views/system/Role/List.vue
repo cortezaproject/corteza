@@ -51,6 +51,14 @@
             v-tooltip.bottom="$t('general.label.permissions')"
             resource="corteza::system:role/*"
           />
+
+          <!-- Corredor scripts bound to this list's toolbar -->
+          <CManualScriptButtons
+            resource-type="system"
+            ui-page="role/list"
+            ui-slot="toolbar"
+            @click="handleScriptButton"
+          />
         </div>
       </template>
 
@@ -150,10 +158,12 @@ import {
 } from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useScriptButton } from '@/sections/admin/components/Automation/useScriptButton'
 import { useRouter } from 'vue-router'
 
 const {
   CInputSelect,
+  CManualScriptButtons,
   CMarkdownLine,
   CResourceList,
   CResourceStatusFilter,
@@ -164,6 +174,7 @@ const {
 
 const router = useRouter()
 const { t } = useI18n()
+const handleScriptButton = useScriptButton()
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
 const rbac = useRBACStore()

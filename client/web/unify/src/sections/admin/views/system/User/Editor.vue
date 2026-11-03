@@ -90,6 +90,14 @@
               :title="user.name || user.handle || user.email || user.userID"
               :target="user.name || user.handle || user.email || user.userID"
             />
+
+            <!-- Corredor scripts bound to the user editor's toolbar -->
+            <CManualScriptButtons
+              resource-type="system:user"
+              ui-page="user/editor"
+              ui-slot="toolbar"
+              @click="handleScriptButton"
+            />
           </CEditorToolbar>
         </template>
 

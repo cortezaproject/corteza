@@ -11,6 +11,10 @@ import { expect, test, watchForCrashes, type Api } from '../../fixtures'
 // - views/system/UserGroup/Editor.intent.md: `system:user-group` scripts render
 //   under the group's basic information.
 // - views/Dashboard.intent.md: `system` scripts render above the stat cards.
+// - The user, role and template lists render `system` scripts bound to their
+//   `toolbar` slot beside New and Permissions; the user and template editors
+//   render theirs in the editor toolbar, the template editor handing the script
+//   the template it shows — the slots Corteza's admin offered.
 // - lib/vue CManualScriptButtons is the one component all four use; a click
 //   dispatches the script on `$ScriptBus` with the edited resource as subject.
 //
@@ -128,6 +132,55 @@ test.describe('corredor manual script slots in admin', () => {
     // Both slots are edit-only: there is no user yet to hand a script.
     await expect(page.getByRole('button', { name: 'Greet user (client)' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Password hint (client)' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'User toolbar (client)' })).toHaveCount(0)
+  })
+
+  for (const [list, path] of [
+    ['User list hello (client)', '/admin/system/users'],
+    ['Role list hello (client)', '/admin/system/roles'],
+    ['Template list hello (client)', '/admin/system/templates'],
+  ]) {
+    test(`${path} renders its toolbar script`, async ({ page }) => {
+      test.skip(!!bundleMissing, bundleMissing)
+      const errors = watchForCrashes(page)
+
+      await page.goto(path)
+      await expect(page.getByRole('button', { name: list })).toBeVisible({ timeout: 30000 })
+
+      await clickWithoutFallout(page, list, errors)
+    })
+  }
+
+  test("the user editor's toolbar renders its script above the panels", async ({ page }) => {
+    test.skip(!!bundleMissing, bundleMissing)
+    const errors = watchForCrashes(page)
+
+    expect(await listHasRows(page, '/admin/system/users')).toBe(true)
+    await openFirstRow(page, '/admin/system/users')
+    await expect(page.getByRole('button', { name: 'User toolbar (client)' })).toBeVisible({
+      timeout: 30000,
+    })
+    await expect(
+      page.getByRole('region', { name: 'Basic information' }).getByRole('button', {
+        name: 'User toolbar (client)',
+      }),
+    ).toHaveCount(0)
+
+    await clickWithoutFallout(page, 'User toolbar (client)', errors)
+  })
+
+  test("the template editor's toolbar hands its script the template", async ({ page }) => {
+    test.skip(!!bundleMissing, bundleMissing)
+    const errors = watchForCrashes(page)
+
+    expect(await listHasRows(page, '/admin/system/templates')).toBe(true)
+    await openFirstRow(page, '/admin/system/templates')
+    await expect(page.getByRole('button', { name: 'Template toolbar (client)' })).toBeVisible({
+      timeout: 30000,
+    })
+
+    // The script throws without a template, which surfaces as an error toast.
+    await clickWithoutFallout(page, 'Template toolbar (client)', errors)
   })
 
   test("the role editor's toolbar renders its script", async ({ page }) => {

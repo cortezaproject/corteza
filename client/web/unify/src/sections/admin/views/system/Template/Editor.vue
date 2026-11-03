@@ -26,6 +26,14 @@
               :title="template.meta?.short || template.handle || template.templateID"
               :target="template.meta?.short || template.handle || template.templateID"
             />
+
+            <!-- Corredor scripts bound to the template editor's toolbar -->
+            <CManualScriptButtons
+              resource-type="system:template"
+              ui-page="template/editor"
+              ui-slot="toolbar"
+              @click="handleScriptButton"
+            />
           </CEditorToolbar>
         </template>
 
@@ -211,12 +219,14 @@ import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import CTemplateToolbox from '@/sections/admin/components/Template/CTemplateToolbox.vue'
 import CTemplatePreview from '@/sections/admin/components/Template/CTemplatePreview.vue'
 import { TEMPLATE_TYPES } from '@/sections/admin/components/Template/templateTypes'
+import { useScriptButton } from '@/sections/admin/components/Automation/useScriptButton'
 
 const {
   CCodeEditor,
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
+  CManualScriptButtons,
   CInputDelete,
   CInputSelect,
   CInputToggleCard,
@@ -239,6 +249,7 @@ const saving = ref(false)
 const deleting = ref(false)
 const restoring = ref(false)
 const template = ref(null)
+const handleScriptButton = useScriptButton(() => ({ template: template.value }))
 const { capture, markSaved } = useDraftGuard({
   draft: template,
   busy: () => saving.value || deleting.value,
