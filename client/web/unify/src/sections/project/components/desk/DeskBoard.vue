@@ -82,7 +82,7 @@
                 </span>
                 <span
                   v-if="projectOf(r)"
-                  class="flex items-center gap-2 text-caption"
+                  class="self-start inline-flex items-center gap-1.5 max-w-full rounded-md border border-surface bg-surface py-0.5 pl-0.5 pr-2 text-xs font-medium text-color"
                   :data-test-id="`board-project-${r.id}`"
                 >
                   <CIconTile :icon="projectOf(r).icon" :hue="projectOf(r).hue" size="xs" />
