@@ -1869,14 +1869,17 @@ console:
     discussion:
       title: Team discussion
       staffOnly: Staff only
-      staffOnlyHint: Only people who can read this request see the discussion. The requester never does.
-      empty: "No one has written here yet. Type {'@'} to bring someone in."
-      placeholder: "Write to the team… Type {'@'} to mention someone"
-      post: Post
+      lead: "Visible to everyone with access to this request ({names}). Kept with the record and never sent to the requester. Mention someone with {'@'}."
+      privacyNote: Share only the personal data the discussion needs. This thread is part of the record and may be disclosed in a subject access request.
+      empty: No discussion yet.
+      placeholder: "Ask the team — type {'@'} to mention someone"
+      post: Post to team
+      postHint: Enter to post, Shift+Enter for a new line
       edit: Edit
       save: Save
       cancel: Cancel
       edited: edited
+      previousKept: The previous version is kept with the record.
       someone: Someone
       mentionedHere: You were mentioned here
       linkedHere: Opened from a notification

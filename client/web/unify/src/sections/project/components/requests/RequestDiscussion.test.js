@@ -16,11 +16,12 @@ vi.mock('@planetcrust/human-vue', async () => {
       CUserAvatar: { template: '<span />' },
     },
     useDecoratedMentions: html => computed(() => toValue(html)),
+    hue: () => ({ bg: '', border: '', ring: '', text: '' }),
   }
 })
 
 vi.mock('@planetcrust/human-js', () => ({ sanitizeHtml: html => html }))
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k, locale: ref('en') }) }))
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k, te: () => true, locale: ref('en') }) }))
 
 const query = { value: {} }
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: query.value }) }))
@@ -49,7 +50,19 @@ const Button = {
     '<button v-bind="$attrs" :disabled="disabled" @click="$emit(\'click\', $event)">{{ label }}</button>',
 }
 
-const MEMBERS = ['me', 'ann', 'bob'].map(id => ({ id, name: id.toUpperCase() }))
+// A popup menu that lists its items as buttons.
+const Menu = {
+  props: ['model'],
+  methods: { show() {} },
+  template:
+    '<div><button v-for="i in model" :key="i.key" :data-tool="i.key" @click="i.command()">{{ i.label }}</button></div>',
+}
+
+const MEMBERS = ['me', 'ann', 'bob'].map(id => ({
+  id,
+  name: id.toUpperCase(),
+  roles: id === 'ann' ? ['builder'] : [],
+}))
 const mention = id => `<span data-type="mention" data-id="${id}">@${id}</span>`
 
 const apiWith = messages => {
@@ -84,7 +97,12 @@ const apiWith = messages => {
   }
 }
 
-const mountDiscussion = async ({ messages = [], request = {}, editable = true } = {}) => {
+const mountDiscussion = async ({
+  messages = [],
+  request = {},
+  editable = true,
+  privacy = false,
+} = {}) => {
   const api = apiWith(messages)
   const toast = { toastSuccess: vi.fn(), toastErrorHandler: vi.fn(() => vi.fn()) }
   const w = mount(RequestDiscussion, {
@@ -93,11 +111,12 @@ const mountDiscussion = async ({ messages = [], request = {}, editable = true } 
       request: { id: 'R1', type: 'incident', status: 'in_progress', archived: false, ...request },
       members: MEMBERS,
       editable,
+      privacy,
     },
     global: {
       mocks: { $t: k => k },
       provide: { $SystemAPI: api, $toast: toast },
-      stubs: { Button },
+      stubs: { Button, Menu },
       directives: { tooltip: {} },
     },
   })
@@ -134,8 +153,8 @@ describe('RequestDiscussion', () => {
       .findAllComponents({ name: 'CRichTextInput' })
       .find(c => c.attributes('data-test-id') === 'request-discussion-input')
     expect(await composer.props('mentionSource')('')).toEqual([
-      { id: 'ann', label: 'Ann Bell' },
-      { id: 'bob', label: 'Bob Stone' },
+      { id: 'ann', label: 'Ann Bell', hint: 'project.roles.builder.label' },
+      { id: 'bob', label: 'Bob Stone', hint: '' },
     ])
     expect((await composer.props('mentionSource')('sto')).map(p => p.id)).toEqual(['bob'])
 
@@ -156,11 +175,11 @@ describe('RequestDiscussion', () => {
     query.value = { message: 'M1' }
     const { w, api } = await mountDiscussion({ messages: MESSAGES })
 
-    expect(w.find('[data-test-id="request-message-edit-M1"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="request-message-M1"] [data-tool="edit"]').exists()).toBe(false)
     expect(w.find('[data-test-id="request-message-picked-M1"]').text()).toContain('mentionedHere')
     expect(w.find('[data-test-id="request-message-picked-M2"]').exists()).toBe(false)
 
-    await w.find('[data-test-id="request-message-edit-M2"]').trigger('click')
+    await w.find('[data-test-id="request-message-M2"] [data-tool="edit"]').trigger('click')
     const input = w
       .findAllComponents({ name: 'CRichTextInput' })
       .find(c => c.attributes('data-test-id') === 'request-message-input-M2')
@@ -183,7 +202,7 @@ describe('RequestDiscussion', () => {
     mayRaise.value = true
     const { w, api } = await mountDiscussion({ messages: MESSAGES })
 
-    await w.find('[data-test-id="request-message-make-backlog-M2"]').trigger('click')
+    await w.find('[data-test-id="request-message-M2"] [data-tool="make-backlog"]').trigger('click')
     await flushPromises()
     expect(api.projectRequestCreate).toHaveBeenCalledWith({
       projectID: 'V1',
@@ -194,7 +213,9 @@ describe('RequestDiscussion', () => {
     })
     expect(w.emitted('backlog-made')).toHaveLength(1)
 
-    await w.find('[data-test-id="request-message-use-as-resolution-M2"]').trigger('click')
+    await w
+      .find('[data-test-id="request-message-M2"] [data-tool="use-as-resolution"]')
+      .trigger('click')
     expect(w.emitted('use-as-resolution')[0]).toEqual(['Retry it nightly\n\nand alert'])
   })
 
@@ -208,11 +229,23 @@ describe('RequestDiscussion', () => {
     expect(w.find('[data-test-id="request-discussion-empty"]').exists()).toBe(true)
   })
 
+  it('asks for care with personal data on a privacy request only', async () => {
+    query.value = {}
+    const plain = await mountDiscussion()
+    expect(plain.w.find('[data-test-id="request-discussion-privacy"]').exists()).toBe(false)
+    const privacy = await mountDiscussion({ privacy: true })
+    expect(privacy.w.find('[data-test-id="request-discussion-privacy"]').text()).toContain(
+      'privacyNote',
+    )
+  })
+
   it('offers no tools where they do not apply', async () => {
     query.value = {}
     mayRaise.value = false
     const { w } = await mountDiscussion({ messages: MESSAGES, request: { status: 'new' } })
-    expect(w.find('[data-test-id^="request-message-tools-"]').exists()).toBe(false)
+    expect(w.find('[data-tool="make-backlog"], [data-tool="use-as-resolution"]').exists()).toBe(
+      false,
+    )
 
     mayRaise.value = true
     const backlog = await mountDiscussion({
@@ -220,11 +253,17 @@ describe('RequestDiscussion', () => {
       request: { type: 'issue_backlog' },
       editable: false,
     })
-    expect(backlog.w.find('[data-test-id^="request-message-tools-"]').exists()).toBe(false)
+    expect(
+      backlog.w.find('[data-tool="make-backlog"], [data-tool="use-as-resolution"]').exists(),
+    ).toBe(false)
 
     const archived = await mountDiscussion({ messages: MESSAGES, request: { archived: true } })
-    expect(archived.w.find('[data-test-id^="request-message-tools-"]').exists()).toBe(false)
+    expect(
+      archived.w.find('[data-tool="make-backlog"], [data-tool="use-as-resolution"]').exists(),
+    ).toBe(false)
     expect(archived.w.find('[data-test-id="request-discussion-input"]').exists()).toBe(false)
-    expect(archived.w.find('[data-test-id="request-message-edit-M2"]').exists()).toBe(false)
+    expect(archived.w.find('[data-test-id="request-message-M2"] [data-tool="edit"]').exists()).toBe(
+      false,
+    )
   })
 })

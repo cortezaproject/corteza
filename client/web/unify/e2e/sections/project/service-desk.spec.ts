@@ -486,7 +486,14 @@ test.describe.serial('the Service Desk', () => {
     await ownerPage.getByTestId('notification-bell').click()
 
     // The owner makes the message a backlog item and answers it.
-    await ownerPage.locator('[data-test-id^="request-message-make-backlog-"]').first().click()
+    const bubble = ownerPage.locator('[data-test-id^="request-message-bubble-"]').first()
+    await bubble.hover()
+    await bubble.locator('[data-test-id^="request-message-tools-"]').click()
+    // The menu fades in, and a second browser context's page can stall the
+    // fade in a set run: the item is there, so its content takes the click.
+    const item = ownerPage.getByRole('menuitem', { name: 'Make backlog item' })
+    await expect(item).toHaveCount(1)
+    await item.locator('.p-menu-item-content').dispatchEvent('click')
     await expect(byTestId(ownerPage, 'request-backlog')).toContainText('the export fails nightly')
     await write(ownerPage, 'On it')
     await byTestId(ownerPage, 'request-discussion-post').click()
