@@ -194,6 +194,15 @@ describe('identity', () => {
     expect(bad.props.fields.find(f => f.key === 'handle').error).toMatch(/^A handle starts/)
   })
 
+  it('picks catalogue labels for the project, and reads an older list of keys as a set', () => {
+    const d = draftOf({}, { projectID: '9' })
+    const field = buildStep(2, { draft: d, set: vi.fn(), t }).props.fields.find(
+      f => f.key === 'labels',
+    )
+    expect([field.type, field.value, field.projectID]).toEqual(['labels', {}, '9'])
+    expect(resolve(draftOf({ labels: ['support', ' '] }), t).labels).toEqual({ support: '' })
+  })
+
   it('appends " 2" to a name that is taken, and moves a derived handle with it', () => {
     const agents = [{ handle: 'question_agent', meta: { short: 'Question Agent' } }]
     const r = resolve(draftOf({}, { agents }), t)
@@ -346,7 +355,7 @@ describe('the create payload', () => {
     resolve(
       draftOf({
         model: 'mistral-medium',
-        labels: ['support', ' '],
+        labels: { support: '' },
         ...changes,
       }),
       t,
@@ -540,6 +549,17 @@ describe('review', () => {
     ])
     const value = key => step.props.rows.find(r => r.key === key).value
     expect(value('identity')).toBe('Question Agent · question_agent · active')
+    const labelled = buildStep(7, {
+      draft: draftOf(
+        { model: 'm', labels: { support: '', other: '' } },
+        { labelDefinitions: [{ key: 'support', name: 'Customer support' }] },
+      ),
+      set: vi.fn(),
+      t,
+    })
+    expect(labelled.props.rows.find(r => r.key === 'identity').value).toBe(
+      'Question Agent · question_agent · active · Customer support · other',
+    )
     expect(value('ceilings')).toBe('1 iteration · 50,000 tokens · 500 per reply · 30s')
     expect(value('access')).toBe(
       'None — answers from what it knows · every native app the invoker can reach · TAQ: None · Workflow: None',

@@ -90,6 +90,12 @@
                     :subtitle="$t('project.console.card.noDescription')"
                     :data-test-id="`project-row-${p.projectID}`"
                   >
+                    <template #title>
+                      <span class="flex flex-col gap-1">
+                        {{ p.name }}
+                        <CLabelList :labels="p.labels" />
+                      </span>
+                    </template>
                     <template v-if="p.meta.description" #subtitle>
                       <CMarkdownLine :source="p.meta.description" />
                     </template>
@@ -289,6 +295,12 @@
         icon-test-id="project-icon"
         color-test-id="project-color"
       />
+      <CFormGroup
+        :label="$t('general.resourceLabels.field.label')"
+        :description="$t('general.resourceLabels.field.help')"
+      >
+        <CInputLabel v-model="dialog.labels" data-test-id="project-labels" />
+      </CFormGroup>
     </div>
     <template #footer>
       <Button
@@ -358,6 +370,8 @@ const {
   CEmptyState,
   CEntityLabel,
   CInputIconColor,
+  CInputLabel,
+  CLabelList,
   CMarkdownLine,
   CPanel,
   CTableSkeleton,
@@ -457,6 +471,7 @@ const dialog = reactive({
   description: '',
   icon: DEFAULT_PROJECT_ICON,
   color: DEFAULT_PROJECT_COLOR,
+  labels: {},
   saving: false,
 })
 
@@ -468,6 +483,7 @@ const openCreate = () => {
     description: '',
     icon: DEFAULT_PROJECT_ICON,
     color: DEFAULT_PROJECT_COLOR,
+    labels: {},
     saving: false,
   })
 }
@@ -480,6 +496,7 @@ const openEdit = project => {
     description: project.meta.description || '',
     icon: projectIcon(project),
     color: projectColor(project),
+    labels: { ...(project.labels || {}) },
     saving: false,
   })
 }
@@ -492,6 +509,7 @@ const submit = async () => {
     description: dialog.description,
     icon: dialog.icon,
     color: dialog.color,
+    labels: dialog.labels,
   }
   try {
     if (dialog.id) {

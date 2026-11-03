@@ -129,7 +129,7 @@ const DEFAULTS = {
   preset: 'answer',
   brief: '',
   status: 'active',
-  labels: [],
+  labels: {},
   providerID: '',
   model: '',
   budget: 50000,
@@ -151,8 +151,12 @@ export const liveOf = ({
   taqs = [],
   workflows = [],
   namespaceID = '',
+  projectID = '',
+  labelDefinitions = [],
 }) => ({
   namespaceID: hasID(namespaceID) ? String(namespaceID) : '',
+  projectID: hasID(projectID) ? String(projectID) : '',
+  labelNames: Object.fromEntries(labelDefinitions.map(d => [d.key, d.name || d.key])),
   agents: agents.map(a => ({
     agentID: String(a.agentID),
     handle: a.handle || '',
@@ -271,7 +275,7 @@ export const resolve = (draft, t) => {
     handleExplicit,
     description: description.trim(),
     status: draft.status === 'inactive' ? 'inactive' : 'active',
-    labels: (draft.labels || []).map(l => String(l).trim()).filter(Boolean),
+    labels: labelSetOf(draft.labels),
     providerID: provider ? provider.id : '',
     providerName: provider ? provider.name : '',
     model: String(draft.model || '').trim(),
@@ -291,6 +295,16 @@ export const resolve = (draft, t) => {
     workflow,
     namespaceID: draft.namespaceID || '',
   }
+}
+
+// The labels a draft carries as the agent's labels object; a list of keys
+// (an older draft's) becomes one.
+const labelSetOf = labels => {
+  if (Array.isArray(labels)) {
+    const keys = labels.map(l => String(l).trim()).filter(Boolean)
+    return Object.fromEntries(keys.map(k => [k, '']))
+  }
+  return labels && typeof labels === 'object' ? { ...labels } : {}
 }
 
 // Why the handle cannot be used: `required`, `invalid` or `taken`; empty
@@ -327,7 +341,7 @@ export const agentPayload = (t, r, { projectID, name, handle, kbID }) => ({
   projectID: String(projectID),
   handle,
   status: r.status,
-  labels: Object.fromEntries(r.labels.map(l => [l, ''])),
+  labels: { ...r.labels },
   meta: { short: name, description: r.description },
   behavior: {
     systemPrompt: r.promptText,
@@ -536,11 +550,11 @@ const identityStep = (t, draft, r, set) => {
         },
         {
           key: 'labels',
-          type: 'tags',
+          type: 'labels',
           wide: true,
           label: t(`${BASE}.identity.labels.label`),
           value: r.labels,
-          placeholder: t(`${BASE}.identity.labels.placeholder`),
+          projectID: draft.projectID || null,
           hint: t(`${BASE}.identity.labels.hint`),
         },
       ],
@@ -801,7 +815,12 @@ export const reviewRows = (t, draft, r) => {
     {
       key: 'identity',
       label: t(`${BASE}.review.identity`),
-      value: [name, handle, t(`${BASE}.review.status.${r.status}`), ...r.labels].join(' · '),
+      value: [
+        name,
+        handle,
+        t(`${BASE}.review.status.${r.status}`),
+        ...Object.keys(r.labels).map(k => draft.labelNames?.[k] || k),
+      ].join(' · '),
       step: 2,
     },
     {
@@ -981,7 +1000,7 @@ export default {
       providersFailed = true
       return []
     }
-    const [agents, all, permits, modules, taqs, workflows] = await Promise.all([
+    const [agents, all, permits, modules, taqs, workflows, labelDefinitions] = await Promise.all([
       systemAPI.agentList({ projectID, limit: 1000 }).then(r => r?.set || []),
       systemAPI
         .llmProviderList({ status: 'active' })
@@ -1006,12 +1025,20 @@ export default {
             .then(r => r?.set || [])
             .catch(() => [])
         : [],
+      Promise.resolve()
+        .then(() => systemAPI.labelDefinitionList({ projectID, includeGlobal: true, limit: 1000 }))
+        .then(r => r?.set || [])
+        .catch(() => []),
     ])
     const providers = pickableProviders(all, permittedAiProviders(permits))
-    return seedDraft({ agents, providers, modules, taqs, workflows, namespaceID }, previous, {
-      providersFailed,
-      defaultProviderID: defaultAiProviderID(permits),
-    })
+    return seedDraft(
+      { agents, providers, modules, taqs, workflows, namespaceID, projectID, labelDefinitions },
+      previous,
+      {
+        providersFailed,
+        defaultProviderID: defaultAiProviderID(permits),
+      },
+    )
   },
 
   build: buildStep,

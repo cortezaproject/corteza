@@ -8,6 +8,12 @@
     :data-test-id="`project-card-${project.projectID}`"
     @click="$emit('open', project)"
   >
+    <template #title>
+      <span class="flex flex-col gap-1">
+        {{ project.name }}
+        <CLabelList :labels="project.labels" />
+      </span>
+    </template>
     <template #aside>
       <StatusPill :tone="tone" data-test-id="project-card-status">{{ statusLabel }}</StatusPill>
     </template>
@@ -65,7 +71,7 @@ const props = defineProps({
 
 defineEmits(['open', 'edit'])
 
-const { CAvatarStack, CCard, CMarkdownLine } = components
+const { CAvatarStack, CCard, CLabelList, CMarkdownLine } = components
 
 const { locale } = useI18n()
 const face = useProjectFace()

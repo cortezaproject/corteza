@@ -3214,7 +3214,6 @@ console:
           hint: Only active agents can be invoked. Inactive keeps the configuration and refuses to run.
         labels:
           label: Labels
-          placeholder: Type a label and press Enter
           hint: Used to group agents. One is enough to start; more can be added in the agent editor.
       execution:
         providerRequired: Choose the LLM provider this agent runs on.

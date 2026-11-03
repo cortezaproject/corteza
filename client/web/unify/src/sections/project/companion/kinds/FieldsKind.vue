@@ -69,6 +69,13 @@
             :test-id="`companion-field-${f.key}-tags`"
             @update:model-value="change(f, $event)"
           />
+          <CInputLabel
+            v-else-if="f.type === 'labels'"
+            :model-value="f.value"
+            :projectID="f.projectID"
+            :data-test-id="`companion-field-${f.key}-labels`"
+            @update:model-value="change(f, $event)"
+          />
           <CInputUser
             v-else-if="f.type === 'user'"
             :model-value="f.value || null"
@@ -132,13 +139,14 @@ import ModelField from './ModelField.vue'
 
 // Step kind `fields`: labelled inputs on a three-column grid, each a `text`,
 // `textarea`, `select` (options may be `disabled`), `multiselect` (several of
-// the options), `tags` (free entries),
+// the options), `tags` (free entries), `labels` (catalogue labels, a
+// labels object, offered for `projectID`),
 // `user` (a person found by search; picking one also hands on their name) or
 // `model` (an LLM provider's model, given `providerID`), with a hint and an
 // optional error under it; a `wide` field takes the whole row. A `warning`
 // ({ text, note }) stands out under the grid, and notes follow it.
 defineProps({
-  // [{ key, type, label, value, options, placeholder, hint, error, wide, providerID }]
+  // [{ key, type, label, value, options, placeholder, hint, error, wide, providerID, projectID }]
   fields: { type: Array, required: true },
   notes: { type: Array, default: () => [] },
   warning: { type: Object, default: null },
@@ -146,7 +154,7 @@ defineProps({
 
 const emit = defineEmits(['change'])
 
-const { CInputSelect, CInputTags, CInputUser } = components
+const { CInputLabel, CInputSelect, CInputTags, CInputUser } = components
 
 const ERROR = hue('red').text
 const WARN = hue('amber')

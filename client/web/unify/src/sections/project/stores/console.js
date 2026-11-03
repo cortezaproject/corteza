@@ -661,10 +661,11 @@ export const useConsoleStore = defineStore('project-console', () => {
   // The icon and colour a project is shown with, when they were chosen.
   const look = (icon, color) => ({ ...(icon ? { icon } : {}), ...(color ? { color } : {}) })
 
-  async function create({ name, description = '', icon = '', color = '' }) {
+  async function create({ name, description = '', icon = '', color = '', labels = {} }) {
     const raw = await $SystemAPI.projectCreate({
       status: 'draft',
       meta: { short: name.trim(), description: description.trim(), ...look(icon, color) },
+      ...(Object.keys(labels || {}).length ? { labels } : {}),
     })
     const project = absorb(raw)
     heads.value.unshift(project)
@@ -672,14 +673,14 @@ export const useConsoleStore = defineStore('project-console', () => {
     return project
   }
 
-  async function update(id, { name, description = '', icon = '', color = '' }) {
+  async function update(id, { name, description = '', icon = '', color = '', labels }) {
     const p = byId.value[String(id)]
     const raw = await $SystemAPI.projectUpdate({
       projectID: p.projectID,
       handle: p.handle,
       status: p.status,
       config: p.config,
-      labels: p.labels,
+      labels: labels ?? p.labels,
       updatedAt: p.updatedAt,
       meta: {
         ...p.meta,
