@@ -60,8 +60,7 @@ type (
 	}
 
 	ModuleFieldConfig struct {
-		DAL     ModuleFieldConfigDAL         `json:"dal"`
-		Privacy ModuleFieldConfigDataPrivacy `json:"privacy"`
+		DAL ModuleFieldConfigDAL `json:"dal"`
 
 		RecordRevisions ModuleFieldConfigRecordRevisions `json:"recordRevisions"`
 	}
@@ -72,10 +71,6 @@ type (
 	// then a default strategy is used
 	ModuleFieldConfigDAL struct {
 		EncodingStrategy *EncodingStrategy `json:"encodingStrategy"`
-	}
-
-	ModuleFieldConfigDataPrivacy struct {
-		UsageDisclosure string `json:"usageDisclosure"`
 	}
 
 	ModuleFieldConfigRecordRevisions struct {

@@ -52,10 +52,6 @@ interface Config {
     encodingStrategy: fieldEncoding
   }
 
-  privacy: {
-    usageDisclosure: string
-  }
-
   recordRevisions: {
     enabled: boolean
   }
@@ -104,10 +100,6 @@ export class ModuleField {
   public config: Partial<Config> = {
     dal: {
       encodingStrategy: null,
-    },
-
-    privacy: {
-      usageDisclosure: '',
     },
 
     recordRevisions: {

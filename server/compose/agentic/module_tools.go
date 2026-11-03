@@ -50,7 +50,7 @@ var fieldsParamDoc = fmt.Sprintf(
 
 // writeDetailDoc is the same knob compose_module_lookup carries, on the two
 // tools that write. A module echoed whole is a few thousand tokens of storage
-// configuration per call — every field's DAL encoding strategy, privacy block
+// configuration per call — every field's DAL encoding strategy
 // and revision flag — and a caller that has just written the module wants
 // confirmation of what it asked for, not the storage it did not.
 // confirmConsequencesArg goes ahead with a save or delete that loses data or
@@ -148,12 +148,12 @@ func (h *moduleHandler) register() {
 
 	h.reg.RegisterTool(
 		mcp.NewTool("compose_module_create",
-			mcp.WithDescription("Create a new module in a namespace (resolve it with compose_namespace_lookup first). A module defines a data structure (like a table) with typed fields. As a developer acting on behalf of the user, proactively add config where appropriate: enable duplicate detection for modules storing contacts/leads/customers (match on email or phone), enable recordRevisions for important transactional data, and set privacy disclosure for modules holding personal information."),
+			mcp.WithDescription("Create a new module in a namespace (resolve it with compose_namespace_lookup first). A module defines a data structure (like a table) with typed fields. As a developer acting on behalf of the user, proactively add config where appropriate: enable duplicate detection for modules storing contacts/leads/customers (match on email or phone), and enable recordRevisions for important transactional data."),
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
 			mcp.WithString("name", mcp.Required(), mcp.Description("Display name for the module")),
 			mcp.WithString("handle", mcp.Required(), mcp.Description("URL-friendly identifier (lowercase letters, digits, and underscores only)")),
 			mcp.WithString("fields", mcp.Description(fieldsParamDoc)),
-			mcp.WithString("config", mcp.Description(`JSON object for module-level configuration. Supports: recordDeDup (duplicate detection), recordRevisions (audit trail), privacy (usageDisclosure: what the data is used for). Rules live under a "rules" array — a bare rule object is accepted and silently stored as {}. Example: {"recordDeDup":{"rules":[{"name":"unique-email","strict":true,"constraints":[{"attribute":"email","modifier":"ignore-case|case-sensitive|fuzzy-match|sounds-like","multiValue":"one-of|equal"}]}]},"recordRevisions":{"enabled":true},"privacy":{"usageDisclosure":"text"}}`)),
+			mcp.WithString("config", mcp.Description(`JSON object for module-level configuration. Supports: recordDeDup (duplicate detection), recordRevisions (audit trail). Rules live under a "rules" array — a bare rule object is accepted and silently stored as {}. Example: {"recordDeDup":{"rules":[{"name":"unique-email","strict":true,"constraints":[{"attribute":"email","modifier":"ignore-case|case-sensitive|fuzzy-match|sounds-like","multiValue":"one-of|equal"}]}]},"recordRevisions":{"enabled":true}}`)),
 			mcp.WithString("detail", mcp.Enum("summary", "full"), mcp.Description(writeDetailDoc)),
 			moduleKeywords,
 			hmcp.InGroup(hmcp.GroupConfiguring),
@@ -188,7 +188,7 @@ func (h *moduleHandler) register() {
 			mcp.WithString("handle", mcp.Description("New handle for the module. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed.")),
 			mcp.WithString("fields", mcp.Description("JSON array of fields to add or update. Same format as compose_module_create; kind is needed only for a new field. Existing fields not listed are preserved. The keys a module lookup shows a field with (required, multi, valueExpression, sanitizers, validators, formatters) are taken too, so its fields can be sent back as they are; a key no field has is refused. "+expressionsDoc)),
 			mcp.WithString("removeFields", mcp.Description("JSON array of field names to remove, e.g. [\"fieldA\",\"fieldB\"]")),
-			mcp.WithString("config", mcp.Description(`JSON object for module-level configuration. Replaces the existing config. Supports: recordDeDup (duplicate detection), recordRevisions (audit trail), privacy (usageDisclosure: what the data is used for). Example: {"recordDeDup":{"rules":[{"name":"unique-email","strict":true,"constraints":[{"attribute":"email","modifier":"ignore-case"}]}]},"recordRevisions":{"enabled":true},"privacy":{"usageDisclosure":"Used for customer contact only"}}`)),
+			mcp.WithString("config", mcp.Description(`JSON object for module-level configuration. Replaces the existing config. Supports: recordDeDup (duplicate detection), recordRevisions (audit trail). Example: {"recordDeDup":{"rules":[{"name":"unique-email","strict":true,"constraints":[{"attribute":"email","modifier":"ignore-case"}]}]},"recordRevisions":{"enabled":true}}`)),
 			mcp.WithString("detail", mcp.Enum("summary", "full"), mcp.Description(writeDetailDoc)),
 			mcp.WithBoolean(confirmConsequencesArg, mcp.Description(confirmConsequencesDoc)),
 			mcp.WithBoolean(fixUsesArg, mcp.Description(fixUsesDoc)),

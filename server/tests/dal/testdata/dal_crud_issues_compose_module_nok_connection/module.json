@@ -7,22 +7,13 @@
       "connectionID": "42",
       "operations": [],
       "partitioned": false
-    },
-
-    "privacy": {
-      "usageDisclosure": "A"
     }
   },
-
 
   "fields": [
     {
       "name": "f1",
-      "kind": "String",
-
-      "privacy": {
-        "usageDisclosure": "A"
-      }
+      "kind": "String"
     },
     {
       "name": "f2",

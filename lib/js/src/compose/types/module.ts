@@ -43,10 +43,6 @@ interface Config {
     }
   }
 
-  privacy: {
-    usageDisclosure: string
-  }
-
   discovery: {
     public: ConfigDiscoveryAccess
     private: ConfigDiscoveryAccess
@@ -139,10 +135,6 @@ export class Module {
         deletedBy: null,
         deletedAt: null,
       },
-    },
-
-    privacy: {
-      usageDisclosure: '',
     },
 
     discovery: {

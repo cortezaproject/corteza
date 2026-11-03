@@ -61,9 +61,6 @@ type (
 		// How and where the records of this module are stored in the database
 		DAL ModuleConfigDAL `json:"dal"`
 
-		// Record data privacy settings
-		Privacy ModuleConfigDataPrivacy `json:"privacy"`
-
 		Discovery ModuleConfigDiscovery `json:"discovery"`
 
 		RecordRevisions ModuleConfigRecordRevisions `json:"recordRevisions"`
@@ -90,10 +87,6 @@ type (
 
 		// where are record revisions stored
 		Ident string `json:"ident"`
-	}
-
-	ModuleConfigDataPrivacy struct {
-		UsageDisclosure string `json:"usageDisclosure"`
 	}
 
 	ModuleConfigRecordDeDup struct {

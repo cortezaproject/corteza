@@ -1655,9 +1655,6 @@
   "deletedBy": "EncodingStrategy"
 }
 },
-  "privacy": {
-  "usageDisclosure": "string"
-},
   "discovery": {
   "public": {
   "result": {
@@ -1716,9 +1713,6 @@
   "plain": {
 }
 }
-},
-  "privacy": {
-  "usageDisclosure": "string"
 },
   "recordRevisions": {
   "enabled": "bool"

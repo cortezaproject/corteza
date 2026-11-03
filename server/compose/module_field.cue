@@ -7,14 +7,10 @@ import (
 _moduleFieldDefs: {
 	ModuleFieldConfig: {name: "ModuleFieldConfig", fields: [
 					{name: "DAL", type:             _moduleFieldDefs.ModuleFieldConfigDAL, json:             "dal"},
-					{name: "Privacy", type:         _moduleFieldDefs.ModuleFieldConfigDataPrivacy, json:     "privacy"},
 					{name: "RecordRevisions", type: _moduleFieldDefs.ModuleFieldConfigRecordRevisions, json: "recordRevisions"},
 	]}
 	ModuleFieldConfigDAL: {name: "ModuleFieldConfigDAL", fields: [
 					{name: "EncodingStrategy", goType: "*EncodingStrategy", json: "encodingStrategy"},
-	]}
-	ModuleFieldConfigDataPrivacy: {name: "ModuleFieldConfigDataPrivacy", fields: [
-						{name: "UsageDisclosure", type:    "string", json: "usageDisclosure"},
 	]}
 	ModuleFieldConfigRecordRevisions: {name: "ModuleFieldConfigRecordRevisions", fields: [
 							{name: "Skip", type: "bool", json: "enabled"},

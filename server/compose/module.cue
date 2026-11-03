@@ -7,7 +7,6 @@ import (
 _moduleDefs: {
 			ModuleConfig: { name: "ModuleConfig", fields: [
 				{ name: "DAL", type: _moduleDefs.ModuleConfigDAL, json: "dal" },
-				{ name: "Privacy", type: _moduleDefs.ModuleConfigDataPrivacy, json: "privacy" },
 				{ name: "Discovery", type: _moduleDefs.ModuleConfigDiscovery, json: "discovery" },
 				{ name: "RecordRevisions", type: _moduleDefs.ModuleConfigRecordRevisions, json: "recordRevisions" },
 				{ name: "RecordDeDup", type: _moduleDefs.ModuleConfigRecordDeDup, json: "recordDeDup" },
@@ -17,9 +16,6 @@ _moduleDefs: {
 				{ name: "Constraints", goType: "map[string][]any", json: "constraints" },
 				{ name: "Ident", type: "string", json: "ident" },
 				{ name: "SystemFieldEncoding", type: _moduleDefs.SystemFieldEncoding, json: "systemFieldEncoding" },
-			]}
-			ModuleConfigDataPrivacy: { name: "ModuleConfigDataPrivacy", fields: [
-				{ name: "UsageDisclosure", type: "string", json: "usageDisclosure" },
 			]}
 			ModuleConfigDiscovery: { name: "ModuleConfigDiscovery", fields: [
 				{ name: "Public", type: _moduleDefs.DiscoveryResult, json: "public" },

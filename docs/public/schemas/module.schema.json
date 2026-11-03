@@ -175,9 +175,6 @@
         "dal": {
           "$ref": "#/$defs/ModuleConfigDAL"
         },
-        "privacy": {
-          "$ref": "#/$defs/ModuleConfigDataPrivacy"
-        },
         "discovery": {
           "$ref": "#/$defs/ModuleConfigDiscovery"
         },
@@ -192,7 +189,6 @@
       "type": "object",
       "required": [
         "dal",
-        "privacy",
         "discovery",
         "recordRevisions",
         "recordDeDup"
@@ -225,18 +221,6 @@
         "constraints",
         "ident",
         "systemFieldEncoding"
-      ]
-    },
-    "ModuleConfigDataPrivacy": {
-      "properties": {
-        "usageDisclosure": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "required": [
-        "usageDisclosure"
       ]
     },
     "ModuleConfigDiscovery": {
@@ -391,9 +375,6 @@
         "dal": {
           "$ref": "#/$defs/ModuleFieldConfigDAL"
         },
-        "privacy": {
-          "$ref": "#/$defs/ModuleFieldConfigDataPrivacy"
-        },
         "recordRevisions": {
           "$ref": "#/$defs/ModuleFieldConfigRecordRevisions"
         }
@@ -402,7 +383,6 @@
       "type": "object",
       "required": [
         "dal",
-        "privacy",
         "recordRevisions"
       ]
     },
@@ -416,18 +396,6 @@
       "type": "object",
       "required": [
         "encodingStrategy"
-      ]
-    },
-    "ModuleFieldConfigDataPrivacy": {
-      "properties": {
-        "usageDisclosure": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false,
-      "type": "object",
-      "required": [
-        "usageDisclosure"
       ]
     },
     "ModuleFieldConfigRecordRevisions": {

@@ -48,7 +48,7 @@ func TestMergeModuleFieldsChangesOnlyTheKeysSent(t *testing.T) {
 	stored := cmpTypes.ModuleFieldSet{{
 		ID: 7, Name: "body", Kind: "String", Label: "Body", Multi: true,
 		Options: cmpTypes.ModuleFieldOptions{"multiLine": true},
-		Config:  cmpTypes.ModuleFieldConfig{Privacy: cmpTypes.ModuleFieldConfigDataPrivacy{UsageDisclosure: "Shown to support staff"}},
+		Config:  cmpTypes.ModuleFieldConfig{RecordRevisions: cmpTypes.ModuleFieldConfigRecordRevisions{Skip: true}},
 		Labels:  map[string]labelTypes.LabelValue{"pii": {Val: "yes"}},
 	}}
 
@@ -58,7 +58,7 @@ func TestMergeModuleFieldsChangesOnlyTheKeysSent(t *testing.T) {
 	require.Equal(t, "String", out[0].Kind)
 	require.Equal(t, "Body", out[0].Label)
 	require.Equal(t, cmpTypes.ModuleFieldOptions{"multiLine": true}, out[0].Options)
-	require.Equal(t, "Shown to support staff", out[0].Config.Privacy.UsageDisclosure)
+	require.True(t, out[0].Config.RecordRevisions.Skip)
 	require.Equal(t, map[string]labelTypes.LabelValue{"pii": {Val: "yes"}}, out[0].Labels)
 
 	out = mergeRaw(t, out, `[{"name":"body","isRequired":false,"isMulti":false}]`)
@@ -69,11 +69,11 @@ func TestMergeModuleFieldsChangesOnlyTheKeysSent(t *testing.T) {
 // TL;DR: the fields a module lookup returns can be sent back as they are.
 // Example: an agent looked a module up, set one field required in the list it
 // got and sent the list back; every other field lost its required flag and
-// its privacy setting.
+// its revision setting.
 func TestMergeModuleFieldsTakesTheLookupShape(t *testing.T) {
 	stored := cmpTypes.ModuleFieldSet{
 		{ID: 1, Name: "subject", Kind: "String", Required: true,
-			Config: cmpTypes.ModuleFieldConfig{Privacy: cmpTypes.ModuleFieldConfigDataPrivacy{UsageDisclosure: "Shown to support staff"}}},
+			Config: cmpTypes.ModuleFieldConfig{RecordRevisions: cmpTypes.ModuleFieldConfigRecordRevisions{Skip: true}}},
 		{ID: 2, Name: "tags", Kind: "String", Multi: true,
 			Expressions: cmpTypes.ModuleFieldExpr{Sanitizers: []string{"trim(value)"}}},
 	}
@@ -84,7 +84,7 @@ func TestMergeModuleFieldsTakesTheLookupShape(t *testing.T) {
 
 	out := mergeRaw(t, stored.Clone(), string(sent))
 	require.True(t, out[0].Required)
-	require.Equal(t, "Shown to support staff", out[0].Config.Privacy.UsageDisclosure)
+	require.True(t, out[0].Config.RecordRevisions.Skip)
 	require.True(t, out[1].Multi)
 	require.Equal(t, []string{"trim(value)"}, out[1].Expressions.Sanitizers)
 
