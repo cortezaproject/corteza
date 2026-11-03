@@ -11,7 +11,6 @@
         :placeholder="t('general.resourceLabels.form.namePlaceholder')"
         size="small"
         fluid
-        autofocus
         data-label-form-name
         @update:model-value="patch({ name: $event || '' })"
         @keydown.enter.prevent="$emit('submit')"
@@ -90,7 +89,7 @@
 </template>
 
 <script setup lang="ts">
-import { useId } from 'vue'
+import { nextTick, onMounted, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CLabel from './CLabel.vue'
 import { hue } from '../../utils/hues'
@@ -111,6 +110,11 @@ const emit = defineEmits<{ 'update:modelValue': [LabelDraft]; submit: [] }>()
 
 const { t } = useI18n()
 const uid = useId()
+
+// Focus the name without scrolling: inside a popover, a scroll closes it.
+onMounted(() =>
+  nextTick(() => document.getElementById(`${uid}-name`)?.focus({ preventScroll: true })),
+)
 
 const patch = (p: Partial<LabelDraft>) => emit('update:modelValue', { ...props.modelValue, ...p })
 </script>

@@ -24,7 +24,7 @@
       {{ t('general.resourceLabels.none') }}
     </span>
 
-    <Popover ref="popover" @hide="reset">
+    <Popover ref="popover" @show="focusSearch" @hide="reset">
       <div class="w-72 flex flex-col gap-2" data-input-label-popover>
         <template v-if="!creating">
           <IconField>
@@ -34,7 +34,6 @@
               :placeholder="t('general.resourceLabels.search')"
               size="small"
               fluid
-              autofocus
               data-input-label-search
               @keydown.enter.prevent="onEnter"
             />
@@ -119,7 +118,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, nextTick, ref, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CLabel from '../label/CLabel.vue'
 import CLabelForm, { type LabelDraft } from '../label/CLabelForm.vue'
@@ -179,6 +178,15 @@ function toggle(key: string) {
 
 function open(e: Event) {
   popover.value?.toggle(e)
+}
+
+// Focus without scrolling: the popover closes when its page scrolls.
+function focusSearch() {
+  nextTick(() =>
+    document
+      .querySelector<HTMLInputElement>('[data-input-label-search]')
+      ?.focus({ preventScroll: true }),
+  )
 }
 
 function reset() {
