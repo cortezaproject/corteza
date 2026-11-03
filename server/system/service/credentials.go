@@ -184,6 +184,12 @@ func (svc *credentials) Delete(ctx context.Context, userID, credentialsID uint64
 			return
 		}
 
+		// A password removed by someone else signs its owner out, as setting
+		// one does.
+		if c.Kind == credentialsTypePassword && ci.Identity() != u.ID {
+			return store.DeleteAuthOA2TokenByUserID(ctx, svc.store, u.ID)
+		}
+
 		return nil
 	}()
 

@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from '../../fixtures'
+import { appReady, clientsOn, contextAs, expect, test } from '../../fixtures'
 
 // Contract under test: sections/admin/views/system/User/Editor.intent.md
 // (a password is set from its own dialog in the editor's action row, write-only,
-// and only once both entries match), and the user list it returns to
+// and only once both entries match; removing it from the sign-in methods asks
+// first and signs the user out), and the user list it returns to
 // (sections/admin/views/system/User/List.intent.md: rows that open the editor).
 //
 // The target user is made through the API and deleted again in `afterAll`.
@@ -102,7 +103,9 @@ test.describe.serial('setting a user password', () => {
 
       // The password is listed among the user's sign-in methods straight away.
       await expect(
-        page.getByRole('region', { name: 'Sign-in methods' }).getByText('Password'),
+        page
+          .getByRole('region', { name: 'Sign-in methods' })
+          .getByText('Password', { exact: true }),
       ).toBeVisible()
 
       // Nothing waits on Save: leaving through the editor raises no unsaved-changes prompt.
@@ -129,6 +132,46 @@ test.describe.serial('setting a user password', () => {
       // The editor's required identity field (Editor.intent.md: email is required)
       await expect(page.locator('input[name="email"]')).toBeVisible()
     })
+  })
+
+  test('removing the password asks first and signs the user out', async ({ page, browser }) => {
+    test.setTimeout(90_000)
+
+    // The user, signed in with the password the first test set.
+    const userContext = await contextAs(browser, `e2e-password-${STAMP}@local.dev`, PASSWORD)
+    try {
+      const userPage = await userContext.newPage()
+      await userPage.goto('/')
+      await appReady(userPage)
+      const asUser = clientsOn(userPage)
+      await expect(asUser.system('userRead', { userID })).resolves.toBeTruthy()
+
+      await openEditor(page, userID)
+      const methods = page.getByRole('region', { name: 'Sign-in methods' })
+      await expect(methods.getByText('Password', { exact: true })).toBeVisible()
+
+      await test.step('cancelling keeps the password', async () => {
+        await methods.getByRole('button', { name: 'Remove' }).click()
+        const dialog = page.getByRole('alertdialog')
+        await expect(dialog).toContainText(`Remove the password of e2e-password-${STAMP}?`)
+        await expect(dialog).toContainText('signed out everywhere')
+        await dialog.getByRole('button', { name: 'Cancel' }).click()
+        await expect(dialog).toBeHidden()
+        await expect(methods.getByText('Password', { exact: true })).toBeVisible()
+      })
+
+      await test.step("confirming removes it and ends the user's sessions", async () => {
+        await methods.getByRole('button', { name: 'Remove' }).click()
+        const dialog = page.getByRole('alertdialog')
+        await dialog.getByRole('button', { name: 'Remove' }).click()
+        await expect(page.getByText('Credentials removed')).toBeVisible()
+        await expect(methods.getByText('Password', { exact: true })).toHaveCount(0)
+
+        await expect(asUser.system('userRead', { userID })).rejects.toThrow()
+      })
+    } finally {
+      await userContext.close()
+    }
   })
 
   test('a suspended user carries a tag and is offered Unsuspend', async ({ page, api }) => {

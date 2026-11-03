@@ -20,15 +20,22 @@
 <script setup>
 import { inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useConfirm } from 'primevue/useconfirm'
 
 const props = defineProps({
   userID: {
     type: String,
     required: true,
   },
+  // Who the user is, as the password confirmation names them.
+  userLabel: {
+    type: String,
+    default: '',
+  },
 })
 
 const { t } = useI18n()
+const confirm = useConfirm()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 
@@ -53,7 +60,35 @@ async function loadCredentials() {
   }
 }
 
-async function handleRemove(item) {
+// A password asks first: removing it signs the user out everywhere.
+function handleRemove(item) {
+  if (item.kind !== 'password') {
+    remove(item)
+    return
+  }
+
+  confirm.require({
+    message: t('system.users.editor.externalAuth.removePasswordConfirm', {
+      name: props.userLabel,
+    }),
+    header: t('system.users.editor.externalAuth.removePassword'),
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: {
+      label: t('general.label.cancel'),
+      severity: 'secondary',
+      text: true,
+      size: 'small',
+    },
+    acceptProps: {
+      label: t('system.users.editor.externalAuth.remove'),
+      severity: 'danger',
+      size: 'small',
+    },
+    accept: () => remove(item),
+  })
+}
+
+async function remove(item) {
   removingID.value = item.credentialsID
   try {
     await $SystemAPI.userDeleteCredentials({

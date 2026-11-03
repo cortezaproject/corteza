@@ -1686,9 +1686,11 @@ users:
       title: Manage external auth providers
       type: Type
     externalAuth:
-      description: External identity providers this user has linked for signing in.
+      description: How this user signs in, their password and any linked identity providers.
       empty: This user has no password and no linked external sign-in provider yet.
       remove: Remove
+      removePassword: Remove password
+      removePasswordConfirm: Remove the password of {name}? They can no longer sign in with it and are signed out everywhere.
       title: Sign-in methods
     info:
       confirmEmail: Confirm email address
