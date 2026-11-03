@@ -278,6 +278,16 @@ type (
 				// Only governed projects: a namespace exists only as a
 				// project's, and none is created, cloned or imported on its own.
 				GovernedOnly bool `kv:"governed-only" json:"governedOnly"`
+
+				// Namespace logos
+				Attachments struct {
+					// What is max size (in MB, so: MaxSize x 2^20)
+					MaxSize uint `kv:"max-size"`
+
+					// List of mime-types we support; empty allows the image
+					// types a logo can be
+					Mimetypes []string
+				}
 			} `kv:"namespace" json:"namespace"`
 
 			// Record related settings

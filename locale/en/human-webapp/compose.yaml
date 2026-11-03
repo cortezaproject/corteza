@@ -11,10 +11,12 @@ settings:
       attachments:
         icon: Icon attachments
         max-size: Max size (MB)
+        namespace: Namespace logos
         page: Page attachments
         record: Record attachments
         type:
           description: 'MIME types, separated with ",". Example: "text/plain,text/csv"'
+          namespaceDescription: 'MIME types, separated with ",". Leave empty to allow PNG, GIF, JPEG and SVG images.'
           whitelist: File type whitelist
       title: Basic
     governance:

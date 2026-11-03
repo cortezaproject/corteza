@@ -331,6 +331,16 @@ func (svc attachment) CreateIconAttachment(ctx context.Context, name string, siz
 	return att, svc.recordAction(ctx, aProps, AttachmentActionCreate, err)
 }
 
+// namespaceLogoTypes is what a namespace logo may be: the configured list, or
+// the image types a logo can be when none is configured.
+func namespaceLogoTypes(configured []string) []string {
+	if len(configured) > 0 {
+		return configured
+	}
+
+	return []string{"image/png", "image/gif", "image/jpeg", "image/svg+xml"}
+}
+
 func (svc attachment) verifySizeAndMimetype(fh io.ReadSeeker, size, maxSize int64, allowedTypes []string) (err error) {
 	// Verify size and type of the uploaded page attachment
 	// Max size & allowed mime-types are pulled from the current settings
@@ -472,24 +482,11 @@ func (svc attachment) CreateNamespaceAttachment(ctx context.Context, name string
 		}
 
 		{
-			// Verify file size and
-			var (
-				// use max-file-size from page attachments for now
-				maxSize  = int64(systemService.CurrentSettings.Compose.Page.Attachments.MaxSize) * megabyte
-				mimeType *mimetype.MIME
-			)
+			settings := systemService.CurrentSettings.Compose.Namespace.Attachments
+			maxSize := int64(settings.MaxSize) * megabyte
 
-			if maxSize > 0 && maxSize < size {
-				return AttachmentErrTooLarge().Apply(
-					errors.Meta("size", size),
-					errors.Meta("maxSize", maxSize),
-				)
-			}
-
-			if mimeType, err = svc.extractMimetype(fh); err != nil {
+			if err = svc.verifySizeAndMimetype(fh, size, maxSize, namespaceLogoTypes(settings.Mimetypes)); err != nil {
 				return err
-			} else if !svc.checkMimeType(mimeType, "image/png", "image/gif", "image/jpeg") {
-				return AttachmentErrNotAllowedToUploadThisType()
 			}
 		}
 
@@ -612,6 +609,11 @@ func (svc attachment) extractMimetypeS(file io.ReadSeeker) (mType string, err er
 func (svc attachment) processImage(original io.ReadSeeker, att *types.Attachment) (err error) {
 	if !strings.HasPrefix(att.Meta.Original.Mimetype, "image/") {
 		// Only supporting previews from images (for now)
+		return
+	}
+
+	if att.Meta.Original.Mimetype == "image/svg+xml" {
+		// A vector image is shown as it is; there is no raster preview to make.
 		return
 	}
 

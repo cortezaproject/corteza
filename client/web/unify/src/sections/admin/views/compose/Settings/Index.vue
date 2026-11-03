@@ -32,6 +32,34 @@
           :title="$t('compose.settings.editor.group.general')"
           :description="$t('compose.settings.editor.group.generalDescription')"
         >
+          <!-- Namespace logos -->
+          <h5 class="text-sm font-semibold mb-2">
+            {{ $t('compose.settings.editor.basic.attachments.namespace') }}
+          </h5>
+          <CFormSection :columns="2" class="mb-4">
+            <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
+              <InputNumber
+                v-model="settings['compose.namespace.attachments.max-size']"
+                class="w-full"
+                data-test-id="compose-settings-namespace-max-size"
+              />
+            </CFormGroup>
+            <CFormGroup
+              :label="$t('compose.settings.editor.basic.attachments.type.whitelist')"
+              :description="
+                $t('compose.settings.editor.basic.attachments.type.namespaceDescription')
+              "
+            >
+              <InputText
+                v-model="namespaceAttachmentWhitelist"
+                class="w-full"
+                data-test-id="compose-settings-namespace-mimetypes"
+              />
+            </CFormGroup>
+          </CFormSection>
+
+          <Divider />
+
           <!-- Page attachments -->
           <h5 class="text-sm font-semibold mb-2">
             {{ $t('compose.settings.editor.basic.attachments.page') }}
@@ -188,6 +216,13 @@ const recordToolbar = reactive({
 })
 
 // Computed whitelist getters/setters (comma-separated string ↔ array)
+const namespaceAttachmentWhitelist = computed({
+  get: () => (settings['compose.namespace.attachments.mimetypes'] || []).join(','),
+  set: val => {
+    settings['compose.namespace.attachments.mimetypes'] = parseMimeTypes(val)
+  },
+})
+
 const pageAttachmentWhitelist = computed({
   get: () => (settings['compose.page.attachments.mimetypes'] || []).join(','),
   set: val => {
