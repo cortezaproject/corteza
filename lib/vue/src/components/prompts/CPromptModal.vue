@@ -1,9 +1,16 @@
 <template>
-  <CDialog v-model:visible="opened" :title="currentTitle">
+  <CDialog
+    v-model:visible="opened"
+    :title="currentTitle"
+    :closable="!blocking"
+    :close-on-escape="!blocking"
+    :dismissable-mask="false"
+  >
     <component
-      :is="current.component"
-      v-if="current"
-      :payload="current.prompt.payload"
+      :is="shown.component"
+      v-if="shown"
+      :key="shown.prompt.stateID"
+      :payload="shown.prompt.payload"
       :loading="store.isLoading"
       @submit="handleSubmit"
     />
@@ -30,7 +37,7 @@
       </Button>
     </div>
 
-    <template v-if="current" #footer>
+    <template v-if="current && !blocking" #footer>
       <Button
         size="small"
         severity="secondary"
@@ -47,15 +54,18 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWorkflowPromptsStore } from '../../stores/useWorkflowPromptsStore'
 import definitions from './kinds'
-import { pVal } from './utils'
+import { isBlocking, pVal } from './utils'
 
 const store = useWorkflowPromptsStore()
 const { t, te } = useI18n()
 const tF = (key, fallback) => (te(key) ? t(key) : fallback)
 
+// A blocking prompt opens by itself and holds the dialog until it is answered:
+// no close button, Esc and the backdrop do nothing. The oldest goes first.
 const opened = computed({
-  get: () => store.isActive,
+  get: () => !!blocking.value || store.isActive,
   set: value => {
+    if (blocking.value) return
     if (!value) {
       store.deactivate()
     } else {
@@ -83,16 +93,27 @@ const current = computed(() => {
   return list.value.find(({ prompt }) => prompt.stateID === store.current?.stateID)
 })
 
+const blocking = computed(() =>
+  list.value
+    .filter(({ prompt }) => isBlocking(prompt))
+    .sort((a, b) =>
+      String(a.prompt.createdAt || '').localeCompare(String(b.prompt.createdAt || '')),
+    )
+    .at(0),
+)
+
+const shown = computed(() => blocking.value || current.value)
+
 const currentTitle = computed(
-  () => current.value?.title || tF('prompt.title.list', 'Workflow prompts'),
+  () => shown.value?.title || tF('prompt.title.list', 'Workflow prompts'),
 )
 
 async function handleSubmit(input) {
-  if (!current.value) {
+  if (!shown.value) {
     return
   }
 
-  await store.resume(current.value.prompt, input)
+  await store.resume(shown.value.prompt, input)
 }
 
 function relativeTime(value) {

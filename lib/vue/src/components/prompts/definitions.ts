@@ -11,6 +11,15 @@ const variants = [
   { value: 'dark', text: 'Dark' },
 ]
 
+const blocking = {
+  name: 'blocking',
+  types: ['Boolean'],
+  meta: {
+    label: 'Blocking',
+    description: 'Dim the rest of the screen and hide the close button until the user answers',
+  },
+}
+
 const openModeVariants = [
   { value: 'sameTab', text: 'Open link in the same tab' },
   { value: 'newTab', text: 'Open link in a new tab' },
@@ -164,6 +173,7 @@ export const prompts = Object.freeze(
             },
           },
         },
+        blocking,
       ],
     },
     {
@@ -197,6 +207,7 @@ export const prompts = Object.freeze(
           },
         },
         { name: 'rejectButtonValue', types: ['Any'], meta: { label: 'Reject button value' } },
+        blocking,
       ],
       results: [{ name: 'value', types: ['Any'] }],
     },
@@ -228,6 +239,7 @@ export const prompts = Object.freeze(
         { name: 'label', types: ['String'], meta: { label: 'Label' } },
         { name: 'placeholder', types: ['String'], meta: { label: 'Placeholder' } },
         { name: 'buttonLabel', types: ['String'], meta: { label: 'Button label' } },
+        blocking,
       ],
       results: [{ name: 'value', types: ['ComposeRecord'] }],
     },
@@ -276,6 +288,7 @@ export const prompts = Object.freeze(
         },
         { name: 'inputValue', types: ['String'], meta: { label: 'Input value' } },
         { name: 'buttonLabel', types: ['String'], meta: { label: 'Button label' } },
+        blocking,
       ],
       results: [{ name: 'value', types: ['Any'] }],
     },
@@ -321,6 +334,7 @@ export const prompts = Object.freeze(
         { name: 'options', types: ['KV'], meta: { label: 'Options' } },
         { name: 'multiselect', types: ['Boolean'], meta: { label: 'Multiselect' } },
         { name: 'buttonLabel', types: ['String'], meta: { label: 'Button label' } },
+        blocking,
       ],
       results: [{ name: 'value', types: ['Any'] }],
     },

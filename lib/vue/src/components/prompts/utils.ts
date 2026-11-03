@@ -8,6 +8,13 @@ export function pVal<T = unknown>(vars: automation.Vars, k: string, def?: T): T 
   return def
 }
 
+// A prompt the workflow marked `blocking` (Corteza 2026.9): it holds the screen
+// until answered. Workflows may pass the flag as a boolean or as text.
+export function isBlocking(prompt: { payload?: automation.Vars } | undefined): boolean {
+  const v = pVal<unknown>(prompt?.payload as automation.Vars, 'blocking', false)
+  return v === true || v === 'true'
+}
+
 export function pType(vars: automation.Vars, k: string, def?: string): string | undefined {
   if (vars && vars[k] && vars[k]['@type'] !== undefined) {
     return vars[k]['@type']

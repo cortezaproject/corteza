@@ -37,7 +37,7 @@ import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } 
 import { useI18n } from 'vue-i18n'
 import { useWorkflowPromptsStore } from '../../stores/useWorkflowPromptsStore'
 import definitions from './kinds'
-import { pVal } from './utils'
+import { isBlocking, pVal } from './utils'
 
 const props = defineProps({
   hideToasts: {
@@ -70,7 +70,10 @@ const withComponents = computed(() => {
     .map(prompt => ({ ...definitions[prompt.ref], prompt }))
 })
 
-const activePrompts = computed(() => withComponents.value.filter(({ passive }: any) => !passive))
+// A blocking prompt is the dialog's, never a toast's.
+const activePrompts = computed(() =>
+  withComponents.value.filter(({ passive, prompt }: any) => !passive && !isBlocking(prompt)),
+)
 
 const toasts = computed(() => {
   if (props.hideToasts) return []
