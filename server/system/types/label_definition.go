@@ -33,11 +33,12 @@ type (
 	}
 )
 
-// LabelHues are the colours a label can be drawn in. The webapp maps each to
-// its tint (lib/vue labelHues.ts); a label stores the name, never a hex code.
+// LabelHues are the colours a label can be drawn in: the palette page and
+// project icons are drawn in, in its order (lib/vue utils/hues.ts). A label
+// stores the name, never a hex code.
 var LabelHues = []string{
-	"gray", "red", "orange", "amber", "green", "emerald",
-	"teal", "blue", "indigo", "violet", "purple", "rose",
+	"violet", "indigo", "teal", "orange", "red", "rose", "blue",
+	"purple", "emerald", "green", "amber", "slate", "gray",
 }
 
 const (

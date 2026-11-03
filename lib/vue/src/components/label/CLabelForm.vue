@@ -31,19 +31,11 @@
           :aria-checked="modelValue.color === c"
           :aria-label="t(`general.resourceLabels.hues.${c}`)"
           :title="t(`general.resourceLabels.hues.${c}`)"
-          class="size-6 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
-          :class="[
-            hue(c).solid,
-            modelValue.color === c
-              ? 'ring-2 ring-offset-2 ring-offset-surface-0 dark:ring-offset-surface-900 ' +
-                hue(c).ring
-              : '',
-          ]"
+          class="w-7 h-7 rounded-full border border-transparent focus-visible:outline-2 focus-visible:outline-offset-2"
+          :class="[tile(c), modelValue.color === c ? 'ring-2 ring-primary' : '']"
           :data-hue-swatch="c"
           @click="patch({ color: c })"
-        >
-          <i v-if="modelValue.color === c" class="pi pi-check text-[0.6rem]" aria-hidden="true" />
-        </button>
+        />
       </div>
     </div>
 
@@ -92,7 +84,7 @@
 import { nextTick, onMounted, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CLabel from './CLabel.vue'
-import { hue } from '../../utils/hues'
+import { tile } from '../../utils/hues'
 import { LABEL_HUES, LABEL_ICONS } from './labels'
 
 // The fields of a label: its name, one of the label hues and an icon, with

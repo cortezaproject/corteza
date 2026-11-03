@@ -1,6 +1,22 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { mount } from '@vue/test-utils'
 import CLabel from './CLabel.vue'
+import { LABEL_HUES } from './labels'
+import { HUE_NAMES } from '../../utils/hues'
+
+describe('label hues', () => {
+  it('are the icon palette, in its order, on the server too', () => {
+    expect(LABEL_HUES).toEqual(HUE_NAMES)
+    const go = readFileSync(
+      resolve(__dirname, '../../../../../server/system/types/label_definition.go'),
+      'utf8',
+    )
+    const block = go.match(/var LabelHues = \[\]string\{([^}]*)\}/)?.[1] ?? ''
+    expect([...block.matchAll(/"([a-z]+)"/g)].map(m => m[1])).toEqual(HUE_NAMES)
+  })
+})
 
 describe('CLabel', () => {
   it('draws its name and icon on a rounded pill tinted in its hue', () => {

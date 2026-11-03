@@ -1,21 +1,9 @@
-import type { HueName } from '../../utils/hues'
+import { HUE_NAMES, type HueName } from '../../utils/hues'
 
-// The hues a label can be drawn in, in the order the colour picker shows them;
-// the server holds the same list (system/types/label_definition.go).
-export const LABEL_HUES: HueName[] = [
-  'gray',
-  'red',
-  'orange',
-  'amber',
-  'green',
-  'emerald',
-  'teal',
-  'blue',
-  'indigo',
-  'violet',
-  'purple',
-  'rose',
-]
+// The hues a label can be drawn in: the palette page and project icons are
+// drawn in, in the order the colour picker shows them. The server holds the
+// same list (system/types/label_definition.go).
+export const LABEL_HUES: HueName[] = HUE_NAMES
 
 export const LABEL_HUE_DEFAULT: HueName = 'gray'
 export const LABEL_ICON_DEFAULT = 'pi pi-tag'

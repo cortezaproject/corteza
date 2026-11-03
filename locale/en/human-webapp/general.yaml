@@ -508,6 +508,7 @@ resourceLabels:
     purple: Purple
     red: Red
     rose: Rose
+    slate: Slate
     teal: Teal
     violet: Violet
   noMatch: No label matches your search.
