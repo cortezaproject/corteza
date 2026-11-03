@@ -495,4 +495,81 @@ describe('CEditorSections views', () => {
     expect(scrollIntoView).toHaveBeenCalled()
     expect(current(w)).toBe('info')
   })
+
+  it('measures the rail, so a narrow stack pins the toolbar under it', async () => {
+    const observed: ResizeObserverCallback[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          observed.push(cb)
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const w = await mountViewed()
+    Object.defineProperty(rail(w).element, 'offsetHeight', { configurable: true, value: 57 })
+    observed.forEach(cb => cb([], {} as ResizeObserver))
+    const root = w.find('[data-editor-sections]').element as HTMLElement
+    expect(root.style.getPropertyValue('--editor-sections-rail')).toBe('57px')
+    vi.unstubAllGlobals()
+  })
+
+  // A one-line strip 300px wide holding 1000px of entries, the picked one at
+  // the given offset from the strip's left edge.
+  const strip = (w: ReturnType<typeof mount>, id: string, left: number, scrollWidth = 1000) => {
+    const el = rail(w).element as HTMLElement
+    let scrollLeft = 0
+    Object.defineProperty(el, 'scrollWidth', { configurable: true, value: scrollWidth })
+    Object.defineProperty(el, 'clientWidth', { configurable: true, value: 300 })
+    Object.defineProperty(el, 'scrollLeft', {
+      configurable: true,
+      get: () => scrollLeft,
+      set: v => (scrollLeft = v),
+    })
+    el.getBoundingClientRect = () => ({ ...rect(0, 57), left: 0, right: 300, width: 300 })
+    const item = w.find(`[data-editor-sections-item="${id}"]`).element as HTMLElement
+    item.getBoundingClientRect = () => ({
+      ...rect(0, 40),
+      left: left - scrollLeft,
+      right: left - scrollLeft + 100,
+      width: 100,
+    })
+    w.find(`[data-editor-section="${id}"]`).element.scrollIntoView = vi.fn()
+    return () => scrollLeft
+  }
+
+  it('scrolls a one-line rail sideways to show the current entry', async () => {
+    const w = mount(Viewed, {
+      props: { titles: ['info', 'roles', 'avatar'] },
+      attachTo: document.body,
+    })
+    await nextTick()
+    await nextTick()
+    const scrolled = strip(w, 'avatar', 400)
+
+    await w.find('[data-editor-sections-item="avatar"]').trigger('click')
+    await nextTick()
+    await nextTick()
+
+    // the entry's right edge, 500px, lands 8px inside the strip's 300px
+    expect(scrolled()).toBe(208)
+  })
+
+  it('leaves a rail that fits where it is', async () => {
+    const w = mount(Viewed, {
+      props: { titles: ['info', 'roles', 'avatar'] },
+      attachTo: document.body,
+    })
+    await nextTick()
+    await nextTick()
+    const scrolled = strip(w, 'avatar', 400, 300)
+
+    await w.find('[data-editor-sections-item="avatar"]').trigger('click')
+    await nextTick()
+    await nextTick()
+
+    expect(scrolled()).toBe(0)
+  })
 })

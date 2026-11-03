@@ -45,8 +45,10 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
   sits at the page position it would have on a stack as wide as this one plus
   `aside` (the px width of the page's own column right of it, a preview or a
   chat), so it lines up with every other section editor, and the cards fill
-  the room right of it up to 1296px; below 1000px a wrapping row above
-  full-width cards. `CEditorAside` is that column right of the stack: docked,
+  the room right of it up to 1296px; below 1000px a one-line strip above
+  full-width cards, pinned with the toolbar pinned under it, that scrolls
+  sideways to keep the current entry in view and shadows an edge only while
+  entries lie past it; a card jumped to lands below both. `CEditorAside` is that column right of the stack: docked,
   it is drawn by the classes it is given; not docked, the same element is a
   drawer from the right over a scrim, opened by `v-model:open` and closed by
   its close button, Escape or the scrim, its content mounted throughout. Beside it, `CSaveConflictDialog`: the one view of a `useSaveConflict` conflict (Keep editing / Overwrite with mine / Reload), mounted by every screen whose save carries an `updatedAt` stamp. And `CConsequencesDialog`: what a module save or delete costs, per dropped field, removed Select option, or for the module — records holding values (on a draft, the live version's too), and each configuration using it once with its places, Fix by hand or May use it; values go only by an explicit choice (a Drop/Keep choice when the save can keep the field, a checkbox otherwise), and remaining uses ask once more in place. A removed option's records Move to a kept option, Clear, or Keep the option when the save can; a move loses nothing and is not marked destructive. Uses the server marks `fixable` (a list entry in something the person may update) add one checkbox to take the dropped fields out of those lists; ticked, they read Fixed for you and no longer count as broken. Each configuration's name links, in a new tab, to where `linkOf` says it is edited; the screen supplies the routes, and a use with none stays plain. Confirm hands back the fields kept, the options kept, where each removed option's values go, and `fix` when the checkbox was offered.

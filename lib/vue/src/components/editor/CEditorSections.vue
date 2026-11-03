@@ -20,6 +20,7 @@
       >
         <nav
           v-if="showRail"
+          ref="rail"
           class="c-editor-sections__rail flex-col gap-1.5 w-64 shrink-0 mr-6 self-start max-h-full overflow-y-auto bg-surface border border-surface rounded-xl p-2"
           :class="filled ? 'sticky top-0' : 'sticky top-4 md:top-6'"
           :aria-label="$t('general.editor.sections')"
@@ -149,6 +150,7 @@ import {
   ref,
   shallowRef,
   useSlots,
+  watch,
   type PropType,
 } from 'vue'
 import { editorSectionsKey, type EditorSectionEntry, type EditorSectionsView } from './context'
@@ -197,6 +199,7 @@ const HEADER = 32
 
 const root = ref<HTMLElement | null>(null)
 const toolbar = ref<HTMLElement | null>(null)
+const rail = ref<HTMLElement | null>(null)
 const sections = shallowRef<EditorSectionEntry[]>([])
 const activeID = ref<string | null>(null)
 
@@ -310,32 +313,49 @@ function unbind() {
   bound = null
 }
 
-// The toolbar's height, gap included, is how far below the scroller's top a
-// card jumped to from the rail lands.
-let toolbarObserver: ResizeObserver | null = null
+// The toolbar's height, gap included, and on a narrow stack the pinned rail's
+// above it, are how far below the scroller's top a card jumped to lands.
+let observer: ResizeObserver | null = null
 
-function measureToolbar() {
+function measure() {
   root.value?.style.setProperty(
     '--editor-sections-toolbar',
     `${toolbar.value?.offsetHeight ?? 0}px`,
   )
+  root.value?.style.setProperty('--editor-sections-rail', `${rail.value?.offsetHeight ?? 0}px`)
 }
+
+// A one-line rail wider than its strip scrolls sideways to show the current
+// entry; a rail that fits has nothing to scroll.
+function revealCurrent() {
+  const strip = rail.value
+  const id = activeID.value
+  if (!strip || !id || strip.scrollWidth <= strip.clientWidth) return
+  const item = strip.querySelector<HTMLElement>(`[data-editor-sections-item="${id}"]`)
+  if (!item) return
+  const box = strip.getBoundingClientRect()
+  const at = item.getBoundingClientRect()
+  const pad = 8
+  if (at.left < box.left + pad) strip.scrollLeft -= box.left + pad - at.left
+  else if (at.right > box.right - pad) strip.scrollLeft += at.right - (box.right - pad)
+}
+
+watch(activeID, () => nextTick(revealCurrent))
 
 onMounted(() => {
   bind()
   update()
-  if (toolbar.value) {
-    measureToolbar()
-    if (typeof ResizeObserver !== 'undefined') {
-      toolbarObserver = new ResizeObserver(measureToolbar)
-      toolbarObserver.observe(toolbar.value)
-    }
+  measure()
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(measure)
+    if (toolbar.value) observer.observe(toolbar.value)
+    if (rail.value) observer.observe(rail.value)
   }
 })
 
 onBeforeUnmount(() => {
   unbind()
-  toolbarObserver?.disconnect()
+  observer?.disconnect()
 })
 
 defineExpose({ activeID, jump })
@@ -380,10 +400,12 @@ defineExpose({ activeID, jump })
     margin-inline: 0;
   }
 }
-/* With views the rail always shows: a wrapping row above the cards, then from
-   1000px a column beside them, placed as the rail above places it on a stack
-   as wide as this one plus the aside column, the cards filling the rest of
-   this one */
+/* With views the rail always shows: a one-line strip pinned above the cards,
+   the toolbar pinned under it, then from 1000px a column beside them, placed
+   as the rail above places it on a stack as wide as this one plus the aside
+   column, the cards filling the rest of this one. The strip scrolls sideways,
+   shadowed at an edge only while entries lie past it; its outline in the page
+   colour hides cards scrolling under its corners and the gap below it. */
 @container (max-width: 999.98px) {
   .c-editor-sections__row--views {
     flex-direction: column;
@@ -392,14 +414,48 @@ defineExpose({ activeID, jump })
   .c-editor-sections__row--views > .c-editor-sections__rail {
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-self: stretch;
     width: auto;
     margin-right: 0;
-    position: static;
+    z-index: 20;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    outline: 1rem solid var(--body-bg);
+    background:
+      linear-gradient(to right, var(--p-content-background) 30%, transparent) left / 2rem 100%
+        no-repeat local,
+      linear-gradient(to left, var(--p-content-background) 30%, transparent) right / 2rem 100%
+        no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.2), transparent) left / 0.75rem 100%
+        no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.2), transparent) right / 0.75rem 100%
+        no-repeat scroll,
+      var(--p-content-background);
+  }
+  .c-editor-sections__row--views > .c-editor-sections__rail::-webkit-scrollbar {
+    display: none;
   }
   .c-editor-sections__row--views > .c-editor-sections__rail > button {
     width: auto;
+    flex: none;
+  }
+  .c-editor-sections__row--views > .c-editor-sections__rail > button > span:last-child {
+    white-space: nowrap;
+  }
+  .c-editor-sections__row--views [data-editor-sections-toolbar] {
+    top: calc(var(--editor-sections-rail, 0px) + 1rem);
+  }
+  .c-editor-sections__row--views [data-editor-section] {
+    scroll-margin-top: calc(var(--editor-sections-rail, 0px) + 1rem);
+  }
+  .c-editor-sections__row--views
+    .c-editor-sections__cards:has(> [data-editor-sections-toolbar])
+    [data-editor-section] {
+    scroll-margin-top: calc(
+      var(--editor-sections-rail, 0px) + 1rem + var(--editor-sections-toolbar, 5rem)
+    );
   }
   .c-editor-sections__row--views > .c-editor-sections__cards {
     flex: 1 1 auto;

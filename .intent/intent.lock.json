@@ -4502,12 +4502,12 @@
       "t": "2026-10-13"
     },
     "lib/vue/src/components/editor/CEditorSections.test.ts": {
-      "h": "35868622316f",
+      "h": "8987b2c2ee47",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-03"
     },
     "lib/vue/src/components/editor/CEditorSections.vue": {
-      "h": "fc2c3e40c6bc",
+      "h": "11e929db5295",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-11-03"
     },
