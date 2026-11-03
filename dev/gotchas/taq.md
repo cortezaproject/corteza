@@ -39,3 +39,7 @@ Traps in TAQs (Trigger Action Queries) and workflows: triggers, expressions, the
 ## Canvas
 
 - **vue-flow connects by distance, not hit-testing**: starting a drag is a DOM event on the handle, ending one takes the closest handle within `connectionRadius` even when covered. To make connections easier to start, raise the handle and pad its hit area; do not gate `pointer-events`.
+
+## Step form inputs
+
+- **A step input can be handed an option object, not its value**: `form/DynamicInput.vue` passes `{ label, value }` as `modelValue` whenever the stored value matches one of the construct's `options` (the Interval trigger's presets), and also binds `placeholder` and `options` to every input. A lib input mapped in `inputs/registry.ts` must read `.value` out of an object (`CInputSchedule` does) and set `inheritAttrs: false` if it does not take those props; a string-only input throws in setup and the panel never opens, with only a Vue warning to show for it.
