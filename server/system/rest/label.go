@@ -23,6 +23,8 @@ type (
 	LabelListEntry struct {
 		Name          string `json:"name"`
 		ResourceCount int    `json:"resourceCount"`
+		// How many of those resources are of each kind ("agent", "compose:namespace", …).
+		Kinds map[string]int `json:"kinds"`
 	}
 
 	LabelSetPayload struct {
@@ -61,14 +63,17 @@ func (ctrl Label) List(ctx context.Context, r *request.LabelList) (interface{}, 
 		return nil, err
 	}
 
-	// Deduplicate by label name and count resources per label
+	// Deduplicate by label name and count resources per label and kind
 	counts := make(map[string]int)
+	kinds := make(map[string]map[string]int)
 	order := make([]string, 0)
 	for _, label := range set {
 		if counts[label.Name] == 0 {
 			order = append(order, label.Name)
+			kinds[label.Name] = make(map[string]int)
 		}
 		counts[label.Name]++
+		kinds[label.Name][label.Kind]++
 	}
 
 	unique := make([]LabelListEntry, 0, len(order))
@@ -76,6 +81,7 @@ func (ctrl Label) List(ctx context.Context, r *request.LabelList) (interface{}, 
 		unique = append(unique, LabelListEntry{
 			Name:          name,
 			ResourceCount: counts[name],
+			Kinds:         kinds[name],
 		})
 	}
 
