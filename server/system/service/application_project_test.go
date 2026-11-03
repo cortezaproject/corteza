@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	composeTypes "github.com/crusttech/human/server/compose/types"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/store"
@@ -403,4 +404,45 @@ func TestProjectApplicationLoadsFromApprovedCdnsOnly(t *testing.T) {
 	loose, err := svc.Create(ctx, &types.Application{Name: "Loose", Unify: &types.ApplicationUnify{Kind: ApplicationKindCustom}})
 	require.NoError(t, err)
 	require.NoError(t, svc.SetSource(ctx, loose, "<p>x</p>", &types.ApplicationSourceMeta{Origins: []string{"https://unpkg.com"}}), "outside a project the page sets its origins")
+}
+
+func TestApplicationLabelsAreReadAndReplaced(t *testing.T) {
+	ctx := context.Background()
+	s := newGuardStore(t)
+	svc := newProjectApplicationService(s)
+	draft := seedGuardedProject(t, s, types.ProjectStatusDraft)
+
+	app, err := svc.Create(ctx, &types.Application{
+		Name:      "Board",
+		ProjectID: draft.project.ID,
+		Unify:     &types.ApplicationUnify{Kind: ApplicationKindCustom},
+		Labels:    map[string]labelTypes.LabelValue{"gdpr": {}, "human/origin": {Val: "x"}},
+	})
+	require.NoError(t, err)
+
+	read, err := svc.FindByID(ctx, app.ID)
+	require.NoError(t, err)
+	require.Equal(t, map[string]labelTypes.LabelValue{"gdpr": {}, "human/origin": {Val: "x"}}, read.Labels, "a read carries the labels")
+
+	read.Labels = map[string]labelTypes.LabelValue{"human/origin": {Val: "x"}}
+	_, err = svc.Update(ctx, read)
+	require.NoError(t, err)
+	read, err = svc.FindByID(ctx, app.ID)
+	require.NoError(t, err)
+	require.Equal(t, map[string]labelTypes.LabelValue{"human/origin": {Val: "x"}}, read.Labels, "an update with labels replaces them")
+
+	read.Labels = nil
+	read.Name = "Board 2"
+	_, err = svc.Update(ctx, read)
+	require.NoError(t, err)
+	read, err = svc.FindByID(ctx, app.ID)
+	require.NoError(t, err)
+	require.Equal(t, map[string]labelTypes.LabelValue{"human/origin": {Val: "x"}}, read.Labels, "an update without labels keeps them")
+
+	read.Labels = map[string]labelTypes.LabelValue{}
+	_, err = svc.Update(ctx, read)
+	require.NoError(t, err)
+	read, err = svc.FindByID(ctx, app.ID)
+	require.NoError(t, err)
+	require.Empty(t, read.Labels, "an update with no labels clears them")
 }

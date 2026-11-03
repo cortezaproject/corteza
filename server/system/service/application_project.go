@@ -28,6 +28,10 @@ func (svc *application) onLookup(ctx context.Context, ID uint64, aProps *applica
 		return nil, ApplicationErrNotAllowedToRead()
 	}
 
+	if err = label.Load(ctx, svc.store, res); err != nil {
+		return nil, err
+	}
+
 	return res, nil
 }
 

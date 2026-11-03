@@ -164,6 +164,14 @@ func (svc *application) beforeCreate(ctx context.Context, new *types.Application
 }
 
 func (svc *application) beforeUpdate(ctx context.Context, upd, res *types.Application) error {
+	// An update that carries labels replaces them, so they are compared with
+	// the stored ones; one without labels leaves them as they are.
+	if upd.Labels != nil {
+		if err := label.Load(ctx, svc.store, res); err != nil {
+			return err
+		}
+	}
+
 	if err := svc.services.eventbus.WaitFor(ctx, event.ApplicationBeforeUpdate(upd, res)); err != nil {
 		return err
 	}
