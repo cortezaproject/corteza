@@ -8,6 +8,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/actionlog"
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
@@ -104,4 +105,41 @@ func TestProjectRequest_Timeline(t *testing.T) {
 	svc.ac = &requestNoReadAC{}
 	_, err = svc.Timeline(as(ben), r.ID)
 	require.Error(t, err, "read only by who may read the request")
+}
+
+// Adding someone to a request and taking them off are on its timeline, with
+// who they are and what they were.
+func TestProjectRequest_TimelinePeople(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+	log := actionlog.NewService(s, zap.NewNop(), zap.NewNop(), actionlog.MakeProductionPolicy())
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true}, actionlog: log}
+
+	cy := &types.User{ID: nextID(), Name: "Cy Watcher", CreatedAt: time.Now()}
+	cy.Handle = "timeline-cy-" + strconv.FormatUint(cy.ID, 10)
+	cy.Email = cy.Handle + "@example.test"
+	require.NoError(t, store.CreateUser(ctx, s, cy))
+	editor := nextID()
+	projectaccess.SetLookup(func(uint64) projectaccess.Access {
+		return projectaccess.Access{ChainReaders: map[string][]uint64{"manage.incidents": {editor, cy.ID}}}
+	})
+	t.Cleanup(func() { projectaccess.SetLookup(nil) })
+	as := a.SetIdentityToContext(ctx, a.Authenticated(editor))
+
+	r, err := svc.Create(as, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "Override rate"})
+	require.NoError(t, err)
+	_, err = svc.AddPerson(as, r.ID, cy.ID, types.RequestPersonWatcher)
+	require.NoError(t, err)
+	_, err = svc.RemovePerson(as, r.ID, cy.ID)
+	require.NoError(t, err)
+
+	tl, err := svc.Timeline(as, r.ID)
+	require.NoError(t, err)
+	require.Len(t, tl.Entries, 3)
+	removed, added := tl.Entries[0], tl.Entries[1]
+	id := strconv.FormatUint(cy.ID, 10)
+	require.Equal(t, []string{"personRemoved", id, "watcher"}, []string{removed.Event, removed.PersonID, removed.PersonKind})
+	require.Equal(t, []string{"personAdded", id, "watcher"}, []string{added.Event, added.PersonID, added.PersonKind})
+	require.Equal(t, "Cy Watcher", tl.Users[id])
 }

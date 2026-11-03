@@ -5996,6 +5996,96 @@ var ProjectRequest = &dal.Model{
 	},
 }
 
+var ProjectRequestPerson = &dal.Model{
+	Ident:        "project_request_persons",
+	ResourceType: types.ProjectRequestPersonResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "RequestID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "rel_request"},
+		},
+
+		&dal.Attribute{
+			Ident: "UserID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "rel_user"},
+		},
+
+		&dal.Attribute{
+			Ident: "TenantID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_tenant"},
+		},
+
+		&dal.Attribute{
+			Ident: "ProjectID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_project"},
+		},
+
+		&dal.Attribute{
+			Ident: "Kind",
+			Type:  &dal.TypeText{Length: 16},
+			Store: &dal.CodecAlias{Ident: "kind"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedBy",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "created_by"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "RequestID",
+				},
+
+				{
+					AttributeIdent: "UserID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "project_request_persons_user",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "UserID",
+				},
+			},
+		},
+	},
+}
+
 var ProjectRiskFramework = &dal.Model{
 	Ident:        "project_risk_frameworks",
 	ResourceType: types.ProjectRiskFrameworkResourceType,
@@ -7983,6 +8073,7 @@ func init() {
 		ProjectPrivacyNoticeVersion,
 		ProjectPwa,
 		ProjectRequest,
+		ProjectRequestPerson,
 		ProjectRiskFramework,
 		ProjectRuntimeEnforcement,
 		ProjectSensitiveData,

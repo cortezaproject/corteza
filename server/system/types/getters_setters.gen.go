@@ -3332,6 +3332,61 @@ func (r *ProjectRequest) SetValue(name string, pos uint, value any) (err error) 
 	return nil
 }
 
+func (r ProjectRequestPerson) GetID() uint64 {
+	// The resource does not define an ID field
+	return 0
+}
+
+func (r *ProjectRequestPerson) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "kind", "Kind":
+		return r.Kind, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "requestID", "RequestID":
+		return r.RequestID, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "userID", "UserID":
+		return r.UserID, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ProjectRequestPerson) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ProjectRequestPerson{}
+	}
+
+	switch name {
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "kind", "Kind":
+		return cast2.String(value, &r.Kind)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "requestID", "RequestID":
+		return cast2.Uint64(value, &r.RequestID)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "userID", "UserID":
+		return cast2.Uint64(value, &r.UserID)
+
+	}
+	return nil
+}
+
 func (r ProjectPrivacyNotice) GetID() uint64 { return r.ID }
 
 func (r *ProjectPrivacyNotice) GetValue(name string, pos uint) (any, error) {

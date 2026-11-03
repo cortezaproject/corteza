@@ -110,6 +110,7 @@ type (
 		ProjectPrivacyNoticeVersions
 		ProjectPwas
 		ProjectRequests
+		ProjectRequestPersons
 		ProjectRiskFrameworks
 		ProjectRuntimeEnforcements
 		ProjectSensitiveDatas
@@ -977,6 +978,17 @@ type (
 		DeleteProjectRequestByID(ctx context.Context, id uint64) error
 		TruncateProjectRequests(ctx context.Context) error
 		LookupProjectRequestByID(ctx context.Context, id uint64) (*systemType.ProjectRequest, error)
+	}
+
+	ProjectRequestPersons interface {
+		SearchProjectRequestPersons(ctx context.Context, f systemType.ProjectRequestPersonFilter) (systemType.ProjectRequestPersonSet, systemType.ProjectRequestPersonFilter, error)
+		CreateProjectRequestPerson(ctx context.Context, rr ...*systemType.ProjectRequestPerson) error
+		UpdateProjectRequestPerson(ctx context.Context, rr ...*systemType.ProjectRequestPerson) error
+		UpsertProjectRequestPerson(ctx context.Context, rr ...*systemType.ProjectRequestPerson) error
+		DeleteProjectRequestPerson(ctx context.Context, rr ...*systemType.ProjectRequestPerson) error
+
+		DeleteProjectRequestPersonByRequestIDUserID(ctx context.Context, requestID uint64, userID uint64) error
+		TruncateProjectRequestPersons(ctx context.Context) error
 	}
 
 	ProjectRiskFrameworks interface {
@@ -5426,6 +5438,55 @@ func TruncateProjectRequests(ctx context.Context, s ProjectRequests) error {
 // This function is auto-generated
 func LookupProjectRequestByID(ctx context.Context, s ProjectRequests, id uint64) (*systemType.ProjectRequest, error) {
 	return s.LookupProjectRequestByID(ctx, id)
+}
+
+// SearchProjectRequestPersons returns all matching ProjectRequestPersons from store
+//
+// This function is auto-generated
+func SearchProjectRequestPersons(ctx context.Context, s ProjectRequestPersons, f systemType.ProjectRequestPersonFilter) (systemType.ProjectRequestPersonSet, systemType.ProjectRequestPersonFilter, error) {
+	return s.SearchProjectRequestPersons(ctx, f)
+}
+
+// CreateProjectRequestPerson creates one or more ProjectRequestPersons in store
+//
+// This function is auto-generated
+func CreateProjectRequestPerson(ctx context.Context, s ProjectRequestPersons, rr ...*systemType.ProjectRequestPerson) error {
+	return s.CreateProjectRequestPerson(ctx, rr...)
+}
+
+// UpdateProjectRequestPerson updates one or more (existing) ProjectRequestPersons in store
+//
+// This function is auto-generated
+func UpdateProjectRequestPerson(ctx context.Context, s ProjectRequestPersons, rr ...*systemType.ProjectRequestPerson) error {
+	return s.UpdateProjectRequestPerson(ctx, rr...)
+}
+
+// UpsertProjectRequestPerson creates new or updates existing one or more ProjectRequestPersons in store
+//
+// This function is auto-generated
+func UpsertProjectRequestPerson(ctx context.Context, s ProjectRequestPersons, rr ...*systemType.ProjectRequestPerson) error {
+	return s.UpsertProjectRequestPerson(ctx, rr...)
+}
+
+// DeleteProjectRequestPerson deletes one or more ProjectRequestPersons from store
+//
+// This function is auto-generated
+func DeleteProjectRequestPerson(ctx context.Context, s ProjectRequestPersons, rr ...*systemType.ProjectRequestPerson) error {
+	return s.DeleteProjectRequestPerson(ctx, rr...)
+}
+
+// DeleteProjectRequestPersonByID deletes one or more ProjectRequestPersons from store
+//
+// This function is auto-generated
+func DeleteProjectRequestPersonByRequestIDUserID(ctx context.Context, s ProjectRequestPersons, requestID uint64, userID uint64) error {
+	return s.DeleteProjectRequestPersonByRequestIDUserID(ctx, requestID, userID)
+}
+
+// TruncateProjectRequestPersons Deletes all ProjectRequestPersons from store
+//
+// This function is auto-generated
+func TruncateProjectRequestPersons(ctx context.Context, s ProjectRequestPersons) error {
+	return s.TruncateProjectRequestPersons(ctx)
 }
 
 // SearchProjectRiskFrameworks returns all matching ProjectRiskFrameworks from store

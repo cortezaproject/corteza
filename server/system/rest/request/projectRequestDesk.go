@@ -74,6 +74,16 @@ type (
 		// Filter by assignee (user ID)
 		AssigneeID uint64 `json:",string"`
 
+		// WorkerID GET parameter
+		//
+		// Only those this user works: as assignee or collaborator
+		WorkerID uint64 `json:",string"`
+
+		// WatcherID GET parameter
+		//
+		// Only those this user watches
+		WatcherID uint64 `json:",string"`
+
 		// Limit GET parameter
 		//
 		// Limit
@@ -115,6 +125,8 @@ func (r ProjectRequestDeskList) Auditable() map[string]interface{} {
 		"priority":   r.Priority,
 		"queue":      r.Queue,
 		"assigneeID": r.AssigneeID,
+		"workerID":   r.WorkerID,
+		"watcherID":  r.WatcherID,
 		"limit":      r.Limit,
 		"incTotal":   r.IncTotal,
 		"pageCursor": r.PageCursor,
@@ -160,6 +172,16 @@ func (r ProjectRequestDeskList) GetQueue() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskList) GetAssigneeID() uint64 {
 	return r.AssigneeID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskList) GetWorkerID() uint64 {
+	return r.WorkerID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskList) GetWatcherID() uint64 {
+	return r.WatcherID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -243,6 +265,18 @@ func (r *ProjectRequestDeskList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["assigneeID"]; ok && len(val) > 0 {
 			r.AssigneeID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["workerID"]; ok && len(val) > 0 {
+			r.WorkerID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["watcherID"]; ok && len(val) > 0 {
+			r.WatcherID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

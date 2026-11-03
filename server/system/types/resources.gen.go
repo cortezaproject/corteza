@@ -63,6 +63,7 @@ const (
 	ProjectMonitoringRuleFiringResourceType = "corteza::system:project-monitoring-rule-firing"
 	ProjectRiskFrameworkResourceType        = "corteza::system:project-risk-framework"
 	ProjectRequestResourceType              = "corteza::system:project-request"
+	ProjectRequestPersonResourceType        = "corteza::system:project-request-person"
 	ProjectPrivacyNoticeResourceType        = "corteza::system:project-privacy-notice"
 	ProjectPrivacyNoticeVersionResourceType = "corteza::system:project-privacy-notice-version"
 	DmlConnectionResourceType               = "corteza::system:dml-connection"

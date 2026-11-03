@@ -96,6 +96,7 @@ var (
 	_ store.ProjectPrivacyNoticeVersions = &Store{}
 	_ store.ProjectPwas                  = &Store{}
 	_ store.ProjectRequests              = &Store{}
+	_ store.ProjectRequestPersons        = &Store{}
 	_ store.ProjectRiskFrameworks        = &Store{}
 	_ store.ProjectRuntimeEnforcements   = &Store{}
 	_ store.ProjectSensitiveDatas        = &Store{}
@@ -43753,6 +43754,309 @@ func (s *Store) collectProjectRequestCursorValues(res *systemType.ProjectRequest
 //
 // This function is auto-generated
 func (s *Store) checkProjectRequestConstraints(ctx context.Context, res *systemType.ProjectRequest) (err error) {
+	return nil
+}
+
+// CreateProjectRequestPerson creates one or more rows in projectRequestPerson collection
+//
+// This function is auto-generated
+func (s *Store) CreateProjectRequestPerson(ctx context.Context, rr ...*systemType.ProjectRequestPerson) (err error) {
+	for i := range rr {
+
+		if err = s.checkProjectRequestPersonConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		if err = s.Exec(ctx, projectRequestPersonInsertQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpdateProjectRequestPerson updates one or more existing entries in projectRequestPerson collection
+//
+// This function is auto-generated
+func (s *Store) UpdateProjectRequestPerson(ctx context.Context, rr ...*systemType.ProjectRequestPerson) (err error) {
+	for i := range rr {
+		if err = s.checkProjectRequestPersonConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+		if err = s.Exec(ctx, projectRequestPersonUpdateQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpsertProjectRequestPerson updates one or more existing entries in projectRequestPerson collection
+//
+// This function is auto-generated
+func (s *Store) UpsertProjectRequestPerson(ctx context.Context, rr ...*systemType.ProjectRequestPerson) (err error) {
+	for i := range rr {
+		if err = s.checkProjectRequestPersonConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		// @todo this solution is ok for now but could be problematic when we start
+		// batching together DB operations.
+		if s.Dialect.Nuances().TwoStepUpsert {
+			var rsp sql.Result
+			rsp, err = s.ExecR(ctx, projectRequestPersonUpdateQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+			if c, err := rsp.RowsAffected(); err != nil {
+				return err
+			} else if c > 0 {
+				continue
+			}
+
+			err = s.Exec(ctx, projectRequestPersonInsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		} else {
+			err = s.Exec(ctx, projectRequestPersonUpsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		}
+	}
+
+	return
+}
+
+// DeleteProjectRequestPerson Deletes one or more entries from projectRequestPerson collection
+//
+// This function is auto-generated
+func (s *Store) DeleteProjectRequestPerson(ctx context.Context, rr ...*systemType.ProjectRequestPerson) (err error) {
+	for i := range rr {
+		if err = s.Exec(ctx, projectRequestPersonDeleteQuery(s.Dialect.GOQU(), projectRequestPersonPrimaryKeys(rr[i]))); err != nil {
+			return
+		}
+	}
+
+	return nil
+}
+
+// DeleteProjectRequestPersonByRequestIDUserID deletes single entry from projectRequestPerson collection
+//
+// This function is auto-generated
+func (s *Store) DeleteProjectRequestPersonByRequestIDUserID(ctx context.Context, requestID uint64, userID uint64) error {
+	return s.Exec(ctx, projectRequestPersonDeleteQuery(s.Dialect.GOQU(), goqu.Ex{
+		"rel_request": requestID,
+		"rel_user":    userID,
+	}))
+}
+
+// TruncateProjectRequestPersons Deletes all rows from the projectRequestPerson collection
+func (s *Store) TruncateProjectRequestPersons(ctx context.Context) error {
+	return s.Exec(ctx, projectRequestPersonTruncateQuery(s.Dialect.GOQU()))
+}
+
+// SearchProjectRequestPersons returns (filtered) set of ProjectRequestPersons
+//
+// This function is auto-generated
+func (s *Store) SearchProjectRequestPersons(ctx context.Context, f systemType.ProjectRequestPersonFilter) (set systemType.ProjectRequestPersonSet, _ systemType.ProjectRequestPersonFilter, err error) {
+
+	set, _, _, err = s.QueryProjectRequestPersons(ctx, f)
+	if err != nil {
+		return nil, f, err
+	}
+
+	return set, f, nil
+}
+
+// QueryProjectRequestPersons queries the database, converts and checks each row and returns collected set
+//
+// With generics, we can remove this per-resource-generated function
+// and replace it with a single utility fetcher
+//
+// This function is auto-generated
+func (s *Store) QueryProjectRequestPersons(
+	ctx context.Context,
+	f systemType.ProjectRequestPersonFilter,
+) (_ []*systemType.ProjectRequestPerson, more bool, last *systemType.ProjectRequestPerson, err error) {
+	var (
+		set         = make([]*systemType.ProjectRequestPerson, 0, DefaultSliceCapacity)
+		res         *systemType.ProjectRequestPerson
+		aux         *auxProjectRequestPerson
+		rows        *sql.Rows
+		count       uint
+		expr, tExpr []goqu.Expression
+	)
+
+	if s.Filters.ProjectRequestPerson != nil {
+		// extended filter set
+		tExpr, f, err = s.Filters.ProjectRequestPerson(s, f)
+	} else {
+		// using generated filter
+		tExpr, f, err = ProjectRequestPersonFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		err = fmt.Errorf("could not generate filter expression for ProjectRequestPerson: %w", err)
+		return
+	}
+
+	expr = append(expr, tExpr...)
+
+	query := projectRequestPersonSelectQuery(s.Dialect.GOQU()).Where(expr...)
+
+	if f.Limit > 0 {
+		query = query.Limit(f.Limit)
+	}
+
+	rows, err = s.Query(ctx, query)
+	if err != nil {
+		err = fmt.Errorf("could not query ProjectRequestPerson: %w", err)
+		return
+	}
+
+	if err = rows.Err(); err != nil {
+		err = fmt.Errorf("could not query ProjectRequestPerson: %w", err)
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	for rows.Next() {
+		if err = rows.Err(); err != nil {
+			err = fmt.Errorf("could not query ProjectRequestPerson: %w", err)
+			return
+		}
+
+		aux = new(auxProjectRequestPerson)
+		if err = aux.scan(rows); err != nil {
+			err = fmt.Errorf("could not scan rows for ProjectRequestPerson: %w", err)
+			return
+		}
+
+		count++
+		if res, err = aux.decode(); err != nil {
+			err = fmt.Errorf("could not decode ProjectRequestPerson: %w", err)
+			return
+		}
+
+		// last scanned row, before the check fn gets a say;
+		// paging uses it to advance past rows the check rejects
+		last = res
+
+		set = append(set, res)
+	}
+
+	return set, false, last, err
+
+}
+
+// sortableProjectRequestPersonFields returns all ProjectRequestPerson columns flagged as sortable
+//
+// # Notes
+// With optional string arg, all columns are returned aliased
+//
+// This function is auto-generated
+func (Store) sortableProjectRequestPersonFields() map[string]string {
+	return map[string]string{
+		"created_at": "created_at",
+		"createdat":  "created_at",
+		"request_id": "rel_request",
+		"requestid":  "rel_request",
+		"user_id":    "rel_user",
+		"userid":     "rel_user",
+	}
+}
+
+// collectProjectRequestPersonCursorValues collects values from the given resource that and sets them to the cursor
+// to be used for pagination
+//
+// Values that are collected must come from sortable, unique or primary columns/fields
+// At least one of the collected columns must be flagged as unique, otherwise fn appends primary keys at the end
+//
+// # Known issues:
+//
+// When collecting cursor values for query that sorts by unique column with partial index (ie: unique handle on
+// undeleted items)
+//
+// This function is auto-generated
+func (s *Store) collectProjectRequestPersonCursorValues(res *systemType.ProjectRequestPerson, cc ...*filter.SortExpr) *filter.PagingCursor {
+	var (
+		cur = &filter.PagingCursor{LThen: filter.SortExprSet(cc).Reversed()}
+
+		hasUnique bool
+
+		pkRequestID bool
+		pkUserID    bool
+
+		collect = func(cc ...*filter.SortExpr) {
+			getVal := func(col string) interface{} {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
+				case "requestid", "request_id":
+					pkRequestID = true
+					return res.RequestID
+				case "userid", "user_id":
+					pkUserID = true
+					return res.UserID
+				case "createdat", "created_at":
+					return res.CreatedAt
+				}
+				return nil
+			}
+
+			for _, c := range cc {
+				switch c.Modifier() {
+				case filter.COALESCE:
+					var val interface{}
+					for _, col := range c.Columns() {
+						if reflect2.IsNil(val) {
+							val = getVal(col)
+						}
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				case filter.ISNULL:
+					val := 1
+					if reflect2.IsNil(getVal(c.Column)) {
+						val = 0
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				default:
+					cur.Set(c.Column, getVal(c.Column), c.Descending)
+				}
+			}
+		}
+	)
+
+	_ = hasUnique
+
+	collect(cc...)
+	if !hasUnique || !pkRequestID {
+		collect(&filter.SortExpr{Column: "requestID", Descending: false})
+	}
+	if !hasUnique || !pkUserID {
+		collect(&filter.SortExpr{Column: "userID", Descending: false})
+	}
+
+	return cur
+
+}
+
+// checkProjectRequestPersonConstraints performs lookups (on valid) resource to check if any of the values on unique fields
+// already exists in the store
+//
+// Using built-in constraint checking would be more performant, but unfortunately we cannot rely
+// on the full support (MySQL does not support conditional indexes)
+//
+// This function is auto-generated
+func (s *Store) checkProjectRequestPersonConstraints(ctx context.Context, res *systemType.ProjectRequestPerson) (err error) {
 	return nil
 }
 

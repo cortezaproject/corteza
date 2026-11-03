@@ -32,6 +32,8 @@ type (
 		ruleVersionID  uint64
 		firingID       uint64
 		events         int
+		personID       uint64
+		personKind     string
 		diff           []*revisions.Change
 		old            json.RawMessage
 		before         any
@@ -139,6 +141,22 @@ func (p *projectRequestActionProps) setEvents(events int) *projectRequestActionP
 	return p
 }
 
+// setPersonID updates projectRequestActionProps's personID
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setPersonID(personID uint64) *projectRequestActionProps {
+	p.personID = personID
+	return p
+}
+
+// setPersonKind updates projectRequestActionProps's personKind
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setPersonKind(personKind string) *projectRequestActionProps {
+	p.personKind = personKind
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -206,6 +224,8 @@ func (p projectRequestActionProps) Serialize() actionlog.Meta {
 	m.Set("ruleVersionID", p.ruleVersionID, true)
 	m.Set("firingID", p.firingID, true)
 	m.Set("events", p.events, true)
+	m.Set("personID", p.personID, true)
+	m.Set("personKind", p.personKind, true)
 
 	return m
 }
@@ -318,6 +338,8 @@ func (p projectRequestActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{ruleVersionID}}", fns(p.ruleVersionID))
 	pairs = append(pairs, "{{firingID}}", fns(p.firingID))
 	pairs = append(pairs, "{{events}}", fns(p.events))
+	pairs = append(pairs, "{{personID}}", fns(p.personID))
+	pairs = append(pairs, "{{personKind}}", fns(p.personKind))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -535,6 +557,44 @@ func ProjectRequestActionRefire(props ...*projectRequestActionProps) *projectReq
 		resource:  "system:project-request",
 		action:    "refire",
 		log:       "added a firing of its monitoring rule to {{projectRequest}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionAddPerson returns "system:project-request.addPerson" action
+//
+// This function is auto-generated.
+func ProjectRequestActionAddPerson(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "addPerson",
+		log:       "added {{personID}} to {{projectRequest}} as {{personKind}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionRemovePerson returns "system:project-request.removePerson" action
+//
+// This function is auto-generated.
+func ProjectRequestActionRemovePerson(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "removePerson",
+		log:       "removed {{personID}} from {{projectRequest}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -1201,6 +1261,105 @@ func ProjectRequestErrTooManyToAssign(mm ...*projectRequestActionProps) *errors.
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.tooManyToAssign"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrInvalidPersonKind returns "system:project-request.invalidPersonKind" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrInvalidPersonKind(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a person on a request is a collaborator or a watcher", nil),
+
+		errors.Meta("type", "invalidPersonKind"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.invalidPersonKind"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrPersonCannotRead returns "system:project-request.personCannotRead" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrPersonCannotRead(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only someone who can read this request can be added to it", nil),
+
+		errors.Meta("type", "personCannotRead"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.personCannotRead"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrPersonIsAssignee returns "system:project-request.personIsAssignee" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrPersonIsAssignee(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the request's assignee is already on it", nil),
+
+		errors.Meta("type", "personIsAssignee"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.personIsAssignee"),
 
 		errors.StackSkip(1),
 	)

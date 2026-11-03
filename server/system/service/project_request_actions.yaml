@@ -35,6 +35,10 @@ props:
     type: uint64
   - name: events
     type: int
+  - name: personID
+    type: uint64
+  - name: personKind
+    type: string
 
 actions:
   - action: search
@@ -73,6 +77,16 @@ actions:
   - action: refire
     title: "Add a Rule Firing to a Request"
     log: "added a firing of its monitoring rule to {{projectRequest}}"
+
+  # Someone became a collaborator on the request or a watcher of it.
+  - action: addPerson
+    title: "Add a Person to a Request"
+    log: "added {{personID}} to {{projectRequest}} as {{personKind}}"
+
+  # A collaborator or watcher left the request.
+  - action: removePerson
+    title: "Remove a Person from a Request"
+    log: "removed {{personID}} from {{projectRequest}}"
 
 errors:
   - error: notFound
@@ -149,6 +163,18 @@ errors:
 
   - error: tooManyToAssign
     message: "assign at most 100 requests at once"
+    severity: warning
+
+  - error: invalidPersonKind
+    message: "a person on a request is a collaborator or a watcher"
+    severity: warning
+
+  - error: personCannotRead
+    message: "only someone who can read this request can be added to it"
+    severity: warning
+
+  - error: personIsAssignee
+    message: "the request's assignee is already on it"
     severity: warning
 
   - error: notAllowedToCreate

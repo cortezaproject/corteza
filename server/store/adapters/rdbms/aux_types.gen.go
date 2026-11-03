@@ -1156,6 +1156,17 @@ type (
 		DeletedBy      uint64                        `db:"deleted_by"`
 	}
 
+	// auxProjectRequestPerson is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectRequestPerson struct {
+		RequestID uint64    `db:"request_id"`
+		UserID    uint64    `db:"user_id"`
+		TenantID  uint64    `db:"tenant_id"`
+		ProjectID uint64    `db:"project_id"`
+		Kind      string    `db:"kind"`
+		CreatedAt time.Time `db:"created_at"`
+		CreatedBy uint64    `db:"created_by"`
+	}
+
 	// auxProjectRiskFramework is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectRiskFramework struct {
 		ID        uint64                              `db:"id"`
@@ -5547,6 +5558,50 @@ func (aux *auxProjectRequest) scan(row scanner) error {
 		&aux.CreatedBy,
 		&aux.UpdatedBy,
 		&aux.DeletedBy,
+	)
+}
+
+// encodes ProjectRequestPerson to auxProjectRequestPerson
+//
+// This function is auto-generated
+func (aux *auxProjectRequestPerson) encode(res *systemType.ProjectRequestPerson) (_ error) {
+	aux.RequestID = res.RequestID
+	aux.UserID = res.UserID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.Kind = res.Kind
+	aux.CreatedAt = res.CreatedAt
+	aux.CreatedBy = res.CreatedBy
+	return
+}
+
+// decodes ProjectRequestPerson from auxProjectRequestPerson
+//
+// This function is auto-generated
+func (aux auxProjectRequestPerson) decode() (res *systemType.ProjectRequestPerson, _ error) {
+	res = new(systemType.ProjectRequestPerson)
+	res.RequestID = aux.RequestID
+	res.UserID = aux.UserID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.Kind = aux.Kind
+	res.CreatedAt = aux.CreatedAt
+	res.CreatedBy = aux.CreatedBy
+	return
+}
+
+// scans row and fills auxProjectRequestPerson fields
+//
+// This function is auto-generated
+func (aux *auxProjectRequestPerson) scan(row scanner) error {
+	return row.Scan(
+		&aux.RequestID,
+		&aux.UserID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.Kind,
+		&aux.CreatedAt,
+		&aux.CreatedBy,
 	)
 }
 

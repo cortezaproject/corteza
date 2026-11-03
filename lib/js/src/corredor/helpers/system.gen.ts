@@ -2987,6 +2987,31 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectRequestTimeline(args, extra)
   }
 
+  // Its collaborators and watchers, and the people who can read it and so may be added
+  async projectRequestPeople(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
+    return this.SystemAPI.projectRequestPeople(args, extra)
+  }
+
+  // Add a collaborator or watcher; watching it yourself needs read, anything else edit
+  async projectRequestAddPerson(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
+    return this.SystemAPI.projectRequestAddPerson(args, extra)
+  }
+
+  // Take a collaborator or watcher off; leaving it yourself needs read, anyone else edit
+  async projectRequestRemovePerson(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
+    args.userID = await this.resolveRef('user', args.userID, args)
+    return this.SystemAPI.projectRequestRemovePerson(args, extra)
+  }
+
   // List requests across projects
   // Mirrors SystemAPI.projectRequestDeskList.
   findProjectRequestDesks(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

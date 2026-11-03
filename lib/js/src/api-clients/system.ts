@@ -16810,6 +16810,8 @@ export default class System {
       status,
       queue,
       assigneeID,
+      workerID,
+      watcherID,
       ruleID,
       firingID,
       parentID,
@@ -16837,6 +16839,8 @@ export default class System {
       status,
       queue,
       assigneeID,
+      workerID,
+      watcherID,
       ruleID,
       firingID,
       parentID,
@@ -17196,6 +17200,145 @@ export default class System {
     return `/projects/${projectID}/requests/${requestID}/timeline`
   }
 
+  // Its collaborators and watchers, and the people who can read it and so may be added
+  async projectRequestPeople(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectRequestPeopleEndpoint({
+        projectID,
+        requestID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestPeopleCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestPeople(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestPeopleEndpoint(a: KV): string {
+    const { projectID, requestID } = a || {}
+    return `/projects/${projectID}/requests/${requestID}/people`
+  }
+
+  // Add a collaborator or watcher; watching it yourself needs read, anything else edit
+  async projectRequestAddPerson(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID, userID, kind } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    if (!kind) {
+      throw Error('field kind is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectRequestAddPersonEndpoint({
+        projectID,
+        requestID,
+      }),
+    }
+    cfg.data = {
+      userID,
+      kind,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestAddPersonCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestAddPerson(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestAddPersonEndpoint(a: KV): string {
+    const { projectID, requestID } = a || {}
+    return `/projects/${projectID}/requests/${requestID}/people`
+  }
+
+  // Take a collaborator or watcher off; leaving it yourself needs read, anyone else edit
+  async projectRequestRemovePerson(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID, userID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    if (!userID) {
+      throw Error('field userID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectRequestRemovePersonEndpoint({
+        projectID,
+        requestID,
+        userID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestRemovePersonCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestRemovePerson(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestRemovePersonEndpoint(a: KV): string {
+    const { projectID, requestID, userID } = a || {}
+    return `/projects/${projectID}/requests/${requestID}/people/${userID}`
+  }
+
   // List requests across projects
   async projectRequestDeskList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {
@@ -17207,6 +17350,8 @@ export default class System {
       priority,
       queue,
       assigneeID,
+      workerID,
+      watcherID,
       limit,
       incTotal,
       pageCursor,
@@ -17226,6 +17371,8 @@ export default class System {
       priority,
       queue,
       assigneeID,
+      workerID,
+      watcherID,
       limit,
       incTotal,
       pageCursor,

@@ -104,6 +104,8 @@ func (svc *projectRequest) Assign(ctx context.Context, projectID uint64, IDs []u
 	for _, old := range olds {
 		r := set.FindByID(old.ID)
 		_ = svc.recordAction(ctx, &projectRequestActionProps{projectRequest: r, update: r}, ProjectRequestActionUpdate, nil, old, r)
+		svc.notifyChanged(ctx, old, r)
+		svc.takeOffAssignee(ctx, old, r)
 	}
 	return set, nil
 }

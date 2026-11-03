@@ -6941,6 +6941,8 @@ endpoints:
             - { type: '[]string', name: status, title: Status filter }
             - { type: string, name: queue, title: 'Service Desk queue filter (first_line, ai_behaviour, …)' }
             - { type: uint64, name: assigneeID, title: Filter by assignee (user ID) }
+            - { type: uint64, name: workerID, title: 'Only those this user works: as assignee or collaborator' }
+            - { type: uint64, name: watcherID, title: Only those this user watches }
             - { type: uint64, name: ruleID, title: Only those a monitoring rule opened }
             - { type: uint64, name: firingID, title: Only those one firing opened }
             - { type: uint64, name: parentID, title: Only the backlog items of this request }
@@ -7045,6 +7047,34 @@ endpoints:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: requestID, required: true, title: Request ID }
+      - name: people
+        method: GET
+        title: 'Its collaborators and watchers, and the people who can read it and so may be added'
+        path: '/{requestID}/people'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: requestID, required: true, title: Request ID }
+      - name: addPerson
+        method: POST
+        title: 'Add a collaborator or watcher; watching it yourself needs read, anything else edit'
+        path: '/{requestID}/people'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: requestID, required: true, title: Request ID }
+          post:
+            - { type: uint64, name: userID, title: 'Who to add (default: the caller)' }
+            - { type: string, name: kind, required: true, title: 'collaborator or watcher' }
+      - name: removePerson
+        method: DELETE
+        title: 'Take a collaborator or watcher off; leaving it yourself needs read, anyone else edit'
+        path: '/{requestID}/people/{userID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: requestID, required: true, title: Request ID }
+            - { type: uint64, name: userID, required: true, title: Who to take off }
 
   # The service desk: Manage requests across every project the caller reads,
   # or one project's chain when projectID names any of its versions.
@@ -7069,6 +7099,8 @@ endpoints:
             - { type: '[]string', name: priority, title: 'Priority filter (critical|high|medium|low)' }
             - { type: string, name: queue, title: 'Service Desk queue filter (first_line, ai_behaviour, …)' }
             - { type: uint64, name: assigneeID, title: Filter by assignee (user ID) }
+            - { type: uint64, name: workerID, title: 'Only those this user works: as assignee or collaborator' }
+            - { type: uint64, name: watcherID, title: Only those this user watches }
             - { type: uint, name: limit, title: Limit }
             - { type: bool, name: incTotal, title: Include total count }
             - { type: string, name: pageCursor, title: Page cursor }

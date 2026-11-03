@@ -420,7 +420,10 @@
       "projectCdn update": "updateProjectCdn",
       "projectCdn delete": "deleteProjectCdn",
       "projectCdn cdnjs": "projectCdnCdnjs",
-      "project eventChain": "projectEventChain"
+      "project eventChain": "projectEventChain",
+      "projectRequest people": "projectRequestPeople",
+      "projectRequest addPerson": "projectRequestAddPerson",
+      "projectRequest removePerson": "projectRequestRemovePerson"
     },
     "compose": {
       "namespace list": "findNamespaces",

@@ -45,6 +45,18 @@ func (f fakeRequests) Assign(_ context.Context, projectID uint64, ids []uint64, 
 	return sysTypes.ProjectRequestSet{r}, err
 }
 
+func (fakeRequests) People(context.Context, uint64) (*sysService.RequestPeople, error) {
+	return &sysService.RequestPeople{}, nil
+}
+
+func (fakeRequests) AddPerson(context.Context, uint64, uint64, string) (*sysService.RequestPeople, error) {
+	return &sysService.RequestPeople{}, nil
+}
+
+func (fakeRequests) RemovePerson(context.Context, uint64, uint64) (*sysService.RequestPeople, error) {
+	return &sysService.RequestPeople{}, nil
+}
+
 func withRequestFakes(t *testing.T) fakeRequests {
 	t.Helper()
 	f := fakeRequests{

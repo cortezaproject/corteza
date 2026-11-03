@@ -37,6 +37,9 @@ type (
 		RootOf(ctx context.Context, projectID uint64) uint64
 		Timeline(ctx context.Context, id uint64) (*RequestTimeline, error)
 		Assign(ctx context.Context, projectID uint64, ids []uint64, assigneeID uint64) (types.ProjectRequestSet, error)
+		People(ctx context.Context, id uint64) (*RequestPeople, error)
+		AddPerson(ctx context.Context, id, userID uint64, kind string) (*RequestPeople, error)
+		RemovePerson(ctx context.Context, id, userID uint64) (*RequestPeople, error)
 	}
 
 	// projectRequestNotifier tells people in-app.
@@ -128,6 +131,12 @@ func (svc *projectRequest) Search(ctx context.Context, f types.ProjectRequestFil
 				set = types.ProjectRequestSet{}
 				return nil
 			}
+		}
+		if none, err := svc.filterByPerson(ctx, &f); err != nil {
+			return err
+		} else if none {
+			set = types.ProjectRequestSet{}
+			return nil
 		}
 		set, f, err = store.SearchProjectRequests(ctx, svc.store, f)
 		return err
@@ -315,6 +324,10 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 
 		return store.UpdateProjectRequest(ctx, svc.store, res)
 	}()
+	if err == nil {
+		svc.notifyChanged(ctx, old, res)
+		svc.takeOffAssignee(ctx, old, res)
+	}
 
 	return res, svc.recordAction(ctx, aProps, ProjectRequestActionUpdate, err, old, res)
 }

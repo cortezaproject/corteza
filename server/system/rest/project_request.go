@@ -47,6 +47,9 @@ type (
 		VersionTagger(ctx context.Context, rootID uint64) func(*types.ProjectRequest) ([]uint64, bool)
 		Timeline(ctx context.Context, id uint64) (*service.RequestTimeline, error)
 		Assign(ctx context.Context, projectID uint64, ids []uint64, assigneeID uint64) (types.ProjectRequestSet, error)
+		People(ctx context.Context, id uint64) (*service.RequestPeople, error)
+		AddPerson(ctx context.Context, id, userID uint64, kind string) (*service.RequestPeople, error)
+		RemovePerson(ctx context.Context, id, userID uint64) (*service.RequestPeople, error)
 	}
 
 	projectRequestAccessController interface {
@@ -74,6 +77,8 @@ func (ctrl *ProjectRequest) List(ctx context.Context, r *request.ProjectRequestL
 			Status:     r.Status,
 			Queue:      r.Queue,
 			AssigneeID: r.AssigneeID,
+			WorkerID:   r.WorkerID,
+			WatcherID:  r.WatcherID,
 			RuleID:     r.RuleID,
 			FiringID:   r.FiringID,
 			ParentID:   r.ParentID,
@@ -171,6 +176,27 @@ func (ctrl *ProjectRequest) Timeline(ctx context.Context, r *request.ProjectRequ
 		return nil, err
 	}
 	return ctrl.projectRequest.Timeline(ctx, r.RequestID)
+}
+
+func (ctrl *ProjectRequest) People(ctx context.Context, r *request.ProjectRequestPeople) (interface{}, error) {
+	if _, err := ctrl.load(ctx, r.ProjectID, r.RequestID); err != nil {
+		return nil, err
+	}
+	return ctrl.projectRequest.People(ctx, r.RequestID)
+}
+
+func (ctrl *ProjectRequest) AddPerson(ctx context.Context, r *request.ProjectRequestAddPerson) (interface{}, error) {
+	if _, err := ctrl.load(ctx, r.ProjectID, r.RequestID); err != nil {
+		return nil, err
+	}
+	return ctrl.projectRequest.AddPerson(ctx, r.RequestID, r.UserID, r.Kind)
+}
+
+func (ctrl *ProjectRequest) RemovePerson(ctx context.Context, r *request.ProjectRequestRemovePerson) (interface{}, error) {
+	if _, err := ctrl.load(ctx, r.ProjectID, r.RequestID); err != nil {
+		return nil, err
+	}
+	return ctrl.projectRequest.RemovePerson(ctx, r.RequestID, r.UserID)
 }
 
 func (ctrl *ProjectRequest) Assign(ctx context.Context, r *request.ProjectRequestAssign) (interface{}, error) {

@@ -1536,6 +1536,15 @@
   "updatedBy": "uint64",
   "deletedBy": "uint64"
 } },
+  { "project-request-person": {
+  "requestID": "uint64",
+  "userID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "kind": "string",
+  "createdAt": "time.Time",
+  "createdBy": "uint64"
+} },
   { "project-privacy-notice": {
   "projectPrivacyNoticeID": "uint64",
   "tenantID": "uint64",

@@ -64,6 +64,7 @@ component: schema.#component & {
 		"project-monitoring-rule-firing": project_monitoring_rule_firing
 		"project-risk-framework":       project_risk_framework
 		"project-request":              project_request
+		"project-request-person":       project_request_person
 		"project-privacy-notice":       project_privacy_notice
 		"project-privacy-notice-version": project_privacy_notice_version
 		"dml-connection":               dml_connection

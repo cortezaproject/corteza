@@ -63,6 +63,7 @@ type (
 	ProjectMonitoringRuleFiringSet []*ProjectMonitoringRuleFiring
 	ProjectRiskFrameworkSet        []*ProjectRiskFramework
 	ProjectRequestSet              []*ProjectRequest
+	ProjectRequestPersonSet        []*ProjectRequestPerson
 	ProjectPrivacyNoticeSet        []*ProjectPrivacyNotice
 	ProjectPrivacyNoticeVersionSet []*ProjectPrivacyNoticeVersion
 	DmlConnectionSet               []*DmlConnection
@@ -2433,6 +2434,30 @@ func (set ProjectRequestSet) IDs() (IDs []uint64) {
 
 	for i := range set {
 		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set ProjectRequestPersonSet) Walk(w func(*ProjectRequestPerson) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ProjectRequestPersonSet) Filter(f func(*ProjectRequestPerson) (bool, error)) (out ProjectRequestPersonSet, err error) {
+	var ok bool
+	out = ProjectRequestPersonSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
 	}
 
 	return

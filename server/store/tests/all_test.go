@@ -212,6 +212,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectRequest", func(t *testing.T) {
 		testProjectRequests(t, s)
 	})
+	t.Run("projectRequestPerson", func(t *testing.T) {
+		testProjectRequestPersons(t, s)
+	})
 	t.Run("projectRiskFramework", func(t *testing.T) {
 		testProjectRiskFrameworks(t, s)
 	})

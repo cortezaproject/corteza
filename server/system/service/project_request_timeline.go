@@ -30,7 +30,8 @@ type (
 		ActionID string    `json:"actionID"`
 		At       time.Time `json:"at"`
 
-		// Event is created, updated, carriedOver or refired.
+		// Event is created, updated, carriedOver, refired, personAdded or
+		// personRemoved.
 		Event   string `json:"event"`
 		ActorID string `json:"actorID,omitempty"`
 
@@ -46,6 +47,10 @@ type (
 		RuleVersionID string `json:"ruleVersionID,omitempty"`
 		FiringID      string `json:"firingID,omitempty"`
 		Events        int    `json:"events,omitempty"`
+
+		// The collaborator or watcher added or taken off, and which they are.
+		PersonID   string `json:"personID,omitempty"`
+		PersonKind string `json:"personKind,omitempty"`
 	}
 )
 
@@ -56,6 +61,9 @@ var requestTimelineEvents = map[string]string{
 	"update":    "updated",
 	"carryOver": "carriedOver",
 	"refire":    "refired",
+
+	"addPerson":    "personAdded",
+	"removePerson": "personRemoved",
 }
 
 // Timeline reads what was logged about the request to whoever may read it,
@@ -109,6 +117,10 @@ func (svc *projectRequest) Timeline(ctx context.Context, ID uint64) (*RequestTim
 		if event == "refired" {
 			e.RuleID, e.RuleVersionID = metaID(a.Meta["ruleID"]), metaID(a.Meta["ruleVersionID"])
 			e.FiringID, e.Events = metaID(a.Meta["firingID"]), metaInt(a.Meta["events"])
+		}
+		if event == "personAdded" || event == "personRemoved" {
+			e.PersonID, e.PersonKind = metaID(a.Meta["personID"]), metaString(a.Meta, "personKind")
+			markUserIDs(users, []any{e.PersonID})
 		}
 		out.Entries = append(out.Entries, e)
 	}

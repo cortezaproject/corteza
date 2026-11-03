@@ -6661,6 +6661,22 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+                - name: workerID
+                  in: query
+                  required: false
+                  description: 'Only those this user works: as assignee or collaborator'
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: watcherID
+                  in: query
+                  required: false
+                  description: Only those this user watches
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
                 - name: limit
                   in: query
                   required: false
@@ -10919,6 +10935,22 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+                - name: workerID
+                  in: query
+                  required: false
+                  description: 'Only those this user works: as assignee or collaborator'
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: watcherID
+                  in: query
+                  required: false
+                  description: Only those this user watches
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
                 - name: ruleID
                   in: query
                   required: false
@@ -11199,6 +11231,119 @@ paths:
                                     type: string
                                     format: date-time
                                     description: Last update timestamp
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/requests/{requestID}/people:
+        get:
+            operationId: projectRequest.people
+            summary: Its collaborators and watchers, and the people who can read it and so may be added
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectRequest.addPerson
+            summary: Add a collaborator or watcher; watching it yourself needs read, anything else edit
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                kind:
+                                    type: string
+                                    description: collaborator or watcher
+                                userID:
+                                    type: string
+                                    format: uint64
+                                    description: 'Who to add (default: the caller)'
+                            required:
+                                - kind
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/requests/{requestID}/people/{userID}:
+        delete:
+            operationId: projectRequest.removePerson
+            summary: Take a collaborator or watcher off; leaving it yourself needs read, anyone else edit
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: userID
+                  in: path
+                  required: true
+                  description: Who to take off
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

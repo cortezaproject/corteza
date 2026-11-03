@@ -26,8 +26,12 @@ type (
 		Priority        []string `json:"priority,omitempty"`
 		Queue           string   `json:"queue,omitempty"`
 		AssigneeID      uint64   `json:"assigneeID,string,omitempty"`
-		RuleID          uint64   `json:"ruleID,string,omitempty"`
-		FiringID        uint64   `json:"firingID,string,omitempty"`
+		// Only those this user works, as assignee or collaborator, and only
+		// those this user watches.
+		WorkerID  uint64 `json:"workerID,string,omitempty"`
+		WatcherID uint64 `json:"watcherID,string,omitempty"`
+		RuleID    uint64 `json:"ruleID,string,omitempty"`
+		FiringID  uint64 `json:"firingID,string,omitempty"`
 		// Only the backlog items of this request.
 		ParentID uint64 `json:"parentID,string,omitempty"`
 		Query    string `json:"query,omitempty"`
