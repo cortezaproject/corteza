@@ -1067,9 +1067,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/agentic/composables/useEditorSplit.js": {
-      "h": "427cfbc57548",
+      "h": "5f00e2618fb4",
       "doc": "client/web/unify/src/sections/agentic/composables/composables.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-03"
     },
     "client/web/unify/src/sections/agentic/index.js": {
       "h": "489fc7b5e10e",
@@ -1097,9 +1097,9 @@
       "t": "2026-08-28"
     },
     "client/web/unify/src/sections/agentic/views/Editor.vue": {
-      "h": "212fae80a437",
+      "h": "833a6b4f0a1f",
       "doc": "client/web/unify/src/sections/agentic/views/Editor.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-03"
     },
     "client/web/unify/src/sections/agentic/views/Home.vue": {
       "h": "70b0a6bf1081",
@@ -1232,9 +1232,9 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/chatbot/views/Editor.vue": {
-      "h": "9c93cda37cca",
+      "h": "307c0dd7a749",
       "doc": "client/web/unify/src/sections/chatbot/views/Editor.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-03"
     },
     "client/web/unify/src/sections/chatbot/views/Editor/General.vue": {
       "h": "6003b31510da",
@@ -4471,6 +4471,21 @@
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-11-02"
     },
+    "lib/vue/src/components/editor/CEditorAside.gallery.ts": {
+      "h": "20b38aba781f",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-03"
+    },
+    "lib/vue/src/components/editor/CEditorAside.test.ts": {
+      "h": "b9a04a3200ce",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-03"
+    },
+    "lib/vue/src/components/editor/CEditorAside.vue": {
+      "h": "010e9f37a9bf",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-03"
+    },
     "lib/vue/src/components/editor/CEditorSection.gallery.ts": {
       "h": "129389f6ea40",
       "doc": "lib/vue/vue.intent.md",
@@ -4512,9 +4527,9 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/editor/index.ts": {
-      "h": "5c0c97ec4957",
+      "h": "02394756ca93",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-30"
+      "t": "2026-11-03"
     },
     "lib/vue/src/components/expression/CInputExpression.test.ts": {
       "h": "e94f0513c448",

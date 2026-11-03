@@ -33,6 +33,8 @@ export function useEditorSplit() {
   const showChat = ref(
     typeof window !== 'undefined' ? window.innerWidth >= HIDE_BELOW_VIEWPORT : true,
   )
+  // Below the docked width the chat is a drawer, shown while this is set
+  const chatOpen = ref(false)
   let dragging = false
 
   function onResize() {
@@ -81,6 +83,7 @@ export function useEditorSplit() {
   return {
     chatWidth,
     showChat,
+    chatOpen,
     startChatResize,
   }
 }

@@ -29,6 +29,17 @@
               :create-to="!isCreate && canCreate ? { name: 'agentic.create' } : null"
               :create-label="$t('agent.list.create')"
             >
+              <Button
+                v-if="!showChat && !isCreate"
+                type="button"
+                :label="$t('agent.editor.split.openChat')"
+                icon="pi pi-comments"
+                severity="secondary"
+                size="small"
+                :aria-expanded="chatOpen ? 'true' : 'false'"
+                data-testid="agent-chat-open"
+                @click="chatOpen = true"
+              />
               <CPermissionsButton
                 v-if="!isCreate && agent.canGrant"
                 v-tooltip.bottom="$t('general.label.permissions')"
@@ -754,9 +765,11 @@
         <div class="resize-handle-bar group-hover:opacity-100" />
       </div>
 
-      <!-- Right: permanent chatbox -->
-      <div
-        v-if="showChat"
+      <!-- Right: the chat, docked or a drawer -->
+      <CEditorAside
+        v-model:open="chatOpen"
+        :docked="showChat"
+        :label="$t('agent.editor.split.chatTitle')"
         class="shrink-0 flex flex-col p-4 pl-0 overflow-hidden"
         :style="{ width: chatWidth + 'px' }"
       >
@@ -802,7 +815,7 @@
             </template>
           </AiChat>
         </div>
-      </div>
+      </CEditorAside>
     </div>
 
     <!-- Tool Configuration Dialog -->
@@ -886,6 +899,7 @@ import {
 const {
   CConversationTabs,
   CEditorSection,
+  CEditorAside,
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
@@ -959,7 +973,7 @@ function submitForm() {
   formRef.value?.submit?.()
 }
 
-const { chatWidth, showChat, startChatResize } = useEditorSplit()
+const { chatWidth, showChat, chatOpen, startChatResize } = useEditorSplit()
 
 // Conversation tabs
 let convCounter = 1

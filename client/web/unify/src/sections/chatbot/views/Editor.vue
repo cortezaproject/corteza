@@ -22,6 +22,17 @@
                   {{ chatbot.enabled ? $t('general.enabled') : $t('general.disabled') }}
                 </CPill>
               </template>
+              <Button
+                v-if="!previewDocked"
+                type="button"
+                :label="$t('chatbot.editor.preview.show')"
+                icon="pi pi-eye"
+                severity="secondary"
+                size="small"
+                :aria-expanded="previewOpen ? 'true' : 'false'"
+                data-testid="chatbot-preview-open"
+                @click="previewOpen = true"
+              />
               <CPermissionsButton
                 v-if="chatbot.canGrant"
                 v-tooltip.bottom="$t('general.label.permissions')"
@@ -66,9 +77,14 @@
         </CEditorSections>
       </CViewContainer>
 
-      <div class="hidden md:flex shrink-0 flex-col w-[390px]">
+      <CEditorAside
+        v-model:open="previewOpen"
+        :docked="previewDocked"
+        :label="$t('chatbot.editor.preview.title')"
+        class="flex shrink-0 flex-col w-[390px]"
+      >
         <Preview :chatbot="chatbot" />
-      </div>
+      </CEditorAside>
     </div>
 
     <CNotice v-if="!canEdit" tone="attention">
@@ -107,7 +123,7 @@ import {
   useRBACStore,
 } from '@planetcrust/human-vue'
 import { system } from '@planetcrust/human-js'
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useChatbotStore } from '@planetcrust/human-vue'
@@ -119,6 +135,7 @@ import Scenarios from './Editor/Scenarios.vue'
 import Preview from './Editor/Preview.vue'
 
 const {
+  CEditorAside,
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
@@ -300,7 +317,21 @@ watch(
   { immediate: true },
 )
 
+// The preview is docked from Tailwind's md width and a drawer below it.
+const dockQuery =
+  typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(min-width: 768px)')
+    : null
+const previewDocked = ref(dockQuery ? dockQuery.matches : true)
+const previewOpen = ref(false)
+const onDockChange = e => {
+  previewDocked.value = e.matches
+}
+
 onMounted(() => {
   loadAgents()
+  dockQuery?.addEventListener('change', onDockChange)
 })
+
+onBeforeUnmount(() => dockQuery?.removeEventListener('change', onDockChange))
 </script>

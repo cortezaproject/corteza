@@ -18,7 +18,7 @@ behavior, kept out of the (already large) Editor view.
 
 ## Map
 
-- `useEditorSplit.js` — drag-resizable chat column: returns `chatWidth`, `showChat` and `startChatResize` for the editor's resize handle.
+- `useEditorSplit.js` — drag-resizable chat column: returns `chatWidth`, `showChat` (docked), `chatOpen` (the drawer shown when not docked) and `startChatResize` for the editor's resize handle.
 
 ## Data touched
 
@@ -26,5 +26,5 @@ behavior, kept out of the (already large) Editor view.
 
 ## When changing this
 
-- The chat column auto-hides below a 1024px viewport (`showChat`); the editor renders neither the column nor the handle then — keep the two gated together.
+- Below a 1024px viewport the chat is not docked (`showChat` false): the editor renders no resize handle and the column becomes a drawer shown while `chatOpen` — keep the handle gated on `showChat`.
 - Dragging attaches document-level mousemove/mouseup listeners and overrides body cursor/user-select; all of it must be torn down on mouseup and on unmount to avoid leaking global state.

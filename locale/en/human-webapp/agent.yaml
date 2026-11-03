@@ -168,6 +168,8 @@ editor:
     scenarios: 'Scenarios: {scenarios}'
   split:
     chatPlaceholder: Save the agent to start chatting.
+    chatTitle: Chat with this agent
+    openChat: Open chat
   status:
     help: Only an active agent can be invoked. Switch it off to stop every chat, chatbot, workflow and TAQ from calling it
     label: Active
