@@ -74,6 +74,7 @@ import UnsupportedBlock from './Blocks/UnsupportedBlock.vue'
 const { CLoadingState } = components
 
 const COLS = 48
+const STACK_BELOW_PX = 996
 
 const props = defineProps({
   blocks: {
@@ -156,14 +157,16 @@ function initGrid() {
     alwaysShowResizeHandle: false,
   }
 
-  // Mobile reflow only in view mode — builder stays full 48-col so authors design for desktop.
-  // columnMax must be set explicitly; otherwise gridstack defaults it to 12 and collapses the
-  // grid on any width above the 1-col breakpoint.
+  // View mode puts one block per row once the grid itself is narrower than
+  // STACK_BELOW_PX, the rule Corteza's page grid had; the builder stays at 48
+  // columns so authors design for desktop. columnMax must be set explicitly;
+  // otherwise gridstack defaults it to 12 and collapses the grid on any width
+  // above the 1-col breakpoint.
   if (!props.editable) {
     opts.columnOpts = {
-      breakpointForWindow: true,
+      breakpointForWindow: false,
       columnMax: COLS,
-      breakpoints: [{ w: 768, c: 1, layout: 'list' }],
+      breakpoints: [{ w: STACK_BELOW_PX - 1, c: 1, layout: 'list' }],
     }
   }
 
