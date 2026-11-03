@@ -1,6 +1,6 @@
 <template>
   <section :class="CARD" data-test-id="request-timeline">
-    <span :class="LABEL">{{ $t(`${T}.title`) }}</span>
+    <PartHeading :title="$t(`${T}.title`)" />
     <p v-if="failed" class="text-sm text-muted-color" data-test-id="request-timeline-failed">
       {{ $t(`${T}.failed`) }}
     </p>
@@ -53,6 +53,7 @@ import { useI18n } from 'vue-i18n'
 import { timelineLines } from '../../config/requestTimeline'
 import { useConsoleStore } from '../../stores/console'
 import { formatStamp } from '../../utils/time'
+import PartHeading from '../shared/PartHeading.vue'
 
 // The ticket's timeline: what was logged about the request, newest first —
 // when it was raised, each save in the words of what it changed, each
@@ -74,7 +75,6 @@ defineEmits(['evidence'])
 const R = 'project.console.requests'
 const T = `${R}.timeline`
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
-const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 
 const { t, locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')

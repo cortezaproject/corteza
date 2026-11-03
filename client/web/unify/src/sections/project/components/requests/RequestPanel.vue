@@ -77,7 +77,7 @@
         </section>
 
         <section v-if="draft.parentID" :class="CARD" data-test-id="request-parent">
-          <span :class="LABEL">{{ $t(`${T}.family.belongsTo`) }}</span>
+          <PartHeading :title="$t(`${T}.family.belongsTo`)" />
           <RouterLink
             v-if="parent"
             :to="requestRoute(parent)"
@@ -108,7 +108,7 @@
 
         <section :class="CARD" data-test-id="request-description">
           <div class="flex items-center gap-2">
-            <span :class="LABEL" class="flex-1">{{ $t(`${T}.description.title`) }}</span>
+            <PartHeading class="flex-1" :title="$t(`${T}.description.title`)" />
             <Button
               v-if="editable && draft.id && !editingDescription"
               :label="$t(`${T}.description.edit`)"
@@ -155,7 +155,7 @@
 
         <section v-if="backlog.length" :class="CARD" data-test-id="request-backlog">
           <div class="flex flex-wrap items-center gap-2">
-            <span :class="LABEL" class="flex-1">{{ $t(`${T}.family.backlog`) }}</span>
+            <PartHeading class="flex-1" :title="$t(`${T}.family.backlog`)" />
             <span class="text-caption" data-test-id="request-backlog-progress">
               {{ $t(`${T}.family.progress`, { done: backlogDone, count: backlog.length }) }}
             </span>
@@ -181,7 +181,7 @@
         </section>
 
         <section v-if="draft.ruleID" :class="CARD" data-test-id="request-inherited">
-          <span :class="LABEL">{{ $t(`${T}.inherited.title`) }}</span>
+          <PartHeading :title="$t(`${T}.inherited.title`)" />
           <div
             class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
           >
@@ -201,8 +201,7 @@
         </section>
 
         <section v-else :class="CARD" data-test-id="request-upstream">
-          <span :class="LABEL">{{ $t(`${T}.upstream.title`) }}</span>
-          <p class="text-sm text-muted-color">{{ $t(`${T}.upstream.note`) }}</p>
+          <PartHeading :title="$t(`${T}.upstream.title`)" :text="$t(`${T}.upstream.note`)" />
           <div
             class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
           >
@@ -242,7 +241,7 @@
         <section :class="CARD" data-test-id="request-provenance">
           <div class="flex flex-wrap items-start gap-2">
             <div class="flex-1 min-w-48 flex flex-col gap-1">
-              <span :class="LABEL">{{ $t(`${T}.provenance.title`) }}</span>
+              <PartHeading :title="$t(`${T}.provenance.title`)" />
               <span
                 v-if="draft.ruleID && rule"
                 class="text-item-title"
@@ -342,7 +341,7 @@
 
         <section :class="CARD" data-test-id="request-record">
           <div class="flex items-center gap-2">
-            <span :class="LABEL" class="flex-1">{{ $t(`${T}.record.title`) }}</span>
+            <PartHeading class="flex-1" :title="$t(`${T}.record.title`)" />
             <Button
               v-if="hasAdvanced"
               :label="
@@ -360,7 +359,7 @@
           <div
             class="grid gap-x-4 gap-y-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
           >
-            <span :class="[LABEL, GROUP]">{{ $t(`${T}.groups.envelope`) }}</span>
+            <span :class="['text-item-title', GROUP]">{{ $t(`${T}.groups.envelope`) }}</span>
             <CFormGroup input-id="request-priority" :label="$t(`${T}.fields.priority`)">
               <CInputSelect
                 v-model="draft.priority"
@@ -439,7 +438,7 @@
         </section>
 
         <section :class="CARD" data-test-id="request-assignee">
-          <span :class="LABEL">{{ $t(`${T}.assignee.title`) }}</span>
+          <PartHeading :title="$t(`${T}.assignee.title`)" />
           <CInputUser
             :model-value="draft.assigneeID"
             input-id="request-assignee"
@@ -472,7 +471,7 @@
 
         <section v-if="draft.id" :class="CARD" data-test-id="request-status">
           <div class="flex items-center gap-2">
-            <span :class="LABEL" class="flex-1">{{ $t(`${T}.status.title`) }}</span>
+            <PartHeading class="flex-1" :title="$t(`${T}.status.title`)" />
             <CPill :tone="STATUS_TONE[draft.status]" data-test-id="request-status-pill">
               {{ statusLabel(draft.status) }}
             </CPill>
@@ -483,7 +482,7 @@
               class="flex flex-col gap-2 rounded-lg border border-surface p-3"
               data-test-id="request-regulatory"
             >
-              <span :class="LABEL">{{ $t(`${T}.status.regulatory.title`) }}</span>
+              <span class="text-item-title">{{ $t(`${T}.status.regulatory.title`) }}</span>
               <span class="text-body">
                 {{ $t(`${T}.status.regulatory.${regulatoryKey}`) }}
               </span>
@@ -588,6 +587,7 @@ import { formatStamp } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
+import PartHeading from '../shared/PartHeading.vue'
 import EvidenceModal from '../monitoringRules/EvidenceModal.vue'
 import RequestFieldGroups from './RequestFieldGroups.vue'
 import RequestPeople from './RequestPeople.vue'

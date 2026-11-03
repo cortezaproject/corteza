@@ -80,13 +80,13 @@
         </section>
 
         <section :class="CARD" data-test-id="approval-request">
-          <span :class="LABEL">{{ $t(`${INBOX}.request`) }}</span>
+          <PartHeading :title="$t(`${INBOX}.request`)" />
           <MarkdownText v-if="item.note" class="text-sm text-color" :source="item.note" />
           <span v-else class="text-sm text-muted-color">{{ $t(`${INBOX}.noNote`) }}</span>
         </section>
 
         <section :class="CARD" data-test-id="approval-approvers">
-          <span :class="LABEL">{{ $t(`${INBOX}.approvers`) }}</span>
+          <PartHeading :title="$t(`${INBOX}.approvers`)" />
           <div
             v-for="row in roleRows"
             :key="row.role"
@@ -211,6 +211,7 @@ import { useConsoleStore } from '../../stores/console'
 import { formatDate } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
+import PartHeading from '../shared/PartHeading.vue'
 import StatusPill from '../StatusPill.vue'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'

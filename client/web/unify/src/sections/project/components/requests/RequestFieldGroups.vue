@@ -1,6 +1,6 @@
 <template>
   <template v-for="g in groups" :key="g.key">
-    <span :class="[LABEL, GROUP]" :data-test-id="`${idPrefix}-group-${g.key}`">
+    <span :class="['text-item-title', GROUP]" :data-test-id="`${idPrefix}-group-${g.key}`">
       {{ $t(`${T}.groups.${g.key}`) }}
     </span>
     <CFormGroup
@@ -70,7 +70,6 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 const T = 'project.console.requests'
-const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 const GROUP = 'col-span-full border-t border-surface pt-3 first:border-t-0 first:pt-0'
 
 const groups = computed(() =>

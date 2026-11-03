@@ -265,7 +265,7 @@
 
         <div class="flex flex-col gap-3 border-t border-surface pt-3">
           <div class="flex flex-wrap items-center gap-2">
-            <span :class="LABEL" class="flex-1">{{ $t(`${A}.record`) }}</span>
+            <span class="text-item-title flex-1">{{ $t(`${A}.record`) }}</span>
             <Button
               v-if="advancedFieldCount(a.type, true)"
               :label="
@@ -310,7 +310,7 @@
         </div>
 
         <div class="flex flex-col gap-3 border-t border-surface pt-3">
-          <span :class="LABEL">{{ $t(`${A}.notify`) }}</span>
+          <span class="text-item-title">{{ $t(`${A}.notify`) }}</span>
           <div :class="GRID">
             <CFormGroup :input-id="`mr-action-${i}-users`" :label="$t(`${A}.notifyUsers`)">
               <CInputSelect
