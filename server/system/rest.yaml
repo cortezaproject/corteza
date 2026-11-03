@@ -6782,6 +6782,7 @@ endpoints:
                 parser: types.ParseProjectRequestFields,
               }
             - { type: string, name: resolution, title: What was done and why it fixes it; required to resolve }
+            - { type: uint64, name: parentID, title: 'For a backlog item: the request of the same project it belongs to' }
 
       - name: read
         method: GET
@@ -6877,6 +6878,35 @@ endpoints:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: requestID, required: true, title: Request ID }
             - { type: uint64, name: userID, required: true, title: Who to take off }
+      - name: messages
+        method: GET
+        title: 'Its team discussion, oldest first'
+        path: '/{requestID}/messages'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: requestID, required: true, title: Request ID }
+      - name: postMessage
+        method: POST
+        title: 'Post to its team discussion; needs read. Mentioned readers are notified'
+        path: '/{requestID}/messages'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: requestID, required: true, title: Request ID }
+          post:
+            - { type: string, name: body, required: true, title: 'Rich text (HTML); mention spans name the people to notify' }
+      - name: editMessage
+        method: PUT
+        title: 'Change a message; only its author may. The earlier body is kept'
+        path: '/{requestID}/messages/{messageID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: requestID, required: true, title: Request ID }
+            - { type: uint64, name: messageID, required: true, title: Message ID }
+          post:
+            - { type: string, name: body, required: true, title: 'Rich text (HTML); people mentioned for the first time are notified' }
 
   # The service desk: Manage requests across every project the caller reads,
   # or one project's chain when projectID names any of its versions.

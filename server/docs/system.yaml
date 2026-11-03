@@ -10628,6 +10628,10 @@ paths:
                                 fields:
                                     type: object
                                     description: The fields its type adds, by canonical key (incident_category, impact, …)
+                                parentID:
+                                    type: string
+                                    format: uint64
+                                    description: 'For a backlog item: the request of the same project it belongs to'
                                 priority:
                                     type: string
                                     description: Priority (critical|high|medium|low)
@@ -10808,6 +10812,127 @@ paths:
                                     type: string
                                     format: date-time
                                     description: Last update timestamp
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/requests/{requestID}/messages:
+        get:
+            operationId: projectRequest.messages
+            summary: Its team discussion, oldest first
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectRequest.postMessage
+            summary: Post to its team discussion; needs read. Mentioned readers are notified
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                body:
+                                    type: string
+                                    description: Rich text (HTML); mention spans name the people to notify
+                            required:
+                                - body
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/requests/{requestID}/messages/{messageID}:
+        put:
+            operationId: projectRequest.editMessage
+            summary: Change a message; only its author may. The earlier body is kept
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: messageID
+                  in: path
+                  required: true
+                  description: Message ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                body:
+                                    type: string
+                                    description: Rich text (HTML); people mentioned for the first time are notified
+                            required:
+                                - body
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

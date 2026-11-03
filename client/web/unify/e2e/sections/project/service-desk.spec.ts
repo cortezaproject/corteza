@@ -36,7 +36,9 @@ type Page = import('@playwright/test').Page
 // owner reads that in Desk settings and on the queue's page. The builder
 // watches the first incident and finds it under Watching; the owner, who had
 // it open, joins as a collaborator and saves, which tells nobody, then takes
-// it, which tells the builder.
+// it, which tells the builder. In its team discussion the builder mentions the
+// owner, whose bell opens the ticket on that message; the owner makes it a
+// backlog item and answers, which tells the builder.
 //
 // The projects and both members are made and removed here, through the API as
 // the e2e administrator; E2E_KEEP=1 keeps them for a demo.
@@ -428,6 +430,66 @@ test.describe.serial('the Service Desk', () => {
     await page.getByText(notice.config.simple.title).first().click()
     await expect(byTestId(page, 'request-panel')).toBeVisible()
     await expect(byTestId(page, 'request-timeline')).toContainText('Started watching')
+    await owner.close()
+  })
+
+  test('the team discusses a ticket: a mention reaches the bell, a message becomes a backlog item', async ({
+    browser,
+    page,
+  }) => {
+    const ownerName = OWNER.split('@')[0]
+    const ticket = async (p: Page) => {
+      await open(p, '/desk/incidents', `requests-card-${live[0]}`)
+      await byTestId(p, `requests-card-${live[0]}`).click()
+      await expect(byTestId(p, 'request-discussion')).toBeVisible()
+    }
+    const told = async (api: Api) =>
+      ((await api.system('notificationList', { limit: 50 })).set || []).filter((n: any) =>
+        String(n.config?.simple?.link || '').includes('message='),
+      )
+    const write = async (p: Page, text: string) => {
+      const editor = byTestId(p, 'request-discussion-input').locator('.ProseMirror')
+      await editor.click()
+      await editor.pressSequentially(text)
+    }
+
+    // The builder, who only reads incidents, mentions the owner.
+    await signIn(page.context(), BUILDER, PASSWORD)
+    await ticket(page)
+    await expect(byTestId(page, 'request-discussion-staff-only')).toBeVisible()
+    await write(page, `@${ownerName.slice(0, 12)}`)
+    await page.getByRole('option', { name: new RegExp(ownerName) }).click()
+    await write(page, ' the export fails nightly, retry it with a backoff')
+    await byTestId(page, 'request-discussion-post').click()
+    await expect(byTestId(page, 'request-messages')).toContainText('retry it with a backoff')
+    await expect(byTestId(page, 'request-messages').locator('.mention')).toContainText(ownerName)
+
+    // The owner is told once, as mentioned, and the bell opens that message.
+    const owner = await contextAs(browser, OWNER, PASSWORD)
+    const ownerPage = await owner.newPage()
+    const ownerApi = await openApi(owner)
+    await expect.poll(async () => (await told(ownerApi)).length).toBe(1)
+    const [mention] = await told(ownerApi)
+    expect(mention.config.simple.title).toMatch(/mentioned you on INC-/)
+    await ownerPage.goto('/desk/my')
+    await ownerPage.getByTestId('notification-bell').click()
+    await ownerPage.getByText(mention.config.simple.title).first().click()
+    await expect(ownerPage.locator('[data-test-id^="request-message-picked-"]')).toHaveText(
+      'You were mentioned here',
+    )
+    await ownerPage.getByTestId('notification-bell').click()
+
+    // The owner makes the message a backlog item and answers it.
+    await ownerPage.locator('[data-test-id^="request-message-make-backlog-"]').first().click()
+    await expect(byTestId(ownerPage, 'request-backlog')).toContainText('the export fails nightly')
+    await write(ownerPage, 'On it')
+    await byTestId(ownerPage, 'request-discussion-post').click()
+    await expect(byTestId(ownerPage, 'request-messages')).toContainText('On it')
+    await shot(ownerPage, 'service-desk-discussion')
+
+    const builderApi = await openApi(page.context())
+    await expect.poll(async () => (await told(builderApi)).length).toBe(1)
+    expect((await told(builderApi))[0].config.simple.title).toMatch(/ wrote on INC-/)
     await owner.close()
   })
 })

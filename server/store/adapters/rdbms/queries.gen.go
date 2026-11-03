@@ -7629,6 +7629,110 @@ var (
 		}
 	}
 
+	// projectRequestMessageTable represents projectRequestMessages store table
+	//
+	// This value is auto-generated
+	projectRequestMessageTable = goqu.T("project_request_messages")
+
+	// projectRequestMessageSelectQuery assembles select query for fetching projectRequestMessages
+	//
+	// This function is auto-generated
+	projectRequestMessageSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"rel_request",
+			"body",
+			"meta",
+			"created_at",
+			"updated_at",
+			"created_by",
+		).From(projectRequestMessageTable)
+	}
+
+	// projectRequestMessageInsertQuery assembles query inserting projectRequestMessages
+	//
+	// This function is auto-generated
+	projectRequestMessageInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRequestMessage) *goqu.InsertDataset {
+		return d.Insert(projectRequestMessageTable).
+			Rows(goqu.Record{
+				"id":          res.ID,
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"rel_request": res.RequestID,
+				"body":        res.Body,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"created_by":  res.CreatedBy,
+			})
+	}
+
+	// projectRequestMessageUpsertQuery assembles (insert+on-conflict) query for replacing projectRequestMessages
+	//
+	// This function is auto-generated
+	projectRequestMessageUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRequestMessage) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectRequestMessageInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":  res.TenantID,
+						"rel_project": res.ProjectID,
+						"rel_request": res.RequestID,
+						"body":        res.Body,
+						"meta":        res.Meta,
+						"created_at":  res.CreatedAt,
+						"updated_at":  res.UpdatedAt,
+						"created_by":  res.CreatedBy,
+					},
+				),
+			)
+	}
+
+	// projectRequestMessageUpdateQuery assembles query for updating projectRequestMessages
+	//
+	// This function is auto-generated
+	projectRequestMessageUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRequestMessage) *goqu.UpdateDataset {
+		return d.Update(projectRequestMessageTable).
+			Set(goqu.Record{
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"rel_request": res.RequestID,
+				"body":        res.Body,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"created_by":  res.CreatedBy,
+			}).
+			Where(projectRequestMessagePrimaryKeys(res))
+	}
+
+	// projectRequestMessageDeleteQuery assembles delete query for removing projectRequestMessages
+	//
+	// This function is auto-generated
+	projectRequestMessageDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectRequestMessageTable).Where(ee...)
+	}
+
+	// projectRequestMessageDeleteQuery assembles delete query for removing projectRequestMessages
+	//
+	// This function is auto-generated
+	projectRequestMessageTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectRequestMessageTable)
+	}
+
+	// projectRequestMessagePrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectRequestMessagePrimaryKeys = func(res *systemType.ProjectRequestMessage) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectRequestPersonTable represents projectRequestPersons store table
 	//
 	// This value is auto-generated

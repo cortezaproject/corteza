@@ -219,6 +219,9 @@ type (
 		// optional projectRequest filter function called after the generated function
 		ProjectRequest func(*Store, systemType.ProjectRequestFilter) ([]goqu.Expression, systemType.ProjectRequestFilter, error)
 
+		// optional projectRequestMessage filter function called after the generated function
+		ProjectRequestMessage func(*Store, systemType.ProjectRequestMessageFilter) ([]goqu.Expression, systemType.ProjectRequestMessageFilter, error)
+
 		// optional projectRequestPerson filter function called after the generated function
 		ProjectRequestPerson func(*Store, systemType.ProjectRequestPersonFilter) ([]goqu.Expression, systemType.ProjectRequestPersonFilter, error)
 
@@ -2421,6 +2424,30 @@ func ProjectRequestFilter(d drivers.Dialect, f systemType.ProjectRequestFilter) 
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectRequestMessageFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectRequestMessages() and can be extended
+// by setting Store.Filters.ProjectRequestMessage. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectRequestMessageFilter(d drivers.Dialect, f systemType.ProjectRequestMessageFilter) (ee []goqu.Expression, _ systemType.ProjectRequestMessageFilter, err error) {
+
+	if len(f.ProjectRequestMessageID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectRequestMessageID))
+	}
+
+	if f.TenantID > 0 {
+		ee = append(ee, goqu.C("rel_tenant").Eq(f.TenantID))
+	}
+
+	if f.RequestID > 0 {
+		ee = append(ee, goqu.C("rel_request").Eq(f.RequestID))
 	}
 
 	return ee, f, err

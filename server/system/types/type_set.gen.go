@@ -61,6 +61,7 @@ type (
 	ProjectRiskFrameworkSet        []*ProjectRiskFramework
 	ProjectRequestSet              []*ProjectRequest
 	ProjectRequestPersonSet        []*ProjectRequestPerson
+	ProjectRequestMessageSet       []*ProjectRequestMessage
 	ProjectPrivacyNoticeSet        []*ProjectPrivacyNotice
 	ProjectPrivacyNoticeVersionSet []*ProjectPrivacyNoticeVersion
 	DmlConnectionSet               []*DmlConnection
@@ -2322,6 +2323,50 @@ func (set ProjectRequestPersonSet) Filter(f func(*ProjectRequestPerson) (bool, e
 		} else if ok {
 			out = append(out, set[i])
 		}
+	}
+
+	return
+}
+
+func (set ProjectRequestMessageSet) Walk(w func(*ProjectRequestMessage) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ProjectRequestMessageSet) Filter(f func(*ProjectRequestMessage) (bool, error)) (out ProjectRequestMessageSet, err error) {
+	var ok bool
+	out = ProjectRequestMessageSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set ProjectRequestMessageSet) FindByID(ID uint64) *ProjectRequestMessage {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set ProjectRequestMessageSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
 	}
 
 	return

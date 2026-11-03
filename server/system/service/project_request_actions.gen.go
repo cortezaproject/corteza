@@ -34,6 +34,7 @@ type (
 		events         int
 		personID       uint64
 		personKind     string
+		messageID      uint64
 		diff           []*revisions.Change
 		old            json.RawMessage
 		before         any
@@ -157,6 +158,14 @@ func (p *projectRequestActionProps) setPersonKind(personKind string) *projectReq
 	return p
 }
 
+// setMessageID updates projectRequestActionProps's messageID
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setMessageID(messageID uint64) *projectRequestActionProps {
+	p.messageID = messageID
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -226,6 +235,7 @@ func (p projectRequestActionProps) Serialize() actionlog.Meta {
 	m.Set("events", p.events, true)
 	m.Set("personID", p.personID, true)
 	m.Set("personKind", p.personKind, true)
+	m.Set("messageID", p.messageID, true)
 
 	return m
 }
@@ -340,6 +350,7 @@ func (p projectRequestActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{events}}", fns(p.events))
 	pairs = append(pairs, "{{personID}}", fns(p.personID))
 	pairs = append(pairs, "{{personKind}}", fns(p.personKind))
+	pairs = append(pairs, "{{messageID}}", fns(p.messageID))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -595,6 +606,44 @@ func ProjectRequestActionRemovePerson(props ...*projectRequestActionProps) *proj
 		resource:  "system:project-request",
 		action:    "removePerson",
 		log:       "removed {{personID}} from {{projectRequest}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionPostMessage returns "system:project-request.postMessage" action
+//
+// This function is auto-generated.
+func ProjectRequestActionPostMessage(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "postMessage",
+		log:       "posted {{messageID}} on {{projectRequest}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionEditMessage returns "system:project-request.editMessage" action
+//
+// This function is auto-generated.
+func ProjectRequestActionEditMessage(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "editMessage",
+		log:       "edited {{messageID}} on {{projectRequest}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -1360,6 +1409,138 @@ func ProjectRequestErrPersonIsAssignee(mm ...*projectRequestActionProps) *errors
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.personIsAssignee"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrMessageEmpty returns "system:project-request.messageEmpty" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrMessageEmpty(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a message needs some text", nil),
+
+		errors.Meta("type", "messageEmpty"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.messageEmpty"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrMessageNotFound returns "system:project-request.messageNotFound" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrMessageNotFound(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("message not found", nil),
+
+		errors.Meta("type", "messageNotFound"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.messageNotFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrNotMessageAuthor returns "system:project-request.notMessageAuthor" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrNotMessageAuthor(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only the author of a message can edit it", nil),
+
+		errors.Meta("type", "notMessageAuthor"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.notMessageAuthor"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrInvalidBacklogParent returns "system:project-request.invalidBacklogParent" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrInvalidBacklogParent(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a backlog item can only belong to a request of the same project that is not a backlog item itself", nil),
+
+		errors.Meta("type", "invalidBacklogParent"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.invalidBacklogParent"),
 
 		errors.StackSkip(1),
 	)

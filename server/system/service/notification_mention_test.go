@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"github.com/crusttech/human/server/pkg/options"
 	yaml "gopkg.in/yaml.v3"
+	"io"
+	"mime/quotedprintable"
 	"os"
 	"strconv"
 	"strings"
@@ -269,4 +271,43 @@ func TestNotification_MentionEmailsDisabled(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, r.EmailDueAt)
 	require.False(t, MentionEmailsEnabled())
+}
+
+// TL;DR: a ticket's mention notice is emailed with its own title, excerpt
+// and link.
+func TestNotification_SimpleMentionEmail(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &notification{store: s, services: &notificationServices{log: zap.NewNop()}}
+
+	var body string
+	defer func(orig func(*gomail.Message) error) { mentionMailSend = orig }(mentionMailSend)
+	mentionMailSend = func(m *gomail.Message) error {
+		var sb strings.Builder
+		if _, err := m.WriteTo(&sb); err != nil {
+			return err
+		}
+		_, encoded, _ := strings.Cut(sb.String(), "\r\n\r\n")
+		decoded, err := io.ReadAll(quotedprintable.NewReader(strings.NewReader(encoded)))
+		body = string(decoded)
+		return err
+	}
+
+	u := &types.User{ID: nextID(), Email: fmt.Sprintf("mentioned-%d@example.test", nextID()), Handle: "mentioned", CreatedAt: *now()}
+	require.NoError(t, store.CreateUser(ctx, s, u))
+	at := time.Now().UTC().Truncate(time.Second)
+	due := at.Add(-time.Minute)
+	require.NoError(t, store.CreateNotification(ctx, s, &types.Notification{
+		ID: nextID(), Kind: types.NotificationKindSimple, Recipient: u.ID, CreatedAt: at, EmailDueAt: &due,
+		Config: types.NotificationConfig{Simple: types.SimpleNotificationConfig{
+			Title:       "Bo mentioned you on INC-0001 · Export fails",
+			Description: "the export is back",
+			Link:        "http://h/desk/incidents?project=1&panel=2&message=3",
+		}},
+	}))
+
+	svc.sendDueMentionEmails(ctx, at)
+
+	require.Contains(t, body, "Bo mentioned you on INC-0001")
+	require.Contains(t, body, "the export is back")
+	require.Contains(t, body, "panel=2&amp;message=3")
 }

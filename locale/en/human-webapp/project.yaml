@@ -1844,6 +1844,29 @@ console:
         watcher: 'Remove {name} as a watcher'
       failed: The collaborators and watchers of this request could not be loaded.
       saveFailed: The change to this request's collaborators and watchers could not be saved.
+    discussion:
+      title: Team discussion
+      staffOnly: Staff only
+      staffOnlyHint: Only people who can read this request see the discussion. The requester never does.
+      empty: "No one has written here yet. Type {'@'} to bring someone in."
+      placeholder: "Write to the team… Type {'@'} to mention someone, Enter to post, Shift+Enter for a new line"
+      post: Post
+      edit: Edit
+      save: Save
+      cancel: Cancel
+      edited: edited
+      someone: Someone
+      mentionedHere: You were mentioned here
+      linkedHere: Opened from a notification
+      tools: Message tools
+      makeBacklog: Make backlog item
+      useAsResolution: Use as resolution note
+      backlogMade: "{ref} was added to this request's backlog items."
+      resolutionFilled: The resolution note was filled in from the message. Save the request to keep it.
+      failed: The team discussion of this request could not be loaded.
+      postFailed: The message could not be posted.
+      saveFailed: The change to the message could not be saved.
+      backlogFailed: The backlog item could not be created.
     timeline:
       title: Timeline
       empty: Nothing has been logged about this request yet.

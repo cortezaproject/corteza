@@ -57,6 +57,18 @@ func (fakeRequests) RemovePerson(context.Context, uint64, uint64) (*sysService.R
 	return &sysService.RequestPeople{}, nil
 }
 
+func (fakeRequests) Messages(context.Context, uint64) (sysTypes.ProjectRequestMessageSet, error) {
+	return nil, nil
+}
+
+func (fakeRequests) PostMessage(context.Context, uint64, string) (*sysTypes.ProjectRequestMessage, error) {
+	return &sysTypes.ProjectRequestMessage{}, nil
+}
+
+func (fakeRequests) EditMessage(context.Context, uint64, uint64, string) (*sysTypes.ProjectRequestMessage, error) {
+	return &sysTypes.ProjectRequestMessage{}, nil
+}
+
 func withRequestFakes(t *testing.T) fakeRequests {
 	t.Helper()
 	f := fakeRequests{

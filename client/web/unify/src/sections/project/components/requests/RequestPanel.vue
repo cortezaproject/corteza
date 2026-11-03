@@ -532,6 +532,17 @@
           </p>
         </section>
 
+        <RequestDiscussion
+          v-if="draft.id"
+          :project="project"
+          :request="draft"
+          :members="members"
+          :editable="editable"
+          :card="CARD"
+          @use-as-resolution="useAsResolution"
+          @backlog-made="loadFamily().catch(() => {})"
+        />
+
         <RequestTimeline
           v-if="draft.id"
           :project="project"
@@ -590,6 +601,7 @@ import PanelMissing from '../shared/PanelMissing.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import EvidenceModal from '../monitoringRules/EvidenceModal.vue'
 import RequestFieldGroups from './RequestFieldGroups.vue'
+import RequestDiscussion from './RequestDiscussion.vue'
 import RequestPeople from './RequestPeople.vue'
 import RequestTimeline from './RequestTimeline.vue'
 import MarkdownText from '@/components/MarkdownText.vue'
@@ -991,6 +1003,14 @@ watch(
   (key, was) => key !== was && loadFamily().catch(() => {}),
   { immediate: true },
 )
+
+// A discussion message taken as the resolution note, after what is typed
+// there already; saved with the request.
+const useAsResolution = text => {
+  if (!text) return
+  draft.value.resolution = [draft.value.resolution?.trim(), text].filter(Boolean).join('\n\n')
+  $toast?.toastSuccess(t(`${T}.discussion.resolutionFilled`))
+}
 
 // --- the record -----------------------------------------------------------------
 

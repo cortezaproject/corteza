@@ -61,6 +61,7 @@ const (
 	ProjectRiskFrameworkResourceType        = "corteza::system:project-risk-framework"
 	ProjectRequestResourceType              = "corteza::system:project-request"
 	ProjectRequestPersonResourceType        = "corteza::system:project-request-person"
+	ProjectRequestMessageResourceType       = "corteza::system:project-request-message"
 	ProjectPrivacyNoticeResourceType        = "corteza::system:project-privacy-notice"
 	ProjectPrivacyNoticeVersionResourceType = "corteza::system:project-privacy-notice-version"
 	DmlConnectionResourceType               = "corteza::system:dml-connection"

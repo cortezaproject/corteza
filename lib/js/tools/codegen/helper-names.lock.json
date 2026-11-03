@@ -410,7 +410,10 @@
       "project eventChain": "projectEventChain",
       "projectRequest people": "projectRequestPeople",
       "projectRequest addPerson": "projectRequestAddPerson",
-      "projectRequest removePerson": "projectRequestRemovePerson"
+      "projectRequest removePerson": "projectRequestRemovePerson",
+      "projectRequest messages": "projectRequestMessages",
+      "projectRequest postMessage": "projectRequestPostMessage",
+      "projectRequest editMessage": "projectRequestEditMessage"
     },
     "compose": {
       "namespace list": "findNamespaces",

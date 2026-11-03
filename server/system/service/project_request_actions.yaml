@@ -39,6 +39,8 @@ props:
     type: uint64
   - name: personKind
     type: string
+  - name: messageID
+    type: uint64
 
 actions:
   - action: search
@@ -87,6 +89,16 @@ actions:
   - action: removePerson
     title: "Remove a Person from a Request"
     log: "removed {{personID}} from {{projectRequest}}"
+
+  # A message was posted to the request's team discussion.
+  - action: postMessage
+    title: "Post to a Request's Discussion"
+    log: "posted {{messageID}} on {{projectRequest}}"
+
+  # The author of a discussion message changed it.
+  - action: editMessage
+    title: "Edit a Request's Discussion Message"
+    log: "edited {{messageID}} on {{projectRequest}}"
 
 errors:
   - error: notFound
@@ -175,6 +187,22 @@ errors:
 
   - error: personIsAssignee
     message: "the request's assignee is already on it"
+    severity: warning
+
+  - error: messageEmpty
+    message: "a message needs some text"
+    severity: warning
+
+  - error: messageNotFound
+    message: "message not found"
+    severity: warning
+
+  - error: notMessageAuthor
+    message: "only the author of a message can edit it"
+    severity: warning
+
+  - error: invalidBacklogParent
+    message: "a backlog item can only belong to a request of the same project that is not a backlog item itself"
     severity: warning
 
   - error: notAllowedToCreate

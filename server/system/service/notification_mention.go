@@ -160,6 +160,11 @@ func (svc *notification) sendMentionEmail(ctx context.Context, n *types.Notifica
 		"Excerpt":     n.Config.Record.Description,
 		"URL":         svc.mentionURL(ctx, n),
 	}
+	if n.Kind == types.NotificationKindSimple {
+		payload["Headline"] = n.Config.Simple.Title
+		payload["Excerpt"] = n.Config.Simple.Description
+		payload["URL"] = n.Config.Simple.Link
+	}
 	if by, err := store.LookupUserByID(ctx, svc.store, n.CreatedBy); err == nil {
 		payload["MentionedBy"] = firstNonEmpty(by.Name, by.Handle, by.Email)
 	}

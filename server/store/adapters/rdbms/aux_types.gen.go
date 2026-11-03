@@ -1107,6 +1107,19 @@ type (
 		DeletedBy      uint64                        `db:"deleted_by"`
 	}
 
+	// auxProjectRequestMessage is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectRequestMessage struct {
+		ID        uint64                               `db:"id"`
+		TenantID  uint64                               `db:"tenant_id"`
+		ProjectID uint64                               `db:"project_id"`
+		RequestID uint64                               `db:"request_id"`
+		Body      string                               `db:"body"`
+		Meta      systemType.ProjectRequestMessageMeta `db:"meta"`
+		CreatedAt time.Time                            `db:"created_at"`
+		UpdatedAt *time.Time                           `db:"updated_at"`
+		CreatedBy uint64                               `db:"created_by"`
+	}
+
 	// auxProjectRequestPerson is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectRequestPerson struct {
 		RequestID uint64    `db:"request_id"`
@@ -5329,6 +5342,56 @@ func (aux *auxProjectRequest) scan(row scanner) error {
 		&aux.CreatedBy,
 		&aux.UpdatedBy,
 		&aux.DeletedBy,
+	)
+}
+
+// encodes ProjectRequestMessage to auxProjectRequestMessage
+//
+// This function is auto-generated
+func (aux *auxProjectRequestMessage) encode(res *systemType.ProjectRequestMessage) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.RequestID = res.RequestID
+	aux.Body = res.Body
+	aux.Meta = res.Meta
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.CreatedBy = res.CreatedBy
+	return
+}
+
+// decodes ProjectRequestMessage from auxProjectRequestMessage
+//
+// This function is auto-generated
+func (aux auxProjectRequestMessage) decode() (res *systemType.ProjectRequestMessage, _ error) {
+	res = new(systemType.ProjectRequestMessage)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.RequestID = aux.RequestID
+	res.Body = aux.Body
+	res.Meta = aux.Meta
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.CreatedBy = aux.CreatedBy
+	return
+}
+
+// scans row and fills auxProjectRequestMessage fields
+//
+// This function is auto-generated
+func (aux *auxProjectRequestMessage) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.RequestID,
+		&aux.Body,
+		&aux.Meta,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.CreatedBy,
 	)
 }
 

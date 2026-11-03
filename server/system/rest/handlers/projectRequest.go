@@ -29,6 +29,9 @@ type (
 		People(context.Context, *request.ProjectRequestPeople) (interface{}, error)
 		AddPerson(context.Context, *request.ProjectRequestAddPerson) (interface{}, error)
 		RemovePerson(context.Context, *request.ProjectRequestRemovePerson) (interface{}, error)
+		Messages(context.Context, *request.ProjectRequestMessages) (interface{}, error)
+		PostMessage(context.Context, *request.ProjectRequestPostMessage) (interface{}, error)
+		EditMessage(context.Context, *request.ProjectRequestEditMessage) (interface{}, error)
 	}
 
 	// HTTP API interface
@@ -43,6 +46,9 @@ type (
 		People       func(http.ResponseWriter, *http.Request)
 		AddPerson    func(http.ResponseWriter, *http.Request)
 		RemovePerson func(http.ResponseWriter, *http.Request)
+		Messages     func(http.ResponseWriter, *http.Request)
+		PostMessage  func(http.ResponseWriter, *http.Request)
+		EditMessage  func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -208,6 +214,54 @@ func NewProjectRequest(h ProjectRequestAPI) *ProjectRequest {
 
 			api.Send(w, r, value)
 		},
+		Messages: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectRequestMessages()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Messages(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		PostMessage: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectRequestPostMessage()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.PostMessage(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		EditMessage: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectRequestEditMessage()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.EditMessage(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 	}
 }
 
@@ -224,5 +278,8 @@ func (h ProjectRequest) MountRoutes(r chi.Router, middlewares ...func(http.Handl
 		r.Get("/projects/{projectID}/requests/{requestID}/people", h.People)
 		r.Post("/projects/{projectID}/requests/{requestID}/people", h.AddPerson)
 		r.Delete("/projects/{projectID}/requests/{requestID}/people/{userID}", h.RemovePerson)
+		r.Get("/projects/{projectID}/requests/{requestID}/messages", h.Messages)
+		r.Post("/projects/{projectID}/requests/{requestID}/messages", h.PostMessage)
+		r.Put("/projects/{projectID}/requests/{requestID}/messages/{messageID}", h.EditMessage)
 	})
 }

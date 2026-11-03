@@ -3259,6 +3259,62 @@ func (r *ProjectRequestPerson) SetValue(name string, pos uint, value any) (err e
 	return nil
 }
 
+func (r ProjectRequestMessage) GetID() uint64 { return r.ID }
+
+func (r *ProjectRequestMessage) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "body", "Body":
+		return r.Body, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "requestID", "RequestID":
+		return r.RequestID, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "updatedAt", "UpdatedAt":
+		return r.UpdatedAt, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ProjectRequestMessage) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ProjectRequestMessage{}
+	}
+
+	switch name {
+	case "body", "Body":
+		return cast2.String(value, &r.Body)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "requestID", "RequestID":
+		return cast2.Uint64(value, &r.RequestID)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "updatedAt", "UpdatedAt":
+		return cast2.TimePtr(value, &r.UpdatedAt)
+
+	}
+	return nil
+}
+
 func (r ProjectPrivacyNotice) GetID() uint64 { return r.ID }
 
 func (r *ProjectPrivacyNotice) GetValue(name string, pos uint) (any, error) {

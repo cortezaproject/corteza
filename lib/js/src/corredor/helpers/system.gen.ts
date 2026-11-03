@@ -2927,6 +2927,30 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectRequestRemovePerson(args, extra)
   }
 
+  // Its team discussion, oldest first
+  async projectRequestMessages(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
+    return this.SystemAPI.projectRequestMessages(args, extra)
+  }
+
+  // Post to its team discussion; needs read. Mentioned readers are notified
+  async projectRequestPostMessage(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
+    return this.SystemAPI.projectRequestPostMessage(args, extra)
+  }
+
+  // Change a message; only its author may. The earlier body is kept
+  async projectRequestEditMessage(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
+    return this.SystemAPI.projectRequestEditMessage(args, extra)
+  }
+
   // List requests across projects
   // Mirrors SystemAPI.projectRequestDeskList.
   findProjectRequestDesks(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

@@ -16357,6 +16357,7 @@ export default class System {
       tags,
       fields,
       resolution,
+      parentID,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -16387,6 +16388,7 @@ export default class System {
       tags,
       fields,
       resolution,
+      parentID,
     }
     return this.api()
       .request(cfg)
@@ -16799,6 +16801,149 @@ export default class System {
   projectRequestRemovePersonEndpoint(a: KV): string {
     const { projectID, requestID, userID } = a || {}
     return `/projects/${projectID}/requests/${requestID}/people/${userID}`
+  }
+
+  // Its team discussion, oldest first
+  async projectRequestMessages(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectRequestMessagesEndpoint({
+        projectID,
+        requestID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestMessagesCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestMessages(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestMessagesEndpoint(a: KV): string {
+    const { projectID, requestID } = a || {}
+    return `/projects/${projectID}/requests/${requestID}/messages`
+  }
+
+  // Post to its team discussion; needs read. Mentioned readers are notified
+  async projectRequestPostMessage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID, body } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    if (!body) {
+      throw Error('field body is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectRequestPostMessageEndpoint({
+        projectID,
+        requestID,
+      }),
+    }
+    cfg.data = {
+      body,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestPostMessageCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestPostMessage(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestPostMessageEndpoint(a: KV): string {
+    const { projectID, requestID } = a || {}
+    return `/projects/${projectID}/requests/${requestID}/messages`
+  }
+
+  // Change a message; only its author may. The earlier body is kept
+  async projectRequestEditMessage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID, messageID, body } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    if (!messageID) {
+      throw Error('field messageID is empty')
+    }
+    if (!body) {
+      throw Error('field body is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectRequestEditMessageEndpoint({
+        projectID,
+        requestID,
+        messageID,
+      }),
+    }
+    cfg.data = {
+      body,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestEditMessageCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestEditMessage(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestEditMessageEndpoint(a: KV): string {
+    const { projectID, requestID, messageID } = a || {}
+    return `/projects/${projectID}/requests/${requestID}/messages/${messageID}`
   }
 
   // List requests across projects

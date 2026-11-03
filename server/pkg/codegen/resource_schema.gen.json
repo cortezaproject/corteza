@@ -1495,6 +1495,23 @@
   "createdAt": "time.Time",
   "createdBy": "uint64"
 } },
+  { "project-request-message": {
+  "messageID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "requestID": "uint64",
+  "body": "string",
+  "meta": {
+  "mentioned": "string",
+  "history": {
+  "body": "string",
+  "replacedAt": "time.Time"
+}
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "createdBy": "uint64"
+} },
   { "project-privacy-notice": {
   "projectPrivacyNoticeID": "uint64",
   "tenantID": "uint64",

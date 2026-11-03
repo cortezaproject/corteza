@@ -107,6 +107,7 @@ type (
 		ProjectPrivacyNoticeVersions
 		ProjectPwas
 		ProjectRequests
+		ProjectRequestMessages
 		ProjectRequestPersons
 		ProjectRiskFrameworks
 		ProjectRuntimeEnforcements
@@ -940,6 +941,18 @@ type (
 		DeleteProjectRequestByID(ctx context.Context, id uint64) error
 		TruncateProjectRequests(ctx context.Context) error
 		LookupProjectRequestByID(ctx context.Context, id uint64) (*systemType.ProjectRequest, error)
+	}
+
+	ProjectRequestMessages interface {
+		SearchProjectRequestMessages(ctx context.Context, f systemType.ProjectRequestMessageFilter) (systemType.ProjectRequestMessageSet, systemType.ProjectRequestMessageFilter, error)
+		CreateProjectRequestMessage(ctx context.Context, rr ...*systemType.ProjectRequestMessage) error
+		UpdateProjectRequestMessage(ctx context.Context, rr ...*systemType.ProjectRequestMessage) error
+		UpsertProjectRequestMessage(ctx context.Context, rr ...*systemType.ProjectRequestMessage) error
+		DeleteProjectRequestMessage(ctx context.Context, rr ...*systemType.ProjectRequestMessage) error
+
+		DeleteProjectRequestMessageByID(ctx context.Context, id uint64) error
+		TruncateProjectRequestMessages(ctx context.Context) error
+		LookupProjectRequestMessageByID(ctx context.Context, id uint64) (*systemType.ProjectRequestMessage, error)
 	}
 
 	ProjectRequestPersons interface {
@@ -5235,6 +5248,62 @@ func TruncateProjectRequests(ctx context.Context, s ProjectRequests) error {
 // This function is auto-generated
 func LookupProjectRequestByID(ctx context.Context, s ProjectRequests, id uint64) (*systemType.ProjectRequest, error) {
 	return s.LookupProjectRequestByID(ctx, id)
+}
+
+// SearchProjectRequestMessages returns all matching ProjectRequestMessages from store
+//
+// This function is auto-generated
+func SearchProjectRequestMessages(ctx context.Context, s ProjectRequestMessages, f systemType.ProjectRequestMessageFilter) (systemType.ProjectRequestMessageSet, systemType.ProjectRequestMessageFilter, error) {
+	return s.SearchProjectRequestMessages(ctx, f)
+}
+
+// CreateProjectRequestMessage creates one or more ProjectRequestMessages in store
+//
+// This function is auto-generated
+func CreateProjectRequestMessage(ctx context.Context, s ProjectRequestMessages, rr ...*systemType.ProjectRequestMessage) error {
+	return s.CreateProjectRequestMessage(ctx, rr...)
+}
+
+// UpdateProjectRequestMessage updates one or more (existing) ProjectRequestMessages in store
+//
+// This function is auto-generated
+func UpdateProjectRequestMessage(ctx context.Context, s ProjectRequestMessages, rr ...*systemType.ProjectRequestMessage) error {
+	return s.UpdateProjectRequestMessage(ctx, rr...)
+}
+
+// UpsertProjectRequestMessage creates new or updates existing one or more ProjectRequestMessages in store
+//
+// This function is auto-generated
+func UpsertProjectRequestMessage(ctx context.Context, s ProjectRequestMessages, rr ...*systemType.ProjectRequestMessage) error {
+	return s.UpsertProjectRequestMessage(ctx, rr...)
+}
+
+// DeleteProjectRequestMessage deletes one or more ProjectRequestMessages from store
+//
+// This function is auto-generated
+func DeleteProjectRequestMessage(ctx context.Context, s ProjectRequestMessages, rr ...*systemType.ProjectRequestMessage) error {
+	return s.DeleteProjectRequestMessage(ctx, rr...)
+}
+
+// DeleteProjectRequestMessageByID deletes one or more ProjectRequestMessages from store
+//
+// This function is auto-generated
+func DeleteProjectRequestMessageByID(ctx context.Context, s ProjectRequestMessages, id uint64) error {
+	return s.DeleteProjectRequestMessageByID(ctx, id)
+}
+
+// TruncateProjectRequestMessages Deletes all ProjectRequestMessages from store
+//
+// This function is auto-generated
+func TruncateProjectRequestMessages(ctx context.Context, s ProjectRequestMessages) error {
+	return s.TruncateProjectRequestMessages(ctx)
+}
+
+// LookupProjectRequestMessageByID searches for a discussion message by ID
+//
+// This function is auto-generated
+func LookupProjectRequestMessageByID(ctx context.Context, s ProjectRequestMessages, id uint64) (*systemType.ProjectRequestMessage, error) {
+	return s.LookupProjectRequestMessageByID(ctx, id)
 }
 
 // SearchProjectRequestPersons returns all matching ProjectRequestPersons from store

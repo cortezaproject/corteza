@@ -62,6 +62,7 @@ export type {
   ConsequencesQuestion,
 } from './composables/useModuleConsequences'
 export { useAgentTurn } from './composables/useAgentTurn'
+export { useDecoratedMentions } from './composables/useDecoratedMentions'
 export { useResourceList } from './composables/useResourceList'
 export {
   CHANGED_AT_KEY,

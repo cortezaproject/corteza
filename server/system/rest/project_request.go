@@ -50,6 +50,9 @@ type (
 		People(ctx context.Context, id uint64) (*service.RequestPeople, error)
 		AddPerson(ctx context.Context, id, userID uint64, kind string) (*service.RequestPeople, error)
 		RemovePerson(ctx context.Context, id, userID uint64) (*service.RequestPeople, error)
+		Messages(ctx context.Context, id uint64) (types.ProjectRequestMessageSet, error)
+		PostMessage(ctx context.Context, id uint64, body string) (*types.ProjectRequestMessage, error)
+		EditMessage(ctx context.Context, id, messageID uint64, body string) (*types.ProjectRequestMessage, error)
 	}
 
 	projectRequestAccessController interface {
@@ -122,6 +125,7 @@ func (ctrl *ProjectRequest) Create(ctx context.Context, r *request.ProjectReques
 		RiskScenarioID: r.RiskScenarioID,
 		AiSystemID:     r.AiSystemID,
 		DueAt:          r.DueAt,
+		ParentID:       r.ParentID,
 		Meta:           types.ProjectRequestMeta{Tags: r.Tags, Fields: r.Fields, Resolution: r.Resolution},
 	})
 	if err != nil {
@@ -197,6 +201,27 @@ func (ctrl *ProjectRequest) RemovePerson(ctx context.Context, r *request.Project
 		return nil, err
 	}
 	return ctrl.projectRequest.RemovePerson(ctx, r.RequestID, r.UserID)
+}
+
+func (ctrl *ProjectRequest) Messages(ctx context.Context, r *request.ProjectRequestMessages) (interface{}, error) {
+	if _, err := ctrl.load(ctx, r.ProjectID, r.RequestID); err != nil {
+		return nil, err
+	}
+	return ctrl.projectRequest.Messages(ctx, r.RequestID)
+}
+
+func (ctrl *ProjectRequest) PostMessage(ctx context.Context, r *request.ProjectRequestPostMessage) (interface{}, error) {
+	if _, err := ctrl.load(ctx, r.ProjectID, r.RequestID); err != nil {
+		return nil, err
+	}
+	return ctrl.projectRequest.PostMessage(ctx, r.RequestID, r.Body)
+}
+
+func (ctrl *ProjectRequest) EditMessage(ctx context.Context, r *request.ProjectRequestEditMessage) (interface{}, error) {
+	if _, err := ctrl.load(ctx, r.ProjectID, r.RequestID); err != nil {
+		return nil, err
+	}
+	return ctrl.projectRequest.EditMessage(ctx, r.RequestID, r.MessageID, r.Body)
 }
 
 func (ctrl *ProjectRequest) Assign(ctx context.Context, r *request.ProjectRequestAssign) (interface{}, error) {

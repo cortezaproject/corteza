@@ -40,6 +40,9 @@ type (
 		People(ctx context.Context, id uint64) (*RequestPeople, error)
 		AddPerson(ctx context.Context, id, userID uint64, kind string) (*RequestPeople, error)
 		RemovePerson(ctx context.Context, id, userID uint64) (*RequestPeople, error)
+		Messages(ctx context.Context, id uint64) (types.ProjectRequestMessageSet, error)
+		PostMessage(ctx context.Context, id uint64, body string) (*types.ProjectRequestMessage, error)
+		EditMessage(ctx context.Context, id, messageID uint64, body string) (*types.ProjectRequestMessage, error)
 	}
 
 	// projectRequestNotifier tells people in-app.
@@ -186,6 +189,9 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 			return ProjectRequestErrNotCurrentVersion()
 		}
 		new.Test = test
+		if err = svc.checkBacklogParent(ctx, new); err != nil {
+			return err
+		}
 
 		if !svc.ac.CanCreateProjectRequest(ctx) && !svc.ac.CanEditChainSection(ctx, root, new.Section()) {
 			return ProjectRequestErrNotAllowedToCreate()
@@ -418,6 +424,32 @@ func (svc *projectRequest) check(ctx context.Context, p *types.Project, r *types
 		}
 	}
 
+	return nil
+}
+
+// checkBacklogParent checks the request a new backlog item is raised under:
+// a readable request of the same chain and kind (live or test) that is not a
+// backlog item itself.
+func (svc *projectRequest) checkBacklogParent(ctx context.Context, new *types.ProjectRequest) error {
+	if new.ParentID == 0 {
+		return nil
+	}
+	if new.Type != types.ProjectRequestBacklog {
+		return ProjectRequestErrInvalidBacklogParent()
+	}
+	parent, err := store.LookupProjectRequestByID(ctx, svc.store, new.ParentID)
+	if errors.IsNotFound(err) {
+		return ProjectRequestErrInvalidBacklogParent()
+	}
+	if err != nil {
+		return err
+	}
+	if parent.DeletedAt != nil || parent.ProjectID != new.ProjectID || parent.Test != new.Test || parent.Type == types.ProjectRequestBacklog {
+		return ProjectRequestErrInvalidBacklogParent()
+	}
+	if !svc.ac.CanReadProjectRequest(ctx, parent) {
+		return ProjectRequestErrNotAllowedToRead()
+	}
 	return nil
 }
 

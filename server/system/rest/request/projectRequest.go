@@ -207,6 +207,11 @@ type (
 		//
 		// What was done and why it fixes it; required to resolve
 		Resolution string
+
+		// ParentID POST parameter
+		//
+		// For a backlog item: the request of the same project it belongs to
+		ParentID uint64 `json:",string"`
 	}
 
 	ProjectRequestRead struct {
@@ -393,6 +398,57 @@ type (
 		//
 		// Who to take off
 		UserID uint64 `json:",string"`
+	}
+
+	ProjectRequestMessages struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// RequestID PATH parameter
+		//
+		// Request ID
+		RequestID uint64 `json:",string"`
+	}
+
+	ProjectRequestPostMessage struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// RequestID PATH parameter
+		//
+		// Request ID
+		RequestID uint64 `json:",string"`
+
+		// Body POST parameter
+		//
+		// Rich text (HTML); mention spans name the people to notify
+		Body string
+	}
+
+	ProjectRequestEditMessage struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// RequestID PATH parameter
+		//
+		// Request ID
+		RequestID uint64 `json:",string"`
+
+		// MessageID PATH parameter
+		//
+		// Message ID
+		MessageID uint64 `json:",string"`
+
+		// Body POST parameter
+		//
+		// Rich text (HTML); people mentioned for the first time are notified
+		Body string
 	}
 )
 
@@ -670,6 +726,7 @@ func (r ProjectRequestCreate) Auditable() map[string]interface{} {
 		"tags":           r.Tags,
 		"fields":         r.Fields,
 		"resolution":     r.Resolution,
+		"parentID":       r.ParentID,
 	}
 }
 
@@ -751,6 +808,11 @@ func (r ProjectRequestCreate) GetFields() map[string]string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestCreate) GetResolution() string {
 	return r.Resolution
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetParentID() uint64 {
+	return r.ParentID
 }
 
 // Fill processes request and fills internal variables
@@ -876,6 +938,13 @@ func (r *ProjectRequestCreate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["parentID"]; ok && len(val) > 0 {
+				r.ParentID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -991,6 +1060,13 @@ func (r *ProjectRequestCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["resolution"]; ok && len(val) > 0 {
 			r.Resolution, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["parentID"]; ok && len(val) > 0 {
+			r.ParentID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}
@@ -1819,6 +1895,255 @@ func (r *ProjectRequestRemovePerson) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "userID")
 		r.UserID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRequestMessages request
+func NewProjectRequestMessages() *ProjectRequestMessages {
+	return &ProjectRequestMessages{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestMessages) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"requestID": r.RequestID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestMessages) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestMessages) GetRequestID() uint64 {
+	return r.RequestID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestMessages) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "requestID")
+		r.RequestID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRequestPostMessage request
+func NewProjectRequestPostMessage() *ProjectRequestPostMessage {
+	return &ProjectRequestPostMessage{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestPostMessage) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"requestID": r.RequestID,
+		"body":      r.Body,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestPostMessage) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestPostMessage) GetRequestID() uint64 {
+	return r.RequestID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestPostMessage) GetBody() string {
+	return r.Body
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestPostMessage) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["body"]; ok && len(val) > 0 {
+				r.Body, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["body"]; ok && len(val) > 0 {
+			r.Body, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "requestID")
+		r.RequestID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRequestEditMessage request
+func NewProjectRequestEditMessage() *ProjectRequestEditMessage {
+	return &ProjectRequestEditMessage{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestEditMessage) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"requestID": r.RequestID,
+		"messageID": r.MessageID,
+		"body":      r.Body,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestEditMessage) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestEditMessage) GetRequestID() uint64 {
+	return r.RequestID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestEditMessage) GetMessageID() uint64 {
+	return r.MessageID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestEditMessage) GetBody() string {
+	return r.Body
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestEditMessage) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["body"]; ok && len(val) > 0 {
+				r.Body, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["body"]; ok && len(val) > 0 {
+			r.Body, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "requestID")
+		r.RequestID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "messageID")
+		r.MessageID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}

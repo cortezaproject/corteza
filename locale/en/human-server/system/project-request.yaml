@@ -3,11 +3,14 @@ errors:
   archived: This request was completed on an archived version, so it can no longer be changed.
   assigneeNotMember: The assignee must be a member of this project.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  invalidBacklogParent: A backlog item can only belong to a request in the same project that isn't a backlog item itself.
   invalidField: A field isn't part of this request type, or its value isn't one of the allowed values.
   invalidID: The request ID is missing or isn't valid.
   invalidPersonKind: Someone on a request is either a collaborator or a watcher.
   invalidQueue: The queue isn't one of this request type's queues.
   invalidValue: The type, status, priority or source isn't one of the allowed values.
+  messageEmpty: Write something before posting the message.
+  messageNotFound: The message wasn't found on this request.
   missingProject: A request needs a project.
   missingRegulatoryAnswer: Answer the regulatory question first — whether an incident is a serious incident under EU AI Act Art. 73, or whether a breach must be notified to the supervisory authority under GDPR Art. 33.
   missingResolution: Resolving or closing a request needs a resolution note.
@@ -20,9 +23,10 @@ errors:
   notAllowedToUpdate: You don't have permission to change this request.
   notCurrentVersion: Requests are raised on the project's current version only — the live one, or the draft while nothing is published.
   notFound: This request doesn't exist or has been deleted.
+  notMessageAuthor: Only the person who wrote a message can edit it.
+  openBacklogItems: Finish or resolve this request's required backlog items first — they are listed on the ticket under Backlog items. An optional item doesn't block it.
   personCannotRead: Only a project member whose role can read this request's section can be added to it.
   personIsAssignee: The request's assignee is already on it.
-  openBacklogItems: Finish or resolve this request's required backlog items first — they are listed on the ticket under Backlog items. An optional item doesn't block it.
   revisionNotInProject: The version must be one of this project's own.
   riskScenarioNotInProject: The risk scenario must be one of this version's own.
   staleData: Someone else changed this request after you opened it. Refresh to see the latest version.
