@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
 	"time"
@@ -41,6 +42,7 @@ type applicationItem struct {
 	Enabled       bool       `json:"enabled"`
 	Weight        int        `json:"weight"`
 	Flags         []string   `json:"flags,omitempty"`
+	Labels        []string   `json:"labels,omitempty"`
 	DeletedAt     *time.Time `json:"deletedAt"`
 }
 
@@ -79,6 +81,9 @@ func (h *applicationHandler) lookup(ctx context.Context, req mcp.CallToolRequest
 			return nil, fmt.Errorf("invalid flags: must be a JSON array of strings: %w", err)
 		}
 	}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
+	}
 
 	page := toolkit.Page(args)
 	if f.Paging, err = filter.NewPaging(page.Limit, page.Cursor); err != nil {
@@ -98,6 +103,7 @@ func (h *applicationHandler) lookup(ctx context.Context, req mcp.CallToolRequest
 			Enabled:       app.Enabled,
 			Weight:        app.Weight,
 			Flags:         app.Flags,
+			Labels:        labelargs.Keys(app.Labels),
 			DeletedAt:     app.DeletedAt,
 		})
 	}
@@ -146,6 +152,9 @@ func (h *applicationHandler) create(ctx context.Context, req mcp.CallToolRequest
 		if app.Unify.Kind == "" {
 			app.Unify.Kind = sysService.ApplicationKindCustom
 		}
+	}
+	if app.Labels, err = labelargs.Apply(ctx, args, app.ProjectID, app); err != nil {
+		return nil, err
 	}
 
 	app, err = sysService.DefaultApplication.Create(ctx, app)
@@ -210,6 +219,9 @@ func (h *applicationHandler) update(ctx context.Context, req mcp.CallToolRequest
 
 	if customApplicationNeedsURL(app) {
 		app.Unify.Url = sysService.CustomApplicationPath(app.ID)
+	}
+	if app.Labels, err = labelargs.Apply(ctx, args, app.ProjectID, app); err != nil {
+		return nil, err
 	}
 
 	if app.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {

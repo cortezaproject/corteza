@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
 	"time"
@@ -41,6 +42,7 @@ type authClientItem struct {
 	ValidFrom    *time.Time `json:"validFrom"`
 	ExpiresAt    *time.Time `json:"expiresAt"`
 	DeletedAt    *time.Time `json:"deletedAt"`
+	Labels       []string   `json:"labels,omitempty"`
 }
 
 func (h *authClientHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -71,6 +73,9 @@ func (h *authClientHandler) lookup(ctx context.Context, req mcp.CallToolRequest)
 	f := sysTypes.AuthClientFilter{Handle: toolkit.Str(args, "handle")}
 	if includeDeleted {
 		f.Deleted = filter.StateInclusive
+	}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
 	}
 
 	page := toolkit.Page(args)
@@ -152,6 +157,9 @@ func (h *authClientHandler) create(ctx context.Context, req mcp.CallToolRequest)
 		}
 		client.Security = &sysTypes.AuthClientSecurity{ImpersonateUser: u.ID}
 	}
+	if client.Labels, err = labelargs.Apply(ctx, args, client.ProjectID, client); err != nil {
+		return nil, err
+	}
 
 	res, err := sysService.DefaultAuthClient.Create(ctx, client)
 	if err != nil {
@@ -229,6 +237,9 @@ func (h *authClientHandler) update(ctx context.Context, req mcp.CallToolRequest)
 		}
 	}
 
+	if client.Labels, err = labelargs.Apply(ctx, args, client.ProjectID, client); err != nil {
+		return nil, err
+	}
 	if client.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
 		return nil, err
 	}
@@ -352,6 +363,7 @@ func authClientProjection(client *sysTypes.AuthClient) authClientItem {
 		ValidFrom:    client.ValidFrom,
 		ExpiresAt:    client.ExpiresAt,
 		DeletedAt:    client.DeletedAt,
+		Labels:       labelargs.Keys(client.Labels),
 	}
 
 	if client.Meta != nil {

@@ -3,6 +3,7 @@ package agentic
 import (
 	"fmt"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strings"
 
 	cmpTypes "github.com/crusttech/human/server/compose/types"
@@ -119,7 +120,7 @@ func (h *moduleHandler) register() {
 				"Look up modules in a namespace, or get one module's full definition. A module is a data "+
 					"structure (like a table) with typed fields. "+
 					"To list ALL modules in a namespace, omit the 'module' argument; the list is a slim view — "+
-					"module identity plus each field's name and kind. To get everything else about one module "+
+					"moduleID, namespaceID, name, handle and labels. To get everything else about one module "+
 					"— field labels, options, default values, expressions and module config — provide its name, "+
 					"handle or ID. "+
 					"Never guess module or field names: list first if you are unsure what exists, then fetch the "+
@@ -128,6 +129,7 @@ func (h *moduleHandler) register() {
 			),
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
 			mcp.WithString("module", mcp.Description("Module name, handle, or ID (as string to prevent precision loss). Omit to list all modules in the namespace.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum modules to return when listing, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			// Reading a definition is what a data agent does before it can read the
@@ -156,6 +158,7 @@ func (h *moduleHandler) register() {
 			mcp.WithString("config", mcp.Description(`JSON object for module-level configuration. Supports: recordDeDup (duplicate detection), recordRevisions (audit trail). Rules live under a "rules" array — a bare rule object is accepted and silently stored as {}. Example: {"recordDeDup":{"rules":[{"name":"unique-email","strict":true,"constraints":[{"attribute":"email","modifier":"ignore-case|case-sensitive|fuzzy-match|sounds-like","multiValue":"one-of|equal"}]}]},"recordRevisions":{"enabled":true}}`)),
 			mcp.WithString("detail", mcp.Enum("summary", "full"), mcp.Description(writeDetailDoc)),
 			moduleKeywords,
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),
@@ -193,6 +196,7 @@ func (h *moduleHandler) register() {
 			mcp.WithBoolean(confirmConsequencesArg, mcp.Description(confirmConsequencesDoc)),
 			mcp.WithBoolean(fixUsesArg, mcp.Description(fixUsesDoc)),
 			moduleKeywords,
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			toolkit.WithUpdatedAt(),

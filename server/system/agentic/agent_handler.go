@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
 
@@ -35,10 +36,11 @@ func AgentHandler(reg toolRegistrar) *agentHandler {
 // listing carries only what identifies it. A single-agent lookup returns the
 // service type whole.
 type agentItem struct {
-	ID     uint64 `json:"agentID,string"`
-	Handle string `json:"handle,omitempty"`
-	Short  string `json:"short,omitempty"`
-	Status string `json:"status,omitempty"`
+	ID     uint64   `json:"agentID,string"`
+	Handle string   `json:"handle,omitempty"`
+	Short  string   `json:"short,omitempty"`
+	Status string   `json:"status,omitempty"`
+	Labels []string `json:"labels,omitempty"`
 }
 
 // findAgent resolves an agent by ID or handle.
@@ -102,6 +104,9 @@ func (h *agentHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 	if toolkit.Bool(args, "includeDeleted") {
 		f.Deleted = filter.StateInclusive
 	}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
+	}
 
 	page := toolkit.Page(args)
 	if f.Paging, err = filter.NewPaging(page.Limit, page.Cursor); err != nil {
@@ -115,7 +120,7 @@ func (h *agentHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 
 	items := make([]agentItem, 0, len(set))
 	for _, a := range set {
-		items = append(items, agentItem{ID: a.ID, Handle: a.Handle, Short: a.Meta.Short, Status: a.Status})
+		items = append(items, agentItem{ID: a.ID, Handle: a.Handle, Short: a.Meta.Short, Status: a.Status, Labels: labelargs.Keys(a.Labels)})
 	}
 
 	return toolkit.JSONResult(map[string]any{
@@ -137,6 +142,9 @@ func (h *agentHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mc
 	}
 
 	if err = applyAgentSections(a, args); err != nil {
+		return nil, err
+	}
+	if a.Labels, err = labelargs.Apply(ctx, args, a.ProjectID, a); err != nil {
 		return nil, err
 	}
 	if strings.TrimSpace(a.Meta.Short) == "" {
@@ -219,6 +227,9 @@ func (h *agentHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mc
 	}
 
 	if err = applyAgentSections(a, args); err != nil {
+		return nil, err
+	}
+	if a.Labels, err = labelargs.Apply(ctx, args, a.ProjectID, a); err != nil {
 		return nil, err
 	}
 

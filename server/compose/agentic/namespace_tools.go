@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -16,10 +17,11 @@ func (h *namespaceHandler) register() {
 					"set up, or anything about the current state of their data. Also call this to resolve a "+
 					"namespace before any other operation. "+
 					"Provide 'namespace' to fetch that one namespace in full; omit it to list namespaces as "+
-					"{namespaceID, name, slug}. If the namespace you name is not found, the list is returned "+
+					"{namespaceID, name, slug, labels}. If the namespace you name is not found, the list is returned "+
 					"instead so you can pick the right one without another call.",
 			),
 			mcp.WithString("namespace", mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss). Omit to list namespaces instead.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum namespaces to return when listing, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			// Reading a definition is what a data agent does before it can read the
@@ -49,6 +51,7 @@ func (h *namespaceHandler) register() {
 			mcp.WithString("name", mcp.Required(), mcp.Description("Display name for the namespace")),
 			mcp.WithString("slug", mcp.Required(), mcp.Description("URL-friendly identifier (lowercase letters, digits, and underscores only). Use snake_case: a hyphen is the subtraction operator wherever an identifier is parsed, so underscores keep the slug safe to reuse in filters and expressions.")),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the namespace is enabled (default: true)")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),
@@ -69,6 +72,7 @@ func (h *namespaceHandler) register() {
 			mcp.WithString("name", mcp.Description("New display name")),
 			mcp.WithString("slug", mcp.Description("New URL-friendly identifier. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed.")),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the namespace should be enabled")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			toolkit.WithUpdatedAt(),

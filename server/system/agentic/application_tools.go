@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -24,7 +25,7 @@ func (h *applicationHandler) register() {
 					"the selector renders. "+
 					"Provide 'application' to fetch one, which returns the full record including the unify "+
 					"block; omit it to list, which returns a compact form (applicationID, name, enabled, "+
-					"weight, flags, deletedAt) with the unify block left out because it is bulky and useless "+
+					"weight, flags, labels, deletedAt) with the unify block left out because it is bulky and useless "+
 					"for picking one out of a list — fetch by name or ID when you need it. "+
 					"'application' matches an exact name or an ID, never a partial name; use 'query' to search "+
 					"by fragment. "+
@@ -37,6 +38,7 @@ func (h *applicationHandler) register() {
 			mcp.WithString("query", mcp.Description("List mode only. Case-insensitive substring match against the application name.")),
 			mcp.WithString("flags", mcp.Description(`List mode only. Return only applications carrying any of these flags. JSON array of strings, e.g. ["pinned"]. Matches your own flags plus global ones, exactly as the app selector sees them.`)),
 			mcp.WithBoolean("includeDeleted", mcp.Description("Include soft-deleted applications alongside live ones. Deletes are reversible with system_application_undelete.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
@@ -72,6 +74,7 @@ func (h *applicationHandler) register() {
 					`server sets it to app/<applicationID>), "sourceMaxSize" (a custom application's source cap in `+
 					`KB; 0 or absent means 4096, i.e. 4 MB). Example: `+
 					`{"name":"Reports","listed":true,"url":"/compose/ns/reports"}`)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),
@@ -100,6 +103,7 @@ func (h *applicationHandler) register() {
 					`system_application_create, "kind" included. Only the keys present are touched, so `+
 					`{"listed":false} hides the application from the selector and leaves the URL, icon and `+
 					`logo alone.`)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			toolkit.WithUpdatedAt(),

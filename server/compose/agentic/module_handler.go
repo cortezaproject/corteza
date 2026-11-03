@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"reflect"
 	"slices"
 	"sort"
@@ -81,6 +82,9 @@ func (h *moduleHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	}
 
 	f := cmpTypes.ModuleFilter{NamespaceID: ns.ID}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
+	}
 
 	page := toolkit.Page(args)
 	if f.Paging, err = filter.NewPaging(page.Limit, page.Cursor); err != nil {
@@ -96,15 +100,16 @@ func (h *moduleHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	// field list is the heavy part, and it is incidental when the caller is
 	// picking one module out of many. Fetch a single module for the definition.
 	type modItem struct {
-		ID          uint64 `json:"moduleID,string"`
-		NamespaceID uint64 `json:"namespaceID,string"`
-		Name        string `json:"name"`
-		Handle      string `json:"handle"`
+		ID          uint64   `json:"moduleID,string"`
+		NamespaceID uint64   `json:"namespaceID,string"`
+		Name        string   `json:"name"`
+		Handle      string   `json:"handle"`
+		Labels      []string `json:"labels,omitempty"`
 	}
 
 	items := make([]modItem, len(set))
 	for i, mod := range set {
-		items[i] = modItem{ID: mod.ID, NamespaceID: mod.NamespaceID, Name: mod.Name, Handle: mod.Handle}
+		items[i] = modItem{ID: mod.ID, NamespaceID: mod.NamespaceID, Name: mod.Name, Handle: mod.Handle, Labels: labelargs.Keys(mod.Labels)}
 	}
 
 	return toolkit.JSONResult(map[string]any{
@@ -157,6 +162,9 @@ func (h *moduleHandler) create(ctx context.Context, req mcp.CallToolRequest) (*m
 		if err != nil {
 			return nil, fmt.Errorf("invalid config: %w", err)
 		}
+	}
+	if mod.Labels, err = labelargs.Apply(ctx, args, ns.ProjectID, mod); err != nil {
+		return nil, err
 	}
 
 	mod, err = cmpService.DefaultModule.Create(ctx, mod)
@@ -295,6 +303,9 @@ func (h *moduleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 	// Re-assign Place after any merges/removals
 	for i, f := range mod.Fields {
 		f.Place = i
+	}
+	if mod.Labels, err = applyLabels(ctx, args, mod.NamespaceID, mod); err != nil {
+		return nil, err
 	}
 
 	if mod.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
@@ -699,6 +710,9 @@ func moduleSummary(m *cmpTypes.Module) map[string]any {
 		"fields":      fields,
 		"detail":      "summary",
 		"note":        "Field storage detail (fieldID, timestamps, DAL config) is omitted; pass detail=\"full\" if you are editing the module rather than reading its data.",
+	}
+	if ll := labelargs.Keys(m.Labels); len(ll) > 0 {
+		out["labels"] = ll
 	}
 	// The rules that refuse a record repeating another one's values.
 	if rr := m.Config.RecordDeDup.Rules; len(rr) > 0 {

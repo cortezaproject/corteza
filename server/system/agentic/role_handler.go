@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strings"
 	"time"
 
@@ -40,6 +41,7 @@ type roleItem struct {
 	IsClosed   bool       `json:"isClosed"`
 	ArchivedAt *time.Time `json:"archivedAt"`
 	DeletedAt  *time.Time `json:"deletedAt"`
+	Labels     []string   `json:"labels,omitempty"`
 }
 
 // roleDetail is a single role as the service returns it, plus the two
@@ -92,6 +94,9 @@ func (h *roleHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	}
 	if toolkit.Bool(args, "includeArchived") {
 		f.Archived = filter.StateInclusive
+	}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
 	}
 
 	member, err := toolkit.Ref(args, "member")
@@ -155,6 +160,7 @@ func (h *roleHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 			IsClosed:   sysService.DefaultRole.IsClosed(r),
 			ArchivedAt: r.ArchivedAt,
 			DeletedAt:  r.DeletedAt,
+			Labels:     labelargs.Keys(r.Labels),
 		})
 	}
 
@@ -186,6 +192,9 @@ func (h *roleHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		Name:      name,
 		Handle:    toolkit.Str(args, "handle"),
 		Meta:      &sysTypes.RoleMeta{Description: toolkit.Str(args, "description")},
+	}
+	if r.Labels, err = labelargs.Apply(ctx, args, r.ProjectID, r); err != nil {
+		return nil, err
 	}
 
 	r, err = sysService.DefaultRole.Create(ctx, r)
@@ -232,6 +241,9 @@ func (h *roleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp
 			upd.Meta = &sysTypes.RoleMeta{}
 		}
 		upd.Meta.Description = s
+	}
+	if upd.Labels, err = labelargs.Apply(ctx, args, upd.ProjectID, upd); err != nil {
+		return nil, err
 	}
 
 	if upd.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {

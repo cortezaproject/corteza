@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -34,6 +35,7 @@ func (h *projectHandler) registerKnowledgeBases() {
 			mcp.WithString("knowledgeBase", mcp.Description("Knowledge base ID as a string, or handle. Omit to list instead.")),
 			mcp.WithString("query", mcp.Description("List filter: matches the title or handle.")),
 			mcp.WithBoolean("includeDeleted", mcp.Description("Include deleted knowledge bases alongside live ones.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupProject),
@@ -58,6 +60,7 @@ func (h *projectHandler) registerKnowledgeBases() {
 			mcp.WithString("handle", mcp.Description("Optional handle, unique in the project: lower-case letters, digits, '-' and '_'.")),
 			mcp.WithString("description", mcp.Description("Free text the agent is given verbatim: what the data means, how it is used, terms of art.")),
 			mcp.WithString("modules", mcp.Description(kbModulesDoc)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),
@@ -79,6 +82,7 @@ func (h *projectHandler) registerKnowledgeBases() {
 			mcp.WithString("handle", mcp.Description("New handle. Empty clears it.")),
 			mcp.WithString("description", mcp.Description("New description. Empty clears it.")),
 			mcp.WithString("modules", mcp.Description(kbModulesDoc)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			toolkit.WithUpdatedAt(),

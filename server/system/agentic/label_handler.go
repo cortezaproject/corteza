@@ -74,7 +74,10 @@ func findLabel(ctx context.Context, ref string) (*sysTypes.LabelDefinition, erro
 		return nil, toolkit.Errf("label lookup", err)
 	}
 	if len(set) == 0 {
-		return nil, toolkit.NotFoundf("no label with key %q here; call system_label_lookup with no arguments to list them", ref)
+		return nil, toolkit.WithCode(
+			fmt.Errorf("no label with key %q here", ref),
+			toolkit.CodeNotFound, "call system_label_lookup with no arguments to list the labels, or add it with system_label_create",
+		)
 	}
 	return set[0], nil
 }

@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -56,7 +57,7 @@ func (h *workflowHandler) register() {
 			mcp.WithDescription(
 				"Look up one automation workflow, or list the workflows on this instance. Provide 'workflow' "+
 					"(ID or handle) to fetch a single workflow in full, including its step and path graph; omit "+
-					"it to list workflows as summaries — workflow ID, handle, name and enabled flag — and then "+
+					"it to list workflows as summaries — workflow ID, handle, name, enabled flag and labels — and then "+
 					"fetch the one you want. List mode never returns the graph, so a listing cannot tell you "+
 					"what a workflow does. "+
 					"Narrow the list with 'query': it matches the handle as a case-insensitive substring and "+
@@ -69,6 +70,7 @@ func (h *workflowHandler) register() {
 			mcp.WithString("workflow", mcp.Description("Workflow ID as string (to prevent precision loss) or handle. Omit to list all.")),
 			mcp.WithBoolean("includeDisabled", mcp.Description("Include disabled workflows in the listing. Off by default, matching the rest of the product. Naming one workflow by handle always finds it, enabled or not; this flag only affects the listing.")),
 			mcp.WithString("query", mcp.Description("Case-insensitive substring match on the workflow handle. Applies to list mode only.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum workflows to return in list mode, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous list response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
@@ -113,6 +115,7 @@ func (h *workflowHandler) register() {
 			mcp.WithString("scope", mcp.Description("JSON object of variables every run starts with, e.g. {\"retries\":3}. Input passed to automation_workflow_exec, and input carried by a trigger, is merged over this.")),
 			mcp.WithString("runAs", mcp.Description("User ID as a string (to prevent precision loss) whose permissions the workflow's steps run with. Omit to run as whoever or whatever started it. Interval and timestamp triggers only register on a workflow that has one. A user that cannot be loaded fails the whole call.")),
 			mcp.WithBoolean("subWorkflow", mcp.Description("Mark this workflow as one that only other workflows call, through their 'exec-workflow' steps. Triggers on a sub-workflow are stored but never registered, so set this only when nothing should fire it directly.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),
@@ -156,6 +159,7 @@ func (h *workflowHandler) register() {
 			mcp.WithString("scope", mcp.Description("JSON object of variables every run starts with. Replaces the stored set wholesale; {} clears it.")),
 			mcp.WithString("runAs", mcp.Description("User ID as a string (to prevent precision loss) whose permissions the steps run with. An empty string clears it, and interval or timestamp triggers on this workflow then stop registering.")),
 			mcp.WithBoolean("subWorkflow", mcp.Description("Mark the workflow as one that only other workflows call. Turning this on unregisters its triggers.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),

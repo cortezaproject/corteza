@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -54,7 +55,7 @@ func (h *taqHandler) register() {
 		mcp.NewTool("automation_taq_lookup",
 			mcp.WithDescription(
 				"List TAQs (Trigger Action Query automations), or fetch one whole. "+
-					"Omit 'taq' to list: a list row is a compact form — automationID, handle, name, enabled — "+
+					"Omit 'taq' to list: a list row is a compact form — automationID, handle, name, enabled, labels — "+
 					"enough to pick a TAQ, not enough to run one, because a TAQ carries its entire trigger, "+
 					"step and path graph and one graph per row would swamp the result. "+
 					"Pass 'taq' — an ID or a handle — to fetch that single TAQ in full, including its triggers "+
@@ -70,6 +71,7 @@ func (h *taqHandler) register() {
 			mcp.WithString("taq", mcp.Description("TAQ ID as a string (to prevent precision loss), or handle. Omit to list instead. 'taqID', 'automation' and 'automationID' are accepted as aliases, so a near-miss name fetches the one TAQ rather than silently returning a list.")),
 			mcp.WithString("query", mcp.Description("Case-insensitive substring of the handle or the name. Ignored when 'taq' is given.")),
 			mcp.WithBoolean("includeDisabled", mcp.Description("Also list disabled TAQs. Ignored when 'taq' is given.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
@@ -123,6 +125,7 @@ func (h *taqHandler) register() {
 			mcp.WithString("triggers", mcp.Description(taqTriggersDoc)),
 			mcp.WithString("steps", mcp.Description(taqStepsDoc)),
 			mcp.WithString("paths", mcp.Description(taqPathsDoc)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),
@@ -164,6 +167,7 @@ func (h *taqHandler) register() {
 			mcp.WithString("triggers", mcp.Description("Replaces every trigger. Omit to leave the triggers alone. "+taqTriggersDoc)),
 			mcp.WithString("steps", mcp.Description("Replaces every step. Omit to leave the steps alone. "+taqStepsDoc)),
 			mcp.WithString("paths", mcp.Description("Replaces every path. Omit to leave the paths alone. "+taqPathsDoc)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),

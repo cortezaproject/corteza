@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
 
@@ -33,10 +34,11 @@ func ChatbotHandler(reg toolRegistrar) *chatbotHandler {
 // restricts use — but a listing has no reason to hand out every embed key on the
 // instance at once. A single-chatbot lookup returns it, matching REST.
 type chatbotItem struct {
-	ID      uint64 `json:"chatbotID,string"`
-	Handle  string `json:"handle,omitempty"`
-	Name    string `json:"name,omitempty"`
-	Enabled bool   `json:"enabled"`
+	ID      uint64   `json:"chatbotID,string"`
+	Handle  string   `json:"handle,omitempty"`
+	Name    string   `json:"name,omitempty"`
+	Enabled bool     `json:"enabled"`
+	Labels  []string `json:"labels,omitempty"`
 }
 
 // findChatbot resolves a chatbot by ID or handle. There is no FindByAny, and
@@ -94,6 +96,9 @@ func (h *chatbotHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 	if toolkit.Bool(args, "includeDeleted") {
 		f.Deleted = filter.StateInclusive
 	}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
+	}
 
 	page := toolkit.Page(args)
 	if f.Paging, err = filter.NewPaging(page.Limit, page.Cursor); err != nil {
@@ -107,7 +112,7 @@ func (h *chatbotHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 
 	items := make([]chatbotItem, 0, len(set))
 	for _, c := range set {
-		items = append(items, chatbotItem{ID: c.ID, Handle: c.Handle, Name: c.Name, Enabled: c.Enabled})
+		items = append(items, chatbotItem{ID: c.ID, Handle: c.Handle, Name: c.Name, Enabled: c.Enabled, Labels: labelargs.Keys(c.Labels)})
 	}
 
 	return toolkit.JSONResult(map[string]any{
@@ -177,6 +182,9 @@ func (h *chatbotHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 	if err = applyChatbotSections(c, args); err != nil {
 		return nil, err
 	}
+	if c.Labels, err = labelargs.Apply(ctx, args, c.ProjectID, c); err != nil {
+		return nil, err
+	}
 
 	c, err = sysService.DefaultChatbot.Create(ctx, c)
 	if err != nil {
@@ -223,6 +231,9 @@ func (h *chatbotHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 		return nil, err
 	}
 	if err = applyChatbotSections(c, args); err != nil {
+		return nil, err
+	}
+	if c.Labels, err = labelargs.Apply(ctx, args, c.ProjectID, c); err != nil {
 		return nil, err
 	}
 

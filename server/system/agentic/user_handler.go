@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
 	"time"
@@ -41,8 +42,8 @@ const (
 )
 
 // userItem is the compact projection returned by list mode. Single-item lookups
-// return the service type unchanged; lists must not, because meta, settings and
-// labels per row are noise when the caller is picking one user out of many.
+// return the service type unchanged; lists must not, because meta and settings
+// per row are noise when the caller is picking one user out of many.
 type userItem struct {
 	UserID      string     `json:"userID"`
 	Email       string     `json:"email"`
@@ -51,6 +52,7 @@ type userItem struct {
 	Kind        string     `json:"kind"`
 	SuspendedAt *time.Time `json:"suspendedAt"`
 	DeletedAt   *time.Time `json:"deletedAt"`
+	Labels      []string   `json:"labels,omitempty"`
 }
 
 func (h *userHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -93,6 +95,9 @@ func (h *userHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	if toolkit.Bool(args, "includeSuspended") {
 		f.Suspended = filter.StateInclusive
 	}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
+	}
 
 	if ref, err := toolkit.Ref(args, "role"); err != nil {
 		return nil, err
@@ -134,6 +139,7 @@ func (h *userHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 			Kind:        string(u.Kind),
 			SuspendedAt: u.SuspendedAt,
 			DeletedAt:   u.DeletedAt,
+			Labels:      labelargs.Keys(u.Labels),
 		})
 	}
 
@@ -162,6 +168,9 @@ func (h *userHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		Email:  email,
 		Name:   toolkit.Str(args, "name"),
 		Handle: toolkit.Str(args, "handle"),
+	}
+	if u.Labels, err = labelargs.Apply(ctx, args, u.ProjectID, u); err != nil {
+		return nil, err
 	}
 
 	u, err = sysService.DefaultUser.Create(ctx, u)
@@ -210,6 +219,9 @@ func (h *userHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	}
 	if v, ok := args["handle"]; ok {
 		u.Handle, _ = v.(string)
+	}
+	if u.Labels, err = labelargs.Apply(ctx, args, u.ProjectID, u); err != nil {
+		return nil, err
 	}
 
 	if u.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {

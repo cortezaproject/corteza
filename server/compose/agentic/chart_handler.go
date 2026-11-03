@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"slices"
 	"strconv"
 	"strings"
@@ -57,6 +58,9 @@ func (h *chartHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 	}
 
 	f := cmpTypes.ChartFilter{NamespaceID: nsID}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
+	}
 
 	page := toolkit.Page(args)
 	if f.Paging, err = filter.NewPaging(page.Limit, page.Cursor); err != nil {
@@ -72,14 +76,15 @@ func (h *chartHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 	// caller is picking one out of a list, and a namespace's worth of configs
 	// would swamp the result ceiling.
 	type chartItem struct {
-		ID     uint64 `json:"chartID,string"`
-		Name   string `json:"name"`
-		Handle string `json:"handle"`
+		ID     uint64   `json:"chartID,string"`
+		Name   string   `json:"name"`
+		Handle string   `json:"handle"`
+		Labels []string `json:"labels,omitempty"`
 	}
 
 	items := make([]chartItem, len(set))
 	for i, c := range set {
-		items[i] = chartItem{ID: c.ID, Name: c.Name, Handle: c.Handle}
+		items[i] = chartItem{ID: c.ID, Name: c.Name, Handle: c.Handle, Labels: labelargs.Keys(c.Labels)}
 	}
 
 	return toolkit.JSONResult(map[string]any{
@@ -126,6 +131,9 @@ func (h *chartHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mc
 	}
 	if d := toolkit.Str(args, "description"); d != "" {
 		c.Meta = &cmpTypes.ChartMeta{Description: d}
+	}
+	if c.Labels, err = applyLabels(ctx, args, nsID, c); err != nil {
+		return nil, err
 	}
 
 	c, err = cmpService.DefaultChart.Create(ctx, c)
@@ -202,6 +210,9 @@ func (h *chartHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mc
 			return nil, err
 		}
 		c.Config = cfg
+	}
+	if c.Labels, err = applyLabels(ctx, args, c.NamespaceID, c); err != nil {
+		return nil, err
 	}
 
 	if c.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {

@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 
 	cmpService "github.com/crusttech/human/server/compose/service"
@@ -30,9 +31,10 @@ type (
 	// translations are incidental to picking one out of a list, so a list drops
 	// them; a single-namespace lookup returns the full service type.
 	nsItem struct {
-		ID   uint64 `json:"namespaceID,string"`
-		Name string `json:"name"`
-		Slug string `json:"slug"`
+		ID     uint64   `json:"namespaceID,string"`
+		Name   string   `json:"name"`
+		Slug   string   `json:"slug"`
+		Labels []string `json:"labels,omitempty"`
 	}
 )
 
@@ -45,10 +47,13 @@ func NamespaceHandler(reg toolRegistrar, agents agentService) *namespaceHandler 
 
 // searchNamespaces returns a page of the slim projection plus the cursor for the
 // next page, or nil when there is none.
-func (h *namespaceHandler) searchNamespaces(ctx context.Context, page toolkit.Paging) ([]nsItem, *filter.PagingCursor, error) {
+func (h *namespaceHandler) searchNamespaces(ctx context.Context, args map[string]any, page toolkit.Paging) ([]nsItem, *filter.PagingCursor, error) {
 	f := cmpTypes.NamespaceFilter{}
 
 	var err error
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, nil, err
+	}
 	if f.Paging, err = filter.NewPaging(page.Limit, page.Cursor); err != nil {
 		return nil, nil, fmt.Errorf("invalid pageCursor: %w", err)
 	}
@@ -60,7 +65,7 @@ func (h *namespaceHandler) searchNamespaces(ctx context.Context, page toolkit.Pa
 
 	items := make([]nsItem, len(set))
 	for i, ns := range set {
-		items[i] = nsItem{ID: ns.ID, Name: ns.Name, Slug: ns.Slug}
+		items[i] = nsItem{ID: ns.ID, Name: ns.Name, Slug: ns.Slug, Labels: labelargs.Keys(ns.Labels)}
 	}
 
 	return items, out.NextPage, nil
@@ -78,7 +83,7 @@ func (h *namespaceHandler) lookup(ctx context.Context, req mcp.CallToolRequest) 
 	// discovers what exists in the first place.
 	nsRef := toolkit.Str(args, "namespace")
 	if nsRef == "" {
-		items, next, err := h.searchNamespaces(ctx, page)
+		items, next, err := h.searchNamespaces(ctx, args, page)
 		if err != nil {
 			return nil, err
 		}
@@ -99,7 +104,7 @@ func (h *namespaceHandler) lookup(ctx context.Context, req mcp.CallToolRequest) 
 	if err != nil {
 		// Ambiguous or absent — return the list alongside the error so the caller
 		// can pick the correct one without a second round trip.
-		items, next, listErr := h.searchNamespaces(ctx, page)
+		items, next, listErr := h.searchNamespaces(ctx, args, page)
 		if listErr != nil {
 			return nil, toolkit.Errf("namespace lookup", err)
 		}
@@ -130,12 +135,17 @@ func (h *namespaceHandler) create(ctx context.Context, req mcp.CallToolRequest) 
 		return nil, err
 	}
 
-	ns, err := cmpService.DefaultNamespace.Create(ctx, &cmpTypes.Namespace{
+	ns := &cmpTypes.Namespace{
 		Name:           name,
 		Slug:           slug,
 		Enabled:        parseBoolArg(args["enabled"], true),
 		CreatedByAgent: a.GetAgentIDFromContext(ctx),
-	})
+	}
+	if ns.Labels, err = labelargs.Apply(ctx, args, 0, ns); err != nil {
+		return nil, err
+	}
+
+	ns, err = cmpService.DefaultNamespace.Create(ctx, ns)
 	if errors.Is(err, cmpService.NamespaceErrGovernedOnly()) {
 		return nil, toolkit.WithCode(err, toolkit.CodeForbidden,
 			"build it as a project instead: system_project_create, after reading the project_setup skill")
@@ -174,6 +184,9 @@ func (h *namespaceHandler) update(ctx context.Context, req mcp.CallToolRequest) 
 	}
 	if v, ok := args["enabled"]; ok {
 		ns.Enabled = parseBoolArg(v, ns.Enabled)
+	}
+	if ns.Labels, err = labelargs.Apply(ctx, args, ns.ProjectID, ns); err != nil {
+		return nil, err
 	}
 
 	if ns.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {

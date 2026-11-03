@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"slices"
 	"sort"
 	"strconv"
@@ -30,13 +31,14 @@ type (
 	// made of, and dropping them would make a flat listing unreadable as a tree.
 	// A single-page lookup returns the full service type.
 	pageItem struct {
-		ID       uint64 `json:"pageID,string"`
-		Title    string `json:"title"`
-		Handle   string `json:"handle,omitempty"`
-		ParentID uint64 `json:"parentID,string"`
-		ModuleID uint64 `json:"moduleID,string,omitempty"`
-		Visible  bool   `json:"visible"`
-		Weight   int    `json:"weight"`
+		ID       uint64   `json:"pageID,string"`
+		Title    string   `json:"title"`
+		Handle   string   `json:"handle,omitempty"`
+		ParentID uint64   `json:"parentID,string"`
+		ModuleID uint64   `json:"moduleID,string,omitempty"`
+		Visible  bool     `json:"visible"`
+		Weight   int      `json:"weight"`
+		Labels   []string `json:"labels,omitempty"`
 	}
 
 	// pageNode is pageItem nested, for the tree listing.
@@ -131,6 +133,9 @@ func (h *pageHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	}
 
 	f := cmpTypes.PageFilter{NamespaceID: nsID}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
+	}
 
 	// Weight is the navigation order, and it is a sortable column, so the listing
 	// comes back in the order the pages are displayed in. The store appends the
@@ -242,6 +247,9 @@ func (h *pageHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		if pg.Meta, err = parsePageMeta(rawMeta); err != nil {
 			return nil, fmt.Errorf("invalid meta: %w", err)
 		}
+	}
+	if pg.Labels, err = applyLabels(ctx, args, nsID, pg); err != nil {
+		return nil, err
 	}
 
 	pg, err = cmpService.DefaultPage.Create(ctx, pg)
@@ -375,6 +383,9 @@ func (h *pageHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		if pg.Meta, err = parsePageMeta(rawMeta); err != nil {
 			return nil, fmt.Errorf("invalid meta: %w", err)
 		}
+	}
+	if pg.Labels, err = applyLabels(ctx, args, nsID, pg); err != nil {
+		return nil, err
 	}
 
 	if pg.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
@@ -628,6 +639,7 @@ func newPageItem(p *cmpTypes.Page) pageItem {
 		ModuleID: p.ModuleID,
 		Visible:  p.Visible,
 		Weight:   p.Weight,
+		Labels:   labelargs.Keys(p.Labels),
 	}
 }
 

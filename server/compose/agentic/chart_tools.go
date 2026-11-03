@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -39,12 +40,13 @@ func (h *chartHandler) register() {
 			mcp.WithDescription(
 				"List charts in a namespace, or look one up by name, handle, or ID. Provide 'chart' to fetch "+
 					"a single chart in full, including its config; omit it to list every chart in the "+
-					"namespace. A listing is trimmed to chartID, name and handle — it never carries the "+
+					"namespace. A listing is trimmed to chartID, name, handle and labels — it never carries the "+
 					"config, so fetch the chart itself before changing its configuration. "+
 					"Chart blocks on pages reference charts by chartID.",
 			),
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
 			mcp.WithString("chart", mcp.Description("Chart name, handle, or ID (as string to prevent precision loss). Omit to list all charts in the namespace.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum charts to return when listing, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			// Reading a definition is what a data agent does before it can read the
@@ -73,6 +75,7 @@ func (h *chartHandler) register() {
 			mcp.WithString("handle", mcp.Description("URL-friendly identifier. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed.")),
 			mcp.WithString("config", mcp.Required(), mcp.Description(chartConfigDoc)),
 			mcp.WithString("description", mcp.Description("A note stored with the chart as meta.description: what it shows and any caveat a reader should know, e.g. \"Open deals only; amounts in EUR\". Markdown, shown formatted.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			chartKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -96,6 +99,7 @@ func (h *chartHandler) register() {
 			mcp.WithString("handle", mcp.Description("New handle")),
 			mcp.WithString("description", mcp.Description("New note, stored with the chart as meta.description: what it shows and any caveat a reader should know. Markdown, shown formatted. An empty string clears it.")),
 			mcp.WithString("config", mcp.Description(chartConfigDoc)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			chartKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),

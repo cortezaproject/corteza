@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -32,7 +33,7 @@ func (h *pageHandler) register() {
 					"layout — this is the only mode that returns blocks, and it is what you call before "+
 					"changing them, because compose_page_update needs the existing blockIDs. "+
 					"Omit 'page' to list the namespace's pages as "+
-					"{pageID, title, handle, parentID, moduleID, visible, weight}, ordered by navigation "+
+					"{pageID, title, handle, parentID, moduleID, visible, weight, labels}, ordered by navigation "+
 					"weight and paged with 'limit' and 'pageCursor'. parentID is the page's parent, 0 for a "+
 					"root-level page, so the hierarchy is reconstructible from a listing. "+
 					"Set 'tree' to true to get that same slim view nested as a hierarchy instead. A tree is "+
@@ -44,6 +45,7 @@ func (h *pageHandler) register() {
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
 			mcp.WithString("page", mcp.Description("Page title, handle, or ID (as string to prevent precision loss). Omit to list the namespace's pages instead.")),
 			mcp.WithBoolean("tree", mcp.Description("List the pages nested as a hierarchy instead of a flat list. Ignored when 'page' is given, and not paged.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum pages to return when listing, default 50, capped at 200. Ignored in tree mode.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page of the listing. Ignored in tree mode.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
@@ -74,6 +76,7 @@ Call compose_page_block_schema with the block kind to get its options before cre
 			mcp.WithString("blocks", mcp.Description(`JSON array of page blocks. Grid is 48 columns wide. A dashboard is rows of blocks: a row of four tiles above a full-width list is [{"kind":"Metric","title":"Total","xywh":[0,0,12,20],"options":{...}},{"kind":"Metric","title":"Open","xywh":[12,0,12,20],"options":{...}},{"kind":"Metric","title":"Urgent","xywh":[24,0,12,20],"options":{...}},{"kind":"Metric","title":"Overdue","xywh":[36,0,12,20],"options":{...}},{"kind":"Chart","title":"By month","xywh":[0,20,24,30],"options":{...}},{"kind":"Chart","title":"By owner","xywh":[24,20,24,30],"options":{...}},{"kind":"RecordList","title":"All tasks","xywh":[0,50,48,30],"options":{...}}] — four tiles across at y=0, two half-width charts across at y=20, the list full width below them. Omit xywh on a block to have it placed for you. Call compose_page_block_schema first for kind-specific options.`)),
 			mcp.WithString("config", mcp.Description(`JSON object for page configuration. Example: {"navItem":{"expanded":true}}. A navigation icon is optional; a preset is {"navItem":{"icon":{"type":"library","src":"pi pi-table","style":{"hue":"teal"}}}}, src one of the page presets and hue a palette name or left out (an unknown one is rejected with the list). Inline-svg and other library icons are rejected.`)),
 			mcp.WithString("meta", mcp.Description(`JSON object for page meta. Example: {"allowPersonalLayouts":true}`)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			pageKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -117,6 +120,7 @@ Call compose_page_block_schema with the block kind to get its options before cre
 			mcp.WithString("blocks", mcp.Description(`JSON array of page blocks. Merged by blockID — include blockID to update an existing block, omit blockID to add a new one. Blocks are never removed here; omitting one keeps it, and compose_page_remove_blocks is what deletes one. Grid is 48 columns wide; a full-width block uses xywh [0,0,48,20] and a quarter-width tile [0,0,12,20]. xywh is read only for blocks NEW to the page; on an existing block it is accepted, echoed back and ignored, because placement lives on the layout. Moving or resizing an existing block is compose_page_layout_update.`)),
 			mcp.WithString("config", mcp.Description(`JSON object for page configuration. Replaces existing config. Example: {"navItem":{"expanded":true}}. A navigation icon is optional; a preset is {"navItem":{"icon":{"type":"library","src":"pi pi-table","style":{"hue":"teal"}}}}, src one of the page presets and hue a palette name or left out (an unknown one is rejected with the list). Inline-svg and other library icons are rejected.`)),
 			mcp.WithString("meta", mcp.Description(`JSON object for page meta. Replaces existing meta. Example: {"allowPersonalLayouts":true}`)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			pageKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),

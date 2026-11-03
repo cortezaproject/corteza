@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -61,7 +62,7 @@ func (h *agentHandler) register() {
 				"Read the AI agents configured on this instance — an agent is a model, a system prompt and "+
 					"an allow-list of tools it may call. "+
 					"Provide 'agent' to fetch one whole, with all five configuration sections; omit it to "+
-					"list them as {agentID, handle, short, status}. "+
+					"list them as {agentID, handle, short, status, labels}. "+
 					"Call this before system_agent_update: an update replaces whole sections, so you need "+
 					"the current one to send back an edited copy. "+
 					"An agent is not a chatbot — a chatbot is the widget and the conversation, and it "+
@@ -71,6 +72,7 @@ func (h *agentHandler) register() {
 			mcp.WithString("query", mcp.Description("Free-text search across the agents.")),
 			mcp.WithString("handle", mcp.Description("Filter the listing to an exact handle.")),
 			mcp.WithString("status", mcp.Description(`Filter the listing by status, e.g. "active". New agents are created active.`)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithBoolean("includeDeleted", mcp.Description("Include soft-deleted agents in the listing. They are excluded by default, which is why undelete needs an ID.")),
 			mcp.WithString("limit", mcp.Description("Maximum agents to return when listing, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
@@ -105,6 +107,7 @@ func (h *agentHandler) register() {
 					"namespace, so whatever tools you grant are confined to it. It does NOT grant any tool: an agent scoped "+
 					"here and granted nothing still reaches nothing. Ignored when 'access' already says "+
 					"something. It is not stored — what is stored is the scope it produced.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),
@@ -131,6 +134,7 @@ func (h *agentHandler) register() {
 			mcp.WithString("behavior", mcp.Description(agentBehaviorDoc)),
 			mcp.WithString("execution", mcp.Description(agentExecutionDoc)),
 			mcp.WithString("access", mcp.Description(agentAccessDoc)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),

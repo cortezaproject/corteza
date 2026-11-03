@@ -3,6 +3,8 @@ package agentic
 import (
 	"context"
 	"fmt"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
 	"time"
@@ -28,10 +30,11 @@ type (
 	// for. The summary carries only what is needed to pick one out of a list;
 	// the caller then fetches that one workflow in full.
 	workflowSummary struct {
-		WorkflowID string `json:"workflowID"`
-		Handle     string `json:"handle"`
-		Name       string `json:"name,omitempty"`
-		Enabled    bool   `json:"enabled"`
+		WorkflowID string   `json:"workflowID"`
+		Handle     string   `json:"handle"`
+		Name       string   `json:"name,omitempty"`
+		Enabled    bool     `json:"enabled"`
+		Labels     []string `json:"labels,omitempty"`
 	}
 
 	// workflowWritten is what create and update return.
@@ -82,8 +85,12 @@ func (h *workflowHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (
 	}
 
 	query := toolkit.Str(args, "query")
+	labels, err := labelargs.Filter(args)
+	if err != nil {
+		return nil, err
+	}
 
-	set, f, err := h.search(ctx, query, paging, toolkit.Bool(args, "includeDisabled"))
+	set, f, err := h.search(ctx, query, labels, paging, toolkit.Bool(args, "includeDisabled"))
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +101,7 @@ func (h *workflowHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (
 	// caller is paging through.
 	if len(set) == 0 && query != "" && page.Cursor == "" {
 		if slugQuery := strings.ReplaceAll(strings.ToLower(query), " ", "_"); slugQuery != query {
-			if set, f, err = h.search(ctx, slugQuery, paging, toolkit.Bool(args, "includeDisabled")); err != nil {
+			if set, f, err = h.search(ctx, slugQuery, labels, paging, toolkit.Bool(args, "includeDisabled")); err != nil {
 				return nil, err
 			}
 		}
@@ -106,6 +113,7 @@ func (h *workflowHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (
 			WorkflowID: strconv.FormatUint(wf.ID, 10),
 			Handle:     wf.Handle,
 			Enabled:    wf.Enabled,
+			Labels:     labelargs.Keys(wf.Labels),
 		}
 		if wf.Meta != nil {
 			items[i].Name = wf.Meta.Name
@@ -154,6 +162,9 @@ func (h *workflowHandler) create(ctx context.Context, req mcp.CallToolRequest) (
 	}
 
 	if wf.RunAs, err = toolkit.ID(args, "runAs"); err != nil {
+		return nil, err
+	}
+	if wf.Labels, err = labelargs.Apply(ctx, args, wf.ProjectID, wf); err != nil {
 		return nil, err
 	}
 
@@ -237,6 +248,9 @@ func (h *workflowHandler) update(ctx context.Context, req mcp.CallToolRequest) (
 		if upd.RunAs, err = toolkit.ID(args, "runAs"); err != nil {
 			return nil, err
 		}
+	}
+	if upd.Labels, err = labelargs.Apply(ctx, args, upd.ProjectID, upd); err != nil {
+		return nil, err
 	}
 
 	// Collections replace (§8.2). The service reads a nil Steps or Paths as
@@ -509,10 +523,11 @@ func (h *workflowHandler) executionTrace(ctx context.Context, req mcp.CallToolRe
 // because WorkflowFilter.Disabled defaults to StateExcluded everywhere in the
 // product, and a lookup that quietly disagreed with the rest of it would be its
 // own kind of surprise.
-func (h *workflowHandler) search(ctx context.Context, query string, paging filter.Paging, includeDisabled bool) (autoTypes.WorkflowSet, autoTypes.WorkflowFilter, error) {
+func (h *workflowHandler) search(ctx context.Context, query string, labels map[string]labelTypes.LabelValue, paging filter.Paging, includeDisabled bool) (autoTypes.WorkflowSet, autoTypes.WorkflowFilter, error) {
 	ff := autoTypes.WorkflowFilter{
 		ProjectID: projectlink.From(ctx),
 		Query:     query,
+		Labels:    labels,
 		Paging:    paging,
 	}
 

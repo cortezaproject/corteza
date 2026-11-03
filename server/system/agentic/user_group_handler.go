@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"time"
 
@@ -40,6 +41,7 @@ type userGroupItem struct {
 	ParentIDs   []string   `json:"parentIDs"`
 	ArchivedAt  *time.Time `json:"archivedAt"`
 	DeletedAt   *time.Time `json:"deletedAt"`
+	Labels      []string   `json:"labels,omitempty"`
 }
 
 // userGroupMember is the projection for member_list. The REST controller returns
@@ -82,6 +84,9 @@ func (h *userGroupHandler) lookup(ctx context.Context, req mcp.CallToolRequest) 
 		Query:    toolkit.Str(args, "query"),
 		Deleted:  deleted,
 		Archived: archived,
+	}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
 	}
 
 	page := toolkit.Page(args)
@@ -129,6 +134,9 @@ func (h *userGroupHandler) create(ctx context.Context, req mcp.CallToolRequest) 
 	}
 
 	if g.Config.Paths, err = h.parsePaths(ctx, toolkit.Str(args, "parents")); err != nil {
+		return nil, err
+	}
+	if g.Labels, err = labelargs.Apply(ctx, args, 0, g); err != nil {
 		return nil, err
 	}
 
@@ -188,6 +196,9 @@ func (h *userGroupHandler) update(ctx context.Context, req mcp.CallToolRequest) 
 		}
 	}
 
+	if upd.Labels, err = labelargs.Apply(ctx, args, 0, upd); err != nil {
+		return nil, err
+	}
 	if upd.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
 		return nil, err
 	}
@@ -417,6 +428,7 @@ func newUserGroupItem(g *sysTypes.UserGroup) userGroupItem {
 		ParentIDs:   []string{},
 		ArchivedAt:  g.ArchivedAt,
 		DeletedAt:   g.DeletedAt,
+		Labels:      labelargs.Keys(g.Labels),
 	}
 
 	if g.Meta != nil {

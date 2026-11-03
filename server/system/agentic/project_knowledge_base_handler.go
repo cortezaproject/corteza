@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strings"
 	"time"
 
@@ -76,6 +77,7 @@ type (
 		Title           string         `json:"title"`
 		Description     string         `json:"description,omitempty"`
 		Modules         []kbModuleItem `json:"modules"`
+		Labels          []string       `json:"labels,omitempty"`
 		CreatedAt       time.Time      `json:"createdAt"`
 		UpdatedAt       *time.Time     `json:"updatedAt,omitempty"`
 		DeletedAt       *time.Time     `json:"deletedAt,omitempty"`
@@ -86,6 +88,7 @@ type (
 		Handle          string     `json:"handle,omitempty"`
 		Title           string     `json:"title"`
 		Modules         int        `json:"modules"`
+		Labels          []string   `json:"labels,omitempty"`
 		DeletedAt       *time.Time `json:"deletedAt,omitempty"`
 	}
 )
@@ -123,6 +126,9 @@ func (h *projectHandler) knowledgeBaseLookup(ctx context.Context, req mcp.CallTo
 		Query:     strings.TrimSpace(toolkit.Str(args, "query")),
 		Deleted:   deleted,
 	}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
+	}
 	if f.Paging, err = paging(args); err != nil {
 		return nil, err
 	}
@@ -139,6 +145,7 @@ func (h *projectHandler) knowledgeBaseLookup(ctx context.Context, req mcp.CallTo
 			Handle:          kb.Handle,
 			Title:           kb.Title,
 			Modules:         len(kbModuleIDs(kb, p.Config.NamespaceID)),
+			Labels:          labelargs.Keys(kb.Labels),
 			DeletedAt:       kb.DeletedAt,
 		})
 	}
@@ -179,6 +186,9 @@ func (h *projectHandler) knowledgeBaseCreate(ctx context.Context, req mcp.CallTo
 	if err = kbModulesArg(ctx, args, p, kb); err != nil {
 		return nil, err
 	}
+	if kb.Labels, err = labelargs.Apply(ctx, args, p.ID, kb); err != nil {
+		return nil, err
+	}
 
 	if kb, err = projectKnowledgeBases.create(ctx, kb); err != nil {
 		return nil, toolkit.Errf("knowledge base create", err)
@@ -212,6 +222,9 @@ func (h *projectHandler) knowledgeBaseUpdate(ctx context.Context, req mcp.CallTo
 	setText(args, "handle", &kb.Handle)
 	setText(args, "description", &kb.Description)
 	if err = kbModulesArg(ctx, args, p, kb); err != nil {
+		return nil, err
+	}
+	if kb.Labels, err = labelargs.Apply(ctx, args, p.ID, kb); err != nil {
 		return nil, err
 	}
 
@@ -354,6 +367,7 @@ func kbResult(ctx context.Context, p *sysTypes.Project, kb *sysTypes.KnowledgeBa
 		Title:           kb.Title,
 		Description:     kb.Description,
 		Modules:         []kbModuleItem{},
+		Labels:          labelargs.Keys(kb.Labels),
 		CreatedAt:       kb.CreatedAt,
 		UpdatedAt:       kb.UpdatedAt,
 		DeletedAt:       kb.DeletedAt,

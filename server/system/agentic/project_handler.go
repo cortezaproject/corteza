@@ -4,6 +4,7 @@ import (
 	"context"
 	stdErrors "errors"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strings"
 	"time"
 
@@ -197,6 +198,7 @@ type projectDetail struct {
 	RootProjectID    string     `json:"rootProjectID"`
 	ParentRevisionID string     `json:"parentRevisionID,omitempty"`
 	NamespaceID      string     `json:"namespaceID"`
+	Labels           []string   `json:"labels,omitempty"`
 	CreatedAt        time.Time  `json:"createdAt"`
 	UpdatedAt        *time.Time `json:"updatedAt,omitempty"`
 }
@@ -213,6 +215,7 @@ func newProjectDetail(p *sysTypes.Project) projectDetail {
 		Revision:      p.Revision,
 		RootProjectID: fmt.Sprintf("%d", p.RootProjectID()),
 		NamespaceID:   fmt.Sprintf("%d", p.Config.NamespaceID),
+		Labels:        labelargs.Keys(p.Labels),
 		CreatedAt:     p.CreatedAt,
 		UpdatedAt:     p.UpdatedAt,
 	}
@@ -224,13 +227,14 @@ func newProjectDetail(p *sysTypes.Project) projectDetail {
 
 // projectItem is the compact projection returned by list mode.
 type projectItem struct {
-	ProjectID     string `json:"projectID"`
-	Handle        string `json:"handle,omitempty"`
-	Name          string `json:"name"`
-	Status        string `json:"status"`
-	Revision      int    `json:"revision"`
-	RootProjectID string `json:"rootProjectID"`
-	NamespaceID   string `json:"namespaceID"`
+	ProjectID     string   `json:"projectID"`
+	Handle        string   `json:"handle,omitempty"`
+	Name          string   `json:"name"`
+	Status        string   `json:"status"`
+	Revision      int      `json:"revision"`
+	RootProjectID string   `json:"rootProjectID"`
+	NamespaceID   string   `json:"namespaceID"`
+	Labels        []string `json:"labels,omitempty"`
 }
 
 func projectLinks(p *sysTypes.Project) map[string]string {
@@ -282,6 +286,9 @@ func (h *projectHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 		Status:    sysTypes.ProjectStatus(strings.TrimSpace(toolkit.Str(args, "status"))),
 		HeadsOnly: toolkit.Bool(args, "headsOnly"),
 	}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
+	}
 
 	page := toolkit.Page(args)
 	if f.Paging, err = filter.NewPaging(page.Limit, page.Cursor); err != nil {
@@ -313,6 +320,7 @@ func newProjectItem(p *sysTypes.Project) projectItem {
 		Revision:      p.Revision,
 		RootProjectID: fmt.Sprintf("%d", p.RootProjectID()),
 		NamespaceID:   fmt.Sprintf("%d", p.Config.NamespaceID),
+		Labels:        labelargs.Keys(p.Labels),
 	}
 }
 
@@ -404,6 +412,9 @@ func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 	if err = tileArgs(args, &p.Meta); err != nil {
 		return nil, err
 	}
+	if p.Labels, err = labelargs.Apply(ctx, args, 0, p); err != nil {
+		return nil, err
+	}
 
 	if p, err = sysService.DefaultProject.Create(ctx, p); err != nil {
 		return nil, toolkit.Errf("project creation", err)
@@ -442,6 +453,9 @@ func (h *projectHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 		p.Meta.Description = strings.TrimSpace(v)
 	}
 	if err = tileArgs(args, &p.Meta); err != nil {
+		return nil, err
+	}
+	if p.Labels, err = labelargs.Apply(ctx, args, 0, p); err != nil {
 		return nil, err
 	}
 

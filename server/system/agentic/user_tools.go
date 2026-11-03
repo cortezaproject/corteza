@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -30,7 +31,7 @@ func (h *userHandler) register() {
 				"Look up one user by ID, handle or email address, or list and filter the user accounts on "+
 					"this Human instance. Provide 'user' to fetch one, which returns the full record including "+
 					"meta and labels; omit it to list, which returns a compact form (userID, email, handle, "+
-					"name, kind, suspendedAt, deletedAt) — fetch by ref when you need more than that. "+
+					"name, kind, suspendedAt, deletedAt, labels) — fetch by ref when you need more than that. "+
 					"Listing hides deleted and suspended accounts unless you ask for them, and returns only "+
 					"ordinary users unless you set 'kind' or 'allKinds'. This is also the only way to obtain "+
 					"the numeric userID that system_user_undelete requires.",
@@ -46,6 +47,7 @@ func (h *userHandler) register() {
 			mcp.WithBoolean("allKinds", mcp.Description("Return ordinary and system accounts together, ignoring 'kind'.")),
 			mcp.WithBoolean("includeDeleted", mcp.Description("Also return soft-deleted users. Off by default. Set this to find the numeric userID that system_user_undelete needs.")),
 			mcp.WithBoolean("includeSuspended", mcp.Description("Also return suspended users. Off by default, so a suspended account is invisible to a plain list.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
@@ -69,6 +71,7 @@ func (h *userHandler) register() {
 			mcp.WithString("email", mcp.Required(), mcp.Description("Email address. Must be a valid address and unique among users that are not deleted. This is what the person signs in with.")),
 			mcp.WithString("name", mcp.Description("Display name, e.g. \"Ada Lovelace\". Optional but used to derive the handle and the avatar initials.")),
 			mcp.WithString("handle", mcp.Description("URL-safe handle, letters/digits/._- starting with a letter, at least 2 characters. Omit to have one generated from the name and email.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),
@@ -92,6 +95,7 @@ func (h *userHandler) register() {
 			mcp.WithString("email", mcp.Description("New email address. Must be valid and unique. Cannot be cleared.")),
 			mcp.WithString("name", mcp.Description("New display name. Empty clears it.")),
 			mcp.WithString("handle", mcp.Description("New handle. Empty clears it. Must be unique among users that are not deleted.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			toolkit.WithUpdatedAt(),

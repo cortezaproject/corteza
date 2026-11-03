@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -41,7 +42,7 @@ func (h *chatbotHandler) register() {
 					"the conversation around it, and it delegates the thinking to an agent through a "+
 					"scenario. "+
 					"Provide 'chatbot' to fetch one whole, with its handoff, styling and scenarios; omit "+
-					"it to list them as {chatbotID, handle, name, enabled}. "+
+					"it to list them as {chatbotID, handle, name, enabled, labels}. "+
 					"Call this before system_chatbot_update: an update replaces whole sections. "+
 					"A chatbot is not an agent — see system_agent_lookup for the model and prompt behind "+
 					"it. Conversation transcripts are deliberately not reachable here.",
@@ -50,6 +51,7 @@ func (h *chatbotHandler) register() {
 			mcp.WithString("query", mcp.Description("Free-text search across the chatbots.")),
 			mcp.WithString("handle", mcp.Description("Filter the listing to an exact handle.")),
 			mcp.WithBoolean("includeDeleted", mcp.Description("Include soft-deleted chatbots in the listing. They are excluded by default, which is why undelete needs an ID.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum chatbots to return when listing, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
@@ -78,6 +80,7 @@ func (h *chatbotHandler) register() {
 			mcp.WithString("handoff", mcp.Description(chatbotHandoffDoc)),
 			mcp.WithString("styling", mcp.Description(chatbotStylingDoc)),
 			mcp.WithString("scenarios", mcp.Description(chatbotScenariosDoc)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),
@@ -108,6 +111,7 @@ func (h *chatbotHandler) register() {
 			mcp.WithString("handoff", mcp.Description(chatbotHandoffDoc)),
 			mcp.WithString("styling", mcp.Description(chatbotStylingDoc)),
 			mcp.WithString("scenarios", mcp.Description(chatbotScenariosDoc)),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),

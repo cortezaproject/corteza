@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
 
@@ -46,10 +47,11 @@ func TAQHandler(reg toolRegistrar) *taqHandler {
 // TAQ carries its full trigger, step and path graph and one graph per row
 // would flood the caller's context.
 type taqItem struct {
-	AutomationID string `json:"automationID"`
-	Handle       string `json:"handle"`
-	Name         string `json:"name"`
-	Enabled      bool   `json:"enabled"`
+	AutomationID string   `json:"automationID"`
+	Handle       string   `json:"handle"`
+	Name         string   `json:"name"`
+	Enabled      bool     `json:"enabled"`
+	Labels       []string `json:"labels,omitempty"`
 }
 
 func (h *taqHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -72,6 +74,9 @@ func (h *taqHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	f := autoTypes.NgAutomationFilter{Query: query, ProjectID: projectlink.From(ctx)}
 	if toolkit.Bool(args, "includeDisabled") {
 		f.Disabled = filter.StateInclusive
+	}
+	if f.Labels, err = labelargs.Filter(args); err != nil {
+		return nil, err
 	}
 
 	page := toolkit.Page(args)
@@ -101,6 +106,7 @@ func (h *taqHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 			AutomationID: strconv.FormatUint(taq.ID, 10),
 			Handle:       taq.Handle,
 			Enabled:      taq.Enabled,
+			Labels:       labelargs.Keys(taq.Labels),
 		}
 		if taq.Meta != nil {
 			item.Name = taq.Meta.Short
@@ -137,6 +143,7 @@ type taqWriteResult struct {
 	Handle       string                         `json:"handle"`
 	Name         string                         `json:"name"`
 	Enabled      bool                           `json:"enabled"`
+	Labels       []string                       `json:"labels,omitempty"`
 	Runnable     bool                           `json:"runnable"`
 	Triggers     []taqTriggerItem               `json:"triggers"`
 	Steps        []taqStepItem                  `json:"steps"`
@@ -194,6 +201,9 @@ func (h *taqHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 		newTaq.Enabled = v
 	}
 	if newTaq.RunAs, err = toolkit.ID(args, "runAs"); err != nil {
+		return nil, err
+	}
+	if newTaq.Labels, err = labelargs.Apply(ctx, args, newTaq.ProjectID, newTaq); err != nil {
 		return nil, err
 	}
 
@@ -284,6 +294,9 @@ func (h *taqHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 		if upd.RunAs, err = toolkit.ID(args, "runAs"); err != nil {
 			return nil, err
 		}
+	}
+	if upd.Labels, err = labelargs.Apply(ctx, args, current.ProjectID, upd); err != nil {
+		return nil, err
 	}
 
 	// Absent leaves a collection alone, [] clears it (CONVENTIONS.md §8.2).
@@ -586,6 +599,7 @@ func taqWriteResultOf(taq *autoTypes.NgAutomation, submitted []string) taqWriteR
 		AutomationID: strconv.FormatUint(taq.ID, 10),
 		Handle:       taq.Handle,
 		Enabled:      taq.Enabled,
+		Labels:       labelargs.Keys(taq.Labels),
 		Issues:       taq.Issues,
 		Runnable:     taq.Enabled && len(taq.Issues) == 0,
 		Triggers:     make([]taqTriggerItem, 0, len(taq.Triggers)),

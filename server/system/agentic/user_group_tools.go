@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -29,7 +30,7 @@ func (h *userGroupHandler) register() {
 					"every member of a group gets what the group and its ancestors are allowed to do. "+
 					"Provide 'userGroup' to fetch one group in full, including its parent links, description "+
 					"and labels; omit it to list groups as {userGroupID, handle, short, isRoot, parentIDs, "+
-					"archivedAt, deletedAt}. "+
+					"archivedAt, deletedAt, labels}. "+
 					"A user group has no name field — the handle is its identifier and 'short' is the only "+
 					"human label it carries. "+
 					"Members are never returned here, by either mode; call system_user_group_member_list for "+
@@ -43,6 +44,7 @@ func (h *userGroupHandler) register() {
 			mcp.WithString("query", mcp.Description("Substring match against the handle. Only the handle is searched — descriptions are not indexed.")),
 			mcp.WithBoolean("includeDeleted", mcp.Description("Include soft-deleted groups. Needed to find a group before calling system_user_group_undelete.")),
 			mcp.WithBoolean("includeArchived", mcp.Description("Include archived groups. Archiving is separate from deleting; a group can be one, both or neither.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum groups to return when listing, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
@@ -67,6 +69,7 @@ func (h *userGroupHandler) register() {
 			mcp.WithString("parents", mcp.Description("JSON array of parent groups, e.g. [\"engineering\"] or [{\"parent\":\"engineering\",\"name\":\"reporting-line\"}]. Each 'parent' is a group handle or ID as a string. Give every entry a distinct 'name' when there is more than one parent — duplicate or missing names are rejected. Omit only for the root group.")),
 			mcp.WithString("short", mcp.Description("Short human label for the group, shown where a handle would read badly.")),
 			mcp.WithString("description", mcp.Description("Longer description of what the group is for. Markdown, shown formatted.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),
@@ -92,6 +95,7 @@ func (h *userGroupHandler) register() {
 			mcp.WithString("parents", mcp.Description("Replacement JSON array of parent groups, e.g. [\"engineering\"] or [{\"parent\":\"engineering\",\"name\":\"reporting-line\"}]. Replaces every existing parent link. Omit to leave the current parents alone.")),
 			mcp.WithString("short", mcp.Description("New short label. Empty clears it.")),
 			mcp.WithString("description", mcp.Description("New description. Markdown, shown formatted. Empty clears it.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			toolkit.WithUpdatedAt(),

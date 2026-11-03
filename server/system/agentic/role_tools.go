@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -33,7 +34,7 @@ func (h *roleHandler) register() {
 			mcp.WithDescription(
 				"Look up a role by ID, handle or name, or list and filter roles. Provide 'role' to fetch "+
 					"one, which returns the whole role plus isSystem and isClosed; omit it to list, which "+
-					"returns a compact form (roleID, name, handle, isSystem, isClosed, archivedAt, deletedAt). "+
+					"returns a compact form (roleID, name, handle, isSystem, isClosed, archivedAt, deletedAt, labels). "+
 					"Read this before any role write. A role is a permission container: whatever it is granted "+
 					"is held by everyone in it, so knowing which role you are about to touch matters. isSystem "+
 					"marks the roles the instance itself runs on — the bypass, authenticated and anonymous "+
@@ -53,6 +54,7 @@ func (h *roleHandler) register() {
 			mcp.WithString("userGroup", mcp.Description("Only roles this user group is a member of. Group ID as a string or handle. Cannot be combined with member.")),
 			mcp.WithBoolean("includeDeleted", mcp.Description("Include soft-deleted roles. This is how you find the roleID that system_role_undelete needs.")),
 			mcp.WithBoolean("includeArchived", mcp.Description("Include archived roles, which are otherwise hidden.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
@@ -78,6 +80,7 @@ func (h *roleHandler) register() {
 			mcp.WithString("name", mcp.Required(), mcp.Description("Human-readable name, e.g. \"Support agents\". Must be unique.")),
 			mcp.WithString("handle", mcp.Description("Stable identifier, e.g. \"support-agents\". Letters, digits, dash and underscore, at least 2 characters. Must be unique.")),
 			mcp.WithString("description", mcp.Description("What the role is for; say what it grants, since nothing else records that. Markdown, shown formatted.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			roleKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -104,6 +107,7 @@ func (h *roleHandler) register() {
 			mcp.WithString("name", mcp.Description("New name. Empty clears it. Must stay unique.")),
 			mcp.WithString("handle", mcp.Description("New handle. Empty clears it, which leaves the role referenceable only by ID or name. Must stay unique.")),
 			mcp.WithString("description", mcp.Description("New description. Markdown, shown formatted. Empty clears it. Other role metadata, including any context expression, is left untouched.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			roleKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),

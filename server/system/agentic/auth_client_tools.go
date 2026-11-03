@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -42,6 +43,7 @@ func (h *authClientHandler) register() {
 			mcp.WithString("authClient", mcp.Description("Auth client ID as a string, to prevent precision loss, or the client's handle. Omit to list instead.")),
 			mcp.WithString("handle", mcp.Description("List only the client whose handle is exactly this. Ignored when 'authClient' is given; unlike a lookup by handle, an unknown value returns an empty list rather than an error.")),
 			mcp.WithBoolean("includeDeleted", mcp.Description("Include soft-deleted auth clients. They are hidden by default, so this is how you find one to restore with system_auth_client_undelete.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.FilterDoc)),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
@@ -88,6 +90,7 @@ func (h *authClientHandler) register() {
 			mcp.WithBoolean("trusted", mcp.Description("A trusted client skips the consent screen a person is otherwise shown when authorizing it. Set it only for clients this instance itself owns.")),
 			mcp.WithString("validFrom", mcp.Description("Client cannot be used before this time. RFC3339, e.g. 2026-08-03T09:00:00Z. Omit for no lower bound.")),
 			mcp.WithString("expiresAt", mcp.Description("Client cannot be used after this time. RFC3339. Omit for a credential that never expires on its own.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),
@@ -122,6 +125,7 @@ func (h *authClientHandler) register() {
 			mcp.WithString("scope", mcp.Description("Space-separated OAuth2 scopes the client may request, e.g. \"profile api\". Empty clears it.")),
 			mcp.WithString("validFrom", mcp.Description("Client is unusable before this time. RFC3339, e.g. 2026-08-03T09:00:00Z. Empty removes the restriction.")),
 			mcp.WithString("expiresAt", mcp.Description("Client is unusable after this time. RFC3339. Empty removes the expiry.")),
+			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			toolkit.WithUpdatedAt(),
