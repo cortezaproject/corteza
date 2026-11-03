@@ -1501,7 +1501,8 @@
   "blocksParent": "bool",
   "slaPolicy": "string",
   "respondMins": "int",
-  "resolveMins": "int"
+  "resolveMins": "int",
+  "slaTold": "map[string]string"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

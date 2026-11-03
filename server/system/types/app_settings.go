@@ -32,6 +32,9 @@ type (
 
 		PauseCustomer   *bool `json:"pauseCustomer,omitempty"`
 		PauseThirdParty *bool `json:"pauseThirdParty,omitempty"`
+
+		// The user told when a clock passes its deadline.
+		EscalateTo string `json:"escalateTo"`
 	}
 
 	// DeskChange is one save of the Service Desk settings: who made it, when,

@@ -35,6 +35,8 @@ export const useDeskChanges = () => {
         to: duration(Number(next)),
       })
     }
+    if (part === 'sla' && key === 'escalateTo')
+      return t(`${S}.changes.escalateTo`, { from: person(old), to: person(next) })
     if (part === 'sla' && key === 'warnPct')
       return t(`${S}.changes.warnPct`, { from: old, to: next })
     if (part === 'sla') return t(`${S}.changes.${key}`, { from: onOff(old), to: onOff(next) })

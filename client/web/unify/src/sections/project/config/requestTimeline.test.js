@@ -145,6 +145,31 @@ describe('timelineLines', () => {
     ])
   })
 
+  it("words a clock's warning and escalation as the service level's, with who it told", () => {
+    const lines = timelineLines(
+      {
+        entries: [
+          { actionID: 'b', event: 'slaEscalated', clock: 'resolve', notifiedIDs: ['9'] },
+          { actionID: 'a', event: 'slaWarned', clock: 'respond', notifiedIDs: ['7', '8'] },
+          { actionID: 'c', event: 'slaEscalated', clock: 'resolve' },
+        ],
+      },
+      request,
+    )
+    expect(lines.map(l => l.bySla)).toEqual([true, true, true])
+    expect(lines.map(l => l.parts)).toEqual([
+      [{ key: 'slaEscalated', clock: 'resolve', userIDs: ['9'] }],
+      [{ key: 'slaWarned', clock: 'respond', userIDs: ['7', '8'] }],
+      [{ key: 'slaEscalated', clock: 'resolve', userIDs: [] }],
+    ])
+    expect(
+      partsOf([{ event: 'slaWarned', clock: 'resolve' }], {
+        ...request,
+        sla: { policy: 'due_date' },
+      }),
+    ).toEqual([[{ key: 'slaWarned', clock: 'due', userIDs: [] }]])
+  })
+
   it('keeps the order the server sent, newest first', () => {
     const lines = timelineLines(
       {

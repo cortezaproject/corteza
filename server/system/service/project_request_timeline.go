@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
@@ -31,8 +32,8 @@ type (
 		ActionID string    `json:"actionID"`
 		At       time.Time `json:"at"`
 
-		// Event is created, updated, carriedOver, refired, personAdded or
-		// personRemoved.
+		// Event is created, updated, carriedOver, refired, personAdded,
+		// personRemoved, slaWarned or slaEscalated.
 		Event   string `json:"event"`
 		ActorID string `json:"actorID,omitempty"`
 
@@ -52,6 +53,11 @@ type (
 		// The collaborator or watcher added or taken off, and which they are.
 		PersonID   string `json:"personID,omitempty"`
 		PersonKind string `json:"personKind,omitempty"`
+
+		// The clock a warning or an escalation was of (respond, resolve), and
+		// who it told.
+		Clock       string   `json:"clock,omitempty"`
+		NotifiedIDs []string `json:"notifiedIDs,omitempty"`
 	}
 )
 
@@ -65,13 +71,16 @@ var requestTimelineEvents = map[string]string{
 
 	"addPerson":    "personAdded",
 	"removePerson": "personRemoved",
+
+	"slaWarned":   "slaWarned",
+	"slaBreached": "slaEscalated",
 }
 
 // requestTimelineClockKeys are the service level's bookkeeping, which follows
 // from the changes a timeline shows.
 var requestTimelineClockKeys = []string{
 	"respondBy", "resolveBy", "respondedAt", "pausedAt", "slaWarnAt",
-	"meta.slaPolicy", "meta.respondMins", "meta.resolveMins",
+	"meta.slaPolicy", "meta.respondMins", "meta.resolveMins", "meta.slaTold",
 }
 
 // Timeline reads what was logged about the request to whoever may read it,
@@ -134,6 +143,15 @@ func (svc *projectRequest) Timeline(ctx context.Context, ID uint64) (*RequestTim
 		if event == "personAdded" || event == "personRemoved" {
 			e.PersonID, e.PersonKind = metaID(a.Meta["personID"]), metaString(a.Meta, "personKind")
 			markUserIDs(users, []any{e.PersonID})
+		}
+		if event == "slaWarned" || event == "slaEscalated" {
+			e.Clock, e.NotifiedIDs = metaString(a.Meta, "slaClock"), []string{}
+			for _, id := range strings.Split(metaString(a.Meta, "notifiedIDs"), ",") {
+				if id != "" {
+					e.NotifiedIDs = append(e.NotifiedIDs, id)
+					markUserIDs(users, []any{id})
+				}
+			}
 		}
 		out.Entries = append(out.Entries, e)
 	}

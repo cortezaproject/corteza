@@ -1812,6 +1812,7 @@ console:
         warnPct: 'Warn at {from}% → {to}%'
         pauseCustomer: 'Pause while waiting on the customer: {from} → {to}'
         pauseThirdParty: 'Pause while waiting on a third party: {from} → {to}'
+        escalateTo: 'Escalate breaches to: {from} → {to}'
         owner: '{queue} owner: {from} → {to}'
         review: '{queue} next review: {from} → {to}'
       sla:
@@ -1823,7 +1824,10 @@ console:
         resolve: Resolution
         targetOf: '{priority} {clock} target'
         warn: Warn at
-        warnHint: A clock is near its breach once it has used this share of its target, and About to breach lists it.
+        warnHint: A clock is near its breach once it has used this share of its target. About to breach lists it, and the queue's owner and the request's assignee are told.
+        escalateTo: Escalate breaches to
+        escalateToHint: Told when a clock passes its deadline. With nobody named, the queue's owner is told.
+        noEscalate: Nobody named
         percent: '{n}% of the target'
         pauseCustomer: Pause while waiting on the customer
         pauseCustomerHint: The clocks stop while the request waits for the requester to reply.
@@ -1996,6 +2000,11 @@ console:
         removedSelf:
           collaborator: Left as a collaborator
           watcher: Stopped watching
+      sla:
+        slaWarned: '{clock} near its target — warned {names}'
+        slaWarnedNobody: '{clock} near its target — nobody to warn'
+        slaEscalated: '{clock} target breached — escalated to {names}'
+        slaEscalatedNobody: '{clock} target breached — nobody to escalate to'
       fields:
         description: Description
         resolution: Resolution

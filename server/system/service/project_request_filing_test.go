@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"mime"
 	"mime/quotedprintable"
@@ -27,11 +28,16 @@ import (
 type requestNotes struct {
 	sent []*types.Notification
 	runs []uint64
+	// refuse is a recipient the bell refuses.
+	refuse uint64
 }
 
 func (n *requestNotes) Create(ctx context.Context, x *types.Notification) (*types.Notification, error) {
 	if err := scope.RequireCapability(ctx, scope.CapWrite); err != nil {
 		return nil, err
+	}
+	if n.refuse != 0 && x.Recipient == n.refuse {
+		return nil, fmt.Errorf("not allowed to notify %d", x.Recipient)
 	}
 	n.sent = append(n.sent, x)
 	n.runs = append(n.runs, projectrun.From(ctx))

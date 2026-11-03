@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/errors"
@@ -67,6 +68,9 @@ func (svc *deskSettings) Update(ctx context.Context, upd DeskSettingsUpdate) (*t
 	if err := checkDeskSLA(upd.SLA); err != nil {
 		return nil, err
 	}
+	if err := svc.checkEscalateTo(ctx, upd.SLA.EscalateTo); err != nil {
+		return nil, err
+	}
 	if err := checkDeskQueues(upd.Queues); err != nil {
 		return nil, err
 	}
@@ -124,6 +128,21 @@ func (svc *deskSettings) rewarn(ctx context.Context, sla types.DeskSLASettings) 
 	})
 }
 
+// checkEscalateTo checks the escalation person, when one is named, is a user.
+func (svc *deskSettings) checkEscalateTo(ctx context.Context, id string) error {
+	if id == "" {
+		return nil
+	}
+	uid, err := strconv.ParseUint(id, 10, 64)
+	if err == nil && uid != 0 {
+		_, err = store.LookupUserByID(ctx, svc.store, uid)
+	}
+	if err != nil || uid == 0 {
+		return errors.InvalidData("no user %s to escalate breaches to", id)
+	}
+	return nil
+}
+
 func checkDeskSLA(s types.DeskSLASettings) error {
 	for p, t := range s.Targets {
 		if !slices.Contains(types.ProjectRequestPriorities, p) {
@@ -170,6 +189,7 @@ func deskChanges(oldSLA types.DeskSLASettings, oldQ map[string]types.DeskQueueSe
 	add("sla.warnPct", fmt.Sprint(oldSLA.WarnPercent()), fmt.Sprint(newSLA.WarnPercent()))
 	add("sla.pauseCustomer", fmt.Sprint(oldSLA.Pauses("waiting_customer")), fmt.Sprint(newSLA.Pauses("waiting_customer")))
 	add("sla.pauseThirdParty", fmt.Sprint(oldSLA.Pauses("waiting_third_party")), fmt.Sprint(newSLA.Pauses("waiting_third_party")))
+	add("sla.escalateTo", oldSLA.EscalateTo, newSLA.EscalateTo)
 
 	keys := map[string]bool{}
 	for q := range oldQ {

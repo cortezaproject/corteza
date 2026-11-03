@@ -27,6 +27,9 @@ _project_requestDefs: {
 		{name: "SLAPolicy", type: "string", json: "slaPolicy,omitempty"},
 		{name: "RespondMins", type: "int", json: "respondMins,omitempty"},
 		{name: "ResolveMins", type: "int", json: "resolveMins,omitempty"},
+		// The stage each clock was last told of (respond, resolve: warned or
+		// breached), so the desk tells of each once.
+		{name: "SLATold", goType: "map[string]string", json: "slaTold,omitempty"},
 	]}
 }
 

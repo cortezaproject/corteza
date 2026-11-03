@@ -1,6 +1,7 @@
 package types
 
 import (
+	"maps"
 	"slices"
 	"time"
 )
@@ -14,6 +15,17 @@ const (
 	SLAStatutory72 = "statutory_72h"
 	// SLADueDate runs to the due date set on the item, with no first response.
 	SLADueDate = "due_date"
+)
+
+// A request's clocks, and the stages a running one reaches.
+const (
+	SLAClockRespond = "respond"
+	SLAClockResolve = "resolve"
+
+	// SLAWarned is at the warning share of its target, SLABreached past its
+	// deadline.
+	SLAWarned   = "warned"
+	SLABreached = "breached"
 )
 
 var (
@@ -48,6 +60,9 @@ var (
 	// ProjectRequestSLAWarn is the share of a target after which a clock is
 	// near its breach.
 	ProjectRequestSLAWarn = 0.75
+
+	// SLAClocks are a request's clocks, in the order they run out.
+	SLAClocks = []string{SLAClockRespond, SLAClockResolve}
 
 	// ProjectRequestPausedStatuses stop a request's clocks.
 	ProjectRequestPausedStatuses = []string{"waiting_customer", "waiting_third_party"}
@@ -126,12 +141,15 @@ func (r *ProjectRequest) ApplySLA(old *ProjectRequest, now time.Time, sla DeskSL
 	defer r.SetSLAWarnAt(sla)
 	if old == nil {
 		r.Meta.SLAPolicy, r.RespondBy, r.ResolveBy, r.RespondedAt, r.PausedAt = "", nil, nil, nil, nil
+		r.Meta.SLATold = nil
 		r.FillSLA(sla)
 		return
 	}
 	old = old.Clone()
 	old.FillSLA(sla)
 	r.Meta.SLAPolicy, r.Meta.RespondMins, r.Meta.ResolveMins = old.Meta.SLAPolicy, old.Meta.RespondMins, old.Meta.ResolveMins
+	r.Meta.SLATold = maps.Clone(old.Meta.SLATold)
+	defer r.settleSLATold(now, sla)
 	r.RespondBy, r.ResolveBy, r.RespondedAt, r.PausedAt = old.RespondBy, old.ResolveBy, old.RespondedAt, old.PausedAt
 
 	// A clock stands paused until a status that does not pause, whatever the
@@ -180,8 +198,96 @@ func (r *ProjectRequest) SetSLAWarnAt(sla DeskSLASettings) {
 	if deadline == nil {
 		return
 	}
-	at := deadline.Add(-time.Duration(float64(mins) * (1 - sla.Warn()) * float64(time.Minute)))
+	at := deadline.Add(-warnLead(mins, sla))
 	r.SlaWarnAt = &at
+}
+
+// SLAStages are the stages its running clocks reached at now, by clock: the
+// first response until it is given, and the resolution. A paused, resolved or
+// untimed request has none.
+func (r ProjectRequest) SLAStages(now time.Time, sla DeskSLASettings) map[string]string {
+	if r.Resolved() || r.PausedAt != nil {
+		return map[string]string{}
+	}
+	out := r.clockStages(now, sla)
+	if r.RespondedAt != nil {
+		delete(out, SLAClockRespond)
+	}
+	return out
+}
+
+// clockStages are the stages each of its deadlines puts its clock in at now,
+// whether or not the clock runs.
+func (r ProjectRequest) clockStages(now time.Time, sla DeskSLASettings) map[string]string {
+	out := map[string]string{}
+	if r.Meta.SLAPolicy == "" {
+		return out
+	}
+	stage := func(deadline *time.Time, mins int) string {
+		switch {
+		case deadline == nil:
+			return ""
+		case !now.Before(*deadline):
+			return SLABreached
+		case !now.Before(deadline.Add(-warnLead(mins, sla))):
+			return SLAWarned
+		}
+		return ""
+	}
+	for clock, s := range map[string]string{
+		SLAClockRespond: stage(r.RespondBy, r.Meta.RespondMins),
+		SLAClockResolve: stage(r.ResolveBy, r.Meta.ResolveMins),
+	} {
+		if s != "" {
+			out[clock] = s
+		}
+	}
+	return out
+}
+
+// SLAToTell are the stages its clocks reached at now that are past the one
+// each was last told of.
+func (r ProjectRequest) SLAToTell(now time.Time, sla DeskSLASettings) map[string]string {
+	out := map[string]string{}
+	for clock, s := range r.SLAStages(now, sla) {
+		if slaRank(s) > slaRank(r.Meta.SLATold[clock]) {
+			out[clock] = s
+		}
+	}
+	return out
+}
+
+// settleSLATold forgets a told stage its deadline no longer puts the clock
+// in, the deadline having moved later, so it is told again when it gets
+// there; a pause or a resolution keeps it.
+func (r *ProjectRequest) settleSLATold(now time.Time, sla DeskSLASettings) {
+	if len(r.Meta.SLATold) == 0 {
+		return
+	}
+	stages := r.clockStages(now, sla)
+	for clock, told := range r.Meta.SLATold {
+		if slaRank(stages[clock]) < slaRank(told) {
+			delete(r.Meta.SLATold, clock)
+		}
+	}
+	if len(r.Meta.SLATold) == 0 {
+		r.Meta.SLATold = nil
+	}
+}
+
+func slaRank(stage string) int {
+	switch stage {
+	case SLAWarned:
+		return 1
+	case SLABreached:
+		return 2
+	}
+	return 0
+}
+
+// warnLead is how long before its deadline a clock of a target of mins warns.
+func warnLead(mins int, sla DeskSLASettings) time.Duration {
+	return time.Duration(float64(mins) * (1 - sla.Warn()) * float64(time.Minute))
 }
 
 // setSLATargets fixes its policy and deadlines from its start, moved later by

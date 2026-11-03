@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"testing"
 	"time"
 
@@ -106,4 +107,16 @@ func TestDeskSettings_Update(t *testing.T) {
 	waiting, err := requests.Update(ctx, &types.ProjectRequest{ID: after.ID, Title: "after", Status: "waiting_customer", Priority: "high", Source: "portal"})
 	require.NoError(t, err)
 	require.Nil(t, waiting.PausedAt, "a wait the desk does not pause for runs on")
+
+	// Breaches escalate to a user, and naming one is logged.
+	named := CurrentSettings.Desk.SLA
+	named.EscalateTo = "424242"
+	_, err = desk.Update(ctx, DeskSettingsUpdate{SLA: named, Queues: CurrentSettings.Desk.Queues, Reason: "x"})
+	require.Error(t, err, "nobody by that ID")
+	u := &types.User{ID: nextID(), Handle: "desk-escalate", Email: "desk-escalate@example.test", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateUser(ctx, s, u))
+	named.EscalateTo = strconv.FormatUint(u.ID, 10)
+	entry, err = desk.Update(ctx, DeskSettingsUpdate{SLA: named, Queues: CurrentSettings.Desk.Queues, Reason: "On call"})
+	require.NoError(t, err)
+	require.Equal(t, []types.DeskSettingChange{{Field: "sla.escalateTo", Old: "", New: named.EscalateTo}}, entry.Changes)
 }

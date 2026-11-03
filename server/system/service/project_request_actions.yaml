@@ -41,6 +41,10 @@ props:
     type: string
   - name: messageID
     type: uint64
+  - name: slaClock
+    type: string
+  - name: notifiedIDs
+    type: string
 
 actions:
   - action: search
@@ -84,6 +88,16 @@ actions:
   - action: addPerson
     title: "Add a Person to a Request"
     log: "added {{personID}} to {{projectRequest}} as {{personKind}}"
+
+  # A running clock reached its warning share; the queue's people were told.
+  - action: slaWarned
+    title: "Warn of a Request's Service Level"
+    log: "warned {{notifiedIDs}} of the {{slaClock}} clock of {{projectRequest}}"
+
+  # A running clock passed its deadline; the escalation person was told.
+  - action: slaBreached
+    title: "Escalate a Request's Breached Service Level"
+    log: "escalated the breached {{slaClock}} clock of {{projectRequest}} to {{notifiedIDs}}"
 
   # A collaborator or watcher left the request.
   - action: removePerson

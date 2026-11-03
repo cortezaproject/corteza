@@ -64,6 +64,7 @@ type (
 		SLAPolicy    string            `json:"slaPolicy,omitempty"`
 		RespondMins  int               `json:"respondMins,omitempty"`
 		ResolveMins  int               `json:"resolveMins,omitempty"`
+		SLATold      map[string]string `json:"slaTold,omitempty"`
 	}
 )
 
@@ -283,6 +284,13 @@ func (r ProjectRequestMeta) Clone() *ProjectRequestMeta {
 		dup.LastFiredAt = &v
 	}
 
+	if r.SLATold != nil {
+		dup.SLATold = make(map[string]string, len(r.SLATold))
+		for k, v := range r.SLATold {
+			dup.SLATold[k] = v
+		}
+	}
+
 	return &dup
 }
 
@@ -329,6 +337,10 @@ func (r ProjectRequestMeta) Diff(cmp *ProjectRequestMeta) []*revisions.Change {
 
 	if r.ResolveMins != cmp.ResolveMins {
 		out = append(out, &revisions.Change{Key: "resolveMins", Old: []any{cmp.ResolveMins}, New: []any{r.ResolveMins}})
+	}
+
+	if !reflect.DeepEqual(r.SLATold, cmp.SLATold) {
+		out = append(out, &revisions.Change{Key: "slaTold", Old: []any{cmp.SLATold}, New: []any{r.SLATold}})
 	}
 
 	return out

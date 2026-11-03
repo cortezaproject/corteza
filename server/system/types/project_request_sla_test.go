@@ -186,3 +186,72 @@ func TestProjectRequestSLA_WarnAt(t *testing.T) {
 	old.FillSLA(DeskSLASettings{})
 	require.Equal(t, slaT0.Add(60*time.Hour), *old.SlaWarnAt, "a request with clocks but no warning gets one")
 }
+
+// A running clock warns at the warning share of its target and breaches at
+// its deadline; a paused, resolved or answered clock is in no stage.
+func TestProjectRequestSLA_Stages(t *testing.T) {
+	sla := DeskSLASettings{}
+	r := slaRequest("first_line", "high", ProjectRequestStatusNew) // 30m / 8h
+	r.ApplySLA(nil, slaT0, sla)
+
+	require.Empty(t, r.SLAStages(slaT0.Add(22*time.Minute), sla), "74% of the first response")
+	require.Equal(t, map[string]string{SLAClockRespond: SLAWarned}, r.SLAStages(slaT0.Add(22*time.Minute+30*time.Second), sla))
+	require.Equal(t, map[string]string{SLAClockRespond: SLABreached}, r.SLAStages(slaT0.Add(30*time.Minute), sla))
+	require.Equal(t,
+		map[string]string{SLAClockRespond: SLABreached, SLAClockResolve: SLAWarned},
+		r.SLAStages(slaT0.Add(6*time.Hour), sla))
+
+	answered := r.Clone()
+	answered.Status = "in_progress"
+	answered.ApplySLA(r, slaT0.Add(time.Hour), sla)
+	require.Equal(t, map[string]string{SLAClockResolve: SLABreached}, answered.SLAStages(slaT0.Add(9*time.Hour), sla))
+
+	paused := r.Clone()
+	paused.Status = "waiting_customer"
+	paused.ApplySLA(r, slaT0.Add(time.Minute), sla)
+	require.Empty(t, paused.SLAStages(slaT0.Add(9*time.Hour), sla))
+
+	resolved := answered.Clone()
+	resolved.Status = ProjectRequestStatusResolved
+	require.Empty(t, resolved.SLAStages(slaT0.Add(9*time.Hour), sla))
+
+	require.Equal(t, map[string]string{SLAClockRespond: SLAWarned}, r.SLAStages(slaT0.Add(15*time.Minute), DeskSLASettings{WarnPct: 50}),
+		"the desk's warning share")
+}
+
+// Each stage is told once; a breach is told after its warning, and a
+// deadline moved later forgets what it no longer reaches while a pause keeps
+// it.
+func TestProjectRequestSLA_Told(t *testing.T) {
+	sla := DeskSLASettings{}
+	r := slaRequest("first_line", "high", ProjectRequestStatusNew)
+	r.ApplySLA(nil, slaT0, sla)
+
+	at := slaT0.Add(25 * time.Minute)
+	require.Equal(t, map[string]string{SLAClockRespond: SLAWarned}, r.SLAToTell(at, sla))
+	r.Meta.SLATold = map[string]string{SLAClockRespond: SLAWarned}
+	require.Empty(t, r.SLAToTell(at, sla), "told already")
+	require.Equal(t, map[string]string{SLAClockRespond: SLABreached}, r.SLAToTell(slaT0.Add(31*time.Minute), sla))
+
+	r.Meta.SLATold = map[string]string{SLAClockRespond: SLABreached}
+	edit := r.Clone()
+	edit.Title, edit.Meta.SLATold = "Renamed", nil
+	edit.ApplySLA(r, slaT0.Add(40*time.Minute), sla)
+	require.Equal(t, map[string]string{SLAClockRespond: SLABreached}, edit.Meta.SLATold, "a save keeps what was told")
+
+	wait := r.Clone()
+	wait.Status = "waiting_customer"
+	wait.ApplySLA(r, slaT0.Add(40*time.Minute), sla)
+	require.Equal(t, map[string]string{SLAClockRespond: SLABreached}, wait.Meta.SLATold, "a pause keeps what was told")
+
+	lower := r.Clone()
+	lower.Priority = "low" // 8h / 80h
+	lower.ApplySLA(r, slaT0.Add(40*time.Minute), sla)
+	require.Nil(t, lower.Meta.SLATold, "a later deadline is told again when it gets there")
+	require.Empty(t, lower.SLAToTell(slaT0.Add(40*time.Minute), sla))
+	require.Equal(t, map[string]string{SLAClockRespond: SLAWarned}, lower.SLAToTell(slaT0.Add(6*time.Hour), sla))
+
+	fresh := r.Clone()
+	fresh.ApplySLA(nil, slaT0, sla)
+	require.Nil(t, fresh.Meta.SLATold, "a new request has been told nothing")
+}

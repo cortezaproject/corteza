@@ -27,6 +27,7 @@ export const slaSettings = (sla = {}) => ({
   warnPct: sla.warnPct >= 1 && sla.warnPct <= 99 ? sla.warnPct : WARN * 100,
   pauseCustomer: sla.pauseCustomer ?? true,
   pauseThirdParty: sla.pauseThirdParty ?? true,
+  escalateTo: sla.escalateTo || '',
 })
 
 export const slaWarnShare = sla => slaSettings(sla).warnPct / 100
@@ -55,6 +56,7 @@ export const deskChanges = (old, next) => {
   add('sla.warnPct', a.warnPct, b.warnPct)
   add('sla.pauseCustomer', a.pauseCustomer, b.pauseCustomer)
   add('sla.pauseThirdParty', a.pauseThirdParty, b.pauseThirdParty)
+  add('sla.escalateTo', a.escalateTo, b.escalateTo)
   const queues = [
     ...new Set([...Object.keys(old.queues || {}), ...Object.keys(next.queues || {})]),
   ].sort()

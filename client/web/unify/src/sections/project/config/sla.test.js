@@ -191,5 +191,8 @@ describe("the desk's service level settings", () => {
       { field: 'queues.first_line.ownerID', old: '', new: '42' },
     ])
     expect(deskChanges({ sla: {}, queues: {} }, { sla: slaSettings({}), queues: {} })).toEqual([])
+    expect(
+      deskChanges({ sla: {}, queues: {} }, { sla: slaSettings({ escalateTo: '9' }), queues: {} }),
+    ).toEqual([{ field: 'sla.escalateTo', old: '', new: '9' }])
   })
 })

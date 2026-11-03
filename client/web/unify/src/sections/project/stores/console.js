@@ -416,6 +416,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     takeDesk(desk)
     const people = [
       ...Object.values(deskQueues.value).map(q => q.ownerID),
+      deskSla.value.escalateTo,
       ...deskChangeLog.value.map(c => c.by),
     ]
     await ensureUsers(people.filter(Boolean)).catch(() => {})

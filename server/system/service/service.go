@@ -591,6 +591,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 
 func Watchers(ctx context.Context) {
 	DefaultReminder.Watch(ctx)
+	DefaultProjectRequest.WatchSLA(ctx)
 	DefaultCorredorScript.Watch(ctx)
 	DefaultMonitoringEvaluator.Start(ctx)
 	DefaultNotification.WatchMentionEmails(ctx)

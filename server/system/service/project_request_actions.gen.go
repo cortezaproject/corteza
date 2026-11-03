@@ -35,6 +35,8 @@ type (
 		personID       uint64
 		personKind     string
 		messageID      uint64
+		slaClock       string
+		notifiedIDs    string
 		diff           []*revisions.Change
 		old            json.RawMessage
 		before         any
@@ -166,6 +168,22 @@ func (p *projectRequestActionProps) setMessageID(messageID uint64) *projectReque
 	return p
 }
 
+// setSlaClock updates projectRequestActionProps's slaClock
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setSlaClock(slaClock string) *projectRequestActionProps {
+	p.slaClock = slaClock
+	return p
+}
+
+// setNotifiedIDs updates projectRequestActionProps's notifiedIDs
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setNotifiedIDs(notifiedIDs string) *projectRequestActionProps {
+	p.notifiedIDs = notifiedIDs
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -236,6 +254,8 @@ func (p projectRequestActionProps) Serialize() actionlog.Meta {
 	m.Set("personID", p.personID, true)
 	m.Set("personKind", p.personKind, true)
 	m.Set("messageID", p.messageID, true)
+	m.Set("slaClock", p.slaClock, true)
+	m.Set("notifiedIDs", p.notifiedIDs, true)
 
 	return m
 }
@@ -351,6 +371,8 @@ func (p projectRequestActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{personID}}", fns(p.personID))
 	pairs = append(pairs, "{{personKind}}", fns(p.personKind))
 	pairs = append(pairs, "{{messageID}}", fns(p.messageID))
+	pairs = append(pairs, "{{slaClock}}", fns(p.slaClock))
+	pairs = append(pairs, "{{notifiedIDs}}", fns(p.notifiedIDs))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -587,6 +609,44 @@ func ProjectRequestActionAddPerson(props ...*projectRequestActionProps) *project
 		resource:  "system:project-request",
 		action:    "addPerson",
 		log:       "added {{personID}} to {{projectRequest}} as {{personKind}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionSlaWarned returns "system:project-request.slaWarned" action
+//
+// This function is auto-generated.
+func ProjectRequestActionSlaWarned(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "slaWarned",
+		log:       "warned {{notifiedIDs}} of the {{slaClock}} clock of {{projectRequest}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionSlaBreached returns "system:project-request.slaBreached" action
+//
+// This function is auto-generated.
+func ProjectRequestActionSlaBreached(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "slaBreached",
+		log:       "escalated the breached {{slaClock}} clock of {{projectRequest}} to {{notifiedIDs}}",
 		severity:  actionlog.Notice,
 	}
 

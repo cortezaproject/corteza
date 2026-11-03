@@ -84,7 +84,8 @@ const carriedFrom = (versions, to) => {
 // The lines of a request's timeline, newest first. A raise a rule's firing
 // filed is the rule's, and so is each later firing added to it, with what
 // opens its evidence; every other line is its actor's, a collaborator or
-// watcher added or taken off among them. A save that changed nothing a line
+// watcher added or taken off among them. A clock's warning or escalation is
+// the service level's, with who it told. A save that changed nothing a line
 // names is left out.
 export const timelineLines = (timeline, request) =>
   (timeline?.entries || []).flatMap(e => {
@@ -129,6 +130,13 @@ export const timelineLines = (timeline, request) =>
         self: !!e.personID && e.personID === e.actorID,
       }
       return [{ ...line, parts: [part] }]
+    }
+    if (e.event === 'slaWarned' || e.event === 'slaEscalated') {
+      const clock =
+        request.sla?.policy === 'due_date' ? 'due' : e.clock === 'respond' ? 'respond' : 'resolve'
+      return [
+        { ...line, bySla: true, parts: [{ key: e.event, clock, userIDs: e.notifiedIDs || [] }] },
+      ]
     }
     if (e.event === 'updated') {
       const parts = updateParts(e.changes)

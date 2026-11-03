@@ -75,6 +75,30 @@
           :data-test-id="`desk-sla-${k}`"
           @update:model-value="emit('update', { ...sla, [k]: $event })"
         />
+        <CFormGroup
+          input-id="desk-sla-escalate"
+          :label="$t(`${S}.escalateTo`)"
+          :description="$t(`${S}.escalateToHint`)"
+        >
+          <CInputUser
+            v-if="editable"
+            :model-value="sla.escalateTo"
+            :placeholder="$t(`${S}.noEscalate`)"
+            data-test-id="desk-sla-escalate"
+            class="w-full"
+            @update:model-value="emit('update', { ...sla, escalateTo: $event || '' })"
+          />
+          <CUserAvatar
+            v-else-if="sla.escalateTo"
+            :userID="sla.escalateTo"
+            :name="store.userById(sla.escalateTo)?.name || sla.escalateTo"
+            with-name
+            data-test-id="desk-sla-escalate"
+          />
+          <span v-else class="text-sm text-muted-color" data-test-id="desk-sla-escalate">
+            {{ $t(`${S}.noEscalate`) }}
+          </span>
+        </CFormGroup>
         <p class="text-caption whitespace-normal break-words" data-test-id="desk-sla-calendar">
           {{ $t(`${S}.calendar`) }}
         </p>
@@ -111,12 +135,14 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PRIORITIES, PRIORITY_TONE } from '../../config/requests'
 import { durationToMinutes, minutesToDuration } from '../../config/sla'
+import { useConsoleStore } from '../../stores/console'
 import { useSlaText } from '../requests/useSla'
 
 // Desk settings › SLA policies: the standard policy's targets by priority,
-// when a clock warns and which waits stop it, as a draft the Save bar
-// writes; the policies the law and each item set are shown, not edited.
-const { CInputDuration, CInputSelect, CInputToggleCard, CPanel, CPill } = components
+// when a clock warns, which waits stop it and who a breach escalates to, as
+// a draft the Save bar writes; the policies the law and each item set are shown, not edited.
+const { CInputDuration, CInputSelect, CInputToggleCard, CInputUser, CPanel, CPill, CUserAvatar } =
+  components
 
 const props = defineProps({
   // The draft, every part set (`slaSettings`).
@@ -128,6 +154,7 @@ const emit = defineEmits(['update'])
 const S = 'project.console.desk.settings.sla'
 const T = 'project.console.requests'
 const { t } = useI18n()
+const store = useConsoleStore()
 const { duration } = useSlaText()
 
 const CLOCKS = ['respond', 'resolve']

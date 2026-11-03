@@ -137,6 +137,14 @@ const part = p => {
       return t(`${T}.refired`, { count: p.events }, p.events)
     case 'carriedOverTo':
       return t(`${T}.carriedOverTo`, { to: versionLabel(p.to) })
+    case 'slaWarned':
+    case 'slaEscalated': {
+      const clock = t(`${R}.serviceLevel.clocks.${p.clock}`)
+      const names = p.userIDs.map(userName).join(', ')
+      return names
+        ? t(`${T}.sla.${p.key}`, { clock, names })
+        : t(`${T}.sla.${p.key}Nobody`, { clock })
+    }
     case 'person':
       return t(`${T}.people.${p.change}${p.self ? 'Self' : ''}.${p.kind}`, {
         name: userName(p.userID),
@@ -150,7 +158,7 @@ const lines = computed(() =>
   timelineLines(timeline.value, props.request).map(l => ({
     id: l.id,
     what: l.parts.map(part).join(' · '),
-    who: l.byRule ? t(`${T}.rule`) : userName(l.actorID),
+    who: l.byRule ? t(`${T}.rule`) : l.bySla ? t(`${R}.serviceLevel.title`) : userName(l.actorID),
     evidence: l.evidence,
     when: formatStamp(l.at, locale.value),
   })),

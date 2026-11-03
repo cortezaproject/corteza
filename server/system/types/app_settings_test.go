@@ -1,6 +1,7 @@
 package types
 
 import (
+	"encoding/json"
 	"testing"
 
 	sqlTypes "github.com/jmoiron/sqlx/types"
@@ -177,4 +178,17 @@ func Test_settingsDeskQueuesDecode(t *testing.T) {
 	kv := SettingsKV{"desk.queues": sqlTypes.JSONText(`{"first_line":{"ownerID":"7","reviewOn":"2026-12"}}`)}
 	require.NoError(t, DecodeKV(kv, &aux))
 	require.Equal(t, map[string]DeskQueueSettings{"first_line": {OwnerID: "7", ReviewOn: "2026-12"}}, aux.Desk.Queues)
+}
+
+// Clearing who breaches escalate to clears it from the settings already
+// decoded: the saved value says so rather than leaving the key out.
+func Test_settingsDeskEscalateToClears(t *testing.T) {
+	var aux AppSettings
+	require.NoError(t, DecodeKV(SettingsKV{"desk.sla": sqlTypes.JSONText(`{"escalateTo":"7"}`)}, &aux))
+	require.Equal(t, "7", aux.Desk.SLA.EscalateTo)
+
+	saved, err := json.Marshal(DeskSLASettings{})
+	require.NoError(t, err)
+	require.NoError(t, DecodeKV(SettingsKV{"desk.sla": sqlTypes.JSONText(saved)}, &aux))
+	require.Empty(t, aux.Desk.SLA.EscalateTo)
 }
