@@ -531,28 +531,30 @@
             {{ answeredLine }}
           </p>
         </section>
-
-        <RequestDiscussion
-          v-if="draft.id"
-          :project="project"
-          :request="draft"
-          :members="members"
-          :editable="editable"
-          :card="CARD"
-          @use-as-resolution="useAsResolution"
-          @backlog-made="loadFamily().catch(() => {})"
-        />
-
-        <RequestTimeline
-          v-if="draft.id"
-          :project="project"
-          :request="draft"
-          :rule-name="rule?.name || ''"
-          :members="members"
-          :refresh="peopleChanged"
-          @evidence="openRepeat"
-        />
       </div>
+
+      <template v-if="draft.id" #aside>
+        <div class="flex flex-col gap-4 min-w-0" data-test-id="request-aside">
+          <RequestDiscussion
+            :project="project"
+            :request="draft"
+            :members="members"
+            :editable="editable"
+            :card="CARD"
+            @use-as-resolution="useAsResolution"
+            @backlog-made="loadFamily().catch(() => {})"
+          />
+
+          <RequestTimeline
+            :project="project"
+            :request="draft"
+            :rule-name="rule?.name || ''"
+            :members="members"
+            :refresh="peopleChanged"
+            @evidence="openRepeat"
+          />
+        </div>
+      </template>
     </PanelBody>
   </div>
 

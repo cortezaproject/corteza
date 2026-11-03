@@ -14,13 +14,15 @@
     </p>
     <div class="flex items-center gap-2 min-w-0">
       <CUserAvatar :userID="message.createdBy" :name="author" tooltip="" size="sm" />
-      <span class="text-sm font-semibold whitespace-normal break-words">{{ author }}</span>
-      <span class="flex-1 min-w-0 text-xs text-muted-color" :title="exactTime">
-        {{ when }}
-        <span v-if="message.updatedAt" :data-test-id="`request-message-edited-${message.id}`">
-          · {{ $t(`${D}.edited`) }}
+      <div class="flex flex-col flex-1 min-w-0">
+        <span class="text-sm font-semibold whitespace-normal break-words">{{ author }}</span>
+        <span class="text-xs text-muted-color" :title="exactTime">
+          {{ when }}
+          <span v-if="message.updatedAt" :data-test-id="`request-message-edited-${message.id}`">
+            · {{ $t(`${D}.edited`) }}
+          </span>
         </span>
-      </span>
+      </div>
       <Button
         v-if="mayEdit && !editing"
         icon="pi pi-pencil"

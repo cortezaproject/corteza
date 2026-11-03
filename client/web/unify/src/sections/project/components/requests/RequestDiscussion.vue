@@ -46,7 +46,7 @@
         v-model="draft"
         hide-toolbar
         submit-on-enter
-        min-body-height="3rem"
+        min-body-height="4.5rem"
         max-body-height="12rem"
         body-class="overflow-auto"
         :placeholder="$t(`${D}.placeholder`)"

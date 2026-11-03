@@ -459,7 +459,8 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, 'request-discussion-staff-only')).toBeVisible()
     await write(page, `@${ownerName.slice(0, 12)}`)
     await page.getByRole('option', { name: new RegExp(ownerName) }).click()
-    await write(page, ' the export fails nightly, retry it with a backoff')
+    // The caret stays after the chosen mention.
+    await page.keyboard.type(' the export fails nightly, retry it with a backoff')
     await byTestId(page, 'request-discussion-post').click()
     await expect(byTestId(page, 'request-messages')).toContainText('retry it with a backoff')
     await expect(byTestId(page, 'request-messages').locator('.mention')).toContainText(ownerName)

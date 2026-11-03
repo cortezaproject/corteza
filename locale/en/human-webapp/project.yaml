@@ -1849,7 +1849,7 @@ console:
       staffOnly: Staff only
       staffOnlyHint: Only people who can read this request see the discussion. The requester never does.
       empty: "No one has written here yet. Type {'@'} to bring someone in."
-      placeholder: "Write to the team… Type {'@'} to mention someone, Enter to post, Shift+Enter for a new line"
+      placeholder: "Write to the team… Type {'@'} to mention someone"
       post: Post
       edit: Edit
       save: Save
