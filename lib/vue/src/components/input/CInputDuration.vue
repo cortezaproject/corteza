@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-wrap items-center gap-2" :data-test-id="testId">
+  <div class="flex flex-col gap-2" :data-test-id="testId">
     <CInputSelect
       :id="inputId"
       :model-value="choice"
@@ -8,11 +8,10 @@
       option-value="value"
       :placeholder="$t('general.duration.choose')"
       :disabled="disabled"
-      class="min-w-48"
       :data-test-id="`${testId}-choice`"
       @update:model-value="pick"
     />
-    <template v-if="choice === CUSTOM">
+    <div v-if="choice === CUSTOM" class="flex gap-2">
       <InputNumber
         :model-value="amount"
         :min="0"
@@ -20,7 +19,8 @@
         :use-grouping="false"
         :disabled="disabled"
         :aria-label="$t('general.duration.amount')"
-        input-class="w-24"
+        class="w-28 shrink-0"
+        input-class="w-full"
         :data-test-id="`${testId}-amount`"
         @update:model-value="setAmount"
       />
@@ -31,14 +31,14 @@
         option-value="value"
         :disabled="disabled"
         :aria-label="$t('general.duration.unit.label')"
-        class="min-w-32"
+        class="flex-1 min-w-0"
         :data-test-id="`${testId}-unit`"
         @update:model-value="setUnit"
       />
-    </template>
+    </div>
     <small
       v-if="unreadable"
-      class="basis-full text-red-600 whitespace-normal break-words"
+      class="text-red-600 whitespace-normal break-words"
       :data-test-id="`${testId}-unreadable`"
     >
       {{ $t('general.duration.unreadable', { value: modelValue }) }}
@@ -109,7 +109,7 @@ const choice = computed(() => {
 
 const choices = computed(() => [
   ...(props.emptyLabel !== undefined ? [{ label: props.emptyLabel, value: '' }] : []),
-  ...props.presets.map(p => ({ label: durationLabel(p, locale.value), value: p })),
+  ...props.presets.map(p => ({ label: durationLabel(p, locale?.value), value: p })),
   { label: t('general.duration.custom'), value: CUSTOM },
 ])
 

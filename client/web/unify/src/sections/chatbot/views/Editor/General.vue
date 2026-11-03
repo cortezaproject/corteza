@@ -130,9 +130,17 @@
       <CFormGroup
         :label="$t('chatbot.editor.sessionTTL.label')"
         :description="$t('chatbot.editor.sessionTTL.help')"
+        input-id="sessionTTL"
         class="self-start"
       >
-        <InputText v-model="chatbot.sessionTTL" placeholder="2h" :disabled="disabled" />
+        <CInputDuration
+          v-model="chatbot.sessionTTL"
+          input-id="sessionTTL"
+          :presets="['1h', '2h', '8h', '24h', '168h']"
+          :empty-label="$t('chatbot.editor.sessionTTL.default')"
+          :disabled="disabled"
+          test-id="session-ttl"
+        />
       </CFormGroup>
     </div>
   </CEditorSection>
@@ -145,7 +153,7 @@ import { computed, inject } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 
-const { CEditorSection, CInputToggleCard } = components
+const { CEditorSection, CInputDuration, CInputToggleCard } = components
 
 const props = defineProps({
   isCreate: { type: Boolean, default: false },

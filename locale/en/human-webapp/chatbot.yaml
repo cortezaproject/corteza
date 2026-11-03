@@ -120,8 +120,9 @@ editor:
       static_message: Static message
     unnamed: (unnamed)
   sessionTTL:
-    help: Duration, e.g. 2h, 24h
-    label: Session TTL
+    default: Default (2 hours)
+    help: How long a visitor's chat session lasts before the widget starts a new one.
+    label: Session lifetime
   styling:
     button:
       color:

@@ -916,18 +916,8 @@
       "doc": "client/web/unify/src/sections/admin/views/system/Label/List.intent.md",
       "t": "2026-10-27"
     },
-    "client/web/unify/src/sections/admin/views/system/LLMProvider/duration.js": {
-      "h": "2e522f741a7d",
-      "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/LLMProvider.intent.md",
-      "t": "2026-11-03"
-    },
-    "client/web/unify/src/sections/admin/views/system/LLMProvider/duration.test.js": {
-      "h": "708d61fb4fd2",
-      "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/LLMProvider.intent.md",
-      "t": "2026-11-03"
-    },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.vue": {
-      "h": "6326c91a708a",
+      "h": "7dbf0f61ba14",
       "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.intent.md",
       "t": "2026-11-03"
     },
@@ -942,9 +932,9 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/admin/views/system/Queue/Editor.vue": {
-      "h": "d258306aa1cb",
+      "h": "94607376fd30",
       "doc": "client/web/unify/src/sections/admin/views/system/Queue/Editor.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-03"
     },
     "client/web/unify/src/sections/admin/views/system/Queue/List.vue": {
       "h": "04e921c17f4d",
@@ -1097,7 +1087,7 @@
       "t": "2026-08-28"
     },
     "client/web/unify/src/sections/agentic/views/Editor.vue": {
-      "h": "833a6b4f0a1f",
+      "h": "74f01d5fb273",
       "doc": "client/web/unify/src/sections/agentic/views/Editor.intent.md",
       "t": "2026-11-03"
     },
@@ -1237,9 +1227,9 @@
       "t": "2026-11-03"
     },
     "client/web/unify/src/sections/chatbot/views/Editor/General.vue": {
-      "h": "6003b31510da",
+      "h": "5d8f57331e71",
       "doc": "client/web/unify/src/sections/chatbot/views/Editor/Editor.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-03"
     },
     "client/web/unify/src/sections/chatbot/views/Editor/Preview.vue": {
       "h": "01e3aa93c9ed",
@@ -2796,10 +2786,15 @@
       "doc": "client/web/unify/src/sections/workflow/components/Configurator/Configurator.intent.md",
       "t": "2026-08-13"
     },
-    "client/web/unify/src/sections/workflow/components/Configurator/Delay.vue": {
-      "h": "5e4e5b734351",
+    "client/web/unify/src/sections/workflow/components/Configurator/Delay.test.js": {
+      "h": "8c0700082045",
       "doc": "client/web/unify/src/sections/workflow/components/Configurator/Configurator.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-03"
+    },
+    "client/web/unify/src/sections/workflow/components/Configurator/Delay.vue": {
+      "h": "73bda852b153",
+      "doc": "client/web/unify/src/sections/workflow/components/Configurator/Configurator.intent.md",
+      "t": "2026-11-03"
     },
     "client/web/unify/src/sections/workflow/components/Configurator/Edge.vue": {
       "h": "b261c6d0e02c",
@@ -4972,7 +4967,7 @@
       "t": "2026-11-03"
     },
     "lib/vue/src/components/input/CInputDuration.vue": {
-      "h": "6d087c3e1a00",
+      "h": "5a52c3beb2c1",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-11-03"
     },
@@ -5057,7 +5052,7 @@
       "t": "2026-11-03"
     },
     "lib/vue/src/components/input/CInputSchedule.vue": {
-      "h": "446d765156a6",
+      "h": "f328a1f83990",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-11-03"
     },
@@ -5902,9 +5897,9 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "71b7fb8441fb",
+      "h": "f2eba65d3552",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-30"
+      "t": "2026-11-03"
     },
     "lib/vue/src/libs/url.ts": {
       "h": "2ce73c48a4fa",

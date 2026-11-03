@@ -115,6 +115,7 @@ export { RESOURCE_KINDS, resourceKind } from './utils/resourceKinds'
 export type { ResourceKind, ResourceKindType } from './utils/resourceKinds'
 export { PAGE_BLOCKS, pageBlock } from './utils/pageBlocks'
 export type { PageBlock, PageBlockKind } from './utils/pageBlocks'
+export { durationLabel, isPositiveDuration } from './components/input/duration'
 export {
   PAGE_ICONS,
   pageIconImage,

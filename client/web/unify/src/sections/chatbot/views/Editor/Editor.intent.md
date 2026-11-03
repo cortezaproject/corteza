@@ -25,7 +25,7 @@ only one is General's `regenerate-key`.
 
 ## Map
 
-- `General.vue` — identity (name/handle/enabled), read-only embed snippet + widget key with copy and confirm-guarded regenerate (emits `regenerate-key`), allowed origins list, session TTL.
+- `General.vue` — identity (name/handle/enabled), read-only embed snippet + widget key with copy and confirm-guarded regenerate (emits `regenerate-key`), allowed origins list, session lifetime (`sessionTTL`, a `CInputDuration`: "Default (2 hours)" when empty, 1 hour to 7 days, or Custom).
 - `Scenarios.vue` — ordered scenario steps (reorderable, selectable) of types `static_message` / `conversation` / `form` / `consent`, each with type-specific config and per-step before/after TAQ hooks; handoff section with `onRequested`/`onAccepted` hooks; the conversation type's agent picker deep-links into the agentic section (open/create in new tab).
 - `Styling.vue` — widget theming: launcher label/position/shape/size, color slots, font sizes, logo and launcher-icon uploads via `chatbotUploadAssetEndpoint` (disabled until the chatbot is saved — uploads need an ID).
 - `Preview.vue` — the real widget (`human-webapp-chatbot-widget` Engine + WidgetUI) mounted contained, driven by `PreviewClient` against the admin preview API over SSE; forwards chatbot identity so preview sessions resolve back to their chatbot in the inbox; remount debounced 400ms per config change to avoid tearing down live SSE sessions on every keystroke.

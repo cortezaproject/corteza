@@ -217,8 +217,9 @@ editor:
       label: Unlimited
     withValue: '{name} — {value} tokens'
   timeout:
-    help: Maximum duration for the entire agent execution (e.g. "30s", "2m")
+    help: How long one run may take in total, every model call and tool included. The LLM provider's response timeout separately limits how long the model may stay silent.
     label: Timeout
+    none: No limit
   titleCreate: Create Agent
   titleEdit: Edit Agent
   tools:

@@ -590,12 +590,13 @@
                     :description="$t('agent.editor.timeout.help')"
                     input-id="timeout"
                   >
-                    <InputText
-                      id="timeout"
+                    <CInputDuration
                       v-model="agent.execution.limits.timeout"
-                      placeholder="30s"
+                      input-id="timeout"
+                      :presets="['30s', '1m', '2m', '5m', '10m', '30m']"
+                      :empty-label="$t('agent.editor.timeout.none')"
                       :disabled="!canEditDefinition"
-                      fluid
+                      test-id="timeout"
                     />
                   </CFormGroup>
                 </CFormSection>
@@ -903,6 +904,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputDuration,
   CInputKnowledgeBase,
   CInputLLM,
   CInputLabel,

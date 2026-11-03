@@ -28,7 +28,8 @@ the selected item's `config.kind`/`ref`.
 - `Workflow.vue` — workflow config dialog: name/handle/description, namespace/module labels, runAs, enabled/subWorkflow/keepSessions, import/export/permissions; emits `save`.
 - `Trigger.vue` — resource type, event type, constraints, deferred timestamps; announces changes on the eventBus.
 - `Function.vue` — function picker with arguments/results mapping (the largest panel); `ExecWorkflow.vue` extends it with a fixed exec-workflow signature and a workflow selector (searches `subWorkflow: 2`, keyed by handle-or-ID).
-- `Expressions.vue`, `Gateway.vue`, `Iterator.vue`, `ErrorHandler.vue`, `Error.vue`, `Prompt.vue`, `Delay.vue`, `Edge.vue`, `Content.vue` — remaining per-kind panels.
+- `Delay.vue` — the delay is an expression; a quoted duration literal (`"5m"`) or none is picked with `CInputDuration` (1 minute to 1 day, or Custom) and written back quoted, anything else opens as the expression, and a link switches between the two.
+- `Expressions.vue`, `Gateway.vue`, `Iterator.vue`, `ErrorHandler.vue`, `Error.vue`, `Prompt.vue`, `Edge.vue`, `Content.vue` — remaining per-kind panels.
 
 ## When changing this
 

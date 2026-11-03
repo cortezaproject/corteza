@@ -122,16 +122,17 @@
             </CFormGroup>
 
             <CFormGroup
-              name="timeout"
               :label="$t('system.llmProviders.editor.config.timeout')"
               :description="$t('system.llmProviders.editor.config.timeoutHelp')"
+              input-id="timeout"
             >
-              <InputText
-                id="timeout"
-                name="timeout"
+              <CInputDuration
                 v-model="llmProvider.config.timeout"
-                placeholder="10m"
+                input-id="timeout"
+                :presets="['30s', '1m', '2m', '5m', '15m']"
+                :empty-label="$t('system.llmProviders.editor.config.timeoutDefault')"
                 :disabled="!canEdit"
+                test-id="timeout"
               />
             </CFormGroup>
 
@@ -212,7 +213,6 @@
 
 <script setup>
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { isPositiveDuration } from './duration'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -224,6 +224,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputDuration,
   CInputSelect,
   CLoadingState,
   CNotice,
@@ -299,7 +300,6 @@ const initialValues = computed(() => ({
   short: llmProvider.value?.meta?.short || '',
   handle: llmProvider.value?.handle || '',
   provider: llmProvider.value?.provider || '',
-  timeout: llmProvider.value?.config?.timeout || '',
   ...(!isEdit.value ? { apiKey: apiKey.value || '' } : {}),
 }))
 
@@ -319,10 +319,6 @@ const resolver = ref(({ values }) => {
 
   if (values.handle && !/^[A-Za-z][0-9A-Za-z_\-.]*[A-Za-z0-9]$|^[A-Za-z]$/.test(values.handle)) {
     errors.handle = [{ message: t('system.llmProviders.editor.info.invalid-handle-characters') }]
-  }
-
-  if (values.timeout && !isPositiveDuration(values.timeout)) {
-    errors.timeout = [{ message: t('system.llmProviders.editor.config.timeoutInvalid') }]
   }
 
   return { errors }

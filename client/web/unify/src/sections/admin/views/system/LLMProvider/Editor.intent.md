@@ -49,8 +49,9 @@ response timeout, and the API key — the credential AI features depend on.
 - "Response timeout" (`config.timeout`): how long the provider may send
   nothing — before it answers, or between parts of a streamed answer —
   before a call fails. A reply that keeps arriving is never cut; the agent's
-  own timeout bounds the run. Empty means 10 minutes. The form refuses, and
-  the server rejects, anything but a positive Go duration ("90s", "5m").
+  own timeout bounds the run. Picked with `CInputDuration`: "Default (10
+  minutes)" (empty), 30 seconds to 15 minutes, or Custom; the server rejects
+  anything but a positive Go duration ("90s", "5m").
 - "Default for new agents" (`config.default`): the provider a new agent naming
   none is given when it is created. At most one is the default; the server
   clears the others and refuses it on a guard provider.

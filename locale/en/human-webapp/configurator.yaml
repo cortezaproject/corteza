@@ -2,7 +2,9 @@ configuration: Configuration
 delay:
   duration:
     label: Duration
-    placeholder: e.g. "5m", "1h30m"
+    pick: Pick a duration
+    placeholder: An expression giving a duration, e.g. "5m" or a variable
+    useExpression: Use an expression
 description:
   label: Description
   placeholder: Describe what this workflow does

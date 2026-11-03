@@ -977,8 +977,8 @@ llmProviders:
       temperature: Temperature
       temperatureHelp: Controls randomness. Lower values produce more focused outputs
       timeout: Response timeout
-      timeoutHelp: How long the provider may send nothing — before it starts answering, or between parts of a streamed answer — before the call fails, e.g. 90s or 5m. A reply that keeps arriving is never cut off; the agent's own timeout limits the whole run. Empty waits up to 10 minutes.
-      timeoutInvalid: Enter a number with a unit, such as 90s or 5m.
+      timeoutDefault: Default (10 minutes)
+      timeoutHelp: How long the provider may send nothing, before it starts answering or between parts of a streamed answer, before the call fails. A reply that keeps arriving is never cut off; the agent's own timeout limits the whole run.
     info:
       apiKey: API Key
       apiKeyOptional: Leave empty for a self-hosted server that needs no key, such as Ollama.
@@ -1080,10 +1080,9 @@ queues:
       handler: Handler
       invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
       name: Queue name
-      poll_delay: Polling changes delay
-      poll_delay_empty: 'Poll delay will not be used; to enable, use duration format (ie: 1h / 1m15s / 1h90s)'
-      poll_delay_invalid: Invalid duration format. Use Go duration format (e.g. 1h, 5m, 30s, 1h30m)
-      poll_delay_set: Poll delay will be used; if empty, it will not be used.
+      poll_delay: Poll delay
+      poll_delay_help: The delay between polls of this queue. Off leaves it unset.
+      poll_delay_off: 'Off'
       title: Basic information
       updatedAt: Updated at
     new: New Queue

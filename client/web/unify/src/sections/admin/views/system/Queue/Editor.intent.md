@@ -20,7 +20,9 @@ the poll delay for polling consumers.
 ## UX capabilities
 
 - Required queue name and consumer (store / eventbus / corteza / redis).
-- Optional poll delay validated as a Go-style duration (`1h`, `1m15s`, …).
+- Optional poll delay picked with `CInputDuration`: Off (empty), 1 minute to
+  1 hour, or Custom; the server returns it in Go's long form (`1h0m0s`),
+  which shows as its preset.
 - Per-queue permissions button in edit mode; delete gated by
   `canDeleteQueue`; unsaved-changes guard on leave.
 

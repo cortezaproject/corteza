@@ -26,7 +26,7 @@ and metadata (e.g. polling behavior).
 ## Map
 
 - `List.vue` — queue list with deleted filter (see sidecar).
-- `Editor.vue` — queue form with duration validation (see sidecar).
+- `Editor.vue` — queue form; the poll delay is a duration picker (see sidecar).
 
 ## When changing this
 

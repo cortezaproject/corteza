@@ -239,8 +239,8 @@ const weekdays = computed(() =>
     const date = new Date(2024, 0, 7 + d)
     return {
       value: d,
-      label: new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(date),
-      name: new Intl.DateTimeFormat(locale.value, { weekday: 'long' }).format(date),
+      label: new Intl.DateTimeFormat(locale?.value, { weekday: 'short' }).format(date),
+      name: new Intl.DateTimeFormat(locale?.value, { weekday: 'long' }).format(date),
     }
   }),
 )
@@ -257,7 +257,7 @@ const read = computed((): { text: string; bad: boolean } => {
   if (!describe.value) return { text: value.value, bad: false }
   try {
     const words = describe.value(value.value, {
-      locale: locale.value,
+      locale: locale?.value,
       use24HourTimeFormat: true,
       verbose: false,
     })

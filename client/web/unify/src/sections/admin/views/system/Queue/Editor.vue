@@ -51,20 +51,17 @@
             </CFormGroup>
 
             <CFormGroup
-              name="pollDelay"
               :label="$t('system.queues.editor.info.poll_delay')"
-              :description="
-                queue.meta.poll_delay
-                  ? $t('system.queues.editor.info.poll_delay_set')
-                  : $t('system.queues.editor.info.poll_delay_empty')
-              "
+              :description="$t('system.queues.editor.info.poll_delay_help')"
+              input-id="pollDelay"
             >
-              <InputText
-                id="pollDelay"
-                name="pollDelay"
+              <CInputDuration
                 v-model="queue.meta.poll_delay"
-                placeholder="1h / 1m15s / 1h90s"
+                input-id="pollDelay"
+                :presets="['1m', '5m', '15m', '1h']"
+                :empty-label="$t('system.queues.editor.info.poll_delay_off')"
                 :disabled="!canEdit"
+                test-id="poll-delay"
               />
             </CFormGroup>
           </CFormSection>
@@ -115,6 +112,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputDuration,
   CInputSelect,
   CLoadingState,
   CNotice,
@@ -160,7 +158,6 @@ const pageTitle = computed(() =>
 const initialValues = computed(() => ({
   queue: queue.value?.queue || '',
   consumer: queue.value?.consumer || '',
-  pollDelay: queue.value?.meta?.poll_delay || '',
 }))
 
 const resolver = ref(({ values }) => {
@@ -172,14 +169,6 @@ const resolver = ref(({ values }) => {
 
   if (!values.consumer || values.consumer.trim().length === 0) {
     errors.consumer = [{ message: t('general.label.required') }]
-  }
-
-  if (values.pollDelay && values.pollDelay.trim().length > 0) {
-    const durationRegex = /^((\d+h)?(\d+m)?(\d+s)?)$/
-    const match = values.pollDelay.trim().match(durationRegex)
-    if (!match || match[0] !== values.pollDelay.trim()) {
-      errors.pollDelay = [{ message: t('system.queues.editor.info.poll_delay_invalid') }]
-    }
   }
 
   return { errors }
