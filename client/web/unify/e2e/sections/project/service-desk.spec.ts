@@ -518,14 +518,21 @@ test.describe.serial('the Service Desk', () => {
 
     // The owner makes the message a backlog item and answers it.
     const bubble = ownerPage.locator('[data-test-id^="request-message-bubble-"]').first()
-    await bubble.hover()
-    await bubble.locator('[data-test-id^="request-message-tools-"]').click()
-    // The menu fades in, and a second browser context's page can stall the
-    // fade in a set run: the item is there, so its content takes the click.
-    const item = ownerPage.getByRole('menuitem', { name: 'Make backlog item' })
-    await expect(item).toHaveCount(1)
-    await item.locator('.p-menu-item-content').dispatchEvent('click')
-    await expect(byTestId(ownerPage, 'request-backlog')).toContainText('the export fails nightly')
+    const backlog = byTestId(ownerPage, 'request-backlog')
+    // The popup menu closes when the list scrolls to the linked message, and a
+    // second context's page can stall its fade-in: reopen it until the item
+    // is made, the backlog card being the proof that it was.
+    await expect(async () => {
+      if (await backlog.count()) return
+      await bubble.hover()
+      await bubble.locator('[data-test-id^="request-message-tools-"]').click()
+      await ownerPage
+        .getByRole('menuitem', { name: 'Make backlog item' })
+        .locator('.p-menu-item-content')
+        .dispatchEvent('click', undefined, { timeout: 3000 })
+      await expect(backlog).toBeVisible({ timeout: 5000 })
+    }).toPass({ timeout: 30000 })
+    await expect(backlog).toContainText('the export fails nightly')
     await write(ownerPage, 'On it')
     await byTestId(ownerPage, 'request-discussion-post').click()
     await expect(byTestId(ownerPage, 'request-messages')).toContainText('On it')
