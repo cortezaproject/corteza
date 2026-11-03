@@ -1262,7 +1262,7 @@ Look up the modules a paired node shares with this server — the ones it expose
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
-List the LLM providers configured on this instance, or fetch one. A provider is the connection to a model vendor — its type (anthropic, openai, mistral, …), its endpoint and its default model — and it is what 'execution.model.llmProviderID' on an agent names. Read this before system_agent_create or system_agent_update. The ID is not guessable and there is no other way to discover one, so an agent gets its provider from here. The provider marked 'default' is given to a new agent that names none, once, when it is created; an agent naming no provider fails when it runs, however many providers there are. Set 'models' to fetch the model names the provider itself advertises, which is where 'execution.model.model' comes from. That calls the vendor over the network with the stored credential, so it is slower than the rest of this tool and fails when the credential is wrong — which is itself worth knowing before an agent is built on it. 'models' needs a single provider named. No response here contains an API key. A provider carries only the ID of the credential it uses, and nothing on this surface reads a credential. Providers are created and their keys set by a person in the admin UI; there is no tool for either.
+List the LLM providers configured on this instance, or fetch one. A provider is the connection to a model vendor — its type (anthropic, openai, mistral, …), its endpoint and its default model — and it is what 'execution.model.llmProviderID' on an agent names. Read this before system_agent_create or system_agent_update. The ID is not guessable and there is no other way to discover one, so an agent gets its provider from here. The provider marked 'default' is given to a new agent that names none, once, when it is created; an agent naming no provider fails when it runs, however many providers there are. Set 'models' to fetch the model names the provider itself advertises, which is where 'execution.model.model' comes from. That calls the vendor over the network with the stored credential, so it is slower than the rest of this tool and fails when the credential is wrong — which is itself worth knowing before an agent is built on it. 'models' needs a single provider named. No response here contains an API key. A provider carries only the ID of the credential it uses, and nothing on this surface reads a credential. Providers are created and their keys set by a person in the admin UI; there is no tool for either. system_llm_provider_update changes an existing provider's configuration.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1272,6 +1272,24 @@ List the LLM providers configured on this instance, or fetch one. A provider is 
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `provider` | string |  | List only providers of this vendor type, e.g. "anthropic", "openai", "mistral". Ignored when 'llmProvider' is given. |
 | `status` | string |  | List only providers in this state, typically "active". A provider that is not active is not eligible to run an agent. Ignored when 'llmProvider' is given. |
+
+### `system_llm_provider_update` {#system_llm_provider_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Update an LLM provider's configuration: its name, handle and description, its default model, temperature, prompt URL, timeout, and whether it is the default for new agents. Omit a field to leave it unchanged. 'timeout' is how long the provider may send nothing — before it starts answering, or between the pieces of a streamed answer — before the call fails. A reply that keeps streaming is never cut by it; the whole run is limited by the agent's own 'execution.limits.timeout'. Raise it when runs fail with "LLM provider sent nothing for …"; empty means 10 minutes. Saving re-checks the provider against its vendor with the stored key, and the result carries the status that check gave and, when it is not active, 'statusReason'. This cannot read or set the API key, and cannot change the provider kind: both are a person's job in the admin UI.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `llmProvider` | string | Yes | Provider ID as a string (to prevent precision loss), or its handle. |
+| `default` | boolean |  | Make this the provider a new agent naming none is given. At most one provider is the default; setting it clears the others. A guard provider cannot be the default. |
+| `description` | string |  | New description. Markdown. Empty clears it. |
+| `handle` | string |  | New handle. Empty clears it. |
+| `model` | string |  | Default model for agents that name none, e.g. "mistral-large-latest". Empty clears it. system_llm_provider_lookup with 'models' lists what the vendor offers. |
+| `name` | string |  | New display name. |
+| `promptURL` | string |  | Base URL of the vendor's API, e.g. "https://api.mistral.ai/v1". |
+| `temperature` | number |  | Default temperature for agents that set none, e.g. 0.7. |
+| `timeout` | string |  | How long the provider may stay silent before a call fails: a number with a unit, e.g. "90s" or "5m". Empty means 10 minutes. A value without a unit is rejected. |
 
 ### `system_permission_grant` {#system_permission_grant}
 

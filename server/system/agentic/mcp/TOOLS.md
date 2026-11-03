@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (327)
+## Registered tools (328)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -129,6 +129,7 @@ too, so a live listing is two longer than this table.
 | `system_federation_node_update` | configuring | write | both, conditional |
 | `system_federation_shared_module_lookup` | configuring | read | both, conditional |
 | `system_llm_provider_lookup` | configuring, project | read | both |
+| `system_llm_provider_update` | configuring | write | both |
 | `system_permission_grant` | configuring | write | both |
 | `system_permission_lookup` | configuring | read | both |
 | `system_permission_revoke` | configuring | destructive | both |
@@ -375,7 +376,7 @@ Present in the table above, but not on every instance.
 
 | Dimension | Value | Tools |
 |---|---|---|
-| group | configuring | 118 |
+| group | configuring | 119 |
 | group | configuring, project | 6 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 4 |
@@ -383,4 +384,4 @@ Present in the table above, but not on every instance.
 | group | usage | 23 |
 | risk | destructive | 56 |
 | risk | read | 93 |
-| risk | write | 178 |
+| risk | write | 179 |

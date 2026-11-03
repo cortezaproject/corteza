@@ -79,6 +79,73 @@ func (h *llmProviderHandler) lookup(ctx context.Context, req mcp.CallToolRequest
 	return toolkit.JSONResultWithAny(provider, map[string]any{"models": models})
 }
 
+// update applies the named fields to the provider as stored and saves it. The
+// key is never passed, so the stored credential is kept.
+func (h *llmProviderHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, err := toolkit.Args(req)
+	if err != nil {
+		return nil, err
+	}
+
+	ref, err := toolkit.ReqRef(args, "llmProvider")
+	if err != nil {
+		return nil, err
+	}
+
+	provider, err := h.resolve(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = applyLlmProviderArgs(provider, args); err != nil {
+		return nil, err
+	}
+
+	res, reason, err := sysService.DefaultLlmService.Update(ctx, provider, "")
+	if err != nil {
+		return nil, toolkit.Errf("llm provider update", err)
+	}
+
+	if reason == "" {
+		return toolkit.JSONResult(res)
+	}
+	return toolkit.JSONResultWithAny(res, map[string]any{"statusReason": reason})
+}
+
+// applyLlmProviderArgs copies the fields present in args onto p; an absent
+// field leaves p's value alone.
+func applyLlmProviderArgs(p *sysTypes.LlmProvider, args map[string]any) error {
+	if v, ok := toolkit.OptStr(args, "name"); ok {
+		p.Meta.Short = v
+	}
+	if v, ok := toolkit.OptStr(args, "handle"); ok {
+		p.Handle = v
+	}
+	if v, ok := toolkit.OptStr(args, "description"); ok {
+		p.Meta.Description = v
+	}
+	if v, ok := toolkit.OptStr(args, "model"); ok {
+		p.Config.Model = v
+	}
+	if v, ok := toolkit.OptStr(args, "promptURL"); ok {
+		p.Config.PromptURL = v
+	}
+	if v, ok := toolkit.OptStr(args, "timeout"); ok {
+		p.Config.Timeout = v
+	}
+	if v, ok := toolkit.OptBool(args, "default"); ok {
+		p.Config.Default = v
+	}
+	if v, ok := args["temperature"]; ok {
+		t, isNum := v.(float64)
+		if !isNum {
+			return fmt.Errorf("llm provider update failed: 'temperature' must be a number, e.g. 0.7")
+		}
+		p.Config.Temperature = &t
+	}
+	return nil
+}
+
 func (h *llmProviderHandler) list(ctx context.Context, args map[string]any) (*mcp.CallToolResult, error) {
 	f := sysTypes.LlmProviderFilter{
 		Provider: toolkit.Str(args, "provider"),

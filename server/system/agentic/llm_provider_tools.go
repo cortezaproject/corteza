@@ -5,11 +5,10 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
-// An LLM provider is the connection to a model vendor. It is read-only here:
-// creating one takes an API key, and a tool that accepts a credential is the
-// mirror image of one that returns it (CONVENTIONS.md §8.6b). Configuring a
-// provider is a person's job in the admin UI; naming one on an agent is not,
-// and that is what this exists for.
+// An LLM provider is the connection to a model vendor. Its configuration can
+// be read and updated here; creating one and setting its key cannot: a tool
+// that accepts a credential is the mirror image of one that returns it
+// (CONVENTIONS.md §8.6b), so the key stays a person's job in the admin UI.
 //
 // The API key itself is never in reach: it lives in a separate credential row
 // and the provider carries only its ID.
@@ -38,7 +37,7 @@ func (h *llmProviderHandler) register() {
 					"No response here contains an API key. A provider carries only the ID of the "+
 					"credential it uses, and nothing on this surface reads a credential. "+
 					"Providers are created and their keys set by a person in the admin UI; there is no "+
-					"tool for either.",
+					"tool for either. system_llm_provider_update changes an existing provider's configuration.",
 			),
 			mcp.WithString("llmProvider", mcp.Description("Provider ID as a string (to prevent precision loss), or its handle. Omit to list instead.")),
 			mcp.WithString("provider", mcp.Description("List only providers of this vendor type, e.g. \"anthropic\", \"openai\", \"mistral\". Ignored when 'llmProvider' is given.")),
@@ -51,5 +50,37 @@ func (h *llmProviderHandler) register() {
 		),
 		"Lookup LLM providers",
 		h.lookup,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_llm_provider_update",
+			mcp.WithDescription(
+				"Update an LLM provider's configuration: its name, handle and description, its default "+
+					"model, temperature, prompt URL, timeout, and whether it is the default for new agents. "+
+					"Omit a field to leave it unchanged. "+
+					"'timeout' is how long the provider may send nothing — before it starts answering, or "+
+					"between the pieces of a streamed answer — before the call fails. A reply that keeps "+
+					"streaming is never cut by it; the whole run is limited by the agent's own "+
+					"'execution.limits.timeout'. Raise it when runs fail with \"LLM provider sent nothing "+
+					"for …\"; empty means 10 minutes. "+
+					"Saving re-checks the provider against its vendor with the stored key, and the result "+
+					"carries the status that check gave and, when it is not active, 'statusReason'. "+
+					"This cannot read or set the API key, and cannot change the provider kind: both are a "+
+					"person's job in the admin UI.",
+			),
+			mcp.WithString("llmProvider", mcp.Required(), mcp.Description("Provider ID as a string (to prevent precision loss), or its handle.")),
+			mcp.WithString("name", mcp.Description("New display name.")),
+			mcp.WithString("handle", mcp.Description("New handle. Empty clears it.")),
+			mcp.WithString("description", mcp.Description("New description. Markdown. Empty clears it.")),
+			mcp.WithString("model", mcp.Description("Default model for agents that name none, e.g. \"mistral-large-latest\". Empty clears it. system_llm_provider_lookup with 'models' lists what the vendor offers.")),
+			mcp.WithNumber("temperature", mcp.Description("Default temperature for agents that set none, e.g. 0.7.")),
+			mcp.WithString("promptURL", mcp.Description("Base URL of the vendor's API, e.g. \"https://api.mistral.ai/v1\".")),
+			mcp.WithString("timeout", mcp.Description("How long the provider may stay silent before a call fails: a number with a unit, e.g. \"90s\" or \"5m\". Empty means 10 minutes. A value without a unit is rejected.")),
+			mcp.WithBoolean("default", mcp.Description("Make this the provider a new agent naming none is given. At most one provider is the default; setting it clears the others. A guard provider cannot be the default.")),
+			hmcp.InGroup(hmcp.GroupConfiguring),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Update LLM provider",
+		h.update,
 	)
 }

@@ -458,10 +458,11 @@ var resourceScopeExempt = map[string]bool{
 	"system_chatbot_regenerate_key": true,
 
 	// An LLM provider is one instance-wide connection to a model vendor. There
-	// is no namespace or module for checkAllow to narrow on, and the only
-	// service method behind the tool is Search, which checks
-	// CanSearchLlmProviders itself.
+	// is no namespace or module for checkAllow to narrow on; the lookup goes
+	// through Search, which checks CanSearchLlmProviders, and the update
+	// through Update, which checks CanUpdateLlmProvider.
 	"system_llm_provider_lookup": true,
+	"system_llm_provider_update": true,
 
 	// A Corredor script is an instance-wide file, not a compose resource: what
 	// it reaches is decided by its own security and its runAs user, not by
