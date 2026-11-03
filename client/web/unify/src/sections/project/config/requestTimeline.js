@@ -83,8 +83,9 @@ const carriedFrom = (versions, to) => {
 
 // The lines of a request's timeline, newest first. A raise a rule's firing
 // filed is the rule's, and so is each later firing added to it, with what
-// opens its evidence; every other line is its actor's. A save that changed
-// nothing a line names is left out.
+// opens its evidence; every other line is its actor's, a collaborator or
+// watcher added or taken off among them. A save that changed nothing a line
+// names is left out.
 export const timelineLines = (timeline, request) =>
   (timeline?.entries || []).flatMap(e => {
     const line = { id: e.actionID, at: e.at, actorID: e.actorID || '' }
@@ -118,6 +119,16 @@ export const timelineLines = (timeline, request) =>
           ],
         },
       ]
+    }
+    if (e.event === 'personAdded' || e.event === 'personRemoved') {
+      const part = {
+        key: 'person',
+        change: e.event === 'personAdded' ? 'added' : 'removed',
+        kind: e.personKind === 'collaborator' ? 'collaborator' : 'watcher',
+        userID: e.personID || '',
+        self: !!e.personID && e.personID === e.actorID,
+      }
+      return [{ ...line, parts: [part] }]
     }
     if (e.event === 'updated') {
       const parts = updateParts(e.changes)

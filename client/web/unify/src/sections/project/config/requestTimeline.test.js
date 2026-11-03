@@ -123,6 +123,28 @@ describe('timelineLines', () => {
     ])
   })
 
+  it('words a collaborator or watcher added or taken off, and who did it to themselves', () => {
+    const person = (event, actorID, personID, personKind) => ({
+      event,
+      actorID,
+      personID,
+      personKind,
+    })
+    expect(
+      partsOf([
+        person('personAdded', '7', '8', 'collaborator'),
+        person('personAdded', '8', '8', 'watcher'),
+        person('personRemoved', '8', '8', 'watcher'),
+        person('personRemoved', '7', '9', 'watcher'),
+      ]),
+    ).toEqual([
+      [{ key: 'person', change: 'added', kind: 'collaborator', userID: '8', self: false }],
+      [{ key: 'person', change: 'added', kind: 'watcher', userID: '8', self: true }],
+      [{ key: 'person', change: 'removed', kind: 'watcher', userID: '8', self: true }],
+      [{ key: 'person', change: 'removed', kind: 'watcher', userID: '9', self: false }],
+    ])
+  })
+
   it('keeps the order the server sent, newest first', () => {
     const lines = timelineLines(
       {

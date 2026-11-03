@@ -64,6 +64,9 @@ const props = defineProps({
   request: { type: Object, required: true },
   ruleName: { type: String, default: '' },
   members: { type: Array, default: () => [] },
+  // Changes when something the timeline shows changed without a save of the
+  // request: a collaborator or watcher added or taken off.
+  refresh: { type: Number, default: 0 },
 })
 
 defineEmits(['evidence'])
@@ -95,7 +98,7 @@ const load = async () => {
 }
 
 watch(
-  () => props.request.id && `${props.request.id}:${props.request.updatedAt}`,
+  () => props.request.id && `${props.request.id}:${props.request.updatedAt}:${props.refresh}`,
   key => key && load(),
   { immediate: true },
 )
@@ -134,6 +137,10 @@ const part = p => {
       return t(`${T}.refired`, { count: p.events }, p.events)
     case 'carriedOverTo':
       return t(`${T}.carriedOverTo`, { to: versionLabel(p.to) })
+    case 'person':
+      return t(`${T}.people.${p.change}${p.self ? 'Self' : ''}.${p.kind}`, {
+        name: userName(p.userID),
+      })
     default:
       return t(`${T}.${p.key}`)
   }

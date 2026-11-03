@@ -100,7 +100,9 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await signIn(page.context(), OWNER, PASSWORD)
     await page.goto(`/projects/${projectID}/manage`)
     await expect(page).toHaveURL(new RegExp(`/projects/${projectID}/manage/my`))
-    await expect(byTestId(page, 'requests-empty')).toContainText('Nothing open is assigned to you')
+    await expect(byTestId(page, 'requests-empty')).toContainText(
+      'Nothing open here is assigned to you',
+    )
     await expect(byTestId(page, 'section-count-my')).toHaveText('0')
 
     await byTestId(page, 'queue-firstLine').click()

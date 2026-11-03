@@ -33,7 +33,10 @@ type Page = import('@playwright/test').Page
 // with the first picked, its requests on every version, and its version
 // filter narrows them to the draft, which the open button then opens. An
 // administrator sets who owns AI behaviour and when it is next reviewed; the
-// owner reads that in Desk settings and on the queue's page.
+// owner reads that in Desk settings and on the queue's page. The builder
+// watches the first incident and finds it under Watching; the owner, who had
+// it open, joins as a collaborator and saves, which tells nobody, then takes
+// it, which tells the builder.
 //
 // The projects and both members are made and removed here, through the API as
 // the e2e administrator; E2E_KEEP=1 keeps them for a demo.
@@ -358,5 +361,73 @@ test.describe.serial('the Service Desk', () => {
     await page.goto('/desk/board')
     await expect(byTestId(page, `board-card-${live[0]}`)).toBeVisible()
     await expect(byTestId(page, `board-card-${live[0]}`)).not.toHaveAttribute('data-drag-item')
+  })
+
+  test('a reader watches a ticket, an editor joins it, and a move tells who is on it', async ({
+    browser,
+    page,
+  }) => {
+    const [ownerID, builderID] = userIDs
+    const ownerName = OWNER.split('@')[0]
+    const ticket = async (p: Page) => {
+      await open(p, '/desk/incidents', `requests-card-${live[0]}`)
+      await byTestId(p, `requests-card-${live[0]}`).click()
+      await expect(byTestId(p, 'request-people')).toBeVisible()
+    }
+    const told = async (api: Api) =>
+      ((await api.system('notificationList', { limit: 50 })).set || []).filter((n: any) =>
+        String(n.config?.simple?.link || '').includes(live[0]),
+      )
+
+    // The owner has the ticket open while the builder starts watching it.
+    const owner = await contextAs(browser, OWNER, PASSWORD)
+    const ownerPage = await owner.newPage()
+    await ticket(ownerPage)
+
+    // The builder reads incidents and changes none: Watch, and no pickers.
+    await signIn(page.context(), BUILDER, PASSWORD)
+    await ticket(page)
+    await expect(byTestId(page, 'request-add-collaborator')).toHaveCount(0)
+    await expect(byTestId(page, 'request-add-watcher')).toHaveCount(0)
+    await byTestId(page, 'request-watch').click()
+    await expect(byTestId(page, `request-person-${builderID}`)).toBeVisible()
+    await expect(byTestId(page, 'request-watch')).toHaveText('Stop watching')
+    await expect(byTestId(page, 'request-timeline')).toContainText('Started watching')
+    await page.goto('/desk/watching')
+    await expect(byTestId(page, `requests-card-${live[0]}`)).toBeVisible()
+    await expect(byTestId(page, 'section-count-watching')).toHaveText('1')
+
+    // The owner joins as a collaborator and saves an edit on the panel opened
+    // before the builder watched; that edit tells nobody.
+    await byTestId(ownerPage, 'request-add-collaborator').click()
+    await ownerPage.getByRole('option', { name: ownerName }).click()
+    await expect(byTestId(ownerPage, `request-person-${ownerID}`)).toBeVisible()
+    await byTestId(ownerPage, 'request-field-impact').click()
+    await ownerPage.locator('.p-select-option', { hasText: 'Multiple users' }).click()
+    await byTestId(ownerPage, 'panel-save').click()
+    await expect(byTestId(ownerPage, 'panel-save')).toBeDisabled()
+    await shot(ownerPage, 'service-desk-people')
+    const builderApi = await openApi(page.context())
+    expect(await told(builderApi)).toHaveLength(0)
+    await ownerPage.goto('/desk/my')
+    await expect(byTestId(ownerPage, `requests-card-${live[0]}`)).toBeVisible()
+
+    // Taking it tells the watcher, not the owner, who stops being a collaborator.
+    await ticket(ownerPage)
+    await byTestId(ownerPage, 'request-take').click()
+    await byTestId(ownerPage, 'panel-save').click()
+    await expect(byTestId(ownerPage, 'panel-save')).toBeDisabled()
+    await expect(byTestId(ownerPage, `request-person-${ownerID}`)).toHaveCount(0)
+    await expect.poll(async () => (await told(builderApi)).length).toBe(1)
+    const [notice] = await told(builderApi)
+    expect(notice.config.simple.description).toBe(`Assigned to ${ownerName}, by ${ownerName}`)
+    expect(await told(await openApi(owner))).toHaveLength(0)
+
+    await page.goto('/desk/watching')
+    await page.getByTestId('notification-bell').click()
+    await page.getByText(notice.config.simple.title).first().click()
+    await expect(byTestId(page, 'request-panel')).toBeVisible()
+    await expect(byTestId(page, 'request-timeline')).toContainText('Started watching')
+    await owner.close()
   })
 })

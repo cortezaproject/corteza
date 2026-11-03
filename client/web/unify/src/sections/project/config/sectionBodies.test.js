@@ -38,8 +38,8 @@ describe('leavesItem', () => {
 })
 
 describe('sectionIsChainWide', () => {
-  it('holds for My work and every Manage request category', () => {
-    for (const section of ['my', ...Object.keys(SECTION_TYPES)])
+  it('holds for My work, Watching and every Manage request category', () => {
+    for (const section of ['my', 'watching', ...Object.keys(SECTION_TYPES)])
       expect(sectionIsChainWide('manage', section), section).toBe(true)
     expect(Object.keys(SECTION_TYPES)).toEqual(
       expect.arrayContaining(['privacy', 'reviews', 'backlog']),

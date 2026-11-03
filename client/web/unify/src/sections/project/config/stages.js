@@ -105,7 +105,7 @@ const category = (key, icon, hue) => withSubs(section(key, icon, hue, 'categorie
 
 const MANAGE_SECTIONS = [
   deskView('my', 'pi-inbox', 'slate'),
-  unbuilt(deskView('watching', 'pi-eye', 'teal')),
+  deskView('watching', 'pi-eye', 'teal'),
   unbuilt(deskView('triage', 'pi-sparkles', 'purple')),
   unbuilt(deskView('nearBreach', 'pi-stopwatch', 'amber')),
   deskView('major', 'pi-megaphone', 'red'),

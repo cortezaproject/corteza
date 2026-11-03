@@ -185,7 +185,13 @@ import PaneHeader from '../../project/components/PaneHeader.vue'
 import SectionNav from '../../project/components/SectionNav.vue'
 import SectionPlaceholder from '../../project/components/SectionPlaceholder.vue'
 import { useViewMode } from '../../project/composables/useViewMode'
-import { filterQuery, monthLabel, queueCounts, sectionFilter } from '../../project/config/desk'
+import {
+  filterQuery,
+  monthLabel,
+  personQuery,
+  queueCounts,
+  sectionFilter,
+} from '../../project/config/desk'
 import { projectColor, projectIcon } from '../../project/config/projects'
 import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
@@ -376,7 +382,8 @@ async function loadCounts() {
     incTotal: true,
   }
   const views = [
-    ['my', { assigneeID: store.currentUserID }],
+    ['my', personQuery('my', store.currentUserID)],
+    ['watching', personQuery('watching', store.currentUserID)],
     ['major', filterQuery(sectionFilter('major'))],
     ...Object.entries(SECTION_TYPES).map(([key, type]) => [key, { type }]),
     ...queueCounts(),

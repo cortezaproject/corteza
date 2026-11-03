@@ -17,7 +17,7 @@ import {
 } from '../config/endUsers'
 import { ownerRoleBase, ownerRolePayload } from '../config/permissions'
 import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
-import { deskQuery, queueCounts, sectionFilter } from '../config/desk'
+import { deskQuery, personQuery, queueCounts, sectionFilter } from '../config/desk'
 import { OPEN_STATUSES, SECTION_TYPES } from '../config/requests'
 
 // Version state a revision's status reads as in the picker: the live one is
@@ -700,7 +700,8 @@ export const useConsoleStore = defineStore('project-console', () => {
     const asked = (manageCountsAsked[id] = (manageCountsAsked[id] || 0) + 1)
     const base = deskQuery({ projectID: id })
     const views = [
-      ['my', { assigneeID: currentUserID.value }],
+      ['my', personQuery('my', currentUserID.value)],
+      ['watching', personQuery('watching', currentUserID.value)],
       ['major', deskQuery({ projectID: id, ...sectionFilter('major') })],
       ...Object.entries(SECTION_TYPES).map(([key, type]) => [key, { type }]),
       ...queueCounts(),

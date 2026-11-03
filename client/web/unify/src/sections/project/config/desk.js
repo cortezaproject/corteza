@@ -24,13 +24,20 @@ export const filterQuery = ({ type, priority, queue }) => ({
 })
 
 // The desk list's API filter: one version of a project's chain, a category's
-// type, a priority, a queue, and whose work it is.
-export const deskQuery = ({ projectID, type, priority, queue, assigneeID }) => ({
+// type, a priority, a queue, and whose work it is (`personQuery`).
+export const deskQuery = ({ projectID, type, priority, queue, person = {} }) => ({
   projectID,
   versionID: projectID,
   ...filterQuery({ type, priority, queue }),
-  ...(assigneeID ? { assigneeID } : {}),
+  ...person,
 })
+
+// Whose requests a work view lists for userID: those they watch in Watching,
+// those they work, as assignee or collaborator, in My work.
+export const personQuery = (section, userID) => {
+  if (!userID) return {}
+  return section === 'watching' ? { watcherID: userID } : { workerID: userID }
+}
 
 // Each queue of a category with several, as its count's key
 // ('incidents.firstLine') and the list filter that counts it.

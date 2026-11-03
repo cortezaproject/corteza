@@ -30,6 +30,7 @@ const requests = section => {
 
 export const DESK_BODIES = {
   my: requests('my'),
+  watching: requests('watching'),
   major: requests('major'),
   board: requests('board'),
   approvals,
@@ -151,6 +152,7 @@ const VIEWS = {
   ],
   manage: [
     'my',
+    'watching',
     'major',
     'approvals',
     'incidents',
@@ -190,7 +192,7 @@ const CHAIN_WIDE = {
   context: ['privacyNotice'],
   build: ['users', 'clients'],
   govern: ['privacyNotice'],
-  manage: ['my', 'major', 'board', ...Object.keys(SECTION_TYPES)],
+  manage: ['my', 'watching', 'major', 'board', ...Object.keys(SECTION_TYPES)],
 }
 
 export const sectionIsChainWide = (stage, section) => !!CHAIN_WIDE[stage]?.includes(section)

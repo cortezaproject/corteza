@@ -1792,9 +1792,10 @@ console:
       currentVersion: Current version
     eventLogPick: Pick a project above to see its event log.
     leads:
-      my: Everything assigned to you, across the projects and categories you can see, newest first.
+      my: Everything you work, as its assignee or a collaborator, across the projects and categories you can see, newest first.
       approvals: Gate requests raised on the picked project, on every version, and where each one stands.
-    emptyMine: Nothing open is assigned to you here.
+    emptyMine: Nothing open here is assigned to you or has you as a collaborator.
+    emptyWatching: You are not watching anything open here. Open a request and choose Watch to follow it.
     emptyUnassigned: Everything open here has somebody working it.
     bulk:
       selected: 'No requests selected | 1 request selected | {count} requests selected'
@@ -1826,6 +1827,23 @@ console:
       current: Current
       archived: Archived
       test: Test, on the draft
+    people:
+      collaborators: Collaborators
+      collaboratorsHint: work on it with the assignee
+      watchers: Watchers
+      watchersHint: told when it changes status, is reassigned or is resolved
+      none: None
+      someone: Someone
+      watch: Watch
+      stopWatching: Stop watching
+      add:
+        collaborator: Add a collaborator…
+        watcher: Add a watcher…
+      remove:
+        collaborator: 'Remove {name} as a collaborator'
+        watcher: 'Remove {name} as a watcher'
+      failed: The collaborators and watchers of this request could not be loaded.
+      saveFailed: The change to this request's collaborators and watchers could not be saved.
     timeline:
       title: Timeline
       empty: Nothing has been logged about this request yet.
@@ -1860,6 +1878,19 @@ console:
       edited: 'Edited {fields}'
       carriedOver: '{from} archived — carried over to {to}'
       carriedOverTo: 'Carried over to {to}'
+      people:
+        added:
+          collaborator: 'Added {name} as a collaborator'
+          watcher: 'Added {name} as a watcher'
+        addedSelf:
+          collaborator: Joined as a collaborator
+          watcher: Started watching
+        removed:
+          collaborator: 'Removed {name} as a collaborator'
+          watcher: 'Removed {name} as a watcher'
+        removedSelf:
+          collaborator: Left as a collaborator
+          watcher: Stopped watching
       fields:
         description: Description
         resolution: Resolution
@@ -6557,8 +6588,8 @@ console:
     runtimeEnforcement: Every agentic turn is inspected before it reaches the screen. A term on an enforcement’s blacklist means the output is blocked, or the agent is asked to rethink it — and either way the enforcement is logged under its own title, with the flagged terms as metadata.
     monitoringRules: A monitoring rule watches the log for the pattern of events that would tell you a risk scenario is materialising. Every rule belongs to one risk scenario; a scenario may have as many rules as it needs.
     residualRisk: What remains after the controls in this project are applied and their limits are taken into account, calculated per harm scenario and for the system as a whole.
-    my: Everything assigned to you, across the categories you can see, newest first.
-    watching: Requests you follow but do not work on, so you see every update.
+    my: Everything you work, as its assignee or a collaborator, across the categories you can see, newest first.
+    watching: Requests you follow but do not work on. When one changes status, is reassigned or is resolved, you get a notification.
     triage: New requests waiting to be classified. Each arrives with a recommendation from the triage advisor, which you accept or override by classifying it yourself.
     nearBreach: Open requests in your queues at 75% or more of their service level. The team leader is warned at 75%; the service manager is told at 100%.
     major: Incidents at Critical priority. One raised here starts at Critical.

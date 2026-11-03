@@ -285,7 +285,7 @@
 import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { deskQuery, deskTabs, filterQuery, inTab } from '../../config/desk'
+import { deskQuery, deskTabs, filterQuery, inTab, personQuery } from '../../config/desk'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import {
   byNewest,
@@ -446,15 +446,17 @@ const loading = ref(false)
 const loaded = ref(false)
 
 // The list's API filter: the draft shown in Manage, or the desk's filter.
-// The board is everybody's open work; the other work views the viewer's own.
+// The board is everybody's open work; the other work views what the viewer
+// works or watches.
 const listQuery = () => {
-  const assigneeID = isWorkView.value && !isBoard.value ? store.currentUserID : ''
+  const person =
+    isWorkView.value && !isBoard.value ? personQuery(props.section, store.currentUserID) : {}
   const status = isBoard.value ? { status: OPEN_STATUSES } : {}
   const { type, priority } = props
   const queueShown = queue.value
   if (!isDesk.value)
     return {
-      ...deskQuery({ projectID: projectID.value, type, priority, queue: queueShown, assigneeID }),
+      ...deskQuery({ projectID: projectID.value, type, priority, queue: queueShown, person }),
       ...status,
     }
   const { versionID = '' } = props.desk
@@ -462,7 +464,7 @@ const listQuery = () => {
     ...(rootID.value ? { projectID: rootID.value } : {}),
     ...(versionID && versionID !== 'all' ? { versionID } : {}),
     ...filterQuery({ type, priority, queue: queueShown }),
-    ...(assigneeID ? { assigneeID } : {}),
+    ...person,
     ...status,
   }
 }
@@ -573,6 +575,7 @@ const emptyText = computed(() => {
   if (query.value.trim()) return t('project.console.register.none')
   if (tab.value === 'resolved') return t(isDesk.value ? `${D}.emptyResolved` : `${T}.emptyResolved`)
   if (tab.value === 'unassigned') return t(`${D}.emptyUnassigned`)
+  if (props.section === 'watching') return t(`${D}.emptyWatching`)
   if (isWorkView.value) return t(`${D}.emptyMine`)
   const kinds = t(`project.console.sections.${props.section}`).toLowerCase()
   return t(isDesk.value ? `${D}.empty` : `${T}.empty`, { kinds })

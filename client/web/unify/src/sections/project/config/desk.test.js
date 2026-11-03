@@ -1,18 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { deskQuery, deskTabs, inTab, monthLabel, monthsFrom } from './desk'
+import { deskQuery, deskTabs, inTab, monthLabel, monthsFrom, personQuery } from './desk'
 
 describe('deskQuery', () => {
-  it('filters to the version shown, a type and an assignee when given', () => {
+  it('filters to the version shown, a type and whose work it is when given', () => {
     expect(deskQuery({ projectID: '7', type: 'incident' })).toEqual({
       projectID: '7',
       versionID: '7',
       type: 'incident',
     })
-    expect(deskQuery({ projectID: '7', assigneeID: 'U1' })).toEqual({
+    expect(deskQuery({ projectID: '7', person: personQuery('my', 'U1') })).toEqual({
       projectID: '7',
       versionID: '7',
-      assigneeID: 'U1',
+      workerID: 'U1',
     })
+  })
+})
+
+describe('personQuery', () => {
+  it('lists what one watches in Watching and what one works everywhere else', () => {
+    expect(personQuery('watching', 'U1')).toEqual({ watcherID: 'U1' })
+    expect(personQuery('my', 'U1')).toEqual({ workerID: 'U1' })
+    expect(personQuery('my', '')).toEqual({})
   })
 })
 

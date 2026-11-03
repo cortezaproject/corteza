@@ -460,6 +460,14 @@
             data-test-id="request-take"
             @click="draft.assigneeID = me"
           />
+          <RequestPeople
+            v-if="draft.id"
+            :project="project"
+            :request="draft"
+            :members="members"
+            :editable="editable"
+            @changed="peopleChanged += 1"
+          />
         </section>
 
         <section v-if="draft.id" :class="CARD" data-test-id="request-status">
@@ -531,6 +539,7 @@
           :request="draft"
           :rule-name="rule?.name || ''"
           :members="members"
+          :refresh="peopleChanged"
           @evidence="openRepeat"
         />
       </div>
@@ -581,6 +590,7 @@ import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import EvidenceModal from '../monitoringRules/EvidenceModal.vue'
 import RequestFieldGroups from './RequestFieldGroups.vue'
+import RequestPeople from './RequestPeople.vue'
 import RequestTimeline from './RequestTimeline.vue'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
@@ -653,6 +663,9 @@ const sectionLabel = computed(() =>
 
 const me = computed(() => String(store.currentUserID || ''))
 const isMember = computed(() => props.members.some(m => m.id === me.value))
+// Bumped when a collaborator or watcher is added or taken off, which the
+// timeline logs without a save of the request.
+const peopleChanged = ref(0)
 
 const draft = ref(null)
 const editingDescription = ref(false)
