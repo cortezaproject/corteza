@@ -325,8 +325,8 @@ function measure() {
   root.value?.style.setProperty('--editor-sections-rail', `${rail.value?.offsetHeight ?? 0}px`)
 }
 
-// A one-line rail wider than its strip scrolls sideways to show the current
-// entry; a rail that fits has nothing to scroll.
+// A one-line rail (on a phone) wider than its strip scrolls sideways to show
+// the current entry; a rail that fits or wraps has nothing to scroll.
 function revealCurrent() {
   const strip = rail.value
   const id = activeID.value
@@ -400,11 +400,10 @@ defineExpose({ activeID, jump })
     margin-inline: 0;
   }
 }
-/* With views the rail always shows: a one-line strip pinned above the cards,
+/* With views the rail always shows: a wrapping row pinned above the cards,
    the toolbar pinned under it, then from 1000px a column beside them, placed
    as the rail above places it on a stack as wide as this one plus the aside
-   column, the cards filling the rest of this one. The strip scrolls sideways,
-   shadowed at an edge only while entries lie past it; its outline in the page
+   column, the cards filling the rest of this one. Its outline in the page
    colour hides cards scrolling under its corners and the gap below it. */
 @container (max-width: 999.98px) {
   .c-editor-sections__row--views {
@@ -414,35 +413,15 @@ defineExpose({ activeID, jump })
   .c-editor-sections__row--views > .c-editor-sections__rail {
     display: flex;
     flex-direction: row;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-self: stretch;
     width: auto;
     margin-right: 0;
     z-index: 20;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
     outline: 1rem solid var(--body-bg);
-    background:
-      linear-gradient(to right, var(--p-content-background) 30%, transparent) left / 2rem 100%
-        no-repeat local,
-      linear-gradient(to left, var(--p-content-background) 30%, transparent) right / 2rem 100%
-        no-repeat local,
-      radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.2), transparent) left / 0.75rem 100%
-        no-repeat scroll,
-      radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.2), transparent) right / 0.75rem 100%
-        no-repeat scroll,
-      var(--p-content-background);
-  }
-  .c-editor-sections__row--views > .c-editor-sections__rail::-webkit-scrollbar {
-    display: none;
   }
   .c-editor-sections__row--views > .c-editor-sections__rail > button {
     width: auto;
-    flex: none;
-  }
-  .c-editor-sections__row--views > .c-editor-sections__rail > button > span:last-child {
-    white-space: nowrap;
   }
   .c-editor-sections__row--views [data-editor-sections-toolbar] {
     top: calc(var(--editor-sections-rail, 0px) + 1rem);
@@ -460,6 +439,35 @@ defineExpose({ activeID, jump })
   .c-editor-sections__row--views > .c-editor-sections__cards {
     flex: 1 1 auto;
     width: 100%;
+  }
+}
+/* On a phone the rail is one line that scrolls sideways, shadowed at an edge
+   only while entries lie past it */
+@media (max-width: 639.98px) {
+  .c-editor-sections__row--views > .c-editor-sections__rail {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    background:
+      linear-gradient(to right, var(--p-content-background) 30%, transparent) left / 2rem 100%
+        no-repeat local,
+      linear-gradient(to left, var(--p-content-background) 30%, transparent) right / 2rem 100%
+        no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.2), transparent) left / 0.75rem 100%
+        no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.2), transparent) right / 0.75rem 100%
+        no-repeat scroll,
+      var(--p-content-background);
+  }
+  .c-editor-sections__row--views > .c-editor-sections__rail::-webkit-scrollbar {
+    display: none;
+  }
+  .c-editor-sections__row--views > .c-editor-sections__rail > button {
+    flex: none;
+  }
+  .c-editor-sections__row--views > .c-editor-sections__rail > button > span:last-child {
+    white-space: nowrap;
   }
 }
 @container (min-width: 1000px) {
