@@ -18,9 +18,13 @@ type (
 		UpdateDalConnection(ctx context.Context, conn ...*types.DalConnection) error
 	}
 
+	// PersistFunc saves a credential's refreshed state; nil means it lives in memory only
+	PersistFunc func(ctx context.Context, cred Credential) error
+
 	registry struct {
 		mux         sync.RWMutex
 		credentials map[uint64]Credential
+		persisters  map[uint64]PersistFunc
 		httpClient  *http.Client
 		refresher   *refresher
 		store       dalConnectionStore
@@ -35,6 +39,7 @@ var (
 func New(store dalConnectionStore, logger *zap.Logger) (*registry, error) {
 	reg := &registry{
 		credentials: make(map[uint64]Credential),
+		persisters:  make(map[uint64]PersistFunc),
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
@@ -68,7 +73,8 @@ func (r *registry) Close() error {
 	return nil
 }
 
-func (r *registry) Store(cred Credential) error {
+// Store registers cred; persist saves its state after a refresh and may be nil
+func (r *registry) Store(cred Credential, persist PersistFunc) error {
 	if cred.ConnectionID() == 0 {
 		return fmt.Errorf("connection ID is required")
 	}
@@ -76,6 +82,11 @@ func (r *registry) Store(cred Credential) error {
 	r.mux.Lock()
 	defer r.mux.Unlock()
 	r.credentials[cred.ConnectionID()] = cred
+	if persist == nil {
+		delete(r.persisters, cred.ConnectionID())
+	} else {
+		r.persisters[cred.ConnectionID()] = persist
+	}
 	return nil
 }
 
@@ -95,6 +106,7 @@ func (r *registry) Delete(connectionID uint64) error {
 	r.mux.Lock()
 	defer r.mux.Unlock()
 	delete(r.credentials, connectionID)
+	delete(r.persisters, connectionID)
 	return nil
 }
 
@@ -132,8 +144,22 @@ func (r *registry) GetAllCredentials() []Credential {
 	return creds
 }
 
-// persistState saves the credential's mutable state back to the database
+// persistState runs the save step the credential was stored with
 func (r *registry) persistState(ctx context.Context, cred Credential) error {
+	r.mux.RLock()
+	persist := r.persisters[cred.ConnectionID()]
+	r.mux.RUnlock()
+
+	if persist == nil {
+		return nil
+	}
+
+	return persist(ctx, cred)
+}
+
+// PersistToDal writes the credential's state into the auth params of the
+// DalConnection with the same ID
+func (r *registry) PersistToDal(ctx context.Context, cred Credential) error {
 	state := cred.MarshalState()
 	if state == nil {
 		return nil

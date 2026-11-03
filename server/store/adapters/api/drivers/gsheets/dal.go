@@ -78,7 +78,8 @@ func dalConnector(ctx context.Context, dsn string) (_ dal.Connection, err error)
 			return nil, fmt.Errorf("failed to create credential: %w", err)
 		}
 
-		if err := cred_registry.Default().Store(cred); err != nil {
+		reg := cred_registry.Default()
+		if err := reg.Store(cred, reg.PersistToDal); err != nil {
 			return nil, fmt.Errorf("failed to store credentials: %w", err)
 		}
 	}

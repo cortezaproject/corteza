@@ -433,7 +433,7 @@ func ensureGoogleCredential(ctx context.Context, s store.Storer, cc *types.Confi
 		if cred == nil {
 			return fmt.Errorf("could not build service account credential")
 		}
-		return cred_registry.Default().Store(cred)
+		return cred_registry.Default().Store(cred, nil)
 	}
 	return nil
 }
@@ -518,7 +518,7 @@ func ensureOAuth2Credential(ctx context.Context, s store.Storer, cc *types.Confi
 		return store.UpdateCredential(ctx, s, c)
 	})
 
-	return cred_registry.Default().Store(cred)
+	return cred_registry.Default().Store(cred, nil)
 }
 
 // LoadOAuth2Credentials pre-loads delegated oauth2_authorization_code credentials

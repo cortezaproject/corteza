@@ -195,7 +195,7 @@ func (svc *configuredConnection) OAuth2Complete(ctx context.Context, ccID uint64
 		c.Credentials = refreshToken
 		return store.UpdateCredential(ctx, s, c)
 	})
-	_ = cred_registry.Default().Store(cred)
+	_ = cred_registry.Default().Store(cred, nil)
 
 	return email, nil
 }
