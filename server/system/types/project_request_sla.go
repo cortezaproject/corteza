@@ -45,6 +45,10 @@ var (
 		SLAStatutory72: {60, 72 * 60},
 	}
 
+	// ProjectRequestSLAWarn is the share of a target after which a clock is
+	// near its breach.
+	ProjectRequestSLAWarn = 0.75
+
 	// ProjectRequestPausedStatuses stop a request's clocks.
 	ProjectRequestPausedStatuses = []string{"waiting_customer", "waiting_third_party"}
 )
@@ -60,6 +64,7 @@ func (r ProjectRequest) SLAPaused() bool {
 // have had: targets from when it was raised, a first response when it left
 // New, and a pause from when it last changed while it waits.
 func (r *ProjectRequest) FillSLA() {
+	defer r.setSLAWarnAt()
 	if r.Meta.SLAPolicy != "" || ProjectRequestQueuePolicies[r.Queue] == "" {
 		return
 	}
@@ -82,6 +87,7 @@ func (r *ProjectRequest) FillSLA() {
 // is its first response, and a new queue, priority, due date or receipt time
 // sets its targets again, keeping the time it already stood paused.
 func (r *ProjectRequest) ApplySLA(old *ProjectRequest, now time.Time) {
+	defer r.setSLAWarnAt()
 	if old == nil {
 		r.Meta.SLAPolicy, r.RespondBy, r.ResolveBy, r.RespondedAt, r.PausedAt = "", nil, nil, nil, nil
 		r.FillSLA()
@@ -120,6 +126,24 @@ func (r *ProjectRequest) ApplySLA(old *ProjectRequest, now time.Time) {
 		respondShift, resolveShift := served.slaShifts()
 		r.setSLATargets(respondShift, resolveShift)
 	}
+}
+
+// setSLAWarnAt is when its running clock, the first response until it is
+// given and then the resolution, reaches the warning share of its target.
+func (r *ProjectRequest) setSLAWarnAt() {
+	r.SlaWarnAt = nil
+	if r.Resolved() || r.PausedAt != nil || r.Meta.SLAPolicy == "" {
+		return
+	}
+	deadline, mins := r.ResolveBy, r.Meta.ResolveMins
+	if r.RespondedAt == nil && r.RespondBy != nil {
+		deadline, mins = r.RespondBy, r.Meta.RespondMins
+	}
+	if deadline == nil {
+		return
+	}
+	at := deadline.Add(-time.Duration(float64(mins) * (1 - ProjectRequestSLAWarn) * float64(time.Minute)))
+	r.SlaWarnAt = &at
 }
 
 // setSLATargets fixes its policy and deadlines from its start, moved later by

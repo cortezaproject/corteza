@@ -108,7 +108,7 @@ const MANAGE_SECTIONS = [
   deskView('my', 'pi-inbox', 'slate'),
   deskView('watching', 'pi-eye', 'teal'),
   unbuilt(deskView('triage', 'pi-sparkles', 'purple')),
-  unbuilt(deskView('nearBreach', 'pi-stopwatch', 'amber')),
+  deskView('nearBreach', 'pi-stopwatch', 'amber'),
   deskView('major', 'pi-megaphone', 'red'),
   deskView('board', 'pi-objects-column', 'blue'),
   unbuilt(deskView('overview', 'pi-gauge', 'teal')),

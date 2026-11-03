@@ -6481,6 +6481,12 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+                - name: slaHot
+                  in: query
+                  required: false
+                  description: Only those whose running service level clock is at 75% of its target or past it
+                  schema:
+                    type: boolean
                 - name: limit
                   in: query
                   required: false
@@ -10755,6 +10761,12 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+                - name: slaHot
+                  in: query
+                  required: false
+                  description: Only those whose running service level clock is at 75% of its target or past it
+                  schema:
+                    type: boolean
                 - name: ruleID
                   in: query
                   required: false

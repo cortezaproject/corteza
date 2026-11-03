@@ -43,6 +43,7 @@ type (
 		ResolveBy      *time.Time         `json:"resolveBy,omitempty"`
 		RespondedAt    *time.Time         `json:"respondedAt,omitempty"`
 		PausedAt       *time.Time         `json:"pausedAt,omitempty"`
+		SlaWarnAt      *time.Time         `json:"slaWarnAt,omitempty"`
 		Meta           ProjectRequestMeta `json:"meta"`
 		CreatedAt      time.Time          `json:"createdAt,omitempty"`
 		UpdatedAt      *time.Time         `json:"updatedAt,omitempty"`
@@ -96,6 +97,11 @@ func (r ProjectRequest) Clone() *ProjectRequest {
 	if r.PausedAt != nil {
 		v := *r.PausedAt
 		dup.PausedAt = &v
+	}
+
+	if r.SlaWarnAt != nil {
+		v := *r.SlaWarnAt
+		dup.SlaWarnAt = &v
 	}
 
 	dup.Meta = *r.Meta.Clone()
@@ -220,6 +226,10 @@ func (r ProjectRequest) Diff(cmp *ProjectRequest) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.PausedAt, cmp.PausedAt) {
 		out = append(out, &revisions.Change{Key: "pausedAt", Old: []any{cmp.PausedAt}, New: []any{r.PausedAt}})
+	}
+
+	if !reflect.DeepEqual(r.SlaWarnAt, cmp.SlaWarnAt) {
+		out = append(out, &revisions.Change{Key: "slaWarnAt", Old: []any{cmp.SlaWarnAt}, New: []any{r.SlaWarnAt}})
 	}
 
 	for _, c := range r.Meta.Diff(&cmp.Meta) {

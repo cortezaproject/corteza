@@ -38,6 +38,8 @@
     <RegisterToolbar
       v-if="!benchClosed"
       v-model:query="query"
+      v-model:filter="filter"
+      :filters="filterSpecs"
       :search-placeholder="$t(`${T}.search`)"
       test-id="requests"
     >
@@ -214,6 +216,11 @@
             <CPill :tone="STATUS_TONE[r.status]">{{ statusLabel(r.status) }}</CPill>
           </template>
         </Column>
+        <Column :header="$t(`${T}.columns.sla`)">
+          <template #body="{ data: r }">
+            <RequestSlaClock :request="r" :now="now" :test-id="`requests-sla-${r.id}`" />
+          </template>
+        </Column>
         <Column :header="$t(`${T}.columns.assignee`)">
           <template #body="{ data: r }">
             <span
@@ -267,7 +274,10 @@
             {{ priorityLabel(r.priority) }}
           </CPill>
         </template>
-        <span class="whitespace-normal break-words">{{ originLine(r) }}</span>
+        <span class="flex flex-col gap-2">
+          <span class="whitespace-normal break-words">{{ originLine(r) }}</span>
+          <RequestSlaClock :request="r" :now="now" bar :test-id="`requests-card-sla-${r.id}`" />
+        </span>
         <template #chips>
           <CPill :tone="STATUS_TONE[r.status]" :data-test-id="`requests-status-${r.id}`">
             {{ statusLabel(r.status) }}
@@ -298,7 +308,15 @@ import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { deskQuery, deskTabs, filterQuery, inTab, personQuery } from '../../config/desk'
+import {
+  deskQuery,
+  deskTabs,
+  filterQuery,
+  inTab,
+  personQuery,
+  TEAM_VIEWS,
+  viewQuery,
+} from '../../config/desk'
 import {
   CARD_COLUMNS,
   CARD_MIN_WIDTH,
@@ -318,6 +336,7 @@ import {
   STATUS_TONE,
   typeSection,
 } from '../../config/requests'
+import { activeClock, bySla, isHot } from '../../config/sla'
 import { userCan } from '../../config/projectRoles'
 import { sectionHasViews } from '../../config/sectionBodies'
 import { queueValue, stageByKey, subOf } from '../../config/stages'
@@ -325,6 +344,8 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { liveVersion, useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
+import RequestSlaClock from '../requests/RequestSlaClock.vue'
+import { useMinuteNow } from '../requests/useSla'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import DeskBoard from './DeskBoard.vue'
@@ -372,6 +393,9 @@ const isDesk = computed(() => !!props.desk)
 const projectID = computed(() => String(props.project?.projectID || ''))
 const isWorkView = computed(() => !props.type)
 const isBoard = computed(() => props.section === 'board')
+const isTeamView = computed(() => TEAM_VIEWS.includes(props.section))
+const isHotView = computed(() => props.section === 'nearBreach')
+const now = useMinuteNow()
 const pickedType = ref('')
 const raiseType = computed(() => props.type || pickedType.value || 'incident')
 const area = computed(() => `manage.${typeSection(raiseType.value)}`)
@@ -465,12 +489,14 @@ const loading = ref(false)
 const loaded = ref(false)
 
 // The list's API filter: the draft shown in Manage, or the desk's filter.
-// The board is everybody's open work; the other work views what the viewer
-// works or watches.
+// The team views are everybody's open work; the other work views what the
+// viewer works or watches.
 const listQuery = () => {
-  const person =
-    isWorkView.value && !isBoard.value ? personQuery(props.section, store.currentUserID) : {}
-  const status = isBoard.value ? { status: OPEN_STATUSES } : {}
+  const person = isWorkView.value ? personQuery(props.section, store.currentUserID) : {}
+  const status = {
+    ...(isBoard.value ? { status: OPEN_STATUSES } : {}),
+    ...viewQuery(props.section),
+  }
   const { type, priority } = props
   const queueShown = queue.value
   if (!isDesk.value)
@@ -527,7 +553,8 @@ watch([projectID, () => JSON.stringify(props.desk), benchClosed, queue], load)
 const inView = r =>
   (!props.priority || r.priority === props.priority) &&
   (!queue.value || r.queue === queue.value) &&
-  (!isBoard.value || isOpen(r))
+  (!isBoard.value || isOpen(r)) &&
+  (!isHotView.value || isHot(r, now.value))
 const listed = computed(() => items.value.filter(inView))
 
 const byId = id => items.value.find(r => r.id === String(id)) || null
@@ -578,23 +605,41 @@ const onSaved = (saved, created) => {
 const query = ref('')
 const tab = ref('open')
 const tabs = computed(() =>
-  deskTabs(isWorkView.value).map(key => ({
+  deskTabs(isWorkView.value && !isTeamView.value, isHotView.value).map(key => ({
     key,
     label: t(`${T}.tabs.${key}`),
     count: listed.value.filter(r => inTab(key, r)).length,
   })),
 )
+// The Filter popover: where a request's running clock stands.
+const SLA_STATES = ['near', 'breached', 'paused']
+const filter = ref({ sla: '' })
+const filterSpecs = computed(() => [
+  {
+    key: 'sla',
+    label: t(`${D}.slaFilter.label`),
+    all: t(`${D}.slaFilter.all`),
+    options: SLA_STATES.map(value => ({ value, label: t(`${D}.slaFilter.${value}`) })),
+  },
+])
+const slaMatches = r => !filter.value.sla || activeClock(r, now.value)?.state === filter.value.sla
+
+// My work and About to breach put the nearest service level first; the rest
+// the newest.
+const bySlaFirst = computed(() => ['my', 'nearBreach'].includes(props.section))
 const shown = computed(() =>
   listed.value
     .filter(r => inTab(tab.value, r))
     .filter(r => requestMatches(r, query.value))
-    .sort(byNewest),
+    .filter(slaMatches)
+    .sort(bySlaFirst.value ? bySla(now.value) : byNewest),
 )
 const emptyText = computed(() => {
-  if (query.value.trim()) return t('project.console.register.none')
+  if (query.value.trim() || filter.value.sla) return t('project.console.register.none')
   if (tab.value === 'resolved') return t(isDesk.value ? `${D}.emptyResolved` : `${T}.emptyResolved`)
   if (tab.value === 'unassigned') return t(`${D}.emptyUnassigned`)
   if (props.section === 'watching') return t(`${D}.emptyWatching`)
+  if (isHotView.value) return t(`${D}.emptyNearBreach`)
   if (isWorkView.value) return t(`${D}.emptyMine`)
   const kinds = t(`project.console.sections.${props.section}`).toLowerCase()
   return t(isDesk.value ? `${D}.empty` : `${T}.empty`, { kinds })
@@ -624,7 +669,15 @@ const allSelected = computed(
 const selectAll = on => (selected.value = on ? [...selectable.value] : [])
 
 watch(
-  [tab, query, projectID, () => props.section, () => props.view, () => JSON.stringify(props.desk)],
+  [
+    tab,
+    query,
+    () => filter.value.sla,
+    projectID,
+    () => props.section,
+    () => props.view,
+    () => JSON.stringify(props.desk),
+  ],
   () => (selected.value = []),
 )
 

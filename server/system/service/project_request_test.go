@@ -482,3 +482,33 @@ func TestProjectRequest_ServiceLevel(t *testing.T) {
 		}
 	}
 }
+
+// A search for those about to breach finds the requests whose running clock
+// has passed its warning share, and leaves out one that is paused.
+func TestProjectRequest_SLAHot(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true}}
+
+	defer func(clock func() *time.Time) { now = clock }(now)
+	at := time.Now().Add(-10 * time.Hour)
+	now = func() *time.Time { v := at; return &v }
+	raise := func(title, priority string) *types.ProjectRequest {
+		t.Helper()
+		r, err := svc.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: title, Priority: priority, Status: "in_progress"})
+		require.NoError(t, err)
+		return r
+	}
+	late := raise("late", "high") // 8h, raised 10h ago
+	paused := raise("paused", "high")
+	raise("early", "low") // 80h
+	at = time.Now()
+	_, err := svc.Update(ctx, &types.ProjectRequest{ID: paused.ID, Title: "paused", Status: "waiting_customer", Priority: "high", Source: "portal"})
+	require.NoError(t, err)
+
+	set, _, err := svc.Search(ctx, types.ProjectRequestFilter{ProjectID: rev.ID, SLAHot: true})
+	require.NoError(t, err)
+	require.Len(t, set, 1)
+	require.Equal(t, late.ID, set[0].ID)
+}

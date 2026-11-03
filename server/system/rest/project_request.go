@@ -82,6 +82,7 @@ func (ctrl *ProjectRequest) List(ctx context.Context, r *request.ProjectRequestL
 			AssigneeID: r.AssigneeID,
 			WorkerID:   r.WorkerID,
 			WatcherID:  r.WatcherID,
+			SLAHot:     r.SlaHot,
 			RuleID:     r.RuleID,
 			FiringID:   r.FiringID,
 			ParentID:   r.ParentID,

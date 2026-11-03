@@ -88,6 +88,7 @@
                   <CIconTile :icon="projectOf(r).icon" :hue="projectOf(r).hue" size="xs" />
                   <span class="min-w-0 whitespace-normal break-words">{{ projectOf(r).name }}</span>
                 </span>
+                <RequestSlaClock :request="r" :now="now" bar :test-id="`board-sla-${r.id}`" />
               </span>
               <span
                 class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 border-t border-surface text-xs text-muted-color"
@@ -141,11 +142,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { OPEN_STATUSES, PRIORITIES, PRIORITY_TONE, STATUS_TONE } from '../../config/requests'
 import { formatDate, relativeTime } from '../../utils/time'
+import RequestSlaClock from '../requests/RequestSlaClock.vue'
+import { useMinuteNow } from '../requests/useSla'
 
 // The Team board: the open requests shown in columns by `group` — who works
 // them (one column for each person and one for nobody), their status, or
-// their priority. A card names its type, priority, owner, status, when it
-// was opened and, across projects, its project; the one the columns stand
+// their priority. A card names its type, priority, owner, status, where its
+// service level stands, when it was opened and, across projects, its project; the one the columns stand
 // for is left off. A card opens its ticket; one the viewer may change is
 // dragged onto another column: by owner onto another member of its project,
 // or onto Unassigned; by status or priority onto another of them. While a
@@ -174,6 +177,7 @@ const { CDraggableList, CIconTile, CPill, CTypeChip, CUserAvatar } = components
 const T = 'project.console.requests'
 const D = 'project.console.desk'
 const { t, locale } = useI18n()
+const now = useMinuteNow()
 
 const priorityLabel = p => t(`${T}.priorities.${p}`)
 const statusLabel = s => t(`${T}.statuses.${s}`)

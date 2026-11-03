@@ -34,7 +34,10 @@ type (
 		FiringID  uint64 `json:"firingID,string,omitempty"`
 		// Only the backlog items of this request.
 		ParentID uint64 `json:"parentID,string,omitempty"`
-		Query    string `json:"query,omitempty"`
+		// Only those whose running clock has reached its warning share or its
+		// deadline, at the time of the search.
+		SLAHot bool   `json:"slaHot,omitempty"`
+		Query  string `json:"query,omitempty"`
 
 		Deleted filter.State `json:"deleted"`
 		// Test requests: left out by default, the only ones when exclusive.

@@ -575,4 +575,47 @@ test.describe.serial('the Service Desk', () => {
     )
     await context.close()
   })
+
+  test('About to breach lists an overdue work item, the list shows its clock, and the filter narrows it', async ({
+    browser,
+  }) => {
+    const context = await contextAs(browser, OWNER, PASSWORD)
+    const owner = await openApi(context)
+    const yesterday = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+    const id = String(
+      (
+        await owner.system('projectRequestCreate', {
+          projectID: projects[0],
+          type: 'issue_backlog',
+          title: `Overdue Alpha ${STAMP}`,
+          dueAt: yesterday,
+        })
+      ).requestID,
+    )
+    const page = await context.newPage()
+    await open(page, '/desk/nearBreach', `requests-card-${id}`)
+    await expect(byTestId(page, 'section-count-nearBreach')).not.toHaveText('0')
+    await expect(byTestId(page, `requests-card-sla-${id}-state`)).toHaveText(/^Overdue by 1d/)
+    await expect(byTestId(page, `requests-card-sla-${id}`)).toContainText('Due')
+
+    // A request whose clock has a long way to go is not listed.
+    const fresh = await incident(owner, projects[0], `Fresh Alpha ${STAMP}`, 'low')
+    await page.reload()
+    await expect(byTestId(page, `requests-card-${id}`)).toBeVisible()
+    await expect(byTestId(page, `requests-card-${fresh}`)).toHaveCount(0)
+
+    await byTestId(page, 'requests-filter').click()
+    await byTestId(page, 'requests-filter-sla').click()
+    await page.locator('.p-select-option', { hasText: 'Breached' }).click()
+    await expect(byTestId(page, `requests-card-${id}`)).toBeVisible()
+    await byTestId(page, 'requests-filter-sla').click()
+    await page.locator('.p-select-option', { hasText: 'Paused' }).click()
+    await expect(byTestId(page, 'requests-empty')).toBeVisible()
+    await shot(page, 'service-desk-near-breach')
+
+    // A category's list shows each request's running clock too.
+    await page.goto('/desk/incidents')
+    await expect(byTestId(page, `requests-card-sla-${fresh}-state`)).toHaveText(/left$/)
+    await context.close()
+  })
 })

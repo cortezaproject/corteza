@@ -1120,6 +1120,7 @@ type (
 		ResolveBy      *time.Time                    `db:"resolve_by"`
 		RespondedAt    *time.Time                    `db:"responded_at"`
 		PausedAt       *time.Time                    `db:"paused_at"`
+		SlaWarnAt      *time.Time                    `db:"sla_warn_at"`
 		Meta           systemType.ProjectRequestMeta `db:"meta"`
 		CreatedAt      time.Time                     `db:"created_at"`
 		UpdatedAt      *time.Time                    `db:"updated_at"`
@@ -5352,6 +5353,7 @@ func (aux *auxProjectRequest) encode(res *systemType.ProjectRequest) (_ error) {
 	aux.ResolveBy = res.ResolveBy
 	aux.RespondedAt = res.RespondedAt
 	aux.PausedAt = res.PausedAt
+	aux.SlaWarnAt = res.SlaWarnAt
 	aux.Meta = res.Meta
 	aux.CreatedAt = res.CreatedAt
 	aux.UpdatedAt = res.UpdatedAt
@@ -5393,6 +5395,7 @@ func (aux auxProjectRequest) decode() (res *systemType.ProjectRequest, _ error) 
 	res.ResolveBy = aux.ResolveBy
 	res.RespondedAt = aux.RespondedAt
 	res.PausedAt = aux.PausedAt
+	res.SlaWarnAt = aux.SlaWarnAt
 	res.Meta = aux.Meta
 	res.CreatedAt = aux.CreatedAt
 	res.UpdatedAt = aux.UpdatedAt
@@ -5434,6 +5437,7 @@ func (aux *auxProjectRequest) scan(row scanner) error {
 		&aux.ResolveBy,
 		&aux.RespondedAt,
 		&aux.PausedAt,
+		&aux.SlaWarnAt,
 		&aux.Meta,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,

@@ -1,4 +1,4 @@
-import { isOpen, SECTION_TYPES } from './requests'
+import { isOpen, OPEN_STATUSES, SECTION_TYPES } from './requests'
 import { queuesOf } from './stages'
 
 // The service desk: Manage requests across categories, on the version the
@@ -32,12 +32,21 @@ export const deskQuery = ({ projectID, type, priority, queue, person = {} }) => 
   ...person,
 })
 
+// The work views that list everybody's open work rather than one person's.
+export const TEAM_VIEWS = ['board', 'nearBreach']
+
 // Whose requests a work view lists for userID: those they watch in Watching,
-// those they work, as assignee or collaborator, in My work.
+// those they work, as assignee or collaborator, in My work; a team view
+// lists everybody's.
 export const personQuery = (section, userID) => {
-  if (!userID) return {}
+  if (!userID || TEAM_VIEWS.includes(section)) return {}
   return section === 'watching' ? { watcherID: userID } : { workerID: userID }
 }
+
+// What a view adds to the desk list's API filter: About to breach lists the
+// open requests whose running clock is near its breach or past it.
+export const viewQuery = section =>
+  section === 'nearBreach' ? { slaHot: true, status: OPEN_STATUSES } : {}
 
 // Each queue of a category with several, as its count's key
 // ('incidents.firstLine') and the list filter that counts it.
@@ -73,6 +82,7 @@ const TABS = {
   resolved: r => !isOpen(r),
 }
 
-export const deskTabs = view => Object.keys(TABS).filter(k => !(view && k === 'unassigned'))
+export const deskTabs = (view, hot = false) =>
+  Object.keys(TABS).filter(k => !(view && k === 'unassigned') && !(hot && k === 'resolved'))
 
 export const inTab = (tab, r) => (TABS[tab] || TABS.open)(r)

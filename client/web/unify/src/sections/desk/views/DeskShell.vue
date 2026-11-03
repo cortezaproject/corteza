@@ -189,6 +189,7 @@ import {
   personQuery,
   queueCounts,
   sectionFilter,
+  viewQuery,
 } from '../../project/config/desk'
 import { projectColor, projectIcon } from '../../project/config/projects'
 import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
@@ -390,6 +391,7 @@ async function loadCounts() {
     ['my', personQuery('my', store.currentUserID)],
     ['watching', personQuery('watching', store.currentUserID)],
     ['major', filterQuery(sectionFilter('major'))],
+    ['nearBreach', viewQuery('nearBreach')],
     ...Object.entries(SECTION_TYPES).map(([key, type]) => [key, { type }]),
     ...queueCounts(),
   ]

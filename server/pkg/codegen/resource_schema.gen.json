@@ -1490,6 +1490,7 @@
   "resolveBy": "time.Time",
   "respondedAt": "time.Time",
   "pausedAt": "time.Time",
+  "slaWarnAt": "time.Time",
   "meta": {
   "tags": "string",
   "fields": "map[string]string",

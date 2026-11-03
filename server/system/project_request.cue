@@ -189,6 +189,9 @@ project_request: {
 			responded_at: schema.SortableTimestampNilField
 			// When its clocks stopped for a waiting status; nil while they run.
 			paused_at: schema.SortableTimestampNilField
+			// When its running clock reaches the warning share of its target; nil
+			// while paused, resolved or without a clock.
+			sla_warn_at: schema.SortableTimestampNilField
 			meta: {
 				type: _project_requestDefs.ProjectRequestMeta
 				dal: {type: "JSON", defaultEmptyObject: true}

@@ -5700,6 +5700,12 @@ var ProjectRequest = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "SlaWarnAt", Sortable: true,
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "sla_warn_at"},
+		},
+
+		&dal.Attribute{
 			Ident: "Meta",
 			Type: &dal.TypeJSON{
 				DefaultValue: "{}",

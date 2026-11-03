@@ -23,6 +23,7 @@ import (
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/rdbms/ddl"
 	systemModel "github.com/crusttech/human/server/system/model"
+	systemType "github.com/crusttech/human/server/system/types"
 	"github.com/doug-martin/goqu/v9"
 	"github.com/doug-martin/goqu/v9/exp"
 	"github.com/spf13/cast"
@@ -119,6 +120,7 @@ var (
 		fix_2026_10_28_addQueueOnProjectRequests,
 		fix_2026_10_29_addParentOnProjectRequests,
 		fix_2026_11_03_addServiceLevelOnProjectRequests,
+		fix_2026_11_03_addSlaWarnAtOnProjectRequests,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -754,6 +756,27 @@ func fix_2026_10_29_addParentOnProjectRequests(ctx context.Context, s *Store) er
 func fix_2026_11_03_addServiceLevelOnProjectRequests(ctx context.Context, s *Store) error {
 	for _, ident := range []string{"RespondBy", "ResolveBy", "RespondedAt", "PausedAt"} {
 		if err, _ := addColumnExists(ctx, s, systemModel.ProjectRequest.Ident, systemModel.ProjectRequest.Attributes.FindByIdent(ident)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// A request's running clock warns from sla_warn_at; existing ones are saved
+// with the clocks they would have had, so a search for those about to breach
+// finds them.
+func fix_2026_11_03_addSlaWarnAtOnProjectRequests(ctx context.Context, s *Store) error {
+	err, existed := addColumnExists(ctx, s, systemModel.ProjectRequest.Ident, systemModel.ProjectRequest.Attributes.FindByIdent("SlaWarnAt"))
+	if err != nil || existed {
+		return err
+	}
+	set, _, err := s.SearchProjectRequests(ctx, systemType.ProjectRequestFilter{Deleted: filter.StateInclusive, Test: filter.StateInclusive})
+	if err != nil {
+		return err
+	}
+	for _, r := range set {
+		r.FillSLA()
+		if err = s.UpdateProjectRequest(ctx, r); err != nil {
 			return err
 		}
 	}

@@ -3204,6 +3204,8 @@ func (r *ProjectRequest) GetValue(name string, pos uint) (any, error) {
 		return r.RiskScenarioID, nil
 	case "ruleID", "RuleID":
 		return r.RuleID, nil
+	case "slaWarnAt", "SlaWarnAt":
+		return r.SlaWarnAt, nil
 	case "source", "Source":
 		return r.Source, nil
 	case "status", "Status":
@@ -3279,6 +3281,8 @@ func (r *ProjectRequest) SetValue(name string, pos uint, value any) (err error) 
 		return cast2.Uint64(value, &r.RiskScenarioID)
 	case "ruleID", "RuleID":
 		return cast2.Uint64(value, &r.RuleID)
+	case "slaWarnAt", "SlaWarnAt":
+		return cast2.TimePtr(value, &r.SlaWarnAt)
 	case "source", "Source":
 		return cast2.String(value, &r.Source)
 	case "status", "Status":

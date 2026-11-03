@@ -86,6 +86,11 @@ type (
 		// Only those this user watches
 		WatcherID uint64 `json:",string"`
 
+		// SlaHot GET parameter
+		//
+		// Only those whose running service level clock is at 75% of its target or past it
+		SlaHot bool
+
 		// RuleID GET parameter
 		//
 		// Only those a monitoring rule opened
@@ -470,6 +475,7 @@ func (r ProjectRequestList) Auditable() map[string]interface{} {
 		"assigneeID": r.AssigneeID,
 		"workerID":   r.WorkerID,
 		"watcherID":  r.WatcherID,
+		"slaHot":     r.SlaHot,
 		"ruleID":     r.RuleID,
 		"firingID":   r.FiringID,
 		"parentID":   r.ParentID,
@@ -529,6 +535,11 @@ func (r ProjectRequestList) GetWorkerID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestList) GetWatcherID() uint64 {
 	return r.WatcherID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetSlaHot() bool {
+	return r.SlaHot
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -633,6 +644,12 @@ func (r *ProjectRequestList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["watcherID"]; ok && len(val) > 0 {
 			r.WatcherID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["slaHot"]; ok && len(val) > 0 {
+			r.SlaHot, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}

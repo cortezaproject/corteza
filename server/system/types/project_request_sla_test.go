@@ -154,3 +154,35 @@ func TestProjectRequestSLA_FillAndIgnore(t *testing.T) {
 	require.Equal(t, upd, *r.PausedAt)
 	require.Equal(t, 80*60, r.Meta.ResolveMins)
 }
+
+// The running clock warns at 75% of its target: the first response until it
+// is given, then the resolution; a pause or a resolve takes the warning away.
+func TestProjectRequestSLA_WarnAt(t *testing.T) {
+	r := slaRequest("first_line", "high", ProjectRequestStatusNew)
+	r.ApplySLA(nil, slaT0)
+	require.Equal(t, slaT0.Add(22*time.Minute+30*time.Second), *r.SlaWarnAt, "75% of 30m")
+
+	step := func(status string, at time.Time) {
+		t.Helper()
+		old := r.Clone()
+		r.Status = status
+		r.ApplySLA(old, at)
+	}
+	step("in_progress", slaT0.Add(10*time.Minute))
+	require.Equal(t, slaT0.Add(6*time.Hour), *r.SlaWarnAt, "75% of 8h")
+
+	step("waiting_customer", slaT0.Add(time.Hour))
+	require.Nil(t, r.SlaWarnAt)
+	step("in_progress", slaT0.Add(2*time.Hour))
+	require.Equal(t, slaT0.Add(7*time.Hour), *r.SlaWarnAt, "moved by the hour paused")
+
+	step("resolved", slaT0.Add(3*time.Hour))
+	require.Nil(t, r.SlaWarnAt)
+
+	old := slaRequest("first_line", "low", "assigned")
+	old.Meta.SLAPolicy, old.Meta.ResolveMins = SLAStandard, 80*60
+	due := slaT0.Add(80 * time.Hour)
+	old.ResolveBy, old.RespondedAt = &due, &slaT0
+	old.FillSLA()
+	require.Equal(t, slaT0.Add(60*time.Hour), *old.SlaWarnAt, "a request with clocks but no warning gets one")
+}

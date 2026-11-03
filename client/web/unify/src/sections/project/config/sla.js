@@ -109,3 +109,34 @@ export const SLA_TONE = {
   met: 'positive',
   late: 'negative',
 }
+
+// The bar colour each state is drawn in.
+export const SLA_BAR = {
+  ok: 'bg-green-500',
+  near: 'bg-amber-500',
+  breached: 'bg-red-500',
+  paused: 'bg-surface-400',
+  met: 'bg-green-500',
+  late: 'bg-red-500',
+}
+
+// Whether a request's running clock is near its breach or past it: open,
+// not paused, at the warning share of its target or beyond.
+export const isHot = (r, now = Date.now()) => {
+  const c = activeClock(r, now)
+  return !!c && (c.state === 'near' || c.state === 'breached')
+}
+
+// Nearest service level first: a running clock before a paused one, the
+// most of its target used first; requests without a clock last.
+export const bySla =
+  (now = Date.now()) =>
+  (a, b) => {
+    const rank = r => {
+      const c = activeClock(r, now)
+      if (!c || c.state === 'met' || c.state === 'late') return [2, 0]
+      return [c.state === 'paused' ? 1 : 0, -c.pct - (c.state === 'breached' ? c.minutes : 0)]
+    }
+    const [x, y] = [rank(a), rank(b)]
+    return x[0] - y[0] || x[1] - y[1]
+  }

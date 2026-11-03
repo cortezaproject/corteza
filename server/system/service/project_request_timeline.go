@@ -70,7 +70,7 @@ var requestTimelineEvents = map[string]string{
 // requestTimelineClockKeys are the service level's bookkeeping, which follows
 // from the changes a timeline shows.
 var requestTimelineClockKeys = []string{
-	"respondBy", "resolveBy", "respondedAt", "pausedAt",
+	"respondBy", "resolveBy", "respondedAt", "pausedAt", "slaWarnAt",
 	"meta.slaPolicy", "meta.respondMins", "meta.resolveMins",
 }
 

@@ -16,7 +16,7 @@
       :data-test-id="`request-sla-${c.which}`"
     >
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span class="text-item-title">{{ $t(`${S}.clocks.${clockKey(c)}`) }}</span>
+        <span class="text-item-title">{{ clockName(request, c) }}</span>
         <span
           v-if="c.targetMins"
           class="text-caption"
@@ -29,13 +29,13 @@
           :tone="SLA_TONE[c.state]"
           :data-test-id="`request-sla-${c.which}-state`"
         >
-          {{ stateText(c) }}
+          {{ stateText(request, c) }}
         </CPill>
       </div>
       <div class="h-1.5 rounded-full bg-emphasis overflow-hidden">
         <div
           class="h-full rounded-full transition-[width]"
-          :class="BAR[c.state]"
+          :class="SLA_BAR[c.state]"
           :style="{ width: `${Math.round(c.pct * 100)}%` }"
         />
       </div>
@@ -45,10 +45,10 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, onBeforeUnmount, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { durationParts, SLA_TONE, slaClocks } from '../../config/sla'
+import { computed } from 'vue'
+import { SLA_BAR, SLA_TONE, slaClocks } from '../../config/sla'
 import PartHeading from '../shared/PartHeading.vue'
+import { useMinuteNow, useSlaText } from './useSla'
 
 // A request's service level: its policy and where each of its clocks stands,
 // read again every minute.
@@ -61,29 +61,8 @@ const props = defineProps({
 })
 
 const S = 'project.console.requests.serviceLevel'
-const { t } = useI18n()
+const { duration, clockName, stateText } = useSlaText()
+const now = useMinuteNow()
 
-const BAR = {
-  ok: 'bg-green-500',
-  near: 'bg-amber-500',
-  breached: 'bg-red-500',
-  paused: 'bg-surface-400',
-  met: 'bg-green-500',
-  late: 'bg-red-500',
-}
-
-const now = ref(Date.now())
-const tick = setInterval(() => (now.value = Date.now()), 60 * 1000)
-onBeforeUnmount(() => clearInterval(tick))
-
-const isDue = computed(() => props.request.sla.policy === 'due_date')
 const clocks = computed(() => slaClocks(props.request, now.value))
-
-const clockKey = c => (isDue.value ? 'due' : c.which)
-const duration = mins =>
-  durationParts(mins)
-    .map(p => t(`${S}.units.${p.unit}`, { n: p.n }))
-    .join(' ')
-const stateText = c =>
-  t(`${S}.${isDue.value ? 'dueStates' : 'states'}.${c.state}`, { time: duration(c.minutes) })
 </script>

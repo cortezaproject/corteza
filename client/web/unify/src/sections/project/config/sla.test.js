@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeClock, durationParts, slaClock, slaClocks, slaFromApi } from './sla'
+import { activeClock, bySla, durationParts, isHot, slaClock, slaClocks, slaFromApi } from './sla'
 
 const T0 = Date.parse('2026-11-03T09:00:00Z')
 const at = mins => new Date(T0 + mins * 60000).toISOString()
@@ -107,5 +107,36 @@ describe('durationParts', () => {
       { unit: 'd', n: 2 },
       { unit: 'h', n: 4 },
     ])
+  })
+})
+
+describe('isHot', () => {
+  it('is the running clock near its breach or past it, open and not paused', () => {
+    const responded = { respondedAt: at(10) }
+    expect(isHot(p2({}, responded), now(359))).toBe(false)
+    expect(isHot(p2({}, responded), now(360))).toBe(true)
+    expect(isHot(p2({}, responded), now(900))).toBe(true)
+    expect(isHot(p2({ status: 'new' }), now(23))).toBe(true)
+    expect(isHot(p2({}, { ...responded, pausedAt: at(400) }), now(900))).toBe(false)
+    expect(isHot(p2({ status: 'resolved', resolvedAt: at(600) }, responded), now(900))).toBe(false)
+    expect(isHot({ status: 'new' }, now(0))).toBe(false)
+  })
+})
+
+describe('bySla', () => {
+  it('puts the most overdue first, then the most used, paused next and no clock last', () => {
+    const responded = { respondedAt: at(5) }
+    const rows = {
+      none: { status: 'new' },
+      paused: p2({ status: 'waiting_customer' }, { ...responded, pausedAt: at(470) }),
+      early: p2({}, { ...responded, resolveBy: at(900) }),
+      late: p2({}, { ...responded, resolveBy: at(300) }),
+      later: p2({}, { ...responded, resolveBy: at(100) }),
+      near: p2({}, { ...responded, resolveBy: at(420) }),
+    }
+    const order = Object.entries(rows)
+      .sort(([, a], [, b]) => bySla(now(400))(a, b))
+      .map(([k]) => k)
+    expect(order).toEqual(['later', 'late', 'near', 'early', 'paused', 'none'])
   })
 })

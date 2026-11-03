@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deskQuery, deskTabs, inTab, monthLabel, monthsFrom, personQuery } from './desk'
+import { deskQuery, deskTabs, inTab, monthLabel, monthsFrom, personQuery, viewQuery } from './desk'
 
 describe('deskQuery', () => {
   it('filters to the version shown, a type and whose work it is when given', () => {
@@ -49,5 +49,15 @@ describe('queue review months', () => {
   it('words a stored month and nothing for none', () => {
     expect(monthLabel('2026-12', 'en-GB')).toBe('Dec 2026')
     expect(monthLabel('', 'en-GB')).toBe('')
+  })
+})
+
+describe('the About to breach view', () => {
+  it("lists everybody's open requests near their breach, with no resolved tab", () => {
+    expect(personQuery('nearBreach', '7')).toEqual({})
+    expect(personQuery('board', '7')).toEqual({})
+    expect(viewQuery('nearBreach')).toMatchObject({ slaHot: true })
+    expect(viewQuery('my')).toEqual({})
+    expect(deskTabs(false, true)).toEqual(['open', 'unassigned'])
   })
 })

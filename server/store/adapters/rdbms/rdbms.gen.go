@@ -42349,6 +42349,8 @@ func (Store) sortableProjectRequestFields() map[string]string {
 		"respondedat":  "responded_at",
 		"revision_id":  "rel_revision",
 		"revisionid":   "rel_revision",
+		"sla_warn_at":  "sla_warn_at",
+		"slawarnat":    "sla_warn_at",
 		"status":       "status",
 		"title":        "title",
 		"type":         "type",
@@ -42412,6 +42414,8 @@ func (s *Store) collectProjectRequestCursorValues(res *systemType.ProjectRequest
 					return res.RespondedAt
 				case "pausedat", "paused_at":
 					return res.PausedAt
+				case "slawarnat", "sla_warn_at":
+					return res.SlaWarnAt
 				case "createdat", "created_at":
 					return res.CreatedAt
 				case "updatedat", "updated_at":
