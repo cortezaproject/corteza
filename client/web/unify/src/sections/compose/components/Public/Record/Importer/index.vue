@@ -148,36 +148,36 @@
           :label="$t('block.recordList.import.report.detectedErrors')"
           v-if="errorRows.length"
         >
+          <CNotice v-if="failedRowsTruncated" tone="attention" class="mb-2">
+            {{
+              $t('block.recordList.import.report.failedRowsTruncated', { count: failedRows.length })
+            }}
+          </CNotice>
           <DataTable :value="errorRows" size="small" class="text-sm">
-            <Column :header="$t('block.recordList.import.report.error')" field="message" />
+            <Column :header="$t('block.recordList.import.report.error')">
+              <template #body="{ data }">
+                <span class="whitespace-normal break-words">
+                  <template v-for="(seg, i) in data.segments" :key="i">
+                    <a
+                      v-if="seg.id"
+                      :href="recordHref(seg.moduleID, seg.id)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-primary"
+                    >
+                      {{ seg.id }}
+                    </a>
+                    <template v-else>{{ seg.text }}</template>
+                  </template>
+                </span>
+              </template>
+            </Column>
             <Column
               :header="$t('block.recordList.import.report.count')"
               field="count"
               style="width: 8rem"
             />
           </DataTable>
-        </CFormGroup>
-
-        <CFormGroup
-          :label="$t('block.recordList.import.report.failedEntries')"
-          v-if="failedEntries.length"
-        >
-          <div class="flex flex-col gap-1 text-sm ps-1">
-            <div v-for="(ee, ix) in failedEntries" :key="ix">
-              <template v-if="ee.length === 1 || ee[0] === ee[1]">
-                <span class="text-muted-color">
-                  {{ $t('block.recordList.import.report.failedEntriesLine') }}:
-                </span>
-                <span class="font-medium ms-1">{{ ee[0] }}</span>
-              </template>
-              <template v-else>
-                <span class="text-muted-color">
-                  {{ $t('block.recordList.import.report.failedEntriesLines') }}:
-                </span>
-                <span class="font-medium ms-1">{{ ee[0] }} → {{ ee[1] }}</span>
-              </template>
-            </div>
-          </div>
         </CFormGroup>
       </div>
 
@@ -200,6 +200,15 @@
         </div>
         <div v-else-if="step === 3" class="flex items-center justify-end w-full">
           <Button
+            v-if="canDownloadFailedRows"
+            :label="$t('block.recordList.import.report.downloadFailedRows')"
+            icon="pi pi-download"
+            severity="secondary"
+            size="small"
+            class="me-auto"
+            @click="downloadFailedRows"
+          />
+          <Button
             :label="$t('general.label.close')"
             severity="secondary"
             text
@@ -215,12 +224,20 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import moment from 'moment'
-import { components, useFileUpload } from '@planetcrust/human-vue'
+import { components, useFileUpload, usePageStore } from '@planetcrust/human-vue'
+import {
+  failedRowsFile,
+  matchesByMessage,
+  messageSegments,
+} from '../../../../lib/import-failed-rows'
 
-const { CFileDropZone, CInputSelect } = components
+const { CFileDropZone, CInputSelect, CNotice } = components
 
 const { t } = useI18n()
+const router = useRouter()
+const pageStore = usePageStore()
 const $ComposeAPI = inject('$ComposeAPI')
 
 const props = defineProps({
@@ -236,6 +253,7 @@ const step = ref(0)
 const session = ref({})
 const rows = ref([])
 const progress = ref({})
+const sourceFile = ref(null)
 let pollHandle = null
 
 // Upload
@@ -310,16 +328,49 @@ const progressPct = computed(() => {
 
 const errorRows = computed(() => {
   const errors = progress.value?.failLog?.errors || {}
-  return Object.entries(errors).map(([message, count]) => ({ message, count }))
+  const matches = matchesByMessage(failedRows.value)
+  return Object.entries(errors).map(([message, count]) => ({
+    message,
+    count,
+    segments: messageSegments(message, matches[message]),
+  }))
 })
 
-const failedEntries = computed(() => progress.value?.failLog?.records || [])
+const failedRows = computed(() => progress.value?.failLog?.rows || [])
+
+const failedRowsTruncated = computed(() => !!progress.value?.failLog?.recordsTruncated)
+
+const canDownloadFailedRows = computed(() => !!sourceFile.value && failedRows.value.length > 0)
 
 // Methods
 function fmtDate(dt) {
   if (!dt) return '-'
   const m = moment(dt)
   return m.isValid() ? m.format('YYYY-MM-DD HH:mm:ss') : String(dt)
+}
+
+// recordHref links a record to its module's record page, or to its admin view
+// when the module has none
+function recordHref(moduleID, recordID) {
+  const slug = props.namespace.slug
+  const recordPage = (pageStore.set || []).find(p => p.moduleID === moduleID)
+  const to = recordPage
+    ? { name: 'page.record', params: { slug, pageID: recordPage.pageID, recordID } }
+    : { name: 'admin.modules.record.view', params: { slug, moduleID, recordID } }
+  return router.resolve(to).href
+}
+
+async function downloadFailedRows() {
+  const file = sourceFile.value
+  const out = failedRowsFile(await file.text(), file.name, failedRows.value)
+  if (!out) return
+
+  const url = URL.createObjectURL(new Blob([out.content], { type: out.type }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${file.name.replace(/\.[^.]+$/, '')}-failed.${out.ext}`
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 function onDialogHide() {
@@ -333,6 +384,7 @@ function reset() {
   session.value = {}
   rows.value = []
   progress.value = {}
+  sourceFile.value = null
   resetUpload()
   stopPolling()
 }
@@ -356,6 +408,7 @@ function onFieldMapped(row) {
 async function onFilesSelected(files) {
   const file = files[0]
   if (!file) return
+  sourceFile.value = file
 
   try {
     const endpoint =

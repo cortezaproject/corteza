@@ -168,9 +168,13 @@ func (e StoreEncoder) encodeRecordDatasource(ctx context.Context, p envoyx.Encod
 
 	// Prepare getters for related resources
 	recordGetters := e.makeRecordGetters(dl, tree, n)
+	labelGetters, err := e.makeRecordLabelGetters(ctx, s, dl, ds.Access, mod, recordGetters)
+	if err != nil {
+		return
+	}
 	userGetters, sysUserFields := e.makeUserGetters(s, dl, tree, mod, n)
 
-	maykr := e.recordMaker(ns, mod, recordGetters, userGetters, sysUserFields)
+	maykr := e.recordMaker(ns, mod, recordGetters, labelGetters, userGetters, sysUserFields)
 
 	var (
 		rec     types.Record
@@ -383,6 +387,32 @@ func (e StoreEncoder) makeRecordGetters(dl dal.FullService, tree envoyx.Traverse
 	return
 }
 
+// makeRecordLabelGetters returns a label getter for every Record field the
+// dep graph does not resolve; the key is the field name
+func (e StoreEncoder) makeRecordLabelGetters(ctx context.Context, s store.Storer, dl dal.FullService, access RecordImportAccess, mod *types.Module, recordGetters map[string]*recordGetter) (getters map[string]*recordLabelGetter, err error) {
+	var ra recordReadAccess
+	if access != nil {
+		ra = access
+	}
+
+	getters = make(map[string]*recordLabelGetter)
+	for _, f := range mod.Fields {
+		if f.Kind != "Record" || recordGetters[f.Name] != nil {
+			continue
+		}
+
+		var g *recordLabelGetter
+		if g, err = makeRecordLabelGetter(ctx, s, dl, ra, f); err != nil {
+			return
+		}
+		if g != nil {
+			getters[f.Name] = g
+		}
+	}
+
+	return
+}
+
 // sysUserRefFields are the record system user fields in the spellings
 // types.Record.SetValue understands
 var sysUserRefFields = []string{
@@ -416,7 +446,7 @@ func (e StoreEncoder) makeUserGetters(s store.Storer, dl dal.FullService, tree e
 	return
 }
 
-func (e StoreEncoder) recordMaker(ns *types.Namespace, mod *types.Module, recordGetters map[string]*recordGetter, userGetters map[string]*systemEnvoy.UserGetter, sysUserFields map[string]bool) func(ctx context.Context, auxRec datasource.RawRecord) (r types.Record, err error) {
+func (e StoreEncoder) recordMaker(ns *types.Namespace, mod *types.Module, recordGetters map[string]*recordGetter, labelGetters map[string]*recordLabelGetter, userGetters map[string]*systemEnvoy.UserGetter, sysUserFields map[string]bool) func(ctx context.Context, auxRec datasource.RawRecord) (r types.Record, err error) {
 	return func(ctx context.Context, auxRec datasource.RawRecord) (rec types.Record, err error) {
 		// Iterate mapified record values and populate the provided values
 		var auxvv types.RecordValueSet
@@ -425,6 +455,8 @@ func (e StoreEncoder) recordMaker(ns *types.Namespace, mod *types.Module, record
 
 			if rg := recordGetters[k]; rg != nil {
 				auxvv, err = resolveRefs(ctx, rg.resolve, k, vv.Values)
+			} else if lg := labelGetters[k]; lg != nil {
+				auxvv, err = resolveRefs(ctx, lg.resolve, k, vv.Values)
 			} else if ug := userGetters[k]; ug != nil {
 				vals := vv.Values
 				// system fields hold a single user; the first value wins

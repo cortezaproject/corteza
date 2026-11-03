@@ -21,6 +21,7 @@ import (
 	"github.com/crusttech/human/server/pkg/corredor"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/payload"
 	"github.com/crusttech/human/server/pkg/revisions"
@@ -542,19 +543,39 @@ func (ctrl *Record) ImportRun(ctx context.Context, r *request.RecordImportRun) (
 						}
 					}
 
+					// Source entries are numbered from 1
+					row := service.FailedRow{Entry: int(importSession.Progress.Completed + importSession.Progress.Failed)}
+
 					if rve, is := err.(*types.RecordValueErrorSet); is {
 						for _, ve := range rve.Set {
 							for k, v := range ve.Meta {
-								importSession.Progress.FailLog.Errors.Add(fmt.Sprintf("%s %s %v", ve.Kind, k, v))
+								row.Errors = append(row.Errors, fmt.Sprintf("%s %s %v", ve.Kind, k, v))
 							}
 						}
 					} else {
-						importSession.Progress.FailLog.Errors.Add(err.Error())
+						row.Errors = append(row.Errors, err.Error())
+
+						if e, is := err.(*errors.Error); is {
+							if m, has := e.MetaValue(service.ImportMatchMetaKey); has {
+								row.Matches = append(row.Matches, m.(service.FailedRowMatch))
+							}
+						}
+					}
+
+					for _, msg := range row.Errors {
+						if !importSession.Progress.FailLog.Errors.Add(msg) {
+							importSession.Progress.FailLog.RecordsTruncated = true
+						}
 					}
 
 					if len(importSession.Progress.FailLog.Records) < service.IMPORT_ERROR_MAX_INDEX_COUNT {
-						// +1 because we indexed them with 1 before
-						importSession.Progress.FailLog.Records = append(importSession.Progress.FailLog.Records, int(importSession.Progress.Completed)+1)
+						importSession.Progress.FailLog.Records = append(importSession.Progress.FailLog.Records, row.Entry)
+					} else {
+						importSession.Progress.FailLog.RecordsTruncated = true
+					}
+
+					if len(importSession.Progress.FailLog.Rows) < service.IMPORT_ERROR_MAX_ROW_COUNT {
+						importSession.Progress.FailLog.Rows = append(importSession.Progress.FailLog.Rows, row)
 					} else {
 						importSession.Progress.FailLog.RecordsTruncated = true
 					}

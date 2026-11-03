@@ -1214,3 +1214,16 @@ func TestRecord_moduleActionsNameTheModuleAndItsProject(t *testing.T) {
 	}
 	req.Equal("compose:record.export", caught.set[2].Event)
 }
+
+func TestErrorIndexAddCapsDistinctErrors(t *testing.T) {
+	ei := make(ErrorIndex)
+	for i := 0; i < IMPORT_ERROR_MAX_ERROR_COUNT; i++ {
+		require.True(t, ei.Add(fmt.Sprintf("error %d", i)))
+	}
+
+	require.False(t, ei.Add("one more"))
+	require.True(t, ei.Add("error 0"))
+	require.Len(t, ei, IMPORT_ERROR_MAX_ERROR_COUNT)
+	require.Equal(t, 2, ei["error 0"])
+	require.NotContains(t, ei, "one more")
+}

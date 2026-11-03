@@ -102,13 +102,25 @@ func ComposeRecordsFind(ctx context.Context, l lookuper, mod *types.Module, reco
 // already taken elsewhere. The value is bound as a filter constraint rather
 // than written into a query string, so nothing about it needs escaping.
 func ComposeRecordsFindByValue(ctx context.Context, s searcher, mod *types.Module, attr string, value any) (set types.RecordSet, err error) {
+	return recordsByValue(ctx, s, mod, attr, value, 2)
+}
+
+// ComposeRecordsListByValue returns every record whose `attr` holds `value`,
+// ignoring deleted ones
+func ComposeRecordsListByValue(ctx context.Context, s searcher, mod *types.Module, attr string, value any) (set types.RecordSet, err error) {
+	return recordsByValue(ctx, s, mod, attr, value, 0)
+}
+
+// recordsByValue returns up to limit records whose `attr` holds `value`; 0 is
+// no limit
+func recordsByValue(ctx context.Context, s searcher, mod *types.Module, attr string, value any, limit uint) (set types.RecordSet, err error) {
 	f := types.RecordFilter{NamespaceID: mod.NamespaceID, ModuleID: mod.ID}
-	f.Limit = 2
+	f.Limit = limit
 
 	dalFilter := filter.Generic(
 		filter.WithConstraints(map[string][]any{attr: {value}}),
 		filter.WithStateConstraint("deletedAt", filter.StateExcluded),
-		filter.WithLimit(2),
+		filter.WithLimit(limit),
 	)
 
 	iter, err := s.Search(ctx, mod.ModelRef(), recSearchOperations(mod, f), dalFilter)

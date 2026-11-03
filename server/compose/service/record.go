@@ -37,6 +37,11 @@ const (
 	IMPORT_ON_ERROR_SKIP         = "SKIP"
 	IMPORT_ON_ERROR_FAIL         = "FAIL"
 	IMPORT_ERROR_MAX_INDEX_COUNT = 500000
+	IMPORT_ERROR_MAX_ROW_COUNT   = 5000
+	IMPORT_ERROR_MAX_ERROR_COUNT = 5000
+
+	// ImportMatchMetaKey keys the FailedRowMatch an import row error carries
+	ImportMatchMetaKey = "importMatch"
 )
 
 type (
@@ -201,6 +206,23 @@ type (
 		RecordsTruncated bool        `json:"recordsTruncated"`
 		// Errors specifies a map of occurred errors & the number of
 		Errors ErrorIndex `json:"errors"`
+		// Rows holds the first failed source entries with their errors;
+		// RecordsTruncated is set when there were more
+		Rows []FailedRow `json:"rows,omitempty"`
+	}
+
+	// FailedRow is a source entry that was not imported
+	FailedRow struct {
+		Entry   int              `json:"entry"`
+		Errors  []string         `json:"errors"`
+		Matches []FailedRowMatch `json:"matches,omitempty"`
+	}
+
+	// FailedRowMatch names the records a Record field label matched more than once
+	FailedRowMatch struct {
+		Field     string   `json:"field"`
+		ModuleID  uint64   `json:"moduleID,string"`
+		RecordIDs []string `json:"recordIDs"`
 	}
 
 	RecordIndex []int
@@ -2965,12 +2987,18 @@ func recordReportCorrectTypes(def *dal.Aggregate, entry recordReportEntry) {
 	}
 }
 
-func (ei ErrorIndex) Add(err string) {
+// Add counts err; a new error past IMPORT_ERROR_MAX_ERROR_COUNT distinct ones
+// is not kept and Add returns false
+func (ei ErrorIndex) Add(err string) bool {
 	if _, has := ei[err]; has {
 		ei[err]++
-	} else {
-		ei[err] = 1
+		return true
 	}
+	if len(ei) >= IMPORT_ERROR_MAX_ERROR_COUNT {
+		return false
+	}
+	ei[err] = 1
+	return true
 }
 
 func (ri RecordIndex) MarshalJSON() ([]byte, error) {

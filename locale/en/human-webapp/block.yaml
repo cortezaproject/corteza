@@ -1198,11 +1198,10 @@ recordList:
     report:
       count: Number of records
       detectedErrors: Detected errors
+      downloadFailedRows: Download failed rows
       error: Error
-      failedEntries: Failed source entries
-      failedEntriesLine: Entry
-      failedEntriesLines: Entries from to (inclusive)
       failedRecords: Failed records
+      failedRowsTruncated: Only the first {count} failed rows are included in the download. The rows after them also failed and are counted below.
       finishedAt: Finished At
       importedRecords: Imported records
       startedAt: Started At

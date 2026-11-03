@@ -13,8 +13,15 @@ const DropZone = vi.hoisted(() => ({
   template: '<div />',
 }))
 
+vi.mock('vue-router', () => ({ useRouter: () => ({ resolve: () => ({ href: '#' }) }) }))
+
 vi.mock('@planetcrust/human-vue', () => ({
-  components: { CFileDropZone: DropZone, CInputSelect: { template: '<div />' } },
+  components: {
+    CFileDropZone: DropZone,
+    CInputSelect: { template: '<div />' },
+    CNotice: { template: '<div><slot /></div>' },
+  },
+  usePageStore: () => ({ set: [] }),
   useFileUpload: () => ({
     uploading: ref(false),
     uploadError: ref(null),

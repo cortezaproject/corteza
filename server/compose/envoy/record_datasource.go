@@ -26,6 +26,7 @@ type (
 	// RecordDatasource provides a mechanism for you to access large
 	// record datasets optimally
 	RecordImportAccess interface {
+		CanReadRecord(context.Context, *types.Record) bool
 		CanUpdateRecord(context.Context, *types.Record) bool
 		CanManageOwnerOnRecord(context.Context, *types.Record) bool
 		CanCreateOwnedRecordOnModule(context.Context, *types.Module) bool
@@ -513,14 +514,24 @@ func (ip *iteratorProvider) refLabels(ctx context.Context, ds dal.FullService, r
 
 // readableRecords keeps the records the user may read
 func (ip *iteratorProvider) readableRecords(ctx context.Context, mod *types.Module, rr types.RecordSet) types.RecordSet {
-	if ip.ac == nil {
+	return readableRecords(ctx, ip.ac, mod, rr)
+}
+
+// canReadValue reports whether the user may read the module field's values
+func (ip *iteratorProvider) canReadValue(ctx context.Context, mod *types.Module, name string) bool {
+	return canReadValue(ctx, ip.ac, mod, name)
+}
+
+// readableRecords keeps the records ac may read; a nil ac reads all
+func readableRecords(ctx context.Context, ac recordReadAccess, mod *types.Module, rr types.RecordSet) types.RecordSet {
+	if ac == nil {
 		return rr
 	}
 
 	out := make(types.RecordSet, 0, len(rr))
 	for _, r := range rr {
 		r.SetModule(mod)
-		if ip.ac.CanReadRecord(ctx, r) {
+		if ac.CanReadRecord(ctx, r) {
 			out = append(out, r)
 		}
 	}
@@ -528,9 +539,10 @@ func (ip *iteratorProvider) readableRecords(ctx context.Context, mod *types.Modu
 	return out
 }
 
-// canReadValue reports whether the user may read the module field's values
-func (ip *iteratorProvider) canReadValue(ctx context.Context, mod *types.Module, name string) bool {
-	if ip.ac == nil || mod == nil {
+// canReadValue reports whether ac may read the module field's values; a nil
+// ac reads all
+func canReadValue(ctx context.Context, ac recordReadAccess, mod *types.Module, name string) bool {
+	if ac == nil || mod == nil {
 		return true
 	}
 
@@ -544,7 +556,7 @@ func (ip *iteratorProvider) canReadValue(ctx context.Context, mod *types.Module,
 		aux.NamespaceID = mod.NamespaceID
 	}
 
-	return ip.ac.CanReadRecordValueOnModuleField(ctx, &aux)
+	return ac.CanReadRecordValueOnModuleField(ctx, &aux)
 }
 
 func recordsByID(ctx context.Context, ds dal.FullService, mod *types.Module, ids []uint64) (types.RecordSet, error) {

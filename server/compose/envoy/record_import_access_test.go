@@ -22,6 +22,7 @@ type importAccess struct {
 	createOwned bool
 }
 
+func (importAccess) CanReadRecord(context.Context, *types.Record) bool         { return true }
 func (a importAccess) CanUpdateRecord(_ context.Context, r *types.Record) bool { return a.update[r.ID] }
 func (a importAccess) CanManageOwnerOnRecord(context.Context, *types.Record) bool {
 	return a.manageOwner
