@@ -173,7 +173,7 @@ const props = defineProps({
   // Rail entries under the sections that each swap the cards and the toolbar
   // for the `view-<id>` slot; the rail then always shows, with the sections'
   // groups (Configure where a section names none) and Operate, beside the
-  // cards from 720px and above them below that
+  // cards from 1000px and above them below that
   views: { type: Array as PropType<EditorSectionsView[]>, default: () => [] },
   // Width in px of the page's own column right of the stack (a preview, a
   // chat): with views the rail and cards sit where they would on a page that
@@ -381,9 +381,10 @@ defineExpose({ activeID, jump })
   }
 }
 /* With views the rail always shows: a wrapping row above the cards, then from
-   720px the rail and cards placed as the rail above places them on a stack as
-   wide as this one plus the aside column, the cards narrowed to fit this one */
-@container (max-width: 719.98px) {
+   1000px a column beside them, placed as the rail above places it on a stack
+   as wide as this one plus the aside column, the cards filling the rest of
+   this one */
+@container (max-width: 999.98px) {
   .c-editor-sections__row--views {
     flex-direction: column;
     gap: 1rem;
@@ -405,7 +406,7 @@ defineExpose({ activeID, jump })
     width: 100%;
   }
 }
-@container (min-width: 720px) {
+@container (min-width: 1000px) {
   .c-editor-sections__row--views {
     --page: calc(100cqw + var(--editor-sections-aside, 0px));
     --lead: max(0px, (var(--page) - 1821px) / 2);
@@ -420,14 +421,14 @@ defineExpose({ activeID, jump })
   }
   .c-editor-sections__row--views > .c-editor-sections__cards {
     flex: none;
-    width: min(1296px, var(--page) - 525px, 100cqw - var(--lead) - 262.5px);
+    width: min(1296px, 100cqw - var(--lead) - 262.5px);
     margin-inline: 0;
   }
 }
 .c-editor-sections__group {
   display: none;
 }
-@container (min-width: 720px) {
+@container (min-width: 1000px) {
   .c-editor-sections__group {
     display: block;
     padding: 0.25rem 0.5rem;

@@ -4492,9 +4492,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/editor/CEditorSections.vue": {
-      "h": "0b4cd1a1f9f6",
+      "h": "fc2c3e40c6bc",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-14"
+      "t": "2026-11-03"
     },
     "lib/vue/src/components/editor/context.ts": {
       "h": "eeb3b3527019",
