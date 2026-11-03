@@ -72,6 +72,17 @@
             data-test-id="ac-description"
           />
         </CFormGroup>
+        <CFormGroup
+          :label="$t('general.resourceLabels.field.label')"
+          :description="$t('general.resourceLabels.field.help')"
+        >
+          <CInputLabel
+            v-model="form.labels"
+            :projectID="projectID"
+            :disabled="!editable"
+            data-test-id="ac-labels"
+          />
+        </CFormGroup>
       </CPanel>
 
       <CPanel>
@@ -256,11 +267,13 @@ import AuthClientSecret from './AuthClientSecret.vue'
 // sign in through it by the version's end-user roles. Changes wait for Save;
 // going back asks before dropping them. A new client's secret, or one
 // Regenerate made, shows on top this once.
-const { CInputDateTime, CInputSelect, CPanel, CSegmented } = components
+const { CInputDateTime, CInputLabel, CInputSelect, CPanel, CSegmented } = components
 
 const props = defineProps({
   // The client being edited; none while making one.
   client: { type: Object, default: null },
+  // The version shown, whose own labels the picker offers next to the global ones.
+  projectID: { type: String, default: null },
   editable: { type: Boolean, default: false },
   deletable: { type: Boolean, default: false },
   // The end-user roles a client may name: { roleID, name }.

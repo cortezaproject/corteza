@@ -35,6 +35,7 @@ export const toAuthClient = raw => {
     forcedRoles: ids(sec.forcedRoles),
     userGroup: idOf(sec.userGroup),
     impersonateUser: idOf(sec.impersonateUser),
+    labels: { ...(raw.labels || {}) },
     canUpdate: !!raw.canUpdateAuthClient,
     canDelete: !!raw.canDeleteAuthClient,
     updatedAt: raw.updatedAt || null,
@@ -68,6 +69,7 @@ export const toForm = c => ({
   // '0' is the platform's default sign-up group.
   userGroup: c?.userGroup || '0',
   impersonateUser: c?.impersonateUser || '',
+  labels: { ...(c?.labels || {}) },
 })
 
 const sameIDs = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join()
@@ -77,6 +79,7 @@ const time = d => (d ? new Date(d).getTime() : 0)
 // Whether the form says anything the saved one does not.
 export const formChanged = (form, saved) =>
   Object.keys(saved).some(k => {
+    if (k === 'labels') return !sameIDs(Object.keys(form[k] || {}), Object.keys(saved[k] || {}))
     if (Array.isArray(saved[k])) return !sameIDs(form[k], saved[k])
     if (k === 'validFrom' || k === 'expiresAt') return time(form[k]) !== time(saved[k])
     if (typeof saved[k] === 'string') return form[k].trim() !== saved[k].trim()
@@ -117,6 +120,7 @@ export const authClientPayload = (form, { projectID, client } = {}) => {
     trusted: !!form.trusted,
     validFrom: iso(form.validFrom),
     expiresAt: iso(form.expiresAt),
+    labels: { ...(form.labels || {}) },
     security: {
       permittedRoles: [...form.permittedRoles],
       prohibitedRoles: [...form.prohibitedRoles],

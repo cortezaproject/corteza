@@ -54,7 +54,15 @@
         <Column :header="$t(`${BASE}.columns.client`)">
           <template #body="{ data: c }">
             <div class="min-w-0" :data-test-id="c.shared ? 'ac-row-shared' : `ac-row-${c.id}`">
-              <div class="text-item-title whitespace-normal break-words">{{ c.name }}</div>
+              <div class="text-item-title inline-flex flex-wrap items-center gap-1.5">
+                <span class="whitespace-normal break-words">{{ c.name }}</span>
+                <CLabelList
+                  v-if="c.labels"
+                  :labels="c.labels"
+                  :projectID="String(project.projectID)"
+                  small
+                />
+              </div>
               <div class="text-caption whitespace-normal break-words">{{ c.subtitle }}</div>
             </div>
           </template>
@@ -108,8 +116,16 @@
         @click="!c.shared && open(c.id)"
       >
         <template #title>
-          <span class="font-bold whitespace-normal break-words" data-test-id="ac-card-name">
-            {{ c.name }}
+          <span class="inline-flex flex-wrap items-center gap-1.5">
+            <span class="font-bold whitespace-normal break-words" data-test-id="ac-card-name">
+              {{ c.name }}
+            </span>
+            <CLabelList
+              v-if="c.labels"
+              :labels="c.labels"
+              :projectID="String(project.projectID)"
+              small
+            />
           </span>
         </template>
         <template #subtitle>
@@ -140,6 +156,7 @@
   <AuthClientPanel
     v-else-if="openId === 'new' || openClient"
     :client="openClient"
+    :projectID="String(project.projectID)"
     :editable="openClient ? openClient.canUpdate : canCreate"
     :deletable="!!openClient?.canDelete"
     :roles="roles"
@@ -198,7 +215,8 @@ const BASE = 'project.console.authClients'
 const ICONS = { authorization_code: 'pi pi-sign-in', client_credentials: 'pi pi-server' }
 const TONES = { enabled: 'positive', disabled: 'neutral', scheduled: 'info', expired: 'attention' }
 
-const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CTableSkeleton, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CLabelList, CPanel, CPill, CTableSkeleton, CTypeChip } =
+  components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useAuthClientsStore()

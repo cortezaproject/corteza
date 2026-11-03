@@ -18,6 +18,7 @@ const raw = {
   scope: 'profile api',
   enabled: true,
   security: { permittedRoles: ['5', '0'], forcedRoles: [], userGroup: '0', impersonateUser: '0' },
+  labels: { gdpr: '', 'human/connection-id': '42' },
   canUpdateAuthClient: true,
   updatedAt: '2026-10-30T10:00:00Z',
 }
@@ -56,6 +57,13 @@ describe('the form', () => {
     expect(formChanged({ ...saved, forcedRoles: ['5'] }, saved)).toBe(true)
     expect(formChanged({ ...saved, redirectURIs: 'https://a.example/cb' }, saved)).toBe(true)
     expect(formChanged({ ...saved, expiresAt: new Date() }, saved)).toBe(true)
+  })
+
+  it('sees a label added or taken off, and nothing in an equal copy', () => {
+    const saved = toForm(toAuthClient(raw))
+    expect(formChanged({ ...saved, labels: { ...saved.labels } }, saved)).toBe(false)
+    expect(formChanged({ ...saved, labels: { ...saved.labels, vip: '' } }, saved)).toBe(true)
+    expect(formChanged({ ...saved, labels: { 'human/connection-id': '42' } }, saved)).toBe(true)
   })
 
   it('asks for what the grant signs in with', () => {
@@ -101,6 +109,16 @@ describe('authClientPayload', () => {
     expect(p.projectID).toBeUndefined()
     expect(p.redirectURI).toBe('')
     expect(p.security.impersonateUser).toBe('9')
+  })
+
+  it("sends the labels, the platform's own keys included", () => {
+    const c = toAuthClient(raw)
+    const p = authClientPayload(
+      { ...toForm(c), labels: { ...toForm(c).labels, vip: '' } },
+      { client: c },
+    )
+    expect(p.labels).toEqual({ gdpr: '', 'human/connection-id': '42', vip: '' })
+    expect(authClientPayload(toForm(null), { projectID: 7 }).labels).toEqual({})
   })
 })
 
