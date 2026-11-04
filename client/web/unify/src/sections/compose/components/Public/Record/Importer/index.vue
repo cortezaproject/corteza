@@ -449,10 +449,13 @@ async function pollProgress() {
 
     if (progress.value.finishedAt) {
       stopPolling()
+      // Any imported row refreshes the list, also behind the error report
+      if (progress.value.completed) {
+        emit('import-successful')
+      }
       if (progress.value.failed) {
         step.value = 3
       } else {
-        emit('import-successful')
         setTimeout(closeDialog, 1500)
       }
     }
