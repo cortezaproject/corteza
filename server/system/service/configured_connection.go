@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/url"
 	"sort"
 	"strconv"
@@ -1951,10 +1952,6 @@ func (svc *configuredConnection) syncGoogleDiscovery(ctx context.Context, cc *ty
 
 	ensureCredential(ctx, svc.store, cc, &cc.Connection)
 
-	if cc.Config.Discovery == nil {
-		cc.Config.Discovery = make(map[string]json.RawMessage)
-	}
-
 	// Google Calendar: fetch the impersonated user's calendar list.
 	if strings.Contains(baseURL, "googleapis.com/calendar") {
 		calWrapper := google.NewWrapper("https://www.googleapis.com/calendar/v3", cc.ID)
@@ -1989,8 +1986,7 @@ func (svc *configuredConnection) syncGoogleDiscovery(ctx context.Context, cc *ty
 			calendars = append(calendars, atypes.SelectItem{Value: c.ID, Label: c.Summary})
 		}
 		calsJSON, _ := json.Marshal(calendars)
-		cc.Config.Discovery["calendars"] = calsJSON
-		return store.UpdateConfiguredConnection(ctx, svc.store, cc)
+		return svc.saveDiscovery(ctx, cc, map[string]json.RawMessage{"calendars": calsJSON})
 	}
 
 	// Google Sheets: list spreadsheets via Drive, then fetch tabs per spreadsheet.
@@ -2055,10 +2051,30 @@ func (svc *configuredConnection) syncGoogleDiscovery(ctx context.Context, cc *ty
 	// 3. Persist into cc.Config.Discovery
 	ssJSON, _ := json.Marshal(spreadsheets)
 	tabsJSON, _ := json.Marshal(tabs)
-	cc.Config.Discovery["spreadsheets"] = ssJSON
-	cc.Config.Discovery["tabs"] = tabsJSON
+	return svc.saveDiscovery(ctx, cc, map[string]json.RawMessage{
+		"spreadsheets": ssJSON,
+		"tabs":         tabsJSON,
+	})
+}
 
-	return store.UpdateConfiguredConnection(ctx, svc.store, cc)
+// saveDiscovery writes the given discovery keys onto cc and onto the stored
+// configured connection. The stored row is reloaded first, so the poll cursors
+// and snapshots the poll loop saved since cc was loaded are kept.
+func (svc *configuredConnection) saveDiscovery(ctx context.Context, cc *types.ConfiguredConnection, kv map[string]json.RawMessage) error {
+	if cc.Config.Discovery == nil {
+		cc.Config.Discovery = make(map[string]json.RawMessage)
+	}
+	maps.Copy(cc.Config.Discovery, kv)
+
+	fresh, err := loadConfiguredConnection(ctx, svc.store, cc.ID)
+	if err != nil {
+		return err
+	}
+	if fresh.Config.Discovery == nil {
+		fresh.Config.Discovery = make(map[string]json.RawMessage)
+	}
+	maps.Copy(fresh.Config.Discovery, kv)
+	return store.UpdateConfiguredConnection(ctx, svc.store, fresh)
 }
 
 // sheetsGridArgsMerger rebuilds the 2D "values" array from per-cell arguments
