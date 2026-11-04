@@ -14,6 +14,7 @@ import (
 
 	"go.uber.org/zap"
 
+	automationService "github.com/crusttech/human/server/automation/service"
 	atypes "github.com/crusttech/human/server/automation/types"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/eventbus"
@@ -431,9 +432,22 @@ func (svc *configuredConnection) dispatchPollItem(ctx context.Context, cc *types
 		}
 	}
 	ev := sysEvent.ConnectionWebhookEvent(cc.ConnectionID, cc.ID, wh.Event, vars)
-	if derr := eventbus.Service().WaitFor(ctx, ev); derr != nil {
-		svc.services.logger.Warn("connector poll: dispatch failed",
-			zap.Uint64("ccID", cc.ID), zap.String("event", wh.Event), zap.Error(derr))
+
+	// Every TAQ on the event runs, whether or not another one failed.
+	derr := eventbus.Service().WaitForEach(ctx, ev)
+	if derr == nil {
+		return
+	}
+	errs := []error{derr}
+	if joined, ok := derr.(interface{ Unwrap() []error }); ok {
+		errs = joined.Unwrap()
+	}
+	for _, err := range errs {
+		fields := []zap.Field{zap.Uint64("ccID", cc.ID), zap.String("event", wh.Event), zap.Error(err)}
+		if taq, ok := automationService.NgRunFailedTAQ(err); ok {
+			fields = append(fields, zap.Uint64("taqID", taq.ID), zap.String("taq", taq.Name))
+		}
+		svc.services.logger.Warn("connector poll: dispatch failed", fields...)
 	}
 }
 

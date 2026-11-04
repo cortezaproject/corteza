@@ -33,6 +33,16 @@ import (
 )
 
 type (
+	// NgRunTAQMetaKey is the error meta key under which a failed triggered run
+	// names its TAQ. It is not a string, so it stays out of API responses.
+	NgRunTAQMetaKey struct{}
+
+	// NgRunTAQ is the TAQ a failed triggered run belongs to.
+	NgRunTAQ struct {
+		ID   uint64
+		Name string
+	}
+
 	ngAutomationServices struct {
 		mux      *sync.RWMutex
 		eventbus ngAutomationEventTriggerHandler
@@ -1391,7 +1401,11 @@ func makeAutomationHandler(svc *ngAutomation, a *types.NgAutomation, t *types.Ng
 		}
 
 		// a failed run fails the event, so a before-save TAQ refuses the save
-		return taqTriggerFailure(a, t, NgRunError(out))
+		runErr := taqTriggerFailure(a, t, NgRunError(out))
+		if e, ok := runErr.(*errors.Error); ok {
+			errors.Meta(NgRunTAQMetaKey{}, NgRunTAQ{ID: a.ID, Name: a.Meta.Short})(e)
+		}
+		return runErr
 	}
 }
 
@@ -1435,6 +1449,20 @@ func taqTriggerFailure(a *types.NgAutomation, t *types.NgAutomationTrigger, err 
 	}
 
 	return errors.Restate(err, "TAQ %q failed%s%s: %s", name, at, eventbus.Moment(t.EventType, t.ResourceType), reason.Error())
+}
+
+// NgRunFailedTAQ returns the TAQ a failed triggered run named in err, if any.
+func NgRunFailedTAQ(err error) (NgRunTAQ, bool) {
+	var e *errors.Error
+	if !errors.As(err, &e) {
+		return NgRunTAQ{}, false
+	}
+	v, ok := e.MetaValue(NgRunTAQMetaKey{})
+	if !ok {
+		return NgRunTAQ{}, false
+	}
+	taq, ok := v.(NgRunTAQ)
+	return taq, ok
 }
 
 // NgRunError is the error a TAQ run that waited for its end failed with, or
