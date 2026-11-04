@@ -108,6 +108,26 @@ endpoints:
         genSkip: true
         parameters: { path: [ { name: nodeID, type: uint64, required: true, title: NodeID } ] }
 
+      - name: invitation
+        method: GET
+        title: Renders the email that invites the other server's administrator to pair
+        path: "/{nodeID}/invitation"
+        genSkip: true
+        parameters: { path: [ { name: nodeID, type: uint64, required: true, title: NodeID } ] }
+
+      - name: invite
+        method: POST
+        title: Emails the pairing invitation to the other server's administrator
+        path: "/{nodeID}/invitation"
+        genSkip: true
+        parameters:
+          path: [ { name: nodeID, type: uint64, required: true, title: NodeID } ]
+          post:
+            - name: email
+              type: string
+              required: true
+              title: Address to send the invitation to
+
       - name: update
         method: POST
         title: Updates existing node

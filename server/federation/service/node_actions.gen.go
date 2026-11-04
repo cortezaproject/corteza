@@ -25,6 +25,7 @@ type (
 	nodeActionProps struct {
 		node       *types.Node
 		pairingURI string
+		email      string
 		filter     *types.NodeFilter
 		diff       []*revisions.Change
 		old        json.RawMessage
@@ -74,6 +75,14 @@ func (p *nodeActionProps) setNode(node *types.Node) *nodeActionProps {
 // This function is auto-generated.
 func (p *nodeActionProps) setPairingURI(pairingURI string) *nodeActionProps {
 	p.pairingURI = pairingURI
+	return p
+}
+
+// setEmail updates nodeActionProps's email
+//
+// This function is auto-generated.
+func (p *nodeActionProps) setEmail(email string) *nodeActionProps {
+	p.email = email
 	return p
 }
 
@@ -137,6 +146,7 @@ func (p nodeActionProps) Serialize() actionlog.Meta {
 		m.Set("node.Status", p.node.Status, true)
 	}
 	m.Set("pairingURI", p.pairingURI, true)
+	m.Set("email", p.email, true)
 	if p.filter != nil {
 		m.Set("filter.query", p.filter.Query, true)
 		m.Set("filter.status", p.filter.Status, true)
@@ -190,6 +200,7 @@ func (p nodeActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{node.Status}}", fns(p.node.Status))
 	}
 	pairs = append(pairs, "{{pairingURI}}", fns(p.pairingURI))
+	pairs = append(pairs, "{{email}}", fns(p.email))
 
 	if p.filter == nil {
 		pairs = append(pairs, "{{filter}}", "filter")
@@ -443,6 +454,25 @@ func NodeActionOttRegenerated(props ...*nodeActionProps) *nodeAction {
 		resource:  "federation:node",
 		action:    "ottRegenerated",
 		log:       "regenerated one-time-token for {{node}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// NodeActionInvite returns "federation:node.invite" action
+//
+// This function is auto-generated.
+func NodeActionInvite(props ...*nodeActionProps) *nodeAction {
+	a := &nodeAction{
+		timestamp: time.Now(),
+		resource:  "federation:node",
+		action:    "invite",
+		log:       "emailed the pairing invitation for {{node}} to {{email}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -915,6 +945,74 @@ func NodeErrNotAllowedToPair(mm ...*nodeActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
 		errors.Meta(locale.ErrorMetaKey{}, "node.errors.notAllowedToPair"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// NodeErrPairingLinkMissing returns "federation:node.pairingLinkMissing" as *errors.Error
+//
+// This function is auto-generated.
+func NodeErrPairingLinkMissing(mm ...*nodeActionProps) *errors.Error {
+	var p = &nodeActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("generate a pairing link for this node first", nil),
+
+		errors.Meta("type", "pairingLinkMissing"),
+		errors.Meta("resource", "federation:node"),
+
+		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
+		errors.Meta(locale.ErrorMetaKey{}, "node.errors.pairingLinkMissing"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// NodeErrInviteFailed returns "federation:node.inviteFailed" as *errors.Error
+//
+// This function is auto-generated.
+func NodeErrInviteFailed(mm ...*nodeActionProps) *errors.Error {
+	var p = &nodeActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the invitation could not be sent; check the email settings", nil),
+
+		errors.Meta("type", "inviteFailed"),
+		errors.Meta("resource", "federation:node"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(nodeLogMetaKey{}, "could not email the pairing invitation for {{node}} to {{email}}"),
+		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
+		errors.Meta(locale.ErrorMetaKey{}, "node.errors.inviteFailed"),
 
 		errors.StackSkip(1),
 	)

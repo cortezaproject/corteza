@@ -4,7 +4,10 @@ import (
 	"context"
 	"crypto/subtle"
 	"fmt"
+	stdhtml "html"
+	"io"
 	"net/http"
+	netmail "net/mail"
 	"net/url"
 	"strconv"
 	"strings"
@@ -12,15 +15,20 @@ import (
 	"github.com/crusttech/human/server/federation/types"
 	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/mail"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/pkg/rand"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
+	gomail "gopkg.in/mail.v2"
 )
 
 const (
 	TokenLength = 32
+
+	// The shipped template pair of the pairing invitation email.
+	inviteTemplate = "federation_node_invite"
 )
 
 type (
@@ -33,6 +41,16 @@ type (
 		host        string
 		baseURL     string
 		handshaker  nodeHandshaker
+
+		// The template renderer and mail sender of the invitation email;
+		// system's DefaultRenderer and mail.Send when nil.
+		renderer inviteRenderer
+		sendMail func(*gomail.Message) error
+	}
+
+	inviteRenderer interface {
+		FindByHandle(ctx context.Context, handle string) (*sysTypes.Template, error)
+		Render(ctx context.Context, templateID uint64, dstType string, variables map[string]interface{}, options map[string]string, aux sysTypes.TemplateRenderAux) (io.ReadSeeker, error)
 	}
 
 	nodeAccessController interface {
@@ -217,6 +235,141 @@ func (svc *node) onRegenerateNodeURI(ctx context.Context, aProps *nodeActionProp
 	)
 
 	return uri, err
+}
+
+// onInvitation renders the pairing invitation for the node's current pairing link.
+func (svc *node) onInvitation(ctx context.Context, aProps *nodeActionProps, nodeID uint64) (string, string, error) {
+	_, payload, err := svc.invitationPayload(ctx, aProps, nodeID)
+	if err != nil {
+		return "", "", err
+	}
+
+	return svc.renderInvitation(ctx, payload)
+}
+
+// onInvite emails the pairing invitation for the node's current pairing link.
+func (svc *node) onInvite(ctx context.Context, aProps *nodeActionProps, nodeID uint64, email string) error {
+	aProps.setEmail(email)
+
+	addr, err := netmail.ParseAddress(strings.TrimSpace(email))
+	if err != nil {
+		return NodeErrInviteFailed().Wrap(err)
+	}
+
+	_, payload, err := svc.invitationPayload(ctx, aProps, nodeID)
+	if err != nil {
+		return err
+	}
+	payload["EmailAddress"] = addr.Address
+
+	subject, html, err := svc.renderInvitation(ctx, payload)
+	if err != nil {
+		return NodeErrInviteFailed().Wrap(err)
+	}
+
+	msg := mail.New()
+	msg.SetAddressHeader("To", addr.Address, "")
+	msg.SetHeader("Subject", subject)
+	msg.SetBody("text/html", html)
+
+	send := svc.services.sendMail
+	if send == nil {
+		send = func(m *gomail.Message) error { return mail.Send(m) }
+	}
+
+	if err = send(msg); err != nil {
+		return NodeErrInviteFailed().Wrap(err)
+	}
+
+	return nil
+}
+
+// invitationPayload loads the node, checks it may be managed and has a pairing
+// link, and returns what the invitation templates read.
+func (svc *node) invitationPayload(ctx context.Context, aProps *nodeActionProps, nodeID uint64) (*types.Node, map[string]interface{}, error) {
+	n, err := loadNode(ctx, svc.store, nodeID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	aProps.setNode(n)
+
+	if err = svc.guard(ctx, n); err != nil {
+		return nil, nil, err
+	}
+
+	if n.PairToken == "" {
+		return nil, nil, NodeErrPairingLinkMissing()
+	}
+
+	return n, map[string]interface{}{
+		"URL":        svc.makePairingURI(n),
+		"ServerName": svc.services.name,
+		"NodeName":   n.Name,
+		"SenderName": svc.senderName(ctx),
+	}, nil
+}
+
+// senderName is how the invitation names the signed-in user: their name, or
+// their email when they have none.
+func (svc *node) senderName(ctx context.Context) string {
+	if svc.services.sysUser == nil {
+		return ""
+	}
+
+	suCtx := auth.SetIdentityToContext(ctx, auth.ServiceUser())
+	u, err := svc.services.sysUser.FindByID(suCtx, auth.GetIdentityFromContext(ctx).Identity())
+	if err != nil || u == nil {
+		return ""
+	}
+
+	if u.Name != "" {
+		return u.Name
+	}
+
+	return u.Email
+}
+
+// renderInvitation renders the invitation's subject and HTML body from the
+// shipped templates, as the service user so that rendering needs no template
+// permissions.
+func (svc *node) renderInvitation(ctx context.Context, payload map[string]interface{}) (subject, html string, err error) {
+	r := svc.services.renderer
+	if r == nil {
+		r = service.DefaultRenderer
+	}
+
+	suCtx := auth.SetIdentityToContext(ctx, auth.ServiceUser())
+	render := func(handle string, payload map[string]interface{}) (string, error) {
+		t, err := r.FindByHandle(suCtx, handle)
+		if err != nil {
+			return "", fmt.Errorf("template %s: %w", handle, err)
+		}
+
+		out, err := r.Render(suCtx, t.ID, "text/plain", payload, nil, sysTypes.TemplateRenderAux{})
+		if err != nil {
+			return "", fmt.Errorf("template %s: %w", handle, err)
+		}
+
+		b, err := io.ReadAll(out)
+		return string(b), err
+	}
+
+	if subject, err = render(inviteTemplate+"_subject", payload); err != nil {
+		return
+	}
+
+	// The renderer prints values as they are, so the body gets them escaped.
+	escaped := make(map[string]interface{}, len(payload))
+	for k, v := range payload {
+		if str, ok := v.(string); ok {
+			v = stdhtml.EscapeString(str)
+		}
+		escaped[k] = v
+	}
+
+	html, err = render(inviteTemplate+"_content", escaped)
+	return strings.TrimSpace(subject), html, err
 }
 
 // onPair sends a pairing request to the remote node

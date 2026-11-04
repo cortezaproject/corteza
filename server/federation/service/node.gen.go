@@ -224,6 +224,40 @@ func (svc *node) RegenerateNodeURI(ctx context.Context, nodeID uint64) (uri stri
 	return uri, svc.recordAction(ctx, aProps, NodeActionRegenerateNodeURI, err)
 }
 
+func (svc *node) Invitation(ctx context.Context, nodeID uint64) (subject string, html string, err error) {
+	var (
+		aProps = &nodeActionProps{}
+	)
+
+	err = func() (err error) {
+		if err = svc.checkScope(ctx, scope.CapRead); err != nil {
+			return err
+		}
+
+		subject, html, err = svc.onInvitation(ctx, aProps, nodeID)
+		return err
+	}()
+
+	return subject, html, svc.recordAction(ctx, aProps, NodeActionLookup, err)
+}
+
+func (svc *node) Invite(ctx context.Context, nodeID uint64, email string) (err error) {
+	var (
+		aProps = &nodeActionProps{}
+	)
+
+	err = func() (err error) {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+
+		err = svc.onInvite(ctx, aProps, nodeID, email)
+		return err
+	}()
+
+	return svc.recordAction(ctx, aProps, NodeActionInvite, err)
+}
+
 func (svc *node) Pair(ctx context.Context, nodeID uint64) (err error) {
 	var (
 		aProps = &nodeActionProps{}

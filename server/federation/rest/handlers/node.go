@@ -23,6 +23,8 @@ type (
 		Create(context.Context, *request.NodeCreate) (interface{}, error)
 		Read(context.Context, *request.NodeRead) (interface{}, error)
 		GenerateURI(context.Context, *request.NodeGenerateURI) (interface{}, error)
+		Invitation(context.Context, *request.NodeInvitation) (interface{}, error)
+		Invite(context.Context, *request.NodeInvite) (interface{}, error)
 		Update(context.Context, *request.NodeUpdate) (interface{}, error)
 		Delete(context.Context, *request.NodeDelete) (interface{}, error)
 		Undelete(context.Context, *request.NodeUndelete) (interface{}, error)
@@ -37,6 +39,8 @@ type (
 		Create            func(http.ResponseWriter, *http.Request)
 		Read              func(http.ResponseWriter, *http.Request)
 		GenerateURI       func(http.ResponseWriter, *http.Request)
+		Invitation        func(http.ResponseWriter, *http.Request)
+		Invite            func(http.ResponseWriter, *http.Request)
 		Update            func(http.ResponseWriter, *http.Request)
 		Delete            func(http.ResponseWriter, *http.Request)
 		Undelete          func(http.ResponseWriter, *http.Request)
@@ -105,6 +109,38 @@ func NewNode(h NodeAPI) *Node {
 			}
 
 			value, err := h.GenerateURI(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		Invitation: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewNodeInvitation()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Invitation(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		Invite: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewNodeInvite()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Invite(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -218,6 +254,8 @@ func (h Node) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.H
 		r.Post("/nodes/", h.Create)
 		r.Get("/nodes/{nodeID}", h.Read)
 		r.Post("/nodes/{nodeID}/uri", h.GenerateURI)
+		r.Get("/nodes/{nodeID}/invitation", h.Invitation)
+		r.Post("/nodes/{nodeID}/invitation", h.Invite)
 		r.Post("/nodes/{nodeID}", h.Update)
 		r.Delete("/nodes/{nodeID}", h.Delete)
 		r.Post("/nodes/{nodeID}/undelete", h.Undelete)

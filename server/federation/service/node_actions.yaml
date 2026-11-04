@@ -18,6 +18,7 @@ props:
     type: "*types.Node"
     fields: [ Name, BaseURL, ID, Status ]
   - name: pairingURI
+  - name: email
   - name: filter
     type: "*types.NodeFilter"
     fields: [ query, status ]
@@ -59,6 +60,10 @@ actions:
   - action: ottRegenerated
     title: "Regenerate Federation Node One-Time Token"
     log: "regenerated one-time-token for {{node}}"
+
+  - action: invite
+    title: "Email Federation Node Pairing Invitation"
+    log: "emailed the pairing invitation for {{node}} to {{email}}"
 
   - action: pair
     title: "Start Federation Node Pairing"
@@ -116,6 +121,14 @@ errors:
   - error: notAllowedToPair
     message: "not allowed to pair this node"
     log: "could not pair {{node}}; insufficient permissions"
+
+  - error: pairingLinkMissing
+    message: "generate a pairing link for this node first"
+    severity: warning
+
+  - error: inviteFailed
+    message: "the invitation could not be sent; check the email settings"
+    log: "could not email the pairing invitation for {{node}} to {{email}}"
 
   - error: staleData
     message: "node was modified by someone else after you've opened it. Please refresh to see the latest updated version"

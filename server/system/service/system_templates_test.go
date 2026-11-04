@@ -83,6 +83,7 @@ func TestSystemTemplates_RenderWithBranding(t *testing.T) {
 		return map[string]interface{}{
 			"URL": "https://h.test/auth/x?token=t", "EmailAddress": "ana@acme.test", "Code": "482913",
 			"Headline": "Ana mentioned you on Account", "Excerpt": "look",
+			"SenderName": "Ana", "ServerName": "Acme Hub", "NodeName": "Partner",
 		}
 	}
 
@@ -110,7 +111,32 @@ func TestSystemTemplates_RenderWithBranding(t *testing.T) {
 			require.Contains(t, out, "background:#2563EB", h)
 		}
 	}
-	require.Equal(t, 6, contents, "every shipped email body was rendered")
+	require.Equal(t, 7, contents, "every shipped email body was rendered")
+}
+
+// TL;DR: the federation pairing invitation puts the pairing link in its card,
+// names the sender and the server, and names the instance when federation has
+// no label.
+func TestSystemTemplates_FederationInvite(t *testing.T) {
+	t.Setenv("DOMAIN", "h.test")
+	ctx, _, r, ids := shippedTemplatesTest(t)
+	CurrentSettings = themed("#2563EB")
+
+	link := "https://42:tok@hub.test/api/federation?name=Acme+Hub"
+	vars := map[string]interface{}{"URL": link, "SenderName": "Ana", "ServerName": "Acme Hub", "NodeName": "Partner"}
+
+	subject := renderShipped(ctx, t, r, ids["federation_node_invite_subject"], vars)
+	require.Equal(t, "Invitation to pair with Acme Hub", strings.TrimSpace(subject))
+
+	out := renderShipped(ctx, t, r, ids["federation_node_invite_content"], vars)
+	require.Contains(t, out, "Pair your server with Acme Hub")
+	require.Contains(t, out, ">"+link+"</div>", "the link sits in its own box")
+	require.Contains(t, out, "Ana invites you to pair your server with Acme Hub")
+	require.Contains(t, out, `src="http://h.test/assets/logo.png"`, "the shared layout wraps it")
+
+	vars["ServerName"] = ""
+	subject = renderShipped(ctx, t, r, ids["federation_node_invite_subject"], vars)
+	require.Equal(t, "Invitation to pair with Human", strings.TrimSpace(subject))
 }
 
 // TL;DR: a template rendered outside the system senders, as a workflow email

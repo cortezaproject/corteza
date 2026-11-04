@@ -1,0 +1,21 @@
+templates:
+  federation_node_invite_subject:
+    type: text/plain
+    meta:
+      short: Federation pairing invitation subject
+    template: Invitation to pair with {{ or .ServerName .System.Name }}
+
+  federation_node_invite_content:
+    type: text/html
+    meta:
+      short: Federation pairing invitation content
+      description: Body of the email that sends a federation node's pairing link to the other server's administrator
+    template: |-
+      {{define "email_preheader"}}{{ .SenderName }} invites you to pair your server with {{ or .ServerName .System.Name }}.{{end}}
+      {{define "email_content"}}
+        <h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:#18181b;">Pair your server with {{ or .ServerName .System.Name }}</h1>
+        <p style="margin:0 0 20px;">{{ .SenderName }} invites you to pair your server with {{ or .ServerName .System.Name }}, so the two can exchange records through federation.</p>
+        <p style="margin:0 0 12px;">In your admin area, open <strong>Federation › Nodes</strong>, choose <strong>Pair Node</strong> and paste this pairing link:</p>
+        <div style="-webkit-user-select:all;user-select:all;cursor:text;background:#f4f4f5;border:1px dashed #d4d4d8;border-radius:8px;padding:12px 16px;font-family:SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:20px;color:#18181b;word-break:break-all;">{{ .URL }}</div>
+        <p style="margin:28px 0 0;font-size:13px;line-height:20px;color:#71717a;">Once you have pasted it, we confirm the pair on our side. Keep the link to yourself: anyone holding it can ask to pair with {{ or .ServerName .System.Name }}.</p>
+      {{end}}{{template "email_body" .}}

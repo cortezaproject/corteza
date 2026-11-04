@@ -109,6 +109,19 @@ node: {
 				results: [{name: "uri", goType: "string"}, {name: "err", goType: "error"}]
 			},
 			{
+				name:   "Invitation"
+				cap:    "read"
+				action: "Lookup"
+				args: [{name: "nodeID", goType: "uint64"}]
+				results: [{name: "subject", goType: "string"}, {name: "html", goType: "string"}, {name: "err", goType: "error"}]
+			},
+			{
+				name: "Invite"
+				cap:  "write"
+				args: [{name: "nodeID", goType: "uint64"}, {name: "email", goType: "string"}]
+				results: [{name: "err", goType: "error"}]
+			},
+			{
 				name:  "Pair"
 				cap:   "write"
 				ac:    "CanPair"

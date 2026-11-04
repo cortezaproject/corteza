@@ -25,6 +25,8 @@ type (
 		HandshakeComplete(ctx context.Context, nodeID uint64, token string) error
 
 		RegenerateNodeURI(ctx context.Context, nodeID uint64) (string, error)
+		Invitation(ctx context.Context, nodeID uint64) (string, string, error)
+		Invite(ctx context.Context, nodeID uint64, email string) error
 	}
 
 	Node struct {
@@ -117,6 +119,20 @@ func (ctrl Node) Create(ctx context.Context, r *request.NodeCreate) (interface{}
 
 func (ctrl Node) GenerateURI(ctx context.Context, r *request.NodeGenerateURI) (interface{}, error) {
 	return ctrl.node.RegenerateNodeURI(ctx, r.NodeID)
+}
+
+// Invitation is the pairing invitation email as it would be sent now.
+func (ctrl Node) Invitation(ctx context.Context, r *request.NodeInvitation) (interface{}, error) {
+	subject, html, err := ctrl.node.Invitation(ctx, r.NodeID)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]string{"subject": subject, "html": html}, nil
+}
+
+func (ctrl Node) Invite(ctx context.Context, r *request.NodeInvite) (interface{}, error) {
+	return api.OK(), ctrl.node.Invite(ctx, r.NodeID, r.Email)
 }
 
 func (ctrl Node) Pair(ctx context.Context, r *request.NodePair) (interface{}, error) {

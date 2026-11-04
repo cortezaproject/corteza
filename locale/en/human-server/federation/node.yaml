@@ -1,11 +1,13 @@
 errors:
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   invalidID: The federation node ID is missing or isn't valid.
+  inviteFailed: The invitation could not be sent. Check the email settings and the address, then try again.
   notAllowedToCreate: not allowed to create nodes
   notAllowedToManage: not allowed to manage this node
   notAllowedToPair: not allowed to pair this node
   notAllowedToSearch: not allowed to search or list nodes
   notFound: node does not exist
+  pairingLinkMissing: Generate a pairing link for this node first.
   pairingTokenInvalid: pairing token invalid
   pairingURIInvalid: 'pairing URI invalid: {{err}}'
   pairingURISourceIDInvalid: pairing URI without source node ID

@@ -337,6 +337,89 @@ export default class Federation {
     return `/nodes/${nodeID}/uri`
   }
 
+  // Renders the email that invites the other server&#x27;s administrator to pair
+  async nodeInvitation(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { nodeID } = (a as KV) || {}
+    if (!nodeID) {
+      throw Error('field nodeID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.nodeInvitationEndpoint({
+        nodeID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  nodeInvitationCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.nodeInvitation(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  nodeInvitationEndpoint(a: KV): string {
+    const { nodeID } = a || {}
+    return `/nodes/${nodeID}/invitation`
+  }
+
+  // Emails the pairing invitation to the other server&#x27;s administrator
+  async nodeInvite(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { nodeID, email } = (a as KV) || {}
+    if (!nodeID) {
+      throw Error('field nodeID is empty')
+    }
+    if (!email) {
+      throw Error('field email is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.nodeInviteEndpoint({
+        nodeID,
+      }),
+    }
+    cfg.data = {
+      email,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  nodeInviteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.nodeInvite(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  nodeInviteEndpoint(a: KV): string {
+    const { nodeID } = a || {}
+    return `/nodes/${nodeID}/invitation`
+  }
+
   // Updates existing node
   async nodeUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { nodeID, name, contact, baseURL } = (a as KV) || {}

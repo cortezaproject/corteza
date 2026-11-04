@@ -187,6 +187,8 @@ var templateMarkers = []string{
 	"notification_mention_subject",
 	"notification_mention_content",
 	"email_body",
+	"federation_node_invite_subject",
+	"federation_node_invite_content",
 }
 
 // templateMarkerMissing reports whether a marker template is not in the set.

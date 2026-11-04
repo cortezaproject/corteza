@@ -283,6 +283,61 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /federation/nodes/{nodeID}/invitation:
+        get:
+            operationId: node.invitation
+            summary: Renders the email that invites the other server's administrator to pair
+            tags:
+                - Federation nodes
+            parameters:
+                - name: nodeID
+                  in: path
+                  required: true
+                  description: NodeID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: node.invite
+            summary: Emails the pairing invitation to the other server's administrator
+            tags:
+                - Federation nodes
+            parameters:
+                - name: nodeID
+                  in: path
+                  required: true
+                  description: NodeID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                email:
+                                    type: string
+                                    description: Address to send the invitation to
+                            required:
+                                - email
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /federation/nodes/{nodeID}/modules/:
         get:
             operationId: manageStructure.listAll

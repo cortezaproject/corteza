@@ -106,6 +106,25 @@ type (
 		NodeID uint64 `json:",string"`
 	}
 
+	NodeInvitation struct {
+		// NodeID PATH parameter
+		//
+		// NodeID
+		NodeID uint64 `json:",string"`
+	}
+
+	NodeInvite struct {
+		// NodeID PATH parameter
+		//
+		// NodeID
+		NodeID uint64 `json:",string"`
+
+		// Email POST parameter
+		//
+		// Address to send the invitation to
+		Email string
+	}
+
 	NodeUpdate struct {
 		// NodeID PATH parameter
 		//
@@ -455,6 +474,124 @@ func (r NodeGenerateURI) GetNodeID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *NodeGenerateURI) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "nodeID")
+		r.NodeID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewNodeInvitation request
+func NewNodeInvitation() *NodeInvitation {
+	return &NodeInvitation{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NodeInvitation) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"nodeID": r.NodeID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NodeInvitation) GetNodeID() uint64 {
+	return r.NodeID
+}
+
+// Fill processes request and fills internal variables
+func (r *NodeInvitation) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "nodeID")
+		r.NodeID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewNodeInvite request
+func NewNodeInvite() *NodeInvite {
+	return &NodeInvite{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NodeInvite) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"nodeID": r.NodeID,
+		"email":  r.Email,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NodeInvite) GetNodeID() uint64 {
+	return r.NodeID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NodeInvite) GetEmail() string {
+	return r.Email
+}
+
+// Fill processes request and fills internal variables
+func (r *NodeInvite) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["email"]; ok && len(val) > 0 {
+				r.Email, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["email"]; ok && len(val) > 0 {
+			r.Email, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	{
 		var val string
