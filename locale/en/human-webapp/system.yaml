@@ -237,7 +237,9 @@ apigw:
     label: Profiler
     purge:
       all: Purge requests for all routes
+      allConfirm: Delete every request the profiler recorded, on all routes? This cannot be undone.
       this: Purge requests for this route
+      thisConfirm: Delete every request the profiler recorded on {route}? This cannot be undone.
     purgeAll: Purge all
     refreshingIn: Refreshing in {seconds}s
     routeIntro: Each request recorded on this route, with its status, its timing and the request and response themselves.

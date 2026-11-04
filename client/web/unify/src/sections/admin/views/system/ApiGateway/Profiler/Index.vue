@@ -35,7 +35,8 @@
             size="small"
             outlined
             :loading="purging"
-            @click="purgeAll"
+            data-testid="profiler-purge-all"
+            @click="confirmPurgeAll"
           />
           <Button
             :label="
@@ -73,6 +74,7 @@
 <script setup>
 import { inject, ref, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useConfirm } from 'primevue/useconfirm'
 import { useRouter } from 'vue-router'
 import { components } from '@planetcrust/human-vue'
 
@@ -81,6 +83,7 @@ const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')
 const { t } = useI18n()
+const confirm = useConfirm()
 
 const items = ref([])
 const loading = ref(false)
@@ -105,6 +108,26 @@ async function loadData() {
     loading.value = false
     startTimer()
   }
+}
+
+function confirmPurgeAll() {
+  confirm.require({
+    message: t('system.apigw.profiler.purge.allConfirm'),
+    header: t('system.apigw.profiler.purge.all'),
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: {
+      label: t('general.label.cancel'),
+      severity: 'secondary',
+      text: true,
+      size: 'small',
+    },
+    acceptProps: {
+      label: t('system.apigw.profiler.purgeAll'),
+      severity: 'danger',
+      size: 'small',
+    },
+    accept: purgeAll,
+  })
 }
 
 async function purgeAll() {

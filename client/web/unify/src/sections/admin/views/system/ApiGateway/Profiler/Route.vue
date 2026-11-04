@@ -35,6 +35,17 @@
             outlined
             @click="$router.push({ name: 'system.apiGateway.profiler' })"
           />
+          <Button
+            v-if="routeIDs.length"
+            :label="$t('system.apigw.profiler.purge.this')"
+            icon="pi pi-trash"
+            severity="danger"
+            size="small"
+            outlined
+            :loading="purging"
+            data-testid="profiler-purge-route"
+            @click="confirmPurge"
+          />
         </div>
       </template>
 
@@ -61,6 +72,7 @@
 import { inject, ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useConfirm } from 'primevue/useconfirm'
 import { components } from '@planetcrust/human-vue'
 
 const { CResourceList, CViewContainer } = components
@@ -69,12 +81,20 @@ const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')
 const { t } = useI18n()
+const confirm = useConfirm()
 
 const PAGE_LIMIT = 50
 
 const items = ref([])
 const loading = ref(false)
 const hasMore = ref(true)
+const purging = ref(false)
+
+// The gateway routes these hits were recorded on; a path profiled globally,
+// outside any route, has none and cannot be purged on its own.
+const routeIDs = computed(() => [
+  ...new Set(items.value.map(h => h.route).filter(id => id && id !== '0')),
+])
 
 const filter = ref({})
 const sorting = ref({ sortBy: 'ts', sortDesc: true })
@@ -139,6 +159,39 @@ function getHitActions(data) {
         }),
     },
   ]
+}
+
+function confirmPurge() {
+  confirm.require({
+    message: t('system.apigw.profiler.purge.thisConfirm', { route: decodedRoute.value }),
+    header: t('system.apigw.profiler.purge.this'),
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: {
+      label: t('general.label.cancel'),
+      severity: 'secondary',
+      text: true,
+      size: 'small',
+    },
+    acceptProps: {
+      label: t('system.apigw.profiler.purge.this'),
+      severity: 'danger',
+      size: 'small',
+    },
+    accept: purge,
+  })
+}
+
+async function purge() {
+  purging.value = true
+  try {
+    await Promise.all(routeIDs.value.map(routeID => $SystemAPI.apigwProfilerPurge({ routeID })))
+    $toast.toastSuccess(t('notification.gateway.profiler.purge.success'))
+    await load(true)
+  } catch (e) {
+    $toast.toastErrorHandler(t('notification.gateway.profiler.purge.error'))(e)
+  } finally {
+    purging.value = false
+  }
 }
 
 onMounted(() => load(true))
