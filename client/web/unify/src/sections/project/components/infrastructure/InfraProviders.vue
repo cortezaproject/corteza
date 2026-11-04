@@ -37,12 +37,12 @@
     <CDialog
       v-model:visible="adding"
       :title="$t(`${BASE}.add`)"
-      size="sm"
+      size="md"
       data-test-id="ip-new-dialog"
     >
       <AddRow
         :placeholder="$t(`${BASE}.addPlaceholder`)"
-        :label="$t(`${BASE}.add`)"
+        :label="$t(`${BASE}.addSubmit`)"
         :suggestions="suggestions"
         :valid="name => canAddEntry(infra, name)"
         :disabled="saving"

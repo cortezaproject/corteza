@@ -6545,6 +6545,7 @@ console:
     noFailover: Runs this project in production with no failover declared. Name the region or site it fails over to.
     remove: Remove {name}
     add: New infrastructure provider
+    addSubmit: Add provider
     addPlaceholder: Name and region, for example Hetzner — Helsinki
     backupTitle: Backup / restore available?
     backupLead: The project's data and configuration can be backed up and restored.
