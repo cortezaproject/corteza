@@ -103,6 +103,22 @@ const PHRASES = { 'compose:namespace clone': 'branched' }
 
 export const phraseOf = entry => PHRASES[`${typeOf(entry.resource)} ${entry.action}`] || ''
 
+// A request's service level warning or breach as worded: the locale key
+// (with 'Nobody' when no one was told), the clock, who was told and the
+// request's title; null for any other entry.
+export const slaWords = entry => {
+  const sla = entry.sla
+  if (!sla) return null
+  const key = entry.action === 'slaBreached' ? 'breached' : 'warned'
+  const userIDs = (sla.notifiedIDs || []).map(String).filter(Boolean)
+  return {
+    key: userIDs.length ? key : `${key}Nobody`,
+    clock: sla.clock === 'respond' ? 'respond' : 'resolve',
+    userIDs,
+    request: String(sla.request || ''),
+  }
+}
+
 // The log's own description, empty when it is a template left unfilled.
 export const described = entry => {
   const text = String(entry.description || '')

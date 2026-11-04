@@ -275,3 +275,35 @@ func TestEventChainKeepsWhatTheCallerCannotSeeAsBlanks(t *testing.T) {
 	require.False(t, untraced.Traced)
 	require.Equal(t, map[uint64]link{8: {0, false}}, links(untraced))
 }
+
+// TestEventLogTellsWhoAServiceLevelReached — a request's warning or breach
+// carries its clock, who was told and the request, nobody when no one was;
+// other entries carry none.
+func TestEventLogTellsWhoAServiceLevelReached(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	log := &reportingActionlog{}
+	svc.actionlog = log
+	p := seedRevisionProject(t, s, "eventlog-sla")
+
+	at := time.Date(2026, 11, 4, 9, 0, 0, 0, time.UTC)
+	add := func(id uint64, action string, meta actionlog.Meta) {
+		log.actions = append(log.actions, &actionlog.Action{
+			ID: id, ResourceRevisionID: p.ID, Timestamp: at.Add(time.Duration(id) * time.Minute),
+			Resource: "corteza::system:project-request/9", Action: action, Meta: meta,
+		})
+	}
+	add(1, "create", actionlog.Meta{"projectRequest.title": "Login slow"})
+	add(2, "slaWarned", actionlog.Meta{"slaClock": "respond", "notifiedIDs": "11,12", "projectRequest.title": "Login slow"})
+	add(3, "slaBreached", actionlog.Meta{"slaClock": "resolve", "notifiedIDs": "", "projectRequest.title": "Login slow"})
+
+	set, err := svc.EventLog(asUser(nextID()), p.ID, ProjectEventLogFilter{})
+	require.NoError(t, err)
+	require.Len(t, set, 3)
+	require.Equal(t, &ProjectEventSLA{Clock: "resolve", NotifiedIDs: []string{}, Request: "Login slow"}, set[0].SLA,
+		"a breach nobody was told of says so")
+	require.Equal(t, &ProjectEventSLA{Clock: "respond", NotifiedIDs: []string{"11", "12"}, Request: "Login slow"}, set[1].SLA)
+	require.Nil(t, set[2].SLA, "only warnings and breaches carry a service level")
+
+	chain := chainEntry(asUser(nextID()), p.ID, log.actions[2], 0)
+	require.Equal(t, set[0].SLA, chain.SLA, "a chain words it the same")
+}

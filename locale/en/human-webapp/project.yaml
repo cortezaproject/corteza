@@ -158,6 +158,14 @@ console:
     noArea: Project
     object: '{kind} "{name}"'
     branched: Copied this version into a new draft
+    sla:
+      clocks:
+        respond: first response
+        resolve: resolution
+      warned: 'neared its {clock} target — warned {names}'
+      warnedNobody: 'neared its {clock} target — nobody to warn'
+      breached: 'passed its {clock} target — escalated to {names}'
+      breachedNobody: 'passed its {clock} target — nobody to escalate to'
     by: by
     span: '{from} – {to}'
     stats:

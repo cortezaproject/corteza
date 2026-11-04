@@ -296,6 +296,13 @@ export const useConsoleStore = defineStore('project-console', () => {
     return loadGates(project)
   }
 
+  // Who an event log's entries name: their actors and whoever a service
+  // level warning or breach told.
+  const eventPeople = set =>
+    set
+      .flatMap(e => [String(e.actorID || ''), ...(e.sla?.notifiedIDs || []).map(String)])
+      .filter(id => id && id !== '0')
+
   // The configuration changes recorded against a version, newest first; a
   // page older than `before` (an action ID) when given.
   // A page of the version's event log under `query` (see config/eventLog),
@@ -307,7 +314,7 @@ export const useConsoleStore = defineStore('project-console', () => {
       ...(before ? { beforeActionID: before } : {}),
       limit: 50,
     })
-    await ensureUsers(set.map(e => String(e.actorID)).filter(id => id && id !== '0'))
+    await ensureUsers(eventPeople(set))
     return set
   }
 
@@ -316,7 +323,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   async function loadEventChain(project, actionID) {
     const chain = await $SystemAPI.projectEventChain({ projectID: project.projectID, actionID })
     const set = chain.set || []
-    await ensureUsers(set.map(e => String(e.actorID || '')).filter(id => id && id !== '0'))
+    await ensureUsers(eventPeople(set))
     return { entries: set, traced: chain.traced !== false, truncated: !!chain.truncated }
   }
 

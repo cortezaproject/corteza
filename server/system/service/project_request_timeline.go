@@ -145,12 +145,9 @@ func (svc *projectRequest) Timeline(ctx context.Context, ID uint64) (*RequestTim
 			markUserIDs(users, []any{e.PersonID})
 		}
 		if event == "slaWarned" || event == "slaEscalated" {
-			e.Clock, e.NotifiedIDs = metaString(a.Meta, "slaClock"), []string{}
-			for _, id := range strings.Split(metaString(a.Meta, "notifiedIDs"), ",") {
-				if id != "" {
-					e.NotifiedIDs = append(e.NotifiedIDs, id)
-					markUserIDs(users, []any{id})
-				}
+			e.Clock, e.NotifiedIDs = metaString(a.Meta, "slaClock"), metaIDList(a.Meta, "notifiedIDs")
+			for _, id := range e.NotifiedIDs {
+				markUserIDs(users, []any{id})
 			}
 		}
 		out.Entries = append(out.Entries, e)
@@ -175,6 +172,17 @@ func markUserIDs(into map[uint64]bool, vv ...[]any) {
 
 // metaID is an ID logged as a string, or kept as a number before it was
 // stored, as a string.
+// metaIDList is the comma-separated IDs under k, none when it is empty.
+func metaIDList(m actionlog.Meta, k string) []string {
+	out := []string{}
+	for _, id := range strings.Split(metaString(m, k), ",") {
+		if id != "" {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 func metaID(v any) string {
 	switch x := v.(type) {
 	case string:

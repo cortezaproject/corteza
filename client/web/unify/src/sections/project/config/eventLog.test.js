@@ -7,6 +7,7 @@ import {
   eventQuery,
   phraseOf,
   rangeStart,
+  slaWords,
 } from './eventLog'
 
 const NOW = new Date('2026-10-30T15:00:00Z')
@@ -102,5 +103,35 @@ describe('described', () => {
     expect(described({ description: 'cloned {namespace}' })).toBe('')
     expect(described({ description: 'updated module Candidate' })).toBe('updated module Candidate')
     expect(described({})).toBe('')
+  })
+})
+
+describe('slaWords', () => {
+  const sla = (action, notifiedIDs, clock = 'resolve') => ({
+    action,
+    sla: { clock, notifiedIDs, request: 'Login slow' },
+  })
+
+  it('names who a breach or warning told', () => {
+    expect(slaWords(sla('slaBreached', ['11']))).toEqual({
+      key: 'breached',
+      clock: 'resolve',
+      userIDs: ['11'],
+      request: 'Login slow',
+    })
+    expect(slaWords(sla('slaWarned', ['11', '12'], 'respond'))).toMatchObject({
+      key: 'warned',
+      clock: 'respond',
+      userIDs: ['11', '12'],
+    })
+  })
+
+  it('says nobody when no one was told', () => {
+    expect(slaWords(sla('slaBreached', []))).toMatchObject({ key: 'breachedNobody', userIDs: [] })
+    expect(slaWords(sla('slaWarned', ['']))).toMatchObject({ key: 'warnedNobody', userIDs: [] })
+  })
+
+  it('leaves every other entry to the log', () => {
+    expect(slaWords({ action: 'update', resource: 'corteza::system:project-request/9' })).toBeNull()
   })
 })

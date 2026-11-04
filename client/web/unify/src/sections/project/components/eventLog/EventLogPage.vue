@@ -242,6 +242,7 @@ import {
   described,
   eventQuery,
   phraseOf,
+  slaWords,
 } from '../../config/eventLog'
 import { textMatches } from '../../config/registerFilters'
 import { STAGES, stageByKey } from '../../config/stages'
@@ -360,6 +361,14 @@ const words = e => {
   }
   const phrase = phraseOf(e)
   if (phrase) return { object: t(`${E}.${phrase}`), done: '' }
+  const sla = slaWords(e)
+  if (sla) {
+    const names = sla.userIDs.map(userName).join(', ')
+    return {
+      object: capital(sla.request || kindOf(e)),
+      done: t(`${E}.sla.${sla.key}`, { clock: t(`${E}.sla.clocks.${sla.clock}`), names }),
+    }
+  }
   const doneKey = `${E}.done.${e.action}`
   const kind = kindOf(e)
   if (!te(doneKey) || !kind) return { object: capital(described(e) || e.action), done: '' }

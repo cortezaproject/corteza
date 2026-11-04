@@ -39,6 +39,16 @@ type (
 		// Area is where the console shows what the action was on, "<stage>"
 		// or "<stage>.<section>"; empty when no section does.
 		Area string `json:"area"`
+		// SLA is what a service level warning or breach told, and of what.
+		SLA *ProjectEventSLA `json:"sla,omitempty"`
+	}
+
+	// ProjectEventSLA is a request's service level clock that was told of,
+	// who was told (none when nobody was), and the request's title.
+	ProjectEventSLA struct {
+		Clock       string   `json:"clock"`
+		NotifiedIDs []string `json:"notifiedIDs"`
+		Request     string   `json:"request"`
 	}
 
 	// ProjectEventLogCounts are the event log's totals under a filter.
@@ -234,6 +244,7 @@ func (svc *project) EventLog(ctx context.Context, projectID uint64, f ProjectEve
 				Error:       a.Error,
 				Delta:       a.Delta,
 				Area:        area,
+				SLA:         eventSLA(a),
 			})
 			if uint(len(out)) == limit {
 				break
@@ -337,6 +348,7 @@ type (
 		Error       string              `json:"error,omitempty"`
 		Severity    *actionlog.Severity `json:"severity,omitempty"`
 		Area        string              `json:"area,omitempty"`
+		SLA         *ProjectEventSLA    `json:"sla,omitempty"`
 	}
 )
 
@@ -427,5 +439,20 @@ func chainEntry(ctx context.Context, projectID uint64, a *actionlog.Action, pare
 	severity := a.Severity
 	e.ActorID, e.Resource, e.Action = a.ActorID, a.Resource, a.Action
 	e.Description, e.Error, e.Severity, e.Area = a.Description, a.Error, &severity, area
+	e.SLA = eventSLA(a)
 	return e
+}
+
+// eventSLA is a's service level detail when a is a request's warning or
+// breach, nil otherwise.
+func eventSLA(a *actionlog.Action) *ProjectEventSLA {
+	if eventKind(a.Resource) != "corteza::system:project-request" ||
+		(a.Action != "slaWarned" && a.Action != "slaBreached") {
+		return nil
+	}
+	return &ProjectEventSLA{
+		Clock:       metaString(a.Meta, "slaClock"),
+		NotifiedIDs: metaIDList(a.Meta, "notifiedIDs"),
+		Request:     metaString(a.Meta, "projectRequest.title"),
+	}
 }
