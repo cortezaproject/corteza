@@ -316,8 +316,8 @@ const filter = ref({ gate: '', version: '', status: '', window: '', from: '', to
 
 const uniq = list => list.filter((v, i) => list.indexOf(v) === i)
 
-// The Service Desk offers the version itself, before these.
-const deskScope = inject('registerScope', null)
+// The Service Desk picks the version in its own top bar.
+const deskPicksVersion = inject('deskPicksVersion', false)
 
 const filterSpecs = computed(() =>
   [
@@ -332,7 +332,7 @@ const filterSpecs = computed(() =>
     },
     props.allVersions &&
       props.project &&
-      !deskScope && {
+      !deskPicksVersion && {
         key: 'version',
         label: t(`${INBOX}.columns.version`),
         all: t(`${INBOX}.any.version`),

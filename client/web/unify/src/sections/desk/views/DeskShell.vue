@@ -4,13 +4,20 @@
       <span class="text-lg font-semibold leading-tight text-color whitespace-nowrap">
         {{ $t('project.console.desk.title') }}
       </span>
+    </span>
+  </Teleport>
+
+  <div class="h-full flex flex-col bg-emphasis" data-test-id="desk-shell">
+    <!-- The project and version: in the top bar, or below md a row under it -->
+    <Teleport to="#topbar-title" defer :disabled="narrow">
       <span
         v-if="!isSettings && !isOverview"
-        class="ml-2 flex items-center gap-2 leading-normal"
+        class="flex items-center gap-2 leading-normal"
+        :class="narrow ? 'px-2 pt-2' : 'ml-5'"
         data-title-exclude
         data-test-id="desk-scope"
       >
-        <InputGroup class="w-auto" data-test-id="desk-project-group">
+        <InputGroup :class="narrow ? 'flex-1 min-w-0' : 'w-auto'" data-test-id="desk-project-group">
           <CInputSelect
             :model-value="projectFilter || EVERY"
             :options="projectOptions"
@@ -22,7 +29,7 @@
             reset-filter-on-hide
             :filter-placeholder="$t(`${D}.filters.searchProjects`)"
             :show-clear="!!projectFilter"
-            class="w-auto min-w-48 max-w-[22rem]"
+            :class="narrow ? 'flex-1 min-w-0' : 'w-auto min-w-48 max-w-[22rem]'"
             :aria-label="$t(`${D}.filters.project`)"
             data-test-id="desk-project"
             @update:model-value="setFilter({ project: unpicked($event) || '', version: '' })"
@@ -68,21 +75,16 @@
             <i class="pi pi-external-link text-xs" />
           </Button>
         </InputGroup>
-        <!-- Below md the version is picked in the Filter popover only -->
         <DeskVersionPicker
           v-if="versionOptions.length > 1"
           :model-value="versionFilter || EVERY"
           :options="versionOptions"
           :label="$t(`${D}.filters.version`)"
-          class="hidden md:inline-flex"
           data-test-id="desk-version"
           @update:model-value="setFilter({ version: unpicked($event) })"
         />
       </span>
-    </span>
-  </Teleport>
-
-  <div class="h-full flex flex-col bg-emphasis" data-test-id="desk-shell">
+    </Teleport>
     <div class="flex-1 min-h-0 flex flex-col lg:flex-row lg:gap-4 p-2 lg:p-4">
       <SectionNav
         :stage="deskStage"
@@ -500,29 +502,8 @@ const paneLead = ref(null)
 provide('projectPaneLead', paneLead)
 provide('projectPaneToolbar', '#pane-toolbar')
 
-// The top bar's project and version, offered again first in each register's
-// Filter popover and chips; the first option of each is its unset value.
-provide(
-  'registerScope',
-  computed(() => {
-    if (isSettings.value || isOverview.value) return null
-    const spec = (key, options, extra = {}) => ({
-      key,
-      label: t(`${D}.filters.${key}`),
-      all: options[0].label,
-      options: options.slice(1),
-      ...extra,
-    })
-    return {
-      specs: [
-        spec('project', projectOptions.value, { filter: true }),
-        ...(versionOptions.value.length > 1 ? [spec('version', versionOptions.value)] : []),
-      ],
-      filter: { project: projectFilter.value, version: versionFilter.value },
-      set: patch => setFilter('project' in patch ? { project: patch.project, version: '' } : patch),
-    }
-  }),
-)
+// The desk picks the version in its own scope, so a register offers none.
+provide('deskPicksVersion', true)
 provide(
   'projectReadOnly',
   computed(() => ''),
@@ -536,15 +517,25 @@ const viewOptions = computed(() => [
 ])
 
 const PHONE = '(max-width: 639.98px)'
+const NARROW = '(max-width: 767.98px)'
 const phone = ref(false)
+const narrow = ref(false)
 let phoneQuery = null
+let narrowQuery = null
 const onPhone = e => (phone.value = e.matches)
+const onNarrow = e => (narrow.value = e.matches)
 onMounted(() => {
   phoneQuery = window.matchMedia?.(PHONE) || null
   phone.value = !!phoneQuery?.matches
   phoneQuery?.addEventListener('change', onPhone)
+  narrowQuery = window.matchMedia?.(NARROW) || null
+  narrow.value = !!narrowQuery?.matches
+  narrowQuery?.addEventListener('change', onNarrow)
 })
-onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
+onBeforeUnmount(() => {
+  phoneQuery?.removeEventListener('change', onPhone)
+  narrowQuery?.removeEventListener('change', onNarrow)
+})
 
 // --- navigation ---------------------------------------------------------------
 
