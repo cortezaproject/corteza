@@ -58,6 +58,8 @@ test.describe.serial('the Service Desk', () => {
   const gates: string[] = []
   let draftID = ''
   let testID = ''
+  // Made last, so it heads the store's newest-first order and sorts last A–Z
+  let zulu = ''
   const userIDs: string[] = []
 
   // The owner asks for the conformity gate and the administrator signs it:
@@ -126,10 +128,22 @@ test.describe.serial('the Service Desk', () => {
     })
     gates.push(String(raised.gates.find((g: any) => g.key === 'comply').request.id))
     await context.close()
+    zulu = (
+      await api.system('projectCreate', {
+        handle: `e2e_sd_zulu_${STAMP}`,
+        meta: { short: `e2e Desk Zulu ${STAMP}` },
+      })
+    ).projectID
+    await api.system('projectAddMember', {
+      projectID: zulu,
+      userID: userIDs[0],
+      role: 'governance-owner',
+    })
   })
 
   test.afterAll(async ({ api }) => {
     if (process.env.E2E_KEEP) return
+    await removeProject(api, zulu, [])
     await removeProject(api, projects[1], [])
     await removeProject(api, projects[0], userIDs)
   })
@@ -147,10 +161,28 @@ test.describe.serial('the Service Desk', () => {
     await shot(page, 'service-desk-both')
 
     await expect(byTestId(page, 'desk-open-project')).toHaveCount(0)
+    await expect(byTestId(page, 'desk-project').locator('.p-select-clear-icon')).toHaveCount(0)
     await byTestId(page, 'desk-project').click()
+    const names = await page.getByRole('option').allInnerTexts()
+    expect(names[0].trim()).toBe('All projects')
+    const projectNames = names.slice(1).map(n => n.trim())
+    expect(projectNames).toEqual(
+      [...projectNames].sort((a, b) =>
+        a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true }),
+      ),
+    )
+    // Typing goes straight into the search box
+    await page.keyboard.type(`Desk Alpha ${STAMP}`)
+    await expect(page.getByRole('option')).toHaveCount(1)
     await page.getByRole('option', { name: `e2e Desk Alpha ${STAMP}` }).click()
     await expect(page).toHaveURL(new RegExp(`[?&]project=${projects[0]}`))
     await expect(byTestId(page, 'desk-project')).toContainText(`e2e Desk Alpha ${STAMP}`)
+    await byTestId(page, 'desk-project').locator('.p-select-clear-icon').click()
+    await expect(page).not.toHaveURL(/[?&]project=/)
+    await expect(byTestId(page, 'desk-project')).toContainText('All projects')
+    await byTestId(page, 'desk-project').click()
+    await page.getByRole('option', { name: `e2e Desk Alpha ${STAMP}` }).click()
+    await expect(page).toHaveURL(new RegExp(`[?&]project=${projects[0]}`))
     await expect(byTestId(page, 'requests-chip-project')).toContainText(`e2e Desk Alpha ${STAMP}`)
     await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
     await expect(byTestId(page, `requests-row-${live[1]}`)).toHaveCount(0)
@@ -159,6 +191,8 @@ test.describe.serial('the Service Desk', () => {
     await byTestId(page, 'requests-filter-project').click()
     // The top bar's dropdown fades out while this one opens
     await expect(page.locator('.p-select-overlay')).toHaveCount(1)
+    await page.locator('.p-select-overlay .p-select-filter').fill(`Desk Beta ${STAMP}`)
+    await expect(page.getByRole('option')).toHaveCount(1)
     await page.getByRole('option', { name: `e2e Desk Beta ${STAMP}` }).click()
     await expect(page).toHaveURL(new RegExp(`[?&]project=${projects[1]}`))
     await expect(byTestId(page, 'desk-project')).toContainText(`e2e Desk Beta ${STAMP}`)

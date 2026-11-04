@@ -17,10 +17,14 @@
             option-label="label"
             option-value="value"
             size="small"
+            :hide-search="false"
+            auto-filter-focus
+            :filter-placeholder="$t(`${D}.filters.searchProjects`)"
+            :show-clear="!!projectFilter"
             class="w-auto min-w-48 max-w-[22rem]"
             :aria-label="$t(`${D}.filters.project`)"
             data-test-id="desk-project"
-            @update:model-value="setFilter({ project: unpicked($event), version: '' })"
+            @update:model-value="setFilter({ project: unpicked($event) || '', version: '' })"
           >
             <template #option="{ option }">
               <span class="flex items-center gap-2 min-w-0">
@@ -254,15 +258,19 @@ onMounted(() => {
   store.loadDeskSettings().catch(() => {})
 })
 
-// Each project the viewer may see, by its chain's root.
+// Each project the viewer may see, by its chain's root, A–Z by name.
 const chains = computed(() =>
-  store.heads.map(p => ({
-    root: store.rootOf(p),
-    id: String(p.projectID),
-    name: p.name || p.handle,
-    icon: projectIcon(p),
-    hue: projectColor(p),
-  })),
+  store.heads
+    .map(p => ({
+      root: store.rootOf(p),
+      id: String(p.projectID),
+      name: p.name || p.handle || '',
+      icon: projectIcon(p),
+      hue: projectColor(p),
+    }))
+    .sort((a, b) =>
+      a.name.localeCompare(b.name, locale.value, { sensitivity: 'base', numeric: true }),
+    ),
 )
 // Each project in its own icon and colour, as its console's top bar shows it.
 const projectOptions = computed(() => [
@@ -470,15 +478,16 @@ provide(
   'registerScope',
   computed(() => {
     if (isSettings.value || isOverview.value) return null
-    const spec = (key, options) => ({
+    const spec = (key, options, extra = {}) => ({
       key,
       label: t(`${D}.filters.${key}`),
       all: options[0].label,
       options: options.slice(1),
+      ...extra,
     })
     return {
       specs: [
-        spec('project', projectOptions.value),
+        spec('project', projectOptions.value, { filter: true }),
         ...(versionOptions.value.length > 1 ? [spec('version', versionOptions.value)] : []),
       ],
       filter: { project: projectFilter.value, version: versionFilter.value },

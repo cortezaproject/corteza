@@ -136,6 +136,7 @@
               :input-id="`${testId}-filter-${f.key}`"
               :options="f.options"
               :placeholder="f.all"
+              :hide-search="!f.filter"
               show-clear
               size="small"
               class="w-full"

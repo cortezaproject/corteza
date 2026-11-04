@@ -1856,6 +1856,7 @@ console:
       project: Project
       version: Version
       allProjects: All projects
+      searchProjects: Search projects by name
       current: Live versions
       allVersions: Live and archived versions
       everyVersion: All versions
