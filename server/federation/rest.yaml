@@ -51,6 +51,9 @@ endpoints:
             - name: status
               type: string
               title: Filter by status
+            - name: deleted
+              type: uint
+              title: Exclude (0, default), include (1) or return only (2) deleted nodes
             - type: uint
               name: limit
               title: Limit

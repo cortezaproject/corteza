@@ -55,8 +55,9 @@ func (ctrl Node) makeFilter(ctx context.Context, r *request.NodeSearch) (types.N
 	var (
 		err error
 		f   = types.NodeFilter{
-			Query:  r.Query,
-			Status: r.Status,
+			Query:   r.Query,
+			Status:  r.Status,
+			Deleted: filter.State(r.Deleted),
 		}
 	)
 

@@ -36,6 +36,12 @@ paths:
                   description: Filter by status
                   schema:
                     type: string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Exclude (0, default), include (1) or return only (2) deleted nodes
+                  schema:
+                    type: integer
                 - name: limit
                   in: query
                   required: false

@@ -181,7 +181,7 @@ export default class Federation {
 
   // Search federated nodes
   async nodeSearch(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { query, status, limit, incTotal, pageCursor, sort } = (a as KV) || {}
+    const { query, status, deleted, limit, incTotal, pageCursor, sort } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -190,6 +190,7 @@ export default class Federation {
     cfg.params = {
       query,
       status,
+      deleted,
       limit,
       incTotal,
       pageCursor,

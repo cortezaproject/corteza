@@ -44,6 +44,11 @@ type (
 		// Filter by status
 		Status string
 
+		// Deleted GET parameter
+		//
+		// Exclude (0, default), include (1) or return only (2) deleted nodes
+		Deleted uint
+
 		// Limit GET parameter
 		//
 		// Limit
@@ -174,6 +179,7 @@ func (r NodeSearch) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"query":      r.Query,
 		"status":     r.Status,
+		"deleted":    r.Deleted,
 		"limit":      r.Limit,
 		"incTotal":   r.IncTotal,
 		"pageCursor": r.PageCursor,
@@ -189,6 +195,11 @@ func (r NodeSearch) GetQuery() string {
 // Auditable returns all auditable/loggable parameters
 func (r NodeSearch) GetStatus() string {
 	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NodeSearch) GetDeleted() uint {
+	return r.Deleted
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -226,6 +237,12 @@ func (r *NodeSearch) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["status"]; ok && len(val) > 0 {
 			r.Status, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["deleted"]; ok && len(val) > 0 {
+			r.Deleted, err = payload.ParseUint(val[0]), nil
 			if err != nil {
 				return err
 			}
