@@ -267,3 +267,7 @@ Four `dev_test_run` calls sent at once (lib/js, two unify folders, a Go package)
 ## Teeth-check `.bak` copies named by basename collide
 
 Two files with one basename (`calendar/page-block.ts` and `geometry/page-block.ts`) copied to `$SCRATCH/$(basename f).bak` share one backup: the second copy overwrites the first, and the restore writes the geometry class into the calendar file, which then fails tests that have nothing to do with the mutation. Name a backup after its path (`${f//\//_}.bak`), or check `git diff --stat` after a restore before reading the re-run.
+
+## `dev_format_run` with no arguments formats a peer's files in the primary
+
+"What you changed" is every modified file in the checkout, not this session's: in the shared primary it ran prettier over another live session's in-flight desk files. Check `git status` / `board.sh` first and pass `files` by name whenever a peer is busy in the same checkout.
