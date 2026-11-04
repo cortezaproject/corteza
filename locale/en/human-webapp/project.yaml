@@ -623,8 +623,18 @@ console:
   groups:
     work: Work
     categories: Categories
-    backend: Backend
-    interface: User interface
+    access: Access
+    ai: AI
+    providers: Providers
+    housekeeping: Housekeeping
+    rules: Rules
+    privacy: Privacy
+    risk: Risk
+    riskControls: Risk and controls
+    frameworks: Frameworks
+    data: Data
+    automation: Automation
+    interface: Interfaces
     guides: Guides
     settings: Settings
     log: Activity

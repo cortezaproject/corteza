@@ -113,7 +113,7 @@ export { useHistoryBack } from './composables/useHistoryBack'
 export { appIconFallback, resolveAppLogoUrl } from './utils/appIcons'
 export { renderIcon } from './utils/iconImage'
 export { isAppUrlLocal, resolveAppUrl } from './utils/appUrl'
-export { HUES, HUE_NAMES, hue, isHue, tile } from './utils/hues'
+export { CONCERN_HUES, HUES, HUE_NAMES, hue, isHue, tile } from './utils/hues'
 export { RESOURCE_KINDS, resourceKind } from './utils/resourceKinds'
 export type { ResourceKind, ResourceKindType } from './utils/resourceKinds'
 export { PAGE_BLOCKS, pageBlock } from './utils/pageBlocks'
@@ -142,7 +142,7 @@ export {
   triggerResourceLabel,
   triggerShortLabel,
 } from './utils/triggers'
-export type { Hue, HueName } from './utils/hues'
+export type { Concern, Hue, HueName } from './utils/hues'
 export * as websocket from './libs/websocket'
 
 // Export filters

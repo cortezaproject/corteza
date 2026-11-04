@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HUES } from '@planetcrust/human-vue'
+import { CONCERN_HUES, HUES } from '@planetcrust/human-vue'
 import {
   CHANGELOG,
   landingSection,
@@ -44,12 +44,12 @@ describe('STAGES', () => {
         'aiProviders',
         'infraProviders',
         'cdn',
-        'labels',
         'connections',
+        'labels',
         'history',
       ],
     ],
-    ['context', ['policies', 'sensitiveData', 'riskScenarios', 'privacyNotice']],
+    ['context', ['policies', 'sensitiveData', 'privacyNotice', 'riskScenarios']],
     [
       'build',
       [
@@ -115,6 +115,32 @@ describe('STAGES', () => {
       expect(HUES, stage.key).toHaveProperty(stage.hue)
       for (const section of stage.sections) expect(HUES, section.key).toHaveProperty(section.hue)
     }
+  })
+
+  // Every stage but Manage lists its steps under headings, each heading's
+  // steps together and in the colour key's hue for the heading's concern.
+  it.each([
+    ['setup', ['access', 'ai', 'providers', 'housekeeping']],
+    ['context', ['rules', 'privacy', 'risk']],
+    ['build', ['data', 'automation', 'ai', 'access', 'interface', 'guides']],
+    ['govern', ['privacy', 'ai', 'riskControls']],
+    ['comply', ['frameworks']],
+  ])('heads %s steps by concern, one hue per heading', (key, headings) => {
+    const stage = stageByKey(key)
+    expect(stage.groups.map(g => g.key)).toEqual(headings)
+    expect([...new Set(stage.sections.map(s => s.group))]).toEqual(headings)
+    for (const g of stage.groups) {
+      expect(g.labelKey).toBe(`project.console.groups.${g.key}`)
+      expect(CONCERN_HUES, g.key).toHaveProperty(g.concern)
+      for (const s of stage.sections.filter(s => s.group === g.key))
+        expect(s.hue, `${key}.${s.key}`).toBe(CONCERN_HUES[g.concern])
+    }
+  })
+
+  it("draws Manage's privacy category in the colour key's privacy hue", () => {
+    expect(stageByKey('manage').sections.find(s => s.key === 'privacy').hue).toBe(
+      CONCERN_HUES.privacy,
+    )
   })
 
   it('carries label, lead and icon keys on every section', () => {

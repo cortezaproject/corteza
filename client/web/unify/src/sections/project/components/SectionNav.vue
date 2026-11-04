@@ -18,7 +18,7 @@
     >
       <CEntityLabel
         :icon="currentSection.navIcon || currentSection.icon"
-        :hue="currentSection.navHue || currentSection.hue"
+        :hue="currentSection.hue"
         size="sm"
         :title="$t(currentSection.navLabelKey || currentSection.labelKey)"
         :subtitle="currentSubItem ? $t(currentSubItem.labelKey) : ''"
@@ -59,7 +59,8 @@
           >
             <CEntityLabel
               :icon="section.navIcon || section.icon"
-              :hue="section.navHue || section.hue"
+              :hue="section.hue"
+              :tile="tileOf(isCurrent(section))"
               size="sm"
               class="flex-1"
               :class="{ [UNBUILT]: section.unbuilt }"
@@ -140,6 +141,7 @@
                   <CEntityLabel
                     :icon="sub.icon"
                     :hue="section.hue"
+                    :tile="tileOf(isCurrentQueue(section, j, sub))"
                     size="sm"
                     class="flex-1 min-w-0"
                   >
@@ -175,7 +177,8 @@
             >
               <CEntityLabel
                 :icon="section.navIcon || section.icon"
-                :hue="section.navHue || section.hue"
+                :hue="section.hue"
+                :tile="tileOf(isCurrent(section))"
                 size="sm"
                 class="flex-1"
                 :class="{ [UNBUILT]: section.unbuilt }"
@@ -220,14 +223,17 @@ const { CCount, CEntityLabel } = components
 // How a section not built yet reads: its tile and name dimmed.
 const UNBUILT = 'opacity-50'
 
+// A row's tile: solid where the viewer is, soft everywhere else.
+const tileOf = current => (current ? 'solid' : 'soft')
+
 // Left section menu for one stage. Two shapes, chosen by `stage.nav`: the
 // steps most stages use, where the rail above the current one reads as
-// passed, under headings when the stage has groups (Build), or
-// grouped rows with count badges (Manage, the Service Desk), where a group of
-// queues shows each category as a heading over its queues and a group with
-// no heading opens under a rule. Each row carries its section's solid hue tile;
-// a section not built yet is dimmed, with an hourglass at its end. The current step lists its
-// sub-items, if it has any, under itself. Below lg the list folds behind a
+// passed, under the stage's headings, or grouped rows with count badges
+// (Manage, the Service Desk), where a group of queues shows each category as
+// a heading over its queues and a group with no heading opens under a rule.
+// Each row carries its section's hue as a soft tile, a solid one on the
+// current row; a section not built yet is dimmed, with an hourglass at its
+// end. The current step lists its sub-items, if it has any, under itself. Below lg the list folds behind a
 // row naming the current section and closes again once a row is picked;
 // there it joins the pane below it as the pane's header.
 const props = defineProps({

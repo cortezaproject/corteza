@@ -1,10 +1,10 @@
 // The six stages of a project, in order, each with its section list. Source of
 // truth for the stage bar and the section nav. `nav` picks how a stage's
 // sections are listed: `steps` (numbered, in order, under the stage's
-// `groups` headings when it has them) or `groups` (grouped, with counts). `hue` names a palette entry; label keys resolve under
-// `project.console`. A section with `subs` lists them under itself while it
+// `groups` headings when it has them) or `groups` (grouped, with counts).
+// `hue` names a palette entry; label keys resolve under `project.console`. A section with `subs` lists them under itself while it
 // is the current one; the first is shown when none is picked.
-import { resourceKind } from '@planetcrust/human-vue'
+import { CONCERN_HUES, resourceKind } from '@planetcrust/human-vue'
 
 const section = (key, icon, hue, group) => ({
   key,
@@ -19,7 +19,8 @@ const section = (key, icon, hue, group) => ({
 // placeholder. Set by hand.
 const unbuilt = s => ({ ...s, unbuilt: true })
 
-// A section holding one kind of resource, in that kind's icon and hue.
+// A section holding one kind of resource, in that kind's icon and hue; a
+// heading over it gives it the heading's hue instead.
 const kindSection = (key, type, group) => {
   const { icon, hue } = resourceKind(type)
   return section(key, icon.replace(/^pi /, ''), hue, group)
@@ -39,23 +40,53 @@ export const withSubs = (s, subs) => ({
 })
 
 // `s` named in the section menu by its own label, not its section label, and
-// given `type`, drawn there in that kind's icon and hue.
-const navLabel = (s, type) => {
-  const look = type ? resourceKind(type) : null
-  return {
-    ...s,
-    navLabelKey: `project.console.navLabels.${s.key}`,
-    ...(look ? { navIcon: look.icon, navHue: look.hue } : {}),
-  }
-}
+// given `type`, drawn there in that kind's icon.
+const navLabel = (s, type) => ({
+  ...s,
+  navLabelKey: `project.console.navLabels.${s.key}`,
+  ...(type ? { navIcon: resourceKind(type).icon } : {}),
+})
 
-// Build's steps, under headings: what the application holds and does, the
-// interfaces its end-users get, and its guides.
-const BUILD_GROUPS = [
-  { key: 'backend', labelKey: 'project.console.groups.backend' },
-  { key: 'interface', labelKey: 'project.console.groups.interface' },
-  { key: 'guides', labelKey: 'project.console.groups.guides' },
+// A stage heading and the concern it is about; every section under it is
+// drawn in that concern's hue, the colour key's (CONCERN_HUES).
+const heading = (key, concern) => ({ key, labelKey: `project.console.groups.${key}`, concern })
+
+// A stage's steps under its headings, from [heading key, sections] pairs.
+const headed = (groups, lists) =>
+  lists.flatMap(([key, sections]) => {
+    const hue = CONCERN_HUES[groups.find(g => g.key === key).concern]
+    return sections.map(s => ({ ...s, group: key, hue }))
+  })
+
+const SETUP_GROUPS = [
+  heading('access', 'access'),
+  heading('ai', 'ai'),
+  heading('providers', 'providers'),
+  heading('housekeeping', 'housekeeping'),
 ]
+
+const CONTEXT_GROUPS = [
+  heading('rules', 'rules'),
+  heading('privacy', 'privacy'),
+  heading('risk', 'risk'),
+]
+
+const BUILD_GROUPS = [
+  heading('data', 'data'),
+  heading('automation', 'automation'),
+  heading('ai', 'ai'),
+  heading('access', 'access'),
+  heading('interface', 'interface'),
+  heading('guides', 'housekeeping'),
+]
+
+const GOVERN_GROUPS = [
+  heading('privacy', 'privacy'),
+  heading('ai', 'ai'),
+  heading('riskControls', 'risk'),
+]
+
+const COMPLY_GROUPS = [heading('frameworks', 'rules')]
 
 // Manage and the Service Desk share one sidebar: the work views, then each
 // category as a heading over the design's queues, then the desk's settings,
@@ -118,7 +149,7 @@ const MANAGE_SECTIONS = [
   { ...category('approvals', 'pi-check-circle', 'green'), deskOnly: true },
   category('incidents', 'pi-exclamation-triangle', 'red'),
   category('features', 'pi-lightbulb', 'blue'),
-  category('privacy', 'pi-shield', 'purple'),
+  category('privacy', 'pi-shield', CONCERN_HUES.privacy),
   category('tasks', 'pi-check-square', 'green'),
   category('reviews', 'pi-refresh', 'orange'),
   category('backlog', 'pi-list', 'amber'),
@@ -144,18 +175,28 @@ export const STAGES = [
     icon: 'pi pi-shield',
     hue: 'green',
     nav: 'steps',
-    sections: [
-      section('members', 'pi-id-card', 'purple'),
-      section('gates', 'pi-check-circle', 'green'),
-      section('auth', 'pi-key', 'blue'),
-      section('encryption', 'pi-lock', 'teal'),
-      kindSection('aiProviders', 'system:llm-provider'),
-      section('infraProviders', 'pi-server', 'orange'),
-      section('cdn', 'pi-globe', 'teal'),
-      section('labels', 'pi-tag', 'violet'),
-      kindSection('connections', 'system:connection'),
-      unbuilt(section('history', 'pi-history', 'gray')),
-    ],
+    groups: SETUP_GROUPS,
+    sections: headed(SETUP_GROUPS, [
+      [
+        'access',
+        [
+          section('members', 'pi-id-card'),
+          section('gates', 'pi-check-circle'),
+          section('auth', 'pi-key'),
+          section('encryption', 'pi-lock'),
+        ],
+      ],
+      ['ai', [kindSection('aiProviders', 'system:llm-provider')]],
+      [
+        'providers',
+        [
+          section('infraProviders', 'pi-server'),
+          section('cdn', 'pi-globe'),
+          kindSection('connections', 'system:connection'),
+        ],
+      ],
+      ['housekeeping', [section('labels', 'pi-tag'), unbuilt(section('history', 'pi-history'))]],
+    ]),
   },
   {
     key: 'context',
@@ -163,12 +204,18 @@ export const STAGES = [
     icon: 'pi pi-file',
     hue: 'blue',
     nav: 'steps',
-    sections: [
-      kindSection('policies', 'system:project-policy'),
-      kindSection('sensitiveData', 'system:project-sensitive-data'),
-      kindSection('riskScenarios', 'system:project-fria-scenario'),
-      kindSection('privacyNotice', 'system:project-privacy-notice'),
-    ],
+    groups: CONTEXT_GROUPS,
+    sections: headed(CONTEXT_GROUPS, [
+      ['rules', [kindSection('policies', 'system:project-policy')]],
+      [
+        'privacy',
+        [
+          kindSection('sensitiveData', 'system:project-sensitive-data'),
+          kindSection('privacyNotice', 'system:project-privacy-notice'),
+        ],
+      ],
+      ['risk', [kindSection('riskScenarios', 'system:project-fria-scenario')]],
+    ]),
   },
   {
     key: 'build',
@@ -177,23 +224,38 @@ export const STAGES = [
     hue: 'teal',
     nav: 'steps',
     groups: BUILD_GROUPS,
-    sections: [
-      kindSection('dataLayer', 'compose:module', 'backend'),
-      kindSection('connections', 'system:connection', 'backend'),
-      kindSection('automations', 'automation:ng-automation', 'backend'),
-      kindSection('agents', 'system:agent', 'backend'),
-      kindSection('roles', 'system:role', 'backend'),
-      section('permissions', 'pi-lock', 'slate', 'backend'),
-      kindSection('users', 'system:user', 'backend'),
-      kindSection('clients', 'system:auth-client', 'backend'),
-      navLabel(kindSection('pages', 'compose:page', 'interface'), 'compose:namespace'),
-      kindSection('customApp', 'system:application', 'interface'),
-      kindSection('chatbots', 'system:chatbot', 'interface'),
-      section('externalForms', 'pi-list', 'orange', 'interface'),
-      section('pwa', 'pi-mobile', 'blue', 'interface'),
-      unbuilt(section('other', 'pi-ellipsis-h', 'gray', 'interface')),
-      unbuilt(section('guide', 'pi-book', 'gray', 'guides')),
-    ],
+    sections: headed(BUILD_GROUPS, [
+      [
+        'data',
+        [
+          kindSection('dataLayer', 'compose:module'),
+          kindSection('connections', 'system:connection'),
+        ],
+      ],
+      ['automation', [kindSection('automations', 'automation:ng-automation')]],
+      ['ai', [kindSection('agents', 'system:agent')]],
+      [
+        'access',
+        [
+          kindSection('roles', 'system:role'),
+          section('permissions', 'pi-lock'),
+          kindSection('users', 'system:user'),
+          kindSection('clients', 'system:auth-client'),
+        ],
+      ],
+      [
+        'interface',
+        [
+          navLabel(kindSection('pages', 'compose:page'), 'compose:namespace'),
+          kindSection('customApp', 'system:application'),
+          kindSection('chatbots', 'system:chatbot'),
+          section('externalForms', 'pi-list'),
+          section('pwa', 'pi-mobile'),
+          unbuilt(section('other', 'pi-ellipsis-h')),
+        ],
+      ],
+      ['guides', [unbuilt(section('guide', 'pi-book'))]],
+    ]),
   },
   {
     key: 'govern',
@@ -201,17 +263,33 @@ export const STAGES = [
     icon: 'pi pi-verified',
     hue: 'indigo',
     nav: 'steps',
-    sections: [
-      kindSection('sensitiveData', 'system:project-sensitive-data'),
-      kindSection('dpia', 'system:project-dpia'),
-      kindSection('privacyNotice', 'system:project-privacy-notice'),
-      kindSection('knowledgeBases', 'system:knowledge-base'),
-      kindSection('aiSystems', 'system:project-ai-system'),
-      kindSection('riskScenarios', 'system:project-fria-scenario'),
-      kindSection('runtimeEnforcement', 'system:project-runtime-enforcement'),
-      kindSection('monitoringRules', 'system:project-monitoring-rule'),
-      unbuilt(section('residualRisk', 'pi-calculator', 'amber')),
-    ],
+    groups: GOVERN_GROUPS,
+    sections: headed(GOVERN_GROUPS, [
+      [
+        'privacy',
+        [
+          kindSection('sensitiveData', 'system:project-sensitive-data'),
+          kindSection('dpia', 'system:project-dpia'),
+          kindSection('privacyNotice', 'system:project-privacy-notice'),
+        ],
+      ],
+      [
+        'ai',
+        [
+          kindSection('knowledgeBases', 'system:knowledge-base'),
+          kindSection('aiSystems', 'system:project-ai-system'),
+        ],
+      ],
+      [
+        'riskControls',
+        [
+          kindSection('riskScenarios', 'system:project-fria-scenario'),
+          kindSection('runtimeEnforcement', 'system:project-runtime-enforcement'),
+          kindSection('monitoringRules', 'system:project-monitoring-rule'),
+          unbuilt(section('residualRisk', 'pi-calculator')),
+        ],
+      ],
+    ]),
   },
   {
     key: 'manage',
@@ -228,12 +306,18 @@ export const STAGES = [
     icon: 'pi pi-list-check',
     hue: 'rose',
     nav: 'steps',
-    sections: [
-      unbuilt(section('euAiAct', 'pi-building-columns', 'blue')),
-      unbuilt(section('iso42001', 'pi-verified', 'teal')),
-      unbuilt(section('uk', 'pi-building', 'rose')),
-      unbuilt(section('gdpr', 'pi-shield', 'purple')),
-    ],
+    groups: COMPLY_GROUPS,
+    sections: headed(COMPLY_GROUPS, [
+      [
+        'frameworks',
+        [
+          unbuilt(section('euAiAct', 'pi-building-columns')),
+          unbuilt(section('iso42001', 'pi-verified')),
+          unbuilt(section('uk', 'pi-building')),
+          unbuilt(section('gdpr', 'pi-shield')),
+        ],
+      ],
+    ]),
   },
 ]
 

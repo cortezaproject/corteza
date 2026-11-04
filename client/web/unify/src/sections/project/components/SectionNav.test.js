@@ -71,16 +71,9 @@ describe('SectionNav', () => {
   it('heads Build steps by group, unnumbered', () => {
     const wrapper = mountNav()
     const heads = wrapper.findAll('[data-test-id^="nav-group-"]')
-    expect(heads.map(h => h.attributes('data-test-id'))).toEqual([
-      'nav-group-backend',
-      'nav-group-interface',
-      'nav-group-guides',
-    ])
-    expect(heads.map(h => h.text())).toEqual([
-      'project.console.groups.backend',
-      'project.console.groups.interface',
-      'project.console.groups.guides',
-    ])
+    const groups = ['data', 'automation', 'ai', 'access', 'interface', 'guides']
+    expect(heads.map(h => h.attributes('data-test-id'))).toEqual(groups.map(g => `nav-group-${g}`))
+    expect(heads.map(h => h.text())).toEqual(groups.map(g => `project.console.groups.${g}`))
 
     const rows = wrapper.findAll('[data-test-id^="section-"][data-state]')
     expect(rows.map(r => r.attributes('data-test-id').replace('section-', ''))).toEqual([
@@ -104,7 +97,7 @@ describe('SectionNav', () => {
 
     const list = wrapper.get('[data-test-id="nav-fold-list"]').element
     const rails = [...list.querySelectorAll('div.border-l-2')]
-    expect(rails).toHaveLength(15 - 3)
+    expect(rails).toHaveLength(15 - 6)
   })
 
   // A role that reads one category keeps the work views beside it, and the
@@ -181,6 +174,31 @@ describe('SectionNav', () => {
       'pi-box',
     )
     expect(BUILD.sections.find(s => s.key === 'pages').icon).toBe('pi pi-th-large')
+  })
+
+  // Tiles are soft, the current row's solid: in the steps, on the fold row and
+  // in the desk's queues.
+  it("fills only the current row's tile", () => {
+    const tiles = wrapper =>
+      Object.fromEntries(
+        wrapper
+          .findAll('button[data-test-id^="section-"], button[data-test-id^="queue-"]')
+          .map(r => [
+            r.attributes('data-test-id'),
+            r.findComponent({ name: 'CEntityLabel' }).props('tile'),
+          ]),
+      )
+    const build = tiles(mountNav({ current: 'agents' }))
+    expect(build['section-agents']).toBe('solid')
+    expect(Object.entries(build).filter(([, t]) => t === 'solid')).toHaveLength(1)
+    expect(build['section-dataLayer']).toBe('soft')
+    const fold = mountNav({ current: 'agents' }).get('[data-test-id="nav-fold-toggle"]')
+    expect(fold.findComponent({ name: 'CEntityLabel' }).props('tile')).toBe('solid')
+
+    const desk = tiles(mountNav({ stage: DESK, current: 'incidents', currentSub: 'problems' }))
+    expect(desk['queue-problems']).toBe('solid')
+    expect(desk['queue-firstLine']).toBe('soft')
+    expect(desk['section-my']).toBe('soft')
   })
 
   // A section not built yet is dimmed and carries an hourglass, in the steps

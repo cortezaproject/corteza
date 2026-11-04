@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { HUES, HUE_NAMES, hue, isHue, tile } from './hues'
+import { CONCERN_HUES, HUES, HUE_NAMES, hue, isHue, tile } from './hues'
 
 describe('hues', () => {
   it('maps a hue name to its class set', () => {
@@ -22,12 +22,28 @@ describe('hues', () => {
     expect(tile('nope')).toBe(HUES.gray.solid)
   })
 
-  it('lists every hue, each with every part', () => {
-    expect(HUE_NAMES).toEqual(Object.keys(HUES))
-    for (const name of HUE_NAMES) {
+  it('gives every hue every part', () => {
+    for (const name of Object.keys(HUES)) {
       expect(Object.keys(hue(name)).sort(), name).toEqual(
         ['bg', 'border', 'pill', 'ring', 'solid', 'stroke', 'text'].sort(),
       )
     }
+  })
+
+  // The pickers offer what the server accepts (server/system/types LabelHues);
+  // fuchsia is the console's own.
+  it('lists the pickable hues, every palette hue but fuchsia', () => {
+    expect(HUE_NAMES).toEqual(Object.keys(HUES).filter(n => n !== 'fuchsia'))
+    expect(isHue('fuchsia')).toBe(true)
+  })
+
+  // Status colours stay with states, and no two concerns share a hue.
+  it('keys each concern to its own palette hue, none of green, amber or red', () => {
+    const hues = Object.values(CONCERN_HUES)
+    for (const h of hues) expect(HUES).toHaveProperty(h)
+    expect(new Set(hues).size).toBe(hues.length)
+    expect(hues).not.toEqual(expect.arrayContaining(['green']))
+    expect(hues).not.toEqual(expect.arrayContaining(['amber']))
+    expect(hues).not.toEqual(expect.arrayContaining(['red']))
   })
 })

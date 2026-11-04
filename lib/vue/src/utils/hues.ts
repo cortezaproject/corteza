@@ -139,11 +139,54 @@ export const HUES = {
     border: 'border-gray-200 dark:border-gray-700',
     stroke: '#5e6772',
   },
+  // The console's own: no picker offers it.
+  fuchsia: {
+    solid: 'bg-fuchsia-600 text-white',
+    text: 'text-fuchsia-600 dark:text-fuchsia-400',
+    bg: 'bg-fuchsia-50 dark:bg-fuchsia-950/40',
+    ring: 'ring-fuchsia-200 dark:ring-fuchsia-800/60',
+    pill: 'bg-fuchsia-50 text-fuchsia-700 dark:bg-fuchsia-950/40 dark:text-fuchsia-300',
+    border: 'border-fuchsia-200 dark:border-fuchsia-800/60',
+    stroke: '#c026d3',
+  },
 } satisfies Record<string, Hue>
 
 export type HueName = keyof typeof HUES
 
-export const HUE_NAMES = Object.keys(HUES) as HueName[]
+// The hues a person can pick for a label, a page tile or a project, in the
+// pickers' order; the server holds the same list.
+export const HUE_NAMES: HueName[] = [
+  'violet',
+  'indigo',
+  'teal',
+  'orange',
+  'red',
+  'rose',
+  'blue',
+  'purple',
+  'emerald',
+  'green',
+  'amber',
+  'slate',
+  'gray',
+]
+
+// The colour key: one hue per concern, the same wherever the console groups
+// things by what they are about. Green, amber and red are left to states.
+export const CONCERN_HUES = {
+  access: 'fuchsia',
+  ai: 'violet',
+  data: 'indigo',
+  automation: 'orange',
+  interface: 'blue',
+  privacy: 'teal',
+  risk: 'rose',
+  rules: 'emerald',
+  providers: 'slate',
+  housekeeping: 'gray',
+} as const satisfies Record<string, HueName>
+
+export type Concern = keyof typeof CONCERN_HUES
 
 export const isHue = (name: unknown): name is HueName =>
   typeof name === 'string' && Object.prototype.hasOwnProperty.call(HUES, name)
