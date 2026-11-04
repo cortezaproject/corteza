@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"html"
 	htpl "html/template"
 	"io"
 	"strconv"
@@ -225,8 +226,19 @@ func (svc *notification) renderMentionTemplates(ctx context.Context, payload map
 	}
 
 	suCtx := intAuth.SetIdentityToContext(ctx, intAuth.ServiceUser())
+
+	// The renderer prints values as they are: the HTML body gets them escaped,
+	// so text a user typed stays text; the subject is plain text already.
+	escaped := make(map[string]interface{}, len(payload))
+	for k, v := range payload {
+		if str, ok := v.(string); ok {
+			v = html.EscapeString(str)
+		}
+		escaped[k] = v
+	}
+
 	renderID := func(id uint64) (string, bool) {
-		r, err := DefaultRenderer.Render(suCtx, id, "text/plain", payload, nil, types.TemplateRenderAux{})
+		r, err := DefaultRenderer.Render(suCtx, id, "text/plain", escaped, nil, types.TemplateRenderAux{})
 		if err != nil {
 			return "", false
 		}
@@ -234,12 +246,12 @@ func (svc *notification) renderMentionTemplates(ctx context.Context, payload map
 		return string(b), err == nil
 	}
 
-	render := func(handle string) (string, bool) {
+	render := func(handle string, vars map[string]interface{}) (string, bool) {
 		t, err := DefaultRenderer.FindByHandle(suCtx, handle)
 		if err != nil || t == nil {
 			return "", false
 		}
-		r, err := DefaultRenderer.Render(suCtx, t.ID, "text/plain", payload, nil, types.TemplateRenderAux{})
+		r, err := DefaultRenderer.Render(suCtx, t.ID, "text/plain", vars, nil, types.TemplateRenderAux{})
 		if err != nil {
 			return "", false
 		}
@@ -247,7 +259,7 @@ func (svc *notification) renderMentionTemplates(ctx context.Context, payload map
 		return string(b), err == nil
 	}
 
-	subject, ok := render(mentionEmailTemplate + "_subject")
+	subject, ok := render(mentionEmailTemplate+"_subject", payload)
 	if !ok {
 		return "", "", false
 	}
@@ -260,7 +272,7 @@ func (svc *notification) renderMentionTemplates(ctx context.Context, payload map
 		}
 	}
 
-	content, ok := render(mentionEmailTemplate + "_content")
+	content, ok := render(mentionEmailTemplate+"_content", escaped)
 	return subject, content, ok
 }
 
