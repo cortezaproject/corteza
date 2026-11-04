@@ -334,6 +334,7 @@
             >
               <template #body-enabled="{ data }">
                 <CCheckbox
+                  :key="`${data.tag || ''}:${data.provider}:${tickRedirects}`"
                   :model-value="data.enabled"
                   :aria-label="$t('general.enabled')"
                   @update:model-value="data.enable($event)"
@@ -347,9 +348,19 @@
               </template>
 
               <template #body-info="{ data }">
-                <span :class="{ 'line-through opacity-40': data.deleted }">
-                  {{ data.info }}
-                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span :class="{ 'line-through opacity-40': data.deleted }">
+                    {{ data.info }}
+                  </span>
+                  <CPill
+                    v-if="data.notConfigured && !data.deleted"
+                    v-tooltip.top="$t('system.settings.editor.external.notConfiguredHint')"
+                    tone="amber"
+                    data-test-id="provider-not-configured"
+                  >
+                    {{ $t('system.settings.editor.external.notConfigured') }}
+                  </CPill>
+                </div>
               </template>
             </CResourceTable>
           </div>
@@ -427,7 +438,12 @@
               size="small"
               @click="modal.open = false"
             />
-            <Button :label="$t('general.label.save')" size="small" @click="applyModal" />
+            <Button
+              :label="$t('general.label.save')"
+              :disabled="modalIncomplete"
+              size="small"
+              @click="applyModal"
+            />
           </div>
         </template>
       </CDialog>
@@ -452,6 +468,7 @@ import { components, useFileUpload } from '@planetcrust/human-vue'
 import ExternalStd from './auth/ExternalStd.vue'
 import ExternalOIDC from './auth/ExternalOIDC.vue'
 import ExternalSAML from './auth/ExternalSAML.vue'
+import { missingProviderFields, providerNotConfigured } from './providerReady'
 
 const {
   CEditorSection,
@@ -459,6 +476,7 @@ const {
   CFileDropZone,
   CLoadingState,
   CNotice,
+  CPill,
   CResourceTable,
   CViewContainer,
 } = components
@@ -568,7 +586,27 @@ const modal = reactive({
   title: '',
   data: null,
   updater: null,
+  check: null,
 })
+
+// The editor open on a standard or OIDC provider that is enabled but cannot sign anyone in
+const modalIncomplete = computed(
+  () => !!modal.check && providerNotConfigured(modal.data, { oidc: modal.check === 'oidc' }),
+)
+
+// Ticking a provider that lacks its credentials opens its editor instead; the
+// count re-mounts the checkbox, which otherwise keeps showing its own tick
+const tickRedirects = ref(0)
+
+function enableProvider(key, i, val, editor) {
+  const p = external[key][i]
+  if (val && missingProviderFields(p, { oidc: key === 'oidc' }).length) {
+    tickRedirects.value++
+    openEditor({ ...editor, data: { ...p, enabled: true } })
+    return
+  }
+  external[key][i].enabled = val
+}
 
 const idpStandard = ['google', 'github', 'facebook', 'linkedin']
 
@@ -603,45 +641,49 @@ const providerItems = computed(() => {
 
   // OIDC rows
   external.oidc.forEach((p, i) => {
+    const editor = {
+      component: ExternalOIDC,
+      data: p,
+      title: p.handle || t('system.settings.editor.external.oidc.title'),
+      updater: changed => updater('oidc', changed, i),
+      check: 'oidc',
+    }
+
     items.push({
       provider: p.handle,
       tag: 'OIDC',
       info: p.issuer,
       enabled: p.enabled,
+      notConfigured: providerNotConfigured(p, { oidc: true }),
       deleted: p.deleted,
-      enable: val => {
-        external.oidc[i].enabled = val
-      },
+      enable: val => enableProvider('oidc', i, val, editor),
       canDelete: true,
       toggleDelete: () => {
         external.oidc[i].deleted = !p.deleted
       },
-      editor: {
-        component: ExternalOIDC,
-        data: p,
-        title: p.handle || t('system.settings.editor.external.oidc.title'),
-        updater: changed => updater('oidc', changed, i),
-      },
+      editor,
     })
   })
 
   // Standard rows
   external.standard.forEach((p, i) => {
+    const editor = {
+      component: ExternalStd,
+      data: p,
+      title: p.handle,
+      updater: changed => updater('standard', changed, i),
+      check: 'standard',
+    }
+
     items.push({
       provider: p.handle,
       info: p.key,
       enabled: p.enabled,
-      enable: val => {
-        external.standard[i].enabled = val
-      },
+      notConfigured: providerNotConfigured(p),
+      enable: val => enableProvider('standard', i, val, editor),
       canDelete: false,
       deleted: false,
-      editor: {
-        component: ExternalStd,
-        data: p,
-        title: p.handle,
-        updater: changed => updater('standard', changed, i),
-      },
+      editor,
     })
   })
 
@@ -684,11 +726,12 @@ function getProviderActions(data) {
   return items
 }
 
-function openEditor({ component, title, data, updater }) {
+function openEditor({ component, title, data, updater, check = null }) {
   modal.open = true
   modal.component = shallowRef(component)
   modal.title = title
   modal.updater = updater
+  modal.check = check
   // Deep clone to avoid mutating original until confirmed
   modal.data = JSON.parse(JSON.stringify(data))
 }
@@ -717,6 +760,7 @@ function newOIDC() {
     title: t('system.settings.editor.external.oidc.add'),
     data,
     updater: changed => updater('oidc', changed, -1),
+    check: 'oidc',
   })
 }
 

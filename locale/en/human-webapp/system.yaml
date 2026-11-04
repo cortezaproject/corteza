@@ -1350,6 +1350,8 @@ settings:
       description: Sign-in through outside identity providers such as SAML, OpenID Connect, Google, GitHub, Facebook and LinkedIn.
       enabled: Enable external authentication
       enabledDescription: Offers sign-in through the identity providers below; when off, none is shown or accepted.
+      notConfigured: Not configured
+      notConfiguredHint: This provider is enabled but is missing its client ID or secret (and issuer URL for OpenID Connect), so it is not offered on the sign-in page until they are filled in.
       oidc:
         add: Add an OIDC provider
         clientKey: Client key

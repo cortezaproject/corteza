@@ -6,12 +6,18 @@
     />
 
     <CFormSection :columns="2">
-      <CFormGroup :label="$t('system.settings.editor.external.standard.clientKey')">
-        <InputText v-model="model.key" :required="model.enabled" class="w-full" />
+      <CFormGroup
+        :label="$t('system.settings.editor.external.standard.clientKey')"
+        :required="model.enabled"
+      >
+        <InputText v-model="model.key" class="w-full" />
       </CFormGroup>
 
-      <CFormGroup :label="$t('system.settings.editor.external.standard.clientSecret')">
-        <InputText v-model="model.secret" :required="model.enabled" class="w-full" />
+      <CFormGroup
+        :label="$t('system.settings.editor.external.standard.clientSecret')"
+        :required="model.enabled"
+      >
+        <InputText v-model="model.secret" class="w-full" />
       </CFormGroup>
     </CFormSection>
 

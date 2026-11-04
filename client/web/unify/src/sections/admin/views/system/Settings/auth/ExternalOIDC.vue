@@ -6,22 +6,32 @@
     />
 
     <CFormSection :columns="2">
-      <CFormGroup :label="$t('system.settings.editor.external.oidc.handle')">
+      <CFormGroup
+        :label="$t('system.settings.editor.external.oidc.handle')"
+        :required="model.enabled"
+      >
         <InputText v-model="model.handle" :disabled="!fresh" class="w-full" />
       </CFormGroup>
 
       <CFormGroup
         :label="$t('system.settings.editor.external.oidc.issuer')"
         :description="$t('system.settings.editor.external.oidc.issuerHint')"
+        :required="model.enabled"
       >
         <InputText v-model="model.issuer" placeholder="https://issuer.tld" class="w-full" />
       </CFormGroup>
 
-      <CFormGroup :label="$t('system.settings.editor.external.oidc.clientKey')">
+      <CFormGroup
+        :label="$t('system.settings.editor.external.oidc.clientKey')"
+        :required="model.enabled"
+      >
         <InputText v-model="model.key" class="w-full" />
       </CFormGroup>
 
-      <CFormGroup :label="$t('system.settings.editor.external.oidc.clientSecret')">
+      <CFormGroup
+        :label="$t('system.settings.editor.external.oidc.clientSecret')"
+        :required="model.enabled"
+      >
         <InputText v-model="model.secret" class="w-full" />
       </CFormGroup>
 
