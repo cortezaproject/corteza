@@ -84,6 +84,7 @@ describe('restore controls', () => {
   // everyone, and the server refuses it without the delete permission. The
   // deleted state is `deletedAt` on a stored resource and `deleted` on the
   // settings screen, whose providers are marked for deletion before saving.
+  // A federation node has no delete operation; managing it covers restore.
   it('gates every restore control on a permission flag and on the deleted state', () => {
     for (const { name, text } of withLabel) {
       for (const idx of indexesOf(text, LABEL)) {
@@ -92,7 +93,7 @@ describe('restore controls', () => {
           /\bdeleted(At)?\b/,
         )
         expect(gate, `${name}: restore is not gated on a permission`).toMatch(
-          /can(Delete|Undelete)\w*/,
+          /can(Delete|Undelete)\w*|\bcanManageNode\b/,
         )
       }
     }
