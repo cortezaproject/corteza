@@ -9,22 +9,12 @@ nodes:
       success: Federated node deleted
     fetch:
       error: Federated node fetch failed
-    generate:
-      body: '{userLabel} is sending you an invitation for Federated Network. To start sharing data between organizations, go to the admin panel of your application, click on "Federation" and select "Pair Federation Network" on top right corner. Copy the link below and await confirmation from another administrator.'
-      description: To add your organization to a federated network send an email invite or share the link below with an administrator of another organization.
-      hello: Hello,
-      invitation: Invitation to Federated Network
-      kindRegards: Kind regards
-      notGenerated: Link not generated
-      sendEmail: Send Email
-      subject: 'Subject:'
     generateURI:
       error: Failed to generate URI
       label: Generate URI
-    generateUri: Generate Federation Link
     generatedURI:
-      description: Share this URI with the administrator of another federation node to pair your networks.
-      title: Generated URI
+      description: Send this link to the other server's administrator. They paste it under Pair Node in their list of federated nodes.
+      title: Pairing link
     info:
       baseURL: Base URL
       baseURLInvalid: Base URL is not a valid URL
@@ -44,6 +34,17 @@ nodes:
       title: Basic information
       updatedAt: Updated at
       url: Server URL
+    invite:
+      body: '{sender} invites you to pair your server with {server}, so the two can exchange records.'
+      closing: 'Kind regards, {sender}'
+      error: The invitation could not be sent
+      hello: Hello,
+      send: Send email
+      steps: In your admin area, open Federation › Nodes, choose Pair Node and paste the link below. We then confirm the pair on our side.
+      subject: 'Invitation to pair with {server}'
+      success: 'Invitation sent to {to}'
+      thisServer: our server
+      to: Email it to
     pairing:
       confirm: Confirm pair
       description: Connect this node with the other server so the two can exchange records.
@@ -54,6 +55,9 @@ nodes:
         paired: This node is paired. Records from the modules you expose are synchronised with the other server on every sync interval.
         pending: This node is not paired yet. Generate a pairing link and send it to the other server's administrator, who pastes it under Pair Node in their list of federated nodes.
       title: Pairing
+    restore:
+      error: The node could not be restored
+      success: Node restored
     title:
       create: Create Federated Node
       edit: Edit Federated Node

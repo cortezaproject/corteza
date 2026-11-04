@@ -134,6 +134,16 @@
         @confirm="handleDelete"
       />
       <Button
+        v-if="isEdit && node.canManageNode && node.deletedAt"
+        :label="$t('general.label.restore')"
+        icon="pi pi-replay"
+        severity="warn"
+        :loading="restoring"
+        :disabled="saving"
+        data-test-id="node-restore"
+        @click="handleRestore"
+      />
+      <Button
         v-if="canEdit"
         type="submit"
         :label="$t('general.label.save')"
@@ -143,26 +153,45 @@
     </CEditorActions>
   </Form>
 
-  <!-- Generate URI Dialog -->
+  <!-- Pairing link dialog -->
   <CDialog
     v-model:visible="uriDialogVisible"
     :title="$t('federation.nodes.editor.generatedURI.title')"
   >
-    <div class="flex flex-col gap-4 p-2">
+    <div class="flex flex-col gap-4 p-2" data-test-id="node-pairing-dialog">
       <CLoadingState v-if="generatingURI" />
       <template v-else>
         <p class="text-sm text-muted-color">
           {{ $t('federation.nodes.editor.generatedURI.description') }}
         </p>
-        <div class="flex flex-col gap-2">
-          <Textarea
-            :value="generatedURI"
-            readonly
-            rows="4"
-            class="font-mono text-sm w-full"
-            :disabled="!canEdit"
-          />
-        </div>
+        <Textarea
+          :value="generatedURI"
+          readonly
+          rows="3"
+          class="font-mono text-sm w-full"
+          data-test-id="node-pairing-link"
+        />
+        <template v-if="canSendEmail">
+          <CFormGroup :label="$t('federation.nodes.editor.invite.to')" input-id="invite-to">
+            <InputText
+              id="invite-to"
+              v-model="inviteTo"
+              type="email"
+              placeholder="admin@example.com"
+              class="w-full"
+              data-test-id="node-invite-to"
+            />
+          </CFormGroup>
+          <div
+            class="flex flex-col gap-2 rounded-md border border-surface bg-emphasis p-3 text-sm"
+            data-test-id="node-invite-preview"
+          >
+            <span class="font-semibold">{{ invite.subject }}</span>
+            <p v-for="(p, i) in invite.paragraphs" :key="i" class="m-0">{{ p }}</p>
+            <p class="m-0 font-mono text-xs whitespace-normal break-all">{{ generatedURI }}</p>
+            <p class="m-0">{{ invite.closing }}</p>
+          </div>
+        </template>
       </template>
     </div>
 
@@ -174,7 +203,24 @@
         size="small"
         @click="uriDialogVisible = false"
       />
-      <Button :label="$t('general.label.copy')" icon="pi pi-copy" size="small" @click="copyURI" />
+      <Button
+        :label="$t('general.label.copy')"
+        icon="pi pi-copy"
+        size="small"
+        :severity="canSendEmail ? 'secondary' : undefined"
+        :outlined="canSendEmail"
+        @click="copyURI"
+      />
+      <Button
+        v-if="canSendEmail"
+        :label="$t('federation.nodes.editor.invite.send')"
+        icon="pi pi-envelope"
+        size="small"
+        :disabled="!isEmail(inviteTo)"
+        :loading="sendingInvite"
+        data-test-id="node-invite-send"
+        @click="handleSendInvite"
+      />
     </template>
   </CDialog>
 </template>
@@ -184,6 +230,7 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, useDraftGuard, usePresence, useRBACStore } from '@planetcrust/human-vue'
+import { invitation, isEmail } from './invitation'
 import { pairingAction, statusLook } from './status'
 
 const {
@@ -205,6 +252,8 @@ const router = useRouter()
 const { t } = useI18n()
 const $toast = inject('$toast')
 const $FederationAPI = inject('$FederationAPI')
+const $ComposeAPI = inject('$ComposeAPI')
+const $Auth = inject('$Auth', null)
 
 const loading = ref(false)
 const saving = ref(false)
@@ -216,16 +265,25 @@ const { capture, isDirty, markSaved } = useDraftGuard({
   busy: () => saving.value || deleting.value,
 })
 
+const restoring = ref(false)
 const uriDialogVisible = ref(false)
 const generatingURI = ref(false)
 const generatedURI = ref('')
+
+const canSendEmail = computed(() => rbac.can('compose/', 'email-notifications.send'))
+const inviteTo = ref('')
+const sendingInvite = ref(false)
+const sender = computed(() => $Auth?.user?.name || $Auth?.user?.email || '')
+const invite = computed(() => invitation(t, { sender: sender.value, uri: generatedURI.value }))
 
 const isEdit = computed(() => !!vueRoute.params.nodeID)
 
 const canGrantNode = computed(() => !!node.value?.canGrant || canGrant.value)
 
-// The pairing action due now for this node's status.
-const pairingDue = computed(() => pairingAction(node.value?.status))
+// The pairing action due now for this node's status; none while it is deleted.
+const pairingDue = computed(() =>
+  node.value?.deletedAt ? null : pairingAction(node.value?.status),
+)
 
 // Read-only is one condition, used by the fields, the banner and Save alike —
 // a form the user cannot save must not invite them to fill it in.
@@ -320,6 +378,7 @@ async function handleGenerateURI() {
   uriDialogVisible.value = true
   generatingURI.value = true
   generatedURI.value = ''
+  inviteTo.value = node.value.contact || ''
 
   try {
     const result = await $FederationAPI.nodeGenerateUri({ nodeID: node.value.nodeID })
@@ -365,6 +424,37 @@ async function handleDelete() {
     $toast.toastErrorHandler(t('federation.nodes.editor.delete.error'))(e)
   } finally {
     deleting.value = false
+  }
+}
+
+async function handleRestore() {
+  restoring.value = true
+  try {
+    await $FederationAPI.nodeUndelete({ nodeID: node.value.nodeID })
+    await loadNode()
+    $toast.toastSuccess(t('federation.nodes.editor.restore.success'))
+  } catch (e) {
+    $toast.toastErrorHandler(t('federation.nodes.editor.restore.error'))(e)
+  } finally {
+    restoring.value = false
+  }
+}
+
+async function handleSendInvite() {
+  const to = inviteTo.value.trim()
+  sendingInvite.value = true
+  try {
+    await $ComposeAPI.notificationEmailSend({
+      to: [to],
+      subject: invite.value.subject,
+      content: { html: invite.value.html },
+    })
+    $toast.toastSuccess(t('federation.nodes.editor.invite.success', { to }))
+    uriDialogVisible.value = false
+  } catch (e) {
+    $toast.toastErrorHandler(t('federation.nodes.editor.invite.error'))(e)
+  } finally {
+    sendingInvite.value = false
   }
 }
 

@@ -13,6 +13,8 @@
       :fields="fields"
       :items="items"
       :filter="filter"
+      :filter-defaults="filterDefaults"
+      :states="['deleted']"
       :sorting="sorting"
       :pagination="pagination"
       :action-items="getActionsMenuItems"
@@ -73,7 +75,7 @@
           </CPill>
           <span v-else class="text-muted-color">{{ data.status || '-' }}</span>
           <Button
-            v-if="data.status === 'pair_requested' && data.canManageNode"
+            v-if="data.status === 'pair_requested' && data.canManageNode && !data.deletedAt"
             :label="$t('federation.nodes.editor.pairing.confirm')"
             icon="pi pi-check"
             size="small"
@@ -87,7 +89,29 @@
       <template #body-changedAt="{ data }">
         {{ changedAtText(data) }}
       </template>
+
+      <template #filter>
+        <Button
+          :label="$t('general.filter.label')"
+          icon="pi pi-filter"
+          severity="secondary"
+          size="small"
+          outlined
+          data-test-id="node-list-filter"
+          @click="filterMenu.toggle($event)"
+        />
+      </template>
     </CResourceList>
+
+    <Popover ref="filterMenu">
+      <div class="flex flex-col gap-4 p-2 w-64">
+        <CResourceStatusFilter
+          :filter="filter"
+          :states="['deleted']"
+          @update:filter="Object.assign(filter, $event)"
+        />
+      </div>
+    </Popover>
   </CViewContainer>
 
   <!-- Pair Dialog -->
@@ -131,7 +155,7 @@ import { useI18n } from 'vue-i18n'
 
 import { statusLook } from './status'
 
-const { CPill, CResourceList, CViewContainer } = components
+const { CPill, CResourceList, CResourceStatusFilter, CViewContainer } = components
 
 const { t } = useI18n()
 const $toast = inject('$toast')
@@ -143,6 +167,7 @@ const canCreate = computed(() => rbac.can('federation/', 'node.create'))
 const { open: openPermissions } = usePermissions()
 
 const resourceListRef = ref()
+const filterMenu = ref()
 const pairDialogVisible = ref(false)
 const pairURL = ref('')
 const pairing = ref(false)
@@ -155,11 +180,20 @@ const fields = [
   changedAtField(t('general.columns.changedAt')),
 ]
 
-const { items, loading, filter, sorting, pagination, handleSort, handlePageChange, filterList } =
-  useResourceList(params => $FederationAPI.nodeSearchCancellable(params), {
-    filter: { query: '' },
-    pagination: { limit: 20 },
-  })
+const {
+  items,
+  loading,
+  filter,
+  filterDefaults,
+  sorting,
+  pagination,
+  handleSort,
+  handlePageChange,
+  filterList,
+} = useResourceList(params => $FederationAPI.nodeSearchCancellable(params), {
+  filter: { query: '', deleted: '0' },
+  pagination: { limit: 20 },
+})
 
 function getActionsMenuItems(node) {
   const actions = []
@@ -178,7 +212,15 @@ function getActionsMenuItems(node) {
     })
   }
 
-  if (node.status === 'pair_requested') {
+  if (node.deletedAt && node.canManageNode) {
+    actions.push({
+      label: t('general.label.restore'),
+      icon: 'pi pi-replay',
+      command: () => handleRestore(node),
+    })
+  }
+
+  if (node.status === 'pair_requested' && !node.deletedAt) {
     actions.push({
       label: t('federation.nodes.pair.confirm'),
       icon: 'pi pi-check',
@@ -187,6 +229,17 @@ function getActionsMenuItems(node) {
   }
 
   return actions
+}
+
+async function handleRestore(node) {
+  resourceListRef.value?.hideActionsMenu?.()
+  try {
+    await $FederationAPI.nodeUndelete({ nodeID: node.nodeID })
+    $toast.toastSuccess(t('federation.nodes.editor.restore.success'))
+    filterList()
+  } catch (e) {
+    $toast.toastErrorHandler(t('federation.nodes.editor.restore.error'))(e)
+  }
 }
 
 async function handlePair() {
