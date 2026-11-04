@@ -68,6 +68,7 @@ import { inject, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
+import { normalizeHit } from './hit'
 
 const { CEditorSection, CEditorSections, CEditorToolbar, CLoadingState, CPill, CViewContainer } =
   components
@@ -82,7 +83,7 @@ const loading = ref(false)
 async function loadHit() {
   loading.value = true
   try {
-    hit.value = await $SystemAPI.apigwProfilerHit({ hitID: route.params.hitID })
+    hit.value = normalizeHit(await $SystemAPI.apigwProfilerHit({ hitID: route.params.hitID }))
   } catch (e) {
     $toast.toastErrorHandler(t('notification.gateway.profiler.fetch.error'))(e)
   } finally {

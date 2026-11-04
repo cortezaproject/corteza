@@ -13,7 +13,7 @@ vi.mock('vue-router', async importOriginal => ({
   useRouter: () => ({ push: vi.fn() }),
 }))
 
-const hit = (id, route) => ({ hitID: id, route })
+const hit = (id, route) => ({ ID: id, route })
 
 const mountRoute = api =>
   mountWithContext(

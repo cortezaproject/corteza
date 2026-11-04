@@ -74,6 +74,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { components } from '@planetcrust/human-vue'
+import { normalizeHit } from './hit'
 
 const { CResourceList, CViewContainer } = components
 const route = useRoute()
@@ -119,7 +120,7 @@ async function load(reset = false) {
       before,
       limit: PAGE_LIMIT,
     })
-    const set = result?.set || []
+    const set = (result?.set || []).map(normalizeHit)
     items.value = reset ? set : [...items.value, ...set]
     hasMore.value = set.length >= PAGE_LIMIT
     pagination.value.total = items.value.length
