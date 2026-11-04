@@ -64,8 +64,10 @@ export const areaKey = entry => areaOf(entry).filter(Boolean).join('.')
 
 // The name the action log gave the resource: its description after the verb,
 // and after the "failed: " a failed action's description starts with. Empty
-// when that is only an ID or a handle the console made up.
+// when that is only an ID or a handle the console made up, and for an entry
+// that names no single resource, such as a workflow run.
 export const nameOf = entry => {
+  if (!String(entry.resource || '').includes('/')) return ''
   const rest = String(entry.description || '')
     .replace(/^failed: /, '')
     .split(' ')
