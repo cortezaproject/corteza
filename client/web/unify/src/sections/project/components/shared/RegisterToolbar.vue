@@ -15,6 +15,7 @@
           </div>
         </div>
         <div
+          v-if="searchable"
           class="w-full sm:w-auto sm:min-w-80 flex-1 flex items-center justify-end gap-2"
           :data-test-id="`${testId}-toolbar-tools`"
         >
@@ -42,7 +43,7 @@
       </div>
 
       <div
-        v-if="chips.length"
+        v-if="searchable && chips.length"
         class="flex items-center flex-wrap gap-2"
         :data-test-id="`${testId}-chips`"
       >
@@ -164,8 +165,10 @@ import IconSelect from './IconSelect.vue'
 // `count` when it has them. A radio spec lists its `all` choice, then its
 // options; a multiple `checkbox` spec lists its options as checkboxes, and a
 // multiple `filter` spec searches its list; a `date` spec picks a day. Below
-// sm the actions and the tools take a row each. Inside the project shell it renders into the pane's header card, so it
-// stays put while the register scrolls.
+// sm the actions and the tools take a row each. With nothing to search
+// (`searchable` off) it is the actions alone. Inside the project shell it
+// renders into the pane's header card, so it stays put while the register
+// scrolls.
 const paneToolbar = inject('projectPaneToolbar', null)
 
 const props = defineProps({
@@ -174,6 +177,7 @@ const props = defineProps({
   query: { type: String, default: '' },
   searchPlaceholder: { type: String, default: '' },
   testId: { type: String, required: true },
+  searchable: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['update:filter', 'update:query'])

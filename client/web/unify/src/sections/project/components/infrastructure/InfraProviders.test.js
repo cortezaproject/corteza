@@ -53,6 +53,11 @@ describe('InfraProviders', () => {
             ToggleSwitch: ToggleStub,
             InputText: InputTextStub,
             ProgressSpinner: true,
+            CDialog: {
+              name: 'CDialog',
+              props: ['visible'],
+              template: '<div v-if="visible" data-test-id="ip-new-dialog"><slot /></div>',
+            },
           },
           directives: { tooltip: {} },
         },
@@ -89,12 +94,17 @@ describe('InfraProviders', () => {
     expect(w.vm.$.setupState.production).toBe(1)
   })
 
-  it('adds an entry, running production, and clears the field', async () => {
+  // New infrastructure provider sits in the pane header and asks for the
+  // name in a dialog, which closes once the entry is added.
+  it('adds an entry from the header, running production, and closes the dialog', async () => {
     const w = mountInfra()
     await flushPromises()
 
+    expect(w.find('[data-test-id="ip-entries"] form').exists()).toBe(false)
+    expect(w.find('[data-test-id="ip-toolbar"] [data-test-id="ip-new"]').exists()).toBe(true)
+    await w.find('[data-test-id="ip-new"]').trigger('click')
     await w.find('[data-test-id="ip-add-input"]').setValue('OVHcloud — Roubaix')
-    await w.find('[data-test-id="ip-entries"] form').trigger('submit')
+    await w.find('[data-test-id="ip-new-dialog"] form').trigger('submit')
     await flushPromises()
 
     expect(api.projectSetInfrastructure).toHaveBeenCalledWith({
@@ -119,7 +129,7 @@ describe('InfraProviders', () => {
       backupAt: [],
     })
     expect(w.findAll('[data-test-id="ip-name"]')).toHaveLength(2)
-    expect(w.find('[data-test-id="ip-add-input"]').element.value).toBe('')
+    expect(w.find('[data-test-id="ip-new-dialog"]').exists()).toBe(false)
   })
 
   it('declares an entry self-hosted, and its failover when the field is left', async () => {
@@ -172,9 +182,10 @@ describe('InfraProviders', () => {
     const w = mountInfra()
     await flushPromises()
 
+    await w.find('[data-test-id="ip-new"]').trigger('click')
     await w.find('[data-test-id="ip-add-input"]').setValue('hetzner — helsinki')
     expect(w.find('[data-test-id="ip-add"]').attributes('disabled')).toBeDefined()
-    await w.find('[data-test-id="ip-entries"] form').trigger('submit')
+    await w.find('[data-test-id="ip-new-dialog"] form').trigger('submit')
     expect(api.projectSetInfrastructure).not.toHaveBeenCalled()
   })
 
@@ -207,7 +218,7 @@ describe('InfraProviders', () => {
     await flushPromises()
 
     expect(w.find('[data-test-id="ip-read-only"]').exists()).toBe(true)
-    expect(w.find('[data-test-id="ip-add"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="ip-new"]').exists()).toBe(false)
     expect(w.find('[data-test-id="ip-remove-a"]').exists()).toBe(false)
   })
 })

@@ -44,9 +44,9 @@ const filters = [
   },
 ]
 
-const mountBar = filter =>
+const mountBar = (filter, props = {}) =>
   mount(RegisterToolbar, {
-    props: { filters, filter, testId: 'reg' },
+    props: { filters, filter, testId: 'reg', ...props },
     slots: { actions: '<button data-test-id="reg-new">New</button>' },
     global: {
       mocks: { $t: k => k },
@@ -74,6 +74,17 @@ describe('RegisterToolbar', () => {
     const tools = wrapper.get('[data-test-id="reg-toolbar-tools"]')
     const ids = tools.findAll('[data-test-id]').map(n => n.attributes('data-test-id'))
     expect(ids).toEqual(['reg-filter', 'reg-search'])
+  })
+
+  // A register with nothing to search keeps its create actions in the
+  // toolbar, and so in the pane header, without Filter, search or chips.
+  it('keeps the actions alone when there is nothing to search', () => {
+    const wrapper = mountBar({ kind: 'x', severity: [] }, { searchable: false })
+    expect(
+      wrapper.find('[data-test-id="reg-toolbar-actions"] [data-test-id="reg-new"]').exists(),
+    ).toBe(true)
+    expect(wrapper.find('[data-test-id="reg-toolbar-tools"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test-id="reg-chips"]').exists()).toBe(false)
   })
 
   // Below sm the actions and the tools each take the full row, so neither

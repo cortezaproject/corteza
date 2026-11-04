@@ -22,7 +22,8 @@
     </SectionLead>
 
     <RegisterToolbar
-      v-if="!failed && (loading || apps.length)"
+      v-if="!failed && (loading || apps.length || editable)"
+      :searchable="loading || !!apps.length"
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"
@@ -40,17 +41,6 @@
         />
       </template>
     </RegisterToolbar>
-
-    <div v-else-if="editable && !loading && !failed" class="flex gap-2" data-test-id="ca-toolbar">
-      <Button
-        :label="$t(`${BASE}.new`)"
-        icon="pi pi-plus"
-        size="small"
-        :loading="creating"
-        data-test-id="ca-new"
-        @click="createApp"
-      />
-    </div>
 
     <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 

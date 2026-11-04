@@ -13,7 +13,8 @@
     <CNotice tone="attention" data-test-id="ef-warn">{{ $t(`${BASE}.warn`) }}</CNotice>
 
     <RegisterToolbar
-      v-if="!failed && (loading || forms.length)"
+      v-if="!failed && (loading || forms.length || editable)"
+      :searchable="loading || !!forms.length"
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"
@@ -30,16 +31,6 @@
         />
       </template>
     </RegisterToolbar>
-
-    <div v-else-if="editable && !loading && !failed">
-      <Button
-        :label="$t(`${BASE}.new`)"
-        icon="pi pi-plus"
-        size="small"
-        data-test-id="ef-new"
-        @click="open('new')"
-      />
-    </div>
 
     <CEmptyState v-if="failed" data-test-id="ef-failed">
       {{ $t(`${BASE}.loadFailed`) }}

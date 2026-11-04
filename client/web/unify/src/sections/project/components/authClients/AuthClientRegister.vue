@@ -11,7 +11,8 @@
     </SectionLead>
 
     <RegisterToolbar
-      v-if="!failed && (loading || clients.length)"
+      v-if="!failed && (loading || clients.length || canCreate)"
+      :searchable="loading || !!clients.length"
       v-model:query="query"
       :search-placeholder="$t(`${BASE}.search`)"
       test-id="ac"
@@ -26,16 +27,6 @@
         />
       </template>
     </RegisterToolbar>
-
-    <div v-else-if="canCreate && !loading && !failed">
-      <Button
-        :label="$t(`${BASE}.new`)"
-        icon="pi pi-plus"
-        size="small"
-        data-test-id="ac-new"
-        @click="open('new')"
-      />
-    </div>
 
     <CEmptyState v-if="failed" data-test-id="ac-failed">
       {{ $t(`${BASE}.loadFailed`) }}

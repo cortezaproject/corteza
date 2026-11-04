@@ -17,6 +17,14 @@
         :class="{ 'border-t border-surface px-3 py-3 lg:px-5': paneToolbar }"
         data-test-id="ip-toolbar"
       >
+        <Button
+          v-if="!loading && !failed && canEdit"
+          :label="$t(`${BASE}.add`)"
+          icon="pi pi-plus"
+          size="small"
+          data-test-id="ip-new"
+          @click="adding = true"
+        />
         <CompanionLauncher
           v-if="!loading && !failed"
           :flow="FLOW"
@@ -25,6 +33,23 @@
         />
       </div>
     </Teleport>
+
+    <CDialog
+      v-model:visible="adding"
+      :title="$t(`${BASE}.add`)"
+      size="sm"
+      data-test-id="ip-new-dialog"
+    >
+      <AddRow
+        :placeholder="$t(`${BASE}.addPlaceholder`)"
+        :label="$t(`${BASE}.add`)"
+        :suggestions="suggestions"
+        :valid="name => canAddEntry(infra, name)"
+        :disabled="saving"
+        test-id="ip-add"
+        @add="add"
+      />
+    </CDialog>
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
@@ -133,17 +158,6 @@
               </CNotice>
             </div>
           </div>
-
-          <AddRow
-            v-if="canEdit"
-            :placeholder="$t(`${BASE}.addPlaceholder`)"
-            :label="$t(`${BASE}.add`)"
-            :suggestions="suggestions"
-            :valid="name => canAddEntry(infra, name)"
-            :disabled="saving"
-            test-id="ip-add"
-            @add="add"
-          />
         </div>
       </CCard>
 
@@ -240,7 +254,7 @@ defineOptions({ inheritAttrs: false })
 const BASE = 'project.console.infraProviders'
 const FLOW = '1.6'
 
-const { CCard, CCardGrid, CEmptyState, CInputChoices, CInputToggleCard, CNotice, CPill } =
+const { CCard, CCardGrid, CDialog, CEmptyState, CInputChoices, CInputToggleCard, CNotice, CPill } =
   components
 
 const { t } = useI18n()
@@ -342,7 +356,12 @@ const save = async next => {
   }
 }
 
+// Whether the New infrastructure provider dialog is open.
+const adding = ref(false)
+
 const add = name => {
-  if (canAddEntry(infra.value, name)) save(addEntry(infra.value, name))
+  if (!canAddEntry(infra.value, name)) return
+  adding.value = false
+  save(addEntry(infra.value, name))
 }
 </script>

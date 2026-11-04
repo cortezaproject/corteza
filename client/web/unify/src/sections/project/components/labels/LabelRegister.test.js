@@ -72,7 +72,9 @@ describe('LabelRegister', () => {
   it('lets a draft delete only its own labels', async () => {
     const w = mountRegister(true)
     await flushPromises()
-    expect(w.find('[data-test-id="lbl-new"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="lbl-toolbar-actions"] [data-test-id="lbl-new"]').exists()).toBe(
+      true,
+    )
     expect(w.find('[data-test-id="lbl-delete-onboarding"]').exists()).toBe(true)
     expect(w.find('[data-test-id="lbl-delete-gdpr"]').exists()).toBe(false)
   })

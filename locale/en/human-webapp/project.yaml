@@ -6531,7 +6531,7 @@ console:
     count: 'No environment runs production | {count} environment runs production | {count} environments run production'
     title: Permitted infrastructure and continuity
     lead: Declare every environment this project runs on or keeps its backups on, with its region. Tick the ones that run production.
-    none: No infrastructure declared yet. Add each environment this project runs on or keeps backups on below.
+    none: No infrastructure declared yet. Add each environment this project runs on or keeps backups on with New infrastructure provider.
     runsProduction: Runs this project in production. Untick it when it only holds backups.
     notProduction: Holds backups only. Tick it when this project also runs here in production.
     runsProductionTag: Runs production

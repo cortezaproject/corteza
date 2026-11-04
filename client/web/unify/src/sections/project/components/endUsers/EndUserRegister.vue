@@ -11,7 +11,8 @@
     </SectionLead>
 
     <RegisterToolbar
-      v-if="!failed && (loading || (roles.length && people.length))"
+      v-if="!failed && (loading || (roles.length && (people.length || canManage)))"
+      :searchable="loading || !!(roles.length && people.length)"
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"
@@ -28,16 +29,6 @@
         />
       </template>
     </RegisterToolbar>
-
-    <div v-else-if="canManage && !loading && !failed && roles.length">
-      <Button
-        :label="$t(`${BASE}.new`)"
-        icon="pi pi-plus"
-        size="small"
-        data-test-id="eu-new"
-        @click="openAdd"
-      />
-    </div>
 
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable

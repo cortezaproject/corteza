@@ -11,7 +11,8 @@
     </SectionLead>
 
     <RegisterToolbar
-      v-if="!failed && (loading || cdns.length)"
+      v-if="!failed && (loading || cdns.length || editable)"
+      :searchable="loading || !!cdns.length"
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"
@@ -28,16 +29,6 @@
         />
       </template>
     </RegisterToolbar>
-
-    <div v-else-if="editable && !loading && !failed">
-      <Button
-        :label="$t(`${BASE}.new`)"
-        icon="pi pi-plus"
-        size="small"
-        data-test-id="cdn-new"
-        @click="open('new')"
-      />
-    </div>
 
     <CEmptyState v-if="failed" data-test-id="cdn-failed">
       {{ $t(`${BASE}.loadFailed`) }}

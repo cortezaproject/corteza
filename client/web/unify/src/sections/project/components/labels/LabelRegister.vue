@@ -10,15 +10,17 @@
       </span>
     </SectionLead>
 
-    <div v-if="editable">
-      <Button
-        :label="$t(`${BASE}.new`)"
-        icon="pi pi-plus"
-        size="small"
-        data-test-id="lbl-new"
-        @click="openForm()"
-      />
-    </div>
+    <RegisterToolbar v-if="editable" :searchable="false" test-id="lbl">
+      <template #actions>
+        <Button
+          :label="$t(`${BASE}.new`)"
+          icon="pi pi-plus"
+          size="small"
+          data-test-id="lbl-new"
+          @click="openForm()"
+        />
+      </template>
+    </RegisterToolbar>
 
     <CPanel flush>
       <DataTable
@@ -121,6 +123,7 @@ import {
   useLabelCatalogue,
 } from '@planetcrust/human-vue'
 import { LIST_PT } from '../../config/projects'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Setup › Labels: the labels this project defines, which only its resources

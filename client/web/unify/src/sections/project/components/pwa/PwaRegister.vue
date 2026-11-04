@@ -13,7 +13,8 @@
     <CNotice tone="attention" data-test-id="pwa-warn">{{ $t(`${BASE}.warn`) }}</CNotice>
 
     <RegisterToolbar
-      v-if="!failed && (loading || pwas.length)"
+      v-if="!failed && (loading || pwas.length || editable)"
+      :searchable="loading || !!pwas.length"
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"
@@ -30,16 +31,6 @@
         />
       </template>
     </RegisterToolbar>
-
-    <div v-else-if="editable && !loading && !failed">
-      <Button
-        :label="$t(`${BASE}.new`)"
-        icon="pi pi-plus"
-        size="small"
-        data-test-id="pwa-new"
-        @click="open('new')"
-      />
-    </div>
 
     <CEmptyState v-if="failed" data-test-id="pwa-failed">
       {{ $t(`${BASE}.loadFailed`) }}
