@@ -60,6 +60,8 @@ test.describe.serial('the Service Desk', () => {
   let testID = ''
   // Made last, so it heads the store's newest-first order and sorts last A–Z
   let zulu = ''
+  // Long enough to be cut off in the top bar's picker
+  const ZULU = `e2e Desk Zulu ${STAMP} Regional Customer Onboarding and Contract Renewals Assistant`
   const userIDs: string[] = []
 
   // The owner asks for the conformity gate and the administrator signs it:
@@ -131,7 +133,7 @@ test.describe.serial('the Service Desk', () => {
     zulu = (
       await api.system('projectCreate', {
         handle: `e2e_sd_zulu_${STAMP}`,
-        meta: { short: `e2e Desk Zulu ${STAMP}` },
+        meta: { short: ZULU },
       })
     ).projectID
     await api.system('projectAddMember', {
@@ -180,6 +182,7 @@ test.describe.serial('the Service Desk', () => {
     await byTestId(page, 'desk-project').locator('.p-select-clear-icon').click()
     await expect(page).not.toHaveURL(/[?&]project=/)
     await expect(byTestId(page, 'desk-project')).toContainText('All projects')
+    const oneLine = (await byTestId(page, 'desk-project').boundingBox())!.height
     // The search starts empty each time the picker opens
     await byTestId(page, 'desk-project').click()
     await page.keyboard.type('Desk Beta')
@@ -187,10 +190,19 @@ test.describe.serial('the Service Desk', () => {
     await expect(page.locator('.p-select-overlay')).toHaveCount(0)
     await byTestId(page, 'desk-project').click()
     await expect(page.locator('.p-select-overlay .p-select-filter')).toHaveValue('')
-    await page.keyboard.press('Escape')
+    await page.keyboard.type('Desk Zulu')
+    await page.getByRole('option', { name: ZULU }).click()
+    await expect(byTestId(page, 'desk-project')).toContainText(`e2e Desk Zulu ${STAMP}`)
+    await expect
+      .poll(async () => (await byTestId(page, 'desk-project').boundingBox())!.height)
+      .toBeLessThanOrEqual(oneLine + 1)
+    await expect(byTestId(page, 'desk-project-label')).toHaveAttribute('data-clipped', 'true')
+    await byTestId(page, 'desk-project-label').hover()
+    await expect(page.locator('.p-tooltip')).toContainText(ZULU)
     await byTestId(page, 'desk-project').click()
     await page.getByRole('option', { name: `e2e Desk Alpha ${STAMP}` }).click()
     await expect(page).toHaveURL(new RegExp(`[?&]project=${projects[0]}`))
+    await expect(byTestId(page, 'desk-project-label')).not.toHaveAttribute('data-clipped')
     await expect(byTestId(page, 'requests-chip-project')).toContainText(`e2e Desk Alpha ${STAMP}`)
     await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
     await expect(byTestId(page, `requests-row-${live[1]}`)).toHaveCount(0)

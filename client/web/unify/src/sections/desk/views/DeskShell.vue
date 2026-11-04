@@ -41,7 +41,16 @@
                   :tile="optionOf(value).tile"
                   size="xs"
                 />
-                <span class="text-body">{{ optionOf(value).label }}</span>
+                <span
+                  :ref="watchClip"
+                  v-tooltip.bottom="pickedClipped ? optionOf(value).label : null"
+                  class="text-body min-w-0 overflow-hidden whitespace-nowrap"
+                  :class="{ 'desk-project-fade': pickedClipped }"
+                  :data-clipped="pickedClipped || undefined"
+                  data-test-id="desk-project-label"
+                >
+                  {{ optionOf(value).label }}
+                </span>
               </span>
             </template>
           </CInputSelect>
@@ -285,6 +294,24 @@ const projectOptions = computed(() => [
   ...chains.value.map(c => ({ value: c.root, label: c.name, icon: c.icon, hue: c.hue })),
 ])
 const optionOf = value => projectOptions.value.find(o => o.value === value)
+// Whether the picked name is cut off by the picker's width: one line, its end
+// fading out and the whole name in a tooltip.
+const pickedClipped = ref(false)
+let clipObserver = null
+let clipEl = null
+const measureClip = () => {
+  pickedClipped.value = !!clipEl && clipEl.scrollWidth > clipEl.clientWidth + 1
+}
+const watchClip = el => {
+  if (el === clipEl) return
+  clipObserver?.disconnect()
+  clipEl = el || null
+  if (!clipEl) return (pickedClipped.value = false)
+  clipObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureClip)
+  clipObserver?.observe(clipEl)
+  measureClip()
+}
+onBeforeUnmount(() => clipObserver?.disconnect())
 // The project picked.
 const picked = computed(() => chains.value.find(c => c.root === projectFilter.value) || null)
 
@@ -550,3 +577,9 @@ watch(
   { immediate: true },
 )
 </script>
+
+<style scoped>
+.desk-project-fade {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+</style>
