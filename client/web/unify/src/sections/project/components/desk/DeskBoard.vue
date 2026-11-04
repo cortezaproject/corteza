@@ -59,28 +59,18 @@
               @keydown.space.prevent="$emit('open', r.id)"
             >
               <span class="flex flex-col gap-2 px-3 pt-2.5">
-                <span class="flex items-center gap-2">
+                <span class="flex flex-wrap items-center gap-2">
                   <CTypeChip
-                    class="shrink-0"
                     :icon="kindOf(r).icon"
                     :hue="kindOf(r).hue"
                     :label="kindOf(r).label"
                     filled
                     :data-test-id="`board-type-${r.id}`"
                   />
-                  <span class="shrink-0 font-mono text-xs text-muted-color">{{ r.ref }}</span>
+                  <span class="font-mono text-xs text-muted-color">{{ r.ref }}</span>
                   <span class="flex-1" />
-                  <RequestSlaClock
-                    :request="r"
-                    :now="now"
-                    :warn="warn"
-                    plain
-                    class="text-right"
-                    :test-id="`board-sla-${r.id}`"
-                  />
                   <CPill
                     v-if="group !== 'priority'"
-                    class="shrink-0"
                     :tone="PRIORITY_TONE[r.priority]"
                     :data-test-id="`board-priority-${r.id}`"
                   >
@@ -122,13 +112,24 @@
                 >
                   {{ statusLabel(r.status) }}
                 </CPill>
+                <RequestSlaClock
+                  v-if="clockOf(r)"
+                  :request="r"
+                  :now="now"
+                  :warn="warn"
+                  plain
+                  :hint="openedText(r)"
+                  class="ml-auto"
+                  :test-id="`board-sla-${r.id}`"
+                />
                 <span
+                  v-else
                   class="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap"
                   :title="formatDate(r.createdAt, locale)"
                   :data-test-id="`board-opened-${r.id}`"
                 >
                   <i class="pi pi-clock text-xs" />
-                  {{ $t(`${T}.opened`, { when: relativeTime(r.createdAt, locale) }) }}
+                  {{ openedText(r) }}
                 </span>
               </span>
             </div>
@@ -151,15 +152,15 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { OPEN_STATUSES, PRIORITIES, PRIORITY_TONE, STATUS_TONE } from '../../config/requests'
 import { formatDate, relativeTime } from '../../utils/time'
-import { WARN } from '../../config/sla'
+import { activeClock, WARN } from '../../config/sla'
 import RequestSlaClock from '../requests/RequestSlaClock.vue'
 import { useMinuteNow } from '../requests/useSla'
 
 // The Team board: the open requests shown in columns by `group` — who works
 // them (one column for each person and one for nobody), their status, or
 // their priority. A card names its type, priority, owner, status, where its
-// service level stands, when it was opened and, across projects, its project; the one the columns stand
-// for is left off. A card opens its ticket; one the viewer may change is
+// service level stands or, with no clock running, when it was opened and,
+// across projects, its project; the one the columns stand for is left off. A card opens its ticket; one the viewer may change is
 // dragged onto another column: by owner onto another member of its project,
 // or onto Unassigned; by status or priority onto another of them. While a
 // card is carried, the columns it cannot go to fade; a move that is refused
@@ -193,6 +194,9 @@ const now = useMinuteNow()
 
 const priorityLabel = p => t(`${T}.priorities.${p}`)
 const statusLabel = s => t(`${T}.statuses.${s}`)
+const openedText = r => t(`${T}.opened`, { when: relativeTime(r.createdAt, locale) })
+// A card's running clock takes the place of when it was opened.
+const clockOf = r => activeClock(r, now.value, props.warn)
 
 // Most urgent first, then newest.
 const byUrgency = (a, b) =>

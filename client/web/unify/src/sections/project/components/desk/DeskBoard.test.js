@@ -230,4 +230,25 @@ describe('DeskBoard', () => {
     })
     expect(w.get('[data-test-id="board-project-r2"]').text()).toBe('Project A')
   })
+
+  it('shows a running clock at the end of a card’s footer, else when it was opened', () => {
+    // Raised a day ago against a resolve target of an hour: breached.
+    const sla = {
+      policy: 'standard',
+      respondMins: 30,
+      resolveMins: 60,
+      respondBy: new Date(Date.now() - 23 * 3600000).toISOString(),
+      resolveBy: new Date(Date.now() - 23 * 3600000).toISOString(),
+      respondedAt: new Date(Date.now() - 23.5 * 3600000).toISOString(),
+      pausedAt: '',
+    }
+    const w = mountBoard({ requests: [req('r1', '', 'A', { sla }), req('r2', 'ann')] })
+    const footer = id => w.get(`[data-request-id="${id}"] .border-t`)
+    expect(footer('r1').find('[data-test-id="board-sla-r1"]').attributes('data-state')).toBe(
+      'breached',
+    )
+    expect(w.find('[data-test-id="board-opened-r1"]').exists()).toBe(false)
+    expect(footer('r2').find('[data-test-id="board-opened-r2"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="board-sla-r2"]').exists()).toBe(false)
+  })
 })

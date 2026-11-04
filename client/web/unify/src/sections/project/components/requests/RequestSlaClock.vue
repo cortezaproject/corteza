@@ -11,9 +11,12 @@
         {{ clockName(request, clock, true) }}
       </span>
       <span
-        class="text-xs font-semibold whitespace-normal break-words"
-        :class="SLA_TEXT[clock.state]"
-        :title="plain ? clockName(request, clock) : undefined"
+        class="text-xs font-semibold"
+        :class="[
+          SLA_TEXT[clock.state],
+          plain ? 'whitespace-nowrap' : 'whitespace-normal break-words',
+        ]"
+        :title="plain ? [clockName(request, clock), hint].filter(Boolean).join(' · ') : undefined"
         :data-test-id="`${testId}-state`"
       >
         {{ stateText(request, clock) }}
@@ -45,6 +48,8 @@ const props = defineProps({
   warn: { type: Number, default: WARN },
   bar: { type: Boolean, default: false },
   plain: { type: Boolean, default: false },
+  // More said in a plain clock's tooltip, after the clock's name.
+  hint: { type: String, default: '' },
   testId: { type: String, required: true },
 })
 
