@@ -223,6 +223,7 @@
               :request="r"
               :now="now"
               :warn="store.deskWarn"
+              bar
               :test-id="`requests-sla-${r.id}`"
             />
           </template>
@@ -280,22 +281,23 @@
             {{ priorityLabel(r.priority) }}
           </CPill>
         </template>
-        <span class="flex flex-col gap-2">
-          <span class="whitespace-normal break-words">{{ originLine(r) }}</span>
-          <RequestSlaClock
-            :request="r"
-            :now="now"
-            :warn="store.deskWarn"
-            bar
-            :test-id="`requests-card-sla-${r.id}`"
-          />
-        </span>
+        <span class="whitespace-normal break-words">{{ originLine(r) }}</span>
         <template #chips>
           <CPill :tone="STATUS_TONE[r.status]" :data-test-id="`requests-status-${r.id}`">
             {{ statusLabel(r.status) }}
           </CPill>
         </template>
         <template #meta>{{ whoLine(r) }} · {{ openedLine(r) }}</template>
+        <template #footer-end>
+          <RequestSlaClock
+            :request="r"
+            :now="now"
+            :warn="store.deskWarn"
+            plain
+            class="shrink-0 max-w-[50%] text-right"
+            :test-id="`requests-card-sla-${r.id}`"
+          />
+        </template>
       </CCard>
     </CCardGrid>
   </div>

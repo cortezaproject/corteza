@@ -59,18 +59,28 @@
               @keydown.space.prevent="$emit('open', r.id)"
             >
               <span class="flex flex-col gap-2 px-3 pt-2.5">
-                <span class="flex flex-wrap items-center gap-2">
+                <span class="flex items-center gap-2">
                   <CTypeChip
+                    class="shrink-0"
                     :icon="kindOf(r).icon"
                     :hue="kindOf(r).hue"
                     :label="kindOf(r).label"
                     filled
                     :data-test-id="`board-type-${r.id}`"
                   />
-                  <span class="font-mono text-xs text-muted-color">{{ r.ref }}</span>
+                  <span class="shrink-0 font-mono text-xs text-muted-color">{{ r.ref }}</span>
                   <span class="flex-1" />
+                  <RequestSlaClock
+                    :request="r"
+                    :now="now"
+                    :warn="warn"
+                    plain
+                    class="text-right"
+                    :test-id="`board-sla-${r.id}`"
+                  />
                   <CPill
                     v-if="group !== 'priority'"
+                    class="shrink-0"
                     :tone="PRIORITY_TONE[r.priority]"
                     :data-test-id="`board-priority-${r.id}`"
                   >
@@ -88,13 +98,6 @@
                   <CIconTile :icon="projectOf(r).icon" :hue="projectOf(r).hue" size="xs" />
                   <span class="min-w-0 whitespace-normal break-words">{{ projectOf(r).name }}</span>
                 </span>
-                <RequestSlaClock
-                  :request="r"
-                  :now="now"
-                  :warn="warn"
-                  bar
-                  :test-id="`board-sla-${r.id}`"
-                />
               </span>
               <span
                 class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 border-t border-surface text-xs text-muted-color"

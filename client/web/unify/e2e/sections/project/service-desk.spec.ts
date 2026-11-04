@@ -680,7 +680,18 @@ test.describe.serial('the Service Desk', () => {
     await open(page, '/desk/nearBreach', `requests-card-${id}`)
     await expect(byTestId(page, 'section-count-nearBreach')).not.toHaveText('0')
     await expect(byTestId(page, `requests-card-sla-${id}-state`)).toHaveText(/^Overdue by 1d/)
-    await expect(byTestId(page, `requests-card-sla-${id}`)).toContainText('Due')
+    // A card tells its clock in its footer, in words only; a list row
+    // names the clock and draws its bar.
+    const card = byTestId(page, `requests-card-${id}`)
+    await expect(
+      card.locator(`[data-card-part=footer] [data-test-id=requests-card-sla-${id}]`),
+    ).toBeVisible()
+    await expect(byTestId(page, `requests-card-sla-${id}`)).not.toContainText('Due')
+    await expect(byTestId(page, `requests-card-sla-${id}`).locator('.h-1')).toHaveCount(0)
+    await byTestId(page, 'view-list').click()
+    await expect(byTestId(page, `requests-sla-${id}`)).toContainText('Due')
+    await expect(byTestId(page, `requests-sla-${id}`).locator('.h-1')).toHaveCount(1)
+    await byTestId(page, 'view-cards').click()
 
     // A request whose clock has a long way to go is not listed.
     const fresh = await incident(owner, projects[0], `Fresh Alpha ${STAMP}`, 'low')

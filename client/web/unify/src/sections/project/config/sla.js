@@ -172,6 +172,16 @@ export const SLA_TONE = {
   late: 'negative',
 }
 
+// The text colour each state is written in.
+export const SLA_TEXT = {
+  ok: 'text-green-700 dark:text-green-300',
+  near: 'text-amber-700 dark:text-amber-300',
+  breached: 'text-red-700 dark:text-red-300',
+  paused: 'text-muted-color',
+  met: 'text-green-700 dark:text-green-300',
+  late: 'text-red-700 dark:text-red-300',
+}
+
 // The bar colour each state is drawn in.
 export const SLA_BAR = {
   ok: 'bg-green-500',

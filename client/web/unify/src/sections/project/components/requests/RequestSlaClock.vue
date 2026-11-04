@@ -6,13 +6,18 @@
     :data-test-id="testId"
     :data-state="clock.state"
   >
-    <span class="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
-      <span class="text-xs font-bold uppercase tracking-wide text-muted-color">
+    <span class="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+      <span v-if="!plain" class="text-xs font-bold uppercase tracking-wide text-muted-color">
         {{ clockName(request, clock, true) }}
       </span>
-      <CPill :tone="SLA_TONE[clock.state]" :data-test-id="`${testId}-state`">
+      <span
+        class="text-xs font-semibold whitespace-normal break-words"
+        :class="SLA_TEXT[clock.state]"
+        :title="plain ? clockName(request, clock) : undefined"
+        :data-test-id="`${testId}-state`"
+      >
         {{ stateText(request, clock) }}
-      </CPill>
+      </span>
     </span>
     <span v-if="bar" class="h-1 rounded-full bg-emphasis overflow-hidden">
       <span
@@ -25,14 +30,13 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
-import { activeClock, SLA_BAR, SLA_TONE, WARN } from '../../config/sla'
+import { activeClock, SLA_BAR, SLA_TEXT, WARN } from '../../config/sla'
 import { useSlaText } from './useSla'
 
 // The clock a request runs now, in a line: its short name and where it
-// stands, with its bar under it when `bar` is set.
-const { CPill } = components
+// stands in the state's colour, with its bar under it when `bar` is set;
+// where it stands alone when `plain` is set.
 
 const props = defineProps({
   request: { type: Object, required: true },
@@ -40,6 +44,7 @@ const props = defineProps({
   // The share of a target that warns, as the desk sets it.
   warn: { type: Number, default: WARN },
   bar: { type: Boolean, default: false },
+  plain: { type: Boolean, default: false },
   testId: { type: String, required: true },
 })
 
