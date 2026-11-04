@@ -137,6 +137,7 @@
               :options="f.options"
               :placeholder="f.all"
               :hide-search="!f.filter"
+              reset-filter-on-hide
               show-clear
               size="small"
               class="w-full"

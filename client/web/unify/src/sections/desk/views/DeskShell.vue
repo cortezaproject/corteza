@@ -19,6 +19,7 @@
             size="small"
             :hide-search="false"
             auto-filter-focus
+            reset-filter-on-hide
             :filter-placeholder="$t(`${D}.filters.searchProjects`)"
             :show-clear="!!projectFilter"
             class="w-auto min-w-48 max-w-[22rem]"
