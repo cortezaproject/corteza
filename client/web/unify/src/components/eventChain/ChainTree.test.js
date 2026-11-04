@@ -21,7 +21,23 @@ const mountTree = props =>
       ...props,
     },
     global: {
-      plugins: [createI18n({ legacy: false, locale: 'en', missingWarn: false })],
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'en',
+          missingWarn: false,
+          messages: {
+            en: {
+              general: {
+                eventChain: {
+                  hidden: 'An event you cannot see | {count} events you cannot see',
+                  hiddenWhy: 'Outside your view.',
+                },
+              },
+            },
+          },
+        }),
+      ],
       // the app registers PrimeVue's Button globally, as `Button`
       components: { Button: { template: '<b data-pc-name="button"><slot /></b>' } },
     },
@@ -48,5 +64,25 @@ describe('ChainTree', () => {
     expect(w.findAll('[data-test-id="chain-entry"] button')).toHaveLength(0)
     expect(w.find('[data-pc-name="button"]').exists()).toBe(false)
     expect(w.findAll('[data-test-id="chain-entry"]')[1].text()).toContain('event 2')
+  })
+
+  it('counts the events the reader cannot see in one row each run, and says why', async () => {
+    const hidden = (id, parent) => ({ ...at(id, parent), severity: undefined, hidden: true })
+    const w = mountTree({
+      focusID: '1',
+      load: async () => ({
+        entries: [at('1', '0'), hidden('2', '1'), hidden('3', '1'), at('4', '1'), hidden('5', '1')],
+        traced: true,
+      }),
+    })
+    await flushPromises()
+
+    const rows = w.findAll('[data-test-id="chain-hidden"]')
+    expect(rows.map(r => r.text().split('\n')[0].trim())).toEqual([
+      expect.stringContaining('2 events you cannot see'),
+      expect.stringContaining('An event you cannot see'),
+    ])
+    expect(w.findAll('[data-test-id="chain-hidden-why"]')).toHaveLength(2)
+    expect(w.findAll('[data-test-id="chain-entry"]')).toHaveLength(2)
   })
 })

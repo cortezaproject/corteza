@@ -131,7 +131,8 @@ error-title-description: Optional. Shown as the heading of the error notificatio
 eventChain:
   alone: Nothing set this event off, and it set nothing off.
   causedBy: caused by {cause}
-  hidden: An event you cannot see
+  hidden: 'An event you cannot see | {count} events you cannot see'
+  hiddenWhy: Recorded outside this version of the project, or in a part of it your role cannot open.
   hiddenCause: an event you cannot see
   failed: The chain of events this one belongs to could not be loaded.
   folded: '{count} routine read, shown on request | {count} routine reads, shown on request'

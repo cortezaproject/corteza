@@ -73,8 +73,11 @@ export function buildChain(entries, focusID) {
 
 // buildTimeline is the chain in the order it happened: buildChain's rows,
 // each folded group at the time of its first entry, the groups `unfolded`
-// names spelled out entry by entry. Rows keep their depth; an entry and what
-// it caused in the same millisecond keep cause first.
+// names spelled out entry by entry, and entries the reader cannot see that
+// follow one another as one row:
+//   { kind: 'hidden', key, entries, depth, offsetMs }
+// Rows keep their depth; an entry and what it caused in the same millisecond
+// keep cause first.
 export function buildTimeline(entries, focusID, unfolded = new Set()) {
   const chain = buildChain(entries, focusID)
   const first = chain.find(r => r.kind === 'entry')
@@ -99,10 +102,28 @@ export function buildTimeline(entries, focusID, unfolded = new Set()) {
   }
 
   const at = row => (row.kind === 'entry' ? time(row.entry) : time(row.entries[0]))
-  return rows
+  const ordered = rows
     .map((row, i) => ({ row, i }))
     .sort((a, b) => at(a.row) - at(b.row) || a.i - b.i)
     .map(({ row }) => row)
+
+  const out = []
+  for (const row of ordered) {
+    if (row.kind !== 'entry' || !row.entry.hidden) {
+      out.push(row)
+    } else if (out.at(-1)?.kind === 'hidden') {
+      out.at(-1).entries.push(row.entry)
+    } else {
+      out.push({
+        kind: 'hidden',
+        key: `${row.entry.actionID}:hidden`,
+        entries: [row.entry],
+        depth: row.depth,
+        offsetMs: row.offsetMs,
+      })
+    }
+  }
+  return out
 }
 
 // formatOffset is an offset the way the tree shows it: "+0.02s", "+3.1s", "+2m 05s".

@@ -100,6 +100,32 @@ describe('buildTimeline', () => {
     expect(line(rows)).toEqual(['1 <- - @0', '2 <- 1 @1', '4 <- 1 @1', '3 <- 2 @2'])
   })
 
+  it('shows events the reader cannot see that follow one another as one row', () => {
+    const hidden = (ms, id, parent) => ({
+      ...at(ms, id, parent),
+      severity: undefined,
+      hidden: true,
+    })
+    const rows = buildTimeline(
+      [
+        at(0, '1', '0'),
+        hidden(10, '2', '1'),
+        hidden(20, '3', '1'),
+        hidden(30, '4', '0'),
+        at(40, '5', '1'),
+        hidden(50, '6', '1'),
+      ],
+      '1',
+    )
+    expect(rows.map(r => `${r.kind} ${(r.entries || [r.entry]).map(e => e.actionID)}`)).toEqual([
+      'entry 1',
+      'hidden 2,3,4',
+      'entry 5',
+      'hidden 6',
+    ])
+    expect(rows[1].offsetMs).toBe(10)
+  })
+
   it('keeps a cause ahead of what it caused in the same millisecond', () => {
     expect(line(buildTimeline([at(0, '2', '1'), at(0, '1', '0')], '2'))).toEqual([
       '1 <- - @0',

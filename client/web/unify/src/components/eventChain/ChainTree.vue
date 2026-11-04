@@ -23,10 +23,10 @@
         <li
           v-for="row in visible"
           :key="row.key"
-          :data-test-id="row.kind === 'entry' ? 'chain-entry' : 'chain-folded'"
+          :data-test-id="`chain-${row.kind}`"
           :data-action-id="row.entry?.actionID"
           :data-depth="row.depth"
-          :data-hidden="row.entry?.hidden ? 'true' : undefined"
+          :data-hidden="row.kind === 'hidden' ? 'true' : undefined"
           :class="[
             'relative flex flex-col rounded px-2 py-1',
             row.kind === 'entry' && row.entry.actionID === selectedID
@@ -41,16 +41,28 @@
               row.focus
                 ? 'bg-primary border-primary'
                 : 'bg-surface-0 dark:bg-surface-900 border-surface-300 dark:border-surface-600',
-              row.entry?.hidden ? 'border-dashed' : '',
+              row.kind === 'hidden' ? 'border-dashed' : '',
             ]"
           />
 
-          <div v-if="row.kind === 'entry'" class="flex items-start gap-2">
-            <span v-if="row.entry.hidden" class="text-muted-color">
-              {{ $t('general.eventChain.hidden') }}
+          <div v-if="row.kind === 'hidden'" class="flex items-start gap-2">
+            <span class="text-muted-color whitespace-normal break-words">
+              {{
+                $t('general.eventChain.hidden', { count: row.entries.length }, row.entries.length)
+              }}
             </span>
+            <span
+              class="ml-auto font-mono text-xs text-muted-color shrink-0 whitespace-nowrap pt-0.5"
+            >
+              {{
+                row.offsetMs === 0 ? clock(row.entries[0].timestamp) : formatOffset(row.offsetMs)
+              }}
+            </span>
+          </div>
+
+          <div v-else-if="row.kind === 'entry'" class="flex items-start gap-2">
             <button
-              v-else-if="selectable"
+              v-if="selectable"
               type="button"
               class="text-left whitespace-normal break-words hover:underline"
               @click="$emit('select', row.entry)"
@@ -103,7 +115,14 @@
             {{ $t('general.eventChain.folded', { count: row.entries.length }, row.entries.length) }}
           </button>
 
-          <span v-if="lone" class="text-xs text-muted-color" data-test-id="chain-alone">
+          <span
+            v-if="row.kind === 'hidden'"
+            class="text-xs text-muted-color whitespace-normal break-words"
+            data-test-id="chain-hidden-why"
+          >
+            {{ $t('general.eventChain.hiddenWhy') }}
+          </span>
+          <span v-else-if="lone" class="text-xs text-muted-color" data-test-id="chain-alone">
             {{ $t('general.eventChain.alone') }}
           </span>
           <span v-else-if="row.cause" class="text-xs text-muted-color" data-test-id="chain-cause">
@@ -128,8 +147,8 @@ import { buildTimeline, formatOffset } from './chain'
 const { CPill } = components
 
 // An event's chain of cause and effect as a timeline. The screen says how
-// the chain is read and how an event is worded; an entry with `hidden` is a
-// link the reader may not see, shown only by when it happened.
+// the chain is read and how an event is worded; entries with `hidden` are
+// links the reader may not see, shown together by when the first happened.
 const props = defineProps({
   // the event the chain is read for
   focusID: { type: String, required: true },
