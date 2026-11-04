@@ -46,6 +46,29 @@
             size="small"
           />
 
+          <Button
+            :label="$t('system.users.export.buttonLabel')"
+            icon="pi pi-download"
+            size="small"
+            severity="secondary"
+            aria-haspopup="true"
+            aria-controls="user_export_menu"
+            data-test-id="user-export"
+            @click="toggleExportMenu"
+          />
+          <Menu id="user_export_menu" ref="exportMenu" :model="exportMenuItems" popup>
+            <template #item="{ item, props }">
+              <a v-bind="props.action" class="flex flex-col items-start gap-0.5 max-w-72">
+                <span>{{ item.label }}</span>
+                <span class="text-xs text-muted-color whitespace-normal">
+                  {{ item.description }}
+                </span>
+              </a>
+            </template>
+          </Menu>
+
+          <UserImporter v-if="canImport" @imported="filterList" />
+
           <CPermissionsButton
             v-if="canGrant"
             v-tooltip.bottom="$t('general.label.permissions')"
@@ -152,6 +175,8 @@ import { useI18n } from 'vue-i18n'
 import { useScriptButton } from '@/sections/admin/components/Automation/useScriptButton'
 import { useRouter } from 'vue-router'
 import { useGroupNames } from '@/sections/admin/components/UserGroup/groupNames'
+import UserImporter from '@/sections/admin/components/User/UserImporter.vue'
+import { USER_EXPORTS, userExportURL } from '@/sections/admin/components/User/userExport'
 
 const {
   CAvatar,
@@ -174,6 +199,8 @@ const { open: openPermissions } = usePermissions()
 const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'user.create'))
+// The server imports only for someone who may create both users and roles.
+const canImport = computed(() => canCreate.value && rbac.can('system/', 'role.create'))
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 const userStore = useUserStore()
@@ -185,6 +212,21 @@ const filterMenu = ref()
 function toggleFilterMenu(event) {
   filterMenu.value.toggle(event)
 }
+
+// Export menu: one entry per export, each downloading users.zip
+const exportMenu = ref()
+function toggleExportMenu(event) {
+  exportMenu.value.toggle(event)
+}
+
+const exportMenuItems = USER_EXPORTS.map(e => ({
+  label: t(`system.users.export.${e.key}`),
+  description: t(`system.users.export.${e.key}Description`),
+  command: () => {
+    const token = $SystemAPI.accessTokenFn ? $SystemAPI.accessTokenFn() : ''
+    window.open(userExportURL($SystemAPI, token, e))
+  },
+}))
 
 // Column definitions
 const userListFields = [

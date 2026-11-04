@@ -1782,9 +1782,17 @@ users:
     inclRoleMembership: Include role membership
     inclRoles: Include roles
     membershipRequiredLabel: Roles can only be exported when role membership is selected
+    memberships: Users and their role memberships
+    membershipsDescription: Roles are named by handle and must exist where the file is imported.
+    roles: Users, memberships and roles
+    rolesDescription: The roles come along too.
     title: Export users
+    users: Users
+    usersDescription: The accounts only.
   import:
     buttonLabel: Import
+    drop: Drop a user export (.zip) here, or click to choose one
+    hint: New users are created with their role memberships. Users whose email already exists are left as they are.
     title: Import users
     uploadFilePlaceholder: Click or drop files here to import
   list:
