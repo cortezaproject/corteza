@@ -115,11 +115,7 @@
             {{ $t('general.eventChain.folded', { count: row.entries.length }, row.entries.length) }}
           </button>
 
-          <span
-            v-if="row.kind === 'hidden'"
-            class="text-xs text-muted-color whitespace-normal break-words"
-            data-test-id="chain-hidden-why"
-          >
+          <span v-if="row.kind === 'hidden'" class="text-caption" data-test-id="chain-hidden-why">
             {{ $t('general.eventChain.hiddenWhy') }}
           </span>
           <span v-else-if="lone" class="text-xs text-muted-color" data-test-id="chain-alone">
