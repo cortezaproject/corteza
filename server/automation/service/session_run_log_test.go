@@ -14,14 +14,16 @@ import (
 	"go.uber.org/zap"
 )
 
-// an action log that keeps what it is given
+// an action log that keeps what it is given and the cause each was recorded under
 type capturingActionlog struct {
 	actionlog.Recorder
 	recorded []*actionlog.Action
+	parents  []uint64
 }
 
-func (c *capturingActionlog) Record(_ context.Context, a *actionlog.Action) {
+func (c *capturingActionlog) Record(ctx context.Context, a *actionlog.Action) {
 	c.recorded = append(c.recorded, a)
+	c.parents = append(c.parents, actionlog.ParentFromContext(ctx))
 }
 
 // TL;DR: a workflow session leaves one "run" entry in the action log, however
@@ -44,7 +46,9 @@ func TestSession_RecordsOneRunPerSession(t *testing.T) {
 	defer func() { DefaultActionlog = prev }()
 
 	wf := wfexec.NewSession(ctx, wfexec.NewGraph())
-	ses := &types.Session{ID: wf.ID(), WorkflowID: id.Next(), TraceID: "7f", CreatedAt: *now()}
+	ses := &types.Session{
+		ID: wf.ID(), WorkflowID: id.Next(), ProjectID: 42, TraceID: "7f", ParentActionID: 9, CreatedAt: *now(),
+	}
 	svc := &session{
 		store: s,
 		log:   zap.NewNop(),
@@ -65,4 +69,6 @@ func TestSession_RecordsOneRunPerSession(t *testing.T) {
 	req.Equal(WorkflowRunAction, a.Action)
 	req.Equal(actionlog.Error, a.Severity)
 	req.Equal("failed", a.Meta["status"])
+	req.Equal(uint64(42), a.ResourceProjectID, "the run is recorded against its workflow's version")
+	req.Equal(uint64(9), log.parents[0], "the run hangs from what set it off")
 }

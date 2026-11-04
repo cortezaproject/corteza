@@ -26,13 +26,15 @@ func recordWorkflowRun(ctx context.Context, ses *types.Session) {
 	if ses.TraceID != "" {
 		ctx = actionlog.WithTrace(ctx, ses.TraceID)
 	}
+	ctx = actionlog.WithParent(ctx, ses.ParentActionID)
 
 	a := &actionlog.Action{
-		RequestOrigin: actionlog.RequestOrigin_Automation,
-		Resource:      workflowRunResource,
-		Action:        WorkflowRunAction,
-		Severity:      actionlog.Notice,
-		Description:   "Workflow run " + ses.Status.String(),
+		RequestOrigin:     actionlog.RequestOrigin_Automation,
+		ResourceProjectID: ses.ProjectID,
+		Resource:          workflowRunResource,
+		Action:            WorkflowRunAction,
+		Severity:          actionlog.Notice,
+		Description:       "Workflow run " + ses.Status.String(),
 		Meta: actionlog.Meta{
 			"workflowID":   strconv.FormatUint(ses.WorkflowID, 10),
 			"sessionID":    strconv.FormatUint(ses.ID, 10),

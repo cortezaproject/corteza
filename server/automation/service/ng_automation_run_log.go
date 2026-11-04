@@ -24,11 +24,12 @@ func recordNgAutomationRun(ctx context.Context, ex execTypes.Execution) {
 	}
 
 	a := &actionlog.Action{
-		RequestOrigin: actionlog.RequestOrigin_Automation,
-		Resource:      ngAutomationRunResource,
-		Action:        NgAutomationRunAction,
-		Severity:      actionlog.Notice,
-		Description:   "TAQ run " + string(ex.Status),
+		RequestOrigin:     actionlog.RequestOrigin_Automation,
+		ResourceProjectID: ex.ProjectID,
+		Resource:          ngAutomationRunResource,
+		Action:            NgAutomationRunAction,
+		Severity:          actionlog.Notice,
+		Description:       "TAQ run " + string(ex.Status),
 		Meta: actionlog.Meta{
 			"automationID": plainID(ex.ExecutableID),
 			"executionID":  plainID(ex.ID),

@@ -418,7 +418,9 @@ func (svc *session) spawn(ctx context.Context, g *wfexec.Graph, workflowID, proj
 	}
 
 	ses = types.NewSession(ws)
+	ses.ProjectID = s.projectID
 	ses.TraceID = s.traceID
+	ses.ParentActionID = s.parentID
 	if !svc.opt.StackTraceEnabled {
 		ses.DisableStacktrace()
 	}

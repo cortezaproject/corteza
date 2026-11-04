@@ -37,6 +37,9 @@ type (
 
 		// TraceID is the action-log trace the session ran under
 		TraceID string `json:"traceID,omitempty"`
+		// ParentActionID is the action whose consequence the run is; kept
+		// in memory only
+		ParentActionID uint64 `json:"-"`
 
 		Input  *expr.Vars `json:"input"`
 		Output *expr.Vars `json:"output"`
