@@ -44,7 +44,9 @@
         {{ t('general.resourceLabels.form.icon') }}
       </span>
       <div
-        class="grid grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] gap-1 max-h-32 overflow-y-auto"
+        class="grid grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] gap-1"
+        :class="{ 'max-h-32 overflow-y-auto': compact }"
+        data-label-form-icons
       >
         <button
           v-for="i in LABEL_ICONS"
@@ -89,6 +91,8 @@ import { LABEL_HUES, LABEL_ICONS } from './labels'
 
 // The fields of a label: its name, one of the label hues and an icon, with
 // the pill it makes. The parent saves it; Enter in the name asks it to.
+// `compact` scrolls the icons in a short box, for a narrow popover; a
+// dialog shows them all.
 defineOptions({ name: 'CLabelForm' })
 
 export interface LabelDraft {
@@ -97,7 +101,7 @@ export interface LabelDraft {
   icon: string
 }
 
-const props = defineProps<{ modelValue: LabelDraft; error?: string }>()
+const props = defineProps<{ modelValue: LabelDraft; error?: string; compact?: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [LabelDraft]; submit: [] }>()
 
 const { t } = useI18n()

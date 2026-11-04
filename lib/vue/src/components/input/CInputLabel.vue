@@ -94,7 +94,7 @@
         </template>
 
         <template v-else>
-          <CLabelForm v-model="draft" :error="error" @submit="saveDraft" />
+          <CLabelForm v-model="draft" :error="error" compact @submit="saveDraft" />
           <div class="flex justify-end gap-2">
             <Button
               :label="t('general.label.cancel')"

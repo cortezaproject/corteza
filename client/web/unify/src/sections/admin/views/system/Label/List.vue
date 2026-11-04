@@ -79,7 +79,7 @@
   <CDialog
     v-model:visible="formVisible"
     :title="editing ? $t('system.labels.form.editTitle') : $t('system.labels.list.createLabel')"
-    size="sm"
+    size="md"
   >
     <CLabelForm v-model="draft" :error="formError" @submit="saveForm" />
 

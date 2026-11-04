@@ -86,7 +86,7 @@
     <CDialog
       v-model:visible="formVisible"
       :title="editing ? $t(`${BASE}.editTitle`) : $t(`${BASE}.new`)"
-      size="sm"
+      size="md"
     >
       <CLabelForm v-model="draft" :error="formError" @submit="save" />
       <template #footer>

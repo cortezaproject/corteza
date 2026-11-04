@@ -296,7 +296,7 @@
       </template>
     </CDialog>
 
-    <CDialog v-model:visible="formVisible" :title="$t('system.labels.form.editTitle')" size="sm">
+    <CDialog v-model:visible="formVisible" :title="$t('system.labels.form.editTitle')" size="md">
       <CLabelForm v-model="draft" :error="formError" @submit="saveForm" />
       <template #footer>
         <div class="flex justify-end gap-2">
