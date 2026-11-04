@@ -209,29 +209,30 @@ apigw:
       globalEnabled: Showing routes for all incoming requests
     hit:
       body:
-        label: Body
+        description: '{size} bytes, as received.'
+        descriptionJSON: '{size} bytes of JSON, as received.'
+        none: This request had no body.
+        title: Body
       columns:
         hitID: Hit ID
         status: Status
         time: Time
-      description: The status, time, request and response of this one integration gateway request, as recorded by the profiler.
-      general:
-        URL: Request URL
-        duration: Duration
-        end: End
-        headers: Request Headers
-        id: Request ID
-        label: General
-        method: Request Method
-        openRoute: Open Route
-        remoteAddress: Remote Address
-        route: Request Route
-        start: Start
-        statusCode: Status Code
+      copyCurl: Copy as cURL
+      curlCopied: Copied the request as a cURL command
       headers:
-        label: Headers
-      request: Request
-      response: Response
+        description: The request's headers as received. Authorization, Proxy-Authorization and Cookie are masked.
+        none: No headers were recorded.
+        title: Headers
+      openRoute: Open route
+      request:
+        description: What reached the gateway, when, and how it was answered.
+        duration: Duration
+        line: Request
+        ms: '{ms} ms'
+        remoteAddress: Remote address
+        route: Route
+        started: Started
+        title: Request
       title: Request Details
     intro: 'Every request the integration gateway recorded, grouped by route: how many came in, how large they were and how long they took.'
     label: Profiler
@@ -242,7 +243,7 @@ apigw:
       thisConfirm: Delete every request the profiler recorded on {route}? This cannot be undone.
     purgeAll: Purge all
     refreshingIn: Refreshing in {seconds}s
-    routeIntro: Each request recorded on this route, with its status, its timing and the request and response themselves.
+    routeIntro: Each request recorded on this route, with its status and timing. Open one to see its headers and body.
     title: Integration Gateway Profiler
   settings:
     description: Whether the integration gateway profiler records requests, and whether the proxy follows redirects.

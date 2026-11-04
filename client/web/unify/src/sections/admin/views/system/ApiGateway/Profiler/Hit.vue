@@ -15,45 +15,122 @@
               class="mr-auto"
               @click="$router.go(-1)"
             />
+            <Button
+              v-if="hit"
+              icon="pi pi-copy"
+              :label="$t('system.apigw.profiler.hit.copyCurl')"
+              severity="secondary"
+              outlined
+              data-testid="profiler-hit-curl"
+              @click="copyCurl"
+            />
+            <Button
+              v-if="hit?.routeID"
+              icon="pi pi-external-link"
+              :label="$t('system.apigw.profiler.hit.openRoute')"
+              severity="secondary"
+              outlined
+              data-testid="profiler-hit-route"
+              @click="
+                $router.push({ name: 'system.apiGateway.edit', params: { routeID: hit.routeID } })
+              "
+            />
           </CEditorToolbar>
         </template>
 
         <CLoadingState v-if="loading" />
 
-        <CEditorSection
-          v-else-if="hit"
-          id="hit"
-          icon="pi pi-server"
-          :title="$t('system.apigw.profiler.hit.title')"
-          :description="$t('system.apigw.profiler.hit.description')"
-        >
-          <CFormSection :columns="2">
-            <CFormGroup :label="$t('system.apigw.profiler.hit.columns.hitID')">
-              <span class="font-mono text-sm">{{ hit.hitID }}</span>
-            </CFormGroup>
-            <CFormGroup :label="$t('system.apigw.profiler.hit.columns.status')">
-              <CPill
-                :tone="hit.status >= 200 && hit.status < 300 ? 'green' : 'amber'"
-                variant="outline"
+        <template v-else-if="hit">
+          <CEditorSection
+            id="request"
+            icon="pi pi-arrow-right-arrow-left"
+            :title="$t('system.apigw.profiler.hit.request.title')"
+            :description="$t('system.apigw.profiler.hit.request.description')"
+            data-testid="profiler-hit-request"
+          >
+            <CFormSection :columns="2">
+              <CFormGroup
+                :label="$t('system.apigw.profiler.hit.request.line')"
+                class="md:col-span-2"
               >
-                {{ hit.status || '' }}
-              </CPill>
-            </CFormGroup>
-            <CFormGroup :label="$t('system.apigw.profiler.hit.columns.time')">
-              <span>{{ hit.ts ? new Date(hit.ts).toLocaleString() : '' }}</span>
-            </CFormGroup>
-            <CFormGroup :label="$t('system.apigw.profiler.hit.request')" class="md:col-span-2">
-              <pre class="text-xs bg-emphasis p-3 rounded-lg overflow-auto max-h-64">{{
-                JSON.stringify(hit.request, null, 2)
-              }}</pre>
-            </CFormGroup>
-            <CFormGroup :label="$t('system.apigw.profiler.hit.response')" class="md:col-span-2">
-              <pre class="text-xs bg-emphasis p-3 rounded-lg overflow-auto max-h-64">{{
-                JSON.stringify(hit.response, null, 2)
-              }}</pre>
-            </CFormGroup>
-          </CFormSection>
-        </CEditorSection>
+                <span class="flex flex-wrap items-center gap-2">
+                  <CTypeChip :label="hit.method || '—'" />
+                  <span class="font-mono text-sm whitespace-normal break-all">{{ hit.url }}</span>
+                </span>
+              </CFormGroup>
+              <CFormGroup :label="$t('system.apigw.profiler.hit.columns.status')">
+                <span>
+                  <CPill :tone="statusTone(hit.status)" variant="outline">
+                    {{ hit.status || '—' }}
+                  </CPill>
+                </span>
+              </CFormGroup>
+              <CFormGroup :label="$t('system.apigw.profiler.hit.request.route')">
+                <span class="font-mono text-sm">{{ hit.path || '—' }}</span>
+              </CFormGroup>
+              <CFormGroup :label="$t('system.apigw.profiler.hit.request.started')">
+                <span>{{ formatTime(hit.ts) }}</span>
+              </CFormGroup>
+              <CFormGroup :label="$t('system.apigw.profiler.hit.request.duration')">
+                <span>
+                  {{ $t('system.apigw.profiler.hit.request.ms', { ms: hit.durationMs }) }}
+                </span>
+              </CFormGroup>
+              <CFormGroup :label="$t('system.apigw.profiler.hit.request.remoteAddress')">
+                <span class="font-mono text-sm">{{ hit.remoteAddress || '—' }}</span>
+              </CFormGroup>
+              <CFormGroup :label="$t('system.apigw.profiler.hit.columns.hitID')">
+                <span class="font-mono text-sm whitespace-normal break-all">{{ hit.hitID }}</span>
+              </CFormGroup>
+            </CFormSection>
+          </CEditorSection>
+
+          <CEditorSection
+            id="headers"
+            icon="pi pi-list"
+            :title="$t('system.apigw.profiler.hit.headers.title')"
+            :description="
+              $t('system.apigw.profiler.hit.headers.description', { count: hit.headers.length })
+            "
+            data-testid="profiler-hit-headers"
+          >
+            <dl
+              v-if="hit.headers.length"
+              class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 m-0 text-sm"
+            >
+              <template v-for="h in hit.headers" :key="h.name">
+                <dt class="text-muted-color">{{ h.name }}</dt>
+                <dd class="m-0 font-mono whitespace-normal break-all">{{ h.value }}</dd>
+              </template>
+            </dl>
+            <p v-else class="text-sm text-muted-color m-0">
+              {{ $t('system.apigw.profiler.hit.headers.none') }}
+            </p>
+          </CEditorSection>
+
+          <CEditorSection
+            id="body"
+            icon="pi pi-code"
+            :title="$t('system.apigw.profiler.hit.body.title')"
+            :description="
+              hit.bodySize
+                ? $t(
+                    `system.apigw.profiler.hit.body.${hit.bodyIsJSON ? 'descriptionJSON' : 'description'}`,
+                    { size: hit.bodySize },
+                  )
+                : $t('system.apigw.profiler.hit.body.none')
+            "
+            data-testid="profiler-hit-body"
+          >
+            <CCodeEditor
+              v-if="hit.bodySize"
+              :model-value="hit.bodyText"
+              :language="hit.bodyIsJSON ? 'json' : 'text'"
+              read-only
+              min-height="12rem"
+            />
+          </CEditorSection>
+        </template>
 
         <div v-else class="text-center p-8 text-muted-color">
           {{ $t('general.notFound') }}
@@ -68,10 +145,18 @@ import { inject, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
-import { normalizeHit } from './hit'
+import { curlCommand, normalizeHit, statusTone } from './hit'
 
-const { CEditorSection, CEditorSections, CEditorToolbar, CLoadingState, CPill, CViewContainer } =
-  components
+const {
+  CCodeEditor,
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CLoadingState,
+  CPill,
+  CTypeChip,
+  CViewContainer,
+} = components
 const route = useRoute()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')
@@ -79,6 +164,8 @@ const { t } = useI18n()
 
 const hit = ref(null)
 const loading = ref(false)
+
+const formatTime = ts => (ts ? new Date(ts).toLocaleString() : '—')
 
 async function loadHit() {
   loading.value = true
@@ -89,6 +176,12 @@ async function loadHit() {
   } finally {
     loading.value = false
   }
+}
+
+async function copyCurl() {
+  const origin = new URL($SystemAPI.baseURL, window.location.href).origin
+  await navigator.clipboard.writeText(curlCommand(hit.value, origin)).catch(() => {})
+  $toast.toastSuccess(t('system.apigw.profiler.hit.curlCopied'))
 }
 
 onMounted(() => loadHit())
