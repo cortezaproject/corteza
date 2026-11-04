@@ -1347,6 +1347,7 @@ settings:
         system-users: System users
       title: Discovery
     external:
+      configure: Configure
       description: Sign-in through outside identity providers such as SAML, OpenID Connect, Google, GitHub, Facebook and LinkedIn.
       enabled: Enable external authentication
       enabledDescription: Offers sign-in through the identity providers below; when off, none is shown or accepted.

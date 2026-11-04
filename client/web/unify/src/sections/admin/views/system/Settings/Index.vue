@@ -326,12 +326,7 @@
               />
             </div>
 
-            <CResourceTable
-              :items="providerItems"
-              :fields="providerFields"
-              :action-items="getProviderActions"
-              primary-key="tag"
-            >
+            <CResourceTable :items="providerItems" :fields="providerFields" primary-key="tag">
               <template #body-enabled="{ data }">
                 <CCheckbox
                   :key="`${data.tag || ''}:${data.provider}:${tickRedirects}`"
@@ -360,6 +355,40 @@
                   >
                     {{ $t('system.settings.editor.external.notConfigured') }}
                   </CPill>
+                </div>
+              </template>
+
+              <template #body-configure="{ data }">
+                <div class="flex items-center justify-end gap-1">
+                  <Button
+                    :label="$t('system.settings.editor.external.configure')"
+                    :disabled="data.deleted"
+                    severity="secondary"
+                    size="small"
+                    outlined
+                    :data-test-id="`provider-configure-${data.provider || data.tag}`"
+                    @click="openEditor(data.editor)"
+                  />
+                  <Button
+                    v-if="data.canDelete && !data.deleted"
+                    v-tooltip.top="$t('general.label.delete')"
+                    icon="pi pi-trash"
+                    :aria-label="$t('general.label.delete')"
+                    severity="danger"
+                    size="small"
+                    text
+                    @click="data.toggleDelete()"
+                  />
+                  <Button
+                    v-if="data.canDelete && data.deleted"
+                    v-tooltip.top="$t('general.label.restore')"
+                    icon="pi pi-replay"
+                    :aria-label="$t('general.label.restore')"
+                    severity="warn"
+                    size="small"
+                    text
+                    @click="data.toggleDelete()"
+                  />
                 </div>
               </template>
             </CResourceTable>
@@ -702,29 +731,8 @@ const providerFields = [
     headerStyle: 'width: 200px',
   },
   { key: 'info', header: t('system.settings.editor.external.table.header.info') },
+  { key: 'configure', header: '', headerStyle: 'width: 160px' },
 ]
-
-function getProviderActions(data) {
-  const items = []
-
-  items.push({
-    label: t('general.label.edit'),
-    icon: 'pi pi-pencil',
-    command: () => openEditor(data.editor),
-  })
-
-  if (data.canDelete) {
-    items.push({ separator: true })
-    items.push({
-      label: data.deleted ? t('general.label.restore') : t('general.label.delete'),
-      icon: data.deleted ? 'pi pi-replay' : 'pi pi-trash',
-      class: data.deleted ? '' : 'text-red-500',
-      command: () => data.toggleDelete(),
-    })
-  }
-
-  return items
-}
 
 function openEditor({ component, title, data, updater, check = null }) {
   modal.open = true
