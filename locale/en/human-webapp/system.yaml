@@ -1239,6 +1239,7 @@ settings:
       internal:
         description: Whether people can sign in with an email and password, reset their password, sign up on their own and upload a profile picture.
         enabled: Internal authentication enabled
+        enabledDescription: Lets people sign in with an email address and a password.
         password-constraints:
           description: The minimum length and the number of digits, upper-case, lower-case and special characters a password must contain.
           ignored-security: The system is configured to ignore password security constraints which are insecure on production deployments. If this is a production deployment, please contact your administrator to update the system configuration (the AUTH_PASSWORD_SECURITY .env variable).
@@ -1254,8 +1255,10 @@ settings:
           min-upper-case-length: Minimum number of upper case characters
           title: Password constraints
         password-reset:
+          description: Shows a 'Forgot password' link that emails a link to set a new one.
           enabled: Password reset enabled
         profile-avatar:
+          description: Lets people upload their own profile picture.
           enabled: Profile avatar enabled
         send-user-invite-email:
           description: When enabled, this configuration sends an invite email to a newly created user via the CLI
@@ -1267,7 +1270,9 @@ settings:
           title: Invite email
         signup:
           email-confirmation-required: Signup email confirmation required
+          emailConfirmationDescription: New accounts must confirm their email address before they can sign in.
           enabled: Signup enabled
+          enabledDescription: Lets anyone create their own account from the sign-in page.
           split-credentials-check:
             description: Ask for the email first and the password on a second screen.
             hint: A user with no password set goes straight to the external identity provider when only one is configured.
@@ -1277,12 +1282,13 @@ settings:
         description: The sender address and name used on authentication emails such as password resets, confirmations and invites.
         from-address: Sender's address
         from-name: Sender's name
-        title: Authentication email sender mail
+        title: Authentication email sender
         validate-email: Please enter valid email address
       mfa:
         description: "Second sign-in factors: one-time codes sent by email and authenticator app (TOTP) codes, and whether each one is enforced."
         TOTP:
           enabled: Enable TOTP (time-based one-time password via mobile app)
+          enabledDescription: Offers a code from an authenticator app as a second sign-in step.
           enforced: Require all users to use TOTP
           enforcedDescription: Users set up an authenticator app at their next sign-in and cannot remove it.
           issuer:
@@ -1290,6 +1296,7 @@ settings:
             label: Issuer
         emailOTP:
           enabled: Enable email OTP (one-time password sent to email)
+          enabledDescription: Offers a one-time code sent by email as a second sign-in step.
           enforced: Require all users to use email OTP
           enforcedDescription: Every sign-in asks for a code sent by email, and users cannot turn it off.
           expires:
@@ -1358,6 +1365,7 @@ settings:
         clientKey: Client key
         clientSecret: Secret
         enabled: Enabled
+        enabledDescription: Shows this provider on the sign-in page once its issuer, client ID and secret are set.
         handle: Handle
         issuer: OIDC Issuer URL
         issuerHint: Where to find the /.well-known/openid-configuration (without the /.well-known/openid-configuration part)
@@ -1385,6 +1393,7 @@ settings:
             sign-method: Method to use on signed requests
             sign-requests: Sign AuthNRequest and assertion
         enabled: Enabled
+        enabledDescription: Shows a SAML sign-in button on the sign-in page.
         idp:
           ident-handle: Handle field
           ident-identifier: Identifier field
@@ -1416,6 +1425,7 @@ settings:
         clientKey: Client key
         clientSecret: Secret
         enabled: Enabled
+        enabledDescription: Shows this provider on the sign-in page once its client ID and secret are filled in.
       table:
         header:
           enabled: Enabled

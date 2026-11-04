@@ -56,6 +56,7 @@
   },
   "radio-button": {},
   "toggle-switch": {
+    "sections/admin/views/system/Settings/Index.vue": 1,
     "sections/project/companion/kinds/JourneyKind.vue": 1,
     "sections/project/companion/kinds/RowsKind.vue": 1,
     "sections/project/companion/kinds/SwitchesKind.vue": 1,

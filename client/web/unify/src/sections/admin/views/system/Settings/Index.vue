@@ -19,45 +19,59 @@
             <CInputToggleCard
               v-model="settings['auth.internal.enabled']"
               :label="$t('system.settings.editor.auth.internal.enabled')"
-            />
-
-            <CInputToggleCard
-              v-model="settings['auth.internal.password-reset.enabled']"
-              :label="$t('system.settings.editor.auth.internal.password-reset.enabled')"
-            />
-
-            <CInputToggleCard
-              v-model="settings['auth.internal.signup.email-confirmation-required']"
-              :label="$t('system.settings.editor.auth.internal.signup.email-confirmation-required')"
-            />
-
-            <CInputToggleCard
-              v-model="settings['auth.internal.signup.enabled']"
-              :label="$t('system.settings.editor.auth.internal.signup.enabled')"
+              :description="$t('system.settings.editor.auth.internal.enabledDescription')"
             />
 
             <CInputToggleCard
               v-model="settings['auth.internal.profile-avatar.enabled']"
               :label="$t('system.settings.editor.auth.internal.profile-avatar.enabled')"
+              :description="$t('system.settings.editor.auth.internal.profile-avatar.description')"
             />
 
-            <CInputToggleCard
-              v-model="settings['auth.internal.split-credentials-check']"
-              :label="
-                $t('system.settings.editor.auth.internal.signup.split-credentials-check.label')
-              "
-              :description="
-                $t(
-                  'system.settings.editor.auth.internal.signup.split-credentials-check.description',
-                )
-              "
-              :hint="$t('system.settings.editor.auth.internal.signup.split-credentials-check.hint')"
-            />
+            <template v-if="settings['auth.internal.enabled']">
+              <CInputToggleCard
+                v-model="settings['auth.internal.signup.enabled']"
+                :label="$t('system.settings.editor.auth.internal.signup.enabled')"
+                :description="$t('system.settings.editor.auth.internal.signup.enabledDescription')"
+              />
+
+              <CInputToggleCard
+                v-model="settings['auth.internal.signup.email-confirmation-required']"
+                :label="
+                  $t('system.settings.editor.auth.internal.signup.email-confirmation-required')
+                "
+                :description="
+                  $t('system.settings.editor.auth.internal.signup.emailConfirmationDescription')
+                "
+              />
+
+              <CInputToggleCard
+                v-model="settings['auth.internal.password-reset.enabled']"
+                :label="$t('system.settings.editor.auth.internal.password-reset.enabled')"
+                :description="$t('system.settings.editor.auth.internal.password-reset.description')"
+              />
+
+              <CInputToggleCard
+                v-model="settings['auth.internal.split-credentials-check']"
+                :label="
+                  $t('system.settings.editor.auth.internal.signup.split-credentials-check.label')
+                "
+                :description="
+                  $t(
+                    'system.settings.editor.auth.internal.signup.split-credentials-check.description',
+                  )
+                "
+                :hint="
+                  $t('system.settings.editor.auth.internal.signup.split-credentials-check.hint')
+                "
+              />
+            </template>
           </CFormSection>
         </CEditorSection>
 
         <!-- Password Constraints -->
         <CEditorSection
+          v-if="settings['auth.internal.enabled']"
           id="passwordConstraints"
           icon="pi pi-key"
           :title="$t('system.settings.editor.auth.internal.password-constraints.title')"
@@ -171,10 +185,12 @@
             <CInputToggleCard
               v-model="settings['auth.multi-factor.email-otp.enabled']"
               :label="$t('system.settings.editor.auth.mfa.emailOTP.enabled')"
+              :description="$t('system.settings.editor.auth.mfa.emailOTP.enabledDescription')"
               @update:modelValue="onEmailOtpToggle"
             />
 
             <CFormGroup
+              v-if="settings['auth.multi-factor.email-otp.enabled']"
               :label="$t('system.settings.editor.auth.mfa.emailOTP.expires.label')"
               :description="$t('system.settings.editor.auth.mfa.emailOTP.expires.description')"
             >
@@ -201,10 +217,12 @@
             <CInputToggleCard
               v-model="settings['auth.multi-factor.totp.enabled']"
               :label="$t('system.settings.editor.auth.mfa.TOTP.enabled')"
+              :description="$t('system.settings.editor.auth.mfa.TOTP.enabledDescription')"
               @update:modelValue="onTotpToggle"
             />
 
             <CFormGroup
+              v-if="settings['auth.multi-factor.totp.enabled']"
               :label="$t('system.settings.editor.auth.mfa.TOTP.issuer.label')"
               :description="$t('system.settings.editor.auth.mfa.TOTP.issuer.description')"
             >
@@ -224,7 +242,7 @@
           </CFormSection>
         </CEditorSection>
 
-        <!-- Authentication email sender mail -->
+        <!-- Authentication email sender -->
         <CEditorSection
           id="mail"
           icon="pi pi-envelope"
@@ -261,6 +279,7 @@
             />
 
             <CFormGroup
+              v-if="settings['auth.internal.send-user-invite-email.enabled']"
               :label="
                 $t('system.settings.editor.auth.internal.send-user-invite-email.expires.label')
               "
@@ -293,6 +312,7 @@
             />
 
             <CFormGroup
+              v-if="settings['auth.auto-logout.enabled']"
               :label="$t('system.settings.editor.auth.auto-logout.timeout.label')"
               :description="$t('system.settings.editor.auth.auto-logout.timeout.description')"
             >
@@ -326,19 +346,25 @@
               />
             </div>
 
-            <CResourceTable :items="providerItems" :fields="providerFields" primary-key="tag">
+            <CResourceTable
+              v-if="external.enabled"
+              :items="providerItems"
+              :fields="providerFields"
+              primary-key="tag"
+            >
               <template #body-enabled="{ data }">
-                <CCheckbox
+                <ToggleSwitch
                   :key="`${data.tag || ''}:${data.provider}:${tickRedirects}`"
                   :model-value="data.enabled"
                   :aria-label="$t('general.enabled')"
+                  :data-test-id="`provider-enabled-${data.provider || data.tag}`"
                   @update:model-value="data.enable($event)"
                 />
               </template>
 
               <template #body-provider="{ data }">
                 <span :class="{ 'line-through opacity-40': data.deleted }">
-                  {{ data.provider || data.tag }}
+                  {{ data.label || data.provider || data.tag }}
                 </span>
               </template>
 
@@ -623,8 +649,8 @@ const modalIncomplete = computed(
   () => !!modal.check && providerNotConfigured(modal.data, { oidc: modal.check === 'oidc' }),
 )
 
-// Ticking a provider that lacks its credentials opens its editor instead; the
-// count re-mounts the checkbox, which otherwise keeps showing its own tick
+// Switching on a provider that lacks its credentials opens its editor instead;
+// the count re-mounts the switch, which otherwise keeps showing itself on
 const tickRedirects = ref(0)
 
 function enableProvider(key, i, val, editor) {
@@ -644,6 +670,16 @@ const idpSecurity = {
   prohibitedRoles: [],
   forcedRoles: [],
 }
+
+// Display names of the built-in providers, whose handles are lower case
+const PROVIDER_LABELS = {
+  google: 'Google',
+  github: 'GitHub',
+  facebook: 'Facebook',
+  linkedin: 'LinkedIn',
+}
+
+const providerLabel = handle => PROVIDER_LABELS[handle] || handle
 
 // Table items
 const providerItems = computed(() => {
@@ -699,13 +735,14 @@ const providerItems = computed(() => {
     const editor = {
       component: ExternalStd,
       data: p,
-      title: p.handle,
+      title: providerLabel(p.handle),
       updater: changed => updater('standard', changed, i),
       check: 'standard',
     }
 
     items.push({
       provider: p.handle,
+      label: providerLabel(p.handle),
       info: p.key,
       enabled: p.enabled,
       notConfigured: providerNotConfigured(p),
@@ -721,14 +758,14 @@ const providerItems = computed(() => {
 
 const providerFields = [
   {
-    key: 'enabled',
-    header: t('system.settings.editor.external.table.header.enabled'),
-    headerStyle: 'width: 80px',
-  },
-  {
     key: 'provider',
     header: t('system.settings.editor.external.table.header.provider'),
     headerStyle: 'width: 200px',
+  },
+  {
+    key: 'enabled',
+    header: t('system.settings.editor.external.table.header.enabled'),
+    headerStyle: 'width: 100px',
   },
   { key: 'info', header: t('system.settings.editor.external.table.header.info') },
   { key: 'configure', header: '', headerStyle: 'width: 160px' },

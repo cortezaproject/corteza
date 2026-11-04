@@ -3,6 +3,7 @@
     <CInputToggleCard
       v-model="model.enabled"
       :label="$t('system.settings.editor.external.oidc.enabled')"
+      :description="$t('system.settings.editor.external.oidc.enabledDescription')"
     />
 
     <CFormSection :columns="2">

@@ -3,6 +3,7 @@
     <CInputToggleCard
       v-model="model.enabled"
       :label="$t('system.settings.editor.external.saml.enabled')"
+      :description="$t('system.settings.editor.external.saml.enabledDescription')"
     />
 
     <CFormGroup
