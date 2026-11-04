@@ -100,7 +100,7 @@
         <PaneHeader
           v-if="section && !itemOpen"
           class="shrink-0 rounded-t-none lg:rounded-t-xl overflow-hidden"
-          :icon="section.icon"
+          :icon="look.icon"
           :tint="section.hue"
           :title="paneTitle"
           :lead="paneLead?.text || paneText"
@@ -167,9 +167,9 @@
             <DeskOverview v-else-if="isOverview" />
             <SectionPlaceholder
               v-else-if="section"
-              :icon="section.icon"
+              :icon="look.icon"
               :tint="section.hue"
-              :title="$t(section.labelKey)"
+              :title="paneTitle"
               :text="placeholderText"
               :note="$t('project.console.placeholder')"
               data-test-id="section-placeholder"
@@ -211,7 +211,7 @@ import {
 import { projectColor, projectIcon } from '../../project/config/projects'
 import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
-import { DESK, landingSection, queueValue, subOf } from '../../project/config/stages'
+import { DESK, landingSection, paneLook, queueValue, subOf } from '../../project/config/stages'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
 
 const { CEmptyState, CIconTile, CInputSelect, CSegmented } = components
@@ -454,6 +454,8 @@ watch([projectFilter, versionFilter], loadCounts, { immediate: true })
 // The queue in view: a category always lists one of its queues.
 const queueShown = computed(() => (itemOpen.value ? null : subOf(section.value, subKey.value)))
 const paneTitle = computed(() => t(queueShown.value?.labelKey || section.value?.labelKey || ''))
+// The pane header's icon, as the section's menu row draws it.
+const look = computed(() => paneLook(section.value, subKey.value))
 
 const lead = computed(() => {
   const queueLead = queueShown.value?.leadKey

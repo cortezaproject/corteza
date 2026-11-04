@@ -163,7 +163,7 @@ describe('SectionNav', () => {
     )
   })
 
-  it('draws the pages section in its menu icon, keeping its own for the pane', () => {
+  it('draws the pages section in its menu icon', () => {
     const label = key =>
       mountNav({ current: key })
         .get(`[data-test-id="section-${key}"]`)

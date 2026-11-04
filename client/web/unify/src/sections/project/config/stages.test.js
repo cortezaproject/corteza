@@ -5,6 +5,7 @@ import {
   landingSection,
   movedSection,
   DESK,
+  paneLook,
   QUEUES,
   queuesOf,
   PUBLISH,
@@ -320,5 +321,42 @@ describe('readableStage', () => {
     expect(readsSectionOf(PUBLISH, PUBLISH.sections[0], none)).toBe(true)
     expect(readsSectionOf(CHANGELOG, CHANGELOG.sections[0], none)).toBe(true)
     expect(readsSectionOf(govern, { key: 'dpia' }, none)).toBe(false)
+  })
+})
+
+// A pane header names its section the way the menu row does.
+describe('paneLook', () => {
+  const sectionOf = (stage, key) => stageByKey(stage).sections.find(s => s.key === key)
+
+  it('shows a section by its menu icon and label', () => {
+    expect(paneLook(sectionOf('build', 'pages'))).toEqual({
+      icon: 'pi pi-box',
+      labelKey: 'project.console.navLabels.pages',
+      leadKey: 'project.console.leads.pages',
+    })
+    expect(paneLook(sectionOf('build', 'dataLayer'))).toMatchObject({
+      icon: 'pi pi-database',
+      labelKey: 'project.console.sections.dataLayer',
+    })
+  })
+
+  it('shows a category of queues as the queue open, its first when none is', () => {
+    const incidents = sectionOf('manage', 'incidents')
+    expect(paneLook(incidents, 'aiBehaviour')).toEqual({
+      icon: 'pi pi-sparkles',
+      labelKey: 'project.console.subs.incidents.aiBehaviour',
+      leadKey: 'project.console.subLeads.incidents.aiBehaviour',
+    })
+    expect(paneLook(incidents).labelKey).toBe('project.console.subs.incidents.firstLine')
+    expect(
+      paneLook(
+        DESK.sections.find(s => s.key === 'privacy'),
+        'erasure',
+      ).icon,
+    ).toBe('pi pi-eraser')
+  })
+
+  it('keeps a work view as itself', () => {
+    expect(paneLook(sectionOf('manage', 'my')).labelKey).toBe('project.console.sections.my')
   })
 })

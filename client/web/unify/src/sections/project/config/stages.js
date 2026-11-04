@@ -406,3 +406,18 @@ export const landingSection = (stage, key) =>
 // The sub-item of `section` named `key`, else its first; null when it has none.
 export const subOf = (section, key) =>
   section?.subs?.length ? section.subs.find(s => s.key === key) || section.subs[0] : null
+
+// What a section's pane header shows, as its menu row names it: a category of
+// queues as the queue open (`sub`, else its first), any other section by its
+// menu icon and label.
+export const paneLook = (section, sub) => {
+  const queue = MANAGE_GROUPS.some(g => g.queues && g.key === section?.group)
+    ? subOf(section, sub)
+    : null
+  if (queue) return { icon: queue.icon, labelKey: queue.labelKey, leadKey: queue.leadKey }
+  return {
+    icon: section?.navIcon || section?.icon || '',
+    labelKey: section?.navLabelKey || section?.labelKey || '',
+    leadKey: section?.leadKey || '',
+  }
+}

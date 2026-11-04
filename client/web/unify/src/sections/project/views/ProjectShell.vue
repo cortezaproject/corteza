@@ -67,10 +67,10 @@
           <PaneHeader
             v-if="section && !itemOpen && !restricted"
             class="shrink-0 rounded-t-none lg:rounded-t-xl overflow-hidden"
-            :icon="section.icon"
+            :icon="look.icon"
             :tint="section.hue"
-            :title="$t(section.labelKey)"
-            :lead="paneLead?.text || lead"
+            :title="$t(look.labelKey)"
+            :lead="paneLead?.text || headerLead"
           >
             <template v-if="(showViews && !phone) || hasGraph" #actions>
               <Button
@@ -139,10 +139,10 @@
               />
               <SectionPlaceholder
                 v-else-if="section"
-                :icon="section.icon"
+                :icon="look.icon"
                 :tint="section.hue"
-                :title="$t(section.labelKey)"
-                :text="lead"
+                :title="$t(look.labelKey)"
+                :text="headerLead"
                 :note="$t('project.console.placeholder')"
                 data-test-id="section-placeholder"
               />
@@ -190,6 +190,7 @@ import { userReads } from '../config/projectRoles'
 import {
   landingSection,
   movedSection,
+  paneLook,
   readableStage,
   readsSectionOf,
   STAGES,
@@ -407,6 +408,14 @@ const lead = computed(() =>
   section.value && te(section.value.leadKey)
     ? t(section.value.leadKey, { project: project.value?.name })
     : '',
+)
+
+// The pane header's icon, title and lead, as the section's menu row names it.
+const look = computed(() => paneLook(section.value, subKey.value))
+const headerLead = computed(() =>
+  look.value.leadKey !== section.value?.leadKey && te(look.value.leadKey)
+    ? t(look.value.leadKey, { project: project.value?.name })
+    : lead.value,
 )
 
 const go = (stageKey, sectionKey, replace = false, id = projectId.value, query = undefined) => {
