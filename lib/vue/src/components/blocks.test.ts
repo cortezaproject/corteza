@@ -54,7 +54,7 @@ describe('CEntityLabel', () => {
       props: { icon: 'pi pi-bolt', hue: 'orange', tile: 'soft', size: 'sm', title: 'Escalate' },
     })
     const tile = w.find('[data-entity-part="tile"]')
-    expect(tile.classes()).toEqual(expect.arrayContaining(['w-8', 'bg-orange-50']))
+    expect(tile.classes()).toEqual(expect.arrayContaining(['w-8', 'bg-orange-100']))
     expect(w.find('[data-entity-part="subtitle"]').exists()).toBe(false)
   })
 
@@ -117,7 +117,7 @@ describe('CValueUnset, CFieldMessage and CIconTile', () => {
     )
     expect(
       mount(CIconTile, { props: { hue: 'orange', tile: 'soft', size: 'sm' } }).classes(),
-    ).toEqual(expect.arrayContaining(['w-8', 'bg-orange-50']))
+    ).toEqual(expect.arrayContaining(['w-8', 'bg-orange-100']))
   })
 })
 

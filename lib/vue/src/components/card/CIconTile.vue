@@ -9,9 +9,9 @@ import { computed } from 'vue'
 import { hue as hueOf } from '../../utils/hues'
 
 // The icon tile that names a thing in its hue: `solid` a filled tile with a
-// white icon, `soft` a light tint. `md` beside a card or page heading, `sm`
-// in a row or menu, `xs` inline with a line of text, as in a select's value.
-// CEntityLabel puts a title beside it.
+// white icon, `soft` a tint with the glyph in the hue. `md` beside a card or
+// page heading, `sm` in a row or menu, `xs` inline with a line of text, as in
+// a select's value. CEntityLabel puts a title beside it.
 defineOptions({ name: 'CIconTile' })
 
 export type IconTile = 'solid' | 'soft'
@@ -33,6 +33,6 @@ const GLYPH = { md: '', sm: '', xs: 'text-[0.6rem]' }
 
 const tileClass = computed(() => {
   const h = hueOf(props.hue)
-  return props.tile === 'soft' ? `${h.bg} ${h.text}` : h.solid
+  return props.tile === 'soft' ? h.tint : h.solid
 })
 </script>

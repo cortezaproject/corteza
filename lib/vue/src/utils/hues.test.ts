@@ -25,7 +25,7 @@ describe('hues', () => {
   it('gives every hue every part', () => {
     for (const name of Object.keys(HUES)) {
       expect(Object.keys(hue(name)).sort(), name).toEqual(
-        ['bg', 'border', 'pill', 'ring', 'solid', 'stroke', 'text'].sort(),
+        ['bg', 'border', 'pill', 'ring', 'solid', 'stroke', 'text', 'tint'].sort(),
       )
     }
   })

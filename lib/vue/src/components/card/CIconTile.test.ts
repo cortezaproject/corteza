@@ -18,4 +18,13 @@ describe('CIconTile', () => {
     expect(tile('xs').find('i').classes()).toContain('text-[0.6rem]')
     expect(tile('md').find('i').classes()).toEqual(['pi', 'pi-folder'])
   })
+
+  // A soft tile is a tint one step stronger than a background wash, its glyph
+  // in the hue; a solid one is filled with a white glyph.
+  it('draws a soft tile as its hue tint, a solid one filled', () => {
+    const soft = mount(CIconTile, { props: { icon: 'pi pi-folder', hue: 'blue', tile: 'soft' } })
+    expect(soft.classes()).toEqual(expect.arrayContaining(['bg-blue-100', 'text-blue-700']))
+    expect(soft.classes()).not.toContain('bg-blue-50')
+    expect(tile().classes()).toEqual(expect.arrayContaining(['bg-blue-600', 'text-white']))
+  })
 })

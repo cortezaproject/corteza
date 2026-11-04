@@ -88,7 +88,7 @@ describe('CCard', () => {
 
     const soft = mount(CCard, { props: { icon: 'pi pi-lock', hue: 'teal', tile: 'soft' } })
     expect(part(soft, 'tile').classes()).toEqual(
-      expect.arrayContaining(['bg-teal-50', 'text-teal-600']),
+      expect.arrayContaining(['bg-teal-100', 'text-teal-700']),
     )
 
     const unknown = mount(CCard, { props: { icon: 'pi pi-lock', hue: 'chartreuse' } })
