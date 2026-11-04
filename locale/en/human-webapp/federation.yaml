@@ -35,15 +35,12 @@ nodes:
       updatedAt: Updated at
       url: Server URL
     invite:
-      body: '{sender} invites you to pair your server with {server}, so the two can exchange records.'
-      closing: 'Kind regards, {sender}'
       error: The invitation could not be sent
-      hello: Hello,
+      preview: The invitation email as it will be sent
+      previewError: The email preview could not be loaded. You can still copy the link or send the invitation.
       send: Send email
-      steps: In your admin area, open Federation › Nodes, choose Pair Node and paste the link below. We then confirm the pair on our side.
-      subject: 'Invitation to pair with {server}'
+      subject: 'Subject:'
       success: 'Invitation sent to {to}'
-      thisServer: our server
       to: Email it to
     pairing:
       confirm: Confirm pair

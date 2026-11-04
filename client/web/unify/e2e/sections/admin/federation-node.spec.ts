@@ -3,7 +3,8 @@ import { expect, test } from '../../fixtures'
 
 // Contract under test: sections/admin/views/federation/Node — a deleted node is
 // listed under the Deleted status and restored from its row or its editor, and
-// the pairing link dialog emails the link to the node's contact.
+// the pairing link dialog previews the invitation email the server renders from
+// its template and has it sent to the node's contact.
 //
 // Federation's API exists only where FEDERATION_ENABLED is on; elsewhere the
 // spec skips. Nodes are soft-deleted, so the node is left deleted afterwards.
@@ -91,12 +92,13 @@ test.describe('federation nodes', () => {
   test("the pairing link is emailed to the node's contact", async ({ page }) => {
     test.skip(!nodeID, 'federation is disabled on this stack')
 
-    // The send is answered here: whether this stack has mail set up is not
-    // what the screen decides.
+    // The preview is the server's own render; the send is answered here,
+    // since whether this stack has mail set up is not what the screen decides.
     let sent: any = null
-    await page.route('**/notification/email', async route => {
+    await page.route('**/federation/nodes/*/invitation', async route => {
+      if (route.request().method() !== 'POST') return route.fallback()
       sent = route.request().postDataJSON()
-      await route.fulfill({ json: { response: true } })
+      await route.fulfill({ json: { success: { message: 'OK' } } })
     })
 
     await page.goto(`/admin/federation/nodes/${nodeID}`)
@@ -107,14 +109,18 @@ test.describe('federation nodes', () => {
     const link = await dialog.locator('[data-test-id="node-pairing-link"]').inputValue()
     expect(link).toContain(`${nodeID}:`)
     await expect(dialog.locator('[data-test-id="node-invite-to"]')).toHaveValue(CONTACT)
-    await expect(dialog.locator('[data-test-id="node-invite-preview"]')).toContainText(link)
+
+    await expect(dialog.locator('[data-test-id="node-invite-preview"]')).toContainText(
+      'Invitation to pair with',
+    )
+    const email = dialog.frameLocator('[data-test-id="node-invite-frame"]')
+    await expect(email.locator('h1')).toContainText('Pair your server with')
+    await expect(email.locator('body')).toContainText(link)
 
     await dialog.locator('[data-test-id="node-invite-send"]').click()
 
     await expect(page.getByText(`Invitation sent to ${CONTACT}`)).toBeVisible()
     await expect(dialog).toBeHidden()
-    expect(sent.to).toEqual([CONTACT])
-    expect(sent.subject).toMatch(/^Invitation to pair with /)
-    expect(JSON.stringify(sent.content)).toContain(link.replace(/&/g, '&amp;'))
+    expect(sent).toEqual({ email: CONTACT })
   })
 })

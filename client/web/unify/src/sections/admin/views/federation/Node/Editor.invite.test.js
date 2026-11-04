@@ -2,17 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { cloneDeep } from 'lodash-es'
 
-// The pairing link dialog emails the link to the node's contact, and a deleted
-// node is restored from the editor instead of paired.
-
-const perms = vi.hoisted(() => ({ email: true }))
+// The pairing link dialog previews the invitation email the server would send
+// and has the server send it to the node's contact; a deleted node is
+// restored from the editor instead of paired.
 
 vi.mock('@planetcrust/human-vue', async () => {
   const slot = name => ({ name, template: '<div><slot name="toolbar" /><slot /></div>' })
   return {
-    useRBACStore: () => ({
-      can: (res, op) => (op === 'email-notifications.send' ? perms.email : true),
-    }),
+    useRBACStore: () => ({ can: () => true }),
     usePresence: () => {},
     useDraftGuard: () => ({ capture: () => {}, isDirty: () => false, markSaved: () => {} }),
     components: {
@@ -55,16 +52,18 @@ async function mountEditor(n) {
     nodeRead: vi.fn(async () => cloneDeep(n)),
     nodeGenerateUri: vi.fn(async () => URI),
     nodeUndelete: vi.fn(async () => {}),
+    nodeInvitation: vi.fn(async () => ({
+      subject: 'Invitation to pair with Hub & Co',
+      html: `<p>Pair with us: ${URI}</p>`,
+    })),
+    nodeInvite: vi.fn(async () => ({})),
   }
-  const compose = { notificationEmailSend: vi.fn(async () => true) }
   const toast = { toastSuccess: vi.fn(), toastErrorHandler: () => vi.fn() }
 
   const wrapper = mount(Editor, {
     global: {
       provide: {
         $FederationAPI: api,
-        $ComposeAPI: compose,
-        $Auth: { user: { name: 'Ana <b>Admin</b>', email: 'ana@example.com' } },
         $toast: toast,
       },
       mocks: { $t: k => k },
@@ -95,7 +94,7 @@ async function mountEditor(n) {
     },
   })
   await flushPromises()
-  return { wrapper, api, compose, toast }
+  return { wrapper, api, toast }
 }
 
 async function openDialog(wrapper) {
@@ -106,31 +105,28 @@ async function openDialog(wrapper) {
 const sendButton = w => w.find('[data-test-id="node-invite-send"]')
 
 describe('node editor pairing link email', () => {
-  it("starts with the node's contact and sends the invitation with the link", async () => {
-    perms.email = true
-    const { wrapper, compose } = await mountEditor(node())
+  it("previews the server's email and sends it to the node's contact", async () => {
+    const { wrapper, api } = await mountEditor(node())
     await openDialog(wrapper)
 
+    expect(api.nodeInvitation).toHaveBeenCalledWith({ nodeID: 'N1' })
     expect(wrapper.find('[data-test-id="node-invite-to"]').element.value).toBe('ops@acme.example')
-    expect(wrapper.find('[data-test-id="node-invite-preview"]').text()).toContain(URI)
+    expect(wrapper.find('[data-test-id="node-invite-preview"]').text()).toContain(
+      'Invitation to pair with Hub & Co',
+    )
+    const frame = wrapper.find('[data-test-id="node-invite-frame"]')
+    expect(frame.attributes('srcdoc')).toBe(`<p>Pair with us: ${URI}</p>`)
+    expect(frame.attributes('sandbox')).toBe('')
 
     await sendButton(wrapper).trigger('click')
     await flushPromises()
 
-    expect(compose.notificationEmailSend).toHaveBeenCalledTimes(1)
-    const [payload] = compose.notificationEmailSend.mock.calls[0]
-    expect(payload.to).toEqual(['ops@acme.example'])
-    expect(payload.subject).toContain('Hub & Co')
-    expect(payload.content.html).toContain(
-      'https://N1:tok@hub.example/api/federation?name=Hub+%26+Co',
-    )
-    expect(payload.content.html).not.toContain('<b>Admin</b>')
+    expect(api.nodeInvite).toHaveBeenCalledWith({ nodeID: 'N1', email: 'ops@acme.example' })
     expect(wrapper.find('[data-dialog]').exists()).toBe(false)
   })
 
   it('sends to the address typed instead, and not to an invalid one', async () => {
-    perms.email = true
-    const { wrapper, compose } = await mountEditor(node({ contact: '' }))
+    const { wrapper, api } = await mountEditor(node({ contact: '' }))
     await openDialog(wrapper)
 
     expect(sendButton(wrapper).attributes('disabled')).toBeDefined()
@@ -142,17 +138,19 @@ describe('node editor pairing link email', () => {
     await sendButton(wrapper).trigger('click')
     await flushPromises()
 
-    expect(compose.notificationEmailSend.mock.calls[0][0].to).toEqual(['admin@hub.example'])
+    expect(api.nodeInvite).toHaveBeenCalledWith({ nodeID: 'N1', email: 'admin@hub.example' })
   })
 
-  it('offers no email to someone who may not send it', async () => {
-    perms.email = false
-    const { wrapper } = await mountEditor(node())
+  it('still sends when the preview cannot be loaded', async () => {
+    const { wrapper, api } = await mountEditor(node())
+    api.nodeInvitation.mockRejectedValueOnce(new Error('no template'))
     await openDialog(wrapper)
 
-    expect(wrapper.find('[data-test-id="node-pairing-link"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test-id="node-invite-to"]').exists()).toBe(false)
-    expect(sendButton(wrapper).exists()).toBe(false)
+    expect(wrapper.find('[data-test-id="node-invite-frame"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test-id="node-invite-preview"]').text()).toContain(
+      'federation.nodes.editor.invite.previewError',
+    )
+    expect(sendButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 })
 

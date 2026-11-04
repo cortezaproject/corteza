@@ -171,7 +171,7 @@
           class="font-mono text-sm w-full"
           data-test-id="node-pairing-link"
         />
-        <template v-if="canSendEmail">
+        <template v-if="node?.canManageNode">
           <CFormGroup :label="$t('federation.nodes.editor.invite.to')" input-id="invite-to">
             <InputText
               id="invite-to"
@@ -182,14 +182,26 @@
               data-test-id="node-invite-to"
             />
           </CFormGroup>
-          <div
-            class="flex flex-col gap-2 rounded-md border border-surface bg-emphasis p-3 text-sm"
-            data-test-id="node-invite-preview"
-          >
-            <span class="font-semibold">{{ invite.subject }}</span>
-            <p v-for="(p, i) in invite.paragraphs" :key="i" class="m-0">{{ p }}</p>
-            <p class="m-0 font-mono text-xs whitespace-normal break-all">{{ generatedURI }}</p>
-            <p class="m-0">{{ invite.closing }}</p>
+          <div class="flex flex-col gap-2" data-test-id="node-invite-preview">
+            <CLoadingState v-if="previewLoading" />
+            <template v-else-if="preview">
+              <p class="m-0 text-sm whitespace-normal break-words">
+                <span class="text-muted-color">
+                  {{ $t('federation.nodes.editor.invite.subject') }}
+                </span>
+                {{ preview.subject }}
+              </p>
+              <iframe
+                :srcdoc="preview.html"
+                sandbox=""
+                :title="$t('federation.nodes.editor.invite.preview')"
+                class="w-full h-80 rounded-md border border-surface bg-white"
+                data-test-id="node-invite-frame"
+              />
+            </template>
+            <p v-else class="m-0 text-sm text-muted-color">
+              {{ $t('federation.nodes.editor.invite.previewError') }}
+            </p>
           </div>
         </template>
       </template>
@@ -207,12 +219,12 @@
         :label="$t('general.label.copy')"
         icon="pi pi-copy"
         size="small"
-        :severity="canSendEmail ? 'secondary' : undefined"
-        :outlined="canSendEmail"
+        :severity="node?.canManageNode ? 'secondary' : undefined"
+        :outlined="!!node?.canManageNode"
         @click="copyURI"
       />
       <Button
-        v-if="canSendEmail"
+        v-if="node?.canManageNode"
         :label="$t('federation.nodes.editor.invite.send')"
         icon="pi pi-envelope"
         size="small"
@@ -230,7 +242,6 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, useDraftGuard, usePresence, useRBACStore } from '@planetcrust/human-vue'
-import { invitation, isEmail } from './invitation'
 import { pairingAction, statusLook } from './status'
 
 const {
@@ -252,8 +263,6 @@ const router = useRouter()
 const { t } = useI18n()
 const $toast = inject('$toast')
 const $FederationAPI = inject('$FederationAPI')
-const $ComposeAPI = inject('$ComposeAPI')
-const $Auth = inject('$Auth', null)
 
 const loading = ref(false)
 const saving = ref(false)
@@ -270,11 +279,13 @@ const uriDialogVisible = ref(false)
 const generatingURI = ref(false)
 const generatedURI = ref('')
 
-const canSendEmail = computed(() => rbac.can('compose/', 'email-notifications.send'))
 const inviteTo = ref('')
 const sendingInvite = ref(false)
-const sender = computed(() => $Auth?.user?.name || $Auth?.user?.email || '')
-const invite = computed(() => invitation(t, { sender: sender.value, uri: generatedURI.value }))
+// The invitation email as the server would send it now: { subject, html }.
+const preview = ref(null)
+const previewLoading = ref(false)
+
+const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((s || '').trim())
 
 const isEdit = computed(() => !!vueRoute.params.nodeID)
 
@@ -378,6 +389,7 @@ async function handleGenerateURI() {
   uriDialogVisible.value = true
   generatingURI.value = true
   generatedURI.value = ''
+  preview.value = null
   inviteTo.value = node.value.contact || ''
 
   try {
@@ -386,8 +398,22 @@ async function handleGenerateURI() {
   } catch (e) {
     $toast.toastErrorHandler(t('federation.nodes.editor.generateURI.error'))(e)
     uriDialogVisible.value = false
+    return
   } finally {
     generatingURI.value = false
+  }
+
+  if (node.value.canManageNode) await loadPreview()
+}
+
+async function loadPreview() {
+  previewLoading.value = true
+  try {
+    preview.value = await $FederationAPI.nodeInvitation({ nodeID: node.value.nodeID })
+  } catch {
+    preview.value = null
+  } finally {
+    previewLoading.value = false
   }
 }
 
@@ -444,11 +470,7 @@ async function handleSendInvite() {
   const to = inviteTo.value.trim()
   sendingInvite.value = true
   try {
-    await $ComposeAPI.notificationEmailSend({
-      to: [to],
-      subject: invite.value.subject,
-      content: { html: invite.value.html },
-    })
+    await $FederationAPI.nodeInvite({ nodeID: node.value.nodeID, email: to })
     $toast.toastSuccess(t('federation.nodes.editor.invite.success', { to }))
     uriDialogVisible.value = false
   } catch (e) {
