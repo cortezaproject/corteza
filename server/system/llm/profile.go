@@ -66,6 +66,14 @@ type Profile struct {
 	// NativeCompaction lets the provider compact the conversation itself;
 	// otherwise the runtime summarises older turns.
 	NativeCompaction bool `json:"nativeCompaction"`
+
+	// OutputWeight, CacheReadWeight and CacheWriteWeight are what an output
+	// token, a token read from the prompt cache and a token written to it cost
+	// against one fresh input token. The conversation budget counts tokens at
+	// these rates.
+	OutputWeight     float64 `json:"outputWeight"`
+	CacheReadWeight  float64 `json:"cacheReadWeight"`
+	CacheWriteWeight float64 `json:"cacheWriteWeight"`
 }
 
 type profileRule struct {
@@ -85,61 +93,81 @@ var (
 		RepairToolInput:  true,
 		ContextWindow:    1000000,
 		NativeCompaction: true,
+		OutputWeight:     5,
+		CacheReadWeight:  0.1,
+		CacheWriteWeight: 1.25,
 	}
 
 	anthropicLegacy = Profile{
-		API:             APIAnthropicMessages,
-		SendTemperature: true,
-		MaxOutput:       8192,
-		Caching:         "explicit",
-		UpfrontTools:    20,
-		RepairToolInput: true,
-		ContextWindow:   200000,
+		API:              APIAnthropicMessages,
+		SendTemperature:  true,
+		MaxOutput:        8192,
+		Caching:          "explicit",
+		UpfrontTools:     20,
+		RepairToolInput:  true,
+		ContextWindow:    200000,
+		OutputWeight:     5,
+		CacheReadWeight:  0.1,
+		CacheWriteWeight: 1.25,
 	}
 
 	openaiReasoning = Profile{
-		API:             APIOpenAIResponses,
-		MaxOutput:       32000,
-		Thinking:        "reasoning",
-		Caching:         "key",
-		UpfrontTools:    20,
-		RepairToolInput: true,
-		ContextWindow:   128000,
+		API:              APIOpenAIResponses,
+		MaxOutput:        32000,
+		Thinking:         "reasoning",
+		Caching:          "key",
+		UpfrontTools:     20,
+		RepairToolInput:  true,
+		ContextWindow:    128000,
+		OutputWeight:     6,
+		CacheReadWeight:  0.1,
+		CacheWriteWeight: 1,
 	}
 
 	openaiClassic = Profile{
-		API:             APIOpenAIResponses,
-		SendTemperature: true,
-		MaxOutput:       16000,
-		Caching:         "key",
-		UpfrontTools:    20,
-		RepairToolInput: true,
-		ContextWindow:   128000,
+		API:              APIOpenAIResponses,
+		SendTemperature:  true,
+		MaxOutput:        16000,
+		Caching:          "key",
+		UpfrontTools:     20,
+		RepairToolInput:  true,
+		ContextWindow:    128000,
+		OutputWeight:     4,
+		CacheReadWeight:  0.25,
+		CacheWriteWeight: 1,
 	}
 
 	compatible = Profile{
-		API:             APIOpenAIChat,
-		SendTemperature: true,
-		UpfrontTools:    20,
-		StreamUsage:     true,
-		RepairToolInput: true,
-		ContextWindow:   32000,
+		API:              APIOpenAIChat,
+		SendTemperature:  true,
+		UpfrontTools:     20,
+		StreamUsage:      true,
+		RepairToolInput:  true,
+		ContextWindow:    32000,
+		OutputWeight:     4,
+		CacheReadWeight:  0.1,
+		CacheWriteWeight: 1.25,
 	}
 
 	mistral = Profile{
-		API:             APIOpenAIChat,
-		SendTemperature: true,
-		Caching:         "key",
-		UpfrontTools:    20,
-		RepairToolInput: true,
-		ContextWindow:   128000,
+		API:              APIOpenAIChat,
+		SendTemperature:  true,
+		Caching:          "key",
+		UpfrontTools:     20,
+		RepairToolInput:  true,
+		ContextWindow:    128000,
+		OutputWeight:     3,
+		CacheReadWeight:  0.1,
+		CacheWriteWeight: 1,
 	}
 )
 
 // profileRules are matched in order; the first provider and model-prefix match
 // wins, and an empty prefix list matches any model of that provider.
 var profileRules = []profileRule{
-	{provider: "anthropic", prefixes: []string{"claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"}, profile: withFallbacks(anthropicCurrent)},
+	{provider: "anthropic", prefixes: []string{"claude-fable-5-1"}, profile: withCacheRead(withFallbacks(anthropicCurrent), 0.025)},
+	{provider: "anthropic", prefixes: []string{"claude-opus-5-5"}, profile: withCacheRead(withFallbacks(anthropicCurrent), 0.05)},
+	{provider: "anthropic", prefixes: []string{"claude-opus-5", "claude-sonnet-5-5"}, profile: withFallbacks(anthropicCurrent)},
 	{provider: "anthropic", prefixes: []string{"claude-fable-5", "claude-mythos", "claude-sonnet-5", "claude-haiku-5", "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "claude-sonnet-4-6"}, profile: anthropicCurrent},
 	{provider: "anthropic", profile: anthropicLegacy},
 	{provider: "openai", prefixes: []string{"gpt-5", "o1", "o3", "o4"}, profile: openaiReasoning},
@@ -163,6 +191,13 @@ func RecommendedModel(provider string) string {
 
 func withFallbacks(p Profile) Profile {
 	p.Fallbacks = "default"
+	return p
+}
+
+// withCacheRead is p for a model whose cache reads are priced apart from its
+// line's.
+func withCacheRead(p Profile, weight float64) Profile {
+	p.CacheReadWeight = weight
 	return p
 }
 

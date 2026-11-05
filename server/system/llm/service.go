@@ -549,7 +549,7 @@ func (svc *Service) Chat(ctx context.Context, req rt.ChatRequest) (*rt.LLMRespon
 	}
 
 	usage := t.usage
-	usage.ContextWindow = spend(usage)
+	usage.ContextWindow = spend(usage, c.profile)
 
 	model := t.model
 	if model == "" {
@@ -567,25 +567,18 @@ func (svc *Service) Chat(ctx context.Context, req rt.ChatRequest) (*rt.LLMRespon
 	}, nil
 }
 
-// Price weights of cached input against fresh input: a cache read costs about
-// a tenth, and a cache write a quarter more, on every provider that bills them.
-const (
-	cacheReadWeight  = 0.1
-	cacheWriteWeight = 1.25
-)
-
 // spend is what one model call counts against an agent's token budget: tokens
-// weighted by what they cost, so a conversation read back from the cache uses
-// the budget at the rate it uses money.
-func spend(u rt.Usage) int {
+// weighted by what the model's profile says they cost against fresh input, so
+// the budget is used at the rate money is.
+func spend(u rt.Usage, p Profile) int {
 	fresh := u.InputTokens - u.CacheReadTokens - u.CacheWriteTokens
 	if fresh < 0 {
 		fresh = 0
 	}
 	return int(math.Round(float64(fresh) +
-		cacheReadWeight*float64(u.CacheReadTokens) +
-		cacheWriteWeight*float64(u.CacheWriteTokens) +
-		float64(u.OutputTokens)))
+		p.CacheReadWeight*float64(u.CacheReadTokens) +
+		p.CacheWriteWeight*float64(u.CacheWriteTokens) +
+		p.OutputWeight*float64(u.OutputTokens)))
 }
 
 // Capabilities are the parts of the model's profile the runtime builds its

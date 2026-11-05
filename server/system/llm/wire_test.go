@@ -276,11 +276,40 @@ func TestOutputCap(t *testing.T) {
 	assert.Equal(t, 0, outputCap(0, ResolveProfile("mistral", "mistral-large", nil)), "a compatible API gets none")
 }
 
-// The budget counts tokens at what they cost: a cache read at a tenth, a cache
-// write at a quarter more, fresh input and output in full.
+// The budget counts tokens at what the model's profile says they cost against
+// fresh input: on Opus 5.5 a cache read at a twentieth, a write at a quarter
+// more and output at five times.
 func TestSpend(t *testing.T) {
-	assert.Equal(t, 10+100+250+42, spend(rt.Usage{InputTokens: 1210, CacheReadTokens: 1000, CacheWriteTokens: 200, OutputTokens: 42}))
-	assert.Equal(t, 320, spend(rt.Usage{InputTokens: 300, OutputTokens: 20}), "nothing cached counts in full")
+	opus := ResolveProfile("anthropic", "claude-opus-5-5", nil)
+	assert.Equal(t, 10+50+250+5*42, spend(rt.Usage{InputTokens: 1210, CacheReadTokens: 1000, CacheWriteTokens: 200, OutputTokens: 42}, opus))
+	assert.Equal(t, 300+5*20, spend(rt.Usage{InputTokens: 300, OutputTokens: 20}, opus), "nothing cached counts in full")
+}
+
+// Each line of models is priced apart: a model priced off its line's cache
+// rate, the providers' own output ratios, and an unknown provider at a typical
+// ratio. A provider's profile override reprices its calls.
+func TestSpendWeights(t *testing.T) {
+	u := rt.Usage{InputTokens: 2000, CacheReadTokens: 1000, OutputTokens: 100}
+	cases := []struct {
+		provider, model string
+		want            int
+	}{
+		{"anthropic", "claude-fable-5-1", 1000 + 25 + 500},
+		{"anthropic", "claude-opus-5-5", 1000 + 50 + 500},
+		{"anthropic", "claude-opus-5", 1000 + 100 + 500},
+		{"anthropic", "claude-sonnet-5-5", 1000 + 100 + 500},
+		{"anthropic", "claude-3-5-sonnet", 1000 + 100 + 500},
+		{"openai", "gpt-5.4", 1000 + 100 + 600},
+		{"openai", "gpt-4.1", 1000 + 250 + 400},
+		{"mistral", "mistral-large", 1000 + 100 + 300},
+		{"ollama", "llama", 1000 + 100 + 400},
+	}
+	for _, c := range cases {
+		assert.Equal(t, c.want, spend(u, ResolveProfile(c.provider, c.model, nil)), c.provider+"/"+c.model)
+	}
+
+	free := ResolveProfile("ollama", "llama", map[string]any{"outputWeight": 0, "cacheReadWeight": 0})
+	assert.Equal(t, 1000, spend(u, free), "a provider's override reprices its calls")
 }
 
 // An agent that names no model, on a provider that names none, runs on the
