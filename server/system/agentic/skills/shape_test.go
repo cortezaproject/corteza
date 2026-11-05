@@ -73,6 +73,7 @@ func TestLibraryDisclosesProgressively(t *testing.T) {
 				require.Contains(t, refs, "- `"+r.Name+"` — ", "every reference is named, with when to read it")
 				require.True(t, strings.HasPrefix(r.Body, "# "), r.Name+" opens with its title")
 				require.NotEmpty(t, r.Title)
+				require.NotContains(t, r.Body, "\n## "+r.Title+"\n", r.Name+" names its title once")
 				if lines := strings.Count(r.Body, "\n") + 1; lines > 100 {
 					subs := regexp.MustCompile(`(?m)^#{2,3} (.+)$`).FindAllStringSubmatch(r.Body, -1)
 					if len(subs) < 2 {

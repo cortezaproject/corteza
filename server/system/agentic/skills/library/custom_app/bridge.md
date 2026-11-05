@@ -1,7 +1,5 @@
 # The bridge
 
-## The bridge
-
 Human prefixes this same block to every app it renders, and the snippet is
 written to be idempotent, so include it and the second copy is a no-op:
 
