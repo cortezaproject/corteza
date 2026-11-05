@@ -10,7 +10,12 @@
     />
 
     <nav ref="nav" class="flex flex-col flex-1 min-h-0 overflow-y-auto" data-grouped-nav>
-      <div v-for="group in shown" :key="group.key" :data-nav-group="group.key">
+      <div
+        v-for="group in shown"
+        :key="group.key"
+        :class="{ 'mt-auto': group.foot }"
+        :data-nav-group="group.key"
+      >
         <div
           v-if="group.label"
           class="flex items-baseline justify-between gap-2 px-3 pt-4 pb-2 text-xs font-bold tracking-widest uppercase text-muted-color"
@@ -66,7 +71,8 @@ import type { LabelSet } from '../label/labels'
 // every other tile is soft. An item with `to` is a router link, one without a
 // button that only emits `select`. With a search placeholder a search box
 // heads the nav: a match keeps the rows above it and everything under it, and
-// a heading that matches keeps its group. The current row is scrolled into
+// a heading that matches keeps its group. A foot group sits at the bottom of a
+// nav given more height than its rows take. The current row is scrolled into
 // view when the nav opens and whenever it changes.
 defineOptions({ name: 'CGroupedNav' })
 
@@ -91,6 +97,8 @@ export interface GroupedNavGroup {
   label?: string
   hue?: string
   count?: number
+  /** Sits at the nav's foot while the rows above leave room. */
+  foot?: boolean
   items: GroupedNavItem[]
 }
 

@@ -178,4 +178,23 @@ describe('CGroupedNav rows with more to them', () => {
   it('shows no search box unless given a placeholder', () => {
     expect(render().find('[data-testid="grouped-nav-search"]').exists()).toBe(false)
   })
+
+  it('pushes a foot group to the bottom, and no other', () => {
+    const w = mount(CGroupedNav, {
+      props: {
+        groups: [
+          { key: 'top', items: [{ key: 'a', label: 'A', icon: 'pi pi-home' }] },
+          {
+            key: 'foot',
+            label: 'Admin',
+            foot: true,
+            items: [{ key: 'b', label: 'B', icon: 'pi pi-cog' }],
+          },
+        ],
+      },
+      global: { plugins: [router] },
+    })
+    expect(w.find('[data-nav-group="foot"]').classes()).toContain('mt-auto')
+    expect(w.find('[data-nav-group="top"]').classes()).not.toContain('mt-auto')
+  })
 })
