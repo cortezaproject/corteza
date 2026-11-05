@@ -82,7 +82,9 @@ func (h *AuthHandlers) oauth2Authorize(req *request.AuthReq) (err error) {
 	// does not send status code!
 	req.Status = -1
 
-	err = h.OAuth2.HandleAuthorizeRequest(req.Response, req.Request)
+	if err = oauth2.CheckCodeChallengeMethod(req.Request); err == nil {
+		err = h.OAuth2.HandleAuthorizeRequest(req.Response, req.Request)
+	}
 	if err != nil {
 		req.Status = http.StatusInternalServerError
 		req.Template = TmplInternalError

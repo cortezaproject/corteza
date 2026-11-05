@@ -461,7 +461,7 @@ func (svc service) WellKnownOpenIDConfiguration() http.HandlerFunc {
 				"refresh_token",
 				"client_credentials",
 			},
-			"code_challenge_methods_supported": []string{"plain", "S256"},
+			"code_challenge_methods_supported": []string{"S256"},
 
 			"subject_types_supported": []string{"public"},
 			"token_endpoint_auth_methods_supported": []string{

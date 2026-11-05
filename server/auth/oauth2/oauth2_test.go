@@ -2,11 +2,15 @@ package oauth2
 
 import (
 	"context"
+	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/go-oauth2/oauth2/v4"
 	"github.com/go-oauth2/oauth2/v4/errors"
+	"github.com/go-oauth2/oauth2/v4/manage"
 	"github.com/go-oauth2/oauth2/v4/models"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
@@ -89,4 +93,37 @@ func TestManager_redirectURI(t *testing.T) {
 			require.ErrorIs(t, err, errors.ErrInvalidRedirectURI)
 		})
 	}
+}
+
+func TestCheckCodeChallengeMethod(t *testing.T) {
+	var (
+		// 43 characters, the shortest challenge RFC 7636 allows
+		challenge = strings.Repeat("a", 43)
+		srv       = NewServer(manage.NewDefaultManager())
+
+		authorize = func(q url.Values) error {
+			r := httptest.NewRequest("GET", "/oauth2/authorize?"+q.Encode(), nil)
+			if err := CheckCodeChallengeMethod(r); err != nil {
+				return err
+			}
+
+			_, err := srv.ValidationAuthorizeRequest(r)
+			return err
+		}
+	)
+
+	base := func() url.Values { return url.Values{"response_type": {"code"}, "client_id": {"42"}} }
+	with := func(method string) url.Values {
+		q := base()
+		q.Set("code_challenge", challenge)
+		if method != "" {
+			q.Set("code_challenge_method", method)
+		}
+		return q
+	}
+
+	require.NoError(t, authorize(base()), "a request without PKCE is unaffected")
+	require.NoError(t, authorize(with("S256")))
+	require.ErrorIs(t, authorize(with("plain")), errors.ErrUnsupportedCodeChallengeMethod)
+	require.ErrorIs(t, authorize(with("")), errors.ErrUnsupportedCodeChallengeMethod, "a challenge without a method is plain")
 }

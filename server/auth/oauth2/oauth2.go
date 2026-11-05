@@ -58,6 +58,20 @@ func NewManager(opt options.AuthOpt, log *zap.Logger, cs oauth2.ClientStore, ts 
 	return manager
 }
 
+// CheckCodeChallengeMethod refuses an authorization request that carries a
+// PKCE challenge with any method but S256, a missing method included.
+func CheckCodeChallengeMethod(r *http.Request) error {
+	if r.FormValue("code_challenge") == "" {
+		return nil
+	}
+
+	if oauth2.CodeChallengeMethod(r.FormValue("code_challenge_method")) != oauth2.CodeChallengeS256 {
+		return errors.ErrUnsupportedCodeChallengeMethod
+	}
+
+	return nil
+}
+
 func NewServer(manager oauth2.Manager) *server.Server {
 	srv := server.NewServer(&server.Config{
 		TokenType:             "Bearer",
@@ -70,6 +84,9 @@ func NewServer(manager oauth2.Manager) *server.Server {
 			oauth2.Refreshing,
 			oauth2.ClientCredentials,
 		},
+		// The library defaults a missing method to plain even when no
+		// challenge is sent, so plain stays here for requests without PKCE;
+		// CheckCodeChallengeMethod refuses plain when a challenge is present.
 		AllowedCodeChallengeMethods: []oauth2.CodeChallengeMethod{
 			oauth2.CodeChallengePlain,
 			oauth2.CodeChallengeS256,
