@@ -34,7 +34,13 @@ onMounted(() => {
 const groups = computed(() =>
   itemNavGroups({
     screens: [
-      { key: 'all', label: t('navigation.all.taqs'), icon: kind.icon, to: { name: 'taq' } },
+      {
+        key: 'all',
+        label: t('navigation.all.taqs'),
+        icon: kind.icon,
+        hue: CONCERN_HUES.automation,
+        to: { name: 'taq' },
+      },
     ],
     heading: t('navigation.taqs'),
     hue: CONCERN_HUES.automation,

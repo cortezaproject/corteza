@@ -147,11 +147,17 @@ const emptyStateMessage = computed(() => {
  */
 const $ComposeAPI = inject('$ComposeAPI', null)
 
-// The page's own icon before its title in the topbar, as its drawer row draws
-// it; a page without one shows none.
+// The page's tile before its title in the topbar, as its drawer row draws it:
+// its own icon, else the first letter of its title.
 const topbarTile = computed(() => {
   const own = pageTile(page.value, $ComposeAPI?.baseURL || '')
-  return { icon: '', image: '', ...own, hue: own.hue || CONCERN_HUES.interface }
+  return {
+    icon: '',
+    image: '',
+    ...own,
+    hue: own.hue || CONCERN_HUES.interface,
+    label: page.value?.title || '',
+  }
 })
 
 const pageTitle = computed(() => {

@@ -15,7 +15,18 @@ describe('TopbarTile', () => {
     expect(w.find('[data-topbar-part="tile"] img').attributes('src')).toBe('https://x.test/a.png')
   })
 
-  it('draws nothing without an icon or an image', () => {
+  it('draws the first letter of the name without an icon or an image', () => {
+    const w = mount(TopbarTile, { props: { hue: 'orange', label: 'nightly sync' } })
+    expect(w.find('[data-topbar-part="tile"]').classes()).toContain('bg-orange-500')
+    expect(w.find('[data-topbar-part="letter"]').text()).toBe('N')
+  })
+
+  it('draws no letter over an icon', () => {
+    const w = mount(TopbarTile, { props: { icon: 'pi pi-bell', label: 'Bell' } })
+    expect(w.find('[data-topbar-part="letter"]').exists()).toBe(false)
+  })
+
+  it('draws nothing without an icon, an image or a name', () => {
     expect(
       mount(TopbarTile, { props: { hue: 'blue' } })
         .find('[data-topbar-part="tile"]')
