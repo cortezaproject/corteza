@@ -290,3 +290,7 @@ A service error reaches REST and MCP callers with the `message:` of its entry in
 ### A label write only happens when the stored side was loaded
 
 A service writes labels with `if label.Changed(res.Labels, upd.Labels) { label.Update(...) }`, and `label.Update` deletes every stored key the update does not carry. When `res` comes from a bare `load<X>` its labels are nil, so a clear (`{}`) compares equal and is dropped, and a `*res = *upd` in `onUpdate` makes the two sides one map, so nothing is ever written. A service loads `res` labels before the compare only when `upd.Labels != nil` (a REST update that omits labels must not wipe them); a lookup that skips `label.Load` returns a resource whose update then cannot see what it is replacing. MCP tools set labels through `system/agentic/labelargs`, which reads a stored resource's labels from the store to keep its bookkeeping keys (`human/…`, `installedByProject`) whatever the lookup loaded.
+
+### Dropping `plain` from the OAuth server's PKCE methods breaks every login
+
+go-oauth2's `ValidationAuthorizeRequest` defaults a missing `code_challenge_method` to `plain` even when no `code_challenge` is sent, then checks it against `AllowedCodeChallengeMethods`. Without `plain` in that list every authorize request without PKCE — the webapp's own login — fails with `invalid_request` (rendered as a 500). PKCE is held to S256 by `oauth2.CheckCodeChallengeMethod`, called in `auth/handlers/handle_oauth2.go` before the library sees the request; `plain` stays in the library's list.
