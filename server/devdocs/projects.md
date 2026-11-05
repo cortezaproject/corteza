@@ -130,7 +130,11 @@ Not enforced yet:
 3. A source (`system/comply/sources.go`) reads one answer from `comply.Facts`, the records of the version and chain. It states counts, names and stored values, never prose of its own, and answers nothing when the project holds nothing, so that row needs a person as well. A register left out of the facts reads the same way.
 4. A generated report is frozen in `meta.sections`: each row's `sourced` answer as the project held it, and what a person `written` and who accepted it. Regenerating reads every source again and carries the written answers over by section and requirement (`comply.Carry`).
 5. Coverage counts the rows with a sourced answer or an accepted written one (`ProjectSubmission.Coverage`).
-6. Status runs auto or draft → review → submitted → ack, with overdue for one past its due date that was never submitted (`ProjectSubmission.Next`); submitted and ack are what the regulator was sent.
+6. Status runs auto or draft → review → submitted → ack (`ProjectSubmission.Next`); submitted and ack are what the regulator was sent, and such a submission refuses every change but advancing, deletion included. Overdue is never stored: one auto or draft past its due date reads as overdue (`FillOverdue`), and a search for overdue ones finds them so.
+7. Rights follow Manage requests: RBAC on `corteza::system:project-submission`, its `Dict()` by the regime's section of the chain's live matrix (`comply.euAiAct`). Whoever edits that section generates and works them; whoever reads it reads them.
+8. Generating reads the version's registers and graph and the chain's members, requests and submissions whole, then fills a row only when the person generating reads its area: Manage and Comply by the chain's live matrix, Publish with the project, the rest by the version's matrix (`submissionReads`). The rest of the rows need a person.
+9. Regenerating sends one in review back to auto: what was reviewed is no longer what it says. An AI system deleted since answers nothing.
+10. Export renders `service/templates/project_submission.html` to a PDF through the template renderer's Gotenberg driver; a server without it refuses with `exportUnavailable`.
 
 ## Deletion and restore
 
