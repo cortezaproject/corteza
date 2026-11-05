@@ -1,5 +1,6 @@
 <template>
   <Teleport to="#topbar-title" defer>
+    <TopbarTile v-bind="topbarTile" />
     <span>{{ pageTitle }}</span>
   </Teleport>
 
@@ -190,6 +191,14 @@
                         :disabled="isEdit && !module.canUpdateModule"
                       />
                     </CFormGroup>
+
+                    <ItemTileInput
+                      :icon="module.meta.icon"
+                      :color="module.meta.color"
+                      :disabled="isEdit && !module.canUpdateModule"
+                      @update:icon="module.meta.icon = $event || undefined"
+                      @update:color="module.meta.color = $event || undefined"
+                    />
                   </CFormSection>
 
                   <Divider />
@@ -435,7 +444,7 @@
 
 <script setup>
 import { useModuleStore } from '@planetcrust/human-vue'
-import { resourceKind } from '@planetcrust/human-vue'
+import { CONCERN_HUES, resourceKind } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { compose, handleFrom, uniqueHandle } from '@planetcrust/human-js'
 import {
@@ -459,6 +468,9 @@ import FederationSettings from '@/sections/compose/components/Admin/Module/Feder
 import DiscoverySettings from '@/sections/compose/components/Admin/Module/DiscoverySettings.vue'
 import DalSchemaAlterations from '@/sections/compose/components/Admin/Module/DalSchemaAlterations.vue'
 import ModuleIssues from '@/sections/compose/components/Admin/Module/ModuleIssues.vue'
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import TopbarTile from '@/components/TopbarTile.vue'
+import { itemTopbarTile } from '@/utils/itemNav'
 import ModuleTranslator from '@/sections/compose/components/Admin/Module/ModuleTranslator.vue'
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { useResourceTranslations } from '@/sections/compose/composables/useResourceTranslations'
@@ -648,6 +660,18 @@ const isEdit = computed(() => !!route.params.moduleID)
 
 const hasIssues = computed(() => {
   return (module.value?.issues || []).length > 0
+})
+
+// The saved module's own icon before the title in the topbar, as its drawer
+// row draws it; a module without one shows none.
+const topbarTile = computed(() => {
+  const saved = isEdit.value ? moduleStore.getByID(route.params.moduleID) : null
+  return itemTopbarTile({
+    icon: saved?.meta?.icon,
+    color: saved?.meta?.color,
+    kindIcon: '',
+    hue: CONCERN_HUES.data,
+  })
 })
 
 const pageTitle = computed(() => {

@@ -36,12 +36,15 @@ let module_
 
 const moduleStore = {
   findByID: vi.fn(() => Promise.resolve(module_)),
+  getByID: () => null,
   update: vi.fn(),
   create: vi.fn(),
   delete: vi.fn(),
 }
 
 vi.mock('@planetcrust/human-vue', () => ({
+  CONCERN_HUES: { data: 'indigo' },
+  isHue: () => false,
   useModuleStore: () => moduleStore,
   usePageStore: () => ({ set: [], create: vi.fn(), update: vi.fn() }),
   useHistoryBack: () => vi.fn(),
@@ -87,6 +90,7 @@ vi.mock('@planetcrust/human-js', () => ({
         this.handle = 'probe'
         this.fields = []
         this.issues = []
+        this.meta = { ui: { admin: { fields: [] } } }
         this.config = {}
         Object.assign(this, m)
       }
@@ -144,6 +148,8 @@ const FormListStub = {
 
 const GLOBAL_COMPONENTS = Object.fromEntries(
   [
+    'ItemTileInput',
+    'TopbarTile',
     'Button',
     'ButtonGroup',
     'Checkbox',

@@ -1,4 +1,4 @@
-import { CONCERN_HUES, pageIconImage, pagePreset } from '@planetcrust/human-vue'
+import { CONCERN_HUES, isHue, pageIconImage, pagePreset } from '@planetcrust/human-vue'
 
 // A namespace's navigation: its visible pages as a tree with no heading over
 // it, then, for whoever may manage the namespace, the admin panel with
@@ -28,6 +28,13 @@ export function pageTile(page, baseURL = '') {
   if (preset) return { icon: preset.icon, hue: preset.hue || undefined }
   const image = pageIconImage(page, baseURL)
   return image ? { image } : {}
+}
+
+// A module's tile: the icon and colour it picked, else the module icon in the
+// Modules row's hue.
+export function moduleTile(module, moduleIcon) {
+  const { icon, color } = module?.meta || {}
+  return { icon: icon || moduleIcon, hue: isHue(color) ? color : undefined }
 }
 
 const pageLabel = p => p.title || p.handle || p.pageID
@@ -67,7 +74,7 @@ export function composeNavGroups({ slug, pages, modules, canManage, icons, label
           key: `module-${m.moduleID}`,
           label: m.name || m.handle || m.moduleID,
           search: m.handle || '',
-          icon: icons.module,
+          ...moduleTile(m, icons.module),
           to: { name: 'admin.modules.edit', params: { slug, moduleID: m.moduleID } },
         })),
       },

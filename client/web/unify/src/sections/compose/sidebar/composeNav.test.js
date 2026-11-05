@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { composeCurrent, composeNavGroups, pageTile, pageTree } from './composeNav'
+import { composeCurrent, composeNavGroups, moduleTile, pageTile, pageTree } from './composeNav'
 
 const ICONS = { page: 'pi pi-file', module: 'pi pi-database', chart: 'pi pi-chart-bar' }
 const LABELS = { pages: 'Pages', adminPanel: 'Admin panel', modules: 'Modules', charts: 'Charts' }
@@ -42,9 +42,31 @@ describe('pageTile', () => {
   })
 })
 
+describe('moduleTile', () => {
+  it("draws a module's own icon and colour, else the module icon in the row's hue", () => {
+    expect(moduleTile({ meta: { icon: 'pi pi-box', color: 'teal' } }, 'pi pi-database')).toEqual({
+      icon: 'pi pi-box',
+      hue: 'teal',
+    })
+    expect(moduleTile({ meta: { color: 'nope' } }, 'pi pi-database')).toEqual({
+      icon: 'pi pi-database',
+      hue: undefined,
+    })
+    expect(moduleTile({}, 'pi pi-database')).toEqual({ icon: 'pi pi-database', hue: undefined })
+  })
+})
+
 describe('composeNavGroups', () => {
   const pages = [page('1'), page('2', { visible: false }), page('3', { isRecordPage: true })]
-  const modules = [{ moduleID: '7', name: 'Accounts', handle: 'account' }]
+  const modules = [
+    { moduleID: '7', name: 'Accounts', handle: 'account' },
+    {
+      moduleID: '8',
+      name: 'Deals',
+      handle: 'deal',
+      meta: { icon: 'pi pi-briefcase', color: 'rose' },
+    },
+  ]
   const groups = canManage =>
     composeNavGroups({ slug: 'crm', pages, modules, canManage, icons: ICONS, labels: LABELS })
 
@@ -70,7 +92,16 @@ describe('composeNavGroups', () => {
       ['admin-pages', undefined],
       ['charts', undefined],
     ])
-    expect(admin.items[0].children[0]).toMatchObject({ key: 'module-7', search: 'account' })
+    expect(admin.items[0].children[0]).toMatchObject({
+      key: 'module-7',
+      search: 'account',
+      icon: 'pi pi-database',
+    })
+    expect(admin.items[0].children[1]).toMatchObject({
+      key: 'module-8',
+      icon: 'pi pi-briefcase',
+      hue: 'rose',
+    })
     // Every page is in the admin panel, hidden ones included.
     expect(admin.items[1].children.map(c => c.key)).toEqual([
       'admin-page-1',

@@ -29,6 +29,7 @@ const pageStore = {
 vi.mock('@planetcrust/human-vue', async () => ({
   ...(await vi.importActual('@planetcrust/human-vue/src/utils/pageIcons')),
   CONCERN_HUES: (await vi.importActual('@planetcrust/human-vue/src/utils/hues')).CONCERN_HUES,
+  isHue: (await vi.importActual('@planetcrust/human-vue/src/utils/hues')).isHue,
   resourceKind: (await vi.importActual('@planetcrust/human-vue/src/utils/resourceKinds'))
     .resourceKind,
   useModuleStore: () => moduleStore,

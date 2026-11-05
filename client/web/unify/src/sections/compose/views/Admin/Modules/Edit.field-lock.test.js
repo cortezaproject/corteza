@@ -33,8 +33,11 @@ vi.mock('@/sections/compose/composables/useResourceTranslations', () => ({
 let module_
 
 vi.mock('@planetcrust/human-vue', () => ({
+  CONCERN_HUES: { data: 'indigo' },
+  isHue: () => false,
   useModuleStore: () => ({
     findByID: vi.fn(() => Promise.resolve(module_)),
+    getByID: () => null,
     update: vi.fn(),
     create: vi.fn(),
     delete: vi.fn(),
@@ -84,6 +87,7 @@ vi.mock('@planetcrust/human-js', async () => {
         constructor(m = {}) {
           this.fields = []
           this.issues = []
+          this.meta = { ui: { admin: { fields: [] } } }
           this.config = {}
           Object.assign(this, m)
         }
@@ -146,6 +150,8 @@ async function mountEdit() {
         Teleport: true,
         ...Object.fromEntries(
           [
+            'ItemTileInput',
+            'TopbarTile',
             'Button',
             'ButtonGroup',
             'Checkbox',
