@@ -3933,6 +3933,17 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: agentID, required: true, title: Agent ID }
+      - name: tokenUsage
+        method: GET
+        title: Tokens the agent's model calls used over a range, in total, per bucket, by model and by conversation
+        path: '/{agentID}/token-usage'
+        parameters:
+          path:
+            - { type: uint64, name: agentID, required: true, title: Agent ID }
+          get:
+            - { name: from, type: '*time.Time', required: false, title: Start of the range (inclusive); defaults to 30 days before `to` }
+            - { name: to, type: '*time.Time', required: false, title: End of the range (exclusive); defaults to now }
+            - { name: bucket, type: string, required: false, title: Series granularity (day, week, month); defaults by range length }
       - name: update
         method: PUT
         title: Update agent details
@@ -4069,7 +4080,27 @@ endpoints:
     authentication: []
     imports:
       - github.com/crusttech/human/server/system/types
+      - time
     apis:
+      - name: tokenUsageTotals
+        method: GET
+        title: Tokens used through each LLM provider the caller can update, over a range
+        path: '/token-usage'
+        parameters:
+          get:
+            - { name: from, type: '*time.Time', required: false, title: Start of the range (inclusive); defaults to 30 days before `to` }
+            - { name: to, type: '*time.Time', required: false, title: End of the range (exclusive); defaults to now }
+      - name: tokenUsage
+        method: GET
+        title: Tokens the model calls through the provider used over a range, in total, per bucket, by model and by agent
+        path: '/{llmProviderID}/token-usage'
+        parameters:
+          path:
+            - { type: uint64, name: llmProviderID, required: true, title: LLM Provider ID }
+          get:
+            - { name: from, type: '*time.Time', required: false, title: Start of the range (inclusive); defaults to 30 days before `to` }
+            - { name: to, type: '*time.Time', required: false, title: End of the range (exclusive); defaults to now }
+            - { name: bucket, type: string, required: false, title: Series granularity (day, week, month); defaults by range length }
       - name: list
         method: GET
         title: List LLM providers

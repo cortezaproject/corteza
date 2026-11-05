@@ -644,6 +644,22 @@
   "updatedBy": "uint64",
   "deletedBy": "uint64"
 } },
+  { "llm-usage": {
+  "llmUsageID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "agentID": "uint64",
+  "conversationID": "uint64",
+  "llmProviderID": "uint64",
+  "model": "string",
+  "kind": "string",
+  "inputTokens": "int",
+  "cacheReadTokens": "int",
+  "cacheWriteTokens": "int",
+  "outputTokens": "int",
+  "createdAt": "time.Time",
+  "createdBy": "uint64"
+} },
   { "agent": {
   "agentID": "uint64",
   "tenantID": "uint64",

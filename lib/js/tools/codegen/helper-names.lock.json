@@ -420,7 +420,10 @@
       "labelDefinition update": "updateLabelDefinition",
       "labelDefinition delete": "deleteLabelDefinition",
       "projectRequestDesk settings": "projectRequestDeskSettings",
-      "projectRequestDesk overview": "projectRequestDeskOverview"
+      "projectRequestDesk overview": "projectRequestDeskOverview",
+      "agent tokenUsage": "agentTokenUsage",
+      "llmProvider tokenUsageTotals": "llmProviderTokenUsageTotals",
+      "llmProvider tokenUsage": "llmProviderTokenUsage"
     },
     "compose": {
       "namespace list": "findNamespaces",

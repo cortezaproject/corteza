@@ -152,6 +152,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("llmProvider", func(t *testing.T) {
 		testLlmProviders(t, s)
 	})
+	t.Run("llmUsage", func(t *testing.T) {
+		testLlmUsages(t, s)
+	})
 	t.Run("notification", func(t *testing.T) {
 		testNotifications(t, s)
 	})

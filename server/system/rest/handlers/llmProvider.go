@@ -19,6 +19,8 @@ import (
 type (
 	// Internal API interface
 	LlmProviderAPI interface {
+		TokenUsageTotals(context.Context, *request.LlmProviderTokenUsageTotals) (interface{}, error)
+		TokenUsage(context.Context, *request.LlmProviderTokenUsage) (interface{}, error)
 		List(context.Context, *request.LlmProviderList) (interface{}, error)
 		Create(context.Context, *request.LlmProviderCreate) (interface{}, error)
 		Read(context.Context, *request.LlmProviderRead) (interface{}, error)
@@ -30,18 +32,52 @@ type (
 
 	// HTTP API interface
 	LlmProvider struct {
-		List     func(http.ResponseWriter, *http.Request)
-		Create   func(http.ResponseWriter, *http.Request)
-		Read     func(http.ResponseWriter, *http.Request)
-		Update   func(http.ResponseWriter, *http.Request)
-		Delete   func(http.ResponseWriter, *http.Request)
-		Models   func(http.ResponseWriter, *http.Request)
-		Validate func(http.ResponseWriter, *http.Request)
+		TokenUsageTotals func(http.ResponseWriter, *http.Request)
+		TokenUsage       func(http.ResponseWriter, *http.Request)
+		List             func(http.ResponseWriter, *http.Request)
+		Create           func(http.ResponseWriter, *http.Request)
+		Read             func(http.ResponseWriter, *http.Request)
+		Update           func(http.ResponseWriter, *http.Request)
+		Delete           func(http.ResponseWriter, *http.Request)
+		Models           func(http.ResponseWriter, *http.Request)
+		Validate         func(http.ResponseWriter, *http.Request)
 	}
 )
 
 func NewLlmProvider(h LlmProviderAPI) *LlmProvider {
 	return &LlmProvider{
+		TokenUsageTotals: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewLlmProviderTokenUsageTotals()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.TokenUsageTotals(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		TokenUsage: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewLlmProviderTokenUsage()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.TokenUsage(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		List: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewLlmProviderList()
@@ -160,6 +196,8 @@ func NewLlmProvider(h LlmProviderAPI) *LlmProvider {
 func (h LlmProvider) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.Handler) {
 	r.Group(func(r chi.Router) {
 		r.Use(middlewares...)
+		r.Get("/llm-providers/token-usage", h.TokenUsageTotals)
+		r.Get("/llm-providers/{llmProviderID}/token-usage", h.TokenUsage)
 		r.Get("/llm-providers/", h.List)
 		r.Post("/llm-providers/", h.Create)
 		r.Get("/llm-providers/{llmProviderID}", h.Read)

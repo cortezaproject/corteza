@@ -168,6 +168,9 @@ type (
 		// optional llmProvider filter function called after the generated function
 		LlmProvider func(*Store, systemType.LlmProviderFilter) ([]goqu.Expression, systemType.LlmProviderFilter, error)
 
+		// optional llmUsage filter function called after the generated function
+		LlmUsage func(*Store, systemType.LlmUsageFilter) ([]goqu.Expression, systemType.LlmUsageFilter, error)
+
 		// optional notification filter function called after the generated function
 		Notification func(*Store, systemType.NotificationFilter) ([]goqu.Expression, systemType.NotificationFilter, error)
 
@@ -1833,6 +1836,30 @@ func LlmProviderFilter(d drivers.Dialect, f systemType.LlmProviderFilter) (ee []
 			qq = append(qq, expr)
 		}
 		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// LlmUsageFilter returns logical expressions
+//
+// This function is called from Store.QueryLlmUsages() and can be extended
+// by setting Store.Filters.LlmUsage. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func LlmUsageFilter(d drivers.Dialect, f systemType.LlmUsageFilter) (ee []goqu.Expression, _ systemType.LlmUsageFilter, err error) {
+
+	if f.AgentID > 0 {
+		ee = append(ee, goqu.C("rel_agent").Eq(f.AgentID))
+	}
+
+	if f.LlmProviderID > 0 {
+		ee = append(ee, goqu.C("rel_llm_provider").Eq(f.LlmProviderID))
+	}
+
+	if f.ConversationID > 0 {
+		ee = append(ee, goqu.C("rel_conversation").Eq(f.ConversationID))
 	}
 
 	return ee, f, err

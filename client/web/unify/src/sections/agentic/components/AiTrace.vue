@@ -120,11 +120,14 @@
                     </span>
 
                     <span
-                      v-if="decision.usage?.contextWindow"
-                      class="ml-auto text-xs text-muted-color"
+                      v-if="decision.usage?.inputTokens || decision.usage?.outputTokens"
+                      class="ml-auto text-xs text-muted-color tabular-nums"
+                      :title="
+                        $t('agent.editor.inspect.callTokensHelp', callTokenParts(decision.usage))
+                      "
+                      data-testid="trace-call-tokens"
                     >
-                      {{ decision.usage.contextWindow }}
-                      {{ $t('agent.editor.inspect.tokens') }}
+                      {{ $t('agent.editor.inspect.callTokens', callTokenParts(decision.usage)) }}
                     </span>
                   </div>
 
@@ -257,9 +260,12 @@
                 >
                   <div class="flex items-center gap-1">
                     <i class="pi pi-chart-bar text-xs" />
-                    <span class="font-medium text-color">
-                      {{ traceEntry.usage.contextWindow }}
-                      {{ $t('agent.editor.inspect.contextTokens') }}
+                    <span
+                      class="font-medium text-color"
+                      :title="$t('agent.editor.inspect.budgetHelp')"
+                    >
+                      {{ traceEntry.usage.contextWindow.toLocaleString() }}
+                      {{ $t('agent.editor.inspect.budgetUsed') }}
                     </span>
                     <template v-if="agent.execution.limits.budget > 0">
                       <span class="text-muted-color">
@@ -285,12 +291,14 @@
       >
         <div class="flex items-center gap-1">
           <i class="pi pi-chart-bar text-xs" />
-          <span class="font-medium text-color">
+          <span class="font-medium text-color" :title="$t('agent.editor.inspect.budgetHelp')">
             {{
-              conversation.traceHistory[conversation.traceHistory.length - 1]?.usage
-                ?.contextWindow || 0
+              (
+                conversation.traceHistory[conversation.traceHistory.length - 1]?.usage
+                  ?.contextWindow || 0
+              ).toLocaleString()
             }}
-            {{ $t('agent.editor.inspect.contextTokens') }}
+            {{ $t('agent.editor.inspect.budgetUsed') }}
           </span>
           <template v-if="agent.execution.limits.budget > 0">
             <span class="text-muted-color">
@@ -320,6 +328,20 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select'])
+
+// One call's tokens by kind; input is what was read neither from nor into the
+// cache.
+function callTokenParts(u) {
+  const read = u?.cacheReadTokens || 0
+  const write = u?.cacheWriteTokens || 0
+  return {
+    input: Math.max(0, (u?.inputTokens || 0) - read - write).toLocaleString(),
+    cached: read.toLocaleString(),
+    read: read.toLocaleString(),
+    write: write.toLocaleString(),
+    output: (u?.outputTokens || 0).toLocaleString(),
+  }
+}
 
 const selectedIndex = ref(null)
 const selectedType = ref(null)

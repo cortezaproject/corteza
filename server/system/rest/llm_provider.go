@@ -13,8 +13,14 @@ import (
 
 type (
 	LlmProvider struct {
-		svc llmProviderService
-		ac  llmProviderAccessController
+		svc        llmProviderService
+		ac         llmProviderAccessController
+		tokenUsage llmProviderTokenUsage
+	}
+
+	llmProviderTokenUsage interface {
+		ForProvider(ctx context.Context, providerID uint64, req service.StatisticsRequest) (*service.TokenUsage, error)
+		ProviderTotals(ctx context.Context, req service.StatisticsRequest) (*service.TokenUsageProviderTotals, error)
 	}
 
 	llmProviderPayload struct {
@@ -56,7 +62,15 @@ type (
 )
 
 func (LlmProvider) New() LlmProvider {
-	return LlmProvider{svc: service.DefaultLlmService, ac: service.DefaultAccessControl}
+	return LlmProvider{svc: service.DefaultLlmService, ac: service.DefaultAccessControl, tokenUsage: service.DefaultLlmUsage}
+}
+
+func (ctrl LlmProvider) TokenUsage(ctx context.Context, r *request.LlmProviderTokenUsage) (interface{}, error) {
+	return ctrl.tokenUsage.ForProvider(ctx, r.LlmProviderID, service.StatisticsRequest{From: r.From, To: r.To, Bucket: r.Bucket})
+}
+
+func (ctrl LlmProvider) TokenUsageTotals(ctx context.Context, r *request.LlmProviderTokenUsageTotals) (interface{}, error) {
+	return ctrl.tokenUsage.ProviderTotals(ctx, service.StatisticsRequest{From: r.From, To: r.To})
 }
 
 func (ctrl LlmProvider) List(ctx context.Context, r *request.LlmProviderList) (interface{}, error) {

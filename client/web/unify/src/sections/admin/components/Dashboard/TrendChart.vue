@@ -4,7 +4,13 @@
     <div v-if="empty" class="flex items-center text-base text-muted-color py-2">
       {{ $t('dashboard.empty') }}
     </div>
-    <div v-else :style="{ height: height + 'px' }" class="min-w-0 cursor-pointer" @click="onClick">
+    <div
+      v-else
+      :style="{ height: height + 'px' }"
+      class="min-w-0"
+      :class="{ 'cursor-pointer': selectable }"
+      @click="selectable && onClick($event)"
+    >
       <v-chart
         ref="chartRef"
         :option="option"
@@ -49,6 +55,8 @@ const props = defineProps({
   series: { type: Array, default: () => [] },
   stacked: { type: Boolean, default: false },
   height: { type: Number, default: 220 },
+  // whether a click on a bucket opens it
+  selectable: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['select'])

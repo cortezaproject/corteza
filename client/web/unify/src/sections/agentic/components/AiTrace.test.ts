@@ -28,7 +28,7 @@ function mountTrace(conversation: any) {
     global: {
       plugins: [[PrimeVue, { unstyled: true }]],
       components: { Tabs, TabList, Tab },
-      mocks: { $t: (k: string) => k },
+      mocks: { $t: (k: string, p?: object) => (p ? `${k}${JSON.stringify(p)}` : k) },
       directives: { tooltip: {} },
       stubs: { Panel: { template: '<div><slot name="header" /><slot /></div>' } },
     },
@@ -63,12 +63,44 @@ describe('AiTrace prompt tab', () => {
     expect(w.find('[data-testid="trace-prompt"]').element.textContent).toBe(PROMPT)
   })
 
-  it('measures context use against the conversation budget', async () => {
+  it('measures budget use against the conversation budget, named as such', async () => {
     const w = mountTrace({
       traceHistory: [{ decisions: [], toolCalls: [], usage: { contextWindow: 10000 } }],
       systemPrompt: '',
     })
     await flushPromises()
     expect(w.text()).toContain('(20%)')
+    expect(w.text()).toContain('agent.editor.inspect.budgetUsed')
+    expect(w.text()).not.toContain('context tokens')
+  })
+
+  it("shows each call's tokens by kind, input without the cached part", async () => {
+    const w = mountTrace({
+      traceHistory: [
+        {
+          decisions: [
+            {
+              iteration: 1,
+              decision: 'response',
+              usage: {
+                inputTokens: 1300,
+                cacheReadTokens: 1000,
+                cacheWriteTokens: 200,
+                outputTokens: 40,
+              },
+            },
+          ],
+          toolCalls: [],
+          usage: { contextWindow: 465 },
+        },
+      ],
+      systemPrompt: '',
+    })
+    await flushPromises()
+    const call = w.find('[data-testid="trace-call-tokens"]')
+    expect(call.text()).toContain('"input":"100"')
+    expect(call.text()).toContain('"cached":"1,000"')
+    expect(call.text()).toContain('"output":"40"')
+    expect(call.attributes('title')).toContain('"write":"200"')
   })
 })

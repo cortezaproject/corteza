@@ -19,6 +19,12 @@ type (
 		// chatProviders counts the providers an agent naming none could be
 		// given.
 		chatProviders func(context.Context) (int, error)
+
+		tokenUsage agentTokenUsage
+	}
+
+	agentTokenUsage interface {
+		ForAgent(ctx context.Context, agentID uint64, req service.StatisticsRequest) (*service.TokenUsage, error)
 	}
 
 	agentPayload struct {
@@ -65,8 +71,9 @@ type (
 
 func (Agent) New() *Agent {
 	return &Agent{
-		agent: service.DefaultAgent,
-		ac:    service.DefaultAccessControl,
+		agent:      service.DefaultAgent,
+		ac:         service.DefaultAccessControl,
+		tokenUsage: service.DefaultLlmUsage,
 		chatProviders: func(ctx context.Context) (int, error) {
 			set, err := llm.ChatProviders(ctx, service.DefaultStore)
 			return len(set), err
@@ -131,6 +138,10 @@ func (ctrl *Agent) beforeUpdate(ctx context.Context, res *types.Agent, r *reques
 // Usage lists the roles, chatbots, workflows, TAQs and pages that use the agent.
 func (ctrl *Agent) Usage(ctx context.Context, r *request.AgentUsage) (interface{}, error) {
 	return ctrl.agent.Usage(ctx, r.AgentID)
+}
+
+func (ctrl *Agent) TokenUsage(ctx context.Context, r *request.AgentTokenUsage) (interface{}, error) {
+	return ctrl.tokenUsage.ForAgent(ctx, r.AgentID, service.StatisticsRequest{From: r.From, To: r.To, Bucket: r.Bucket})
 }
 
 func (ctrl *Agent) Exec(ctx context.Context, r *request.AgentExec) (interface{}, error) {

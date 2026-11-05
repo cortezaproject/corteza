@@ -593,6 +593,48 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/agents/{agentID}/token-usage:
+        get:
+            operationId: agent.tokenUsage
+            summary: Tokens the agent's model calls used over a range, in total, per bucket, by model and by conversation
+            tags:
+                - Agents
+            parameters:
+                - name: agentID
+                  in: path
+                  required: true
+                  description: Agent ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: from
+                  in: query
+                  required: false
+                  description: Start of the range (inclusive); defaults to 30 days before `to`
+                  schema:
+                    type: string
+                    format: date-time
+                - name: to
+                  in: query
+                  required: false
+                  description: End of the range (exclusive); defaults to now
+                  schema:
+                    type: string
+                    format: date-time
+                - name: bucket
+                  in: query
+                  required: false
+                  description: Series granularity (day
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/agents/{agentID}/undelete:
         post:
             operationId: agent.undelete
@@ -5700,6 +5742,48 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/llm-providers/{llmProviderID}/token-usage:
+        get:
+            operationId: llmProvider.tokenUsage
+            summary: Tokens the model calls through the provider used over a range, in total, per bucket, by model and by agent
+            tags:
+                - LLM Providers
+            parameters:
+                - name: llmProviderID
+                  in: path
+                  required: true
+                  description: LLM Provider ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: from
+                  in: query
+                  required: false
+                  description: Start of the range (inclusive); defaults to 30 days before `to`
+                  schema:
+                    type: string
+                    format: date-time
+                - name: to
+                  in: query
+                  required: false
+                  description: End of the range (exclusive); defaults to now
+                  schema:
+                    type: string
+                    format: date-time
+                - name: bucket
+                  in: query
+                  required: false
+                  description: Series granularity (day
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/llm-providers/{llmProviderID}/validate:
         post:
             operationId: llmProvider.validate
@@ -5715,6 +5799,34 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/llm-providers/token-usage:
+        get:
+            operationId: llmProvider.tokenUsageTotals
+            summary: Tokens used through each LLM provider the caller can update, over a range
+            tags:
+                - LLM Providers
+            parameters:
+                - name: from
+                  in: query
+                  required: false
+                  description: Start of the range (inclusive); defaults to 30 days before `to`
+                  schema:
+                    type: string
+                    format: date-time
+                - name: to
+                  in: query
+                  required: false
+                  description: End of the range (exclusive); defaults to now
+                  schema:
+                    type: string
+                    format: date-time
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

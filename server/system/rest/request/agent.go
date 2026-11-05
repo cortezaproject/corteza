@@ -145,6 +145,28 @@ type (
 		AgentID uint64 `json:",string"`
 	}
 
+	AgentTokenUsage struct {
+		// AgentID PATH parameter
+		//
+		// Agent ID
+		AgentID uint64 `json:",string"`
+
+		// From GET parameter
+		//
+		// Start of the range (inclusive); defaults to 30 days before `to`
+		From *time.Time
+
+		// To GET parameter
+		//
+		// End of the range (exclusive); defaults to now
+		To *time.Time
+
+		// Bucket GET parameter
+		//
+		// Series granularity (day
+		Bucket string
+	}
+
 	AgentUpdate struct {
 		// AgentID PATH parameter
 		//
@@ -718,6 +740,83 @@ func (r AgentUsage) GetAgentID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *AgentUsage) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "agentID")
+		r.AgentID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewAgentTokenUsage request
+func NewAgentTokenUsage() *AgentTokenUsage {
+	return &AgentTokenUsage{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentTokenUsage) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"agentID": r.AgentID,
+		"from":    r.From,
+		"to":      r.To,
+		"bucket":  r.Bucket,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentTokenUsage) GetAgentID() uint64 {
+	return r.AgentID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentTokenUsage) GetFrom() *time.Time {
+	return r.From
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentTokenUsage) GetTo() *time.Time {
+	return r.To
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentTokenUsage) GetBucket() string {
+	return r.Bucket
+}
+
+// Fill processes request and fills internal variables
+func (r *AgentTokenUsage) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["from"]; ok && len(val) > 0 {
+			r.From, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["to"]; ok && len(val) > 0 {
+			r.To, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["bucket"]; ok && len(val) > 0 {
+			r.Bucket, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	{
 		var val string

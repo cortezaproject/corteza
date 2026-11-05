@@ -88,6 +88,7 @@ type (
 		SetProviderGuard(g agenticGuard.GuardService)
 		SetSkillRegistry(s agenticSkills.Registry)
 		SetRecorder(rec agenticRuntime.RunRecorder)
+		SetUsageRecorder(u agenticRuntime.UsageRecorder)
 		SetEnforcements(e agenticRuntime.Enforcements)
 	}
 )
@@ -179,6 +180,7 @@ var (
 	DefaultConfiguredConnection      *configuredConnection
 
 	DefaultStatistics *statistics
+	DefaultLlmUsage   *llmUsage
 
 	DefaultActionlogReport *actionlogReport
 
@@ -335,6 +337,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	corredor.Service().SetRunRecorder(DefaultCorredorScript.Record)
 	corredor.Service().SetTestGuard(DefaultCorredorScript.CanTest)
 	DefaultStatistics = Statistics()
+	DefaultLlmUsage = LlmUsage()
 	DefaultActionlogReport = ActionlogReport()
 	DefaultQueue = Queue()
 	DefaultAgent = Agent()
@@ -401,6 +404,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	}
 
 	DefaultAgenticRuntime.SetRecorder(DefaultAgent)
+	DefaultAgenticRuntime.SetUsageRecorder(DefaultLlmUsage)
 	DefaultAgenticRuntime.SetEnforcements(DefaultProjectRuntimeEnforcement)
 
 	// Always-on built-in guard

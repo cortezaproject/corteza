@@ -34,6 +34,7 @@ component: schema.#component & {
 		"connection":                   connection
 		"configured-connection":        configured_connection
 		"llm-provider":                 llm_provider
+		"llm-usage":                    llm_usage
 		"agent":                        agent
 		"ai-conversation":              ai_conversation
 		"knowledge-base":               knowledge_base

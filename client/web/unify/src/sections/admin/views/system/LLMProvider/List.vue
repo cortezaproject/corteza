@@ -97,6 +97,10 @@
         </CPill>
       </template>
 
+      <template #body-tokens="{ data }">
+        <span class="tabular-nums" data-testid="provider-tokens">{{ providerTokens(data) }}</span>
+      </template>
+
       <template #body-changedAt="{ data }">
         {{ changedAtText(data) }}
       </template>
@@ -132,7 +136,7 @@ const resourceListRef = ref()
 const loading = ref(false)
 const items = ref([])
 
-const fields = [
+const baseFields = [
   {
     key: 'short',
     sortable: false,
@@ -158,6 +162,42 @@ const fields = [
   // the view does not send one.
   changedAtField(t('general.columns.changedAt'), { sortable: false }),
 ]
+
+// Tokens each provider's calls used over the last 30 days, for the providers
+// the reader can edit; the column shows only when there is one.
+const tokenTotals = ref(null)
+const fields = computed(() => {
+  if (!tokenTotals.value || !items.value.some(p => p.canUpdateLlmProvider)) return baseFields
+  const tokens = { key: 'tokens', sortable: false, header: t('agent.tokenUsage.listColumn') }
+  return [...baseFields.slice(0, -1), tokens, baseFields[baseFields.length - 1]]
+})
+
+const compactFormat = new Intl.NumberFormat(undefined, {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+})
+
+function providerTokens(p) {
+  if (!p.canUpdateLlmProvider) return ''
+  const row = (tokenTotals.value || []).find(r => r.llmProviderID === p.llmProviderID)
+  const n = row
+    ? row.inputTokens + row.cacheReadTokens + row.cacheWriteTokens + row.outputTokens
+    : 0
+  return compactFormat.format(n)
+}
+
+async function fetchTokenTotals() {
+  const from = new Date()
+  from.setDate(from.getDate() - 30)
+  from.setHours(0, 0, 0, 0)
+  try {
+    const res = await $SystemAPI.llmProviderTokenUsageTotals({ from: from.toISOString() })
+    tokenTotals.value = res?.providers || []
+  } catch {
+    // the list stands without the column
+    tokenTotals.value = null
+  }
+}
 
 const providerLabels = { mistral: 'Mistral', anthropic: 'Anthropic', openai: 'OpenAI' }
 
@@ -230,5 +270,8 @@ async function handleDelete(item) {
   }
 }
 
-onMounted(() => fetchList())
+onMounted(() => {
+  fetchList()
+  fetchTokenTotals()
+})
 </script>

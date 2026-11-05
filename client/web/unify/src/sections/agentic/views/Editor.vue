@@ -711,6 +711,17 @@
             </CPanel>
           </template>
 
+          <template #view-usage>
+            <div class="flex-1 min-h-0 overflow-auto">
+              <TokenUsage
+                :load="loadTokenUsage"
+                scope="conversation"
+                :description="$t('agent.tokenUsage.agentDescription')"
+                @open-conversation="openHistoryChat({ aiConversationID: $event })"
+              />
+            </div>
+          </template>
+
           <template #view-history>
             <div class="flex-1 min-h-0 overflow-auto">
               <CResourceList
@@ -869,6 +880,7 @@ import { system } from '@planetcrust/human-js'
 import { components } from '@planetcrust/human-vue'
 import AiChat from '../components/AiChat.vue'
 import AiTrace from '../components/AiTrace.vue'
+import TokenUsage from '@/components/tokenUsage/TokenUsage.vue'
 import AgentToolDialog from '../components/AgentToolDialog.vue'
 import TokenLimitInput from '../components/TokenLimitInput.vue'
 import { BUDGET_PRESETS, OUTPUT_TOKEN_PRESETS } from '../tokenLimits'
@@ -959,6 +971,10 @@ const views = computed(() => [
   ...(isCreate.value
     ? []
     : [{ id: 'history', title: t('agent.editor.tabs.history'), icon: 'pi pi-history' }]),
+  // Token use is shown to those who can edit the agent.
+  ...(!isCreate.value && agent.value?.canUpdateAgent
+    ? [{ id: 'usage', title: t('agent.editor.tabs.usage'), icon: 'pi pi-chart-bar' }]
+    : []),
 ])
 const formRef = ref(null)
 
@@ -1021,6 +1037,10 @@ function getWarningSnippet(messages) {
   const firstUserMsg = messages.find(m => m.role === 'user')
   const content = firstUserMsg ? firstUserMsg.content : messages[0].content || '—'
   return content.replace(/\n/g, ' ').substring(0, 80) + (content.length > 80 ? '...' : '')
+}
+
+function loadTokenUsage(params) {
+  return $SystemAPI.agentTokenUsage({ agentID: route.params.agentID, ...params })
 }
 
 async function openHistoryChat(event) {

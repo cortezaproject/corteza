@@ -90,6 +90,7 @@ type (
 		Labels
 		LabelDefinitions
 		LlmProviders
+		LlmUsages
 		Notifications
 		Projects
 		ProjectAiSystems
@@ -734,6 +735,19 @@ type (
 		TruncateLlmProviders(ctx context.Context) error
 		LookupLlmProviderByID(ctx context.Context, id uint64) (*systemType.LlmProvider, error)
 		LookupLlmProviderByHandle(ctx context.Context, handle string) (*systemType.LlmProvider, error)
+	}
+
+	LlmUsages interface {
+		SearchLlmUsages(ctx context.Context, f systemType.LlmUsageFilter) (systemType.LlmUsageSet, systemType.LlmUsageFilter, error)
+		CreateLlmUsage(ctx context.Context, rr ...*systemType.LlmUsage) error
+		UpdateLlmUsage(ctx context.Context, rr ...*systemType.LlmUsage) error
+		UpsertLlmUsage(ctx context.Context, rr ...*systemType.LlmUsage) error
+		DeleteLlmUsage(ctx context.Context, rr ...*systemType.LlmUsage) error
+
+		DeleteLlmUsageByID(ctx context.Context, id uint64) error
+		TruncateLlmUsages(ctx context.Context) error
+		LookupLlmUsageByID(ctx context.Context, id uint64) (*systemType.LlmUsage, error)
+		SumLlmUsage(ctx context.Context, f systemType.LlmUsageSumFilter) ([]systemType.LlmUsageSum, error)
 	}
 
 	Notifications interface {
@@ -4259,6 +4273,69 @@ func LookupLlmProviderByID(ctx context.Context, s LlmProviders, id uint64) (*sys
 // This function is auto-generated
 func LookupLlmProviderByHandle(ctx context.Context, s LlmProviders, handle string) (*systemType.LlmProvider, error) {
 	return s.LookupLlmProviderByHandle(ctx, handle)
+}
+
+// SearchLlmUsages returns all matching LlmUsages from store
+//
+// This function is auto-generated
+func SearchLlmUsages(ctx context.Context, s LlmUsages, f systemType.LlmUsageFilter) (systemType.LlmUsageSet, systemType.LlmUsageFilter, error) {
+	return s.SearchLlmUsages(ctx, f)
+}
+
+// CreateLlmUsage creates one or more LlmUsages in store
+//
+// This function is auto-generated
+func CreateLlmUsage(ctx context.Context, s LlmUsages, rr ...*systemType.LlmUsage) error {
+	return s.CreateLlmUsage(ctx, rr...)
+}
+
+// UpdateLlmUsage updates one or more (existing) LlmUsages in store
+//
+// This function is auto-generated
+func UpdateLlmUsage(ctx context.Context, s LlmUsages, rr ...*systemType.LlmUsage) error {
+	return s.UpdateLlmUsage(ctx, rr...)
+}
+
+// UpsertLlmUsage creates new or updates existing one or more LlmUsages in store
+//
+// This function is auto-generated
+func UpsertLlmUsage(ctx context.Context, s LlmUsages, rr ...*systemType.LlmUsage) error {
+	return s.UpsertLlmUsage(ctx, rr...)
+}
+
+// DeleteLlmUsage deletes one or more LlmUsages from store
+//
+// This function is auto-generated
+func DeleteLlmUsage(ctx context.Context, s LlmUsages, rr ...*systemType.LlmUsage) error {
+	return s.DeleteLlmUsage(ctx, rr...)
+}
+
+// DeleteLlmUsageByID deletes one or more LlmUsages from store
+//
+// This function is auto-generated
+func DeleteLlmUsageByID(ctx context.Context, s LlmUsages, id uint64) error {
+	return s.DeleteLlmUsageByID(ctx, id)
+}
+
+// TruncateLlmUsages Deletes all LlmUsages from store
+//
+// This function is auto-generated
+func TruncateLlmUsages(ctx context.Context, s LlmUsages) error {
+	return s.TruncateLlmUsages(ctx)
+}
+
+// LookupLlmUsageByID searches for a model call by ID
+//
+// This function is auto-generated
+func LookupLlmUsageByID(ctx context.Context, s LlmUsages, id uint64) (*systemType.LlmUsage, error) {
+	return s.LookupLlmUsageByID(ctx, id)
+}
+
+// SumLlmUsage
+//
+// This function is auto-generated
+func SumLlmUsage(ctx context.Context, s LlmUsages, f systemType.LlmUsageSumFilter) ([]systemType.LlmUsageSum, error) {
+	return s.SumLlmUsage(ctx, f)
 }
 
 // SearchNotifications returns all matching Notifications from store

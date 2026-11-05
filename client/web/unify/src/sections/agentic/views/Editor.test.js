@@ -220,6 +220,17 @@ describe('Agent editor rail', () => {
     expect(run.nextElementSibling.getAttribute('data-editor-sections-item')).toBe('execution')
   })
 
+  it('offers the Usage view only to those who can edit the agent', async () => {
+    const views = w =>
+      w.findAll('[data-editor-sections-view]').map(b => b.attributes('data-editor-sections-view'))
+
+    expect(views(await mountEditor())).toEqual(['exec', 'history', 'usage'])
+    expect(views(await mountEditor({ agent: agentRecord({ canUpdateAgent: false }) }))).toEqual([
+      'exec',
+      'history',
+    ])
+  })
+
   it('keeps the name and the Active switch in the Instructions card, not the header', async () => {
     const w = await mountEditor()
     const toolbar = w.find('[data-editor-sections-toolbar]')

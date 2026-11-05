@@ -826,6 +826,24 @@ type (
 		DeletedBy    uint64                       `db:"deleted_by"`
 	}
 
+	// auxLlmUsage is an auxiliary structure used for transporting to/from RDBMS store
+	auxLlmUsage struct {
+		ID               uint64    `db:"id"`
+		TenantID         uint64    `db:"tenant_id"`
+		ProjectID        uint64    `db:"project_id"`
+		AgentID          uint64    `db:"agent_id"`
+		ConversationID   uint64    `db:"conversation_id"`
+		LlmProviderID    uint64    `db:"llm_provider_id"`
+		Model            string    `db:"model"`
+		Kind             string    `db:"kind"`
+		InputTokens      int       `db:"input_tokens"`
+		CacheReadTokens  int       `db:"cache_read_tokens"`
+		CacheWriteTokens int       `db:"cache_write_tokens"`
+		OutputTokens     int       `db:"output_tokens"`
+		CreatedAt        time.Time `db:"created_at"`
+		CreatedBy        uint64    `db:"created_by"`
+	}
+
 	// auxNotification is an auxiliary structure used for transporting to/from RDBMS store
 	auxNotification struct {
 		ID         uint64                        `db:"id"`
@@ -4335,6 +4353,71 @@ func (aux *auxLlmProvider) scan(row scanner) error {
 		&aux.CreatedBy,
 		&aux.UpdatedBy,
 		&aux.DeletedBy,
+	)
+}
+
+// encodes LlmUsage to auxLlmUsage
+//
+// This function is auto-generated
+func (aux *auxLlmUsage) encode(res *systemType.LlmUsage) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.AgentID = res.AgentID
+	aux.ConversationID = res.ConversationID
+	aux.LlmProviderID = res.LlmProviderID
+	aux.Model = res.Model
+	aux.Kind = res.Kind
+	aux.InputTokens = res.InputTokens
+	aux.CacheReadTokens = res.CacheReadTokens
+	aux.CacheWriteTokens = res.CacheWriteTokens
+	aux.OutputTokens = res.OutputTokens
+	aux.CreatedAt = res.CreatedAt
+	aux.CreatedBy = res.CreatedBy
+	return
+}
+
+// decodes LlmUsage from auxLlmUsage
+//
+// This function is auto-generated
+func (aux auxLlmUsage) decode() (res *systemType.LlmUsage, _ error) {
+	res = new(systemType.LlmUsage)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.AgentID = aux.AgentID
+	res.ConversationID = aux.ConversationID
+	res.LlmProviderID = aux.LlmProviderID
+	res.Model = aux.Model
+	res.Kind = aux.Kind
+	res.InputTokens = aux.InputTokens
+	res.CacheReadTokens = aux.CacheReadTokens
+	res.CacheWriteTokens = aux.CacheWriteTokens
+	res.OutputTokens = aux.OutputTokens
+	res.CreatedAt = aux.CreatedAt
+	res.CreatedBy = aux.CreatedBy
+	return
+}
+
+// scans row and fills auxLlmUsage fields
+//
+// This function is auto-generated
+func (aux *auxLlmUsage) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.AgentID,
+		&aux.ConversationID,
+		&aux.LlmProviderID,
+		&aux.Model,
+		&aux.Kind,
+		&aux.InputTokens,
+		&aux.CacheReadTokens,
+		&aux.CacheWriteTokens,
+		&aux.OutputTokens,
+		&aux.CreatedAt,
+		&aux.CreatedBy,
 	)
 }
 

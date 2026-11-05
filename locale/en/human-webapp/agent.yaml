@@ -44,7 +44,10 @@ editor:
   inspect:
     agentResponse: Agent Response
     args: Arguments
-    contextTokens: context tokens
+    budgetHelp: The conversation budget counts a token read from the cache as a tenth of a token and one written to it as 1.25 tokens, the way providers bill them.
+    budgetUsed: budget tokens used
+    callTokens: '{input} in · {cached} cached · {output} out'
+    callTokensHelp: "Input: {input}\nCache read: {read}\nCache write: {write}\nOutput: {output}"
     copy: Copy
     empty: No execution trace yet...
     execution: Execution
@@ -64,7 +67,6 @@ editor:
       exchanges: Exchanges
       prompt: Prompt
     title: Inspect
-    tokens: tokens
     toolCall: Tool Call
     totalTokens: total tokens
   knowledgeBases:
@@ -173,6 +175,7 @@ editor:
   tabs:
     exec: Inspect
     history: History
+    usage: Usage
   temperature:
     help: Controls randomness. Lower values (0.0) are more deterministic, higher values (1.0) are more creative. Only supported on certain models.
     label: Temperature
@@ -375,3 +378,31 @@ sidebar:
     waiting: Waiting for an AI provider to be set up
   thinking: Thinking...
   title: Human Assistant
+tokenUsage:
+  agentDescription: Every model call this agent made, the guard checks included, counted in the tokens its provider reported. Shown to people who can edit the agent.
+  chartTitle: Tokens over time
+  columns:
+    agent: Agent
+    calls: Calls
+    conversation: Conversation
+    model: Provider · model
+    share: Share of tokens
+    tokens: Tokens
+    user: Started by
+  conversationsNote: The 25 conversations that used the most tokens. Open one to see it in the chat.
+  empty: No model calls in this range.
+  kinds:
+    cacheRead: Cache read
+    cacheWrite: Cache write
+    input: Input
+    output: Output
+  listColumn: Tokens, 30 days
+  loadFailed: Token use could not be loaded.
+  providerDescription: Every call agents made through this provider, counted in the tokens it reported. Shown to people who can edit the provider.
+  tiles:
+    calls: Calls
+    cacheReadNote: '{percent}% of all input'
+    inputNote: Not read from or written to the cache
+  title: Usage
+  unknownModel: Unnamed model
+  untitledConversation: Conversation without a message

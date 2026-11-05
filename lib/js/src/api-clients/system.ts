@@ -9329,6 +9329,50 @@ export default class System {
     return `/agents/${agentID}/usage`
   }
 
+  // Tokens the agent&#x27;s model calls used over a range, in total, per bucket, by model and by conversation
+  async agentTokenUsage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { agentID, from, to, bucket } = (a as KV) || {}
+    if (!agentID) {
+      throw Error('field agentID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.agentTokenUsageEndpoint({
+        agentID,
+      }),
+    }
+    cfg.params = {
+      from,
+      to,
+      bucket,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  agentTokenUsageCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.agentTokenUsage(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  agentTokenUsageEndpoint(a: KV): string {
+    const { agentID } = a || {}
+    return `/agents/${agentID}/token-usage`
+  }
+
   // Update agent details
   async agentUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { agentID, handle, status, meta, behavior, execution, access, labels, updatedAt } =
@@ -9542,6 +9586,87 @@ export default class System {
   agentExecStreamEndpoint(a: KV): string {
     const { agentID } = a || {}
     return `/agents/${agentID}/exec-stream`
+  }
+
+  // Tokens used through each LLM provider the caller can update, over a range
+  async llmProviderTokenUsageTotals(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { from, to } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.llmProviderTokenUsageTotalsEndpoint(),
+    }
+    cfg.params = {
+      from,
+      to,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  llmProviderTokenUsageTotalsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.llmProviderTokenUsageTotals(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  llmProviderTokenUsageTotalsEndpoint(): string {
+    return '/llm-providers/token-usage'
+  }
+
+  // Tokens the model calls through the provider used over a range, in total, per bucket, by model and by agent
+  async llmProviderTokenUsage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { llmProviderID, from, to, bucket } = (a as KV) || {}
+    if (!llmProviderID) {
+      throw Error('field llmProviderID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.llmProviderTokenUsageEndpoint({
+        llmProviderID,
+      }),
+    }
+    cfg.params = {
+      from,
+      to,
+      bucket,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  llmProviderTokenUsageCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.llmProviderTokenUsage(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  llmProviderTokenUsageEndpoint(a: KV): string {
+    const { llmProviderID } = a || {}
+    return `/llm-providers/${llmProviderID}/token-usage`
   }
 
   // List LLM providers

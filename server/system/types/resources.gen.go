@@ -33,6 +33,7 @@ const (
 	ConnectionResourceType                  = "corteza::system:connection"
 	ConfiguredConnectionResourceType        = "corteza::system:configured-connection"
 	LlmProviderResourceType                 = "corteza::system:llm-provider"
+	LlmUsageResourceType                    = "corteza::system:llm-usage"
 	AgentResourceType                       = "corteza::system:agent"
 	AiConversationResourceType              = "corteza::system:ai-conversation"
 	KnowledgeBaseResourceType               = "corteza::system:knowledge-base"

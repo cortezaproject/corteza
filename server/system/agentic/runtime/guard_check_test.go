@@ -31,7 +31,7 @@ func TestRunGuardCheck_ProviderGuardFailure(t *testing.T) {
 
 	r := &runtime{providerGuard: stubGuard{err: errors.New("llama guard: HTTP 400: invalid model")}}
 
-	require.Nil(t, r.runGuardCheck(context.Background(), "secret input", nil), "a failed guard check lets the input through")
+	require.Nil(t, r.runGuardCheck(context.Background(), nil, "secret input", nil), "a failed guard check lets the input through")
 	require.Equal(t, 1, logs.Len())
 	entry := logs.All()[0]
 	require.Contains(t, entry.ContextMap()["error"], "invalid model")
@@ -41,7 +41,7 @@ func TestRunGuardCheck_ProviderGuardFailure(t *testing.T) {
 func TestRunGuardCheck_ProviderGuardBlocks(t *testing.T) {
 	r := &runtime{providerGuard: stubGuard{result: &guard.GuardResult{Blocked: true, Reason: "S2"}}}
 
-	got := r.runGuardCheck(context.Background(), "input", nil)
+	got := r.runGuardCheck(context.Background(), nil, "input", nil)
 	require.NotNil(t, got)
 	require.Equal(t, "S2", got.Reason)
 }

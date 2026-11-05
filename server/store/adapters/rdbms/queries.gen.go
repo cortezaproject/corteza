@@ -5622,6 +5622,130 @@ var (
 		}
 	}
 
+	// llmUsageTable represents llmUsages store table
+	//
+	// This value is auto-generated
+	llmUsageTable = goqu.T("llm_usages")
+
+	// llmUsageSelectQuery assembles select query for fetching llmUsages
+	//
+	// This function is auto-generated
+	llmUsageSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"rel_agent",
+			"rel_conversation",
+			"rel_llm_provider",
+			"model",
+			"kind",
+			"input_tokens",
+			"cache_read_tokens",
+			"cache_write_tokens",
+			"output_tokens",
+			"created_at",
+			"created_by",
+		).From(llmUsageTable)
+	}
+
+	// llmUsageInsertQuery assembles query inserting llmUsages
+	//
+	// This function is auto-generated
+	llmUsageInsertQuery = func(d goqu.DialectWrapper, res *systemType.LlmUsage) *goqu.InsertDataset {
+		return d.Insert(llmUsageTable).
+			Rows(goqu.Record{
+				"id":                 res.ID,
+				"rel_tenant":         res.TenantID,
+				"rel_project":        res.ProjectID,
+				"rel_agent":          res.AgentID,
+				"rel_conversation":   res.ConversationID,
+				"rel_llm_provider":   res.LlmProviderID,
+				"model":              res.Model,
+				"kind":               res.Kind,
+				"input_tokens":       res.InputTokens,
+				"cache_read_tokens":  res.CacheReadTokens,
+				"cache_write_tokens": res.CacheWriteTokens,
+				"output_tokens":      res.OutputTokens,
+				"created_at":         res.CreatedAt,
+				"created_by":         res.CreatedBy,
+			})
+	}
+
+	// llmUsageUpsertQuery assembles (insert+on-conflict) query for replacing llmUsages
+	//
+	// This function is auto-generated
+	llmUsageUpsertQuery = func(d goqu.DialectWrapper, res *systemType.LlmUsage) *goqu.InsertDataset {
+		var target = `,id`
+
+		return llmUsageInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":         res.TenantID,
+						"rel_project":        res.ProjectID,
+						"rel_agent":          res.AgentID,
+						"rel_conversation":   res.ConversationID,
+						"rel_llm_provider":   res.LlmProviderID,
+						"model":              res.Model,
+						"kind":               res.Kind,
+						"input_tokens":       res.InputTokens,
+						"cache_read_tokens":  res.CacheReadTokens,
+						"cache_write_tokens": res.CacheWriteTokens,
+						"output_tokens":      res.OutputTokens,
+						"created_at":         res.CreatedAt,
+						"created_by":         res.CreatedBy,
+					},
+				),
+			)
+	}
+
+	// llmUsageUpdateQuery assembles query for updating llmUsages
+	//
+	// This function is auto-generated
+	llmUsageUpdateQuery = func(d goqu.DialectWrapper, res *systemType.LlmUsage) *goqu.UpdateDataset {
+		return d.Update(llmUsageTable).
+			Set(goqu.Record{
+				"rel_tenant":         res.TenantID,
+				"rel_project":        res.ProjectID,
+				"rel_agent":          res.AgentID,
+				"rel_conversation":   res.ConversationID,
+				"rel_llm_provider":   res.LlmProviderID,
+				"model":              res.Model,
+				"kind":               res.Kind,
+				"input_tokens":       res.InputTokens,
+				"cache_read_tokens":  res.CacheReadTokens,
+				"cache_write_tokens": res.CacheWriteTokens,
+				"output_tokens":      res.OutputTokens,
+				"created_at":         res.CreatedAt,
+				"created_by":         res.CreatedBy,
+			}).
+			Where(llmUsagePrimaryKeys(res))
+	}
+
+	// llmUsageDeleteQuery assembles delete query for removing llmUsages
+	//
+	// This function is auto-generated
+	llmUsageDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(llmUsageTable).Where(ee...)
+	}
+
+	// llmUsageDeleteQuery assembles delete query for removing llmUsages
+	//
+	// This function is auto-generated
+	llmUsageTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(llmUsageTable)
+	}
+
+	// llmUsagePrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	llmUsagePrimaryKeys = func(res *systemType.LlmUsage) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// notificationTable represents notifications store table
 	//
 	// This value is auto-generated

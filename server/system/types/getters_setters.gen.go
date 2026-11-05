@@ -1292,6 +1292,86 @@ func (r *LlmProvider) SetValue(name string, pos uint, value any) (err error) {
 	return nil
 }
 
+func (r LlmUsage) GetID() uint64 { return r.ID }
+
+func (r *LlmUsage) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "agentID", "AgentID":
+		return r.AgentID, nil
+	case "cacheReadTokens", "CacheReadTokens":
+		return r.CacheReadTokens, nil
+	case "cacheWriteTokens", "CacheWriteTokens":
+		return r.CacheWriteTokens, nil
+	case "conversationID", "ConversationID":
+		return r.ConversationID, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "inputTokens", "InputTokens":
+		return r.InputTokens, nil
+	case "kind", "Kind":
+		return r.Kind, nil
+	case "llmProviderID", "LlmProviderID":
+		return r.LlmProviderID, nil
+	case "model", "Model":
+		return r.Model, nil
+	case "outputTokens", "OutputTokens":
+		return r.OutputTokens, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+
+	}
+	return nil, nil
+}
+
+func (r *LlmUsage) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &LlmUsage{}
+	}
+
+	switch name {
+	case "agentID", "AgentID":
+		return cast2.Uint64(value, &r.AgentID)
+	case "cacheReadTokens", "CacheReadTokens":
+		return cast2.Int(value, &r.CacheReadTokens)
+	case "cacheWriteTokens", "CacheWriteTokens":
+		return cast2.Int(value, &r.CacheWriteTokens)
+	case "conversationID", "ConversationID":
+		return cast2.Uint64(value, &r.ConversationID)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "inputTokens", "InputTokens":
+		return cast2.Int(value, &r.InputTokens)
+	case "kind", "Kind":
+		return cast2.String(value, &r.Kind)
+	case "llmProviderID", "LlmProviderID":
+		return cast2.Uint64(value, &r.LlmProviderID)
+	case "model", "Model":
+		return cast2.String(value, &r.Model)
+	case "outputTokens", "OutputTokens":
+		return cast2.Int(value, &r.OutputTokens)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+
+	}
+	return nil
+}
+
 func (r Agent) GetID() uint64 { return r.ID }
 
 func (r *Agent) GetValue(name string, pos uint) (any, error) {

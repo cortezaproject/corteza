@@ -33,6 +33,7 @@ type (
 	ConnectionSet                  []*Connection
 	ConfiguredConnectionSet        []*ConfiguredConnection
 	LlmProviderSet                 []*LlmProvider
+	LlmUsageSet                    []*LlmUsage
 	AgentSet                       []*Agent
 	AiConversationSet              []*AiConversation
 	KnowledgeBaseSet               []*KnowledgeBase
@@ -1108,6 +1109,50 @@ func (set LlmProviderSet) FindByID(ID uint64) *LlmProvider {
 }
 
 func (set LlmProviderSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set LlmUsageSet) Walk(w func(*LlmUsage) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set LlmUsageSet) Filter(f func(*LlmUsage) (bool, error)) (out LlmUsageSet, err error) {
+	var ok bool
+	out = LlmUsageSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set LlmUsageSet) FindByID(ID uint64) *LlmUsage {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set LlmUsageSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

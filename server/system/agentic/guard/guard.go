@@ -19,6 +19,19 @@ type (
 		Categories map[string]float64 `json:"categories,omitempty"`
 		Blocked    bool               `json:"blocked"`
 		Reason     string             `json:"reason,omitempty"`
+
+		// Usage is what the check's own model call used; nil for a check
+		// that made none.
+		Usage *GuardUsage `json:"-"`
+	}
+
+	// GuardUsage is one guard model call: the provider and model that
+	// answered and the tokens it counted.
+	GuardUsage struct {
+		ProviderID   uint64
+		Model        string
+		InputTokens  int
+		OutputTokens int
 	}
 )
 

@@ -156,6 +156,16 @@
             />
           </CFormSection>
         </CEditorSection>
+
+        <CEditorSection
+          v-if="isEdit && llmProvider.canUpdateLlmProvider"
+          id="usage"
+          icon="pi pi-chart-bar"
+          :title="$t('agent.tokenUsage.title')"
+          :description="$t('agent.tokenUsage.providerDescription')"
+        >
+          <TokenUsage :load="loadTokenUsage" scope="agent" :agent-route="agentRoute" />
+        </CEditorSection>
         <CNotice v-if="!canEdit" tone="attention">
           {{ $t('general.editor.readOnly') }}
         </CNotice>
@@ -213,6 +223,7 @@
 
 <script setup>
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import TokenUsage from '@/components/tokenUsage/TokenUsage.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -264,6 +275,14 @@ const isEdit = computed(() => !!route.params.llmProviderID)
 // Read-only is one condition, used by the fields, the banner and Save alike —
 // a form the user cannot save must not invite them to fill it in.
 const canEdit = computed(() => !isEdit.value || !!llmProvider.value?.canUpdateLlmProvider)
+
+function loadTokenUsage(params) {
+  return $SystemAPI.llmProviderTokenUsage({ llmProviderID: route.params.llmProviderID, ...params })
+}
+
+function agentRoute(a) {
+  return { name: 'agentic.edit', params: { agentID: a.agentID } }
+}
 
 const pageTitle = computed(() =>
   isEdit.value

@@ -29,6 +29,7 @@ type (
 		providerGuard     guard.GuardService
 		skills            skills.Registry
 		recorder          RunRecorder
+		usageRecorder     UsageRecorder
 		enforcements      Enforcements
 	}
 

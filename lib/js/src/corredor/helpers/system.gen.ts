@@ -1609,6 +1609,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.agentUsage(args, extra)
   }
 
+  // Tokens the agent's model calls used over a range, in total, per bucket, by model and by conversation
+  async agentTokenUsage(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'agentID')
+    args.agentID = await this.resolveRef('agent', args.agentID, args)
+    return this.SystemAPI.agentTokenUsage(args, extra)
+  }
+
   // Update agent details
   // Mirrors SystemAPI.agentUpdate.
   async updateAgent(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<Agent> {
@@ -1645,6 +1652,19 @@ export default class GeneratedSystemHelper {
     const args = argsOf(a, 'agentID')
     args.agentID = await this.resolveRef('agent', args.agentID, args)
     return this.SystemAPI.agentExecStream(args, extra)
+  }
+
+  // Tokens used through each LLM provider the caller can update, over a range
+  llmProviderTokenUsageTotals(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.llmProviderTokenUsageTotals(args, extra)
+  }
+
+  // Tokens the model calls through the provider used over a range, in total, per bucket, by model and by agent
+  async llmProviderTokenUsage(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'llmProviderID')
+    args.llmProviderID = await this.resolveRef('llmProvider', args.llmProviderID, args)
+    return this.SystemAPI.llmProviderTokenUsage(args, extra)
   }
 
   // List LLM providers

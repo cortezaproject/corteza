@@ -39,6 +39,7 @@ const (
 // LlamaGuard is a guard adapter that uses Meta's Llama Guard 3 model
 // via an Ollama-compatible OpenAI API endpoint.
 type LlamaGuard struct {
+	providerID uint64
 	endpoint   string // e.g. "http://ollama-guard:11434/v1"
 	model      string // e.g. "llama-guard3:8b"
 	apiKey     string // credential from LlmProvider
@@ -65,6 +66,7 @@ func NewLlamaGuard(provider *types.LlmProvider, apiKey string) *LlamaGuard {
 	}
 
 	return &LlamaGuard{
+		providerID: provider.ID,
 		endpoint:   provider.Config.PromptURL,
 		model:      model,
 		apiKey:     apiKey,
@@ -84,6 +86,11 @@ type llamaGuardMessage struct {
 }
 
 type llamaGuardResponse struct {
+	Model string `json:"model"`
+	Usage struct {
+		PromptTokens     int `json:"prompt_tokens"`
+		CompletionTokens int `json:"completion_tokens"`
+	} `json:"usage"`
 	Choices []struct {
 		Message struct {
 			Content string `json:"content"`
@@ -147,7 +154,18 @@ func (lg *LlamaGuard) CheckInput(ctx context.Context, input string, history []ty
 		return nil, fmt.Errorf("llama guard: no choices in response")
 	}
 
-	return lg.parseLlamaGuardOutput(lgResp.Choices[0].Message.Content), nil
+	result := lg.parseLlamaGuardOutput(lgResp.Choices[0].Message.Content)
+	model := lgResp.Model
+	if model == "" {
+		model = lg.model
+	}
+	result.Usage = &GuardUsage{
+		ProviderID:   lg.providerID,
+		Model:        model,
+		InputTokens:  lgResp.Usage.PromptTokens,
+		OutputTokens: lgResp.Usage.CompletionTokens,
+	}
+	return result, nil
 }
 
 // parseLlamaGuardOutput parses Llama Guard's text response.

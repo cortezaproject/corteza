@@ -133,6 +133,25 @@ func TestLlamaGuard_CheckInput(t *testing.T) {
 	}
 }
 
+// A check's own model call comes back with the provider it went to, the
+// model that answered and the tokens it used.
+func TestLlamaGuard_ReportsItsUsage(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"model":"llama-guard3:1b","usage":{"prompt_tokens":181,"completion_tokens":2},"choices":[{"message":{"content":"safe"}}]}`))
+	}))
+	defer server.Close()
+
+	lg := NewLlamaGuard(&types.LlmProvider{ID: 77, Config: types.LLMProviderConfig{PromptURL: server.URL}}, "")
+	result, err := lg.CheckInput(context.Background(), "test input", nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := GuardUsage{ProviderID: 77, Model: "llama-guard3:1b", InputTokens: 181, OutputTokens: 2}
+	if result.Usage == nil || *result.Usage != want {
+		t.Errorf("usage = %+v, want %+v", result.Usage, want)
+	}
+}
+
 func TestLlamaGuard_HonoursNetworkRestriction(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"choices":[{"message":{"content":"safe"}}]}`))

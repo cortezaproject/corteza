@@ -102,6 +102,7 @@ func (r *runtime) compact(ctx context.Context, conversation *types.AiConversatio
 	if err != nil {
 		return Usage{}, err
 	}
+	r.recordCall(ctx, conversation, types.LlmUsageKindCompaction, resp)
 
 	summary := strings.TrimSpace(resp.Text)
 	if summary == "" {

@@ -96,7 +96,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	// can type into a record field arrives in the prompt of every agent anyone
 	// later opens that record with.
 	for _, text := range guardedTexts(req) {
-		if guardResult := r.runGuardCheck(ctx, text.body, nil); guardResult != nil && guardResult.Blocked {
+		if guardResult := r.runGuardCheck(ctx, conversation, text.body, nil); guardResult != nil && guardResult.Blocked {
 			r.record().GuardBlocked(ctx, agent, guardResult.Reason, text.source)
 			r.emitEvent(observability.AgentEvent{
 				ID:        sid(),
@@ -569,6 +569,7 @@ func (r *runtime) runExecutionLoop(
 		}
 		r.emitSpan(llmSpan)
 
+		r.recordCall(ctx, conversation, types.LlmUsageKindTurn, llmResp)
 		usage.accumulate(llmResp.Usage)
 		hooks.answered(llmResp)
 
@@ -764,6 +765,7 @@ func (r *runtime) runExecutionLoop(
 		if llmErr != nil {
 			return &executionResult{InitialTokens: initialTokenCount, Usage: usage, ExecutedTools: executedTools, Decisions: decisions}, errLLM(llmErr)
 		} else {
+			r.recordCall(ctx, conversation, types.LlmUsageKindTurn, llmResp)
 			usage.accumulate(llmResp.Usage)
 			hooks.answered(llmResp)
 
@@ -941,9 +943,7 @@ func (r *runtime) resolveConversation(ctx context.Context, conversationID uint64
 }
 
 func (u *Usage) accumulate(other Usage) {
-	if u.InputTokens == 0 {
-		u.InputTokens = other.InputTokens
-	}
+	u.InputTokens += other.InputTokens
 	u.OutputTokens += other.OutputTokens
 	u.ContextWindow += other.ContextWindow
 	u.CacheReadTokens += other.CacheReadTokens
@@ -1862,7 +1862,7 @@ func (r *runtime) loadAgent(ctx context.Context, req *AgentRequest) (*types.Agen
 
 // runGuardCheck runs the built-in guard and (if configured) the provider guard.
 // Returns the first blocking result, or nil if all guards pass.
-func (r *runtime) runGuardCheck(ctx context.Context, input string, history []types.AiConversationMessage) *guard.GuardResult {
+func (r *runtime) runGuardCheck(ctx context.Context, conversation *types.AiConversation, input string, history []types.AiConversationMessage) *guard.GuardResult {
 	// Tier 1: built-in guard (always on)
 	if r.builtinGuard != nil {
 		if result, err := r.builtinGuard.CheckInput(ctx, input, history); err == nil && result != nil && result.Blocked {
@@ -1873,6 +1873,7 @@ func (r *runtime) runGuardCheck(ctx context.Context, input string, history []typ
 	// Tier 2: provider guard (optional); a failed check lets the input through.
 	if r.providerGuard != nil {
 		result, err := r.providerGuard.CheckInput(ctx, input, history)
+		r.recordGuardCall(ctx, conversation, result)
 		if err != nil {
 			logger.Default().Warn("provider guard check failed; input not screened", zap.Error(err))
 		} else if result != nil && result.Blocked {
