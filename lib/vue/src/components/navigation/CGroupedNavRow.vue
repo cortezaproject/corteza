@@ -28,6 +28,9 @@
           <template v-if="item.image" #icon>
             <img :src="item.image" alt="" class="w-full h-full object-contain p-1" />
           </template>
+          <template v-else-if="letter" #icon>
+            <span class="font-semibold" data-nav-part="letter">{{ letter }}</span>
+          </template>
           <template #title>
             <span
               class="whitespace-normal break-words"
@@ -47,7 +50,7 @@
 
         <template v-else>
           <CIconTile
-            v-if="item.icon || item.image"
+            v-if="item.icon || item.image || letter"
             :icon="item.icon"
             :hue="tint"
             :tile="current ? 'solid' : 'soft'"
@@ -55,6 +58,9 @@
             data-entity-part="tile"
           >
             <img v-if="item.image" :src="item.image" alt="" class="w-full h-full object-contain" />
+            <span v-else-if="letter" class="text-[0.6rem] font-semibold" data-nav-part="letter">
+              {{ letter }}
+            </span>
           </CIconTile>
           <span
             class="flex-1 min-w-0 text-sm whitespace-normal break-words"
@@ -110,12 +116,13 @@ import CEntityLabel from '../card/CEntityLabel.vue'
 import CIconTile from '../card/CIconTile.vue'
 import CLabelList from '../label/CLabelList.vue'
 import type { GroupedNavItem } from './CGroupedNav.vue'
+import { initialOf } from '../../utils/avatars'
 
 // One row of a CGroupedNav and the rows nested under it. A top-level row is
 // the project nav's 48 px row, its labels under the name; a nested row is a
 // compact one, indented on a rail from its parent's tile. The tile is the
-// item's image, else its icon, in the item's hue, else the one it inherits;
-// an item with neither has no tile. A row with rows under it ends in a chevron
+// item's image, else its icon, else the first letter of its label, in the
+// item's hue, else the one it inherits. A row with rows under it ends in a chevron
 // that folds them without following the row's link.
 defineOptions({ name: 'CGroupedNavRow' })
 
@@ -145,5 +152,8 @@ const current = computed(() => props.item.key === props.currentKey)
 const tint = computed(() => props.item.hue || props.hue)
 const hasChildren = computed(() => !!props.item.children?.length)
 const open = computed(() => props.forceOpen || props.expandedKeys.has(props.item.key))
+const letter = computed(() =>
+  props.item.icon || props.item.image ? '' : initialOf(props.item.label),
+)
 const hasLabels = computed(() => Object.keys(props.item.labels || {}).length > 0)
 </script>

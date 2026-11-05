@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  initialOf,
   avatarStack,
   userAvatarColors,
   userAvatarPerson,
@@ -78,5 +79,19 @@ describe('userAvatarPerson', () => {
     expect(userDisplayName({ userID: '7', email: 'a@x.y' })).toBe('a@x.y')
     expect(userDisplayName({ userID: '7' })).toBe('7')
     expect(userDisplayName(undefined)).toBe('')
+  })
+})
+
+describe('initialOf', () => {
+  it("is a name's first letter or digit, capitalised", () => {
+    expect(initialOf('orders')).toBe('O')
+    expect(initialOf('  (draft) report')).toBe('D')
+    expect(initialOf('škoda')).toBe('Š')
+    expect(initialOf('2024 plan')).toBe('2')
+  })
+
+  it('is empty for a name without one', () => {
+    expect(initialOf('')).toBe('')
+    expect(initialOf('—')).toBe('')
   })
 })

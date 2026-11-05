@@ -206,16 +206,17 @@ describe('CGroupedNav rows with more to them', () => {
     expect(render().find('[data-testid="grouped-nav-search"]').exists()).toBe(false)
   })
 
-  it('draws no tile for an item without an icon or image, and keeps the rails', () => {
+  it("draws the first letter of the label for an item without an icon or image, in the row's hue", () => {
     const w = mount(CGroupedNav, {
       props: {
         groups: [
           {
             key: 'g',
+            hue: 'violet',
             items: [
-              { key: 'a', label: 'A', icon: 'pi pi-home' },
-              { key: 'b', label: 'B', children: [{ key: 'c', label: 'C' }] },
-              { key: 'd', label: 'D' },
+              { key: 'a', label: 'Alpha', icon: 'pi pi-home' },
+              { key: 'b', label: 'beta', children: [{ key: 'c', label: '  (cases)' }] },
+              { key: 'd', label: 'Delta', image: 'https://x.test/d.png' },
             ],
           },
         ],
@@ -223,9 +224,19 @@ describe('CGroupedNav rows with more to them', () => {
       },
       global: { plugins: [router] },
     })
-    const tiles = (key: string) =>
-      w.find(`[data-nav-item="${key}"]`).findAll('[data-entity-part="tile"]').length
-    expect([tiles('a'), tiles('b'), tiles('c'), tiles('d')]).toEqual([1, 0, 0, 0])
+    const row = (key: string) => w.find(`[data-nav-item="${key}"]`)
+    const letter = (key: string) => row(key).find('[data-nav-part="letter"]')
+    expect(row('a').findAll('[data-entity-part="tile"]')).toHaveLength(1)
+    expect(letter('a').exists()).toBe(false)
+    expect(letter('d').exists()).toBe(false)
+    expect(letter('b').text()).toBe('B')
+    expect(row('b').find('[data-entity-part="tile"]').classes()).toContain(
+      HUES.violet.tint.split(' ')[0],
+    )
+    expect(letter('c').text()).toBe('C')
+    expect(row('c').find('[data-entity-part="tile"]').classes()).toContain(
+      HUES.violet.solid.split(' ')[0],
+    )
     expect(w.findAll('[data-nav-part="rail"]')).toHaveLength(2)
   })
 
