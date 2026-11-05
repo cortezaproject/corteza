@@ -86,12 +86,22 @@ func (h *AuthHandlers) oauth2Authorize(req *request.AuthReq) (err error) {
 		err = h.OAuth2.HandleAuthorizeRequest(req.Response, req.Request)
 	}
 	if err != nil {
-		req.Status = http.StatusInternalServerError
+		req.Status = oauth2ErrorStatus(err)
 		req.Template = TmplInternalError
 		req.Data["error"] = err
 	}
 
 	return nil
+}
+
+// oauth2ErrorStatus is the HTTP status the oauth2 library assigns to one of
+// its errors (400 for a malformed request), or 500 for any other error.
+func oauth2ErrorStatus(err error) int {
+	if code, ok := oauth2errors.StatusCodes[err]; ok {
+		return code
+	}
+
+	return http.StatusInternalServerError
 }
 
 func (h *AuthHandlers) oauth2AuthorizeClient(req *request.AuthReq) (err error) {

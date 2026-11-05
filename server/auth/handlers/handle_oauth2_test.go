@@ -17,6 +17,7 @@ import (
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/go-chi/jwtauth"
+	oauth2errors "github.com/go-oauth2/oauth2/v4/errors"
 	oauth2models "github.com/go-oauth2/oauth2/v4/models"
 	"github.com/lestrrat-go/jwx/jwt"
 	"github.com/stretchr/testify/require"
@@ -135,6 +136,33 @@ func Test_oauth2AuthorizeSuccessSetParams(t *testing.T) {
 	rq.Equal("", authReq.Template)
 	rq.Equal(-1, authReq.Status)
 	rq.Equal(nil, authReq.Data["error"])
+}
+
+func Test_oauth2AuthorizeErrorStatus(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		err    error
+		status int
+	}{
+		{"malformed request", oauth2errors.ErrUnsupportedCodeChallengeMethod, http.StatusBadRequest},
+		{"unsupported response type", oauth2errors.ErrUnsupportedResponseType, http.StatusUnauthorized},
+		{"anything else", fmt.Errorf("store is down"), http.StatusInternalServerError},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			authHandlers := &AuthHandlers{
+				Log:      zap.NewNop(),
+				Settings: &settings.Settings{},
+				OAuth2: &oauth2ServiceMocked{
+					handleAuthorizeRequest: func(http.ResponseWriter, *http.Request) error { return c.err },
+				},
+			}
+			authReq := prepareClientAuthReq(authHandlers, &http.Request{Form: url.Values{}, PostForm: url.Values{}}, makeMockUser())
+
+			require.NoError(t, authHandlers.oauth2Authorize(authReq))
+			require.Equal(t, c.status, authReq.Status)
+			require.Equal(t, TmplInternalError, authReq.Template)
+		})
+	}
 }
 
 func Test_emailBlocksClientAuthorization(t *testing.T) {
