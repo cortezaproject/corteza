@@ -13,33 +13,21 @@
   />
 
   <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="comply-page">
-    <CPanel
+    <CCard
       :title="$t(`${T}.context.line`, { count: obligations.length })"
+      :subtitle="$t(`${T}.context.note`)"
       icon="pi pi-building-columns"
       hue="blue"
+      tile="soft"
       data-test-id="comply-context"
     >
-      <div class="flex flex-wrap items-start gap-3">
-        <p class="flex-[1_1_16rem] text-description">{{ $t(`${T}.context.note`) }}</p>
-        <div class="flex gap-0.5 rounded-lg bg-emphasis p-0.5" role="tablist">
-          <button
-            v-for="v in VIEWS"
-            :key="v"
-            type="button"
-            role="tab"
-            :aria-selected="shown === v"
-            class="h-8 px-3 rounded-md text-sm font-semibold transition-colors"
-            :class="
-              shown === v ? 'bg-surface text-color shadow-sm' : 'text-muted-color hover:text-color'
-            "
-            :data-test-id="`comply-view-${v}`"
-            @click="shown = v"
-          >
-            {{ $t(`${T}.views.${v}`) }}
-          </button>
-        </div>
-      </div>
-    </CPanel>
+      <template v-if="wide" #aside>
+        <ComplyViewSwitch v-model="shown" :views="VIEWS" />
+      </template>
+      <template v-if="!wide" #default>
+        <ComplyViewSwitch v-model="shown" :views="VIEWS" />
+      </template>
+    </CCard>
 
     <ObligationCatalogue
       v-if="shown === 'obligations'"
@@ -87,18 +75,19 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { REGIMES, submissionFromApi } from '../../config/comply'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useConsoleStore } from '../../stores/console'
 import NewSubmissionDialog from './NewSubmissionDialog.vue'
+import ComplyViewSwitch from './ComplyViewSwitch.vue'
 import ObligationCatalogue from './ObligationCatalogue.vue'
 import SubmissionList from './SubmissionList.vue'
 import SubmissionRecord from './SubmissionRecord.vue'
 
-const { CPanel } = components
+const { CCard } = components
 
 // The page's two lists: what has been generated, and what can be.
 const VIEWS = ['submissions', 'obligations']
@@ -128,6 +117,17 @@ const projectID = computed(() => String(props.project.projectID))
 const canGenerate = useAreaCapability(() => props.project, regime.area, 'edit')
 
 const shown = ref('submissions')
+
+// The switch sits beside the context line, under it on a phone.
+const wide = ref(true)
+let wideQuery = null
+const onWide = e => (wide.value = e.matches)
+onMounted(() => {
+  wideQuery = window.matchMedia?.('(min-width: 640px)') || null
+  wide.value = wideQuery ? wideQuery.matches : true
+  wideQuery?.addEventListener('change', onWide)
+})
+onBeforeUnmount(() => wideQuery?.removeEventListener('change', onWide))
 const obligations = ref([])
 const submissions = ref([])
 const systems = ref([])
