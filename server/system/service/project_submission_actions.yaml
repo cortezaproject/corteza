@@ -18,6 +18,9 @@ props:
   - name: search
     type: "*types.ProjectSubmissionFilter"
     fields: [ ]
+  # How the submission is referred to ("DRAFT-0003"); every log names it so.
+  - name: ref
+    type: string
   - name: requirement
     type: string
   - name: status
@@ -31,40 +34,42 @@ actions:
 
   - action: lookup
     title: "View Submission"
-    log: "looked-up for a {{projectSubmission}}"
+    log: "viewed {{ref}}"
     severity: info
 
   - action: create
     title: "Generate Submission"
-    log: "generated {{projectSubmission}}"
+    log: "generated {{ref}}"
 
   # The report was read from the project again; written answers were kept.
   - action: regenerate
     title: "Regenerate Submission"
-    log: "regenerated {{projectSubmission}}"
+    log: "regenerated {{ref}}"
 
   - action: update
     title: "Update Submission"
-    log: "updated {{projectSubmission}}"
+    log: "updated {{ref}}"
 
-  # A person wrote or accepted the answer to one requirement.
+  # A person wrote or accepted the answer to one requirement, named in its
+  # meta.
   - action: answer
     title: "Answer a Submission Requirement"
-    log: "answered {{requirement}} on {{projectSubmission}}"
+    log: "answered {{ref}}"
 
-  # The submission moved on in its review and filing.
+  # The submission moved on in its review and filing, to the status in its
+  # meta.
   - action: advance
     title: "Advance Submission"
-    log: "moved {{projectSubmission}} to {{status}}"
+    log: "advanced {{ref}}"
 
   - action: export
     title: "Export Submission"
-    log: "exported {{projectSubmission}}"
+    log: "exported {{ref}}"
     severity: info
 
   - action: delete
     title: "Delete Submission"
-    log: "deleted {{projectSubmission}}"
+    log: "deleted {{ref}}"
 
 errors:
   - error: notFound
@@ -117,7 +122,7 @@ errors:
 
   - error: exportFailed
     message: "the PDF renderer did not produce the report; try again, and tell an administrator if it keeps failing"
-    log: "exporting {{projectSubmission.obligation}} failed in the PDF renderer"
+    log: "exporting {{ref}} failed in the PDF renderer"
     severity: error
 
   - error: staleData
@@ -126,7 +131,7 @@ errors:
 
   - error: notAllowedToRead
     message: "not allowed to read this submission"
-    log: "failed to read {{projectSubmission.obligation}}; insufficient permissions"
+    log: "failed to read {{ref}}; insufficient permissions"
 
   - error: notAllowedToSearch
     message: "not allowed to list submissions"
@@ -138,8 +143,8 @@ errors:
 
   - error: notAllowedToUpdate
     message: "not allowed to update this submission"
-    log: "failed to update {{projectSubmission.obligation}}; insufficient permissions"
+    log: "failed to update {{ref}}; insufficient permissions"
 
   - error: notAllowedToDelete
     message: "not allowed to delete this submission"
-    log: "failed to delete {{projectSubmission.obligation}}; insufficient permissions"
+    log: "failed to delete {{ref}}; insufficient permissions"

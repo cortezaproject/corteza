@@ -25,6 +25,7 @@ type (
 	projectSubmissionActionProps struct {
 		projectSubmission *types.ProjectSubmission
 		search            *types.ProjectSubmissionFilter
+		ref               string
 		requirement       string
 		status            string
 		diff              []*revisions.Change
@@ -75,6 +76,14 @@ func (p *projectSubmissionActionProps) setProjectSubmission(projectSubmission *t
 // This function is auto-generated.
 func (p *projectSubmissionActionProps) setSearch(search *types.ProjectSubmissionFilter) *projectSubmissionActionProps {
 	p.search = search
+	return p
+}
+
+// setRef updates projectSubmissionActionProps's ref
+//
+// This function is auto-generated.
+func (p *projectSubmissionActionProps) setRef(ref string) *projectSubmissionActionProps {
+	p.ref = ref
 	return p
 }
 
@@ -145,6 +154,7 @@ func (p projectSubmissionActionProps) Serialize() actionlog.Meta {
 	}
 	if p.search != nil {
 	}
+	m.Set("ref", p.ref, true)
 	m.Set("requirement", p.requirement, true)
 	m.Set("status", p.status, true)
 
@@ -204,6 +214,7 @@ func (p projectSubmissionActionProps) Format(in string, err error) string {
 			),
 		)
 	}
+	pairs = append(pairs, "{{ref}}", fns(p.ref))
 	pairs = append(pairs, "{{requirement}}", fns(p.requirement))
 	pairs = append(pairs, "{{status}}", fns(p.status))
 	return strings.NewReplacer(pairs...).Replace(in)
@@ -308,7 +319,7 @@ func ProjectSubmissionActionLookup(props ...*projectSubmissionActionProps) *proj
 		timestamp: time.Now(),
 		resource:  "system:project-submission",
 		action:    "lookup",
-		log:       "looked-up for a {{projectSubmission}}",
+		log:       "viewed {{ref}}",
 		severity:  actionlog.Info,
 	}
 
@@ -327,7 +338,7 @@ func ProjectSubmissionActionCreate(props ...*projectSubmissionActionProps) *proj
 		timestamp: time.Now(),
 		resource:  "system:project-submission",
 		action:    "create",
-		log:       "generated {{projectSubmission}}",
+		log:       "generated {{ref}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -346,7 +357,7 @@ func ProjectSubmissionActionRegenerate(props ...*projectSubmissionActionProps) *
 		timestamp: time.Now(),
 		resource:  "system:project-submission",
 		action:    "regenerate",
-		log:       "regenerated {{projectSubmission}}",
+		log:       "regenerated {{ref}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -365,7 +376,7 @@ func ProjectSubmissionActionUpdate(props ...*projectSubmissionActionProps) *proj
 		timestamp: time.Now(),
 		resource:  "system:project-submission",
 		action:    "update",
-		log:       "updated {{projectSubmission}}",
+		log:       "updated {{ref}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -384,7 +395,7 @@ func ProjectSubmissionActionAnswer(props ...*projectSubmissionActionProps) *proj
 		timestamp: time.Now(),
 		resource:  "system:project-submission",
 		action:    "answer",
-		log:       "answered {{requirement}} on {{projectSubmission}}",
+		log:       "answered {{ref}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -403,7 +414,7 @@ func ProjectSubmissionActionAdvance(props ...*projectSubmissionActionProps) *pro
 		timestamp: time.Now(),
 		resource:  "system:project-submission",
 		action:    "advance",
-		log:       "moved {{projectSubmission}} to {{status}}",
+		log:       "advanced {{ref}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -422,7 +433,7 @@ func ProjectSubmissionActionExport(props ...*projectSubmissionActionProps) *proj
 		timestamp: time.Now(),
 		resource:  "system:project-submission",
 		action:    "export",
-		log:       "exported {{projectSubmission}}",
+		log:       "exported {{ref}}",
 		severity:  actionlog.Info,
 	}
 
@@ -441,7 +452,7 @@ func ProjectSubmissionActionDelete(props ...*projectSubmissionActionProps) *proj
 		timestamp: time.Now(),
 		resource:  "system:project-submission",
 		action:    "delete",
-		log:       "deleted {{projectSubmission}}",
+		log:       "deleted {{ref}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -905,7 +916,7 @@ func ProjectSubmissionErrExportFailed(mm ...*projectSubmissionActionProps) *erro
 		errors.Meta("resource", "system:project-submission"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectSubmissionLogMetaKey{}, "exporting {{projectSubmission.obligation}} failed in the PDF renderer"),
+		errors.Meta(projectSubmissionLogMetaKey{}, "exporting {{ref}} failed in the PDF renderer"),
 		errors.Meta(projectSubmissionPropsMetaKey{}, p),
 		errors.Meta(projectSubmissionSeverityMetaKey{}, actionlog.Error),
 
@@ -973,7 +984,7 @@ func ProjectSubmissionErrNotAllowedToRead(mm ...*projectSubmissionActionProps) *
 		errors.Meta("resource", "system:project-submission"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectSubmissionLogMetaKey{}, "failed to read {{projectSubmission.obligation}}; insufficient permissions"),
+		errors.Meta(projectSubmissionLogMetaKey{}, "failed to read {{ref}}; insufficient permissions"),
 		errors.Meta(projectSubmissionPropsMetaKey{}, p),
 		errors.Meta(projectSubmissionSeverityMetaKey{}, actionlog.Error),
 
@@ -1078,7 +1089,7 @@ func ProjectSubmissionErrNotAllowedToUpdate(mm ...*projectSubmissionActionProps)
 		errors.Meta("resource", "system:project-submission"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectSubmissionLogMetaKey{}, "failed to update {{projectSubmission.obligation}}; insufficient permissions"),
+		errors.Meta(projectSubmissionLogMetaKey{}, "failed to update {{ref}}; insufficient permissions"),
 		errors.Meta(projectSubmissionPropsMetaKey{}, p),
 		errors.Meta(projectSubmissionSeverityMetaKey{}, actionlog.Error),
 
@@ -1113,7 +1124,7 @@ func ProjectSubmissionErrNotAllowedToDelete(mm ...*projectSubmissionActionProps)
 		errors.Meta("resource", "system:project-submission"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectSubmissionLogMetaKey{}, "failed to delete {{projectSubmission.obligation}}; insufficient permissions"),
+		errors.Meta(projectSubmissionLogMetaKey{}, "failed to delete {{ref}}; insufficient permissions"),
 		errors.Meta(projectSubmissionPropsMetaKey{}, p),
 		errors.Meta(projectSubmissionSeverityMetaKey{}, actionlog.Error),
 

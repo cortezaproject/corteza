@@ -324,6 +324,7 @@ func (svc *projectSubmission) generate(ctx context.Context, in SubmissionGenerat
 			if res.RefNo, err = nextSubmissionRef(ctx, s, root, regime.Key); err != nil {
 				return err
 			}
+			aProps.setRef(refOf(res))
 			return store.CreateProjectSubmission(ctx, s, res)
 		})
 	}()
@@ -464,7 +465,7 @@ func (svc *projectSubmission) DeleteByID(ctx context.Context, ID uint64) (err er
 		if err != nil {
 			return err
 		}
-		aProps.setProjectSubmission(res)
+		aProps.setProjectSubmission(res).setRef(refOf(res))
 		if !svc.ac.CanDeleteProjectSubmission(ctx, res) {
 			return ProjectSubmissionErrNotAllowedToDelete()
 		}
@@ -488,7 +489,7 @@ func (svc *projectSubmission) loadReadable(ctx context.Context, cap scope.Capabi
 	if err != nil {
 		return nil, err
 	}
-	aProps.setProjectSubmission(res)
+	aProps.setProjectSubmission(res).setRef(refOf(res))
 	if !svc.ac.CanReadProjectSubmission(ctx, res) {
 		return nil, ProjectSubmissionErrNotAllowedToRead()
 	}
@@ -523,6 +524,14 @@ func (svc *projectSubmission) save(ctx context.Context, res *types.ProjectSubmis
 	res.UpdatedAt = now()
 	res.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 	return store.UpdateProjectSubmission(ctx, svc.store, res)
+}
+
+// refOf is how res is referred to, by its regime's prefix ("DRAFT-0003").
+func refOf(res *types.ProjectSubmission) string {
+	if r, ok := comply.Lookup(res.Regime); ok {
+		return res.Ref(r.RefPrefix)
+	}
+	return ""
 }
 
 // aiSystemOf is the version's AI system ID, nil when it has none by that ID.

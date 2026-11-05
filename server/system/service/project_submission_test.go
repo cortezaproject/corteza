@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -373,4 +374,26 @@ func TestProjectSubmission_SeriousIncidentOpensItsReport(t *testing.T) {
 	got, err := subs.FileSeriousIncident(ctx, &test)
 	require.NoError(t, err)
 	require.Nil(t, got, "a test incident files nothing")
+}
+
+// The event log names what an action was on by the words after its verb, so
+// every submission action reads "<verb> <ref>".
+func TestProjectSubmission_LogsNameTheRef(t *testing.T) {
+	sub := &types.ProjectSubmission{ID: 7, Regime: types.ComplyRegimeEuAiAct, Obligation: "art4", RefNo: 3}
+	props := (&projectSubmissionActionProps{}).setProjectSubmission(sub).setRef(refOf(sub)).setRequirement("Who is covered").setStatus("review")
+
+	for _, a := range []*projectSubmissionAction{
+		ProjectSubmissionActionLookup(props),
+		ProjectSubmissionActionCreate(props),
+		ProjectSubmissionActionRegenerate(props),
+		ProjectSubmissionActionUpdate(props),
+		ProjectSubmissionActionAnswer(props),
+		ProjectSubmissionActionAdvance(props),
+		ProjectSubmissionActionExport(props),
+		ProjectSubmissionActionDelete(props),
+	} {
+		words := strings.Fields(a.ToAction().Description)
+		require.Len(t, words, 2, a.action)
+		require.Equal(t, "DRAFT-0003", words[1], a.action)
+	}
 }
