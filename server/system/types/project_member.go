@@ -100,9 +100,9 @@ var (
 	ProjectStageSections = map[string][]string{
 		ProjectStageSetup: {
 			"members", "gates", "auth", "encryption", "aiProviders", "infraProviders", "cdn",
-			"labels", "connections", "history",
+			"connections", "labels", "history",
 		},
-		ProjectStageContext: {"policies", "sensitiveData", "riskScenarios", "privacyNotice"},
+		ProjectStageContext: {"policies", "sensitiveData", "privacyNotice", "riskScenarios"},
 		ProjectStageBuild: {
 			"dataLayer", "connections", "automations", "agents", "roles", "permissions", "users", "clients",
 			"pages", "customApp", "chatbots", "externalForms", "pwa", "other", "guide",
