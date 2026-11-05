@@ -3458,7 +3458,7 @@ Take a collaborator or watcher off a request of a project's Manage stage. Omit '
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Work a request of a project's Manage stage: move its status, assign it, reprioritise it, fill its fields or resolve it with a resolution. Its type, the version it was raised on and its number stay as raised. Only the arguments you send change; every other field, list included, keeps its stored value. A field sent empty in 'fields' is removed; fields not sent keep their value. Allowed to whoever may edit the request type's Manage section by the project's live version. Publishing a version carries the open live requests of the outgoing live one over to it and deletes its own test requests; a live request no longer tagged with the live version is archived and refuses changes.
+Work a request of a project's Manage stage: move its status, assign it, reprioritise it, fill its fields or resolve it with a resolution. Its type, the version it was raised on and its number stay as raised. Only the arguments you send change; every other field, list included, keeps its stored value. A field sent empty in 'fields' is removed; fields not sent keep their value. Resolving an incident answered serious_incident_art73 yes opens its draft EU AI Act Art. 73 report in Comply (system_project_submission_\*) once. Allowed to whoever may edit the request type's Manage section by the project's live version. Publishing a version carries the open live requests of the outgoing live one over to it and deletes its own test requests; a live request no longer tagged with the live version is archived and refuses changes.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

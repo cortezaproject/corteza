@@ -197,6 +197,54 @@ func (svc *projectSubmission) Catalogue(ctx context.Context, projectID uint64, r
 // Generate reports an obligation for a version: every row read from the
 // project as the caller may read it, the rest left for a person.
 func (svc *projectSubmission) Generate(ctx context.Context, in SubmissionGenerate) (res *types.ProjectSubmission, err error) {
+	return svc.generate(ctx, in, true)
+}
+
+// FileSeriousIncident opens the draft Art. 73 report of incident r once it is
+// resolved as a serious incident under the EU AI Act, unless one is open
+// already. The obligation follows from the incident, so it is filed for
+// whoever resolved it whatever they may edit in Comply; its rows are read as
+// far as they may read. A test incident files nothing.
+func (svc *projectSubmission) FileSeriousIncident(ctx context.Context, r *types.ProjectRequest) (*types.ProjectSubmission, error) {
+	if r.Type != types.ProjectRequestIncident || r.Test || !r.Resolved() || r.Meta.Fields[types.SeriousIncidentField] != "yes" {
+		return nil, nil
+	}
+	set, _, err := store.SearchProjectSubmissions(ctx, svc.store, types.ProjectSubmissionFilter{
+		ProjectID: r.ProjectID, RequestID: r.ID, Regime: types.ComplyRegimeEuAiAct, Obligation: seriousIncidentObligation,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(set) > 0 {
+		return set[0], nil
+	}
+
+	sys, err := svc.aiSystemOf(ctx, r.RevisionID, r.AiSystemID)
+	if err != nil {
+		return nil, err
+	}
+	in := SubmissionGenerate{
+		ProjectID:  r.RevisionID,
+		RequestID:  r.ID,
+		Regime:     types.ComplyRegimeEuAiAct,
+		Obligation: seriousIncidentObligation,
+		Scope:      r.Ref() + " · " + r.Title,
+		DueNote:    "15 days from awareness (Art. 73(2)); 10 if a person died, 2 for a widespread infringement or critical infrastructure",
+		Status:     types.SubmissionDraft,
+	}
+	if sys != nil {
+		in.AiSystemID = sys.ID
+	}
+	due := r.CreatedAt.Add(15 * 24 * time.Hour)
+	in.DueAt = &due
+	return svc.generate(ctx, in, false)
+}
+
+// seriousIncidentObligation is the EU AI Act's serious incident report.
+const seriousIncidentObligation = "art73"
+
+// generate is Generate, with the caller's right to generate checked or not.
+func (svc *projectSubmission) generate(ctx context.Context, in SubmissionGenerate, checkRights bool) (res *types.ProjectSubmission, err error) {
 	aProps := &projectSubmissionActionProps{}
 
 	err = func() error {
@@ -238,7 +286,7 @@ func (svc *projectSubmission) Generate(ctx context.Context, in SubmissionGenerat
 			}
 		}
 
-		if !svc.ac.CanCreateProjectSubmission(ctx) && !svc.ac.CanEditChainSection(ctx, root, regime.Section) {
+		if checkRights && !svc.ac.CanCreateProjectSubmission(ctx) && !svc.ac.CanEditChainSection(ctx, root, regime.Section) {
 			return ProjectSubmissionErrNotAllowedToCreate()
 		}
 

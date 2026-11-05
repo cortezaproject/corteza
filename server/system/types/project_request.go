@@ -240,6 +240,10 @@ func (r ProjectRequest) Resolved() bool {
 	return r.Status == ProjectRequestStatusResolved || r.Status == ProjectRequestStatusClosed
 }
 
+// SeriousIncidentField is the incident field answering whether it is a
+// serious incident under EU AI Act Art. 73.
+const SeriousIncidentField = "serious_incident_art73"
+
 // RegulatoryCheck is the field a request must answer before it is resolved:
 // whether an incident is a serious incident under EU AI Act Art. 73, and
 // whether a breach assessment must be notified under GDPR Art. 33. Empty
@@ -247,7 +251,7 @@ func (r ProjectRequest) Resolved() bool {
 func (r ProjectRequest) RegulatoryCheck() string {
 	switch {
 	case r.Type == ProjectRequestIncident:
-		return "serious_incident_art73"
+		return SeriousIncidentField
 	case r.Type == ProjectRequestPrivacy && r.Meta.Fields["privacy_request_type"] == "breach_assessment":
 		return "authority_notification_art33"
 	}

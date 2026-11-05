@@ -25,7 +25,14 @@ type (
 		store         store.Storer
 		ac            projectRequestAccessController
 		notifications projectRequestNotifier
-		log           *zap.Logger
+		// submissions files the serious incident report of a resolved
+		// incident; DefaultProjectSubmission when unset.
+		submissions seriousIncidentFiler
+		log         *zap.Logger
+	}
+
+	seriousIncidentFiler interface {
+		FileSeriousIncident(context.Context, *types.ProjectRequest) (*types.ProjectSubmission, error)
 	}
 
 	ProjectRequestService interface {
@@ -221,6 +228,9 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 		res = new
 		return nil
 	}()
+	if err == nil && res.Resolved() {
+		svc.fileSeriousIncident(ctx, res)
+	}
 
 	return res, svc.recordAction(ctx, aProps, ProjectRequestActionCreate, err)
 }
@@ -336,6 +346,9 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 	if err == nil {
 		svc.notifyChanged(ctx, old, res)
 		svc.takeOffAssignee(ctx, old, res)
+		if res.Resolved() && !old.Resolved() {
+			svc.fileSeriousIncident(ctx, res)
+		}
 	}
 
 	return res, svc.recordAction(ctx, aProps, ProjectRequestActionUpdate, err, old, res)
@@ -364,6 +377,22 @@ func (svc *projectRequest) DeleteByID(ctx context.Context, ID uint64) (err error
 	}()
 
 	return svc.recordAction(ctx, aProps, ProjectRequestActionDelete, err)
+}
+
+// fileSeriousIncident opens the serious incident report of r, resolved now.
+// The request stays resolved when that fails; the failure is logged.
+func (svc *projectRequest) fileSeriousIncident(ctx context.Context, r *types.ProjectRequest) {
+	f := svc.submissions
+	if f == nil {
+		if DefaultProjectSubmission == nil {
+			return
+		}
+		f = DefaultProjectSubmission
+	}
+	if _, err := f.FileSeriousIncident(ctx, r); err != nil && svc.log != nil {
+		svc.log.Warn("could not open the serious incident report of a resolved incident",
+			zap.Uint64("requestID", r.ID), zap.Error(err))
+	}
 }
 
 // RootOf is the root of the chain projectID belongs to.

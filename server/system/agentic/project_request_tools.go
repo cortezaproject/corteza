@@ -162,7 +162,9 @@ func (h *projectHandler) registerRequestTools() {
 			mcp.WithDescription(
 				"Work a request of a project's Manage stage: move its status, assign it, reprioritise it, fill its fields "+
 					"or resolve it with a resolution. Its type, the version it was raised on and its number stay as raised."+
-					mergeNote+" A field sent empty in 'fields' is removed; fields not sent keep their value."+requestEditNote,
+					mergeNote+" A field sent empty in 'fields' is removed; fields not sent keep their value. Resolving an "+
+					"incident answered serious_incident_art73 yes opens its draft EU AI Act Art. 73 report in Comply "+
+					"(system_project_submission_*) once."+requestEditNote,
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
 			mcp.WithString("requestID", mcp.Required(), mcp.Description("Request ID as a string.")),

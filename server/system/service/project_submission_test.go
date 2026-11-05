@@ -317,3 +317,60 @@ func TestProjectSubmission_NotCopiedOnBranch(t *testing.T) {
 	require.Equal(t, sub.ID, set[0].ID)
 	require.Equal(t, parent.ID, set[0].RevisionID, "it still reports on the version it was generated for")
 }
+
+// Resolving an incident as a serious incident opens its draft Art. 73 report
+// once, for whoever resolved it; "no", or a test incident, opens none.
+func TestProjectSubmission_SeriousIncidentOpensItsReport(t *testing.T) {
+	ctx := context.Background()
+	subs, _, s, root, rev, sys := newTestSubmissionService(t)
+	subs.ac = &submissionAC{edit: false}
+	requests := &projectRequest{store: s, ac: &requestAC{edit: true}, submissions: subs}
+
+	raise := func(title, art73 string) *types.ProjectRequest {
+		t.Helper()
+		r, err := requests.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: title, AiSystemID: sys.ID})
+		require.NoError(t, err)
+		upd := *r
+		upd.Status, upd.Meta.Resolution = "resolved", "Threshold corrected"
+		upd.Meta.Fields = map[string]string{types.SeriousIncidentField: art73}
+		r, err = requests.Update(ctx, &upd)
+		require.NoError(t, err)
+		return r
+	}
+	reports := func(r *types.ProjectRequest) types.ProjectSubmissionSet {
+		t.Helper()
+		set, _, err := store.SearchProjectSubmissions(ctx, s, types.ProjectSubmissionFilter{ProjectID: root.ID, RequestID: r.ID})
+		require.NoError(t, err)
+		return set
+	}
+
+	serious := raise("Wrong refusal", "yes")
+	set := reports(serious)
+	require.Len(t, set, 1, "opened though the person resolving it cannot edit Comply")
+	sub := set[0]
+	require.Equal(t, "art73", sub.Obligation)
+	require.Equal(t, types.SubmissionDraft, sub.Status)
+	require.Equal(t, rev.ID, sub.RevisionID)
+	require.Equal(t, sys.ID, sub.AiSystemID)
+	require.Equal(t, "INC-0001 · Wrong refusal", sub.Meta.Scope)
+	require.Equal(t, serious.CreatedAt.Add(15*24*time.Hour), *sub.DueAt)
+	require.Equal(t, "INC-0001 · Wrong refusal", sub.Row("The serious incident", "Incident record").Sourced)
+
+	reopened := *serious
+	reopened.Status = "assigned"
+	r, err := requests.Update(ctx, &reopened)
+	require.NoError(t, err)
+	again := *r
+	again.Status = "resolved"
+	_, err = requests.Update(ctx, &again)
+	require.NoError(t, err)
+	require.Len(t, reports(serious), 1, "resolving it again opens no second report")
+
+	require.Empty(t, reports(raise("Slow reply", "no")))
+
+	test := *serious
+	test.ID, test.Test = nextID(), true
+	got, err := subs.FileSeriousIncident(ctx, &test)
+	require.NoError(t, err)
+	require.Nil(t, got, "a test incident files nothing")
+}
