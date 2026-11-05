@@ -136,6 +136,7 @@ Not enforced yet:
 9. Regenerating sends one in review back to auto: what was reviewed is no longer what it says. An AI system deleted since answers nothing.
 10. Export renders `service/templates/project_submission.html` to a PDF through the template renderer's Gotenberg driver; a server without it refuses with `exportUnavailable`.
 11. Resolving an incident answered `serious_incident_art73` yes opens its draft `art73` submission once (`FileSeriousIncident`): on the version the incident was raised on, its AI system, `rel_request` set, due 15 days from when it was raised. It is filed whatever the resolver may edit in Comply, its rows read as far as they may read; a test incident files none, and a failure leaves the incident resolved and is logged.
+12. A submission's `rel_request` links both ways: listing by `requestID` finds the reports a ticket opened, which its context box links to, and the submission's Linked records open the ticket in the Service Desk.
 
 ## Deletion and restore
 
