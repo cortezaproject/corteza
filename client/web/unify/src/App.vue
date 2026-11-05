@@ -209,11 +209,12 @@ provide('$appReachable', useAppReachable())
 
 const route = useRoute()
 
-// A screen's header tile takes the hue its section's navigation draws it in.
-providePageHue(() => route.meta.hue || '')
-
 // --- Section awareness -------------------------------------------------------
 const activeSection = computed(() => sectionById(route.meta.section))
+
+// A screen's header tile takes the hue its section's navigation draws it in:
+// the route's own, else its section's.
+providePageHue(() => route.meta.hue || activeSection.value?.hue || '')
 
 // Usability gate: a section whose registry application is disabled (enabled=
 // false) shows the "disabled" screen, like the standalone apps did. Reactive

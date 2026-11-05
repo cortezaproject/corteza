@@ -2,12 +2,15 @@
 // the generic legacy names (list/builder/builder-edit) are namespaced under
 // `taq.*` to avoid collisions with other sections.
 import TaqSidebar from './sidebar/TaqSidebar.vue'
+import { CONCERN_HUES } from '@planetcrust/human-vue'
 
 export default {
   id: 'taq',
   // Registry application gating entry to this section: the user must hold
   // `access` on it. See sections.intent.md.
   app: 'taq/',
+  // The colour key's hue for automation: its drawer's rows and its screens' header tiles.
+  hue: CONCERN_HUES.automation,
   routes: [
     {
       path: '/taq',

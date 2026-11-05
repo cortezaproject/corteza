@@ -2,12 +2,15 @@
 // (prefixed); legacy `root`→`chatbot` and `sessions`→`chatbot.sessions` to
 // namespace the generic names.
 import ChatbotSidebar from './sidebar/ChatbotSidebar.vue'
+import { CONCERN_HUES } from '@planetcrust/human-vue'
 
 export default {
   id: 'chatbot',
   // Registry application gating entry to this section: the user must hold
   // `access` on it. See sections.intent.md.
   app: 'chatbot/',
+  // The colour key's hue for AI: its drawer's rows and its screens' header tiles.
+  hue: CONCERN_HUES.ai,
   routes: [
     {
       path: '/chatbot',
