@@ -11,64 +11,31 @@
       <component
         :is="item.to ? RouterLink : 'button'"
         v-bind="item.to ? { to: item.to } : { type: 'button' }"
-        class="flex-1 min-w-0 flex items-center text-left"
-        :class="depth ? 'gap-2 min-h-9 py-1 px-2' : 'gap-3 min-h-12 py-2 px-3'"
+        class="flex-1 min-w-0 flex items-center gap-2 min-h-10 py-1.5 px-2 text-left"
         :aria-current="current ? 'page' : undefined"
         :data-nav-item="item.key"
         @click="emit('select', item)"
       >
-        <CEntityLabel
-          v-if="!depth"
-          :icon="item.icon"
-          :hue="tint"
-          :tile="current ? 'solid' : 'soft'"
-          size="sm"
-          class="flex-1 min-w-0"
+        <span
+          v-if="item.icon || item.image"
+          class="w-7 h-7 rounded-md grid place-items-center shrink-0 overflow-hidden"
+          :class="tileClass"
+          data-entity-part="tile"
         >
-          <template v-if="item.image" #icon>
-            <img :src="item.image" alt="" class="w-full h-full object-contain p-1" />
-          </template>
-          <template v-else-if="letter" #icon>
-            <span class="font-semibold" data-nav-part="letter">{{ letter }}</span>
-          </template>
-          <template #title>
-            <span
-              class="whitespace-normal break-words"
-              :class="current ? 'font-semibold' : 'font-medium'"
-            >
-              {{ item.label }}
-            </span>
-          </template>
-          <template v-if="hasLabels" #subtitle>
-            <CLabelList
-              :labels="item.labels"
-              :project-i-d="item.projectID"
-              data-nav-part="labels"
-            />
-          </template>
-        </CEntityLabel>
-
-        <template v-else>
-          <CIconTile
-            v-if="item.icon || item.image || letter"
-            :icon="item.icon"
-            :hue="tint"
-            :tile="current ? 'solid' : 'soft'"
-            size="xs"
-            data-entity-part="tile"
-          >
-            <img v-if="item.image" :src="item.image" alt="" class="w-full h-full object-contain" />
-            <span v-else-if="letter" class="text-[0.6rem] font-semibold" data-nav-part="letter">
-              {{ letter }}
-            </span>
-          </CIconTile>
-          <span
-            class="flex-1 min-w-0 text-sm whitespace-normal break-words"
-            :class="current ? 'font-semibold' : 'text-muted-color'"
-          >
+          <img v-if="item.image" :src="item.image" alt="" class="h-4 w-4 object-contain" />
+          <i v-else :class="item.icon" aria-hidden="true" />
+        </span>
+        <span class="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span class="text-sm text-color whitespace-normal break-words" data-nav-part="label">
             {{ item.label }}
           </span>
-        </template>
+          <CLabelList
+            v-if="hasLabels"
+            :labels="item.labels"
+            :project-i-d="item.projectID"
+            data-nav-part="labels"
+          />
+        </span>
       </component>
       <button
         v-if="hasChildren"
@@ -89,8 +56,7 @@
 
     <div
       v-if="hasChildren && open"
-      class="border-l-2 border-surface pl-2 py-1 flex flex-col gap-0.5"
-      :class="depth ? 'ml-[17px]' : 'ml-[27px]'"
+      class="ml-[22px] border-l-2 border-surface pl-2 py-1 flex flex-col gap-0.5"
       data-nav-part="children"
     >
       <CGroupedNavRow
@@ -112,18 +78,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import CEntityLabel from '../card/CEntityLabel.vue'
-import CIconTile from '../card/CIconTile.vue'
 import CLabelList from '../label/CLabelList.vue'
 import type { GroupedNavItem } from './CGroupedNav.vue'
-import { initialOf } from '../../utils/avatars'
+import { tile } from '../../utils/hues'
 
-// One row of a CGroupedNav and the rows nested under it. A top-level row is
-// the project nav's 48 px row, its labels under the name; a nested row is a
-// compact one, indented on a rail from its parent's tile. The tile is the
-// item's image, else its icon, else the first letter of its label, in the
-// item's hue, else the one it inherits. A row with rows under it ends in a chevron
-// that folds them without following the row's link.
+// One row of a CGroupedNav and the rows nested under it, drawn as the project
+// sidebar draws its rows: a 28 px solid tile in the item's hue, else the one it
+// inherits, then the name in regular weight and any labels under it. The tile
+// is the item's image, else its icon; an item with neither has no tile.
+// Nested rows match, indented on a rail from their parent's tile. A row with
+// rows under it ends in a chevron that folds them without following the
+// row's link.
 defineOptions({ name: 'CGroupedNavRow' })
 
 const props = withDefaults(
@@ -152,8 +117,6 @@ const current = computed(() => props.item.key === props.currentKey)
 const tint = computed(() => props.item.hue || props.hue)
 const hasChildren = computed(() => !!props.item.children?.length)
 const open = computed(() => props.forceOpen || props.expandedKeys.has(props.item.key))
-const letter = computed(() =>
-  props.item.icon || props.item.image ? '' : initialOf(props.item.label),
-)
+const tileClass = computed(() => (props.item.image ? 'bg-emphasis' : tile(tint.value)))
 const hasLabels = computed(() => Object.keys(props.item.labels || {}).length > 0)
 </script>

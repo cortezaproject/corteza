@@ -42,7 +42,7 @@
           />
           <div
             v-if="i < group.items.length - 1"
-            class="h-2.5 ml-[27px] border-l-2 border-surface"
+            class="h-2.5 ml-[22px] border-l-2 border-surface"
             data-nav-part="rail"
           />
         </template>
@@ -68,10 +68,9 @@ import type { LabelSet } from '../label/labels'
 
 // A section's navigation drawn the way a project step's menu is: groups under
 // uncoloured uppercase headings, a count beside a heading that has one, each
-// row an icon tile in its group's hue (an item's own hue wins) with a rail
+// row a solid icon tile in its group's hue (an item's own hue wins) with a rail
 // between the rows of a group. A row may carry labels under its name and rows
-// nested under it, drawn compact. The current row is teal with a solid tile;
-// every other tile is soft. An item with `to` is a router link, one without a
+// nested under it. The current row is teal. An item with `to` is a router link, one without a
 // button that only emits `select`. With a search placeholder a search box
 // heads the nav: a match keeps the rows above it and everything under it, and
 // a heading that matches keeps its group, and every row it keeps is unfolded.

@@ -39,10 +39,6 @@ const initialsOptions = (name: string) => {
 // A name's usual two-letter initials.
 export const initialsOf = (name: string) => initialsOptions(name)[0]
 
-// The first letter of a name, capitalised, as a tile shows it; empty for a
-// name with no letter or digit.
-export const initialOf = (name: string) => nameWords(name)[0]?.[0]?.toUpperCase() ?? ''
-
 // The first `max` people as avatars, each with initials no other shown avatar
 // has where the names allow it, and how many more there are.
 export function avatarStack<P extends AvatarPerson>(people: P[], max = 3): AvatarStack<P> {

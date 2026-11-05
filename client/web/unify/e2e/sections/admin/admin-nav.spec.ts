@@ -43,12 +43,13 @@ test('the drawer groups admin under the concern headings, Users current', async 
     'Interfaces',
   ])
   await expect(row(page, 'users')).toHaveAttribute('aria-current', 'page')
-  // Access is fuchsia in the colour key; the current row's tile is solid.
+  // Access is fuchsia in the colour key; every row's tile is solid, as in the
+  // project sidebar.
   await expect(row(page, 'users').locator('[data-entity-part="tile"]')).toHaveClass(
     /bg-fuchsia-600/,
   )
   await expect(row(page, 'roles').locator('[data-entity-part="tile"]')).toHaveClass(
-    /bg-fuchsia-100/,
+    /bg-fuchsia-600/,
   )
   // The list header's tile is the current row's: the same glyph, solid in the same hue.
   const header = page.locator('[data-page-header] [data-page-part="icon"]')

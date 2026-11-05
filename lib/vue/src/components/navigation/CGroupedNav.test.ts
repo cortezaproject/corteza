@@ -38,14 +38,18 @@ describe('CGroupedNav', () => {
     expect(heads.map(h => h.text())).toEqual(['Access'])
   })
 
-  it("draws every row's tile soft in its group's hue, an item's own hue first", () => {
+  it("draws every row's tile solid in its group's hue, an item's own hue first, as the project sidebar does", () => {
     const w = render()
-    expect(tileOf(w, 'users')).toContain(HUES.fuchsia.tint.split(' ')[0])
-    expect(tileOf(w, 'special')).toContain(HUES.violet.tint.split(' ')[0])
-    expect(tileOf(w, 'dashboard')).toContain(HUES.gray.tint.split(' ')[0])
+    expect(tileOf(w, 'users')).toContain(HUES.fuchsia.solid.split(' ')[0])
+    expect(tileOf(w, 'users')).toContain('w-7')
+    expect(tileOf(w, 'special')).toContain(HUES.violet.solid.split(' ')[0])
+    expect(tileOf(w, 'dashboard')).toContain(HUES.gray.solid.split(' ')[0])
+    const label = w.find('[data-nav-item="users"] [data-nav-part="label"]').classes()
+    expect(label).toContain('text-sm')
+    expect(label.some(c => /^font-/.test(c))).toBe(false)
   })
 
-  it('marks the current row teal with a solid tile', () => {
+  it('marks the current row teal', () => {
     const w = render('roles')
     const row = w.find('[data-nav-item="roles"]')
     expect(row.attributes('aria-current')).toBe('page')
@@ -131,13 +135,13 @@ describe('CGroupedNav rows with more to them', () => {
   const keys = (w: ReturnType<typeof mountTree>) =>
     w.findAll('[data-nav-item]').map(r => r.attributes('data-nav-item'))
 
-  it('folds nested rows, and unfolds the way to the current one, compact at every depth', () => {
+  it('folds nested rows, and unfolds the way to the current one, the same size at every depth', () => {
     expect(keys(mountTree())).toEqual(['accounts', 'contacts', 'modules'])
 
     const w = mountTree('notes')
     expect(keys(w)).toEqual(['accounts', 'account', 'notes', 'contacts', 'modules'])
-    expect(w.find('[data-nav-item="account"]').classes()).toContain('min-h-9')
-    expect(w.find('[data-nav-item="accounts"]').classes()).toContain('min-h-12')
+    expect(w.find('[data-nav-item="account"]').classes()).toContain('min-h-10')
+    expect(w.find('[data-nav-item="accounts"]').classes()).toContain('min-h-10')
     expect(w.findAll('[data-nav-part="children"]')).toHaveLength(2)
   })
 
@@ -206,17 +210,16 @@ describe('CGroupedNav rows with more to them', () => {
     expect(render().find('[data-testid="grouped-nav-search"]').exists()).toBe(false)
   })
 
-  it("draws the first letter of the label for an item without an icon or image, in the row's hue", () => {
+  it('draws no tile for an item without an icon or image, and keeps the rails', () => {
     const w = mount(CGroupedNav, {
       props: {
         groups: [
           {
             key: 'g',
-            hue: 'violet',
             items: [
-              { key: 'a', label: 'Alpha', icon: 'pi pi-home' },
-              { key: 'b', label: 'beta', children: [{ key: 'c', label: '  (cases)' }] },
-              { key: 'd', label: 'Delta', image: 'https://x.test/d.png' },
+              { key: 'a', label: 'A', icon: 'pi pi-home' },
+              { key: 'b', label: 'B', children: [{ key: 'c', label: 'C' }] },
+              { key: 'd', label: 'D' },
             ],
           },
         ],
@@ -224,19 +227,9 @@ describe('CGroupedNav rows with more to them', () => {
       },
       global: { plugins: [router] },
     })
-    const row = (key: string) => w.find(`[data-nav-item="${key}"]`)
-    const letter = (key: string) => row(key).find('[data-nav-part="letter"]')
-    expect(row('a').findAll('[data-entity-part="tile"]')).toHaveLength(1)
-    expect(letter('a').exists()).toBe(false)
-    expect(letter('d').exists()).toBe(false)
-    expect(letter('b').text()).toBe('B')
-    expect(row('b').find('[data-entity-part="tile"]').classes()).toContain(
-      HUES.violet.tint.split(' ')[0],
-    )
-    expect(letter('c').text()).toBe('C')
-    expect(row('c').find('[data-entity-part="tile"]').classes()).toContain(
-      HUES.violet.solid.split(' ')[0],
-    )
+    const tiles = (key: string) =>
+      w.find(`[data-nav-item="${key}"]`).findAll('[data-entity-part="tile"]').length
+    expect([tiles('a'), tiles('b'), tiles('c'), tiles('d')]).toEqual([1, 0, 0, 0])
     expect(w.findAll('[data-nav-part="rail"]')).toHaveLength(2)
   })
 
