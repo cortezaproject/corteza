@@ -429,6 +429,8 @@ authclients:
       tooltip:
         copy-access-token: Copy access token
         copy-cURL: Copy cURL
+        copy-client-id: Copy client ID
+        copy-client-secret: Copy client secret
         hide-client-secret: Hide client secret
         regenerate-secret: Regenerate secret
         reset-value: Reset value

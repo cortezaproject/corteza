@@ -100,8 +100,9 @@
                 <Button
                   icon="pi pi-copy"
                   severity="secondary"
-                  v-tooltip.bottom="$t('general.label.copy')"
-                  :aria-label="$t('general.label.copy')"
+                  outlined
+                  v-tooltip.bottom="$t('system.authclients.editor.info.tooltip.copy-client-id')"
+                  :aria-label="$t('system.authclients.editor.info.tooltip.copy-client-id')"
                   data-test-id="auth-client-id-copy"
                   @click="copyClientID"
                 />
@@ -122,24 +123,31 @@
                   <Button
                     :icon="secretVisible ? 'pi pi-eye-slash' : 'pi pi-eye'"
                     severity="secondary"
+                    outlined
+                    v-tooltip.bottom="$t(secretToggleLabel)"
+                    :aria-label="$t(secretToggleLabel)"
+                    data-test-id="auth-client-secret-toggle"
                     @click="secretVisible ? hideSecret() : showSecret()"
                   />
                   <Button
                     icon="pi pi-copy"
                     severity="secondary"
-                    v-tooltip.bottom="$t('general.label.copy')"
-                    :aria-label="$t('general.label.copy')"
+                    outlined
+                    v-tooltip.bottom="
+                      $t('system.authclients.editor.info.tooltip.copy-client-secret')
+                    "
+                    :aria-label="$t('system.authclients.editor.info.tooltip.copy-client-secret')"
                     data-test-id="auth-client-secret-copy"
                     @click="copySecret"
                   />
                 </InputGroup>
                 <Button
                   icon="pi pi-refresh"
-                  text
-                  rounded
-                  size="small"
-                  severity="warning"
-                  :title="$t('system.authclients.editor.info.regenerateSecret')"
+                  severity="warn"
+                  outlined
+                  v-tooltip.bottom="$t('system.authclients.editor.info.tooltip.regenerate-secret')"
+                  :aria-label="$t('system.authclients.editor.info.tooltip.regenerate-secret')"
+                  data-test-id="auth-client-secret-regenerate"
                   @click="regenerateSecret"
                 />
               </div>
@@ -631,6 +639,12 @@ function copyClientID() {
 async function copySecret() {
   if (await loadSecret()) await copyText(secret.value)
 }
+
+const secretToggleLabel = computed(() =>
+  secretVisible.value
+    ? 'system.authclients.editor.info.tooltip.hide-client-secret'
+    : 'system.authclients.editor.info.tooltip.show-client-secret',
+)
 
 function hideSecret() {
   secretVisible.value = false

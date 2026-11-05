@@ -89,6 +89,30 @@ describe('AuthClient editor', () => {
     }
   })
 
+  it('labels every button of the client ID and the secret', async () => {
+    const w = mountEditor(api, toast)
+    await flushPromises()
+
+    const tip = 'system.authclients.editor.info.tooltip.'
+    expect(field(w, 'auth-client-id-copy').attributes('aria-label')).toBe(tip + 'copy-client-id')
+    expect(field(w, 'auth-client-secret-toggle').attributes('aria-label')).toBe(
+      tip + 'show-client-secret',
+    )
+    expect(field(w, 'auth-client-secret-copy').attributes('aria-label')).toBe(
+      tip + 'copy-client-secret',
+    )
+    expect(field(w, 'auth-client-secret-regenerate').attributes('aria-label')).toBe(
+      tip + 'regenerate-secret',
+    )
+
+    await field(w, 'auth-client-secret-toggle').trigger('click')
+    await flushPromises()
+
+    expect(field(w, 'auth-client-secret-toggle').attributes('aria-label')).toBe(
+      tip + 'hide-client-secret',
+    )
+  })
+
   it('fetches the secret to copy it, without revealing it', async () => {
     const w = mountEditor(api, toast)
     await flushPromises()
