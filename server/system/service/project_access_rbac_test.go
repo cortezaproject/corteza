@@ -80,8 +80,8 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 				"build.chatbots":    {approver},
 				"build.automations": {approver},
 			},
-			ChainReaders: map[string][]uint64{"manage.incidents": {approver}},
-			ChainEditors: map[string][]uint64{"manage.incidents": {approver}},
+			ChainReaders: map[string][]uint64{"manage.incidents": {approver}, "comply.euAiAct": {approver, builder}},
+			ChainEditors: map[string][]uint64{"manage.incidents": {approver}, "comply.euAiAct": {approver}},
 			Draft:        id == projectID,
 		}
 	})
@@ -100,6 +100,9 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 		rbac.AllowRule(memberRoleID, types.ProjectPolicyRbacResource(0), "read"),
 		rbac.AllowRule(memberRoleID, types.ProjectRequestRbacResource(0), "read"),
 		rbac.AllowRule(contextRoleID, types.ProjectRequestRbacResource(0), "update"),
+		rbac.AllowRule(memberRoleID, types.ProjectSubmissionRbacResource(0), "read"),
+		rbac.AllowRule(contextRoleID, types.ProjectSubmissionRbacResource(0), "update"),
+		rbac.AllowRule(contextRoleID, types.ProjectSubmissionRbacResource(0), "delete"),
 		rbac.AllowRule(memberRoleID, composeTypes.NamespaceRbacResource(0), "read"),
 		rbac.AllowRule(builderRoleID, composeTypes.NamespaceRbacResource(0), "module.create"),
 		rbac.AllowRule(memberRoleID, types.ApplicationRbacResource(0), "access"),
@@ -160,6 +163,21 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.True(t, accessControl{}.CanEditChainSection(as(approver), liveID, "manage.incidents"), "and raises them on a published version")
 	require.False(t, accessControl{}.CanEditChainSection(as(builder), projectID, "manage.incidents"))
 	require.False(t, accessControl{}.CanEditChainSection(as(approver), projectID, "manage.tasks"))
+
+	// A compliance submission belongs to the chain: read by the readers of its
+	// regime's section and worked by its editors, by the live matrices, on any
+	// version.
+	submission := &types.ProjectSubmission{ID: 21, ProjectID: projectID, RevisionID: projectID, Regime: types.ComplyRegimeEuAiAct}
+	liveSubmission := &types.ProjectSubmission{ID: 22, ProjectID: projectID, RevisionID: liveID, Regime: types.ComplyRegimeEuAiAct}
+	require.True(t, can(builder, "read", submission), "a reader of Comply › EU AI Act reads its submissions")
+	require.False(t, can(hidden, "read", submission), "a member whose roles hide it does not")
+	require.True(t, can(approver, "update", submission), "an editor of Comply › EU AI Act works them")
+	require.True(t, can(approver, "update", liveSubmission), "one reporting on a published version too")
+	require.True(t, can(approver, "delete", submission))
+	require.False(t, can(builder, "update", submission), "a reader without that edit does not")
+	require.False(t, can(builder, "delete", submission))
+	require.True(t, accessControl{}.CanEditChainSection(as(approver), liveID, "comply.euAiAct"), "and generates them from a published version")
+	require.False(t, accessControl{}.CanEditChainSection(as(builder), projectID, "comply.euAiAct"))
 
 	projectsApp := &types.Application{ID: 3, Unify: &types.ApplicationUnify{Url: types.ProjectsApplicationURL}}
 	customApp := &types.Application{ID: 4, ProjectID: projectID, Unify: &types.ApplicationUnify{Kind: "custom"}}

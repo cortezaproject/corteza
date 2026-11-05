@@ -31,7 +31,7 @@ export const statusMatches = (status, filter) =>
 
 // The catalogue names icons and colours in the design's terms; the console
 // draws PrimeIcons in its own hues.
-const ICONS = {
+export const OBLIGATION_ICONS = {
   'file-text': 'pi pi-file',
   stamp: 'pi pi-verified',
   database: 'pi pi-database',
@@ -49,7 +49,7 @@ const ICONS = {
   eye: 'pi pi-eye',
 }
 
-const HUES = {
+export const OBLIGATION_HUES = {
   '#1f4fd8': 'blue',
   '#1f6feb': 'blue',
   '#0f7a4a': 'emerald',
@@ -62,9 +62,9 @@ const HUES = {
   '#5e6772': 'slate',
 }
 
-export const obligationIcon = o => ICONS[o?.icon] || 'pi pi-file'
+export const obligationIcon = o => OBLIGATION_ICONS[o?.icon] || 'pi pi-file'
 
-export const obligationHue = o => HUES[String(o?.color || '').toLowerCase()] || 'slate'
+export const obligationHue = o => OBLIGATION_HUES[String(o?.color || '').toLowerCase()] || 'slate'
 
 export const riskTone = risk =>
   risk === 'High-risk' || risk === 'Prohibited' ? 'negative' : 'neutral'
