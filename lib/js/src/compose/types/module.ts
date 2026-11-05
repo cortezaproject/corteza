@@ -18,6 +18,9 @@ interface MetaUi {
 
 interface Meta {
   ui: MetaUi
+  // The preset icon and palette hue of the module's tile in the Compose drawer.
+  icon?: string
+  color?: string
 }
 
 type systemFieldEncoding = null | { omit: true } | { ident: string }

@@ -62,4 +62,14 @@ describe('module', () => {
       expect(mod.findField('foo')).to.equal(undefined)
     })
   })
+
+  describe('tile', () => {
+    it('keeps the icon and colour in meta beside the admin fields', () => {
+      const mod = new Module({ meta: { icon: 'pi pi-box', color: 'teal' } })
+      expect(mod.meta.icon).to.equal('pi pi-box')
+      expect(mod.meta.color).to.equal('teal')
+      expect(mod.meta.ui.admin.fields).to.deep.equal([])
+      expect(new Module(mod).meta.icon).to.equal('pi pi-box')
+    })
+  })
 })
