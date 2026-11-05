@@ -14,7 +14,7 @@
       </template>
       <template v-if="$slots.header || $slots.filter || !hideSearch" #toolbar>
         <div
-          class="flex flex-wrap items-center justify-between gap-3 px-3 py-3 lg:px-5 w-full border-t border-surface"
+          class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 w-full border-t border-surface"
         >
           <div class="flex-1 min-w-0">
             <slot name="header" />

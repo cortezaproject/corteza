@@ -62,6 +62,7 @@ export type {
   ConsequencesQuestion,
 } from './composables/useModuleConsequences'
 export { useAgentTurn } from './composables/useAgentTurn'
+export { PAGE_HUE, providePageHue, usePageHue } from './composables/usePageHue'
 export { useDecoratedMentions } from './composables/useDecoratedMentions'
 export { useResourceList } from './composables/useResourceList'
 export { useLabelCatalogue, invalidateLabelCatalogue } from './composables/useLabelCatalogue'

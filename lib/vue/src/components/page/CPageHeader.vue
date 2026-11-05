@@ -1,10 +1,6 @@
 <template>
   <header class="bg-surface border border-surface rounded-xl min-w-0" data-page-header>
-    <div
-      v-if="hasHead"
-      class="flex flex-wrap items-start gap-3 px-3 py-3 lg:px-5 lg:py-4"
-      data-page-part="head"
-    >
+    <div v-if="hasHead" class="flex flex-wrap items-start gap-3 px-4 py-3" data-page-part="head">
       <Button
         v-if="back"
         v-tooltip.bottom="back"
@@ -19,7 +15,7 @@
         @click="$emit('back')"
       />
       <slot name="tile">
-        <CIconTile v-if="glyph && hue" :icon="glyph" :hue="hue" data-page-part="icon" />
+        <CIconTile v-if="glyph && tint" :icon="glyph" :hue="tint" data-page-part="icon" />
         <span
           v-else-if="glyph"
           class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg bg-emphasis text-muted-color"
@@ -66,12 +62,14 @@ import { computed, useSlots } from 'vue'
 import Button from 'primevue/button'
 import CIconTile from '../card/CIconTile.vue'
 import { resourceKind } from '../../utils/resourceKinds'
+import { usePageHue } from '../../composables/usePageHue'
 
 // The card a screen opens with: an icon tile, the title and a one-line
 // description, `#actions` at its right (a count, a view switch, buttons), and
 // under them the `#toolbar` bands, each drawing its own top hairline. A list
 // puts its content below it, a table as a flush CPanel or cards on the page.
-// The tile is muted, or soft in `hue`; a `resource` (RBAC type) gives it its
+// The tile is muted, or filled in `hue`, else in the screen's hue (usePageHue)
+// the way its navigation draws the current entry; a `resource` (RBAC type) gives it its
 // kind's glyph and `icon` overrides that. When the title would get narrower
 // than its basis the actions wrap below it. The title centres on the tile's
 // height, not the row's, so actions wrapping onto several rows leave it beside
@@ -105,5 +103,7 @@ defineEmits<{ back: [] }>()
 const slots = useSlots()
 const kind = computed(() => resourceKind(props.resource))
 const glyph = computed(() => props.icon || kind.value?.icon || '')
+const pageHue = usePageHue()
+const tint = computed(() => props.hue || pageHue.value)
 const hasHead = computed(() => !!(props.title || slots.title))
 </script>

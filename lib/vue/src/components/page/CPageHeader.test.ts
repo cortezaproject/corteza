@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CPageHeader from './CPageHeader.vue'
+import { PAGE_HUE } from '../../composables/usePageHue'
+import { HUES } from '../../utils/hues'
 
 const tileOf = (props: Record<string, string>) =>
   mount(CPageHeader, { props: { title: 'List', ...props } }).find('[data-page-part="icon"]')
@@ -37,6 +39,23 @@ describe('CPageHeader', () => {
 
   it('tints the tile in its hue', () => {
     expect(tileOf({ icon: 'pi pi-file', hue: 'blue' }).attributes('data-icon-tile')).toBeDefined()
+  })
+
+  it("fills the tile in the screen's hue, the way the navigation draws the current entry", () => {
+    const withScreenHue = (props: Record<string, string>) =>
+      mount(CPageHeader, {
+        props: { title: 'Users', resource: 'corteza::system:user', ...props },
+        global: { provide: { [PAGE_HUE as symbol]: 'fuchsia' } },
+      }).find('[data-page-part="icon"]')
+    expect(withScreenHue({}).classes()).toContain(HUES.fuchsia.solid.split(' ')[0])
+    // Its own hue wins over the screen's.
+    expect(withScreenHue({ hue: 'teal' }).classes()).toContain(HUES.teal.solid.split(' ')[0])
+  })
+
+  it('pads its head as a section card does, 16px across and 12px down', () => {
+    const head = mount(CPageHeader, { props: { title: 'T' } }).find('[data-page-part="head"]')
+    expect(head.classes()).toEqual(expect.arrayContaining(['px-4', 'py-3']))
+    expect(head.classes().some(c => c.startsWith('lg:p'))).toBe(false)
   })
 
   it('stacks the toolbar under the head, and holds it alone without a title', () => {
