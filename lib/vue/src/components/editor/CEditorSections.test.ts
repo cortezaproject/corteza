@@ -10,11 +10,14 @@ const rect = (top: number, height = 100) =>
 
 // A scrolling container around the stack, with one section per title.
 const Harness = defineComponent({
-  props: { titles: { type: Array as () => string[], required: true } },
+  props: {
+    titles: { type: Array as () => string[], required: true },
+    pinned: { type: Boolean, default: false },
+  },
   setup(props) {
     return () =>
       h('div', { style: 'overflow-y: auto', 'data-test-id': 'scroller' }, [
-        h(CEditorSections, null, () =>
+        h(CEditorSections, { pinnedHeaders: props.pinned }, () =>
           props.titles.map(t =>
             h(CEditorSection, { key: t, id: t, title: t, icon: `pi pi-${t}` }, () => `${t} body`),
           ),
@@ -23,8 +26,8 @@ const Harness = defineComponent({
   },
 })
 
-const mountStack = async (titles: string[]) => {
-  const w = mount(Harness, { props: { titles }, attachTo: document.body })
+const mountStack = async (titles: string[], pinned = false) => {
+  const w = mount(Harness, { props: { titles, pinned }, attachTo: document.body })
   await nextTick()
   await nextTick()
   return w
@@ -157,6 +160,19 @@ describe('CEditorSections', () => {
     layout(w, { info: [-60, 904], security: 860, roles: 1200 })
     await scroll(w)
     expect(current(w)).toBe('info')
+  })
+
+  it('with pinned headers marks the section spanning the top, not the next header', async () => {
+    const w = await mountStack(['info', 'security', 'roles'], true)
+    // Info's last rows still fill the top under its pinned header.
+    layout(w, { info: [-300, 380], security: 100, roles: 600 })
+    await scroll(w)
+    expect(current(w)).toBe('info')
+
+    // Info has scrolled wholly past: security spans the top.
+    layout(w, { info: [-400, 380], security: -20, roles: 500 })
+    await scroll(w)
+    expect(current(w)).toBe('security')
   })
 
   it('keeps the first card still showing marked at the scroll end', async () => {

@@ -191,6 +191,9 @@ const props = defineProps({
   aside: { type: Number, default: 0 },
   // The open view's id; null shows the sections
   view: { type: String as PropType<string | null>, default: null },
+  // Each section keeps its header pinned under the toolbar while its body
+  // scrolls by: the section spanning the line under the toolbar is current
+  pinnedHeaders: { type: Boolean, default: false },
 })
 
 const emit = defineEmits<{ 'update:view': [id: string | null] }>()
@@ -262,15 +265,23 @@ function update() {
   }
 
   // The first section whose header is in view; while a long section fills the
-  // view with no header showing, that section.
+  // view with no header showing, that section. With pinned headers, the first
+  // section not yet scrolled wholly past the line under the toolbar.
   const box = scroller?.getBoundingClientRect()
-  const top = (box ? box.top : 0) + (toolbar.value?.offsetHeight ?? 0) - HEADER
+  const line = (box ? box.top : 0) + (toolbar.value?.offsetHeight ?? 0)
+  const top = line - HEADER
   const bottom = (box ? box.bottom : window.innerHeight) - HEADER
-  const tops = list.map(s => s.el.value?.getBoundingClientRect().top ?? -Infinity)
-  const next = tops.findIndex(t => t >= top)
+  const rects = list.map(s => s.el.value?.getBoundingClientRect())
   let index = list.length - 1
-  if (next === 0) index = 0
-  else if (next > 0) index = tops[next] <= bottom ? next : next - 1
+  if (props.pinnedHeaders) {
+    const spanning = rects.findIndex(r => (r?.bottom ?? -Infinity) > line)
+    if (spanning >= 0) index = spanning
+  } else {
+    const tops = rects.map(r => r?.top ?? -Infinity)
+    const next = tops.findIndex(t => t >= top)
+    if (next === 0) index = 0
+    else if (next > 0) index = tops[next] <= bottom ? next : next - 1
+  }
   const current = list[index].id
 
   if (pickedID) {
