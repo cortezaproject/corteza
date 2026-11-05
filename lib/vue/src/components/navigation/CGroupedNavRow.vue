@@ -40,6 +40,7 @@
 
       <template v-else>
         <CIconTile
+          v-if="item.icon || item.image"
           :icon="item.icon"
           :hue="tint"
           :tile="current ? 'solid' : 'soft'"
@@ -87,7 +88,8 @@ import type { GroupedNavItem } from './CGroupedNav.vue'
 // One row of a CGroupedNav and the rows nested under it. A top-level row is
 // the project nav's 48 px row, its labels under the name; a nested row is a
 // compact one, indented on a rail from its parent's tile. The tile is the
-// item's image, else its icon, in the item's hue, else the one it inherits.
+// item's image, else its icon, in the item's hue, else the one it inherits;
+// an item with neither has no tile.
 defineOptions({ name: 'CGroupedNavRow' })
 
 const props = withDefaults(

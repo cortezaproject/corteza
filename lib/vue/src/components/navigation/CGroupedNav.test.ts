@@ -179,6 +179,28 @@ describe('CGroupedNav rows with more to them', () => {
     expect(render().find('[data-testid="grouped-nav-search"]').exists()).toBe(false)
   })
 
+  it('draws no tile for an item without an icon or image, and keeps the rails', () => {
+    const w = mount(CGroupedNav, {
+      props: {
+        groups: [
+          {
+            key: 'g',
+            items: [
+              { key: 'a', label: 'A', icon: 'pi pi-home' },
+              { key: 'b', label: 'B', children: [{ key: 'c', label: 'C' }] },
+              { key: 'd', label: 'D' },
+            ],
+          },
+        ],
+      },
+      global: { plugins: [router] },
+    })
+    const tiles = (key: string) =>
+      w.find(`[data-nav-item="${key}"]`).findAll('[data-entity-part="tile"]').length
+    expect([tiles('a'), tiles('b'), tiles('c'), tiles('d')]).toEqual([1, 0, 0, 0])
+    expect(w.findAll('[data-nav-part="rail"]')).toHaveLength(2)
+  })
+
   it('pushes a foot group to the bottom, and no other', () => {
     const w = mount(CGroupedNav, {
       props: {

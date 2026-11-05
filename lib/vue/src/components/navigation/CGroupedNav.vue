@@ -79,7 +79,8 @@ defineOptions({ name: 'CGroupedNav' })
 export interface GroupedNavItem {
   key: string
   label: string
-  icon: string
+  /** No icon and no image: the row has no tile. */
+  icon?: string
   hue?: string
   /** An image drawn in the tile in place of the icon. */
   image?: string
