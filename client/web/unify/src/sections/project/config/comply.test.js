@@ -216,4 +216,17 @@ describe('comply wording', () => {
     expect([iso.status.submitted, iso.status.ack]).toEqual(['Approved', 'Audited'])
     expect(iso.views).toEqual({ submissions: 'Records', obligations: 'Requirements' })
   })
+
+  it('calls GDPR records filed and closed', () => {
+    const gdpr = L.regimes.gdpr
+    expect([gdpr.status.submitted, gdpr.status.ack]).toEqual(['Filed', 'Closed'])
+    expect(gdpr.record.tabs).toEqual({ report: 'Record', submission: 'Filing' })
+  })
+
+  it('labels every report a Manage request opens, by an obligation its regime holds', () => {
+    const labels = locale.console.requests.reports
+    expect(Object.keys(labels).sort()).toEqual(['art73', 'gdpr_breach'])
+    expect(catalogues.eu_ai_act.map(o => o.key)).toContain('art73')
+    expect(catalogues.gdpr.map(o => o.key)).toContain('gdpr_breach')
+  })
 })

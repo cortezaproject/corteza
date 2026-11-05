@@ -314,7 +314,7 @@ export const STAGES = [
           section('euAiAct', 'pi-building-columns'),
           section('iso42001', 'pi-verified'),
           unbuilt(section('uk', 'pi-building')),
-          unbuilt(section('gdpr', 'pi-shield')),
+          section('gdpr', 'pi-shield'),
         ],
       ],
     ]),

@@ -1530,6 +1530,71 @@ console:
             submitted: Approved
             ack: Audited by the certification body
           about: What this requirement is
+      gdpr:
+        generateFailed: The record couldn't be generated.
+        views:
+          submissions: Records
+        context:
+          line: Acting as controller and as processor · the full obligation set · {count} obligations, Art. 5 to Art. 49
+          note: Every obligation is listed whether or not this project triggers it — a record concluding that a duty is not engaged, with the reasoning, is itself the evidence an authority asks for. Filled from Policies, Build, Govern and Manage; anything the project cannot evidence is left for a person to write and accept.
+        status:
+          submitted: Filed
+          ack: Closed
+        list:
+          search: Search records…
+          count: '{shown} of {total} record | {shown} of {total} records'
+          new: New record
+          empty: Nothing has been generated for this project yet. Pick an obligation in Obligations to generate its first record.
+          noMatch: No records match those filters.
+          submittedOn: Filed {day}
+          filters:
+            statuses:
+              submitted: Filed
+              ack: Closed
+        catalogue:
+          filters:
+            role: Controller or processor
+            roles:
+              controller: As controller
+              processor: As processor
+        new:
+          title: New record
+          duplicate: A record for this obligation already exists for {name} on {version}. Generating again adds a newer one beside it.
+          scopeHint: One record covers one obligation, for one AI system, at one version. Generate a separate one for each other system the obligation applies to.
+          scopePlaceholder: What this record covers within this system and version
+          create: Generate record
+        record:
+          back: Back to all records
+          delete: Delete this record
+          deleteHeader: Delete this record?
+          tabs:
+            report: Record
+            submission: Filing
+          regenerateFailed: The record couldn't be generated again.
+          advanceFailed: The record couldn't be moved on.
+        report:
+          coverageGaps: 1 item can't be filled from this project. Write it and accept it before you file the record. | {count} items can't be filled from this project. Write each one and accept it before you file the record.
+        details:
+          title: Filing and retention
+          facts:
+            channel: Held as
+            cadence: Review cadence
+            submittedOn: Filed on
+          notSubmitted: Not yet filed
+          linkedNone: Nothing in Manage is linked to this record.
+          linkedGone: The Manage record linked to this record can no longer be read.
+          next:
+            review: Mark filed
+            submitted: Close record
+            ack: Closed
+          notes:
+            overdue: This was due on {due}. A late record is itself an accountability failure under Art. 5(2).
+            ack: Closed and retained. Nothing further is owed until the next review.
+            submitted: Filed and retained. It is the first thing a supervisory authority asks to see.
+            other: Review the items a person wrote first — they are the ones an authority will test.
+          events:
+            submitted: Filed
+            ack: Closed
   runtimeEnforcement:
     columns:
       enforcement: Enforcement
@@ -2172,7 +2237,10 @@ console:
         priority: Priority
   requests:
     new: New request
-    seriousIncidentReport: Serious incident report · EU AI Act
+    # The report a request opened in Comply, by its obligation.
+    reports:
+      art73: Serious incident report · EU AI Act
+      gdpr_breach: Personal data breach record · GDPR
     search: Search tickets…
     count: 'No requests | 1 request | {count} requests'
     empty: 'No open {kinds} on this version. Raise one here, or let a monitoring rule open one.'

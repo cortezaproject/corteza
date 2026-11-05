@@ -83,11 +83,11 @@
           >
             <i class="pi pi-building-columns text-muted-color" />
             <span class="flex-1 min-w-0 font-semibold text-color whitespace-normal break-words">
-              {{ $t(`${T}.seriousIncidentReport`) }}
+              {{ $t(`${T}.reports.${r.obligation}`) }}
             </span>
             <span class="font-mono text-xs text-muted-color">{{ r.ref }}</span>
             <CPill :tone="REPORT_TONE[r.status]">
-              {{ $t(`project.console.comply.status.${r.status}`) }}
+              {{ reportStatus(r) }}
             </CPill>
           </RouterLink>
         </section>
@@ -607,7 +607,7 @@ import {
   STATUS_TONE,
   typeSection,
 } from '../../config/requests'
-import { STATUS_TONE as REPORT_TONE, submissionFromApi } from '../../config/comply'
+import { STATUS_TONE as REPORT_TONE, regimeByKey, submissionFromApi } from '../../config/comply'
 import { queuesOf, stageByKey } from '../../config/stages'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
@@ -680,7 +680,7 @@ const MOVES = {
   closed: [{ key: 'reopen', to: 'in_progress' }],
 }
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
@@ -1028,13 +1028,12 @@ watch(
   { immediate: true },
 )
 
-// The serious incident reports an incident opened in Comply, while the
-// viewer may read them.
+// The reports a request opened in Comply — an incident's Art. 73 report, a
+// breach assessment's Art. 33 record — while the viewer may read them.
 const reports = ref([])
 
 watch(
-  () =>
-    draft.value?.id && draft.value.type === 'incident' && `${draft.value.id}:${draft.value.status}`,
+  () => draft.value?.id && regulatoryKey.value && `${draft.value.id}:${draft.value.status}`,
   async key => {
     reports.value = []
     if (!key) return
@@ -1048,9 +1047,15 @@ watch(
 
 const reportRoute = r => ({
   name: 'project.stage',
-  params: { projectId: projectID.value, stage: 'comply', section: 'euAiAct' },
+  params: { projectId: projectID.value, stage: 'comply', section: regimeByKey(r.regime).key },
   query: { panel: r.id },
 })
+
+// A report's status in its regime's words ("Filed" under the GDPR).
+const reportStatus = r => {
+  const own = `project.console.comply.regimes.${regimeByKey(r.regime).key}.status.${r.status}`
+  return te(own) ? t(own) : t(`project.console.comply.status.${r.status}`)
+}
 
 // A discussion message taken as the resolution note, after what is typed
 // there already; saved with the request.

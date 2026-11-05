@@ -3,7 +3,8 @@
 // the server; this holds how a submission is read and shown.
 
 // The obligations filter's choices under each regime: by role or risk tier
-// under the EU AI Act, by management system or Annex A under ISO/IEC 42001.
+// under the EU AI Act, by management system or Annex A under ISO/IEC 42001,
+// by controller or processor under the GDPR.
 const EU_ROLES = [
   'all',
   'provider',
@@ -15,6 +16,7 @@ const EU_ROLES = [
   'alltiers',
 ]
 const ISO_ROLES = ['all', 'ms', 'annexa']
+const GDPR_ROLES = ['all', 'controller', 'processor']
 
 // Each regime by its section: the key it is stored under, its area, its icon
 // and the filters its obligations are sorted by.
@@ -33,9 +35,20 @@ export const REGIMES = {
     icon: 'pi pi-verified',
     roles: ISO_ROLES,
   },
+  gdpr: {
+    key: 'gdpr',
+    regime: 'gdpr',
+    area: 'comply.gdpr',
+    icon: 'pi pi-shield',
+    roles: GDPR_ROLES,
+  },
 }
 
 export const regimeOf = section => REGIMES[section] || REGIMES.euAiAct
+
+// The regime a submission is stored under, by that key ("gdpr").
+export const regimeByKey = regime =>
+  Object.values(REGIMES).find(r => r.regime === regime) || REGIMES.euAiAct
 
 // The statuses in the order a submission moves through them; overdue is a
 // draft whose deadline passed.
@@ -85,6 +98,20 @@ export const OBLIGATION_ICONS = {
   handshake: 'pi pi-briefcase',
   'clipboard-check': 'pi pi-check-square',
   presentation: 'pi pi-desktop',
+  list: 'pi pi-list',
+  gavel: 'pi pi-hammer',
+  scale: 'pi pi-cog',
+  'clipboard-list': 'pi pi-clipboard',
+  shield: 'pi pi-shield',
+  lock: 'pi pi-lock',
+  globe: 'pi pi-globe',
+  timer: 'pi pi-clock',
+  'check-square': 'pi pi-check-square',
+  landmark: 'pi pi-building-columns',
+  'life-buoy': 'pi pi-question-circle',
+  'search-check': 'pi pi-search',
+  'user-cog': 'pi pi-user-edit',
+  'git-fork': 'pi pi-sitemap',
 }
 
 export const OBLIGATION_HUES = {
@@ -100,6 +127,7 @@ export const OBLIGATION_HUES = {
   '#5e6772': 'slate',
   '#7c3aed': 'violet',
   '#e6413a': 'red',
+  '#16232e': 'slate',
 }
 
 export const obligationIcon = o => OBLIGATION_ICONS[o?.icon] || 'pi pi-file'
@@ -110,7 +138,7 @@ export const riskTone = risk =>
   risk === 'High-risk' || risk === 'Prohibited' ? 'negative' : 'neutral'
 
 // Every filter choice any regime offers.
-export const ROLE_FILTERS = [...new Set([...EU_ROLES, ...ISO_ROLES])]
+export const ROLE_FILTERS = [...new Set([...EU_ROLES, ...ISO_ROLES, ...GDPR_ROLES])]
 
 export const roleMatches = (o, key) => {
   switch (key) {
@@ -132,6 +160,10 @@ export const roleMatches = (o, key) => {
       return o.risk === 'Management system'
     case 'annexa':
       return o.risk === 'Annex A'
+    case 'controller':
+      return o.role.includes('Controller')
+    case 'processor':
+      return o.role.includes('rocessor')
     case 'alltiers':
       return o.risk === 'All risk levels'
     default:
