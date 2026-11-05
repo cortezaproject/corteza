@@ -3355,6 +3355,7 @@ console:
         providersFailed: The LLM providers this project may use could not be read, so none can be offered. Close the Companion and open it again to retry.
         noProviders: "This project permits no LLM provider yet, so this agent has nothing to run on. Tick the providers its agents may use in Setup › AI Providers; an administrator adds and switches on providers in the admin area, under LLM providers."
         temperatures:
+          off: Model default · none sent
           deterministic: '{n} · deterministic'
           precise: '{n} · precise'
           balanced: '{n} · balanced'
@@ -3380,6 +3381,8 @@ console:
         outputTokens:
           label: Agent response limit
           hint: Tokens the agent may generate in a single reply.
+        responseLimits:
+          modelDefault: Model default
         timeout:
           label: Timeout
           hint: Maximum duration for the whole execution.
@@ -3448,8 +3451,10 @@ console:
           noProvider: No provider chosen
           noModel: No model chosen
           temperature: temperature {n}
+          temperatureOff: model's default temperature
           tokens: '{n} tokens'
           perReply: '{n} per reply'
+          perReplyDefault: model's default per reply
           prompt: '{n}-word prompt'
           noRules: no rules
           noTopics: No topics attached

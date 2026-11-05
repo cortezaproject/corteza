@@ -111,13 +111,13 @@ export class Agent {
     model: {
       llmProviderID: NoID,
       model: '',
-      temperature: 0.7,
+      temperature: null,
     },
     limits: {
-      maxIterations: 10,
-      budget: 50000,
-      outputTokens: 500,
-      timeout: '2m',
+      maxIterations: 25,
+      budget: 500000,
+      outputTokens: 0,
+      timeout: '5m',
       softLimitRatio: 0.8,
     },
   }

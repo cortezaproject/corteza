@@ -33,7 +33,6 @@ export const PRESETS = [
   {
     key: 'answer',
     iterations: 1,
-    temperature: 0.2,
     timeout: '30s',
     tools: 'none',
     guards: ['topics', 'unknown', 'identify'],
@@ -41,7 +40,6 @@ export const PRESETS = [
   {
     key: 'lookup',
     iterations: 5,
-    temperature: 0.2,
     timeout: '30s',
     tools: 'read',
     guards: ['unknown', 'decided', 'personal'],
@@ -49,7 +47,6 @@ export const PRESETS = [
   {
     key: 'act',
     iterations: 10,
-    temperature: 0.2,
     timeout: '2m',
     tools: 'write',
     guards: ['decided', 'irreversible', 'personal'],
@@ -57,14 +54,15 @@ export const PRESETS = [
   {
     key: 'routine',
     iterations: 10,
-    temperature: 0,
     timeout: '5m',
     tools: 'writeNoConfirm',
     guards: ['unknown', 'irreversible'],
   },
 ]
 
+// '' is the model's own default: no temperature is sent.
 export const TEMPERATURES = [
+  { value: '', key: 'off' },
   { value: 0, key: 'deterministic' },
   { value: 0.2, key: 'precise' },
   { value: 0.7, key: 'balanced' },
@@ -74,7 +72,8 @@ export const ITERATIONS = [1, 5, 10, 25]
 // The conversation budget's choices: the agent editor's Light, Moderate,
 // Generous and Extensive presets.
 export const TOKEN_LIMITS = [10000, 50000, 150000, 500000]
-export const RESPONSE_LIMITS = [250, 500, 1000, 2000]
+// 0 leaves the reply cap to the model.
+export const RESPONSE_LIMITS = [0, 250, 500, 1000, 2000]
 export const TIMEOUTS = ['15s', '30s', '2m', '5m']
 export const WORKS_IN = ['any', 'project', 'projectRead']
 export const TOOL_LEVELS = ['none', 'read', 'write', 'writeNoConfirm']
@@ -132,8 +131,8 @@ const DEFAULTS = {
   labels: {},
   providerID: '',
   model: '',
-  budget: 50000,
-  outputTokens: 500,
+  budget: 500000,
+  outputTokens: 0,
   revise: '',
   topics: [],
   worksIn: 'any',
@@ -279,10 +278,11 @@ export const resolve = (draft, t) => {
     providerID: provider ? provider.id : '',
     providerName: provider ? provider.name : '',
     model: String(draft.model || '').trim(),
-    temperature: draft.temperature ?? preset.temperature,
+    temperature:
+      draft.temperature === undefined || draft.temperature === '' ? null : draft.temperature,
     iterations: draft.iterations ?? preset.iterations,
     budget: draft.budget ?? DEFAULTS.budget,
-    outputTokens: draft.outputTokens || DEFAULTS.outputTokens,
+    outputTokens: draft.outputTokens ?? DEFAULTS.outputTokens,
     timeout: draft.timeout || preset.timeout,
     guards,
     promptText,
@@ -467,10 +467,13 @@ const why = (t, step) => ({
 const NUMBER = new Intl.NumberFormat('en')
 
 export const temperatureLabel = (t, value) => {
-  const entry = TEMPERATURES.find(e => e.value === value)
+  const entry = TEMPERATURES.find(e => e.value === (value ?? ''))
   const n = Number(value || 0).toFixed(1)
   return entry ? t(`${BASE}.execution.temperatures.${entry.key}`, { n }) : n
 }
+
+const perReplyLabel = (t, n) =>
+  n ? NUMBER.format(n) : t(`${BASE}.execution.responseLimits.modelDefault`)
 
 const options = (values, label) => values.map(value => ({ value, label: label(value) }))
 
@@ -600,7 +603,7 @@ const executionStep = (t, draft, r, set) => {
           key: 'temperature',
           type: 'select',
           label: t(`${BASE}.execution.temperature.label`),
-          value: r.temperature,
+          value: r.temperature ?? '',
           options: TEMPERATURES.map(e => ({ value: e.value, label: temperatureLabel(t, e.value) })),
           hint: t(`${BASE}.execution.temperature.hint`),
         },
@@ -625,7 +628,7 @@ const executionStep = (t, draft, r, set) => {
           type: 'select',
           label: t(`${BASE}.execution.outputTokens.label`),
           value: r.outputTokens,
-          options: options(RESPONSE_LIMITS, n => NUMBER.format(n)),
+          options: options(RESPONSE_LIMITS, n => perReplyLabel(t, n)),
           hint: t(`${BASE}.execution.outputTokens.hint`),
         },
         {
@@ -835,7 +838,9 @@ export const reviewRows = (t, draft, r) => {
       value: [
         r.providerName || value('noProvider'),
         r.model || value('noModel'),
-        t(`${BASE}.review.values.temperature`, { n: Number(r.temperature).toFixed(1) }),
+        r.temperature === null
+          ? t(`${BASE}.review.values.temperatureOff`)
+          : t(`${BASE}.review.values.temperature`, { n: Number(r.temperature).toFixed(1) }),
       ].join(' · '),
       step: 3,
     },
@@ -845,7 +850,9 @@ export const reviewRows = (t, draft, r) => {
       value: [
         iterationsLabel(t, r.iterations),
         t(`${BASE}.review.values.tokens`, { n: NUMBER.format(r.budget) }),
-        t(`${BASE}.review.values.perReply`, { n: NUMBER.format(r.outputTokens) }),
+        r.outputTokens
+          ? t(`${BASE}.review.values.perReply`, { n: NUMBER.format(r.outputTokens) })
+          : t(`${BASE}.review.values.perReplyDefault`),
         r.timeout,
       ].join(' · '),
       step: 3,

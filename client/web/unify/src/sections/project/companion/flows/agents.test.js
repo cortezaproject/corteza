@@ -16,8 +16,10 @@ import flow, {
   rebaseDraft,
   redraft,
   resolve,
+  RESPONSE_LIMITS,
   resultNote,
   seedDraft,
+  TEMPERATURES,
   toggleGuard,
   toggleTopic,
 } from './agents'
@@ -119,7 +121,7 @@ describe('presets', () => {
       'Question Agent',
       'question_agent',
       1,
-      0.2,
+      null,
       '30s',
       'none',
     ])
@@ -134,7 +136,7 @@ describe('presets', () => {
     expect([r.name, r.iterations, r.temperature, r.timeout, r.tools]).toEqual([
       'Routine Agent',
       10,
-      0,
+      null,
       '5m',
       'writeNoConfirm',
     ])
@@ -391,11 +393,11 @@ describe('the create payload', () => {
         knowledgeBases: ['555'],
       },
       execution: {
-        model: { llmProviderID: '50', model: 'mistral-medium', temperature: 0.2 },
+        model: { llmProviderID: '50', model: 'mistral-medium', temperature: null },
         limits: {
           maxIterations: 1,
-          budget: 50000,
-          outputTokens: 500,
+          budget: 500000,
+          outputTokens: 0,
           timeout: '30s',
           softLimitRatio: 0.8,
         },
@@ -560,10 +562,27 @@ describe('review', () => {
     expect(labelled.props.rows.find(r => r.key === 'identity').value).toBe(
       'Question Agent · question_agent · active · Customer support · other',
     )
-    expect(value('ceilings')).toBe('1 iteration · 50,000 tokens · 500 per reply · 30s')
+    expect(value('ceilings')).toBe("1 iteration · 500,000 tokens · model's default per reply · 30s")
+    expect(value('execution')).toContain("model's default temperature")
     expect(value('access')).toBe(
       'None — answers from what it knows · every native app the invoker can reach · TAQ: None · Workflow: None',
     )
+  })
+})
+
+describe('temperature and reply cap', () => {
+  it('send no temperature unless one is chosen', () => {
+    expect(resolve(draftOf({ temperature: 0.7 }), t).temperature).toBe(0.7)
+    expect(resolve(draftOf({ temperature: 0 }), t).temperature).toBe(0)
+    expect(resolve(draftOf({ temperature: '' }), t).temperature).toBe(null)
+    expect(resolve(draftOf({ ...pickPreset('act') }), t).temperature).toBe(null)
+  })
+
+  it('offer the model default first, for both', () => {
+    expect(TEMPERATURES[0]).toEqual({ value: '', key: 'off' })
+    expect(RESPONSE_LIMITS[0]).toBe(0)
+    expect(resolve(draftOf({ outputTokens: 2000 }), t).outputTokens).toBe(2000)
+    expect(resolve(draftOf(), t).outputTokens).toBe(0)
   })
 })
 

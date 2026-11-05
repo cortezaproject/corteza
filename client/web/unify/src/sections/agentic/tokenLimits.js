@@ -3,7 +3,7 @@
 
 // The conversation budget: cost-weighted tokens one conversation may spend in
 // all. 0 is the runtime's "no cap", so Unlimited is a preset like any other;
-// Moderate is what a new agent starts with.
+// Extensive is what a new agent starts with.
 export const BUDGET_PRESETS = [
   { key: 'unlimited', value: 0 },
   { key: 'light', value: 10000 },
