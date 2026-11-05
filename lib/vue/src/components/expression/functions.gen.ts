@@ -56,6 +56,7 @@ export const EXPR_FUNCTIONS: readonly string[] = [
   'pow',
   'push',
   'random',
+  'randomToken',
   'repeat',
   'replace',
   'round',
