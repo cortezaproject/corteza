@@ -45,12 +45,18 @@ func projectTools(t *testing.T) *callRegistrar {
 
 func (r *callRegistrar) call(t *testing.T, name string, args map[string]any) (map[string]any, error) {
 	t.Helper()
+	return r.callIn(context.Background(), t, name, args)
+}
+
+// callIn calls a tool with ctx, for a caller of its own.
+func (r *callRegistrar) callIn(ctx context.Context, t *testing.T, name string, args map[string]any) (map[string]any, error) {
+	t.Helper()
 	h, ok := r.handlers[name]
 	require.True(t, ok, "no tool %q", name)
 
 	req := mcp.CallToolRequest{}
 	req.Params.Arguments = args
-	res, err := h(context.Background(), req)
+	res, err := h(ctx, req)
 	if err != nil {
 		return nil, err
 	}

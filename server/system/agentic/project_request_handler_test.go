@@ -2,9 +2,11 @@ package agentic
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/auth"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/assert"
@@ -17,6 +19,8 @@ type fakeRequests struct {
 	*fakeRecords[sysTypes.ProjectRequest, sysTypes.ProjectRequestSet, sysTypes.ProjectRequestFilter]
 	searched *sysTypes.ProjectRequestFilter
 	assigned *[]uint64
+	// calls are the people and discussion calls made, as "<call> <args>".
+	calls *[]string
 }
 
 func (f fakeRequests) Search(ctx context.Context, flt sysTypes.ProjectRequestFilter) (sysTypes.ProjectRequestSet, sysTypes.ProjectRequestFilter, error) {
@@ -45,28 +49,36 @@ func (f fakeRequests) Assign(_ context.Context, projectID uint64, ids []uint64, 
 	return sysTypes.ProjectRequestSet{r}, err
 }
 
-func (fakeRequests) People(context.Context, uint64) (*sysService.RequestPeople, error) {
-	return &sysService.RequestPeople{}, nil
+func (f fakeRequests) People(_ context.Context, id uint64) (*sysService.RequestPeople, error) {
+	return &sysService.RequestPeople{
+		People:   sysTypes.ProjectRequestPersonSet{{RequestID: id, UserID: 7, Kind: sysTypes.RequestPersonWatcher}},
+		Eligible: []string{"7", "8"},
+		Names:    map[string]string{"7": "Ana Novak", "8": "Luka Horvat"},
+	}, nil
 }
 
-func (fakeRequests) AddPerson(context.Context, uint64, uint64, string) (*sysService.RequestPeople, error) {
-	return &sysService.RequestPeople{}, nil
+func (f fakeRequests) AddPerson(ctx context.Context, id, userID uint64, kind string) (*sysService.RequestPeople, error) {
+	*f.calls = append(*f.calls, fmt.Sprintf("add %d %d %s", id, userID, kind))
+	return f.People(ctx, id)
 }
 
-func (fakeRequests) RemovePerson(context.Context, uint64, uint64) (*sysService.RequestPeople, error) {
-	return &sysService.RequestPeople{}, nil
+func (f fakeRequests) RemovePerson(ctx context.Context, id, userID uint64) (*sysService.RequestPeople, error) {
+	*f.calls = append(*f.calls, fmt.Sprintf("remove %d %d", id, userID))
+	return f.People(ctx, id)
 }
 
-func (fakeRequests) Messages(context.Context, uint64) (sysTypes.ProjectRequestMessageSet, error) {
-	return nil, nil
+func (fakeRequests) Messages(_ context.Context, id uint64) (sysTypes.ProjectRequestMessageSet, error) {
+	return sysTypes.ProjectRequestMessageSet{{ID: 90, RequestID: id, Body: "<p>Looking</p>", CreatedBy: 7}}, nil
 }
 
-func (fakeRequests) PostMessage(context.Context, uint64, string) (*sysTypes.ProjectRequestMessage, error) {
-	return &sysTypes.ProjectRequestMessage{}, nil
+func (f fakeRequests) PostMessage(_ context.Context, id uint64, body string) (*sysTypes.ProjectRequestMessage, error) {
+	*f.calls = append(*f.calls, fmt.Sprintf("post %d %s", id, body))
+	return &sysTypes.ProjectRequestMessage{ID: 91, RequestID: id, Body: body}, nil
 }
 
-func (fakeRequests) EditMessage(context.Context, uint64, uint64, string) (*sysTypes.ProjectRequestMessage, error) {
-	return &sysTypes.ProjectRequestMessage{}, nil
+func (f fakeRequests) EditMessage(_ context.Context, id, messageID uint64, body string) (*sysTypes.ProjectRequestMessage, error) {
+	*f.calls = append(*f.calls, fmt.Sprintf("edit %d %d %s", id, messageID, body))
+	return &sysTypes.ProjectRequestMessage{ID: messageID, RequestID: id, Body: body}, nil
 }
 
 func withRequestFakes(t *testing.T) fakeRequests {
@@ -84,6 +96,7 @@ func withRequestFakes(t *testing.T) fakeRequests {
 		),
 		searched: &sysTypes.ProjectRequestFilter{},
 		assigned: &[]uint64{},
+		calls:    &[]string{},
 	}
 
 	orig := requestService
@@ -99,6 +112,11 @@ func TestProjectRequestToolContracts(t *testing.T) {
 		"system_project_request_create": {"projectID", "type", "title"},
 		"system_project_request_update": {"projectID", "requestID"},
 		"system_project_request_assign": {"projectID", "requestIDs"},
+
+		"system_project_request_person_add":     {"projectID", "requestID", "kind"},
+		"system_project_request_person_remove":  {"projectID", "requestID"},
+		"system_project_request_message_create": {"projectID", "requestID", "body"},
+		"system_project_request_message_update": {"projectID", "requestID", "messageID", "body"},
 	} {
 		tool, ok := reg.tools[name]
 		require.True(t, ok, name)
@@ -197,8 +215,88 @@ func TestProjectRequestLookup(t *testing.T) {
 		"users":   map[string]any{"7": "Ana Novak"},
 	}, out["timeline"], "one request comes with its timeline")
 
+	people := out["people"].(map[string]any)
+	assert.Equal(t, []any{"7", "8"}, people["eligible"], "one request comes with its people")
+	assert.Equal(t, "watcher", people["people"].([]any)[0].(map[string]any)["kind"])
+	assert.Equal(t, "<p>Looking</p>", out["discussion"].([]any)[0].(map[string]any)["body"], "and its discussion")
+
 	_, err = reg.call(t, "system_project_request_lookup", map[string]any{"projectID": pid(draftProjectID), "requestID": pid(501)})
 	require.Error(t, err, "a request of another project is not read")
+}
+
+// People are put on a request and taken off it, the caller when no one is
+// named; a request of another project is refused before the service is asked.
+func TestProjectRequestPeople(t *testing.T) {
+	fakes := withRequestFakes(t)
+	reg := projectTools(t)
+	me := auth.SetIdentityToContext(context.Background(), auth.Authenticated(42))
+
+	out, err := reg.callIn(me, t, "system_project_request_person_add", map[string]any{
+		"projectID": pid(activeProjectID), "requestID": pid(500), "kind": "Watcher",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "500", out["requestID"])
+	assert.Equal(t, []any{"7", "8"}, out["people"].(map[string]any)["eligible"])
+
+	_, err = reg.callIn(me, t, "system_project_request_person_add", map[string]any{
+		"projectID": pid(activeProjectID), "requestID": pid(500), "kind": "collaborator", "userID": pid(8),
+	})
+	require.NoError(t, err)
+	_, err = reg.callIn(me, t, "system_project_request_person_remove", map[string]any{
+		"projectID": pid(activeProjectID), "requestID": pid(500),
+	})
+	require.NoError(t, err)
+	_, err = reg.callIn(me, t, "system_project_request_person_remove", map[string]any{
+		"projectID": pid(activeProjectID), "requestID": pid(500), "userID": pid(8),
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"add 500 42 watcher", "add 500 8 collaborator", "remove 500 42", "remove 500 8"}, *fakes.calls,
+		"the caller when no one is named")
+
+	*fakes.calls = nil
+	_, err = reg.callIn(me, t, "system_project_request_person_add", map[string]any{
+		"projectID": pid(activeProjectID), "requestID": pid(500), "kind": "owner",
+	})
+	require.Error(t, err, "a kind that is neither")
+	_, err = reg.callIn(me, t, "system_project_request_person_add", map[string]any{
+		"projectID": pid(activeProjectID), "requestID": pid(500),
+	})
+	require.Error(t, err, "no kind")
+	_, err = reg.callIn(me, t, "system_project_request_person_add", map[string]any{
+		"projectID": pid(draftProjectID), "requestID": pid(501), "kind": "watcher",
+	})
+	require.Error(t, err, "a request of another project")
+	assert.Empty(t, *fakes.calls, "nothing reached the service")
+}
+
+// Messages are posted to and edited on a request of the project named.
+func TestProjectRequestMessages(t *testing.T) {
+	fakes := withRequestFakes(t)
+	reg := projectTools(t)
+
+	body := `<p>Over to <span data-type="mention" data-id="8">@Luka Horvat</span></p>`
+	out, err := reg.call(t, "system_project_request_message_create", map[string]any{
+		"projectID": pid(activeProjectID), "requestID": pid(500), "body": body,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, body, out["message"].(map[string]any)["body"])
+
+	_, err = reg.call(t, "system_project_request_message_update", map[string]any{
+		"projectID": pid(activeProjectID), "requestID": pid(500), "messageID": pid(91), "body": "<p>Over to Luka</p>",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"post 500 " + body, "edit 500 91 <p>Over to Luka</p>"}, *fakes.calls)
+
+	*fakes.calls = nil
+	_, err = reg.call(t, "system_project_request_message_update", map[string]any{
+		"projectID": pid(activeProjectID), "requestID": pid(500), "body": "x",
+	})
+	require.Error(t, err, "no message named")
+	_, err = reg.call(t, "system_project_request_message_create", map[string]any{
+		"projectID": pid(draftProjectID), "requestID": pid(501), "body": "x",
+	})
+	require.Error(t, err, "a request of another project")
+	assert.Empty(t, *fakes.calls)
 }
 
 // Several requests are assigned in one call, to the caller unless a member

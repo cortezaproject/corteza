@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (336)
+## Registered tools (340)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -264,6 +264,10 @@ too, so a live listing is two longer than this table.
 | `system_project_request_assign` | project | write | both |
 | `system_project_request_create` | project | write | both |
 | `system_project_request_lookup` | project | read | both |
+| `system_project_request_message_create` | project | write | both |
+| `system_project_request_message_update` | project | write | both |
+| `system_project_request_person_add` | project | write | both |
+| `system_project_request_person_remove` | project | write | both |
 | `system_project_request_update` | project | write | both |
 | `system_project_risk_framework_create` | project | write | both |
 | `system_project_risk_framework_delete` | project | destructive | both |
@@ -388,8 +392,8 @@ Present in the table above, but not on every instance.
 | group | configuring, project | 6 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 4 |
-| group | project | 179 |
+| group | project | 183 |
 | group | usage | 23 |
 | risk | destructive | 58 |
 | risk | read | 95 |
-| risk | write | 183 |
+| risk | write | 187 |

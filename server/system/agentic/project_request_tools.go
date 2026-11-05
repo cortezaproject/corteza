@@ -53,6 +53,11 @@ const (
 
 // requestFieldsDoc lists the canonical fields each request type takes, with
 // the values a restricted one allows.
+// requestMessageBodyDoc says how a discussion message is written.
+const requestMessageBodyDoc = "The message: plain text, or HTML (<p>, <strong>, <em>, <ul>/<li>, <a>). Mention someone " +
+	"with <span data-type=\"mention\" data-id=\"<userID>\">@Name</span>, using a user ID from the request's " +
+	"people.eligible in system_project_request_lookup."
+
 func requestFieldsDoc() string {
 	types := make([]string, 0, len(sysTypes.ProjectRequestFields))
 	for t := range sysTypes.ProjectRequestFields {
@@ -98,7 +103,10 @@ func (h *projectHandler) registerRequestTools() {
 					"tasks, reviews and backlog items. They belong to the whole project; each names the version it was "+
 					"raised on (revisionID) and the last one a publish carried it over to (lastRevisionID). Provide 'requestID' to fetch one in full, with its timeline: "+
 					"when it was raised, each save with the fields it changed (old to new), and each carry-over to a new version, "+
-					"newest first, with the people named in 'users'. Omit it to list them in "+
+					"newest first, with the people named in 'users'; its 'people' (collaborators and watchers, the user IDs "+
+					"who may be added under 'eligible', and a name for each under 'names'); and its team 'discussion', "+
+					"oldest first, each message with its author (createdBy), the people it mentioned and its earlier versions. "+
+					"Omit it to list them in "+
 					"a compact form, newest first, narrowed by the filters.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
@@ -195,5 +203,80 @@ func (h *projectHandler) registerRequestTools() {
 		),
 		"Assign project requests",
 		h.requestAssign,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_request_person_add",
+			mcp.WithDescription(
+				"Put someone on a request of a project's Manage stage as a collaborator (works it alongside the assignee) "+
+					"or a watcher (follows it). Either is told of each status change, reassignment and resolution, "+
+					"except the ones they make. Omit 'userID' to add the caller; watching it yourself needs only read on "+
+					"it, anything else needs edit. Only someone who reads the request's section may be added, never its "+
+					"assignee; one already on it changes kind. Returns the request's people.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
+			mcp.WithString("requestID", mcp.Required(), mcp.Description("Request ID as a string.")),
+			mcp.WithString("kind", mcp.Required(), mcp.Description("collaborator or watcher.")),
+			mcp.WithString("userID", mcp.Description("User ID as a string; omit for the caller. Take it from the request's people.eligible in system_project_request_lookup.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Add a person to a project request",
+		h.requestPersonAdd,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_request_person_remove",
+			mcp.WithDescription(
+				"Take a collaborator or watcher off a request of a project's Manage stage. Omit 'userID' to take the "+
+					"caller off, which needs only read on it; taking anyone else off needs edit. Someone not on it is "+
+					"left as they are. Returns the request's people.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
+			mcp.WithString("requestID", mcp.Required(), mcp.Description("Request ID as a string.")),
+			mcp.WithString("userID", mcp.Description("User ID as a string; omit for the caller.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Remove a person from a project request",
+		h.requestPersonRemove,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_request_message_create",
+			mcp.WithDescription(
+				"Post to a request's team discussion: staff-only messages under the caller's name, read by whoever "+
+					"reads the request. Everyone on the request (assignee, collaborators, watchers) but the caller is "+
+					"told of it, and each person it mentions who reads the request is told they were mentioned, by "+
+					"email as well when the notice stays unread. To make a backlog item of a message, use "+
+					"system_project_request_create with type issue_backlog; to resolve with it, system_project_request_update "+
+					"with 'resolution'. Archived requests are read-only.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
+			mcp.WithString("requestID", mcp.Required(), mcp.Description("Request ID as a string.")),
+			mcp.WithString("body", mcp.Required(), mcp.Description(requestMessageBodyDoc)),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Post to a project request's discussion",
+		h.requestMessageCreate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_request_message_update",
+			mcp.WithDescription(
+				"Change a message of a request's team discussion; only its author may, and not on an archived request. "+
+					"The text it replaces is kept in the message's history, shown with the message in "+
+					"system_project_request_lookup, and only people it newly mentions are told; the rest are not told again.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
+			mcp.WithString("requestID", mcp.Required(), mcp.Description("Request ID as a string.")),
+			mcp.WithString("messageID", mcp.Required(), mcp.Description("Message ID as a string, from the request's discussion in system_project_request_lookup.")),
+			mcp.WithString("body", mcp.Required(), mcp.Description(requestMessageBodyDoc)),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Edit a project request's discussion message",
+		h.requestMessageUpdate,
 	)
 }

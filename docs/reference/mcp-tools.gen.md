@@ -3380,7 +3380,7 @@ Raise a request in a project's Manage stage, on the version projectID names: an 
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Look up the requests worked in a project's Manage stage: incidents, feature requests, privacy requests, tasks, reviews and backlog items. They belong to the whole project; each names the version it was raised on (revisionID) and the last one a publish carried it over to (lastRevisionID). Provide 'requestID' to fetch one in full, with its timeline: when it was raised, each save with the fields it changed (old to new), and each carry-over to a new version, newest first, with the people named in 'users'. Omit it to list them in a compact form, newest first, narrowed by the filters.
+Look up the requests worked in a project's Manage stage: incidents, feature requests, privacy requests, tasks, reviews and backlog items. They belong to the whole project; each names the version it was raised on (revisionID) and the last one a publish carried it over to (lastRevisionID). Provide 'requestID' to fetch one in full, with its timeline: when it was raised, each save with the fields it changed (old to new), and each carry-over to a new version, newest first, with the people named in 'users'; its 'people' (collaborators and watchers, the user IDs who may be added under 'eligible', and a name for each under 'names'); and its team 'discussion', oldest first, each message with its author (createdBy), the people it mentioned and its earlier versions. Omit it to list them in a compact form, newest first, narrowed by the filters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -3395,6 +3395,56 @@ Look up the requests worked in a project's Manage stage: incidents, feature requ
 | `status` | string |  | List filter: open (every status before resolved), or one status: new, assigned, in_progress, waiting_customer, waiting_third_party, resolved or closed. Resolved and closed need a resolution. |
 | `type` | string |  | List filter: incident, feature_request, privacy_request, task, review or issue_backlog; each is numbered on its own (INC-0001, FR-0001, PRV-0001, TSK-0001, REV-0001, BLG-0001) and shown in its own Manage section. |
 | `versionID` | string |  | List filter: only those tagged with this version, raised on it or carried over to it when it was published, as a string. Naming the draft lists its test requests; every other list leaves test requests out. |
+
+### `system_project_request_message_create` {#system_project_request_message_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Post to a request's team discussion: staff-only messages under the caller's name, read by whoever reads the request. Everyone on the request (assignee, collaborators, watchers) but the caller is told of it, and each person it mentions who reads the request is told they were mentioned, by email as well when the notice stays unread. To make a backlog item of a message, use system_project_request_create with type issue_backlog; to resolve with it, system_project_request_update with 'resolution'. Archived requests are read-only.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `body` | string | Yes | The message: plain text, or HTML (&lt;p>, &lt;strong>, &lt;em>, &lt;ul>/&lt;li>, &lt;a>). Mention someone with &lt;span data-type="mention" data-id="&lt;userID>">@Name&lt;/span>, using a user ID from the request's people.eligible in system_project_request_lookup. |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to the whole project; a new one is raised on the version named here, which must be its live version or its draft. One raised on the draft is a test (test: true, numbered TEST-INC-0001 and so on), to try the draft's setup out; publishing the draft deletes it. |
+| `requestID` | string | Yes | Request ID as a string. |
+
+### `system_project_request_message_update` {#system_project_request_message_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change a message of a request's team discussion; only its author may, and not on an archived request. The text it replaces is kept in the message's history, shown with the message in system_project_request_lookup, and only people it newly mentions are told; the rest are not told again.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `body` | string | Yes | The message: plain text, or HTML (&lt;p>, &lt;strong>, &lt;em>, &lt;ul>/&lt;li>, &lt;a>). Mention someone with &lt;span data-type="mention" data-id="&lt;userID>">@Name&lt;/span>, using a user ID from the request's people.eligible in system_project_request_lookup. |
+| `messageID` | string | Yes | Message ID as a string, from the request's discussion in system_project_request_lookup. |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to the whole project; a new one is raised on the version named here, which must be its live version or its draft. One raised on the draft is a test (test: true, numbered TEST-INC-0001 and so on), to try the draft's setup out; publishing the draft deletes it. |
+| `requestID` | string | Yes | Request ID as a string. |
+
+### `system_project_request_person_add` {#system_project_request_person_add}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Put someone on a request of a project's Manage stage as a collaborator (works it alongside the assignee) or a watcher (follows it). Either is told of each status change, reassignment and resolution, except the ones they make. Omit 'userID' to add the caller; watching it yourself needs only read on it, anything else needs edit. Only someone who reads the request's section may be added, never its assignee; one already on it changes kind. Returns the request's people.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `kind` | string | Yes | collaborator or watcher. |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to the whole project; a new one is raised on the version named here, which must be its live version or its draft. One raised on the draft is a test (test: true, numbered TEST-INC-0001 and so on), to try the draft's setup out; publishing the draft deletes it. |
+| `requestID` | string | Yes | Request ID as a string. |
+| `userID` | string |  | User ID as a string; omit for the caller. Take it from the request's people.eligible in system_project_request_lookup. |
+
+### `system_project_request_person_remove` {#system_project_request_person_remove}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Take a collaborator or watcher off a request of a project's Manage stage. Omit 'userID' to take the caller off, which needs only read on it; taking anyone else off needs edit. Someone not on it is left as they are. Returns the request's people.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to the whole project; a new one is raised on the version named here, which must be its live version or its draft. One raised on the draft is a test (test: true, numbered TEST-INC-0001 and so on), to try the draft's setup out; publishing the draft deletes it. |
+| `requestID` | string | Yes | Request ID as a string. |
+| `userID` | string |  | User ID as a string; omit for the caller. |
 
 ### `system_project_request_update` {#system_project_request_update}
 

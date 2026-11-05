@@ -58,6 +58,11 @@ type requestDetail struct {
 
 	// Timeline is what was logged about it, newest first.
 	Timeline *sysService.RequestTimeline `json:"timeline,omitempty"`
+	// People are its collaborators and watchers, and who may be added.
+	People *sysService.RequestPeople `json:"people,omitempty"`
+	// Discussion is its team discussion, oldest first; set, if empty, on the
+	// lookup of one request.
+	Discussion *sysTypes.ProjectRequestMessageSet `json:"discussion,omitempty"`
 }
 
 type requestItem struct {
@@ -151,6 +156,15 @@ func (h *projectHandler) requestLookup(ctx context.Context, req mcp.CallToolRequ
 		if out.Timeline, err = requestService().Timeline(ctx, r.ID); err != nil {
 			return nil, toolkit.Errf("request timeline", err)
 		}
+		if out.People, err = requestService().People(ctx, r.ID); err != nil {
+			return nil, toolkit.Errf("request people", err)
+		}
+		messages, err := requestService().Messages(ctx, r.ID)
+		if err != nil {
+			return nil, toolkit.Errf("request discussion", err)
+		}
+		messages = nonNil(messages)
+		out.Discussion = &messages
 		return toolkit.JSONResultWith(out, requestLinks(r))
 	}
 

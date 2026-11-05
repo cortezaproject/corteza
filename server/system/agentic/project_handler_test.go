@@ -82,6 +82,11 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_request_update": hmcp.RiskWrite,
 		"system_project_request_assign": hmcp.RiskWrite,
 
+		"system_project_request_person_add":     hmcp.RiskWrite,
+		"system_project_request_person_remove":  hmcp.RiskWrite,
+		"system_project_request_message_create": hmcp.RiskWrite,
+		"system_project_request_message_update": hmcp.RiskWrite,
+
 		"system_project_application_link":   hmcp.RiskWrite,
 		"system_project_application_unlink": hmcp.RiskDestructive,
 	}
