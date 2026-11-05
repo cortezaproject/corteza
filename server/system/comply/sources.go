@@ -67,10 +67,14 @@ type (
 // the project holds nothing to answer with.
 func Resolve(key string, f *Facts) string {
 	if s, ok := sources[key]; ok && f != nil {
-		return strings.TrimSpace(s(f))
+		return strings.TrimSpace(unmark.Replace(s(f)))
 	}
 	return ""
 }
+
+// unmark drops the bold markers of the Markdown a register's prose may hold:
+// a report states it as plain text.
+var unmark = strings.NewReplacer("**", "", "__", "")
 
 // Known tells whether key names a source.
 func Known(key string) bool {

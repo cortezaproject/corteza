@@ -192,7 +192,7 @@ func fullFacts() *Facts {
 		RiskClass: types.AiSystemHigh,
 		Meta: types.ProjectAiSystemMeta{
 			Short:           "Screens loan applications",
-			IntendedPurpose: "Flags loan applications for a human decision",
+			IntendedPurpose: "Flags loan applications for a **human** decision",
 			Classification: &types.ProjectAiSystemClassification{
 				AI: "yes", Excl: "no", Prohib: []string{"none"}, Annex1: "no", Annex3: "5",
 				Profiling: "yes", Transp: []string{"1"}, Role: "both",

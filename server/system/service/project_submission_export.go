@@ -89,7 +89,7 @@ func (svc *projectSubmission) exportVariables(ctx context.Context, s *types.Proj
 		vars["due"] = s.DueAt.Format("2 Jan 2006")
 	}
 	if s.Meta.GeneratedAt != nil {
-		vars["generated"] = s.Meta.GeneratedAt.Format("2 Jan 2006 15:04")
+		vars["generated"] = s.Meta.GeneratedAt.UTC().Format("2 Jan 2006 15:04") + " UTC"
 	}
 	if v, err := store.LookupProjectByID(ctx, svc.store, s.RevisionID); err == nil {
 		vars["version"] = comply.VersionName(v)
@@ -98,7 +98,7 @@ func (svc *projectSubmission) exportVariables(ctx context.Context, s *types.Proj
 	}
 	if s.AiSystemID != 0 {
 		if sys, err := store.LookupProjectAiSystemByID(ctx, svc.store, s.AiSystemID); err == nil {
-			vars["aiSystem"] = sys.Handle
+			vars["aiSystem"] = firstNonEmpty(sys.Meta.Short, sys.Handle)
 		} else if !errors.IsNotFound(err) {
 			return nil, err
 		}
