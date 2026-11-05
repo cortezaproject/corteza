@@ -600,7 +600,7 @@ import {
 import { placeIssues } from '@/sections/taq/utils/taq-issues'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { itemTopbarTile } from '@/utils/itemNav'
-import { CONCERN_HUES, resourceKind } from '@planetcrust/human-vue'
+import { CONCERN_HUES } from '@planetcrust/human-vue'
 import {
   useAutomationStore,
   useRBACStore,
@@ -758,12 +758,13 @@ const showUnsavedDialog = ref(false)
 // Config Modal State
 const showConfigDialog = ref(false)
 
-// The TAQ's tile before its name in the topbar, as its drawer row draws it.
+// The TAQ's own icon before its name in the topbar, as its drawer row draws
+// it; a TAQ without one shows none.
 const topbarTile = computed(() =>
   itemTopbarTile({
     icon: editor.automation.value.meta?.icon,
     color: editor.automation.value.meta?.color,
-    kindIcon: resourceKind('automation:ng-automation').icon,
+    kindIcon: '',
     hue: CONCERN_HUES.automation,
   }),
 )

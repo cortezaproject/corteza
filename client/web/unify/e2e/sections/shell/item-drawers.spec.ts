@@ -11,6 +11,7 @@ const STAMP = Date.now()
 
 let workflowID = ''
 let automationID = ''
+let plainTaqID = ''
 let chatbotID = ''
 let agentID = ''
 
@@ -43,6 +44,12 @@ test.beforeAll(async ({ api }) => {
       meta: { short: `E2E drawer TAQ ${STAMP}`, icon: { type: 'brand', value: 'github' } },
     })
   ).automationID
+  plainTaqID = (
+    await api.automation('ngAutomationCreate', {
+      handle: `e2e_drawer_plain_${STAMP}`,
+      meta: { short: `E2E drawer plain TAQ ${STAMP}` },
+    })
+  ).automationID
   // The agent editor's Save validates a provider and a model.
   const { set: providers } = await api.system('llmProviderList', {})
   const provider = providers.find((p: any) => p.status === 'active') ?? providers[0]
@@ -66,6 +73,9 @@ test.beforeAll(async ({ api }) => {
 test.afterAll(async ({ api }) => {
   if (workflowID) await api.automation('workflowDelete', { workflowID }).catch(() => {})
   if (automationID) await api.automation('ngAutomationDelete', { automationID }).catch(() => {})
+  if (plainTaqID) {
+    await api.automation('ngAutomationDelete', { automationID: plainTaqID }).catch(() => {})
+  }
   if (chatbotID) await api.system('chatbotDelete', { chatbotID }).catch(() => {})
   if (agentID) await api.system('agentDelete', { agentID }).catch(() => {})
 })
@@ -128,6 +138,18 @@ test('a TAQ keeps its logo when only its colour changes, and takes a preset pick
   await expect(tile(page, automationID)).toHaveClass(/bg-amber-/)
   const saved = await api.automation('ngAutomationRead', { automationID })
   expect(saved.meta.icon).toEqual({ type: 'name', value: 'pi pi-bell' })
+})
+
+test('a TAQ without an icon of its own shows none; All TAQs carries the TAQ icon', async ({
+  page,
+}) => {
+  await open(page, 'taq')
+  await page.goto(`/taq/builder/${plainTaqID}`)
+  await expect(row(page, plainTaqID)).toHaveAttribute('aria-current', 'page', { timeout: 30000 })
+  await expect(tile(page, plainTaqID)).toHaveCount(0)
+  await expect(page.locator('#topbar-title')).toContainText(`E2E drawer plain TAQ ${STAMP}`)
+  await expect(page.locator('#topbar-title [data-topbar-part="tile"]')).toHaveCount(0)
+  await expect(tile(page, 'all').locator('i')).toHaveClass(/pi-bolt/)
 })
 
 test('a chatbot picks its icon in General; the drawer and the server keep it', async ({

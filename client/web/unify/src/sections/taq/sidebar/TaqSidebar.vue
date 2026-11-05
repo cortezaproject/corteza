@@ -34,7 +34,7 @@ onMounted(() => {
 const groups = computed(() =>
   itemNavGroups({
     screens: [
-      { key: 'all', label: t('navigation.all.taqs'), icon: 'pi pi-list', to: { name: 'taq' } },
+      { key: 'all', label: t('navigation.all.taqs'), icon: kind.icon, to: { name: 'taq' } },
     ],
     heading: t('navigation.taqs'),
     hue: CONCERN_HUES.automation,
@@ -45,7 +45,8 @@ const groups = computed(() =>
         search: a.handle,
         icon: a.meta?.icon,
         color: a.meta?.color,
-        kindIcon: kind.icon,
+        // A TAQ shows only an icon of its own; the kind's heads All TAQs.
+        kindIcon: '',
         labels: a.labels,
         projectID: a.projectID,
         to: { name: 'taq.builder-edit', params: { id: a.automationID } },
