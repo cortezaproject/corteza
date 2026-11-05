@@ -1,0 +1,319 @@
+package service
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/options"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/renderer"
+	"github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/require"
+)
+
+// submissionAC lets a caller edit the EU AI Act section of the chain, or
+// not; the component-wide create is never held.
+type submissionAC struct{ edit bool }
+
+func (submissionAC) CanCreateProjectSubmission(context.Context) bool  { return false }
+func (submissionAC) CanSearchProjectSubmissions(context.Context) bool { return true }
+func (submissionAC) CanReadProjectSubmission(context.Context, *types.ProjectSubmission) bool {
+	return true
+}
+func (ac submissionAC) CanUpdateProjectSubmission(context.Context, *types.ProjectSubmission) bool {
+	return ac.edit
+}
+func (ac submissionAC) CanDeleteProjectSubmission(context.Context, *types.ProjectSubmission) bool {
+	return ac.edit
+}
+func (ac submissionAC) CanEditChainSection(_ context.Context, _ uint64, areas ...string) bool {
+	return ac.edit && len(areas) == 1 && areas[0] == "comply.euAiAct"
+}
+func (submissionAC) CanReadProject(context.Context, *types.Project) bool { return true }
+
+type noEventLog struct{}
+
+func (noEventLog) EventLogCounts(context.Context, uint64, ProjectEventLogFilter) (*ProjectEventLogCounts, error) {
+	return &ProjectEventLogCounts{}, nil
+}
+
+// htmlRenderer renders what it is given to HTML, as the PDF driver would
+// before converting it.
+type htmlRenderer struct{ html string }
+
+func (r *htmlRenderer) Render(ctx context.Context, p *renderer.RendererPayload) (io.ReadSeeker, error) {
+	p.TargetType = types.DocumentTypeHTML
+	doc, err := renderer.Renderer(options.TemplateOpt{}).Render(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	b, _ := io.ReadAll(doc)
+	r.html = string(b)
+	return bytes.NewReader(b), nil
+}
+
+// failingRenderer is a PDF renderer that cannot be reached.
+type failingRenderer struct{}
+
+func (failingRenderer) Render(context.Context, *renderer.RendererPayload) (io.ReadSeeker, error) {
+	return nil, errors.New("dial tcp 127.0.0.1:3124: connect: connection refused")
+}
+
+func newTestSubmissionService(t *testing.T) (*projectSubmission, *submissionAC, store.Storer, *types.Project, *types.Project, *types.ProjectAiSystem) {
+	t.Helper()
+	s := newTestWorkItemStore(t)
+	root, rev := seedRevisionChain(t, s)
+	sys := &types.ProjectAiSystem{ID: nextID(), ProjectID: rev.ID, Handle: "credit-screen", Meta: types.ProjectAiSystemMeta{
+		IntendedPurpose: "Flags loan applications for a human decision",
+	}}
+	require.NoError(t, store.CreateProjectAiSystem(context.Background(), s, sys))
+	ac := &submissionAC{edit: true}
+	return &projectSubmission{store: s, ac: ac, eventLog: noEventLog{}}, ac, s, root, rev, sys
+}
+
+func generateAnnex4(t *testing.T, svc *projectSubmission, rev *types.Project, sys *types.ProjectAiSystem) *types.ProjectSubmission {
+	t.Helper()
+	sub, err := svc.Generate(context.Background(), SubmissionGenerate{
+		ProjectID: rev.ID, AiSystemID: sys.ID, Regime: types.ComplyRegimeEuAiAct, Obligation: "annex4", Scope: " Whole system ",
+	})
+	require.NoError(t, err)
+	return sub
+}
+
+// A generated submission belongs to the chain, names the version and AI
+// system it reports on, is numbered per chain and regime, and reads the
+// project into its rows.
+func TestProjectSubmission_Generate(t *testing.T) {
+	ctx := context.Background()
+	svc, ac, s, root, rev, sys := newTestSubmissionService(t)
+
+	sub := generateAnnex4(t, svc, rev, sys)
+	require.Equal(t, root.ID, sub.ProjectID, "filed under the chain root")
+	require.Equal(t, rev.ID, sub.RevisionID)
+	require.Equal(t, types.SubmissionAuto, sub.Status)
+	require.Equal(t, "DRAFT-0001", sub.Ref("DRAFT"))
+	require.Equal(t, "Whole system", sub.Meta.Scope)
+	require.NotNil(t, sub.Meta.GeneratedAt)
+	require.Equal(t, "Flags loan applications for a human decision", sub.Row("1 · General description", "Intended purpose").Sourced)
+	require.Empty(t, sub.Row("1 · General description", "Forms in which the system is placed on the market").Sourced)
+	c := sub.Coverage()
+	require.Equal(t, 25, c.Total)
+	require.Positive(t, c.Filled)
+
+	second, err := svc.Generate(ctx, SubmissionGenerate{ProjectID: root.ID, RevisionID: rev.ID, Regime: types.ComplyRegimeEuAiAct, Obligation: "art5"})
+	require.NoError(t, err)
+	require.Equal(t, 2, second.RefNo, "numbered within the chain and regime")
+
+	got, err := store.LookupProjectSubmissionByID(ctx, s, sub.ID)
+	require.NoError(t, err)
+	require.Equal(t, sub.Meta.Sections, got.Meta.Sections, "the report is stored as generated")
+
+	other := &types.ProjectAiSystem{ID: nextID(), ProjectID: nextID(), Handle: "elsewhere"}
+	require.NoError(t, store.CreateProjectAiSystem(ctx, s, other))
+	for _, c := range []struct {
+		in  SubmissionGenerate
+		msg string
+	}{
+		{SubmissionGenerate{ProjectID: rev.ID, Regime: "uk", Obligation: "annex4"}, "the regime is not one this project can report under"},
+		{SubmissionGenerate{ProjectID: rev.ID, Regime: types.ComplyRegimeEuAiAct, Obligation: "annex9"}, "the obligation is not one of the regime's"},
+		{SubmissionGenerate{ProjectID: rev.ID, Regime: types.ComplyRegimeEuAiAct, Obligation: "annex4", AiSystemID: other.ID}, "the AI system must be one of the version's own"},
+		{SubmissionGenerate{ProjectID: rev.ID, RevisionID: seedProjectOutsideChain(t, s), Regime: types.ComplyRegimeEuAiAct, Obligation: "annex4"}, "the version must be one of this project's own"},
+	} {
+		_, err = svc.Generate(ctx, c.in)
+		requireErrMessage(t, err, c.msg)
+	}
+
+	ac.edit = false
+	_, err = svc.Generate(ctx, SubmissionGenerate{ProjectID: rev.ID, Regime: types.ComplyRegimeEuAiAct, Obligation: "annex4"})
+	requireErrMessage(t, err, "not allowed to generate submissions")
+}
+
+func seedProjectOutsideChain(t *testing.T, s store.Storer) uint64 {
+	_, rev := seedRevisionChain(t, s)
+	return rev.ID
+}
+
+// Regenerating reads the project again and keeps what people wrote and
+// accepted; one in review goes back to auto-drafted.
+func TestProjectSubmission_RegenerateKeepsWrittenAnswers(t *testing.T) {
+	ctx := context.Background()
+	svc, _, s, _, rev, sys := newTestSubmissionService(t)
+	sub := generateAnnex4(t, svc, rev, sys)
+	const sec, human = "1 · General description", "Forms in which the system is placed on the market"
+
+	before := sub.Coverage().Filled
+	sub, err := svc.Answer(ctx, sub.ID, sec, human, " Self-hosted ", true)
+	require.NoError(t, err)
+	require.Equal(t, "Self-hosted", sub.Row(sec, human).Written)
+	require.NotNil(t, sub.Row(sec, human).AcceptedAt)
+	require.Equal(t, before+1, sub.Coverage().Filled, "an accepted answer counts as filled")
+
+	sub, err = svc.Advance(ctx, sub.ID)
+	require.NoError(t, err)
+	require.Equal(t, types.SubmissionReview, sub.Status)
+
+	sys.Meta.IntendedPurpose = "Ranks loan applications"
+	require.NoError(t, store.UpdateProjectAiSystem(ctx, s, sys))
+	sub, err = svc.Regenerate(ctx, sub.ID)
+	require.NoError(t, err)
+	require.Equal(t, "Ranks loan applications", sub.Row(sec, "Intended purpose").Sourced)
+	require.Equal(t, "Self-hosted", sub.Row(sec, human).Written)
+	require.Equal(t, before+1, sub.Coverage().Filled)
+	require.Equal(t, types.SubmissionAuto, sub.Status, "what was reviewed is no longer what it says")
+
+	require.NoError(t, store.DeleteProjectAiSystemByID(ctx, s, sys.ID))
+	sub, err = svc.Regenerate(ctx, sub.ID)
+	require.NoError(t, err)
+	require.Empty(t, sub.Row(sec, "Intended purpose").Sourced, "a deleted AI system answers nothing")
+}
+
+// An answer is accepted only with text; changing it without accepting again
+// takes the acceptance back.
+func TestProjectSubmission_Answer(t *testing.T) {
+	ctx := context.Background()
+	svc, _, _, _, rev, sys := newTestSubmissionService(t)
+	sub := generateAnnex4(t, svc, rev, sys)
+	const sec, human = "1 · General description", "Forms in which the system is placed on the market"
+
+	_, err := svc.Answer(ctx, sub.ID, sec, human, "  ", true)
+	requireErrMessage(t, err, "an accepted answer needs some text")
+	_, err = svc.Answer(ctx, sub.ID, sec, "No such requirement", "x", false)
+	requireErrMessage(t, err, "the report has no such requirement")
+
+	sub, err = svc.Answer(ctx, sub.ID, sec, human, "Self-hosted", false)
+	require.NoError(t, err)
+	require.Zero(t, sub.Row(sec, human).AcceptedBy, "written but not accepted")
+	require.False(t, sub.Row(sec, human).Filled())
+
+	sub, err = svc.Answer(ctx, sub.ID, sec, human, "Self-hosted", true)
+	require.NoError(t, err)
+	require.NotNil(t, sub.Row(sec, human).AcceptedAt)
+
+	sub, err = svc.Answer(ctx, sub.ID, sec, human, "Self-hosted and SaaS", false)
+	require.NoError(t, err)
+	require.Nil(t, sub.Row(sec, human).AcceptedAt, "a changed answer needs accepting again")
+}
+
+// Status runs to review, submitted and acknowledged, stamping the dates;
+// once sent, nothing it says changes.
+func TestProjectSubmission_StatusAndSent(t *testing.T) {
+	ctx := context.Background()
+	svc, _, _, _, rev, sys := newTestSubmissionService(t)
+	sub := generateAnnex4(t, svc, rev, sys)
+
+	var err error
+	for _, want := range []string{types.SubmissionReview, types.SubmissionSubmitted} {
+		sub, err = svc.Advance(ctx, sub.ID)
+		require.NoError(t, err)
+		require.Equal(t, want, sub.Status)
+	}
+	require.NotNil(t, sub.SubmittedAt)
+	require.Nil(t, sub.AcknowledgedAt)
+
+	const sent = "this submission has gone to the regulator and can no longer be changed"
+	_, err = svc.Answer(ctx, sub.ID, "1 · General description", "Forms in which the system is placed on the market", "x", true)
+	requireErrMessage(t, err, sent)
+	_, err = svc.Regenerate(ctx, sub.ID)
+	requireErrMessage(t, err, sent)
+	_, err = svc.Update(ctx, &types.ProjectSubmission{ID: sub.ID})
+	requireErrMessage(t, err, sent)
+	requireErrMessage(t, svc.DeleteByID(ctx, sub.ID), sent)
+
+	sub, err = svc.Advance(ctx, sub.ID)
+	require.NoError(t, err)
+	require.Equal(t, types.SubmissionAck, sub.Status)
+	require.NotNil(t, sub.AcknowledgedAt)
+	_, err = svc.Advance(ctx, sub.ID)
+	requireErrMessage(t, err, "this submission has been acknowledged and has no further step")
+}
+
+// One past its due date before anyone took it into review reads as overdue,
+// and is found as overdue; review moves it on.
+func TestProjectSubmission_Overdue(t *testing.T) {
+	ctx := context.Background()
+	svc, _, _, root, rev, sys := newTestSubmissionService(t)
+	sub := generateAnnex4(t, svc, rev, sys)
+	past := time.Now().Add(-48 * time.Hour)
+	_, err := svc.Update(ctx, &types.ProjectSubmission{ID: sub.ID, DueAt: &past, Meta: types.ProjectSubmissionMeta{Scope: "Whole system"}})
+	require.NoError(t, err)
+
+	sub, err = svc.FindByID(ctx, sub.ID)
+	require.NoError(t, err)
+	require.Equal(t, types.SubmissionOverdue, sub.Status)
+
+	set, _, err := svc.Search(ctx, types.ProjectSubmissionFilter{ProjectID: rev.ID, Status: []string{types.SubmissionOverdue}})
+	require.NoError(t, err)
+	require.Len(t, set, 1)
+	set, _, err = svc.Search(ctx, types.ProjectSubmissionFilter{ProjectID: root.ID, Status: []string{types.SubmissionAuto}})
+	require.NoError(t, err)
+	require.Empty(t, set, "an overdue one is not listed as auto-drafted")
+
+	sub, err = svc.Advance(ctx, sub.ID)
+	require.NoError(t, err)
+	require.Equal(t, types.SubmissionReview, sub.Status)
+}
+
+// Export renders the report as it stands; without a PDF renderer it says so.
+func TestProjectSubmission_Export(t *testing.T) {
+	ctx := context.Background()
+	svc, _, _, _, rev, sys := newTestSubmissionService(t)
+	sub := generateAnnex4(t, svc, rev, sys)
+
+	_, err := svc.Export(ctx, sub.ID)
+	requireErrMessage(t, err, "exporting a PDF needs the PDF renderer, which this server has not enabled")
+
+	svc.renderer = renderer.Renderer(options.TemplateOpt{})
+	_, err = svc.Export(ctx, sub.ID)
+	requireErrMessage(t, err, "exporting a PDF needs the PDF renderer, which this server has not enabled")
+
+	svc.renderer = failingRenderer{}
+	_, err = svc.Export(ctx, sub.ID)
+	requireErrMessage(t, err, "the PDF renderer did not produce the report; try again, and tell an administrator if it keeps failing")
+
+	r := &htmlRenderer{}
+	svc.renderer = r
+	out, err := svc.Export(ctx, sub.ID)
+	require.NoError(t, err)
+	require.Equal(t, "DRAFT-0001.pdf", out.Filename)
+	require.Contains(t, r.html, "Annex IV technical documentation")
+	require.Contains(t, r.html, "Flags loan applications for a human decision")
+	require.Contains(t, r.html, "Needs a human")
+	require.Contains(t, r.html, "credit-screen · v2")
+}
+
+// A submission belongs to the chain: branching a version copies none, and
+// the new draft's list is the chain's.
+func TestProjectSubmission_NotCopiedOnBranch(t *testing.T) {
+	ctx := context.Background()
+	projects, s := newTestProjectRevisionService(t)
+	parent := seedRevisionProject(t, s, "submission-branch-"+strconv.FormatUint(nextID(), 10))
+	svc := &projectSubmission{store: s, ac: &submissionAC{edit: true}, eventLog: noEventLog{}}
+
+	sub, err := svc.Generate(ctx, SubmissionGenerate{ProjectID: parent.ID, Regime: types.ComplyRegimeEuAiAct, Obligation: "art5"})
+	require.NoError(t, err)
+
+	draft, err := projects.CreateRevision(ctx, parent.ID)
+	require.NoError(t, err)
+
+	all, _, err := store.SearchProjectSubmissions(ctx, s, types.ProjectSubmissionFilter{Deleted: filter.StateInclusive})
+	require.NoError(t, err)
+	var mine int
+	for _, x := range all {
+		if x.ProjectID == parent.ID {
+			mine++
+		}
+	}
+	require.Equal(t, 1, mine, "branching copied no submission")
+
+	set, _, err := svc.Search(ctx, types.ProjectSubmissionFilter{ProjectID: draft.ID})
+	require.NoError(t, err)
+	require.Len(t, set, 1)
+	require.Equal(t, sub.ID, set[0].ID)
+	require.Equal(t, parent.ID, set[0].RevisionID, "it still reports on the version it was generated for")
+}

@@ -8040,6 +8040,60 @@ Show how far a project has got: one entry per stage, in the console's order — 
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project revision, as a string. |
 
+### `system_project_submission_create` {#system\_project\_submission\_create}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Generate a submission in a project's Comply stage: one obligation of a regime, reported on a version and optionally one of its AI systems. Every row the project can answer is read from its records — the AI system's classification, oversight and transparency answers, risk scenarios, policies, monitoring rules, members, what is built, Manage requests — as far as the caller may read them; the rest are left for a person. It is numbered within the project and regime (DRAFT-0001) and starts auto-drafted. Allowed to whoever may edit the regime's Comply section (comply.euAiAct) by the project's live version. A submitted or acknowledged submission is what was sent and refuses every change but advancing it.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `obligation` | string | Yes | The obligation, by its catalogue key: annex4 (technical documentation), declaration, annex8 (EU database registration), art72 (post-market monitoring), art73 (serious incident), art20 (corrective action), fria, art26, art5 (prohibited practices), art6 (classification), art4 (AI literacy), art50dep, art25, art95 or art50. system\_project\_submission\_lookup with catalogue lists them with what each covers. |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system\_project\_lookup returns it. Submissions belong to the whole project; a new one reports on the version named here unless revisionID names another. |
+| `aiSystemID` | string |  | The AI system it reports on, as a string; one of that version's own, from system\_project\_ai\_system\_lookup. |
+| `dueAt` | string |  | When it is due, RFC3339. |
+| `dueNote` | string |  | Why it is due then ("15 days from awareness"). |
+| `regime` | string |  | The regime: eu\_ai\_act (the only one built). Default eu\_ai\_act. |
+| `revisionID` | string |  | The version it reports on, as a string; one of the project's own. Default: projectID. |
+| `scope` | string |  | What it covers, in a line ("Whole system", "INC-0042"). |
+
+### `system_project_submission_lookup` {#system\_project\_submission\_lookup}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Look up the submissions of a project's Comply stage: the reports it files under a regime, such as the EU AI Act's Annex IV technical documentation or an Art. 73 serious incident report. Provide 'submissionID' to fetch one in full: its sections and rows, each row's answer read from the project (sourced, with the console place it came from) or written by a person (written, and who accepted it), and its coverage — how many rows are filled. Send 'catalogue' to list the regime's obligations instead, each with how many of its rows a project can answer. Omit both to list submissions in a compact form, newest first, narrowed by the filters.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system\_project\_lookup returns it. Submissions belong to the whole project; a new one reports on the version named here unless revisionID names another. |
+| `aiSystemID` | string |  | List filter: only those reporting on this AI system, as a string. |
+| `catalogue` | string |  | Any value: list the regime's obligations instead of submissions. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `obligation` | string |  | List filter: The obligation, by its catalogue key: annex4 (technical documentation), declaration, annex8 (EU database registration), art72 (post-market monitoring), art73 (serious incident), art20 (corrective action), fria, art26, art5 (prohibited practices), art6 (classification), art4 (AI literacy), art50dep, art25, art95 or art50. system\_project\_submission\_lookup with catalogue lists them with what each covers. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `regime` | string |  | The regime: eu\_ai\_act (the only one built). Default eu\_ai\_act. |
+| `revisionID` | string |  | List filter: only those reporting on this version, as a string. |
+| `status` | string |  | List filter: auto (auto-drafted), draft, review, submitted, ack (acknowledged) or overdue (past its due date before anyone took it into review). |
+| `submissionID` | string |  | Submission ID as a string. Omit to list instead. |
+
+### `system_project_submission_update` {#system\_project\_submission\_update}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Work a submission of a project's Comply stage, in this order: change its scope and deadline, write and accept answers to the rows the project could not answer, read every row from the project again (regenerate, which keeps the written answers and sends one in review back to auto-drafted), and move it to its next status (advance: to review, submitted, then acknowledged). Only what is sent changes. Allowed to whoever may edit the regime's Comply section (comply.euAiAct) by the project's live version. A submitted or acknowledged submission is what was sent and refuses every change but advancing it.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system\_project\_lookup returns it. Submissions belong to the whole project; a new one reports on the version named here unless revisionID names another. |
+| `submissionID` | string | Yes | Submission ID as a string. |
+| `advance` | boolean |  | Move it to its next status. |
+| `answers` | string |  | Answers to write, as a JSON array of {"section", "requirement", "written", "accept"}: section and requirement exactly as the lookup shows them; accept true counts it as filled, false leaves it written but not accepted. An accepted answer needs text. |
+| `dueAt` | string |  | When it is due, RFC3339. Empty clears it. |
+| `dueNote` | string |  | Why it is due then. Empty clears it. |
+| `regenerate` | boolean |  | Read every row from the project again. |
+| `scope` | string |  | What it covers, in a line. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
+
 ### `system_project_taq_create` {#system\_project\_taq\_create}
 
 &#x20;Listed under `/api/mcp/project`.
@@ -10697,6 +10751,8 @@ Every operation is denied unless a role is granted it.
 | `agents.search` | List, search or filter agents |
 | `project-request.create` | Create Manage requests |
 | `project-requests.search` | List, search or filter Manage requests |
+| `project-submission.create` | Generate compliance submissions |
+| `project-submissions.search` | List, search or filter compliance submissions |
 | `ai-conversation.create` | Create AI conversations |
 | `ai-conversations.search` | List, search or filter AI conversations |
 | `knowledge-base.create` | Create knowledge bases |
@@ -11053,6 +11109,14 @@ Every operation is denied unless a role is granted it.
 | `read` | Read request |
 | `update` | Update request |
 | `delete` | Delete request |
+
+## Project Submission
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read submission |
+| `update` | Update submission |
+| `delete` | Delete submission |
 
 ---
 

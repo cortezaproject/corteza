@@ -1,0 +1,145 @@
+# List of loggable service actions
+
+resource: system:project-submission
+service: projectSubmission
+title: "Submission Actions"
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectSubmission
+    type: "*types.ProjectSubmission"
+    fields: [ obligation, ID ]
+  - name: search
+    type: "*types.ProjectSubmissionFilter"
+    fields: [ ]
+  - name: requirement
+    type: string
+  - name: status
+    type: string
+
+actions:
+  - action: search
+    title: "Search Submissions"
+    log: "searched for submissions"
+    severity: info
+
+  - action: lookup
+    title: "View Submission"
+    log: "looked-up for a {{projectSubmission}}"
+    severity: info
+
+  - action: create
+    title: "Generate Submission"
+    log: "generated {{projectSubmission}}"
+
+  # The report was read from the project again; written answers were kept.
+  - action: regenerate
+    title: "Regenerate Submission"
+    log: "regenerated {{projectSubmission}}"
+
+  - action: update
+    title: "Update Submission"
+    log: "updated {{projectSubmission}}"
+
+  # A person wrote or accepted the answer to one requirement.
+  - action: answer
+    title: "Answer a Submission Requirement"
+    log: "answered {{requirement}} on {{projectSubmission}}"
+
+  # The submission moved on in its review and filing.
+  - action: advance
+    title: "Advance Submission"
+    log: "moved {{projectSubmission}} to {{status}}"
+
+  - action: export
+    title: "Export Submission"
+    log: "exported {{projectSubmission}}"
+    severity: info
+
+  - action: delete
+    title: "Delete Submission"
+    log: "deleted {{projectSubmission}}"
+
+errors:
+  - error: notFound
+    message: "submission not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: invalidRegime
+    message: "the regime is not one this project can report under"
+    severity: warning
+
+  - error: invalidObligation
+    message: "the obligation is not one of the regime's"
+    severity: warning
+
+  - error: revisionNotInProject
+    message: "the version must be one of this project's own"
+    severity: warning
+
+  - error: aiSystemNotInProject
+    message: "the AI system must be one of the version's own"
+    severity: warning
+
+  - error: requirementNotFound
+    message: "the report has no such requirement"
+    severity: warning
+
+  - error: emptyAnswer
+    message: "an accepted answer needs some text"
+    severity: warning
+
+  - error: sent
+    message: "this submission has gone to the regulator and can no longer be changed"
+    severity: warning
+
+  - error: finished
+    message: "this submission has been acknowledged and has no further step"
+    severity: warning
+
+  - error: exportUnavailable
+    message: "exporting a PDF needs the PDF renderer, which this server has not enabled"
+    severity: warning
+
+  - error: exportFailed
+    message: "the PDF renderer did not produce the report; try again, and tell an administrator if it keeps failing"
+    log: "exporting {{projectSubmission.obligation}} failed in the PDF renderer"
+    severity: error
+
+  - error: staleData
+    message: "submission was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToRead
+    message: "not allowed to read this submission"
+    log: "failed to read {{projectSubmission.obligation}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to list submissions"
+    log: "failed to search or list submissions; insufficient permissions"
+
+  - error: notAllowedToCreate
+    message: "not allowed to generate submissions"
+    log: "failed to generate a submission; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this submission"
+    log: "failed to update {{projectSubmission.obligation}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this submission"
+    log: "failed to delete {{projectSubmission.obligation}}; insufficient permissions"

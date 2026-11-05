@@ -17310,6 +17310,487 @@ export default class System {
     return `/projects/${projectID}/requests/${requestID}/messages/${messageID}`
   }
 
+  // List submissions
+  async projectSubmissionList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      regime,
+      obligation,
+      status,
+      revisionID,
+      aiSystemID,
+      requestID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectSubmissionListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      regime,
+      obligation,
+      status,
+      revisionID,
+      aiSystemID,
+      requestID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSubmissionListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSubmissionList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSubmissionListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/submissions/`
+  }
+
+  // The obligations of a regime, each with how many of its rows a project can answer
+  async projectSubmissionCatalogue(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, regime } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!regime) {
+      throw Error('field regime is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectSubmissionCatalogueEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      regime,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSubmissionCatalogueCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSubmissionCatalogue(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSubmissionCatalogueEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/submissions/catalogue`
+  }
+
+  // Generate a submission: every row the project can answer is read from it
+  async projectSubmissionCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, regime, obligation, revisionID, aiSystemID, scope, dueAt, dueNote } =
+      (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!regime) {
+      throw Error('field regime is empty')
+    }
+    if (!obligation) {
+      throw Error('field obligation is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectSubmissionCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      regime,
+      obligation,
+      revisionID,
+      aiSystemID,
+      scope,
+      dueAt,
+      dueNote,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSubmissionCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSubmissionCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSubmissionCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/submissions/`
+  }
+
+  // Read submission
+  async projectSubmissionRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, submissionID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!submissionID) {
+      throw Error('field submissionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectSubmissionReadEndpoint({
+        projectID,
+        submissionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSubmissionReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSubmissionRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSubmissionReadEndpoint(a: KV): string {
+    const { projectID, submissionID } = a || {}
+    return `/projects/${projectID}/submissions/${submissionID}`
+  }
+
+  // Update its scope and deadline
+  async projectSubmissionUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, submissionID, scope, dueAt, dueNote, updatedAt } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!submissionID) {
+      throw Error('field submissionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectSubmissionUpdateEndpoint({
+        projectID,
+        submissionID,
+      }),
+    }
+    cfg.data = {
+      scope,
+      dueAt,
+      dueNote,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSubmissionUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSubmissionUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSubmissionUpdateEndpoint(a: KV): string {
+    const { projectID, submissionID } = a || {}
+    return `/projects/${projectID}/submissions/${submissionID}`
+  }
+
+  // Read every row from the project again, keeping what people wrote
+  async projectSubmissionRegenerate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, submissionID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!submissionID) {
+      throw Error('field submissionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectSubmissionRegenerateEndpoint({
+        projectID,
+        submissionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSubmissionRegenerateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSubmissionRegenerate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSubmissionRegenerateEndpoint(a: KV): string {
+    const { projectID, submissionID } = a || {}
+    return `/projects/${projectID}/submissions/${submissionID}/regenerate`
+  }
+
+  // Write the answer to one requirement, and accept it or take the acceptance back
+  async projectSubmissionAnswer(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, submissionID, section, requirement, written, accept } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!submissionID) {
+      throw Error('field submissionID is empty')
+    }
+    if (!section) {
+      throw Error('field section is empty')
+    }
+    if (!requirement) {
+      throw Error('field requirement is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectSubmissionAnswerEndpoint({
+        projectID,
+        submissionID,
+      }),
+    }
+    cfg.data = {
+      section,
+      requirement,
+      written,
+      accept,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSubmissionAnswerCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSubmissionAnswer(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSubmissionAnswerEndpoint(a: KV): string {
+    const { projectID, submissionID } = a || {}
+    return `/projects/${projectID}/submissions/${submissionID}/answer`
+  }
+
+  // Move it to its next status: to review, submitted, then acknowledged
+  async projectSubmissionAdvance(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, submissionID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!submissionID) {
+      throw Error('field submissionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectSubmissionAdvanceEndpoint({
+        projectID,
+        submissionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSubmissionAdvanceCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSubmissionAdvance(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSubmissionAdvanceEndpoint(a: KV): string {
+    const { projectID, submissionID } = a || {}
+    return `/projects/${projectID}/submissions/${submissionID}/advance`
+  }
+
+  // The report as a PDF
+  async projectSubmissionExport(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, submissionID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!submissionID) {
+      throw Error('field submissionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectSubmissionExportEndpoint({
+        projectID,
+        submissionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSubmissionExportCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSubmissionExport(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSubmissionExportEndpoint(a: KV): string {
+    const { projectID, submissionID } = a || {}
+    return `/projects/${projectID}/submissions/${submissionID}/export`
+  }
+
+  // Delete submission
+  async projectSubmissionDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, submissionID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!submissionID) {
+      throw Error('field submissionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectSubmissionDeleteEndpoint({
+        projectID,
+        submissionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSubmissionDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSubmissionDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSubmissionDeleteEndpoint(a: KV): string {
+    const { projectID, submissionID } = a || {}
+    return `/projects/${projectID}/submissions/${submissionID}`
+  }
+
   // List requests across projects
   async projectRequestDeskList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

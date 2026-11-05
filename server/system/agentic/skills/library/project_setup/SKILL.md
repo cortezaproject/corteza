@@ -54,6 +54,9 @@ triggers:
   - system_project_request_person_remove
   - system_project_request_message_create
   - system_project_request_message_update
+  - system_project_submission_lookup
+  - system_project_submission_create
+  - system_project_submission_update
   - system_project_risk_scenario_lookup
   - system_project_risk_scenario_create
   - system_project_risk_scenario_update
@@ -122,7 +125,7 @@ A project is a revision chain. A new project is a `draft`; publishing makes it `
 
 ## Rules that are never bent
 
-- **Write only to a draft.** Every project write tool refuses a project whose status is not `draft`. When it does, tell the user the owner must create a new revision in the console, then work on that draft. Do not look for another way in. Five things are shared by every version and so change on any version, published ones included: members and their role matrices (`system_project_member_*`), who holds an end-user role (`system_project_end_user_*`, `system_project_role_member_add` / `_remove`), the privacy notice with its versions and acceptances, the Manage requests (`system_project_request_*`), and the auth clients (`system_project_auth_client_*`); requests and auth clients are written by whoever may edit their section by the live version's matrix. Records are the application's data, not its build: `system_project_record_*` writes them on the live (active) version as well as on the draft, for whoever the end-user permissions allow there.
+- **Write only to a draft.** Every project write tool refuses a project whose status is not `draft`. When it does, tell the user the owner must create a new revision in the console, then work on that draft. Do not look for another way in. Six things are shared by every version and so change on any version, published ones included: members and their role matrices (`system_project_member_*`), who holds an end-user role (`system_project_end_user_*`, `system_project_role_member_add` / `_remove`), the privacy notice with its versions and acceptances, the Manage requests (`system_project_request_*`), the Comply submissions (`system_project_submission_*`), and the auth clients (`system_project_auth_client_*`); requests, submissions and auth clients are written by whoever may edit their section by the live version's matrix. Records are the application's data, not its build: `system_project_record_*` writes them on the live (active) version as well as on the draft, for whoever the end-user permissions allow there.
 - **Never approve, publish or branch a revision.** Those are human actions in the console, and there are no tools for them. When the work is ready, read `system_project_gate_lookup` and tell the user which approval gates the version carries, who signs each, and that every gate has to be signed before it can be published.
 - **Build with the project's own tools.** Everything built for a project goes through the `system_project_<kind>_<verb>` tools — `module`, `page`, `page_layout`, `chart`, `record`, `knowledge_base`, `agent`, `chatbot`, `taq`, `workflow`, `trigger`, `application`, `role`, `end_user`, `auth_client`, `external_form`, `pwa`, `permission`. Each takes `projectID`: it puts compose resources in the project's namespace, links everything else to the project, and refuses a resource the project does not own. Never use the generic `compose_*`, `system_agent_*`, `system_chatbot_*`, `system_application_*`, `automation_taq_*`, `automation_workflow_*`, `automation_trigger_*`, `system_role_*`, `system_user_*`, `system_permission_*` or `system_auth_client_*` tools for a project, and never create a namespace for one — a resource built that way is not part of the project, and a rule written that way can reach outside it.
 - **Know where the project stands before acting.** Call `system_project_status` at the start of a session, after a break, and before telling the user what is left: it reports each stage's contents, what is missing and the next step, with console links.
@@ -153,7 +156,7 @@ Work through these in order. Each stage finishes — proposed, confirmed, writte
 2. **Policies**, 3. **Sensitive data register** and 4. **Risk scenarios** — read `setup_interview` before proposing any of them.
 3. **Build** — read `build_order`: the order the project tools build in, and what each step needs.
 
-The Govern and Manage registers — knowledge register, DPIA, AI systems, runtime enforcement, monitoring rules and Manage requests — are in `govern_and_manage`; read it before writing one.
+The Govern and Manage registers — knowledge register, DPIA, AI systems, runtime enforcement, monitoring rules, Manage requests and Comply submissions — are in `govern_and_manage`; read it before writing one.
 
 ### 1. Purpose
 
@@ -183,5 +186,5 @@ A write tool whose change may need this review says so in its result under `impa
 Read one with system_skill_lookup {"skill": "project_setup", "file": "<name>"} before the work it covers.
 
 - `setup_interview` — interview stages 2 to 4 in full: the policy categories and a starting set with clause skeletons, every field of a sensitive data entry, and how risk scenarios are framed against a framework and written.
-- `govern_and_manage` — the knowledge register, DPIA processes, AI systems, runtime enforcements, monitoring rules and Manage requests: what each one is and the fields it takes.
+- `govern_and_manage` — the knowledge register, DPIA processes, AI systems, runtime enforcements, monitoring rules, Manage requests and Comply submissions: what each one is and the fields it takes.
 - `build_order` — interview stage 5: the twelve Build steps in order, with the project tool, the console location and the rules of each.

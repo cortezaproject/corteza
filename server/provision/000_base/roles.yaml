@@ -110,6 +110,7 @@ roles:
           - corteza::system:project-pwa
           - corteza::system:project-cdn
           - corteza::system:project-request
+          - corteza::system:project-submission
           - corteza::system:auth-client
           - corteza::system:agent
           - corteza::system:chatbot
@@ -177,6 +178,7 @@ roles:
           - corteza::system:project-runtime-enforcement
           - corteza::system:project-monitoring-rule
           - corteza::system:project-request
+          - corteza::system:project-submission
           - corteza::system:project-fria-scenario
           - corteza::system:project-risk-framework
           - corteza::system:project-ai-system

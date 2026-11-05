@@ -62,6 +62,8 @@ tags:
     - name: Project runtime enforcements
     - name: Project monitoring rules
     - name: Project requests
+    - name: Project submissions
+      description: 'Comply submissions of a project: one obligation of a regime reported for a version and one of its AI systems'
     - name: Service desk
     - name: Project risk frameworks
     - name: Tenants
@@ -12671,6 +12673,436 @@ paths:
                                     type: string
                                     format: date-time
                                     description: Last update timestamp
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/submissions/:
+        get:
+            operationId: projectSubmission.list
+            summary: List submissions
+            tags:
+                - Project submissions
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: regime
+                  in: query
+                  required: false
+                  description: Regime (eu_ai_act)
+                  schema:
+                    type: string
+                - name: obligation
+                  in: query
+                  required: false
+                  description: Obligation, by catalogue key (annex4, art73, …)
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  required: false
+                  description: Status filter (auto|draft|review|submitted|ack|overdue)
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: revisionID
+                  in: query
+                  required: false
+                  description: Only those reporting on this version
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: aiSystemID
+                  in: query
+                  required: false
+                  description: Only those reporting on this AI system
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: query
+                  required: false
+                  description: Only those a Manage request opened
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectSubmission.create
+            summary: 'Generate a submission: every row the project can answer is read from it'
+            tags:
+                - Project submissions
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                aiSystemID:
+                                    type: string
+                                    format: uint64
+                                    description: An AI system of that version
+                                dueAt:
+                                    type: string
+                                    format: date-time
+                                    description: When it is due
+                                dueNote:
+                                    type: string
+                                    description: Why it is due then
+                                obligation:
+                                    type: string
+                                    description: Obligation, by catalogue key (annex4, art73, …)
+                                regime:
+                                    type: string
+                                    description: Regime (eu_ai_act)
+                                revisionID:
+                                    type: string
+                                    format: uint64
+                                    description: 'The version it reports on (default: the project version in the path)'
+                                scope:
+                                    type: string
+                                    description: What it covers, in a line
+                            required:
+                                - obligation
+                                - regime
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/submissions/{submissionID}:
+        delete:
+            operationId: projectSubmission.delete
+            summary: Delete submission
+            tags:
+                - Project submissions
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: submissionID
+                  in: path
+                  required: true
+                  description: Submission ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectSubmission.read
+            summary: Read submission
+            tags:
+                - Project submissions
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: submissionID
+                  in: path
+                  required: true
+                  description: Submission ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectSubmission.update
+            summary: Update its scope and deadline
+            tags:
+                - Project submissions
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: submissionID
+                  in: path
+                  required: true
+                  description: Submission ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                dueAt:
+                                    type: string
+                                    format: date-time
+                                    description: When it is due
+                                dueNote:
+                                    type: string
+                                    description: Why it is due then
+                                scope:
+                                    type: string
+                                    description: What it covers, in a line
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/submissions/{submissionID}/advance:
+        post:
+            operationId: projectSubmission.advance
+            summary: 'Move it to its next status: to review, submitted, then acknowledged'
+            tags:
+                - Project submissions
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: submissionID
+                  in: path
+                  required: true
+                  description: Submission ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/submissions/{submissionID}/answer:
+        post:
+            operationId: projectSubmission.answer
+            summary: Write the answer to one requirement, and accept it or take the acceptance back
+            tags:
+                - Project submissions
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: submissionID
+                  in: path
+                  required: true
+                  description: Submission ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                accept:
+                                    type: boolean
+                                    description: Accept it, counting it as filled; false takes an acceptance back
+                                requirement:
+                                    type: string
+                                    description: The requirement
+                                section:
+                                    type: string
+                                    description: The section's title
+                                written:
+                                    type: string
+                                    description: The answer
+                            required:
+                                - requirement
+                                - section
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/submissions/{submissionID}/export:
+        get:
+            operationId: projectSubmission.export
+            summary: The report as a PDF
+            tags:
+                - Project submissions
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: submissionID
+                  in: path
+                  required: true
+                  description: Submission ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/submissions/{submissionID}/regenerate:
+        post:
+            operationId: projectSubmission.regenerate
+            summary: Read every row from the project again, keeping what people wrote
+            tags:
+                - Project submissions
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: submissionID
+                  in: path
+                  required: true
+                  description: Submission ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/submissions/catalogue:
+        get:
+            operationId: projectSubmission.catalogue
+            summary: The obligations of a regime, each with how many of its rows a project can answer
+            tags:
+                - Project submissions
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: regime
+                  in: query
+                  required: true
+                  description: Regime (eu_ai_act)
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

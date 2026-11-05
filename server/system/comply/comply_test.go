@@ -86,7 +86,7 @@ func TestSources(t *testing.T) {
 		"policies.acceptableUse": "1 policy: Acceptable use (v3, published)",
 		"incidents":              "1 incident, 1 resolved: INC-0004 Wrong refusal",
 		"tasks":                  "1 task, 0 resolved: TSK-0003 Retrain threshold",
-		"changeLog":              "V1 published, opened 3 Mar 2026; v2 draft, opened 1 Oct 2026",
+		"changeLog":              "v1 published, opened 3 Mar 2026; v2 draft, opened 1 Oct 2026",
 		"publish.status":         "v2 is draft",
 		"incident":               "INC-0004 · Wrong refusal",
 		"incident.raisedAt":      "2 Oct 2026",
@@ -133,7 +133,7 @@ func TestGenerateAndCarry(t *testing.T) {
 	r, _ := Lookup(types.ComplyRegimeEuAiAct)
 	o, _ := r.Obligation("annex4")
 
-	secs := o.Generate(fullFacts())
+	secs := o.Generate(fullFacts(), nil)
 	req.Len(secs, len(o.Sections))
 	first := secs[0].Rows[0]
 	req.Equal("Intended purpose", first.Requirement)
@@ -146,13 +146,23 @@ func TestGenerateAndCarry(t *testing.T) {
 	at := time.Now()
 	human.Written, human.AcceptedBy, human.AcceptedAt = "Self-hosted", 7, &at
 
-	next := o.Generate(&Facts{})
+	next := o.Generate(&Facts{}, nil)
 	Carry(secs, next)
 	req.Empty(next[0].Rows[0].Sourced, "regenerating reads the project again")
 	carried := findRow(next, "Forms in which the system is placed on the market")
 	req.Equal("Self-hosted", carried.Written)
 	req.Equal(uint64(7), carried.AcceptedBy)
 	req.Equal(&at, carried.AcceptedAt)
+}
+
+func TestGenerateLeavesUnreadAreasToAPerson(t *testing.T) {
+	r, _ := Lookup(types.ComplyRegimeEuAiAct)
+	o, _ := r.Obligation("annex4")
+	secs := o.Generate(fullFacts(), func(area string) bool { return area != "govern.aiSystems" })
+	purpose := findRow(secs, "Intended purpose")
+	require.Empty(t, purpose.Sourced, "a section the person generating cannot read answers nothing")
+	require.Equal(t, "Govern › AI Systems", purpose.Where)
+	require.NotEmpty(t, findRow(secs, "Versions and how they differ").Sourced)
 }
 
 func findRow(secs []types.ProjectSubmissionSection, requirement string) *types.ProjectSubmissionRow {
@@ -197,10 +207,10 @@ func fullFacts() *Facts {
 	}
 	incident := &types.ProjectRequest{Type: types.ProjectRequestIncident, RefNo: 4, AiSystemID: 1, Title: "Wrong refusal", Status: types.ProjectRequestStatusResolved, CreatedAt: d(2026, 10, 2), Meta: types.ProjectRequestMeta{Resolution: "Threshold corrected"}}
 	return &Facts{
-		Version: &types.Project{Revision: 2, Status: types.ProjectStatusDraft, CreatedAt: d(2026, 10, 1)},
+		Version: &types.Project{Revision: 1, Status: types.ProjectStatusDraft, CreatedAt: d(2026, 10, 1)},
 		Versions: []*types.Project{
-			{Revision: 1, Status: types.ProjectStatusPublished, CreatedAt: d(2026, 3, 3)},
-			{Revision: 2, Status: types.ProjectStatusDraft, CreatedAt: d(2026, 10, 1)},
+			{Revision: 0, Status: types.ProjectStatusPublished, CreatedAt: d(2026, 3, 3)},
+			{Revision: 1, Status: types.ProjectStatusDraft, CreatedAt: d(2026, 10, 1)},
 		},
 		AiSystem: sys,
 		Scenarios: []*types.ProjectFriaScenario{{AiSystemID: 1, Title: "Unfair refusal", Severity: "high", Meta: types.ProjectFriaScenarioMeta{
@@ -227,13 +237,13 @@ func fullFacts() *Facts {
 			{Status: types.SubmissionSubmitted},
 		},
 		Members:     []Named{{Kind: "Governance owner", Name: "Marta Kowalska"}, {Kind: "Builder", Name: "Ana Novak"}},
-		Resources:   []Named{{Kind: "LLM provider", Name: "Anthropic"}},
+		Resources:   []Named{{Kind: "claude-sonnet-5-5", Name: "Anthropic"}},
 		Automations: []Named{{Kind: "Workflow", Name: "Escalate refusal"}},
 		DataLayer:   []Named{{Kind: "Module", Name: "Application"}},
 		Connections: []Named{{Kind: "PostgreSQL", Name: "Customer master"}},
 		Pages:       []Named{{Name: "Review queue"}},
 		Roles:       []Named{{Name: "Credit officer"}},
-		Permissions: 14,
+		Permissions: []Named{{Kind: "rules on 4 resources", Name: "Credit officer"}},
 		Users:       40,
 		Activity:    Activity{Events: 412, From: &from, To: &to},
 	}

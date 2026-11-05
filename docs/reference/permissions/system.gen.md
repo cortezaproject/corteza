@@ -58,6 +58,8 @@ Every operation is denied unless a role is granted it.
 | `agents.search` | List, search or filter agents |
 | `project-request.create` | Create Manage requests |
 | `project-requests.search` | List, search or filter Manage requests |
+| `project-submission.create` | Generate compliance submissions |
+| `project-submissions.search` | List, search or filter compliance submissions |
 | `ai-conversation.create` | Create AI conversations |
 | `ai-conversations.search` | List, search or filter AI conversations |
 | `knowledge-base.create` | Create knowledge bases |
@@ -414,3 +416,11 @@ Every operation is denied unless a role is granted it.
 | `read` | Read request |
 | `update` | Update request |
 | `delete` | Delete request |
+
+## Project Submission
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read submission |
+| `update` | Update submission |
+| `delete` | Delete submission |

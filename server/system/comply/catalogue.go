@@ -113,18 +113,18 @@ func (o *Obligation) Rows() (total, sourced int) {
 }
 
 // Generate is the obligation's report as f answers it: each sourced row read
-// from the project, each other row left for a person.
-func (o *Obligation) Generate(f *Facts) []types.ProjectSubmissionSection {
+// from the project, each other row left for a person. A row whose area reads
+// refuses is left for a person too; nil reads every area.
+func (o *Obligation) Generate(f *Facts, reads func(area string) bool) []types.ProjectSubmissionSection {
 	out := make([]types.ProjectSubmissionSection, 0, len(o.Sections))
 	for _, s := range o.Sections {
 		sec := types.ProjectSubmissionSection{Title: s.Title, LegalRef: s.LegalRef, Rows: make([]types.ProjectSubmissionRow, 0, len(s.Rows))}
 		for _, r := range s.Rows {
-			sec.Rows = append(sec.Rows, types.ProjectSubmissionRow{
-				Requirement: r.Requirement,
-				Where:       r.Where,
-				Area:        r.Area,
-				Sourced:     Resolve(r.Source, f),
-			})
+			row := types.ProjectSubmissionRow{Requirement: r.Requirement, Where: r.Where, Area: r.Area}
+			if reads == nil || reads(r.Area) {
+				row.Sourced = Resolve(r.Source, f)
+			}
+			sec.Rows = append(sec.Rows, row)
 		}
 		out = append(out, sec)
 	}
@@ -138,7 +138,7 @@ func Carry(prev, next []types.ProjectSubmissionSection) {
 	written := map[key]types.ProjectSubmissionRow{}
 	for _, s := range prev {
 		for _, r := range s.Rows {
-			if r.Written != "" || r.AcceptedBy != 0 {
+			if r.Written != "" || r.AcceptedAt != nil {
 				written[key{s.Title, r.Requirement}] = r
 			}
 		}

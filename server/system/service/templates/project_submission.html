@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ .ref }} · {{ .obligation.Name }}</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Inter", "Helvetica Neue", Arial, sans-serif; color: #1c2430; font-size: 10.5pt; line-height: 1.45; }
+  header { border-bottom: 2px solid {{ .obligation.Color }}; padding-bottom: 10px; margin-bottom: 14px; }
+  .eyebrow { font-size: 8.5pt; letter-spacing: .06em; text-transform: uppercase; color: #5e6772; }
+  h1 { font-size: 17pt; margin: 4px 0 2px; }
+  .art { color: #5e6772; }
+  table.facts { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 9.5pt; }
+  table.facts td { padding: 3px 8px 3px 0; vertical-align: top; }
+  table.facts td:first-child { color: #5e6772; width: 34%; }
+  .coverage { font-size: 9.5pt; color: #5e6772; margin-bottom: 14px; }
+  section { page-break-inside: avoid; margin-bottom: 14px; }
+  h2 { font-size: 11.5pt; margin: 0 0 6px; }
+  h2 small { font-weight: normal; color: #5e6772; font-size: 9pt; margin-left: 6px; }
+  .row { border-top: 1px solid #e3e7ec; padding: 6px 0; }
+  .req { font-weight: 600; }
+  .ans { margin-top: 2px; white-space: pre-wrap; }
+  .meta { font-size: 8.5pt; color: #5e6772; margin-top: 2px; }
+  .open { color: #c0301f; font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">{{ .regimeName }} · {{ .ref }}</div>
+  <h1>{{ .obligation.Name }}</h1>
+  <div class="art">{{ .obligation.Art }}</div>
+</header>
+<table class="facts">
+  <tr><td>Addressed to</td><td>{{ .obligation.Recipient }}</td></tr>
+  <tr><td>Channel</td><td>{{ .obligation.Channel }}</td></tr>
+  <tr><td>Reporting cadence</td><td>{{ .obligation.Cadence }}</td></tr>
+  {{ if .scope }}<tr><td>Scope</td><td>{{ .scope }}</td></tr>{{ end }}
+  {{ if .aiSystem }}<tr><td>AI system and version</td><td>{{ .aiSystem }} · {{ .version }}</td></tr>{{ else }}<tr><td>Version</td><td>{{ .version }}</td></tr>{{ end }}
+  {{ if .due }}<tr><td>Deadline</td><td>{{ .due }}{{ if .dueNote }} — {{ .dueNote }}{{ end }}</td></tr>{{ end }}
+  <tr><td>Status</td><td>{{ .status }}</td></tr>
+  {{ if .generated }}<tr><td>Generated</td><td>{{ .generated }}</td></tr>{{ end }}
+</table>
+<div class="coverage">{{ .coverage.Filled }} of {{ .coverage.Total }} items filled from this project</div>
+{{ range .sections }}
+<section>
+  <h2>{{ .Title }}<small>{{ .LegalRef }}</small></h2>
+  {{ range .Rows }}
+  <div class="row">
+    <div class="req">{{ .Requirement }}</div>
+    {{ if .Sourced }}
+      <div class="ans">{{ .Sourced }}</div>
+      {{ if .Where }}<div class="meta">From {{ .Where }}</div>{{ end }}
+    {{ else if and .Written .AcceptedAt }}
+      <div class="ans">{{ .Written }}</div>
+      <div class="meta">Written and accepted by a person</div>
+    {{ else }}
+      <div class="ans open">Needs a human</div>
+    {{ end }}
+  </div>
+  {{ end }}
+</section>
+{{ end }}
+</body>
+</html>

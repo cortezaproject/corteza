@@ -423,7 +423,17 @@
       "projectRequestDesk overview": "projectRequestDeskOverview",
       "agent tokenUsage": "agentTokenUsage",
       "llmProvider tokenUsageTotals": "llmProviderTokenUsageTotals",
-      "llmProvider tokenUsage": "llmProviderTokenUsage"
+      "llmProvider tokenUsage": "llmProviderTokenUsage",
+      "projectSubmission list": "findProjectSubmissions",
+      "projectSubmission catalogue": "projectSubmissionCatalogue",
+      "projectSubmission create": "createProjectSubmission",
+      "projectSubmission read": "findProjectSubmissionByID",
+      "projectSubmission update": "updateProjectSubmission",
+      "projectSubmission regenerate": "projectSubmissionRegenerate",
+      "projectSubmission answer": "projectSubmissionAnswer",
+      "projectSubmission advance": "projectSubmissionAdvance",
+      "projectSubmission export": "projectSubmissionExport",
+      "projectSubmission delete": "deleteProjectSubmission"
     },
     "compose": {
       "namespace list": "findNamespaces",

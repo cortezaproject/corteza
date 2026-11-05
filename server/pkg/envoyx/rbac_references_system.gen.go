@@ -477,3 +477,16 @@ func SystemProjectRequestRbacReferences(projectRequest string) (res *Ref, pp []*
 
 	return
 }
+
+// SystemProjectSubmissionRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectSubmissionRbacReferences(projectSubmission string) (res *Ref, pp []*Ref, err error) {
+	if projectSubmission != "*" {
+		res = &Ref{ResourceType: types.ProjectSubmissionResourceType, Identifiers: MakeIdentifiers(projectSubmission)}
+	}
+
+	return
+}

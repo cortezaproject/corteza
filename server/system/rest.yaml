@@ -7045,6 +7045,135 @@ endpoints:
           post:
             - { type: string, name: body, required: true, title: 'Rich text (HTML); people mentioned for the first time are notified' }
 
+  - title: Project submissions
+    description: 'Comply submissions of a project: one obligation of a regime reported for a version and one of its AI systems'
+    path: '/projects/{projectID}/submissions'
+    entrypoint: projectSubmission
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - time
+    apis:
+      - name: list
+        method: GET
+        title: List submissions
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: regime, title: 'Regime (eu_ai_act)' }
+            - { type: string, name: obligation, title: 'Obligation, by catalogue key (annex4, art73, …)' }
+            - { type: '[]string', name: status, title: 'Status filter (auto|draft|review|submitted|ack|overdue)' }
+            - { type: uint64, name: revisionID, title: Only those reporting on this version }
+            - { type: uint64, name: aiSystemID, title: Only those reporting on this AI system }
+            - { type: uint64, name: requestID, title: Only those a Manage request opened }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: catalogue
+        method: GET
+        title: 'The obligations of a regime, each with how many of its rows a project can answer'
+        path: '/catalogue'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: regime, required: true, title: 'Regime (eu_ai_act)' }
+
+      - name: create
+        method: POST
+        title: 'Generate a submission: every row the project can answer is read from it'
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: regime, required: true, title: 'Regime (eu_ai_act)' }
+            - { type: string, name: obligation, required: true, title: 'Obligation, by catalogue key (annex4, art73, …)' }
+            - { type: uint64, name: revisionID, title: 'The version it reports on (default: the project version in the path)' }
+            - { type: uint64, name: aiSystemID, title: An AI system of that version }
+            - { type: string, name: scope, title: 'What it covers, in a line' }
+            - { type: '*time.Time', name: dueAt, title: When it is due }
+            - { type: string, name: dueNote, title: 'Why it is due then' }
+
+      - name: read
+        method: GET
+        title: Read submission
+        path: '/{submissionID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: submissionID, required: true, title: Submission ID }
+
+      - name: update
+        method: PUT
+        title: 'Update its scope and deadline'
+        path: '/{submissionID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: submissionID, required: true, title: Submission ID }
+          post:
+            - { type: string, name: scope, title: 'What it covers, in a line' }
+            - { type: '*time.Time', name: dueAt, title: When it is due }
+            - { type: string, name: dueNote, title: 'Why it is due then' }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: regenerate
+        method: POST
+        title: 'Read every row from the project again, keeping what people wrote'
+        path: '/{submissionID}/regenerate'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: submissionID, required: true, title: Submission ID }
+
+      - name: answer
+        method: POST
+        title: 'Write the answer to one requirement, and accept it or take the acceptance back'
+        path: '/{submissionID}/answer'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: submissionID, required: true, title: Submission ID }
+          post:
+            - { type: string, name: section, required: true, title: The section's title }
+            - { type: string, name: requirement, required: true, title: The requirement }
+            - { type: string, name: written, title: The answer }
+            - { type: bool, name: accept, title: 'Accept it, counting it as filled; false takes an acceptance back' }
+
+      - name: advance
+        method: POST
+        title: 'Move it to its next status: to review, submitted, then acknowledged'
+        path: '/{submissionID}/advance'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: submissionID, required: true, title: Submission ID }
+
+      - name: export
+        method: GET
+        title: 'The report as a PDF'
+        path: '/{submissionID}/export'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: submissionID, required: true, title: Submission ID }
+
+      - name: delete
+        method: DELETE
+        title: Delete submission
+        path: '/{submissionID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: submissionID, required: true, title: Submission ID }
+
   # The service desk: Manage requests across every project the caller reads,
   # or one project's chain when projectID names any of its versions.
   - title: Service desk

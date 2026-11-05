@@ -37,6 +37,7 @@ import (
 	"github.com/crusttech/human/server/system/agentic/systemagents"
 	"github.com/crusttech/human/server/system/automation"
 	"github.com/crusttech/human/server/system/llm"
+	"github.com/crusttech/human/server/system/renderer"
 	"github.com/crusttech/human/server/system/service/appstore"
 	"github.com/crusttech/human/server/system/service/dml"
 	"github.com/crusttech/human/server/system/types"
@@ -164,6 +165,7 @@ var (
 	DefaultProjectRuntimeEnforcement *projectRuntimeEnforcement
 	DefaultProjectMonitoringRule     *projectMonitoringRule
 	DefaultProjectRequest            *projectRequest
+	DefaultProjectSubmission         *projectSubmission
 	DefaultDeskSettings              *deskSettings
 	DefaultProjectRiskFramework      *projectRiskFramework
 	DefaultTenant                    *tenant
@@ -369,6 +371,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectRuntimeEnforcement = ProjectRuntimeEnforcement()
 	DefaultProjectMonitoringRule = ProjectMonitoringRule()
 	DefaultProjectRequest = ProjectRequest()
+	DefaultProjectSubmission = ProjectSubmission(renderer.Renderer(c.Template))
 	DefaultDeskSettings = DeskSettings()
 	DefaultMonitoringEvaluator = MonitoringEvaluator(DefaultStore, log, DefaultProjectMonitoringRule)
 	DefaultProjectRiskFramework = ProjectRiskFramework()

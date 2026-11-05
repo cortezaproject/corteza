@@ -37,6 +37,7 @@ allow:
       - project-pwas.search
       - project-cdns.search
       - project-requests.search
+      - project-submissions.search
       - agents.search
       - chatbots.search
       - knowledge-bases.search
@@ -86,6 +87,8 @@ allow:
     corteza::system:project-cdn/*:
       - read
     corteza::system:project-request/*:
+      - read
+    corteza::system:project-submission/*:
       - read
     corteza::system:auth-client/*:
       - read
@@ -166,6 +169,9 @@ allow:
     corteza::system:project-request/*:
       - update
       - delete
+    corteza::system:project-submission/*:
+      - update
+      - delete
     corteza::system:project-fria-scenario/*:
       - update
       - delete
@@ -230,7 +236,9 @@ allow:
       - llm-provider.create
       - llm-providers.search
       - project-request.create
+      - project-submission.create
       - project-requests.search
+      - project-submissions.search
       # The project itself, and the two compliance kinds that hang off it, were
       # missing here while every work-item kind above was already granted — so
       # an admin could file a task against a project they could neither see nor
@@ -480,6 +488,10 @@ allow:
       - read
       - update
       - delete
+    corteza::system:project-submission/*:
+      - read
+      - update
+      - delete
 
   security-admin:
     corteza::system:user-group/*:
@@ -538,7 +550,9 @@ allow:
       - llm-provider.create
       - llm-providers.search
       - project-request.create
+      - project-submission.create
       - project-requests.search
+      - project-submissions.search
 
     corteza::system:auth-client/*:
       - read

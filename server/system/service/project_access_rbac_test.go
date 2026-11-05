@@ -243,7 +243,7 @@ func TestProjectMemberRoleTypesExposeMembers(t *testing.T) {
 	kinds := map[string]rbac.Resource{}
 	for _, r := range []rbac.Resource{
 		&types.Application{}, &types.User{}, &types.Project{}, &types.ProjectPolicy{}, &types.ProjectSensitiveData{}, &types.ProjectKnowledgeRegister{}, &types.ProjectRuntimeEnforcement{}, &types.ProjectMonitoringRule{}, &types.ProjectRiskFramework{},
-		&types.ProjectFriaScenario{}, &types.ProjectAiSystem{}, &types.ProjectDpia{}, &types.ProjectRequest{}, &types.AuthClient{}, &types.ProjectExternalForm{}, &types.ProjectPwa{}, &types.ProjectCdn{},
+		&types.ProjectFriaScenario{}, &types.ProjectAiSystem{}, &types.ProjectDpia{}, &types.ProjectRequest{}, &types.ProjectSubmission{}, &types.AuthClient{}, &types.ProjectExternalForm{}, &types.ProjectPwa{}, &types.ProjectCdn{},
 		&composeTypes.Namespace{}, &composeTypes.Module{}, &composeTypes.ModuleField{}, &composeTypes.Record{},
 		&composeTypes.Chart{}, &composeTypes.Page{}, &composeTypes.PageLayout{},
 		&types.Agent{}, &types.Chatbot{}, &types.KnowledgeBase{}, &types.ConfiguredConnection{}, &types.Role{},

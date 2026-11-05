@@ -51,8 +51,7 @@ _project_submissionDefs: {
 // submission is what was reported about the version it names.
 project_submission: {
 	features: {
-		labels:  false
-		checkFn: false
+		labels: false
 	}
 
 	types: {
@@ -161,6 +160,14 @@ project_submission: {
 
 		byValue: ["project_submission_id", "tenant_id", "project_id", "revision_id", "ai_system_id", "regime", "obligation", "status", "request_id"]
 		byNilState: ["deleted"]
+	}
+
+	rbac: {
+		operations: {
+			read: description:   "Read submission"
+			update: description: "Update submission"
+			delete: description: "Delete submission"
+		}
 	}
 
 	envoy: {

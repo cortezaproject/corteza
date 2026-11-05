@@ -172,6 +172,7 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ProjectMonitoringRuleRbacResource(0)),
 		rbac.NewResource(types.ProjectRiskFrameworkRbacResource(0)),
 		rbac.NewResource(types.ProjectRequestRbacResource(0)),
+		rbac.NewResource(types.ProjectSubmissionRbacResource(0)),
 		rbac.NewResource(types.ComponentRbacResource()),
 	}
 }
@@ -862,6 +863,21 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "delete",
 		},
 		{
+			"type": types.ProjectSubmissionResourceType,
+			"any":  types.ProjectSubmissionRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.ProjectSubmissionResourceType,
+			"any":  types.ProjectSubmissionRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ProjectSubmissionResourceType,
+			"any":  types.ProjectSubmissionRbacResource(0),
+			"op":   "delete",
+		},
+		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "grant",
@@ -1085,6 +1101,16 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "project-requests.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-submission.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-submissions.search",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -2343,6 +2369,27 @@ func (svc accessControl) CanDeleteProjectRequest(ctx context.Context, r *types.P
 	return svc.can(ctx, "delete", r)
 }
 
+// CanReadProjectSubmission checks if current user can read submission
+//
+// This function is auto-generated
+func (svc accessControl) CanReadProjectSubmission(ctx context.Context, r *types.ProjectSubmission) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateProjectSubmission checks if current user can update submission
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateProjectSubmission(ctx context.Context, r *types.ProjectSubmission) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteProjectSubmission checks if current user can delete submission
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteProjectSubmission(ctx context.Context, r *types.ProjectSubmission) bool {
+	return svc.can(ctx, "delete", r)
+}
+
 // CanGrant checks if current user can manage system permissions
 //
 // This function is auto-generated
@@ -2701,6 +2748,22 @@ func (svc accessControl) CanCreateProjectRequest(ctx context.Context) bool {
 func (svc accessControl) CanSearchProjectRequests(ctx context.Context) bool {
 	r := &types.Component{}
 	return svc.can(ctx, "project-requests.search", r)
+}
+
+// CanCreateProjectSubmission checks if current user can generate compliance submissions
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateProjectSubmission(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-submission.create", r)
+}
+
+// CanSearchProjectSubmissions checks if current user can list, search or filter compliance submissions
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchProjectSubmissions(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-submissions.search", r)
 }
 
 // CanCreateAiConversation checks if current user can create ai conversations
@@ -3100,6 +3163,8 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacProjectRiskFrameworkResourceValidator(r, oo...)
 	case types.ProjectRequestResourceType:
 		return rbacProjectRequestResourceValidator(r, oo...)
+	case types.ProjectSubmissionResourceType:
+		return rbacProjectSubmissionResourceValidator(r, oo...)
 	case types.ComponentResourceType:
 		return rbacComponentResourceValidator(r, oo...)
 	}
@@ -3343,6 +3408,12 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadProjectRequest(ctx, svc.store, ids[0])
+	case types.ProjectSubmissionResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.ProjectSubmissionRbacResource(ids[0])), nil
+		}
+
+		return loadProjectSubmission(ctx, svc.store, ids[0])
 	case types.ComponentResourceType:
 		return &types.Component{}, nil
 	}
@@ -3600,6 +3671,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 		}
+	case types.ProjectSubmissionResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
 	case types.ComponentResourceType:
 		return map[string]bool{
 			"grant":                               true,
@@ -3647,6 +3724,8 @@ func rbacResourceOperations(r string) map[string]bool {
 			"agents.search":                       true,
 			"project-request.create":              true,
 			"project-requests.search":             true,
+			"project-submission.create":           true,
+			"project-submissions.search":          true,
 			"ai-conversation.create":              true,
 			"ai-conversations.search":             true,
 			"knowledge-base.create":               true,
@@ -5303,6 +5382,51 @@ func rbacProjectRequestResourceValidator(r string, oo ...string) error {
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for projectRequest resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacProjectSubmissionResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacProjectSubmissionResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.ProjectSubmissionResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for projectSubmission resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.ProjectSubmissionResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for projectSubmission resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

@@ -1,0 +1,21 @@
+errors:
+  aiSystemNotInProject: The AI system must be one of the reported version's own.
+  emptyAnswer: Write an answer before accepting it.
+  exportFailed: The PDF renderer didn't produce the report. Try again, and contact your administrator if it keeps happening.
+  exportUnavailable: Exporting a PDF needs the PDF renderer, which this server hasn't enabled. Ask your administrator to turn it on.
+  finished: This submission has been acknowledged, so it has no further step.
+  generic: Something went wrong on the server, so the submission couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  invalidID: The submission ID is missing or isn't valid.
+  invalidObligation: The obligation isn't one of this regime's.
+  invalidRegime: The regime isn't one this project can report under.
+  missingProject: A submission needs a project.
+  notAllowedToCreate: You don't have permission to generate submissions in this section.
+  notAllowedToDelete: You don't have permission to delete this submission.
+  notAllowedToRead: You don't have permission to view this submission.
+  notAllowedToSearch: You don't have permission to search or list submissions.
+  notAllowedToUpdate: You don't have permission to change this submission.
+  notFound: This submission doesn't exist or has been deleted.
+  requirementNotFound: The report has no such requirement. Generate it again if the catalogue has changed.
+  revisionNotInProject: The version must be one of this project's own.
+  sent: This submission has gone to the regulator, so what it says can no longer be changed.
+  staleData: Someone else changed this submission after you opened it. Refresh to see the latest version.

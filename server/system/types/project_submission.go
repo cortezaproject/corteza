@@ -3,6 +3,7 @@ package types
 import (
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/filter"
 )
@@ -20,6 +21,10 @@ type (
 		RequestID           uint64   `json:"requestID,string,omitempty"`
 
 		Deleted filter.State `json:"deleted"`
+
+		// Check fn is called by store backend for each resource found; it can
+		// modify the resource and return false if store should not return it.
+		Check func(*ProjectSubmission) (bool, error) `json:"-"`
 
 		filter.Sorting
 		filter.Paging
@@ -81,6 +86,12 @@ func (s *ProjectSubmission) Next() string {
 	return ""
 }
 
+// RevisionRef is the version s reports on; it implements
+// actionlog.RevisionResourcer.
+func (s ProjectSubmission) RevisionRef() uint64 {
+	return s.RevisionID
+}
+
 // Section is the console section s is worked in.
 func (s *ProjectSubmission) Section() string {
 	return ComplyRegimes[s.Regime]
@@ -91,10 +102,33 @@ func (s *ProjectSubmission) Ref(prefix string) string {
 	return fmt.Sprintf("%s-%04d", prefix, s.RefNo)
 }
 
+// FillOverdue marks s overdue when its due date passed before anyone took it
+// into review.
+func (s *ProjectSubmission) FillOverdue(at time.Time) {
+	if s.DueAt != nil && s.DueAt.Before(at) && (s.Status == SubmissionAuto || s.Status == SubmissionDraft) {
+		s.Status = SubmissionOverdue
+	}
+}
+
+// Row is the row of s answering requirement in section, nil for none.
+func (s *ProjectSubmission) Row(section, requirement string) *ProjectSubmissionRow {
+	for i := range s.Meta.Sections {
+		if s.Meta.Sections[i].Title != section {
+			continue
+		}
+		for j := range s.Meta.Sections[i].Rows {
+			if s.Meta.Sections[i].Rows[j].Requirement == requirement {
+				return &s.Meta.Sections[i].Rows[j]
+			}
+		}
+	}
+	return nil
+}
+
 // Filled tells whether the row is answered: read from the project, or
 // written by a person who accepted it.
 func (r ProjectSubmissionRow) Filled() bool {
-	return r.Sourced != "" || (r.Written != "" && r.AcceptedBy != 0)
+	return r.Sourced != "" || (r.Written != "" && r.AcceptedAt != nil)
 }
 
 // Coverage counts s's rows and those filled.

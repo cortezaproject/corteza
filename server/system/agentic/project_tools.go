@@ -116,6 +116,7 @@ func (h *projectHandler) register() {
 
 	h.registerRecords()
 	h.registerRequestTools()
+	h.registerSubmissionTools()
 	h.registerGovernance()
 	h.registerMembers()
 	h.registerGates()

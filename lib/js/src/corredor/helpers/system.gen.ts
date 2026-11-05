@@ -130,6 +130,12 @@ const refs: RefSpec = {
     by: [],
     parents: ['projectID'],
   },
+  projectSubmission: {
+    idField: 'submissionID',
+    list: 'projectSubmissionList',
+    by: [],
+    parents: ['projectID'],
+  },
   projectRiskFramework: {
     idField: 'projectRiskFrameworkID',
     list: 'projectRiskFrameworkList',
@@ -3013,6 +3019,88 @@ export default class GeneratedSystemHelper {
     args.projectID = await this.resolveRef('project', args.projectID, args)
     args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
     return this.SystemAPI.projectRequestEditMessage(args, extra)
+  }
+
+  // List submissions
+  // Mirrors SystemAPI.projectSubmissionList.
+  async findProjectSubmissions(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSubmissionList(args, extra)
+  }
+
+  // The obligations of a regime, each with how many of its rows a project can answer
+  async projectSubmissionCatalogue(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSubmissionCatalogue(args, extra)
+  }
+
+  // Generate a submission: every row the project can answer is read from it
+  // Mirrors SystemAPI.projectSubmissionCreate.
+  async createProjectSubmission(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSubmissionCreate(args, extra)
+  }
+
+  // Read submission
+  // Mirrors SystemAPI.projectSubmissionRead.
+  async findProjectSubmissionByID(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.submissionID = await this.resolveRef('projectSubmission', args.submissionID, args)
+    return this.SystemAPI.projectSubmissionRead(args, extra)
+  }
+
+  // Update its scope and deadline
+  // Mirrors SystemAPI.projectSubmissionUpdate.
+  async updateProjectSubmission(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.submissionID = await this.resolveRef('projectSubmission', args.submissionID, args)
+    return this.SystemAPI.projectSubmissionUpdate(args, extra)
+  }
+
+  // Read every row from the project again, keeping what people wrote
+  async projectSubmissionRegenerate(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.submissionID = await this.resolveRef('projectSubmission', args.submissionID, args)
+    return this.SystemAPI.projectSubmissionRegenerate(args, extra)
+  }
+
+  // Write the answer to one requirement, and accept it or take the acceptance back
+  async projectSubmissionAnswer(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.submissionID = await this.resolveRef('projectSubmission', args.submissionID, args)
+    return this.SystemAPI.projectSubmissionAnswer(args, extra)
+  }
+
+  // Move it to its next status: to review, submitted, then acknowledged
+  async projectSubmissionAdvance(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.submissionID = await this.resolveRef('projectSubmission', args.submissionID, args)
+    return this.SystemAPI.projectSubmissionAdvance(args, extra)
+  }
+
+  // The report as a PDF
+  async projectSubmissionExport(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.submissionID = await this.resolveRef('projectSubmission', args.submissionID, args)
+    return this.SystemAPI.projectSubmissionExport(args, extra)
+  }
+
+  // Delete submission
+  // Mirrors SystemAPI.projectSubmissionDelete.
+  async deleteProjectSubmission(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.submissionID = await this.resolveRef('projectSubmission', args.submissionID, args)
+    return this.SystemAPI.projectSubmissionDelete(args, extra)
   }
 
   // List requests across projects

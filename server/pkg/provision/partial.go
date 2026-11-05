@@ -129,6 +129,8 @@ var baseMarkers = []baseMarker{
 	{"progressive web app builder", "project-builder", "corteza::system:project-pwa/*", "update"},
 	// Setup › Content Delivery Networks shipped after the grants above were marked.
 	{"content delivery network section editor", "project-context-editor", "corteza::system:project-cdn/*", "update"},
+	// Comply submissions shipped after the grants above were marked.
+	{"Comply submission section editor", "project-context-editor", "corteza::system:project-submission/*", "update"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

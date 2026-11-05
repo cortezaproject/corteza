@@ -46435,6 +46435,50 @@ func (s *Store) countOfProjectSubmissions(ctx context.Context, f systemType.Proj
 		return 0, fmt.Errorf("could not generate filter expression for ProjectSubmission: %w", err)
 	}
 
+	if f.Check != nil {
+		var (
+			rows *sql.Rows
+			aux  *auxProjectSubmission
+			res  *systemType.ProjectSubmission
+			ok   bool
+		)
+
+		if rows, err = s.Query(ctx, projectSubmissionSelectQuery(s.Dialect.GOQU()).Where(expr...)); err != nil {
+			return 0, fmt.Errorf("could not query ProjectSubmission: %w", err)
+		}
+
+		defer func() {
+			closeError := rows.Close()
+			if err == nil {
+				// return error from close
+				err = closeError
+			}
+		}()
+
+		for rows.Next() {
+			if err = rows.Err(); err != nil {
+				return 0, fmt.Errorf("could not query ProjectSubmission: %w", err)
+			}
+
+			aux = new(auxProjectSubmission)
+			if err = aux.scan(rows); err != nil {
+				return 0, fmt.Errorf("could not scan rows for ProjectSubmission: %w", err)
+			}
+
+			if res, err = aux.decode(); err != nil {
+				return 0, fmt.Errorf("could not decode ProjectSubmission: %w", err)
+			}
+
+			if ok, err = f.Check(res); err != nil {
+				return 0, err
+			} else if ok {
+				total++
+			}
+		}
+
+		return total, rows.Err()
+	}
+
 	var (
 		counted   int64
 		countRows *sql.Rows
@@ -46472,6 +46516,8 @@ func (s *Store) QueryProjectSubmissions(
 	f systemType.ProjectSubmissionFilter,
 ) (_ []*systemType.ProjectSubmission, more bool, last *systemType.ProjectSubmission, err error) {
 	var (
+		ok bool
+
 		set         = make([]*systemType.ProjectSubmission, 0, DefaultSliceCapacity)
 		res         *systemType.ProjectSubmission
 		aux         *auxProjectSubmission
@@ -46562,6 +46608,16 @@ func (s *Store) QueryProjectSubmissions(
 		// last scanned row, before the check fn gets a say;
 		// paging uses it to advance past rows the check rejects
 		last = res
+
+		// check fn set, call it and see if it passed the test
+		// if not, skip the item
+		if f.Check != nil {
+			if ok, err = f.Check(res); err != nil {
+				return
+			} else if !ok {
+				continue
+			}
+		}
 
 		set = append(set, res)
 	}

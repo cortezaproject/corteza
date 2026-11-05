@@ -1103,6 +1103,36 @@ func ProjectRequestRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for ProjectSubmission by calling ProjectSubmissionRbacResource fn
+//
+// RBAC resource is in the corteza::system:project-submission/... format
+//
+// This function is auto-generated
+func (r ProjectSubmission) RbacResource() string {
+	return ProjectSubmissionRbacResource(r.ID)
+}
+
+// ProjectSubmissionRbacResource returns string representation of RBAC resource for ProjectSubmission
+//
+// RBAC resource is in the corteza::system:project-submission/... format
+//
+// This function is auto-generated
+func ProjectSubmissionRbacResource(id uint64) string {
+	cpts := []interface{}{ProjectSubmissionResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(ProjectSubmissionRbacResourceTpl(), cpts...)
+
+}
+
+func ProjectSubmissionRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for Component by calling ComponentRbacResource fn
 //
 // RBAC resource is in the corteza::system/... format

@@ -143,6 +143,8 @@ component: schema.#component & {
 
 		"project-request.create": description:  "Create Manage requests"
 		"project-requests.search": description: "List, search or filter Manage requests"
+		"project-submission.create": description:  "Generate compliance submissions"
+		"project-submissions.search": description: "List, search or filter compliance submissions"
 
 		"ai-conversation.create": description:  "Create AI conversations"
 		"ai-conversations.search": description: "List, search or filter AI conversations"

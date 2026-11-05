@@ -28,7 +28,7 @@ type (
 		SensitiveData   []*types.ProjectSensitiveData
 		Knowledge       []*types.ProjectKnowledgeRegister
 		Dpias           []*types.ProjectDpia
-		// The chain's Manage requests about the version.
+		// The chain's Manage requests, test ones left out.
 		Requests []*types.ProjectRequest
 		// The request that opened the report; nil when made by hand.
 		Incident *types.ProjectRequest
@@ -44,7 +44,8 @@ type (
 		Connections []Named
 		Pages       []Named
 		Roles       []Named
-		Permissions int
+		// The end-user roles with rules, each with what its rules reach.
+		Permissions []Named
 		Users       int
 
 		Activity Activity
@@ -121,7 +122,7 @@ var sources = map[string]source{
 	"connections": named(func(f *Facts) []Named { return f.Connections }, "connection", "connections"),
 	"pages":       named(func(f *Facts) []Named { return f.Pages }, "page", "pages"),
 	"roles":       named(func(f *Facts) []Named { return f.Roles }, "end-user role", "end-user roles"),
-	"permissions": func(f *Facts) string { return countText(f.Permissions, "permission rule", "permission rules") },
+	"permissions": named(func(f *Facts) []Named { return f.Permissions }, "end-user role with rules", "end-user roles with rules"),
 	"users":       func(f *Facts) string { return countText(f.Users, "end-user", "end-users") },
 
 	"incidents": requestsText(types.ProjectRequestIncident, "incident", "incidents"),
@@ -215,7 +216,7 @@ func aiSystemVersion(f *Facts) string {
 	if f.AiSystem == nil || f.Version == nil {
 		return ""
 	}
-	return fmt.Sprintf("%s on %s (%s)", f.AiSystem.Handle, versionName(f.Version), f.Version.Status)
+	return fmt.Sprintf("%s on %s (%s)", f.AiSystem.Handle, VersionName(f.Version), f.Version.Status)
 }
 
 var annex3Words = map[string]string{
@@ -413,16 +414,16 @@ func dpiaText(f *Facts) string {
 func changeLogText(f *Facts) string {
 	out := make([]string, 0, len(f.Versions))
 	for _, v := range f.Versions {
-		out = append(out, fmt.Sprintf("%s %s, opened %s", versionName(v), v.Status, day(v.CreatedAt)))
+		out = append(out, fmt.Sprintf("%s %s, opened %s", VersionName(v), v.Status, day(v.CreatedAt)))
 	}
-	return sentence(strings.Join(out, "; "))
+	return strings.Join(out, "; ")
 }
 
 func publishText(f *Facts) string {
 	if f.Version == nil {
 		return ""
 	}
-	return fmt.Sprintf("%s is %s", versionName(f.Version), f.Version.Status)
+	return fmt.Sprintf("%s is %s", VersionName(f.Version), f.Version.Status)
 }
 
 func named(read func(*Facts) []Named, one, many string) source {
@@ -503,7 +504,8 @@ var statusWords = map[string]string{
 // maxListed is how many names a list shows before "and n more".
 const maxListed = 8
 
-func versionName(p *types.Project) string { return fmt.Sprintf("v%d", p.Revision) }
+// VersionName is how the console names version p: the root is v1.
+func VersionName(p *types.Project) string { return fmt.Sprintf("v%d", p.Revision+1) }
 
 func versionOf(v string) string {
 	if v == "" {
