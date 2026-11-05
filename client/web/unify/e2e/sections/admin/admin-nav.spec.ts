@@ -1,0 +1,130 @@
+import type { Page } from '@playwright/test'
+import { byTestId, expect, test } from '../../fixtures'
+
+// Contract under test: the admin drawer groups its entries under the colour
+// key's concern headings, keeps an entry current on the routes under it, and
+// leads to the merged screens. Permissions is one page with a part switch that
+// asks before unsaved cells are left behind; the theme, top bar and map search
+// are one Appearance page whose one Save writes all three in one request. The
+// role made here is deleted and the settings changed here are put back in
+// `afterAll`.
+
+const STAMP = Date.now()
+const ROLE = `E2E nav role ${STAMP}`
+const SETTINGS = ['ui.studio.custom-css', 'ui.topbar', 'ui.location']
+
+type Setting = { name: string; value: unknown }
+
+let roleID = ''
+let original: Setting[] = []
+
+const nav = (page: Page) => page.locator('[data-grouped-nav]')
+const row = (page: Page, key: string) => nav(page).locator(`[data-nav-item="${key}"]`)
+
+test.beforeAll(async ({ api }) => {
+  roleID = (await api.system('roleCreate', { name: ROLE, handle: `e2e_nav_role_${STAMP}` })).roleID
+  const all: Setting[] = await api.system('settingsList', { prefix: 'ui.' })
+  original = SETTINGS.map(name => ({ name, value: all.find(s => s.name === name)?.value ?? null }))
+})
+
+test.afterAll(async ({ api }) => {
+  if (original.length) await api.system('settingsUpdate', { values: original })
+  if (roleID) await api.system('roleDelete', { roleID }).catch(() => {})
+})
+
+test('the drawer groups admin under the concern headings, Users current', async ({ page }) => {
+  await page.goto('/admin/system/users')
+  await expect(nav(page)).toBeVisible({ timeout: 30000 })
+  await expect(nav(page).locator('[data-nav-part="heading"]')).toHaveText([
+    'Access',
+    'AI',
+    'Data',
+    'Automation',
+    'Interfaces',
+  ])
+  await expect(row(page, 'users')).toHaveAttribute('aria-current', 'page')
+  // Access is fuchsia in the colour key; the current row's tile is solid.
+  await expect(row(page, 'users').locator('[data-entity-part="tile"]')).toHaveClass(
+    /bg-fuchsia-600/,
+  )
+  await expect(row(page, 'roles').locator('[data-entity-part="tile"]')).toHaveClass(
+    /bg-fuchsia-100/,
+  )
+})
+
+test('an entry stays current on the routes under it', async ({ page }) => {
+  await page.goto('/admin/system/users')
+  await row(page, 'roles').click()
+  await expect(page).toHaveURL(/\/admin\/system\/roles(\?|$)/)
+  await expect(row(page, 'roles')).toHaveAttribute('aria-current', 'page')
+  await page.goto('/admin/system/roles/new')
+  await expect(row(page, 'roles')).toHaveAttribute('aria-current', 'page')
+})
+
+test('an old permissions link opens its part, and leaving unsaved cells asks first', async ({
+  page,
+}) => {
+  await page.addInitScript(
+    ([id, name]) =>
+      localStorage.setItem(
+        'permissionList.roles',
+        JSON.stringify([{ mode: 'edit', ID: id, roleID: id, name }]),
+      ),
+    [roleID, ROLE],
+  )
+  await page.goto('/admin/compose/permissions')
+  await expect(page).toHaveURL(/\/admin\/permissions\/compose$/)
+  await expect(byTestId(page, 'permission-part-compose')).toHaveAttribute('aria-selected', 'true')
+  await expect(row(page, 'permissions')).toHaveAttribute('aria-current', 'page')
+
+  // One cell of the role's column cycled to allow: the grid is unsaved.
+  const operation = page.getByText('Create namespaces', { exact: true })
+  await operation.locator('xpath=..').locator('.cursor-pointer').first().click()
+
+  await byTestId(page, 'permission-part-system').click()
+  await expect(byTestId(page, 'leave-keep')).toBeVisible()
+  await byTestId(page, 'leave-keep').click()
+  await expect(page).toHaveURL(/\/admin\/permissions\/compose$/)
+
+  await byTestId(page, 'permission-part-system').click()
+  await byTestId(page, 'leave-discard').click()
+  await expect(page).toHaveURL(/\/admin\/permissions\/system$/)
+  await expect(page.getByText('Grant permission on system component')).toBeVisible()
+})
+
+test('Appearance saves the theme, the top bar and map search in one request', async ({
+  page,
+  api,
+}) => {
+  await page.goto('/admin/ui/location')
+  await expect(page).toHaveURL(/\/admin\/ui\/appearance#map-search$/)
+  await expect(row(page, 'appearance')).toHaveAttribute('aria-current', 'page')
+  const save = byTestId(page, 'appearance-save')
+  await expect(save).toBeEnabled({ timeout: 30000 })
+
+  const css = `/* e2e ${STAMP} */`
+  await page.locator('#section-theme textarea').first().fill(css)
+  await page
+    .locator('#section-top-bar')
+    .getByText(/hide profile$/i)
+    .click()
+  await page.locator('#section-map-search [data-pc-name="select"]').click()
+  await page.getByRole('option', { name: 'Esri' }).click()
+
+  const writes: string[] = []
+  page.on('request', r => {
+    if (r.method() !== 'GET' && /\/system\/settings\/?$/.test(new URL(r.url()).pathname)) {
+      writes.push(r.postData() || '')
+    }
+  })
+  await save.click()
+  await expect(page.getByText('Appearance settings saved')).toBeVisible()
+  expect(writes).toHaveLength(1)
+  for (const name of SETTINGS) expect(writes[0]).toContain(name)
+
+  const saved: Setting[] = await api.system('settingsList', { prefix: 'ui.' })
+  const value = (name: string): any => saved.find(s => s.name === name)?.value
+  expect(value('ui.location').geoSearchProvider).toBe('esri')
+  expect(value('ui.topbar').hideProfile).toBe(true)
+  expect(JSON.stringify(value('ui.studio.custom-css'))).toContain(css)
+})

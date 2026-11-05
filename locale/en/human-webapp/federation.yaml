@@ -85,7 +85,7 @@ nodes:
       paired: Paired
       pair_requested: Pairing requested
       pending: Not paired yet
-    title: Federated Networks
+    title: Federation nodes
     yaml: YAML
   pair:
     button: Pair

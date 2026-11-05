@@ -50,7 +50,7 @@ scripts:
       refresh: Refresh
       refreshTooltip: Fetch the script list from the server again
       unreachable: Corredor is enabled but the server cannot reach it
-    title: Corredor Scripts
+    title: Corredor scripts
   console:
     error: Error the run ended with
     logs: Log lines
@@ -184,7 +184,7 @@ sessions:
       failed: Failed
       running: Running
       waiting: Waiting for input
-    title: Sessions
+    title: Automation runs
   taqRun:
     error:
       description: The error this TAQ run stopped with.

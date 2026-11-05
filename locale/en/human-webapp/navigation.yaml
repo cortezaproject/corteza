@@ -1,3 +1,36 @@
+admin:
+  groups:
+    access: Access
+    ai: AI
+    automation: Automation
+    data: Data
+    interfaces: Interfaces
+  items:
+    applications: Applications
+    appearance: Appearance
+    authClients: Auth clients
+    codeSnippets: Code snippets
+    connections: Connections
+    dashboard: Dashboard
+    dataSources: Data sources
+    email: Email
+    eventLog: Event log
+    federationNodes: Federation nodes
+    integrationGateway: Integration gateway
+    labels: Labels
+    llmProviders: LLM providers
+    messagingQueues: Messaging queues
+    permissions: Permissions
+    recordsAndFiles: Records & files
+    roles: Roles
+    runs: Automation runs
+    scripts: Corredor scripts
+    signIn: Sign-in settings
+    taq: TAQ
+    templates: Templates
+    userGroups: User groups
+    users: Users
+    workflows: Workflows
 adminPanel: Admin panel
 agents: Agents
 appList:
@@ -16,23 +49,9 @@ appList:
   tileMenu: Application options
   title: Menu
 appMenu: Menu
-automation:
-  group: Automation
-  items:
-    permissions: Permissions
-    scripts: Corredor Scripts
-    sessions: Sessions
-    taq: TAQ
-    workflows: Workflows
 automations: Automations
 chart: Charts
 chatbots: Chatbots
-compose:
-  group: Compose
-  items:
-    automation: Automation
-    permissions: Permissions
-    settings: Settings
 configuration: Configuration
 dashboard: Dashboard
 editPage: Page settings
@@ -40,11 +59,6 @@ extendSession:
   labels:
     extend: Extend Session
     warning: You will be logged out in { countdownTime } seconds
-federation:
-  group: Federation
-  items:
-    nodes: Nodes
-    permissions: Permissions
 home: Home
 impersonation:
   end: End impersonation
@@ -69,37 +83,10 @@ search:
   recentSearches: Recent Searches
   recordRedirectError: Error navigating to record
 sessions: Sessions
-system:
-  group: System
-  items:
-    actionlog: Event log
-    apigw: Integration Gateway
-    applications: Applications
-    authclients: Auth Clients
-    code-snippets: Code Snippets
-    connections: Connections
-    data-sources: Data Sources
-    email: Email settings
-    labels: Labels
-    llm-providers: LLM Providers
-    permissions: Permissions
-    queues: Messaging Queues
-    roles: Roles
-    settings: Auth Settings
-    stats: Stats
-    templates: Templates
-    usergroups: User Groups
-    users: Users
 themes:
   labels:
     dark: Dark
     light: Light
-ui:
-  group: User interface
-  items:
-    location: Location
-    navigation: Navigation
-    theming: Theming
 userSettings:
   changePassword: Change password
   logout: Logout

@@ -498,18 +498,16 @@ settings:
       success: Compose settings updated
   fetch:
     error: Settings fetch failed
+  appearance:
+    update:
+      error: Appearance settings could not be saved
+      success: Appearance settings saved
   location:
     fetch:
       error: Location settings fetch failed
-    update:
-      error: Location settings update failed
-      success: Location settings updated
   navigation:
     fetch:
       error: Navigation settings fetch failed
-    update:
-      error: Navigation settings update failed
-      success: Navigation settings updated
   system:
     apigw:
       error: Integration gateway settings update failed

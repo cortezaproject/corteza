@@ -280,7 +280,13 @@ export const adminRoutes = [
   {
     path: '/system/permissions',
     name: 'system.permissions',
-    component: () => import('./views/system/Permissions/Index.vue'),
+    redirect: { name: 'admin.permissions', params: { component: 'system' } },
+  },
+  // One grid per component, picked by the switch above it.
+  {
+    path: '/permissions/:component(system|compose|automation|federation)?',
+    name: 'admin.permissions',
+    component: () => import('./views/permissions/Index.vue'),
   },
 
   // ── Compose ──────────────────────────────────────────────
@@ -292,7 +298,7 @@ export const adminRoutes = [
   {
     path: '/compose/permissions',
     name: 'compose.permissions',
-    component: () => import('./views/compose/Permissions/Index.vue'),
+    redirect: { name: 'admin.permissions', params: { component: 'compose' } },
   },
 
   // ── Automation ───────────────────────────────────────────
@@ -380,28 +386,30 @@ export const adminRoutes = [
   {
     path: '/federation/permissions',
     name: 'federation.permissions',
-    component: () => import('./views/federation/Permissions/Index.vue'),
+    redirect: { name: 'admin.permissions', params: { component: 'federation' } },
   },
   {
     path: '/automation/permissions',
     name: 'automation.permissions',
-    component: () => import('./views/automation/Permissions/Index.vue'),
+    redirect: { name: 'admin.permissions', params: { component: 'automation' } },
   },
 
   // ── UI ─────────────────────────────────────────────────────
+  // Theme, top bar and map search on one page with one Save.
   {
-    path: '/ui/theming',
-    name: 'ui.theming',
-    component: () => import('./views/ui/Theming/Index.vue'),
+    path: '/ui/appearance',
+    name: 'ui.appearance',
+    component: () => import('./views/ui/Appearance/Index.vue'),
   },
+  { path: '/ui/theming', name: 'ui.theming', redirect: { name: 'ui.appearance', hash: '#theme' } },
   {
     path: '/ui/navigation',
     name: 'ui.navigation',
-    component: () => import('./views/ui/Navigation/Index.vue'),
+    redirect: { name: 'ui.appearance', hash: '#top-bar' },
   },
   {
     path: '/ui/location',
     name: 'ui.location',
-    component: () => import('./views/ui/Location/Index.vue'),
+    redirect: { name: 'ui.appearance', hash: '#map-search' },
   },
 ]

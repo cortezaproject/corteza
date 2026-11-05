@@ -179,7 +179,7 @@ apigw:
     rows:
       filters:
         deleted: Deleted
-    title: Routes
+    title: Integration gateway
     yaml: YAML
   profiler:
     columns:
@@ -481,7 +481,7 @@ authclients:
     rows:
       filters:
         deleted: Deleted
-    title: Auth Clients
+    title: Auth clients
     trusted: Trusted
     trustedHint: Users signing in are not asked to grant this client access.
     yaml: YAML
@@ -523,7 +523,7 @@ code-snippets:
     order: Pages load the snippets in this order; drag a row to change it.
     orderWhileSearching: Clear the search to change the order pages load the snippets in.
     search: Search code snippets by name or description
-    title: Code Snippets
+    title: Code snippets
 configuredConnections:
   editor:
     authMethod:
@@ -860,7 +860,7 @@ data-sources:
         placeholder: Search for data sources
     loading: Loading Data Sources
     notConfigured: Not configured
-    title: Data Sources
+    title: Data sources
     unreachable: Can't connect
   primary:
     description: The default data source for the system's own data, with its name, handle, location and ownership.
@@ -909,7 +909,7 @@ email:
       user:
         description: Optional, authentication credentials for your email server.
         label: User
-    title: Email settings
+    title: Email
 labels:
   editor:
     agents:
@@ -1047,7 +1047,7 @@ llmProviders:
     default: Default for new agents
     modelDefault: Set per agent
     new: New LLM Provider
-    title: LLM Providers
+    title: LLM providers
 oauthApps:
   title: Sign-in providers
   intro: Register this instance with a provider once, with the client ID and secret from its developer console, and connections can then sign in with an account there. The endpoints come from the connector library.
@@ -1438,7 +1438,7 @@ settings:
       description: Enable federation nodes and sharing resources with other instances
       enabled: Enable federation
       title: Federation
-    title: System settings
+    title: Sign-in settings
 templates:
   editor:
     content:
@@ -1678,7 +1678,7 @@ user-groups:
     rows:
       filters:
         deleted: Deleted
-    title: User Groups
+    title: User groups
 users:
   editor:
     avatar:

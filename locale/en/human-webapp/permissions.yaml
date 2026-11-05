@@ -1163,15 +1163,17 @@ ui:
     save:
       failed: Failed to save permissions
       success: Permissions saved
+  parts:
+    automation: Automation
+    compose: Compose
+    federation: Federation
+    system: System
   remove: Remove
   save: Save changes
   select-role: Select a role to manage permissions
   set-for: Set permissions for {target}
   title:
-    automation: Automation permissions
-    compose: Compose permissions
-    federation: Federation permissions
-    system: System permissions
+    all: Permissions
   tooltip:
     unknown-context:
       role: Can not evaluate permission for contextual role on a non-specific resource

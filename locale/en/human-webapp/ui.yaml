@@ -2,6 +2,8 @@ navGroup:
   label: User interface
 settings:
   editor:
+    appearance:
+      title: Appearance
     human-studio:
       colorPicker: Choose a color
       custom-css: Custom CSS
@@ -62,11 +64,6 @@ settings:
           description: Select the provider to use for location search in maps
           label: Provider
         title: Geosearch
-      title: Location
-    navigation:
-      title: Navigation
-    theming:
-      title: Theming
     title: User Interface Settings
     topbar:
       app-selector:
