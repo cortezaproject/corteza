@@ -800,7 +800,7 @@
     "channel": "Supervisory authority · data subjects",
     "recipient": "Supervisory authority within 72 hours; data subjects where the risk is high",
     "cadence": "72 hours from awareness to the authority; without undue delay to data subjects",
-    "blurb": "One entry per breach, opened from the incident in Manage, carrying the Art. 33(3) content and the reasoning for whether the people affected had to be told.",
+    "blurb": "One entry per breach, opened from its breach assessment in Manage › Privacy, carrying the Art. 33(3) content and the reasoning for whether the people affected had to be told.",
     "sections": [
       {
         "title": "The breach",
