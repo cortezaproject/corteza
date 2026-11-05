@@ -169,6 +169,7 @@ A `final` map (`desk.queues`) is unmarshalled into the map already in `CurrentSe
 - The service constructor lives in the hand-written companion file; hand code never goes in `.gen.go`.
 - Generated `Update` copies every field, zeroing omitted ones; guard with `service.omitUpdateFields`.
 - `store/tests/all_test.go` calls a hand-written `test<Resources>` per resource; a missing one stops the package compiling.
+- `store/tests` skips every driver with no DSN set and still reports `ok`; run a new store test with `RDBMS_SQLITE_DSN="sqlite3+debug://file::memory:?cache=shared&mode=memory" go test ./store/tests/ -run 'Test_RDBMS_SQLITE/<resource>'` and check it ran with `-v`.
 - Expr types need hand-written `CastTo<Type>` and `Clone()`. A create event carries a nil old resource and a workflow clones every scope variable into its frames, so `CastTo<Type>` turns a nil pointer into an empty value (`CastToComposePage`); a value-receiver `Clone` on nil panics the whole server.
 - Never `cue fmt` `server/app/options/*.cue`; `defaultGoExpr: ""` is a no-op.
 - CUE does not short-circuit `&&`: reading `attr.dal.type` when `dal` is optional fails to compile even behind `attr.dal != _|_ &&`. Guard with a separate `if`, as `codegen/server.options.cue` does, or pick with `[ if attr.dal != _|_ { attr.dal.type }, "" ][0]`.
