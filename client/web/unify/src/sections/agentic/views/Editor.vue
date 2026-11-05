@@ -16,6 +16,13 @@
     @submit="handleSubmit"
     class="flex flex-col h-full overflow-hidden"
   >
+    <CNotice v-if="!canEdit" tone="attention">
+      {{ $t('general.editor.readOnly') }}
+    </CNotice>
+    <CNotice v-if="canEdit && isSystem" tone="info">
+      {{ $t('agent.editor.builtIn') }}
+    </CNotice>
+
     <div class="flex-1 flex flex-row min-h-0 overflow-hidden">
       <CViewContainer width="sections" class="flex-1 flex flex-col min-h-0">
         <CEditorSections
@@ -820,14 +827,6 @@
     </div>
 
     <!-- Tool Configuration Dialog -->
-
-    <CNotice v-if="!canEdit" tone="attention">
-      {{ $t('general.editor.readOnly') }}
-    </CNotice>
-
-    <CNotice v-if="canEdit && isSystem" tone="info">
-      {{ $t('agent.editor.builtIn') }}
-    </CNotice>
 
     <CEditorActions :back-to="true" @back="goBack({ name: 'agentic' })">
       <CInputDelete

@@ -245,6 +245,16 @@ describe('Agent editor rail', () => {
     }
   })
 
+  it('puts the built-in notice above the editor, not under it', async () => {
+    const w = await mountEditor({
+      agent: agentRecord({ meta: { short: 'Helper', system: true, sidebarRoles: [] } }),
+    })
+    const html = w.html()
+    const at = html.indexOf('agent.editor.builtIn')
+    expect(at).toBeGreaterThan(-1)
+    expect(at).toBeLessThan(html.indexOf('data-editor-sections'))
+  })
+
   it('keeps the name and the Active switch in the Instructions card, not the header', async () => {
     const w = await mountEditor()
     const toolbar = w.find('[data-editor-sections-toolbar]')
