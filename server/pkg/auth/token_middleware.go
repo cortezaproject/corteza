@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/go-chi/httprate"
 	"github.com/go-chi/jwtauth"
 	"github.com/lestrrat-go/jwx/jwa"
 	"github.com/lestrrat-go/jwx/jwk"
@@ -171,4 +173,17 @@ func verifyToken(ctx context.Context, scope ...string) (err error) {
 	}
 
 	return
+}
+
+// HttpRateLimitByIdentity refuses with 429 a signed-in user's requests above
+// limit per window, counted per user rather than per address. Requests without
+// an identity are not counted. A limit of 0 or less sets no limit.
+func HttpRateLimitByIdentity(limit int, window time.Duration) func(http.Handler) http.Handler {
+	if limit <= 0 {
+		return func(next http.Handler) http.Handler { return next }
+	}
+
+	return httprate.Limit(limit, window, httprate.WithKeyFuncs(func(r *http.Request) (string, error) {
+		return strconv.FormatUint(GetIdentityFromContext(r.Context()).Identity(), 10), nil
+	}))
 }

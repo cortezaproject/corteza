@@ -106,3 +106,34 @@ func TestVerifierAllowsClockSkew(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, code)
 	})
 }
+
+func TestHttpRateLimitByIdentity(t *testing.T) {
+	call := func(h http.Handler, userID uint64) int {
+		r := httptest.NewRequest(http.MethodPost, "/api/mcp", nil)
+		if userID > 0 {
+			r = r.WithContext(SetIdentityToContext(r.Context(), Authenticated(userID)))
+		}
+
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+
+	t.Run("a user above the limit is refused, another user is not", func(t *testing.T) {
+		h := HttpRateLimitByIdentity(3, time.Minute)(http.HandlerFunc(ok))
+
+		for i := 0; i < 3; i++ {
+			require.Equal(t, http.StatusTeapot, call(h, 1))
+		}
+		assert.Equal(t, http.StatusTooManyRequests, call(h, 1))
+		assert.Equal(t, http.StatusTeapot, call(h, 2))
+	})
+
+	t.Run("zero sets no limit", func(t *testing.T) {
+		h := HttpRateLimitByIdentity(0, time.Minute)(http.HandlerFunc(ok))
+
+		for i := 0; i < 50; i++ {
+			require.Equal(t, http.StatusTeapot, call(h, 1))
+		}
+	})
+}

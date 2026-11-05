@@ -2072,6 +2072,16 @@ OpenTelemetry OTLP endpoint. When set, agent traces are exported via OTLP HTTP.
 
 Anthropic API version header sent with every request.
 
+### `AGENTIC_MCP_REQUESTS_PER_MINUTE` {#AGENTIC_MCP_REQUESTS_PER_MINUTE}
+
+<div class="env-meta">
+
+**Type** `int` · **Default** `300`
+
+</div>
+
+How many requests one signed-in user may send to the MCP endpoint (/api/mcp) per minute; a request above it is refused with HTTP 429. 0 sets no limit.
+
 ### `AGENTIC_MCP_SERVER_NAME` {#AGENTIC_MCP_SERVER_NAME}
 
 <div class="env-meta">

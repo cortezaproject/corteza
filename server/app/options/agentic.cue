@@ -17,6 +17,12 @@ agentic: schema.#optionsGroup & {
 			description:  "MCP server version reported to clients."
 			defaultValue: "v1"
 		}
+		mcp_requests_per_minute: {
+			type:          "int"
+			defaultGoExpr: "300"
+			defaultValue:  "300"
+			description:   "How many requests one signed-in user may send to the MCP endpoint (/api/mcp) per minute; a request above it is refused with HTTP 429. 0 sets no limit."
+		}
 		widget_sessions_per_minute: {
 			type:          "int"
 			defaultGoExpr: "10"

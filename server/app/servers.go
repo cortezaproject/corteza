@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	"net/http"
 	"path"
 	"regexp"
@@ -137,6 +139,7 @@ func (app *HumanApp) mountHttpRoutes(r chi.Router) {
 					r.Use(mcpResource.Challenge())
 					r.Use(auth.HttpTokenValidator("api"))
 					r.Use(auth.HttpAuthenticatedOnly())
+					r.Use(auth.HttpRateLimitByIdentity(app.Opt.Agentic.McpRequestsPerMinute, time.Minute))
 					app.McpServer.MountRoutes(r)
 				})
 			}

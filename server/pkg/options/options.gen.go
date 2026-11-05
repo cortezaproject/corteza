@@ -293,6 +293,7 @@ type (
 	AgenticOpt struct {
 		McpServerName           string `env:"AGENTIC_MCP_SERVER_NAME"`
 		McpServerVersion        string `env:"AGENTIC_MCP_SERVER_VERSION"`
+		McpRequestsPerMinute    int    `env:"AGENTIC_MCP_REQUESTS_PER_MINUTE"`
 		WidgetSessionsPerMinute int    `env:"AGENTIC_WIDGET_SESSIONS_PER_MINUTE"`
 		AnthropicApiVersion     string `env:"AGENTIC_ANTHROPIC_API_VERSION"`
 	}
@@ -1193,6 +1194,7 @@ func Agentic() (o *AgenticOpt) {
 	o = &AgenticOpt{
 		McpServerName:           "Human MCP",
 		McpServerVersion:        "v1",
+		McpRequestsPerMinute:    300,
 		WidgetSessionsPerMinute: 10,
 		AnthropicApiVersion:     "2023-06-01",
 	}
