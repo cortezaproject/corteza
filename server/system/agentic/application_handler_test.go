@@ -165,10 +165,9 @@ func TestTheSkillsBridgeSnippetSurvivesTheSourceGuard(t *testing.T) {
 		}
 	}
 	require.NotNil(t, skill, "the custom_app skill is missing from the library")
-	// The module and namespace tools are what reach the skill before a page
-	// exists: a session modelling for an app it is about to build needs the
-	// rules that say the model comes first. The page tools are how a Custom
-	// block is placed; the public tools open one to visitors.
+	// The application tools reach the skill; the public tools open an app to
+	// visitors. Modelling and page building do not carry it: an MCP client is
+	// told to read it at initialize, and anyone else asks for it by name.
 	assert.ElementsMatch(t, []string{
 		"system_application_create",
 		"system_application_update",
@@ -176,10 +175,6 @@ func TestTheSkillsBridgeSnippetSurvivesTheSourceGuard(t *testing.T) {
 		"system_application_source_get",
 		"system_application_public_set",
 		"system_application_public_check",
-		"compose_module_create",
-		"compose_namespace_create",
-		"compose_page_create",
-		"compose_page_update",
 	}, skill.Triggers)
 
 	require.NotNil(t, skill.Reference("bridge"), "custom_app keeps its bridge in a reference")

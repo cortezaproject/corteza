@@ -9,10 +9,6 @@ triggers:
   - system_application_source_get
   - system_application_public_set
   - system_application_public_check
-  - compose_module_create
-  - compose_namespace_create
-  - compose_page_create
-  - compose_page_update
 ---
 
 # Custom apps

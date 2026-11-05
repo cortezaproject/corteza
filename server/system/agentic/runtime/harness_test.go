@@ -880,3 +880,18 @@ func TestAttachSkills_SendsTheSkillAndNamesItsReferences(t *testing.T) {
 	assert.Equal(t, map[string]bool{"chart_building": true}, skillsIn([]types.AiConversationMessage{{Role: "tool", ToolResults: []types.AiConversationToolResult{{Data: inline}}}}),
 		"an inline reference is not read back as a skill of its own")
 }
+
+// Modelling a namespace and building its pages carry the skills for that
+// work, not custom_app's: a custom app is read about when one is built.
+func TestAttachSkills_BuildToolsLeaveCustomAppOut(t *testing.T) {
+	lib, err := skills.LoadLibrary()
+	require.NoError(t, err)
+
+	for _, tool := range []string{"compose_namespace_create", "compose_module_create", "compose_page_create", "compose_page_update"} {
+		results := []types.AiConversationMessage{{Role: "tool", ToolResults: []types.AiConversationToolResult{{CallID: "1", Data: "ok"}}}}
+		attachSkills(results, []ToolCall{{ID: "1", Name: tool}}, lib, map[string]bool{}, false)
+		got := results[0].ToolResults[0].Data
+		assert.NotContains(t, got, skillHeader+"custom_app", tool)
+		assert.LessOrEqual(t, len(got), 15000, tool)
+	}
+}
