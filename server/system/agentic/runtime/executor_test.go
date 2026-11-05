@@ -530,7 +530,7 @@ func TestPendingApprovalDescribesAMintedAutomation(t *testing.T) {
 	ts := planTools([]Tool{
 		{Name: "taq_510775573053898753", Title: "Refresh every holding's totals"},
 		{Name: "compose_record_create"},
-	}, Capabilities{}, nil)
+	}, Capabilities{}, nil, false)
 	assert.Equal(t, "Refresh every holding's totals", ts.title("taq_510775573053898753"))
 	assert.Empty(t, ts.title("compose_record_create"), "no title is better than an invented one")
 }

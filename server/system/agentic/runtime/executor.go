@@ -193,7 +193,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 
 	// 5. Execution Loop
 	execResult, runErr := r.runExecutionLoop(
-		ctx, agent, conversation, systemPrompt, canaryToken, planTools(tools, caps, conversation.Messages), caps, config,
+		ctx, agent, conversation, systemPrompt, canaryToken, planTools(tools, caps, conversation.Messages, agent.ProjectID != 0), caps, config,
 		approvedSet(req.ApprovedTools), req.Unattended, resume, runHooks{
 			onDelta: onDelta,
 			onTool:  req.OnTool,

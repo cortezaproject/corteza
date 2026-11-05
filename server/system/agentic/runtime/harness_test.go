@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/crusttech/human/server/system/agentic/skills"
 	"github.com/crusttech/human/server/system/types"
@@ -157,7 +158,7 @@ func TestRun_KeepsTheProvidersRecordOfATurn(t *testing.T) {
 // are.
 func TestPlanTools_NativeSearchDefersAllButOne(t *testing.T) {
 	_, tools := manyTools(30)
-	ts := planTools(tools, Capabilities{UpfrontTools: 20, NativeToolSearch: true}, nil)
+	ts := planTools(tools, Capabilities{UpfrontTools: 20, NativeToolSearch: true}, nil, false)
 
 	got := ts.callable()
 	require.Len(t, got, 30)
@@ -173,7 +174,7 @@ func TestPlanTools_NativeSearchDefersAllButOne(t *testing.T) {
 // Under the limit nothing is deferred and there is nothing to load.
 func TestPlanTools_UnderTheLimitSendsEverything(t *testing.T) {
 	_, tools := manyTools(5)
-	got := planTools(tools, Capabilities{UpfrontTools: 20}, nil).callable()
+	got := planTools(tools, Capabilities{UpfrontTools: 20}, nil, false).callable()
 	assert.Len(t, got, 5)
 	for _, tool := range got {
 		assert.False(t, tool.Deferred)
@@ -185,7 +186,7 @@ func TestPlanTools_UnderTheLimitSendsEverything(t *testing.T) {
 // refuses to invent one.
 func TestLoadTools(t *testing.T) {
 	_, tools := manyTools(30)
-	ts := planTools(tools, Capabilities{UpfrontTools: 20}, nil)
+	ts := planTools(tools, Capabilities{UpfrontTools: 20}, nil, false)
 
 	assert.Contains(t, ts.loadTool().Description, "demo_tool_29")
 
@@ -365,19 +366,19 @@ func TestPlanTools_StarterSetStaysLoaded(t *testing.T) {
 	_, tools := manyTools(30)
 	tools = append(tools, Tool{Name: "compose_record_lookup"}, Tool{Name: "system_skill_lookup"})
 
-	client := planTools(tools, Capabilities{UpfrontTools: 20}, nil)
-	assert.Equal(t, []string{loadToolsName, "compose_record_lookup", "system_skill_lookup"}, toolNames(client.callable()))
+	client := planTools(tools, Capabilities{UpfrontTools: 20}, nil, false)
+	assert.Equal(t, []string{loadToolsName, "system_skill_lookup", "compose_record_lookup"}, toolNames(client.callable()))
 	assert.NotContains(t, client.loadTool().Description, "compose_record_lookup", "a loaded tool is not offered for loading")
 	assert.Empty(t, client.load(map[string]any{"names": []any{"compose_record_lookup"}}).Loaded)
 
-	native := planTools(tools, Capabilities{UpfrontTools: 20, NativeToolSearch: true}, nil).callable()
+	native := planTools(tools, Capabilities{UpfrontTools: 20, NativeToolSearch: true}, nil, false).callable()
 	var loaded []string
 	for _, tool := range native {
 		if !tool.Deferred {
 			loaded = append(loaded, tool.Name)
 		}
 	}
-	assert.Equal(t, []string{"compose_record_lookup", "system_skill_lookup"}, loaded)
+	assert.Equal(t, []string{"system_skill_lookup", "compose_record_lookup"}, loaded)
 }
 
 // The model's reasoning summary is kept with the turn it belongs to and
@@ -816,4 +817,39 @@ func TestRun_ResumeRunsTheApprovedCall(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 1, results, "one result per call")
+}
+
+// A conversation starts with one pair of record tools, chosen on its first
+// turn and kept: the project pair when it began on a project's screen, the
+// compose pair otherwise and always for a project agent, which reads its
+// project's namespace with the compose tools.
+func TestPlanTools_StartsWithOneRecordPair(t *testing.T) {
+	_, tools := manyTools(30)
+	for _, n := range append(append([]string(nil), composeRecordTools...), projectRecordTools...) {
+		tools = append(tools, Tool{Name: n})
+	}
+	caps := Capabilities{UpfrontTools: 20, NativeToolSearch: true}
+	at := func(execCtx map[string]any) types.AiConversationMessage {
+		return turnContextMessage(testCtx(), activeAgent(), execCtx, time.Now())
+	}
+	onProject := at(map[string]any{"routePath": "/projects/42/build/modules", "routeParams": map[string]any{"projectId": "42"}})
+	elsewhere := at(map[string]any{"routePath": "/compose/ns/crm/pages"})
+	loaded := func(ts *toolSet) (out []string) {
+		for _, tool := range ts.callable() {
+			if !tool.Deferred {
+				out = append(out, tool.Name)
+			}
+		}
+		return out
+	}
+
+	assert.Equal(t, composeRecordTools, loaded(planTools(tools, caps, []types.AiConversationMessage{elsewhere}, false)))
+	assert.Equal(t, composeRecordTools, loaded(planTools(tools, caps, nil, false)), "no context is no project")
+
+	later := []types.AiConversationMessage{onProject, {Role: "user", Content: "hi"}, {Role: "assistant", Content: "Hi."}, elsewhere}
+	assert.Equal(t, projectRecordTools, loaded(planTools(tools, caps, later, false)),
+		"the pair is the first turn's, wherever the person is now")
+
+	assert.Equal(t, composeRecordTools, loaded(planTools(tools, caps, []types.AiConversationMessage{onProject}, true)),
+		"a project agent reads its namespace with the compose tools")
 }

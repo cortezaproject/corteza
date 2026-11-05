@@ -26,18 +26,61 @@ const loadToolsLimit = 5
 
 // starterTools stay loaded whenever they are granted: the everyday reads most
 // questions begin with, so a first question does not cost a load_tools call.
-// Order is the order they are sent in.
+// Order is the order they are sent in; the record pair follows them.
 var starterTools = []string{
 	"discovery_search",
 	"compose_namespace_lookup",
 	"compose_module_lookup",
-	"compose_record_lookup",
-	"compose_record_report",
 	"system_skill_lookup",
 	"system_project_lookup",
 	"system_project_module_lookup",
-	"system_project_record_lookup",
-	"system_project_record_report",
+}
+
+// The record tools a conversation starts with are one pair: the compose pair
+// reads any namespace, the project pair a project by its projectID. The other
+// pair stays deferred.
+var (
+	composeRecordTools = []string{"compose_record_lookup", "compose_record_report"}
+	projectRecordTools = []string{"system_project_record_lookup", "system_project_record_report"}
+)
+
+// recordToolsFor is the record pair a conversation starts with. A project
+// agent reads its project's namespace with the compose tools; any other agent
+// gets the project pair when its conversation began on a project's screen. It
+// is decided from the first turn, so the tool list, which leads the cached
+// prompt, does not change as the person moves between screens.
+func recordToolsFor(projectAgent bool, history []types.AiConversationMessage) []string {
+	if !projectAgent && startedInProject(history) {
+		return projectRecordTools
+	}
+	return composeRecordTools
+}
+
+// startedInProject reports whether the conversation's first turn came from a
+// project's screen: the caller context it carried names a projectId.
+func startedInProject(history []types.AiConversationMessage) bool {
+	for _, m := range history {
+		if m.Role != roleContext {
+			continue
+		}
+		_, rest, ok := strings.Cut(m.Content, callerContextFence+"\n")
+		if !ok {
+			return false
+		}
+		body, _, ok := strings.Cut(rest, "\n"+callerContextFence)
+		if !ok {
+			return false
+		}
+		var ctx struct {
+			ProjectID   string            `json:"projectID"`
+			RouteParams map[string]string `json:"routeParams"`
+		}
+		if json.Unmarshal([]byte(body), &ctx) != nil {
+			return false
+		}
+		return ctx.ProjectID != "" || ctx.RouteParams["projectId"] != ""
+	}
+	return false
 }
 
 // toolSet is the agent's granted tools split into what the model can call now
@@ -61,8 +104,9 @@ type toolSet struct {
 }
 
 // planTools decides which of tools are callable up front, given the model's
-// capabilities and what earlier turns of the conversation loaded.
-func planTools(tools []Tool, caps Capabilities, history []types.AiConversationMessage) *toolSet {
+// capabilities, what earlier turns of the conversation loaded and whether the
+// agent belongs to a project.
+func planTools(tools []Tool, caps Capabilities, history []types.AiConversationMessage, projectAgent bool) *toolSet {
 	sorted := append([]Tool(nil), tools...)
 	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
 
@@ -84,7 +128,7 @@ func planTools(tools []Tool, caps Capabilities, history []types.AiConversationMe
 
 	all := ts.order
 	ts.order = nil
-	for _, name := range starterTools {
+	for _, name := range append(append([]string(nil), starterTools...), recordToolsFor(projectAgent, history)...) {
 		if _, granted := ts.all[name]; granted {
 			ts.starter = append(ts.starter, name)
 			ts.loaded[name] = true
