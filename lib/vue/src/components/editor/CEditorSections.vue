@@ -120,13 +120,19 @@
           <div v-show="!view" class="contents" data-editor-sections-cards>
             <slot />
           </div>
-          <div
+          <CPanel
             v-if="view"
-            class="flex-1 min-h-0 flex flex-col"
+            fill
+            current
+            :flush="openView?.flush"
+            :icon="openView?.icon"
+            :title="openView?.title"
+            :description="openView?.description"
+            class="flex-1"
             :data-editor-sections-view-panel="view"
           >
             <slot :name="`view-${view}`" />
-          </div>
+          </CPanel>
         </div>
 
         <div
@@ -154,6 +160,7 @@ import {
   type PropType,
 } from 'vue'
 import { editorSectionsKey, type EditorSectionEntry, type EditorSectionsView } from './context'
+import CPanel from '../card/CPanel.vue'
 
 // An editor's stack of CEditorSection cards with a rail that names each
 // section, jumps to it and marks the one in view. The rail shows from
@@ -173,7 +180,8 @@ const props = defineProps({
   // without a toolbar; a toolbar slot implies it
   fill: { type: Boolean, default: false },
   // Rail entries under the sections that each swap the cards and the toolbar
-  // for the `view-<id>` slot; the rail then always shows, with the sections'
+  // for the `view-<id>` slot, drawn in a card headed by the view's icon,
+  // title and description; the rail then always shows, with the sections'
   // groups (Configure where a section names none) and Operate, beside the
   // cards from 1000px and above them below that
   views: { type: Array as PropType<EditorSectionsView[]>, default: () => [] },
@@ -190,6 +198,9 @@ const emit = defineEmits<{ 'update:view': [id: string | null] }>()
 const slots = useSlots()
 const filled = computed(() => props.fill || !!slots.toolbar)
 const hasViews = computed(() => props.views.length > 0)
+// The open view, headed in the cards' own look: its icon and title in the
+// current colours, as the section in view has them, and its description.
+const openView = computed(() => props.views.find(v => v.id === props.view) || null)
 // Rail headings show with views or once a section names its group.
 const showGroups = computed(() => hasViews.value || sections.value.some(s => s.group))
 

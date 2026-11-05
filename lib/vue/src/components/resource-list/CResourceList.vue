@@ -39,7 +39,12 @@
       </template>
     </CPageHeader>
 
-    <CPanel flush fill class="flex-1">
+    <CPanel
+      flush
+      fill
+      class="flex-1"
+      :class="{ '!border-0 !rounded-none !bg-transparent': embedded }"
+    >
       <div class="flex-1 overflow-auto min-h-0 min-w-0 flex flex-col h-full w-full">
         <div
           v-if="filterChips.length"
@@ -366,6 +371,8 @@ const props = defineProps({
     type: Object,
     default: () => ({}),
   },
+  // The list sits inside another card: its table drops its own frame.
+  embedded: { type: Boolean, default: false },
   hideSearch: {
     type: Boolean,
     default: false,

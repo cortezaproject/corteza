@@ -1,7 +1,6 @@
 <template>
   <div class="flex flex-col gap-4 min-w-0" data-testid="token-usage">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-description">{{ description }}</p>
+    <div class="flex justify-end">
       <RangeSelect v-model="range" />
     </div>
 
@@ -181,7 +180,6 @@ const props = defineProps({
   load: { type: Function, required: true },
   // what the second table lists: 'conversation' for an agent, 'agent' for a provider
   scope: { type: String, default: 'conversation' },
-  description: { type: String, default: '' },
   // the route an agent row opens, given the row; null for none
   agentRoute: { type: Function, default: null },
 })

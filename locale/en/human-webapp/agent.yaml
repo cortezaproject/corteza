@@ -174,7 +174,9 @@ editor:
     required: System prompt is required
   tabs:
     exec: Inspect
+    execDescription: Each run in the chat beside it, step by step — the model's calls, the tools it ran with their results, and the prompt it was given.
     history: History
+    historyDescription: Past conversations with this agent. Open one to continue it in the chat.
     usage: Usage
   temperature:
     help: Controls randomness. Lower values (0.0) are more deterministic, higher values (1.0) are more creative. Only supported on certain models.

@@ -231,6 +231,20 @@ describe('Agent editor rail', () => {
     ])
   })
 
+  it('heads each view with its title and what it shows', async () => {
+    const w = await mountEditor()
+    for (const [id, key] of [
+      ['exec', 'agent.editor.tabs.execDescription'],
+      ['history', 'agent.editor.tabs.historyDescription'],
+      ['usage', 'agent.tokenUsage.agentDescription'],
+    ]) {
+      await w.find(`[data-editor-sections-view="${id}"]`).trigger('click')
+      await flushPromises()
+      const panel = w.find(`[data-editor-sections-view-panel="${id}"]`)
+      expect(panel.find('[data-section-part="description"]').text()).toBe(key)
+    }
+  })
+
   it('keeps the name and the Active switch in the Instructions card, not the header', async () => {
     const w = await mountEditor()
     const toolbar = w.find('[data-editor-sections-toolbar]')

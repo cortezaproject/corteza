@@ -63,9 +63,7 @@
           />
 
           <template #view-sessions>
-            <div
-              class="flex-1 min-h-0 flex flex-col bg-surface border border-surface rounded-xl overflow-hidden"
-            >
+            <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
               <CChatbotInbox
                 :chatbot-i-ds="[chatbot.chatbotID]"
                 :status-filter="['handoff_requested', 'handoff_active', 'active', 'closed']"
@@ -165,7 +163,9 @@ const views = computed(() =>
         {
           id: 'sessions',
           title: t('chatbot.editor.tabs.sessions'),
+          description: t('chatbot.editor.tabs.sessionsDescription'),
           icon: resourceKind('system:chatbot-session').icon,
+          flush: true,
         },
       ],
 )

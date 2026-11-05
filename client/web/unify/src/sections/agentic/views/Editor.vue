@@ -702,13 +702,13 @@
             </div>
           </CEditorSection>
           <template #view-exec>
-            <CPanel fill flush class="flex-1 overflow-hidden">
+            <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
               <AiTrace
                 :key="'trace-' + activeConvIndex"
                 :agent="agent"
                 :conversation="activeConversation"
               />
-            </CPanel>
+            </div>
           </template>
 
           <template #view-usage>
@@ -716,7 +716,6 @@
               <TokenUsage
                 :load="loadTokenUsage"
                 scope="conversation"
-                :description="$t('agent.tokenUsage.agentDescription')"
                 @open-conversation="openHistoryChat({ aiConversationID: $event })"
               />
             </div>
@@ -743,10 +742,10 @@
                   resourceSingle: $t('general.label.conversation.single'),
                   resourcePlural: $t('general.label.conversation.plural'),
                 }"
+                embedded
                 @row-click="openHistoryChat($event)"
                 @page-change="onConversationsPageChange"
                 @sort="onConversationsSort"
-                class="w-full border border-surface rounded-xl"
               >
                 <template #empty>
                   {{ $t('agent.editor.history.empty') }}
@@ -967,13 +966,34 @@ const { capture, markSaved } = useDraftGuard({
 // The open rail view; null shows the config sections
 const activeView = ref(null)
 const views = computed(() => [
-  { id: 'exec', title: t('agent.editor.tabs.exec'), icon: 'pi pi-bolt' },
+  {
+    id: 'exec',
+    title: t('agent.editor.tabs.exec'),
+    description: t('agent.editor.tabs.execDescription'),
+    icon: 'pi pi-bolt',
+    flush: true,
+  },
   ...(isCreate.value
     ? []
-    : [{ id: 'history', title: t('agent.editor.tabs.history'), icon: 'pi pi-history' }]),
+    : [
+        {
+          id: 'history',
+          title: t('agent.editor.tabs.history'),
+          description: t('agent.editor.tabs.historyDescription'),
+          icon: 'pi pi-history',
+          flush: true,
+        },
+      ]),
   // Token use is shown to those who can edit the agent.
   ...(!isCreate.value && agent.value?.canUpdateAgent
-    ? [{ id: 'usage', title: t('agent.editor.tabs.usage'), icon: 'pi pi-chart-bar' }]
+    ? [
+        {
+          id: 'usage',
+          title: t('agent.editor.tabs.usage'),
+          description: t('agent.tokenUsage.agentDescription'),
+          icon: 'pi pi-chart-bar',
+        },
+      ]
     : []),
 ])
 const formRef = ref(null)

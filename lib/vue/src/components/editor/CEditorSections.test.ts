@@ -390,7 +390,15 @@ describe('CEditorSections views', () => {
           h(
             CEditorSections,
             {
-              views: [{ id: 'inbox', title: 'Inbox', icon: 'pi pi-inbox' }],
+              views: [
+                {
+                  id: 'inbox',
+                  title: 'Inbox',
+                  icon: 'pi pi-inbox',
+                  description: 'Messages waiting for a reply.',
+                  flush: true,
+                },
+              ],
               aside: 390,
               view: view.value,
               'onUpdate:view': (v: string | null) => (view.value = v),
@@ -476,6 +484,22 @@ describe('CEditorSections views', () => {
     const toolbar = w.find('[data-editor-sections-toolbar]').element as HTMLElement
     expect(toolbar.style.display).toBe('none')
     expect(w.find('[data-editor-sections-item][aria-current]').exists()).toBe(false)
+  })
+
+  it('heads the open view the way a section in view is headed', async () => {
+    const w = await mountViewed()
+    await viewItem(w).trigger('click')
+    await nextTick()
+
+    const panel = w.find('[data-editor-sections-view-panel="inbox"]')
+    expect(panel.find('[data-section-part="title"]').text()).toBe('Inbox')
+    expect(panel.find('[data-section-part="title"]').attributes('data-current')).toBe('true')
+    expect(panel.find('[data-section-part="icon"] i').classes()).toContain('pi-inbox')
+    expect(panel.find('[data-section-part="description"]').text()).toBe(
+      'Messages waiting for a reply.',
+    )
+    expect(panel.find('[data-section-part="body"]').classes()).not.toContain('p-4')
+    expect(panel.find('[data-section-part="body"] [data-test-id="inbox"]').exists()).toBe(true)
   })
 
   it('closes the view when a section is picked in the rail', async () => {

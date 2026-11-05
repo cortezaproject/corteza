@@ -22,6 +22,10 @@ export interface EditorSectionsView {
   id: string
   title: string
   icon?: string
+  // One line under the title in the view's header, the way a section has one.
+  description?: string
+  // The body runs edge to edge, for a table, a trace or an inbox.
+  flush?: boolean
 }
 
 export interface EditorSectionsContext {

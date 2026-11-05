@@ -195,6 +195,7 @@ editor:
     uploadNeedsSave: Save the chatbot first, then upload images.
   tabs:
     sessions: Sessions
+    sessionsDescription: Conversations people had with this chatbot, those handed to a person included. Open one to read it or take it over.
   titleCreate: Create chatbot
   titleEdit: Edit chatbot
   widgetKey:
