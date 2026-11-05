@@ -1,0 +1,28 @@
+// The icons an agent, chatbot, TAQ or workflow can pick for its tile in its
+// section's navigation; the server's tools accept the same list (iconargs).
+export const ITEM_ICONS = [
+  'pi pi-sparkles',
+  'pi pi-comments',
+  'pi pi-bolt',
+  'pi pi-sitemap',
+  'pi pi-microchip-ai',
+  'pi pi-send',
+  'pi pi-bell',
+  'pi pi-envelope',
+  'pi pi-inbox',
+  'pi pi-users',
+  'pi pi-user',
+  'pi pi-briefcase',
+  'pi pi-shield',
+  'pi pi-chart-line',
+  'pi pi-calendar',
+  'pi pi-clock',
+  'pi pi-book',
+  'pi pi-globe',
+  'pi pi-cog',
+  'pi pi-file',
+  'pi pi-heart',
+  'pi pi-box',
+  'pi pi-truck',
+  'pi pi-search',
+]

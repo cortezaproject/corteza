@@ -71,4 +71,111 @@ describe('CGroupedNav', () => {
     await w.find('[data-nav-item="special"]').trigger('click')
     expect(w.emitted('select')?.[0][0]).toMatchObject({ key: 'special' })
   })
+
+  it('counts a group beside its heading when given a count', () => {
+    const w = mount(CGroupedNav, {
+      props: { groups: [{ key: 'taqs', label: 'TAQs', count: 20, items: [] }] },
+      global: { plugins: [router] },
+    })
+    expect(w.find('[data-nav-part="count"]').text()).toBe('20')
+    expect(render().find('[data-nav-part="count"]').exists()).toBe(false)
+  })
+})
+
+describe('CGroupedNav rows with more to them', () => {
+  const tree = [
+    {
+      key: 'pages',
+      label: 'Pages',
+      hue: 'blue',
+      items: [
+        {
+          key: 'accounts',
+          label: 'Accounts',
+          icon: 'pi pi-building',
+          labels: { tier: '' },
+          children: [
+            {
+              key: 'account',
+              label: 'Account',
+              icon: 'pi pi-file',
+              children: [{ key: 'notes', label: 'Account notes', icon: 'pi pi-book' }],
+            },
+          ],
+        },
+        {
+          key: 'contacts',
+          label: 'Contacts',
+          icon: 'pi pi-users',
+          image: '/logo.png',
+          search: 'people',
+        },
+      ],
+    },
+    {
+      key: 'admin',
+      label: 'Admin panel',
+      items: [{ key: 'modules', label: 'Modules', icon: 'pi pi-database' }],
+    },
+  ]
+
+  const mountTree = (current = '') =>
+    mount(CGroupedNav, {
+      props: { groups: tree, current, searchPlaceholder: 'Search', noResultsLabel: 'Nothing' },
+      global: {
+        plugins: [router],
+        stubs: { CLabelList: { template: '<span data-stub-labels />' } },
+      },
+    })
+
+  const keys = (w: ReturnType<typeof mountTree>) =>
+    w.findAll('[data-nav-item]').map(r => r.attributes('data-nav-item'))
+
+  it('nests rows under their parent, compact, at every depth', () => {
+    const w = mountTree()
+    expect(keys(w)).toEqual(['accounts', 'account', 'notes', 'contacts', 'modules'])
+    expect(w.find('[data-nav-item="account"]').classes()).toContain('min-h-9')
+    expect(w.find('[data-nav-item="accounts"]').classes()).toContain('min-h-12')
+    expect(w.findAll('[data-nav-part="children"]')).toHaveLength(2)
+  })
+
+  it('draws labels under a row that has them, and an image in place of the icon', () => {
+    const w = mountTree()
+    expect(w.find('[data-nav-item="accounts"] [data-stub-labels]').exists()).toBe(true)
+    expect(w.find('[data-nav-item="modules"] [data-stub-labels]').exists()).toBe(false)
+    expect(w.find('[data-nav-item="contacts"] img').attributes('src')).toBe('/logo.png')
+  })
+
+  it('marks a nested row current and lets it take its parent group hue', () => {
+    const w = mountTree('account')
+    expect(w.find('[data-nav-item="account"]').attributes('aria-current')).toBe('page')
+    expect(
+      w.find('[data-nav-item="account"] [data-entity-part="tile"]').classes().join(' '),
+    ).toContain(HUES.blue.solid.split(' ')[0])
+  })
+
+  it('searches the tree: a match keeps the rows above it, its own subtree and its search text', async () => {
+    const w = mountTree()
+    const search = w.find('[data-testid="grouped-nav-search"] input')
+
+    await search.setValue('notes')
+    expect(keys(w)).toEqual(['accounts', 'account', 'notes'])
+
+    await search.setValue('people')
+    expect(keys(w)).toEqual(['contacts'])
+
+    await search.setValue('account')
+    expect(keys(w)).toEqual(['accounts', 'account', 'notes'])
+
+    await search.setValue('admin')
+    expect(keys(w)).toEqual(['modules'])
+
+    await search.setValue('zzz')
+    expect(keys(w)).toEqual([])
+    expect(w.find('[data-nav-part="no-results"]').text()).toBe('Nothing')
+  })
+
+  it('shows no search box unless given a placeholder', () => {
+    expect(render().find('[data-testid="grouped-nav-search"]').exists()).toBe(false)
+  })
 })

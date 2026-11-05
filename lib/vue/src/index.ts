@@ -128,6 +128,7 @@ export {
   withPagePreset,
 } from './utils/pageIcons'
 export type { PageNavIcon, PagePreset } from './utils/pageIcons'
+export { ITEM_ICONS } from './utils/itemIcons'
 export {
   avatarStack,
   initialsOf,
