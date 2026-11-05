@@ -277,3 +277,7 @@ Two files with one basename (`calendar/page-block.ts` and `geometry/page-block.t
 ## `dev_format_run` with no arguments formats a peer's files in the primary
 
 "What you changed" is every modified file in the checkout, not this session's: in the shared primary it ran prettier over another live session's in-flight desk files. Check `git status` / `board.sh` first and pass `files` by name whenever a peer is busy in the same checkout.
+
+## Playwright hides scrollbars, so layout checks miss what they take up
+
+Chromium under Playwright (`uiverify.mjs`, e2e, any `chromium.launch()`) runs with `--hide-scrollbars`: a scroller's `offsetWidth - clientWidth` is 0, and a column inside a scrolling area measures as wide as one outside it. A browser with classic scrollbars takes 15–17 px off the inner one, so edges that line up in every check sit a scrollbar apart on screen. To measure with them, launch with `chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })`.
