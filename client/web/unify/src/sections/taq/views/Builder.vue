@@ -565,6 +565,8 @@
       :initial-description="editor.automation.value.meta?.description"
       :initial-labels="editor.automation.value.labels"
       :initial-run-as="editor.automation.value.runAs"
+      :initial-icon="editor.automation.value.meta?.icon"
+      :initial-color="editor.automation.value.meta?.color"
       :project-i-d="editor.automation.value.projectID"
       :read-only="editor.readOnly.value"
       @saved="handleConfigSave"
@@ -752,9 +754,13 @@ const showUnsavedDialog = ref(false)
 // Config Modal State
 const showConfigDialog = ref(false)
 
-function handleConfigSave({ name, description, labels, runAs }) {
+function handleConfigSave({ name, description, labels, runAs, icon, color }) {
+  const meta = { ...editor.automation.value.meta, short: name, description }
+  meta.color = color || undefined
+  // A preset picked is stored by its class; none clears the icon.
+  if (icon !== undefined) meta.icon = icon ? { type: 'name', value: icon } : undefined
   editor.updateSettings({
-    meta: { ...editor.automation.value.meta, short: name, description },
+    meta,
     labels: labels || {},
     runAs: runAs || '0',
   })

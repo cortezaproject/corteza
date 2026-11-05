@@ -1,34 +1,27 @@
 <template>
-  <div class="flex flex-col h-full">
-    <CSidebarSearchNav
-      class="flex-1 min-h-0"
-      :items="navItems"
-      id-key="_id"
-      parent-key="_parentId"
-      label-key="_label"
-      icon-key="_icon"
-      divider-key="_divider"
-      route-key="_route"
-      match-type="exact"
-      :placeholder="t('agent.list.searchPlaceholder')"
+  <div class="flex flex-col h-full px-2 pb-4">
+    <CGroupedNav
+      class="flex-1"
+      :groups="groups"
+      :current="current"
+      :search-placeholder="t('agent.list.searchPlaceholder')"
       :no-results-label="t('sidebar.noResults')"
-      expand-all
     />
   </div>
 </template>
 
 <script setup>
-import { resourceKind, useAgentStore } from '@planetcrust/human-vue'
-import { components } from '@planetcrust/human-vue'
-import { computed, inject, onMounted } from 'vue'
+import { CONCERN_HUES, components, resourceKind, useAgentStore } from '@planetcrust/human-vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { itemNavGroups, itemRow } from '../../../utils/itemNav'
 
-const { CSidebarSearchNav } = components
+const { CGroupedNav } = components
 const { t } = useI18n()
+const route = useRoute()
 
 const kind = resourceKind('system:agent')
-
-const $SystemAPI = inject('$SystemAPI')
 const agentStore = useAgentStore()
 
 // The shell does global setup only; each section fetches what its own nav needs.
@@ -38,27 +31,33 @@ onMounted(() => {
   }
 })
 
-const navItems = computed(() => [
-  {
-    _id: 'agents',
-    _parentId: '0',
-    _label: t('navigation.agents'),
-    _icon: kind.icon,
-    _route: { name: 'agentic' },
-  },
-  ...[...agentStore.list]
-    .sort((a, b) => {
-      const labelA = a.meta?.short || a.handle || ''
-      const labelB = b.meta?.short || b.handle || ''
-      return labelA.localeCompare(labelB)
-    })
-    .map(a => ({
-      _id: a.agentID,
-      _parentId: 'agents',
-      _icon: kind.icon,
-      _label: a.meta?.short || a.handle || t('agent.list.untitled'),
-      _search: a.handle || '',
-      _route: { name: 'agentic.edit', params: { agentID: a.agentID } },
-    })),
-])
+const groups = computed(() =>
+  itemNavGroups({
+    screens: [
+      {
+        key: 'all',
+        label: t('navigation.all.agents'),
+        icon: 'pi pi-list',
+        to: { name: 'agentic' },
+      },
+    ],
+    heading: t('navigation.agents'),
+    hue: CONCERN_HUES.ai,
+    items: agentStore.list.map(a =>
+      itemRow({
+        key: a.agentID,
+        label: a.meta?.short || a.handle || t('agent.list.untitled'),
+        search: a.handle,
+        icon: a.meta?.icon,
+        color: a.meta?.color,
+        kindIcon: kind.icon,
+        labels: a.labels,
+        projectID: a.projectID,
+        to: { name: 'agentic.edit', params: { agentID: a.agentID } },
+      }),
+    ),
+  }),
+)
+
+const current = computed(() => (route.params.agentID ? String(route.params.agentID) : ''))
 </script>

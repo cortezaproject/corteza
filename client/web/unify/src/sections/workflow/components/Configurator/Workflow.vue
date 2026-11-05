@@ -52,6 +52,14 @@
         </small>
       </CFormGroup>
 
+      <ItemTileInput
+        :icon="localWorkflow.meta.icon"
+        :color="localWorkflow.meta.color"
+        :disabled="!canUpdateWorkflow"
+        @update:icon="localWorkflow.meta.icon = $event"
+        @update:color="localWorkflow.meta.color = $event"
+      />
+
       <CFormGroup :label="$t('configurator.description.label')">
         <MarkdownTextarea
           :html="false"
@@ -222,6 +230,7 @@ import Import from '../Import.vue'
 import Export from '../Export.vue'
 import NamespaceModuleSelector from '../NamespaceModuleSelector.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import ItemTileInput from '@/components/ItemTileInput.vue'
 
 const { CInputLabel, CInputSelect, CInputUser } = components
 
@@ -247,6 +256,7 @@ export default {
     CInputUser,
     Import,
     Export,
+    ItemTileInput,
     MarkdownTextarea,
     NamespaceModuleSelector,
   },

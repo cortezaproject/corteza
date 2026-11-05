@@ -33,6 +33,11 @@ admin:
     workflows: Workflows
 adminPanel: Admin panel
 agents: Agents
+all:
+  agents: All agents
+  chatbots: All chatbots
+  taqs: All TAQs
+  workflows: All workflows
 appList:
   clearHome: Remove as Home
   homeCleared: '{app} no longer opens when you sign in or select Home. You will see the application list instead, or the home page an administrator set for everyone.'
@@ -83,6 +88,12 @@ search:
   recentSearches: Recent Searches
   recordRedirectError: Error navigating to record
 sessions: Sessions
+taqs: TAQs
+tile:
+  color: Colour in the navigation
+  icon: Icon in the navigation
+  noColor: The section's own colour
+  noIcon: The kind's own icon
 themes:
   labels:
     dark: Dark

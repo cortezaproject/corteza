@@ -1,63 +1,64 @@
 <template>
-  <div class="flex flex-col h-full">
-    <CSidebarSearchNav
-      class="flex-1 min-h-0"
-      :items="navItems"
-      id-key="_id"
-      parent-key="_parentId"
-      label-key="_label"
-      icon-key="_icon"
-      divider-key="_divider"
-      route-key="_route"
-      match-type="exact"
-      :placeholder="t('general.workflow.searchPlaceholder')"
+  <div class="flex flex-col h-full px-2 pb-4">
+    <CGroupedNav
+      class="flex-1"
+      :groups="groups"
+      :current="current"
+      :search-placeholder="t('general.workflow.searchPlaceholder')"
       :no-results-label="t('sidebar.noResults')"
-      expand-all
     />
   </div>
 </template>
 
 <script setup>
-import { resourceKind, useWorkflowStore } from '@planetcrust/human-vue'
-import { components } from '@planetcrust/human-vue'
+import { CONCERN_HUES, components, resourceKind, useWorkflowStore } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { itemNavGroups, itemRow } from '../../../utils/itemNav'
 
-const { CSidebarSearchNav } = components
+const { CGroupedNav } = components
 const { t } = useI18n()
+const route = useRoute()
 
 const kind = resourceKind('automation:workflow')
-
 const workflowStore = useWorkflowStore()
 
-// The shell does global setup only; each section fetches what its own nav needs.
+// The shell does global setup only; each section fetches what its own nav
+// needs: every workflow, disabled ones included.
 onMounted(() => {
   if (!workflowStore.list.length) {
-    workflowStore.fetchList()
+    workflowStore.fetchList({ disabled: 1 })
   }
 })
 
-const navItems = computed(() => [
-  {
-    _id: 'workflows',
-    _parentId: '0',
-    _label: t('navigation.workflows'),
-    _icon: kind.icon,
-    _route: { name: 'workflow.list' },
-  },
-  ...[...workflowStore.list]
-    .sort((a, b) => {
-      const labelA = a.meta?.name || a.handle || ''
-      const labelB = b.meta?.name || b.handle || ''
-      return labelA.localeCompare(labelB)
-    })
-    .map(w => ({
-      _id: w.workflowID,
-      _parentId: 'workflows',
-      _icon: kind.icon,
-      _label: w.meta?.name || w.handle || t('workflow.untitled'),
-      _search: w.handle || '',
-      _route: { name: 'workflow.edit', params: { workflowID: w.workflowID } },
-    })),
-])
+const groups = computed(() =>
+  itemNavGroups({
+    screens: [
+      {
+        key: 'all',
+        label: t('navigation.all.workflows'),
+        icon: 'pi pi-list',
+        to: { name: 'workflow.list' },
+      },
+    ],
+    heading: t('navigation.workflows'),
+    hue: CONCERN_HUES.automation,
+    items: workflowStore.list.map(w =>
+      itemRow({
+        key: w.workflowID,
+        label: w.meta?.name || w.handle || t('workflow.untitled'),
+        search: w.handle,
+        icon: w.meta?.icon,
+        color: w.meta?.color,
+        kindIcon: kind.icon,
+        labels: w.labels,
+        projectID: w.projectID,
+        to: { name: 'workflow.edit', params: { workflowID: w.workflowID } },
+      }),
+    ),
+  }),
+)
+
+const current = computed(() => (route.params.workflowID ? String(route.params.workflowID) : ''))
 </script>

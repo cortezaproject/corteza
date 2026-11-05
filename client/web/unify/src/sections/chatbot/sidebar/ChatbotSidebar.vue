@@ -1,35 +1,28 @@
 <template>
-  <div class="flex flex-col h-full">
-    <CSidebarSearchNav
-      class="flex-1 min-h-0"
-      :items="navItems"
-      id-key="_id"
-      parent-key="_parentId"
-      label-key="_label"
-      icon-key="_icon"
-      divider-key="_divider"
-      route-key="_route"
-      match-type="exact"
-      :placeholder="t('chatbot.list.searchPlaceholder')"
+  <div class="flex flex-col h-full px-2 pb-4">
+    <CGroupedNav
+      class="flex-1"
+      :groups="groups"
+      :current="current"
+      :search-placeholder="t('chatbot.list.searchPlaceholder')"
       :no-results-label="t('sidebar.noResults')"
-      expand-all
     />
   </div>
 </template>
 
 <script setup>
-import { resourceKind, useChatbotStore } from '@planetcrust/human-vue'
-import { components } from '@planetcrust/human-vue'
-import { computed, inject, onMounted } from 'vue'
+import { CONCERN_HUES, components, resourceKind, useChatbotStore } from '@planetcrust/human-vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { itemNavGroups, itemRow } from '../../../utils/itemNav'
 
-const { CSidebarSearchNav } = components
+const { CGroupedNav } = components
 const { t } = useI18n()
+const route = useRoute()
 
 const kind = resourceKind('system:chatbot')
 const sessionKind = resourceKind('system:chatbot-session')
-
-const $SystemAPI = inject('$SystemAPI')
 const chatbotStore = useChatbotStore()
 
 // The shell does global setup only; the section loads the list its nav renders.
@@ -39,34 +32,41 @@ onMounted(() => {
   }
 })
 
-const navItems = computed(() => [
-  {
-    _id: 'chatbots',
-    _parentId: '0',
-    _label: t('navigation.chatbots'),
-    _icon: kind.icon,
-    _route: { name: 'chatbot' },
-  },
-  {
-    _id: 'sessions',
-    _parentId: '0',
-    _label: t('navigation.sessions'),
-    _icon: sessionKind.icon,
-    _route: { name: 'chatbot.sessions' },
-  },
-  ...[...chatbotStore.list]
-    .sort((a, b) => {
-      const labelA = a.name || a.handle || ''
-      const labelB = b.name || b.handle || ''
-      return labelA.localeCompare(labelB)
-    })
-    .map(c => ({
-      _id: c.chatbotID,
-      _parentId: 'chatbots',
-      _icon: kind.icon,
-      _label: c.name || c.handle || t('chatbot.list.unnamed') || c.chatbotID,
-      _search: c.handle || '',
-      _route: { name: 'chatbot.edit', params: { chatbotID: c.chatbotID } },
-    })),
-])
+const groups = computed(() =>
+  itemNavGroups({
+    screens: [
+      {
+        key: 'all',
+        label: t('navigation.all.chatbots'),
+        icon: 'pi pi-list',
+        to: { name: 'chatbot' },
+      },
+      {
+        key: 'sessions',
+        label: t('navigation.sessions'),
+        icon: sessionKind.icon,
+        to: { name: 'chatbot.sessions' },
+      },
+    ],
+    heading: t('navigation.chatbots'),
+    hue: CONCERN_HUES.ai,
+    items: chatbotStore.list.map(c =>
+      itemRow({
+        key: c.chatbotID,
+        label: c.name || c.handle || t('chatbot.list.unnamed'),
+        search: c.handle,
+        icon: c.icon,
+        color: c.color,
+        kindIcon: kind.icon,
+        labels: c.labels,
+        to: { name: 'chatbot.edit', params: { chatbotID: c.chatbotID } },
+      }),
+    ),
+  }),
+)
+
+const current = computed(() => {
+  if (route.name === 'chatbot.sessions') return 'sessions'
+  return route.params.chatbotID ? String(route.params.chatbotID) : ''
+})
 </script>

@@ -1,0 +1,140 @@
+import type { Page } from '@playwright/test'
+import { byTestId, expect, test } from '../../fixtures'
+
+// Contract under test: the drawers of the agent, chatbot, TAQ and workflow
+// sections list their items under the kind's heading with a count, each row
+// the icon and colour picked in its editor, else the kind's icon in the
+// concern's hue; list headers take the section's hue. What is made here is
+// deleted in `afterAll`.
+
+const STAMP = Date.now()
+
+let workflowID = ''
+let automationID = ''
+let chatbotID = ''
+
+const open = (page: Page, section: string) =>
+  page.addInitScript(
+    s => localStorage.setItem('ui.sidebar.expanded', JSON.stringify({ [s]: true })),
+    section,
+  )
+const row = (page: Page, key: string) => page.locator(`[data-grouped-nav] [data-nav-item="${key}"]`)
+const tile = (page: Page, key: string) => row(page, key).locator('[data-entity-part="tile"]')
+
+test.beforeAll(async ({ api }) => {
+  // The e2e administrator, whom a workflow must name as its owner.
+  const me = await api.page.evaluate(
+    () =>
+      (document.querySelector('#app') as any).__vue_app__.config.globalProperties.$Auth?.user
+        ?.userID,
+  )
+  workflowID = (
+    await api.automation('workflowCreate', {
+      handle: `e2e_drawer_wf_${STAMP}`,
+      meta: { name: `E2E drawer workflow ${STAMP}` },
+      runAs: '0',
+      ownedBy: me,
+    })
+  ).workflowID
+  automationID = (
+    await api.automation('ngAutomationCreate', {
+      handle: `e2e_drawer_taq_${STAMP}`,
+      meta: { short: `E2E drawer TAQ ${STAMP}`, icon: { type: 'brand', value: 'github' } },
+    })
+  ).automationID
+  chatbotID = (
+    await api.system('chatbotCreate', {
+      name: `E2E drawer chatbot ${STAMP}`,
+      handle: `e2e_drawer_cb_${STAMP}`,
+    })
+  ).chatbotID
+})
+
+test.afterAll(async ({ api }) => {
+  if (workflowID) await api.automation('workflowDelete', { workflowID }).catch(() => {})
+  if (automationID) await api.automation('ngAutomationDelete', { automationID }).catch(() => {})
+  if (chatbotID) await api.system('chatbotDelete', { chatbotID }).catch(() => {})
+})
+
+test('a disabled workflow without an icon is its kind in orange; one picked shows after Save', async ({
+  page,
+  api,
+}) => {
+  await open(page, 'workflow')
+  await page.goto(`/workflow/${workflowID}/edit`)
+  await expect(row(page, workflowID)).toHaveAttribute('aria-current', 'page', { timeout: 30000 })
+  await expect(tile(page, workflowID)).toHaveClass(/bg-orange-500/)
+  const group = page.locator('[data-nav-group="items"]')
+  await expect(group.locator('[data-nav-part="heading"]')).toContainText('Workflows')
+
+  await byTestId(page, 'button-configure-workflow').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('[data-test-id="item-icon-bell"]').click()
+  await dialog.locator('[data-test-id="item-color-teal"]').click()
+  await dialog.locator('[data-test-id="button-save-workflow"]').click()
+
+  await expect(tile(page, workflowID)).toHaveClass(/bg-teal-600/)
+  await expect(tile(page, workflowID).locator('i')).toHaveClass(/pi-bell/)
+  const saved = await api.automation('workflowRead', { workflowID })
+  expect(saved.meta).toMatchObject({ icon: 'pi pi-bell', color: 'teal' })
+})
+
+test('a TAQ keeps its logo when only its colour changes, and takes a preset picked', async ({
+  page,
+  api,
+}) => {
+  await open(page, 'taq')
+  await page.goto(`/taq/builder/${automationID}`)
+  await expect(row(page, automationID)).toHaveAttribute('aria-current', 'page', {
+    timeout: 30000,
+  })
+  await expect(tile(page, automationID).locator('img')).toHaveAttribute(
+    'src',
+    /simpleicons.*github/,
+  )
+
+  const settings = async () => {
+    await page.locator('#topbar-title').getByText(`E2E drawer TAQ ${STAMP}`).click()
+    return page.getByRole('dialog')
+  }
+
+  let dialog = await settings()
+  await dialog.locator('[data-test-id="item-color-amber"]').click()
+  await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
+  await byTestId(page, 'taq-save').click()
+  await expect
+    .poll(async () => (await api.automation('ngAutomationRead', { automationID })).meta)
+    .toMatchObject({ color: 'amber', icon: { type: 'brand', value: 'github' } })
+
+  dialog = await settings()
+  await dialog.locator('[data-test-id="item-icon-bell"]').click()
+  await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
+  await byTestId(page, 'taq-save').click()
+  await expect(tile(page, automationID).locator('i')).toHaveClass(/pi-bell/)
+  await expect(tile(page, automationID)).toHaveClass(/bg-amber-/)
+  const saved = await api.automation('ngAutomationRead', { automationID })
+  expect(saved.meta.icon).toEqual({ type: 'name', value: 'pi pi-bell' })
+})
+
+test('a chatbot picks its icon in General; the drawer and the server keep it', async ({
+  page,
+  api,
+}) => {
+  await open(page, 'chatbot')
+  await page.goto(`/chatbot/${chatbotID}/edit`)
+  await expect(row(page, chatbotID)).toHaveAttribute('aria-current', 'page', { timeout: 30000 })
+  await expect(tile(page, chatbotID)).toHaveClass(/bg-violet-600/)
+  await page.locator('[data-test-id="item-icon-comments"]').click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(tile(page, chatbotID).locator('i')).toHaveClass(/pi-comments/)
+  const saved = await api.system('chatbotRead', { chatbotID })
+  expect(saved.icon).toBe('pi pi-comments')
+})
+
+test('the list headers take their section hue', async ({ page }) => {
+  const header = () => page.locator('[data-page-header] [data-page-part="icon"]')
+  await page.goto('/agentic')
+  await expect(header()).toHaveClass(/bg-violet-600/, { timeout: 30000 })
+  await page.goto('/workflow/list')
+  await expect(header()).toHaveClass(/bg-orange-500/, { timeout: 30000 })
+})

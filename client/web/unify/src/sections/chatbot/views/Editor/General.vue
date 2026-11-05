@@ -22,6 +22,14 @@
         <InputText id="handle" v-model="chatbot.handle" :disabled="disabled" />
       </CFormGroup>
 
+      <ItemTileInput
+        :icon="chatbot.icon"
+        :color="chatbot.color"
+        :disabled="disabled"
+        @update:icon="chatbot.icon = $event"
+        @update:color="chatbot.color = $event"
+      />
+
       <CFormGroup
         :label="$t('chatbot.editor.description.label')"
         :description="$t('chatbot.editor.description.help')"
@@ -156,6 +164,7 @@
 
 <script setup>
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import ItemTileInput from '@/components/ItemTileInput.vue'
 import { components } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'

@@ -1,66 +1,58 @@
 <template>
-  <div class="flex flex-col h-full">
-    <CSidebarSearchNav
-      class="flex-1 min-h-0"
-      :items="navItems"
-      id-key="_id"
-      parent-key="_parentId"
-      label-key="_label"
-      icon-key="_icon"
-      divider-key="_divider"
-      route-key="_route"
-      match-type="exact"
-      :placeholder="t('list.filterForm.query.placeholder')"
+  <div class="flex flex-col h-full px-2 pb-4">
+    <CGroupedNav
+      class="flex-1"
+      :groups="groups"
+      :current="current"
+      :search-placeholder="t('list.filterForm.query.placeholder')"
       :no-results-label="t('sidebar.noResults')"
-      expand-all
     />
   </div>
 </template>
 
 <script setup>
-import { resourceKind, useAutomationStore } from '@planetcrust/human-vue'
-import { components } from '@planetcrust/human-vue'
-import { computed, inject, onMounted } from 'vue'
+import { CONCERN_HUES, components, resourceKind, useAutomationStore } from '@planetcrust/human-vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { itemNavGroups, itemRow } from '../../../utils/itemNav'
 
-const { CSidebarSearchNav } = components
+const { CGroupedNav } = components
 const { t } = useI18n()
+const route = useRoute()
 
 const kind = resourceKind('automation:ng-automation')
-
-const $AutomationAPI = inject('$AutomationAPI')
 const automationStore = useAutomationStore()
 
-// The shell does global setup only; the sidebar loads the automation list it
-// renders. (The builder's functions/triggers catalog is loaded by Builder.vue,
-// not here — this sidebar is a lazy PrimeVue Drawer and may not be mounted.)
+// The drawer loads the list it renders; the builder loads its own catalog.
 onMounted(() => {
   if (!automationStore.list.length) {
     automationStore.fetchList()
   }
 })
 
-const navItems = computed(() => [
-  {
-    _id: 'automations',
-    _parentId: '0',
-    _label: t('navigation.automations'),
-    _icon: kind.icon,
-    _route: { name: 'taq' },
-  },
-  ...[...automationStore.list]
-    .sort((a, b) => {
-      const labelA = a.meta?.short || ''
-      const labelB = b.meta?.short || ''
-      return labelA.localeCompare(labelB)
-    })
-    .map(a => ({
-      _id: a.automationID,
-      _parentId: 'automations',
-      _icon: kind.icon,
-      _label: a.meta?.short || t('list.untitled'),
-      _search: a.handle || '',
-      _route: { name: 'taq.builder-edit', params: { id: a.automationID } },
-    })),
-])
+const groups = computed(() =>
+  itemNavGroups({
+    screens: [
+      { key: 'all', label: t('navigation.all.taqs'), icon: 'pi pi-list', to: { name: 'taq' } },
+    ],
+    heading: t('navigation.taqs'),
+    hue: CONCERN_HUES.automation,
+    items: automationStore.list.map(a =>
+      itemRow({
+        key: a.automationID,
+        label: a.meta?.short || t('list.untitled'),
+        search: a.handle,
+        icon: a.meta?.icon,
+        color: a.meta?.color,
+        kindIcon: kind.icon,
+        labels: a.labels,
+        projectID: a.projectID,
+        to: { name: 'taq.builder-edit', params: { id: a.automationID } },
+      }),
+    ),
+  }),
+)
+
+const current = computed(() => (route.name === 'taq.builder-edit' ? route.params.id : ''))
 </script>

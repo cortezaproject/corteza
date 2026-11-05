@@ -105,6 +105,16 @@
                 />
               </CFormSection>
 
+              <CFormSection :columns="2" data-testid="agent-tile">
+                <ItemTileInput
+                  :icon="agent.meta.icon"
+                  :color="agent.meta.color"
+                  :disabled="!canEditDefinition"
+                  @update:icon="agent.meta.icon = $event"
+                  @update:color="agent.meta.color = $event"
+                />
+              </CFormSection>
+
               <CFormGroup
                 :label="$t('agent.editor.description.label')"
                 :description="$t('agent.editor.description.help')"
@@ -867,6 +877,7 @@
 
 <script setup>
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import ItemTileInput from '@/components/ItemTileInput.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 

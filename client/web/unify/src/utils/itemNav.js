@@ -1,0 +1,49 @@
+import { isHue } from '@planetcrust/human-vue'
+import { brandIconUrl } from '@planetcrust/human-js/src/automation/types/icon'
+
+// The navigation of a section that lists one kind of item: the section's own
+// screens in a group without a heading, then the items under the kind's name
+// with their count, by label. An item's tile is the icon and colour it picked,
+// else its kind's icon in the concern's hue.
+export function itemNavGroups({ screens, heading, hue, items }) {
+  const sorted = [...items].sort((a, b) => a.label.localeCompare(b.label))
+  return [
+    { key: 'screens', hue: 'gray', items: screens },
+    { key: 'items', label: heading, hue, count: sorted.length, items: sorted },
+  ]
+}
+
+// The tile an item draws from its icon: a preset's class as it is, a TAQ's
+// named icon by its PrimeIcons name, a logo or uploaded image over the kind's
+// icon, and the kind's icon when it has none.
+export function itemTile(icon, kindIcon) {
+  if (!icon) return { icon: kindIcon }
+  if (typeof icon === 'string') return { icon }
+  const value = (icon.value || '').trim()
+  if (!value) return { icon: kindIcon }
+  switch (icon.type) {
+    case 'name':
+      return { icon: value.includes(' ') ? value : `pi pi-${value}` }
+    case 'brand':
+      return { icon: kindIcon, image: brandIconUrl(value) }
+    case 'url':
+    case 'attachment':
+      return { icon: kindIcon, image: value }
+    default:
+      return { icon: kindIcon }
+  }
+}
+
+// A row of the item group, tinted only by a colour the palette has.
+export function itemRow({ key, label, search, icon, color, kindIcon, labels, projectID, to }) {
+  return {
+    key,
+    label,
+    search: search || '',
+    ...itemTile(icon, kindIcon),
+    hue: isHue(color) ? color : undefined,
+    labels: labels || {},
+    projectID,
+    to,
+  }
+}

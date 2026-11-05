@@ -38,6 +38,15 @@
         />
       </CFormGroup>
 
+      <div class="grid grid-cols-1 gap-6" data-test-id="automation-tile">
+        <ItemTileInput
+          :icon="form.icon"
+          :color="form.color"
+          @update:icon="pickIcon"
+          @update:color="form.color = $event"
+        />
+      </div>
+
       <CFormGroup
         :label="$t('builder.generalConfig.runAs')"
         :description="$t('builder.generalConfig.runAsHint')"
@@ -80,6 +89,7 @@
 
 <script setup>
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import ItemTileInput from '@/components/ItemTileInput.vue'
 import { inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -95,6 +105,10 @@ const props = defineProps({
   initialDescription: { type: String, default: '' },
   initialLabels: { type: Object, default: () => ({}) },
   initialRunAs: { type: [String, Number], default: null },
+  // The TAQ's tile in the navigation: its icon (a preset class or an icon
+  // definition) and its palette hue.
+  initialIcon: { type: [Object, String], default: undefined },
+  initialColor: { type: String, default: '' },
   // The TAQ's project, whose labels are offered next to the global ones.
   projectID: { type: [String, Number], default: null },
   // Shows the settings without taking any input or offering Apply.
@@ -118,7 +132,28 @@ const form = ref({
   description: props.initialDescription,
   labels: {},
   runAs: normalizeRunAs(props.initialRunAs),
+  icon: '',
+  color: '',
 })
+
+// The preset an icon is, by its class; a logo or an image is no preset.
+function presetOf(icon) {
+  if (typeof icon === 'string') return icon
+  return icon?.type === 'name' ? icon.value || '' : ''
+}
+
+// An icon left alone keeps whatever the TAQ had, a logo included.
+const iconPicked = ref(false)
+function pickIcon(icon) {
+  form.value.icon = icon
+  iconPicked.value = true
+}
+
+function loadTile() {
+  form.value.icon = presetOf(props.initialIcon)
+  form.value.color = props.initialColor || ''
+  iconPicked.value = false
+}
 
 const nameError = ref('')
 const processing = ref(false)
@@ -131,6 +166,7 @@ watch(
       form.value.description = props.initialDescription || ''
       form.value.labels = props.initialLabels ? { ...props.initialLabels } : {}
       form.value.runAs = normalizeRunAs(props.initialRunAs)
+      loadTile()
     }
   },
 )
@@ -140,11 +176,13 @@ function resetForm() {
     form.value.name = ''
     form.value.description = ''
     form.value.runAs = null
+    loadTile()
   } else {
     form.value.name = props.initialName
     form.value.description = props.initialDescription || ''
     form.value.labels = props.initialLabels ? { ...props.initialLabels } : {}
     form.value.runAs = normalizeRunAs(props.initialRunAs)
+    loadTile()
   }
   nameError.value = ''
 }
@@ -169,6 +207,8 @@ async function handleSubmit() {
         meta: {
           short: form.value.name.trim(),
           description: form.value.description.trim() || undefined,
+          icon: form.value.icon ? { type: 'name', value: form.value.icon } : undefined,
+          color: form.value.color || undefined,
         },
         labels: form.value.labels || {},
         enabled: false,
@@ -188,6 +228,8 @@ async function handleSubmit() {
         description: form.value.description.trim() || undefined,
         labels: form.value.labels || {},
         runAs: form.value.runAs || undefined,
+        icon: iconPicked.value ? form.value.icon : undefined,
+        color: form.value.color,
       })
       emit('update:visible', false)
     }
