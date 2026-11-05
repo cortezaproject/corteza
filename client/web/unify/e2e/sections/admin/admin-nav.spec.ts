@@ -134,6 +134,35 @@ test('an old permissions link opens its part, and leaving unsaved cells asks fir
   await expect(page.getByText('Grant permission on system component')).toBeVisible()
 })
 
+test('on a wide screen the Permissions header spans the list column, over the grid', async ({
+  page,
+}) => {
+  // Below ~1550px wide every column is the full width, so only a wide screen tells.
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto('/admin/permissions/compose')
+  const header = byTestId(page, 'permissions-header')
+  const cards = page.locator('[data-editor-sections-content]')
+  await expect(page.locator('[data-editor-sections-rail]')).toBeVisible({ timeout: 30000 })
+  const edges = async () => {
+    const [h, c] = [await header.boundingBox(), await cards.boundingBox()]
+    return [Math.round(h!.x - c!.x), Math.round(h!.width - c!.width)]
+  }
+  await expect.poll(edges, { timeout: 5000 }).toEqual([0, 0])
+
+  await page.goto('/admin/system/users')
+  const list = page.locator('[data-page-header]')
+  await expect(list).toBeVisible({ timeout: 30000 })
+  const users = await list.boundingBox()
+  await page.goto('/admin/permissions/compose')
+  await expect(header).toBeVisible({ timeout: 30000 })
+  await expect
+    .poll(async () => {
+      const h = await header.boundingBox()
+      return [Math.round(h!.x - users!.x), Math.round(h!.width - users!.width)]
+    })
+    .toEqual([0, 0])
+})
+
 test('Appearance saves the theme, the top bar and map search in one request', async ({
   page,
   api,

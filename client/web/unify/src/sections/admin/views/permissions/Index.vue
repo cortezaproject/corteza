@@ -8,7 +8,8 @@
   </div>
 
   <div v-else class="flex flex-col h-full">
-    <div class="px-4 md:px-6 pt-4 md:pt-6 shrink-0">
+    <!-- CViewContainer's list column, the one the grid's cards take below. -->
+    <div class="c-view c-view--list w-full min-w-0 px-4 md:px-6 pt-4 md:pt-6 shrink-0">
       <CPageHeader
         icon="pi pi-lock"
         :title="$t('permissions.ui.title.all')"
