@@ -1,6 +1,7 @@
 export { default as CAppList } from './CAppList.vue'
 export { default as CAppListSidebar } from './CAppListSidebar.vue'
 export { default as CSidebar } from './CSidebar.vue'
+export { default as CGroupedNav } from './CGroupedNav.vue'
 export { default as CSidebarNav } from './CSidebarNav.vue'
 export { default as CSidebarSearchNav } from './CSidebarSearchNav.vue'
 export { default as CToolbar } from './CToolbar.vue'
