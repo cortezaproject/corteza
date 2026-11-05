@@ -74,6 +74,22 @@
               {{ i === stepAt ? statusLabel(draft.status) : statusLabel(s) }}
             </span>
           </div>
+          <RouterLink
+            v-for="r in reports"
+            :key="r.id"
+            :to="reportRoute(r)"
+            class="flex flex-wrap items-center gap-2 rounded-lg border border-surface px-3 py-2 text-sm transition-colors hover:bg-emphasis"
+            data-test-id="request-report"
+          >
+            <i class="pi pi-building-columns text-muted-color" />
+            <span class="flex-1 min-w-0 font-semibold text-color whitespace-normal break-words">
+              {{ $t(`${T}.seriousIncidentReport`) }}
+            </span>
+            <span class="font-mono text-xs text-muted-color">{{ r.ref }}</span>
+            <CPill :tone="REPORT_TONE[r.status]">
+              {{ $t(`project.console.comply.status.${r.status}`) }}
+            </CPill>
+          </RouterLink>
         </section>
 
         <section v-if="draft.parentID" :class="CARD" data-test-id="request-parent">
@@ -591,6 +607,7 @@ import {
   STATUS_TONE,
   typeSection,
 } from '../../config/requests'
+import { STATUS_TONE as REPORT_TONE, submissionFromApi } from '../../config/comply'
 import { queuesOf, stageByKey } from '../../config/stages'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
@@ -1010,6 +1027,30 @@ watch(
   (key, was) => key !== was && loadFamily().catch(() => {}),
   { immediate: true },
 )
+
+// The serious incident reports an incident opened in Comply, while the
+// viewer may read them.
+const reports = ref([])
+
+watch(
+  () =>
+    draft.value?.id && draft.value.type === 'incident' && `${draft.value.id}:${draft.value.status}`,
+  async key => {
+    reports.value = []
+    if (!key) return
+    const { set = [] } = await $SystemAPI
+      .projectSubmissionList({ projectID: projectID.value, requestID: draft.value.id })
+      .catch(() => ({}))
+    reports.value = set.map(submissionFromApi)
+  },
+  { immediate: true },
+)
+
+const reportRoute = r => ({
+  name: 'project.stage',
+  params: { projectId: projectID.value, stage: 'comply', section: 'euAiAct' },
+  query: { panel: r.id },
+})
 
 // A discussion message taken as the resolution note, after what is typed
 // there already; saved with the request.

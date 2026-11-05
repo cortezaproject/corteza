@@ -111,6 +111,9 @@ const BODIES = {
     ),
   },
   manage: DESK_BODIES,
+  comply: {
+    euAiAct: defineAsyncComponent(() => import('../components/comply/ComplyRegimePage.vue')),
+  },
   publish: {
     publish: defineAsyncComponent(() => import('../components/publish/PublishPage.vue')),
   },
@@ -189,12 +192,13 @@ export const sectionHasGraph = (stage, section) => !!GRAPH[stage]?.includes(sect
 // Sections whose content every version shares, editable on any version. Who
 // holds a project role and the privacy notice are chain-wide; what a role may
 // do stays draft-only. Manage requests and the auth clients belong to the
-// chain and are worked on any version.
+// chain and are worked on any version, as are compliance submissions.
 const CHAIN_WIDE = {
   setup: ['members'],
   context: ['privacyNotice'],
   build: ['users', 'clients'],
   govern: ['privacyNotice'],
+  comply: ['euAiAct'],
   manage: ['my', 'watching', 'nearBreach', 'major', 'board', ...Object.keys(SECTION_TYPES)],
 }
 

@@ -208,6 +208,10 @@ console:
       memberAdd: got a member
       memberRemove: lost a member
       regenerateKey: got a new widget key
+      regenerate: generated again
+      answer: answered
+      advance: moved on
+      export: exported
     types:
       compose:
         record: record
@@ -218,6 +222,7 @@ console:
         project-runtime-enforcement: runtime enforcement rule
         project-ai-system: AI system
         project-dpia: DPIA
+        project-submission: compliance submission
   publishFlow:
     lead: '{version} replaces {live} as the live project. Check what changes, decide what happens to the live data, get every gate signed, then put it live.'
     leadFirst: '{version} is the first version of this project. Get every gate signed, then put it live.'
@@ -1286,6 +1291,160 @@ console:
         documentDecision: Document the decision and the reasons for it
         considerDpia: Consider a DPIA as good practice
         reassess: Reassess if the processing changes
+  comply:
+    untitledSystem: Untitled AI system
+    noSystem: No AI system
+    generateFailed: The submission couldn't be generated.
+    views:
+      submissions: Submissions
+      obligations: Obligations
+    context:
+      line: Provider and deployer · all four risk tiers · {count} obligations, from the Art. 5 prohibitions to minimal risk
+      note: Every obligation the Act can place on this organisation in either role, whether or not this project triggers it — a record concluding a duty is not engaged, with the reasoning, is itself the evidence. Filled from Policies, Build, Govern and Manage; anything the project cannot evidence is left for a person to write.
+    status:
+      auto: Auto-drafted
+      draft: Draft
+      overdue: Overdue
+      review: In review
+      submitted: Submitted
+      ack: Acknowledged
+    list:
+      search: Search submissions…
+      new: New submission
+      empty: Nothing has been generated for this project yet. Pick an obligation in Obligations to generate its first submission.
+      noMatch: No submissions match those filters.
+      toCatalogue: Open Obligations
+      coverage: '{filled} of {total} items sourced · {gaps} need a human'
+      coverageAll: All {total} items sourced
+      due: Due {day}
+      submittedOn: Submitted {day}
+      noDeadline: No deadline set
+      filters:
+        system: AI system
+        allSystems: All AI systems
+        obligation: Obligation
+        allObligations: All obligations
+        version: Version
+        allVersions: All versions
+        status: Status
+        allStatuses: Any status
+        statuses:
+          attention: Needs attention
+          review: In review
+          submitted: Submitted
+          ack: Acknowledged
+    catalogue:
+      search: Search obligations…
+      noMatch: No obligations match those filters.
+      never: Never generated for this project
+      rows: "{rows} items · {'@'}Human can source {sourced}"
+      generate: Generate
+      generateAgain: Generate again
+      openLatest: Open latest
+      filters:
+        role: Role or risk tier
+        roles:
+          all: Everything
+          provider: As provider
+          deployer: As deployer
+          prohibited: Prohibited
+          high: High-risk
+          limited: Limited risk
+          minimal: Minimal risk
+          alltiers: All tiers
+    new:
+      title: New submission
+      lead: "Pick the obligation and what it covers. {'@'}Human fills the rest from this project."
+      obligation: Obligation
+      sources: "{'@'}Human can fill up to {sourced} of {rows} items from Policies, Build, Govern and Manage. The other one is left for a person to write and accept. | {'@'}Human can fill up to {sourced} of {rows} items from Policies, Build, Govern and Manage. The other {gaps} are left for a person to write and accept."
+      version: Version it reports on
+      system: AI system
+      duplicate: A submission for this obligation already exists for {name} on {version}. Generating again adds a newer one beside it.
+      scope: What it covers
+      scopeHint: One submission covers one obligation, for one AI system, at one version. Generate a separate one for each other system the obligation applies to.
+      scopePlaceholder: What this submission covers within this system and version
+      due: Due date
+      dueNote: Deadline note
+      dueNotePlaceholder: For example, 15 days after awareness
+      create: Generate submission
+    record:
+      back: Back to all submissions
+      delete: Delete this submission
+      deleteHeader: Delete this submission?
+      deleteConfirm: '{ref} and everything written on it will be removed. This cannot be undone.'
+      tabs:
+        report: Report
+        submission: Submission
+      regenerateFailed: The report couldn't be generated again.
+      advanceFailed: The submission couldn't be moved on.
+      answerFailed: The answer couldn't be saved.
+      exportFailed: The PDF couldn't be exported.
+    report:
+      coverageCount: '{filled} of {total}'
+      coverageLabel: items filled from this project
+      coverageFull: Every item in this report is filled from something already recorded in this project, or written and accepted by a person.
+      coverageGaps: 1 item can't be filled from this project. Write it and accept it before you submit. | {count} items can't be filled from this project. Write each one and accept it before you submit.
+      coverageGapsSent: 1 item wasn't filled from this project. | {count} items weren't filled from this project.
+      generated: Read from the project {when}
+      regenerate: Regenerate from current data
+      export: Export
+      sectionComplete: Complete
+      sectionGaps: 1 needs a human | {count} need a human
+      needsHuman: Needs a human
+      writePlaceholder: Write what this item should say
+      unanswered: Not answered yet.
+      seeSource: See where this comes from
+      noSource: Nothing in this project can evidence this
+      emptySource: Nothing recorded in {where} yet
+      acceptedBy: Written and accepted by {who} · {day}
+      accepted: Written and accepted · {day}
+      accept: Accept
+      edit: Edit
+      cancelEdit: Cancel
+    details:
+      title: Submission
+      facts:
+        recipient: Addressed to
+        channel: Channel
+        legalBasis: Legal basis
+        cadence: Reporting cadence
+        reference: Reference
+        deadline: Deadline
+        submittedOn: Submitted on
+        system: AI system and version
+      noDeadline: No deadline set
+      notSubmitted: Not yet submitted
+      linked: Linked records in Manage
+      linkedNone: Nothing in Manage is linked to this submission.
+      linkedGone: The Manage record that opened this submission can no longer be read.
+      documents: Generated documents
+      documentMeta: Read from the project {when} · {filled} of {total} items filled
+      download: Download
+      next:
+        auto: Send for review
+        draft: Send for review
+        overdue: Send for review
+        review: Mark submitted
+        submitted: Mark acknowledged
+        ack: Acknowledged
+      notes:
+        overdue: This was due on {due}. Submitting late does not remove the duty to submit.
+        ack: Nothing further is owed for this version.
+        submitted: Waiting on the authority. Record the acknowledgement when it arrives.
+        other: Review the items a person wrote first — they are the ones a reader will test.
+      trail: Trail
+      events:
+        generated: Generated from project data
+        regenerated: Generated again from current data
+        submitted: Submitted
+        ack: Acknowledged by the authority
+        overdue: Deadline passed
+      about: What this obligation is
+    source:
+      title: Source record
+      record: Read from
+      note: This is read straight from the project record. Change it at the source, then regenerate the report from current data.
+      open: Open {where}
   runtimeEnforcement:
     columns:
       enforcement: Enforcement
@@ -1928,6 +2087,7 @@ console:
         priority: Priority
   requests:
     new: New request
+    seriousIncidentReport: Serious incident report · EU AI Act
     search: Search tickets…
     count: 'No requests | 1 request | {count} requests'
     empty: 'No open {kinds} on this version. Raise one here, or let a monitoring rule open one.'

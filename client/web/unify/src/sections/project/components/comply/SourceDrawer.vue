@@ -1,0 +1,79 @@
+<template>
+  <Drawer
+    :visible="!!source"
+    position="right"
+    :style="{ width: 'min(28rem, 100vw)' }"
+    :header="$t(`${T}.source.title`)"
+    data-test-id="comply-source"
+    @update:visible="v => !v && $emit('close')"
+  >
+    <div v-if="source" class="flex flex-col gap-4">
+      <div class="flex flex-col gap-1">
+        <span :class="LABEL">{{ source.requirement }}</span>
+        <p class="text-body whitespace-pre-line break-words" data-test-id="comply-source-value">
+          {{ source.sourced }}
+        </p>
+      </div>
+      <div class="flex flex-col gap-1">
+        <span :class="LABEL">{{ $t(`${T}.source.record`) }}</span>
+        <span class="text-item-title" data-test-id="comply-source-where">
+          {{ source.where }}
+        </span>
+        <span v-if="source.legalRef" :class="LEGAL_REF" class="self-start">
+          {{ source.legalRef }}
+        </span>
+      </div>
+      <p class="text-description">{{ $t(`${T}.source.note`) }}</p>
+      <Button
+        v-if="target"
+        :label="$t(`${T}.source.open`, { where: whereName })"
+        icon="pi pi-arrow-up-right"
+        icon-pos="right"
+        severity="secondary"
+        size="small"
+        class="self-start"
+        data-test-id="comply-source-open"
+        @click="go"
+      />
+    </div>
+  </Drawer>
+</template>
+
+<script setup>
+import Drawer from 'primevue/drawer'
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { areaRoute, LEGAL_REF } from '../../config/comply'
+
+// Where one sourced row of a report was read from: the value, the project
+// record it comes from, and a way there to change it. The report keeps what
+// it read until it is regenerated.
+const props = defineProps({
+  source: { type: Object, default: null },
+  projectId: { type: String, required: true },
+})
+
+const emit = defineEmits(['close'])
+
+const T = 'project.console.comply'
+const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
+const router = useRouter()
+
+const target = computed(() => areaRoute(props.source?.area))
+
+// The section the source's path names ("Govern › AI Systems › Art. 13").
+const whereName = computed(() => {
+  const parts = String(props.source?.where || '').split(' › ')
+  return parts[1] || parts[0]
+})
+
+// The version the report was read from, where the row's record lives.
+const go = () => {
+  const { stage, section } = target.value
+  emit('close')
+  router.push({
+    name: 'project.stage',
+    params: { projectId: props.projectId, stage, section },
+  })
+}
+</script>
