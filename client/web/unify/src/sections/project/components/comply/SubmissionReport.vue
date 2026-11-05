@@ -5,7 +5,7 @@
       class="sm:flex-row sm:flex-wrap sm:items-start"
       data-test-id="comply-coverage"
     >
-      <div class="flex-[1_1_380px] min-w-0 flex flex-col gap-2">
+      <div class="sm:flex-[1_1_380px] min-w-0 flex flex-col gap-2">
         <div class="flex items-baseline gap-2">
           <span class="text-2xl font-semibold text-color" data-test-id="comply-coverage-count">
             {{

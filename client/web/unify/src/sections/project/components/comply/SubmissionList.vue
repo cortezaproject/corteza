@@ -42,7 +42,6 @@
         :subtitle="obl(s).art"
         :icon="obligationIcon(obl(s))"
         :hue="obligationHue(obl(s))"
-        :meta="dateLine(s)"
         clickable
         :data-test-id="`comply-card-${s.id}`"
         @click="$emit('open', s.id)"
@@ -76,13 +75,16 @@
           <CPill tone="info" variant="outline">{{ systemLine(s) }}</CPill>
           <span v-if="s.scope" class="text-caption">{{ s.scope }}</span>
         </template>
-        <template #footer-end>
+        <template #meta>
           <span
-            class="font-mono"
             :class="{ 'font-semibold text-red-600 dark:text-red-400': s.status === 'overdue' }"
+            :data-test-id="`comply-date-${s.id}`"
           >
-            {{ s.ref }}
+            {{ dateLine(s) }}
           </span>
+        </template>
+        <template #footer-end>
+          <span class="font-mono">{{ s.ref }}</span>
         </template>
       </CCard>
     </CCardGrid>

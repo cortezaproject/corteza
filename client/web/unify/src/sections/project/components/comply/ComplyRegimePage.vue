@@ -21,7 +21,8 @@
       hue="blue"
       data-test-id="comply-context"
     >
-      <template #actions>
+      <div class="flex flex-wrap items-start gap-3">
+        <p class="flex-[1_1_16rem] text-description">{{ $t(`${T}.context.note`) }}</p>
         <div class="flex gap-0.5 rounded-lg bg-emphasis p-0.5" role="tablist">
           <button
             v-for="v in VIEWS"
@@ -39,8 +40,7 @@
             {{ $t(`${T}.views.${v}`) }}
           </button>
         </div>
-      </template>
-      <p class="text-description">{{ $t(`${T}.context.note`) }}</p>
+      </div>
     </CPanel>
 
     <ObligationCatalogue
