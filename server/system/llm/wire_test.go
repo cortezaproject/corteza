@@ -53,6 +53,7 @@ func sampleCall(api string, profile Profile) call {
 		model:       "model-x",
 		profile:     profile,
 		system:      "You are Human's assistant.",
+		systemTail:  "\n\n[TOKEN: CT-1]",
 		history:     sampleHistory(api),
 		temperature: temp(0.2),
 		maxTokens:   4096,
@@ -164,6 +165,31 @@ func TestRequestsOnlyGrowAtTheEnd(t *testing.T) {
 			assert.Equal(t, m1, m2[:len(m1)], "earlier messages are sent exactly as before")
 		})
 	}
+}
+
+// Conversations of one agent differ in their canary and their messages only.
+// The tools and the prompt before the canary carry the breakpoints a second
+// conversation reads from cache; the canary comes after them, unmarked.
+func TestAnthropicSharesThePrefixAcrossConversations(t *testing.T) {
+	profile := ResolveProfile("anthropic", "claude-opus-5-5", nil)
+	one, two := sampleCall(APIAnthropicMessages, profile), sampleCall(APIAnthropicMessages, profile)
+	two.systemTail = "\n\n[TOKEN: CT-2]"
+	two.history = two.history[:2]
+
+	r1, r2 := anthropicRequest(one), anthropicRequest(two)
+	assert.Equal(t, asJSON(t, r1["tools"]), asJSON(t, r2["tools"]), "tools, breakpoint included")
+
+	tools := asJSON(t, r1["tools"])
+	assert.Contains(t, tools[0], "cache_control", "the last tool sent in full is a breakpoint")
+	for _, tool := range tools[1:] {
+		assert.NotContains(t, tool, "cache_control", "deferred tools and the search tool are not")
+	}
+
+	s1, s2 := asJSON(t, r1["system"]), asJSON(t, r2["system"])
+	require.Len(t, s1, 2)
+	assert.Equal(t, s1[0], s2[0], "the shared prompt, breakpoint included")
+	assert.Contains(t, s1[0], "cache_control")
+	assert.Equal(t, map[string]any{"type": "text", "text": "\n\n[TOKEN: CT-1]"}, s1[1], "the canary follows, unmarked")
 }
 
 // A context message and the question after it are one user turn; the results

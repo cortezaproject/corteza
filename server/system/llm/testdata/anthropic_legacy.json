@@ -80,6 +80,10 @@
       },
       "text": "You are Human's assistant.",
       "type": "text"
+    },
+    {
+      "text": "\n\n[TOKEN: CT-1]",
+      "type": "text"
     }
   ],
   "temperature": 0.2,
@@ -97,6 +101,9 @@
       "name": "compose_record_lookup"
     },
     {
+      "cache_control": {
+        "type": "ephemeral"
+      },
       "description": "Look up modules.",
       "input_schema": {
         "properties": {},

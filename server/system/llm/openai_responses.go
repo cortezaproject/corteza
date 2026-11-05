@@ -22,8 +22,8 @@ func responsesRequest(c call) map[string]any {
 		"stream": true,
 		"store":  false,
 	}
-	if c.system != "" {
-		req["instructions"] = c.system
+	if s := c.fullSystem(); s != "" {
+		req["instructions"] = s
 	}
 
 	if len(c.tools) > 0 {

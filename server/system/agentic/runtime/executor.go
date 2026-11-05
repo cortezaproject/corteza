@@ -469,6 +469,11 @@ func (r *runtime) runExecutionLoop(
 	hooks runHooks,
 	tc traceCtx,
 ) (*executionResult, error) {
+	// The canary differs per conversation, so it follows the part of the
+	// prompt every conversation of the agent shares and a provider can cache.
+	canaryTail := canarySection(canaryToken)
+	stablePrompt := strings.TrimSuffix(systemPrompt, canaryTail)
+
 	limits := agent.Execution.Limits
 	maxIterations := limits.MaxIterations
 	if maxIterations == 0 {
@@ -524,11 +529,12 @@ func (r *runtime) runExecutionLoop(
 		llmStart := time.Now()
 
 		llmResp, llmErr := r.llm.Chat(ctx, ChatRequest{
-			System:  systemPrompt,
-			History: conversation.Messages,
-			Tools:   toolset.callable(),
-			Config:  config,
-			OnDelta: hooks.onDelta,
+			System:     stablePrompt,
+			SystemTail: canaryTail,
+			History:    conversation.Messages,
+			Tools:      toolset.callable(),
+			Config:     config,
+			OnDelta:    hooks.onDelta,
 		})
 		hooks.flush()
 		hooks.enforce.dropNote(conversation)
@@ -746,11 +752,12 @@ func (r *runtime) runExecutionLoop(
 		// The same tools go with it, so the cached prefix still matches; a
 		// tool call in the answer is not run.
 		llmResp, llmErr := r.llm.Chat(ctx, ChatRequest{
-			System:  systemPrompt,
-			History: conversation.Messages,
-			Tools:   toolset.callable(),
-			Config:  config,
-			OnDelta: hooks.onDelta,
+			System:     stablePrompt,
+			SystemTail: canaryTail,
+			History:    conversation.Messages,
+			Tools:      toolset.callable(),
+			Config:     config,
+			OnDelta:    hooks.onDelta,
 		})
 		hooks.flush()
 		hooks.enforce.dropNote(conversation)

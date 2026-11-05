@@ -59,7 +59,7 @@
       "role": "assistant"
     }
   ],
-  "instructions": "You are Human's assistant.",
+  "instructions": "You are Human's assistant.\n\n[TOKEN: CT-1]",
   "max_output_tokens": 4096,
   "model": "model-x",
   "prompt_cache_key": "human-conversation-9",

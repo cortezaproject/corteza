@@ -24,6 +24,7 @@ type call struct {
 	model       string
 	profile     Profile
 	system      string
+	systemTail  string // after system, outside the prefix cached across conversations
 	history     []sysTypes.AiConversationMessage
 	tools       []rt.Tool
 	temperature *float64
@@ -124,4 +125,9 @@ func joinNonEmpty(parts []string, sep string) string {
 		}
 	}
 	return strings.Join(out, sep)
+}
+
+// fullSystem is the system prompt in one piece, for APIs that take it as text.
+func (c call) fullSystem() string {
+	return c.system + c.systemTail
 }

@@ -88,6 +88,10 @@
       },
       "text": "You are Human's assistant.",
       "type": "text"
+    },
+    {
+      "text": "\n\n[TOKEN: CT-1]",
+      "type": "text"
     }
   ],
   "thinking": {
@@ -96,6 +100,9 @@
   },
   "tools": [
     {
+      "cache_control": {
+        "type": "ephemeral"
+      },
       "description": "Look up records.",
       "input_schema": {
         "properties": {

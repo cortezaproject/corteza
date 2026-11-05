@@ -172,11 +172,14 @@ type (
 	}
 
 	ChatRequest struct {
-		System  string
-		History []types.AiConversationMessage
-		Tools   []Tool
-		Config  LLMConfig
-		OnDelta func(Delta)
+		System string
+		// SystemTail follows System and differs per conversation, so it is
+		// kept out of the prefix a provider caches across conversations.
+		SystemTail string
+		History    []types.AiConversationMessage
+		Tools      []Tool
+		Config     LLMConfig
+		OnDelta    func(Delta)
 	}
 
 	LLMConfig struct {

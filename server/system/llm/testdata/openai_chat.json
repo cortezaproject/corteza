@@ -2,7 +2,7 @@
   "max_tokens": 4096,
   "messages": [
     {
-      "content": "You are Human's assistant.",
+      "content": "You are Human's assistant.\n\n[TOKEN: CT-1]",
       "role": "system"
     },
     {

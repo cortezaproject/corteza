@@ -39,7 +39,13 @@ func anthropicRequest(c call) map[string]any {
 		if c.profile.Caching == "explicit" {
 			block["cache_control"] = map[string]any{"type": "ephemeral"}
 		}
-		req["system"] = []any{block}
+		system := []any{block}
+		if c.systemTail != "" {
+			system = append(system, map[string]any{"type": "text", "text": c.systemTail})
+		}
+		req["system"] = system
+	} else if c.systemTail != "" {
+		req["system"] = []any{map[string]any{"type": "text", "text": c.systemTail}}
 	}
 
 	if tools := anthropicTools(c); len(tools) > 0 {
@@ -96,6 +102,16 @@ func anthropicTools(c call) []any {
 			deferred = true
 		}
 		out = append(out, def)
+	}
+	// The first breakpoint caches the tool definitions, which every
+	// conversation of the agent shares, on the last one sent in full.
+	if c.profile.Caching == "explicit" {
+		for i := len(out) - 1; i >= 0; i-- {
+			if def := out[i].(map[string]any); def["defer_loading"] == nil {
+				def["cache_control"] = map[string]any{"type": "ephemeral"}
+				break
+			}
+		}
 	}
 	if deferred {
 		out = append(out, anthropicToolSearch)
@@ -188,7 +204,7 @@ func anthropicMessages(c call) []any {
 		out[i] = map[string]any{"role": m.role, "content": m.blocks}
 	}
 
-	// The second breakpoint caches the conversation so far, so the next model
+	// The last breakpoint caches the conversation so far, so the next model
 	// turn — after a tool call, or the person's next message — reads it back
 	// instead of paying for it again.
 	if c.profile.Caching == "explicit" && len(msgs) > 0 {

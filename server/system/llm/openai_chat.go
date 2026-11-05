@@ -56,8 +56,8 @@ func chatRequest(c call) map[string]any {
 // left out, as those servers refuse it too.
 func chatMessages(c call) []any {
 	var out []any
-	if c.system != "" {
-		out = append(out, map[string]any{"role": "system", "content": c.system})
+	if s := c.fullSystem(); s != "" {
+		out = append(out, map[string]any{"role": "system", "content": s})
 	}
 
 	var pendingUser []string

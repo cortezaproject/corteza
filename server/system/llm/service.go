@@ -533,6 +533,7 @@ func (svc *Service) Chat(ctx context.Context, req rt.ChatRequest) (*rt.LLMRespon
 	}
 
 	c.system = req.System
+	c.systemTail = req.SystemTail
 	c.history = sinceSummary(req.History)
 	c.tools = req.Tools
 	c.onDelta = req.OnDelta

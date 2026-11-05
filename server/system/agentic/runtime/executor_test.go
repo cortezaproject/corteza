@@ -37,6 +37,7 @@ type mockLLM struct {
 	callIdx         int
 	captured        [][]types.AiConversationMessage
 	capturedPrompts []string
+	capturedTails   []string
 	capturedTools   [][]Tool
 	caps            Capabilities
 }
@@ -45,6 +46,7 @@ func (m *mockLLM) Chat(_ context.Context, req ChatRequest) (*LLMResponse, error)
 	// A copy: the runtime keeps appending to the history it passed in.
 	m.captured = append(m.captured, append([]types.AiConversationMessage(nil), req.History...))
 	m.capturedPrompts = append(m.capturedPrompts, req.System)
+	m.capturedTails = append(m.capturedTails, req.SystemTail)
 	m.capturedTools = append(m.capturedTools, req.Tools)
 	i := m.callIdx
 	m.callIdx++

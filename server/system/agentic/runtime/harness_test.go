@@ -290,6 +290,38 @@ func TestRun_FinalAnswerDropsAnUnrunToolCall(t *testing.T) {
 	assert.Equal(t, roleContext, msgs[len(msgs)-2].Role, "the summarise prompt is not shown as something the user typed")
 }
 
+// idStore creates its conversation under the ID it is given.
+type idStore struct {
+	historyStore
+	id uint64
+}
+
+func (s *idStore) Create(_ context.Context, c *types.AiConversation) (*types.AiConversation, error) {
+	c.ID = s.id
+	s.conv = c.Clone()
+	return c, nil
+}
+
+// Every call carries the conversation's canary, after a prompt that is the same
+// for every conversation of the agent, so a provider can cache that prompt
+// across conversations.
+func TestRun_CanaryFollowsTheSharedPrompt(t *testing.T) {
+	var prompts, tails []string
+	for _, id := range []uint64{9, 10} {
+		llm := &mockLLM{responses: []LLMResponse{{Text: "hello"}}}
+		rt := newRuntimeWithStore(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{result: "ok"}, &idStore{id: id})
+		_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+		require.NoError(t, err)
+		require.Len(t, llm.capturedTails, 1)
+		token := canaryFor(&types.AiConversation{ID: id})
+		assert.Contains(t, llm.capturedTails[0], token, "the canary goes with the call")
+		assert.NotContains(t, llm.capturedPrompts[0], token, "and not inside the shared prompt")
+		prompts, tails = append(prompts, llm.capturedPrompts[0]), append(tails, llm.capturedTails[0])
+	}
+	assert.Equal(t, prompts[0], prompts[1], "two conversations share the prompt")
+	assert.NotEqual(t, tails[0], tails[1])
+}
+
 // A reply that leaks the canary is blocked along with the provider's record of
 // it, which carries the same text and is returned with the conversation.
 func TestRun_CanaryBlocksTheProvidersRecordToo(t *testing.T) {
