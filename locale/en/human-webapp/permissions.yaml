@@ -1142,6 +1142,7 @@ ui:
     label: Clone permissions
     pick-role: Start typing to search for roles
     title: Apply permissions to
+  description: Who may do what in each part of the platform. Pick a part, then allow or deny each operation for the roles you add.
   edit:
     description: Select role to set permissions
     label: Role

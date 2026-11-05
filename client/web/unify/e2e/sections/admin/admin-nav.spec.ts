@@ -50,6 +50,32 @@ test('the drawer groups admin under the concern headings, Users current', async 
   await expect(row(page, 'roles').locator('[data-entity-part="tile"]')).toHaveClass(
     /bg-fuchsia-100/,
   )
+  // The list header's tile is the current row's: the same glyph, solid in the same hue.
+  const header = page.locator('[data-page-header] [data-page-part="icon"]')
+  await expect(header).toHaveClass(/bg-fuchsia-600/)
+  await expect(header.locator('i')).toHaveClass(/pi-user/)
+})
+
+test('list headers and section cards start their icons at the same edge', async ({ page }) => {
+  await page.goto('/admin/system/data-sources')
+  const card = page.locator('[data-section-part="icon"]').first()
+  const list = page.locator('[data-page-header] [data-page-part="icon"]')
+  await expect(list).toBeVisible({ timeout: 30000 })
+  await expect(list).toHaveClass(/bg-indigo-600/)
+  // Measured once the drawer has finished sliding the content over.
+  const left = async () => {
+    const [a, b] = [await card.boundingBox(), await list.boundingBox()]
+    return Math.round(a!.x) - Math.round(b!.x)
+  }
+  await expect.poll(left, { timeout: 5000 }).toBe(0)
+})
+
+test('editor cards keep their own colours: grey, coral for the one in view', async ({ page }) => {
+  await page.goto('/admin/system/settings')
+  const icons = page.locator('[data-section-part="icon"]')
+  await expect(icons.first()).toBeVisible({ timeout: 30000 })
+  await expect(icons.nth(1)).toHaveClass(/bg-emphasis/)
+  await expect(page.locator('[data-section-part="icon"][data-current]')).toHaveClass(/bg-primary/)
 })
 
 test('an entry stays current on the routes under it', async ({ page }) => {
@@ -68,13 +94,16 @@ test('an old permissions link opens its part, and leaving unsaved cells asks fir
     ([id, name]) =>
       localStorage.setItem(
         'permissionList.roles',
-        JSON.stringify([{ mode: 'edit', ID: id, roleID: id, name }]),
+        JSON.stringify([{ mode: 'edit', ID: id, roleID: id, name: [name] }]),
       ),
     [roleID, ROLE],
   )
   await page.goto('/admin/compose/permissions')
   await expect(page).toHaveURL(/\/admin\/permissions\/compose$/)
-  await expect(byTestId(page, 'permission-part-compose')).toHaveAttribute('aria-selected', 'true')
+  await expect(byTestId(page, 'permission-part-compose')).toHaveAttribute('aria-checked', 'true')
+  await expect(byTestId(page, 'permissions-header').locator('[data-page-part="icon"]')).toHaveClass(
+    /bg-fuchsia-600/,
+  )
   await expect(row(page, 'permissions')).toHaveAttribute('aria-current', 'page')
 
   // One cell of the role's column cycled to allow: the grid is unsaved.

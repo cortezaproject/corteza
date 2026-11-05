@@ -99,7 +99,7 @@
           />
         </template>
         <template #toolbar>
-          <div class="px-3 py-3 lg:px-5 border-t border-surface">
+          <div class="px-4 py-3 border-t border-surface">
             <ConnectorListToolbar
               v-model:search="search"
               :active-filters="activeFilters"

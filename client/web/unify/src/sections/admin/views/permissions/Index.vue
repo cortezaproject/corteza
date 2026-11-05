@@ -8,29 +8,23 @@
   </div>
 
   <div v-else class="flex flex-col h-full">
-    <div
-      class="flex flex-wrap gap-1 px-4 md:px-6 pt-4 md:pt-6"
-      role="tablist"
-      :aria-label="$t('permissions.ui.title.all')"
-      data-test-id="permission-parts"
-    >
-      <button
-        v-for="p in parts"
-        :key="p.key"
-        type="button"
-        role="tab"
-        :aria-selected="p.key === part.key"
-        class="py-1.5 px-4 rounded-lg border text-sm transition-colors"
-        :class="
-          p.key === part.key
-            ? 'bg-teal-50 border-teal-200 font-semibold dark:bg-teal-950/30 dark:border-teal-800/60'
-            : 'bg-surface border-surface font-medium hover:bg-emphasis'
-        "
-        :data-test-id="`permission-part-${p.key}`"
-        @click="pick(p.key)"
+    <div class="px-4 md:px-6 pt-4 md:pt-6 shrink-0">
+      <CPageHeader
+        icon="pi pi-lock"
+        :title="$t('permissions.ui.title.all')"
+        :description="$t('permissions.ui.description')"
+        data-test-id="permissions-header"
       >
-        {{ $t(`permissions.ui.parts.${p.key}`) }}
-      </button>
+        <template #actions>
+          <CSegmented
+            :model-value="part.key"
+            :options="partOptions"
+            option-value="key"
+            test-id="permission-part"
+            @update:model-value="pick"
+          />
+        </template>
+      </CPageHeader>
     </div>
     <div class="flex-1 min-h-0">
       <CPermissionGrid :key="part.key" :api="apis[part.key]" :component="part.key" />
@@ -41,11 +35,13 @@
 <script setup>
 import { components, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import CPermissionGrid from '../../components/Permissions/CPermissionGrid.vue'
 import { reachablePermissionParts } from '../../sidebar/adminNav'
 
-const { CNotice } = components
+const { CNotice, CPageHeader, CSegmented } = components
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const rbac = useRBACStore()
@@ -64,6 +60,10 @@ const parts = computed(() =>
     can: (component, operation) => rbac.can(component, operation),
     federation: !!$Settings?.get('federation.enabled', false),
   }),
+)
+
+const partOptions = computed(() =>
+  parts.value.map(p => ({ key: p.key, label: t(`permissions.ui.parts.${p.key}`) })),
 )
 
 const part = computed(() => parts.value.find(p => p.key === route.params.component) || null)

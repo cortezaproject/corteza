@@ -134,6 +134,7 @@ import { sectionById } from '@/sections'
 import { previewsSwitchedOffApp } from '@/sections/app/preview'
 import {
   components,
+  providePageHue,
   providePermissions,
   useAgentRouteContextProvider,
   agentScreen,
@@ -207,6 +208,9 @@ provide('$appIconMap', appIconMap)
 provide('$appReachable', useAppReachable())
 
 const route = useRoute()
+
+// A screen's header tile takes the hue its section's navigation draws it in.
+providePageHue(() => route.meta.hue || '')
 
 // --- Section awareness -------------------------------------------------------
 const activeSection = computed(() => sectionById(route.meta.section))

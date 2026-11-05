@@ -4,6 +4,7 @@
 // with meta.section so the shell resolves the right sidebar.
 import { adminRoutes } from './routes'
 import AdminSidebar from './sidebar/AdminSidebar.vue'
+import { adminNav, routeHue } from './sidebar/adminNav'
 
 const PREFIX = '/admin'
 
@@ -16,7 +17,12 @@ export default {
     ...route,
     path: route.path === '/' ? PREFIX : PREFIX + route.path,
     name: route.name === 'root' ? 'admin' : route.name,
-    meta: { ...(route.meta || {}), section: 'admin' },
+    meta: {
+      ...(route.meta || {}),
+      section: 'admin',
+      // The hue the drawer draws this route's entry in, for its header tile.
+      hue: routeHue(adminNav, route.name),
+    },
   })),
   sidebar: AdminSidebar,
   // Admin shows its sidebar on every route.

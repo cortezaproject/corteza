@@ -1,3 +1,5 @@
+import { CONCERN_HUES } from '@planetcrust/human-vue'
+
 // The admin drawer: entries grouped by the concern they are about, each
 // group drawn in that concern's hue (CONCERN_HUES). The group without a
 // concern opens the drawer, headless and gray: the entries that look across
@@ -171,4 +173,13 @@ export function currentEntry(groups, routeName) {
     }
   }
   return null
+}
+
+// The hue a route's screen is drawn in: its drawer entry's group's, gray for
+// the group without a concern; none for a route under no entry.
+export function routeHue(nav, routeName) {
+  for (const g of nav) {
+    if (currentEntry([g], routeName)) return g.concern ? CONCERN_HUES[g.concern] : 'gray'
+  }
+  return ''
 }

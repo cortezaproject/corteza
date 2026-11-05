@@ -88,6 +88,26 @@ describe('admin drawer', () => {
   })
 })
 
+describe('admin screen hues', () => {
+  const hueOf = name => admin.routes.find(r => r.name === name)?.meta.hue
+
+  it('gives each screen the hue the drawer draws its entry in', () => {
+    expect(hueOf('system.users')).toBe(CONCERN_HUES.access)
+    expect(hueOf('system.users.edit')).toBe(CONCERN_HUES.access)
+    expect(hueOf('admin.permissions')).toBe(CONCERN_HUES.access)
+    expect(hueOf('system.dataSources.edit')).toBe(CONCERN_HUES.data)
+    expect(hueOf('automation.taq')).toBe(CONCERN_HUES.automation)
+    expect(hueOf('system.apiGateway.profiler')).toBe(CONCERN_HUES.interface)
+    expect(hueOf('dashboard')).toBe('gray')
+    expect(hueOf('system.actionLog')).toBe('gray')
+  })
+
+  it('gives a hue to every screen the drawer leads to', () => {
+    const missing = admin.routes.filter(r => r.component && !r.meta.hue).map(r => r.name)
+    expect(missing).toEqual([])
+  })
+})
+
 describe('merged admin screens', () => {
   it.each([
     ['/admin/system/permissions', 'system'],
