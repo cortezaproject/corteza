@@ -89,11 +89,29 @@
               </CFormList>
             </CFormGroup>
 
-            <CFormGroup
-              v-if="isEdit"
-              :label="$t('system.authclients.editor.info.secret')"
-              class="md:col-span-2"
-            >
+            <CFormGroup v-if="isEdit" :label="$t('system.authclients.editor.info.clientID')">
+              <div class="flex items-center gap-2">
+                <InputText
+                  :value="authClient.authClientID"
+                  readonly
+                  class="flex-1"
+                  data-test-id="auth-client-id"
+                />
+                <Button
+                  icon="pi pi-copy"
+                  text
+                  rounded
+                  size="small"
+                  severity="secondary"
+                  v-tooltip.bottom="$t('general.label.copy')"
+                  :aria-label="$t('general.label.copy')"
+                  data-test-id="auth-client-id-copy"
+                  @click="copyClientID"
+                />
+              </div>
+            </CFormGroup>
+
+            <CFormGroup v-if="isEdit" :label="$t('system.authclients.editor.info.secret')">
               <div class="flex items-center gap-2">
                 <InputText
                   :value="secretVisible ? secret : '••••••••••••••••'"
@@ -109,6 +127,17 @@
                   size="small"
                   severity="secondary"
                   @click="secretVisible ? hideSecret() : showSecret()"
+                />
+                <Button
+                  icon="pi pi-copy"
+                  text
+                  rounded
+                  size="small"
+                  severity="secondary"
+                  v-tooltip.bottom="$t('general.label.copy')"
+                  :aria-label="$t('general.label.copy')"
+                  data-test-id="auth-client-secret-copy"
+                  @click="copySecret"
                 />
                 <Button
                   icon="pi pi-refresh"
@@ -570,18 +599,40 @@ function addURI() {
 }
 
 // Secret management
-async function showSecret() {
-  if (!secret.value) {
-    try {
-      const result = await $SystemAPI.authClientExposeSecret({
-        clientID: authClient.value.authClientID,
-      })
-      secret.value = result
-    } catch (e) {
-      $toast.toastErrorHandler('Failed to get secret')(e)
-    }
+// The secret is fetched on first need and kept only in memory.
+async function loadSecret() {
+  if (secret.value) return true
+  try {
+    secret.value = await $SystemAPI.authClientExposeSecret({
+      clientID: authClient.value.authClientID,
+    })
+    return true
+  } catch (e) {
+    $toast.toastErrorHandler('Failed to get secret')(e)
+    return false
   }
+}
+
+async function showSecret() {
+  await loadSecret()
   secretVisible.value = true
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    $toast.toastSuccess(t('general.label.copied'))
+  } catch {
+    // Clipboard may be blocked; the field is selectable as a fallback.
+  }
+}
+
+function copyClientID() {
+  return copyText(String(authClient.value.authClientID))
+}
+
+async function copySecret() {
+  if (await loadSecret()) await copyText(secret.value)
 }
 
 function hideSecret() {

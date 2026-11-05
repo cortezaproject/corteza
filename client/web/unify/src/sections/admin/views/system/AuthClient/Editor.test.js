@@ -1,0 +1,95 @@
+import { createMockSystemAPI, mountWithContext } from '@planetcrust/human-test-utils'
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Editor from './Editor.vue'
+
+const CLIENT_ID = '518302746915209217'
+
+vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: vi.fn() }) }))
+
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal()),
+  useRoute: () => ({ params: { authClientID: CLIENT_ID }, name: 'system.authClients.edit' }),
+  useRouter: () => ({ push: vi.fn(), resolve: () => ({ href: '' }) }),
+}))
+
+// Only the info section is under test; the rest of the editor renders as empty stubs.
+const empty = { template: '<div />' }
+const mountEditor = (api, toast) =>
+  mountWithContext(
+    Editor,
+    {
+      systemAPI: api,
+      additionalProvides: { $toast: toast, $Auth: { user: { userID: '1' } } },
+    },
+    {
+      global: {
+        stubs: {
+          Teleport: true,
+          CFormItemList: empty,
+          CInputRole: empty,
+          CInputUser: empty,
+          CInputUserGroup: empty,
+          CInputDateTime: empty,
+          CEditorToolbar: empty,
+          CEditorActions: empty,
+          CInputDelete: empty,
+          CSaveConflictDialog: empty,
+        },
+      },
+    },
+  )
+
+const field = (w, id) => w.find(`[data-test-id="${id}"]`)
+
+describe('AuthClient editor', () => {
+  let api, toast, writeText
+
+  beforeEach(() => {
+    api = createMockSystemAPI()
+    api.authClientRead = vi.fn().mockResolvedValue({
+      authClientID: CLIENT_ID,
+      handle: 'claude',
+      meta: { name: 'Claude' },
+      validGrant: 'authorization_code',
+      scope: 'profile api',
+      redirectURI: 'https://claude.ai/api/mcp/auth_callback',
+      enabled: true,
+      security: {},
+      canUpdateAuthClient: true,
+    })
+    api.authClientExposeSecret = vi.fn().mockResolvedValue('s3cr3t-value')
+    toast = { toastSuccess: vi.fn(), toastErrorHandler: () => () => {} }
+    writeText = vi.fn().mockResolvedValue()
+    vi.stubGlobal('navigator', { ...globalThis.navigator, clipboard: { writeText } })
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows the client ID and copies it', async () => {
+    const w = mountEditor(api, toast)
+    await flushPromises()
+
+    expect(field(w, 'auth-client-id').attributes('value')).toBe(CLIENT_ID)
+
+    await field(w, 'auth-client-id-copy').trigger('click')
+    await flushPromises()
+
+    expect(writeText).toHaveBeenCalledWith(CLIENT_ID)
+    expect(toast.toastSuccess).toHaveBeenCalledTimes(1)
+  })
+
+  it('fetches the secret to copy it, without revealing it', async () => {
+    const w = mountEditor(api, toast)
+    await flushPromises()
+
+    expect(api.authClientExposeSecret).not.toHaveBeenCalled()
+
+    await field(w, 'auth-client-secret-copy').trigger('click')
+    await flushPromises()
+
+    expect(api.authClientExposeSecret).toHaveBeenCalledWith({ clientID: CLIENT_ID })
+    expect(writeText).toHaveBeenCalledWith('s3cr3t-value')
+    expect(w.html()).not.toContain('s3cr3t-value')
+  })
+})

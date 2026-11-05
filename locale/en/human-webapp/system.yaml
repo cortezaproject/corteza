@@ -368,6 +368,7 @@ authclients:
       api: Allow client access to Human API on behalf of user
       cUrl: Example cURL
       choose-date: Choose a date
+      clientID: Client ID
       createdAt: Created at
       createdBy: Created by
       curl: cURL
