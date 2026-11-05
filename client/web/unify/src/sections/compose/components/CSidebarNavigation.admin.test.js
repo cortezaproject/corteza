@@ -4,8 +4,9 @@ import { reactive } from 'vue'
 
 // The admin panel is the namespace's administration, and the server's `manage`
 // op is what opens it. Offering it to a user who does not hold that op costs a
-// tree of links that all refuse on arrival, so the whole section is absent
-// rather than disabled — and when it is present it says what it is.
+// tree of links that all refuse on arrival, so the whole group is absent
+// rather than disabled — and when it is present it says what it is, and sits
+// at the foot of the nav when there is room.
 
 const route = reactive({ name: 'page', params: { slug: 'ns' } })
 
@@ -27,23 +28,18 @@ const pageStore = {
 
 vi.mock('@planetcrust/human-vue', async () => ({
   ...(await vi.importActual('@planetcrust/human-vue/src/utils/pageIcons')),
-  tile: (await vi.importActual('@planetcrust/human-vue/src/utils/hues')).tile,
+  CONCERN_HUES: (await vi.importActual('@planetcrust/human-vue/src/utils/hues')).CONCERN_HUES,
   resourceKind: (await vi.importActual('@planetcrust/human-vue/src/utils/resourceKinds'))
     .resourceKind,
   useModuleStore: () => moduleStore,
   useNamespaceStore: () => namespaceStore,
   usePageStore: () => pageStore,
   components: {
-    // Renders its items' labels so a test can see which nav got which items.
-    CSidebarNav: {
-      name: 'CSidebarNav',
-      props: {
-        items: { type: Array, default: () => [] },
-        labelKey: { type: String, default: '' },
-      },
-      template: '<ul><li v-for="i in items" :key="i[labelKey]">{{ i[labelKey] }}</li></ul>',
+    CGroupedNav: {
+      name: 'CGroupedNav',
+      props: ['groups', 'current', 'searchPlaceholder', 'noResultsLabel'],
+      template: '<nav />',
     },
-    CInputSearch: { name: 'CInputSearch', template: '<div />' },
   },
 }))
 
@@ -61,6 +57,10 @@ function mountNav() {
   return wrapper
 }
 
+const groups = () => wrapper.findComponent({ name: 'CGroupedNav' }).props('groups')
+const admin = () => groups().find(g => g.key === 'admin')
+const labels = items => items.flatMap(i => [i.label, ...labels(i.children || [])])
+
 beforeEach(() => {
   route.name = 'page'
   route.params = { slug: 'ns' }
@@ -77,11 +77,9 @@ describe('Compose sidebar admin panel', () => {
 
     mountNav()
 
-    expect(wrapper.find('[data-testid="sidebar-admin-panel"]').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('sidebar.modules')
-    expect(wrapper.text()).not.toContain('sidebar.charts')
+    expect(admin()).toBeUndefined()
     // The module tree goes with it — its names are the admin panel's content.
-    expect(wrapper.text()).not.toContain('Leads')
+    expect(groups().flatMap(g => labels(g.items))).not.toContain('Leads')
   })
 
   it('withholds it when the namespace is not in the store yet', () => {
@@ -89,72 +87,36 @@ describe('Compose sidebar admin panel', () => {
 
     mountNav()
 
-    expect(wrapper.find('[data-testid="sidebar-admin-panel"]').exists()).toBe(false)
+    expect(admin()).toBeUndefined()
   })
 
-  it('shows it, named, to a user with manage', () => {
+  it('shows it, named and at the foot, to a user with manage', () => {
     namespace = { namespaceID: 'N1', slug: 'ns', canManageNamespace: true }
 
     mountNav()
 
-    const panel = wrapper.find('[data-testid="sidebar-admin-panel"]')
-    expect(panel.exists()).toBe(true)
-    expect(panel.find('h2').text()).toBe('sidebar.adminPanel')
-    expect(panel.text()).toContain('sidebar.modules')
-    expect(panel.text()).toContain('sidebar.pages')
-    expect(panel.text()).toContain('sidebar.charts')
-    expect(panel.text()).toContain('Leads')
+    expect(admin()).toMatchObject({ label: 'sidebar.adminPanel', foot: true })
+    expect(admin().items.map(i => i.label)).toEqual([
+      'sidebar.modules',
+      'sidebar.pages',
+      'sidebar.charts',
+    ])
+    expect(labels(admin().items)).toContain('Leads')
   })
 
   it('leaves the public page tree alone either way', () => {
     namespace = { namespaceID: 'N1', slug: 'ns', canManageNamespace: false }
     mountNav()
-    expect(wrapper.text()).toContain('Home')
+    expect(groups()[0].items.map(i => i.label)).toEqual(['Home'])
   })
 
-  it('scrolls the pages and the admin panel as one region', () => {
+  it('marks the row of the screen in view', () => {
     namespace = { namespaceID: 'N1', slug: 'ns', canManageNamespace: true }
+    route.name = 'admin.modules.edit'
+    route.params = { slug: 'ns', moduleID: 'M1' }
 
     mountNav()
 
-    const scrollers = wrapper.findAll('.overflow-auto')
-    expect(scrollers).toHaveLength(1)
-    // The panel travels with the pages rather than sitting in a band of its own
-    // below a second scrollbar...
-    expect(scrollers[0].find('[data-testid="sidebar-admin-panel"]').exists()).toBe(true)
-    // ...and the search box stays outside it, so it does not scroll away.
-    expect(scrollers[0].findComponent({ name: 'CInputSearch' }).exists()).toBe(false)
-  })
-
-  it('drops the panel to the foot when there is nothing to scroll', () => {
-    namespace = { namespaceID: 'N1', slug: 'ns', canManageNamespace: true }
-
-    mountNav()
-
-    // Flex does the work, not `position: sticky` — the column fills the
-    // scroller and the pages take the slack, which pushes the panel down. Once
-    // there is more than fits, the column grows and the panel simply scrolls.
-    const panel = wrapper.find('[data-testid="sidebar-admin-panel"]')
-    expect(panel.classes()).not.toContain('sticky')
-
-    const column = wrapper.find('.overflow-auto > div')
-    expect(column.classes()).toContain('min-h-full')
-    const pages = column.find('.flex-1')
-    expect(pages.exists()).toBe(true)
-    expect(pages.find('[data-testid="sidebar-admin-panel"]').exists()).toBe(false)
-  })
-
-  it('names the panel above the rule, not below it', () => {
-    namespace = { namespaceID: 'N1', slug: 'ns', canManageNamespace: true }
-
-    mountNav()
-
-    const panel = wrapper.find('[data-testid="sidebar-admin-panel"]')
-    const children = [...panel.element.children]
-    expect(children[0].tagName).toBe('H2')
-    expect(children[0].textContent.trim()).toBe('sidebar.adminPanel')
-    // the rule sits on the block holding the nav, under the heading
-    expect(children[1].className).toContain('border-t')
-    expect(children[1].querySelector('ul')).toBeTruthy()
+    expect(wrapper.findComponent({ name: 'CGroupedNav' }).props('current')).toBe('module-M1')
   })
 })

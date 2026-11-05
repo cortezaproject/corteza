@@ -14,12 +14,9 @@ const STAMP = Date.now()
 const SLUG = `e2e_page_icon_${STAMP}`
 const NAME = `e2e page icon ${STAMP}`
 
-/** The icon tile the sidebar draws beside the page called `title`. */
-const navTile = (page: Page, title: string) =>
-  page
-    .getByRole('button')
-    .filter({ has: page.locator('[data-nav-part="label"]', { hasText: title }) })
-    .locator('[data-nav-part="icon"]')
+/** The icon tile the sidebar's admin panel draws for the page being edited. */
+const navTile = (page: Page, pageID: string) =>
+  page.locator(`[data-nav-item="admin-page-${pageID}"] [data-entity-part="tile"]`)
 
 /** The icon tile of the page tree row called `title`. */
 const treeTile = (page: Page, title: string) =>
@@ -102,7 +99,7 @@ test.describe.serial('page icon presets', () => {
     await expect(byTestId(page, 'page-icon-chart-bar')).toHaveAttribute('aria-pressed', 'true')
     await expect(byTestId(page, 'page-icon-color-teal')).toHaveAttribute('aria-pressed', 'true')
 
-    const tile = navTile(page, NAME)
+    const tile = navTile(page, pageID)
     await expect(tile).toHaveClass(/bg-teal-600/)
     await expect(tile.locator('i')).toHaveClass(/pi-chart-bar/)
 
@@ -111,6 +108,14 @@ test.describe.serial('page icon presets', () => {
     expect(prompts).toEqual([])
     await expect(page.locator('[data-test-id="leave-keep"]')).toHaveCount(0)
     await expect(treeTile(page, NAME)).toHaveClass(/bg-teal-600/)
+
+    // On the page itself its row in the Pages group is current, on its own hue.
+    await page.goto(`/compose/namespace/${SLUG}/pages/${pageID}`)
+    await appReady(page)
+    const row = page.locator(`[data-nav-group="pages"] [data-nav-item="${pageID}"]`)
+    await expect(row).toHaveAttribute('aria-current', 'page')
+    await expect(row.locator('[data-entity-part="tile"]')).toHaveClass(/bg-teal-600/)
+    await expect(page.locator('[data-nav-group="admin"]')).toContainText('Admin panel')
 
     expect(crashes).toEqual([])
   })
@@ -130,7 +135,9 @@ test.describe.serial('page icon presets', () => {
       .toBe('')
     await page.reload()
     await appReady(page)
-    await expect(navTile(page, NAME)).toHaveCount(0)
+    // The tile falls back to the page icon, in the blue of interfaces.
+    await expect(navTile(page, pageID)).toHaveClass(/bg-blue-600/)
+    await expect(navTile(page, pageID).locator('i')).not.toHaveClass(/pi-chart-bar/)
   })
 
   test('an image replaces the preset and takes no hue', async ({ page, api }) => {

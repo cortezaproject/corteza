@@ -1,0 +1,109 @@
+import { CONCERN_HUES, pageIconImage, pagePreset } from '@planetcrust/human-vue'
+
+// A namespace's navigation: its visible pages as a tree under the Pages
+// heading, then, for whoever may manage the namespace, the admin panel with
+// Modules, Pages and Charts at the nav's foot. Pages are interfaces (blue) and modules data
+// (indigo), as the colour key has them.
+
+// Pages nested under their parent (`selfID`), each level by weight. A page
+// whose parent is not in the set is left out with it, as the tree always has.
+export function pageTree(pages, row) {
+  const kids = new Map()
+  for (const p of pages) {
+    const parent = p.selfID && p.selfID !== '0' ? p.selfID : '0'
+    if (!kids.has(parent)) kids.set(parent, [])
+    kids.get(parent).push(p)
+  }
+  const build = parent =>
+    (kids.get(parent) || [])
+      .sort((a, b) => (a.weight || 0) - (b.weight || 0))
+      .map(p => ({ ...row(p), children: build(p.pageID) }))
+  return build('0')
+}
+
+// A page's tile: its preset on the preset's hue, its image, else the kind's icon.
+export function pageTile(page, kindIcon, baseURL = '') {
+  const preset = pagePreset(page)
+  if (preset) return { icon: preset.icon, hue: preset.hue || undefined }
+  const image = pageIconImage(page, baseURL)
+  return image ? { icon: kindIcon, image } : { icon: kindIcon }
+}
+
+const pageLabel = p => p.title || p.handle || p.pageID
+
+export function composeNavGroups({ slug, pages, modules, canManage, icons, labels, baseURL = '' }) {
+  const visible = pages.filter(p => p.visible)
+  const groups = [
+    {
+      key: 'pages',
+      label: labels.pages,
+      hue: CONCERN_HUES.interface,
+      count: visible.length,
+      items: pageTree(visible, p => ({
+        key: p.pageID,
+        label: pageLabel(p),
+        search: p.handle || '',
+        ...pageTile(p, icons.page, baseURL),
+        to: p.isRecordPage
+          ? { name: 'page.record', params: { slug, pageID: p.pageID, recordID: '0' } }
+          : { name: 'page', params: { slug, pageID: p.pageID } },
+      })),
+    },
+  ]
+  if (!canManage) return groups
+
+  groups.push({
+    key: 'admin',
+    label: labels.adminPanel,
+    hue: CONCERN_HUES.interface,
+    foot: true,
+    items: [
+      {
+        key: 'modules',
+        label: labels.modules,
+        icon: icons.module,
+        hue: CONCERN_HUES.data,
+        to: { name: 'admin.modules', params: { slug } },
+        children: modules.map(m => ({
+          key: `module-${m.moduleID}`,
+          label: m.name || m.handle || m.moduleID,
+          search: m.handle || '',
+          icon: icons.module,
+          to: { name: 'admin.modules.edit', params: { slug, moduleID: m.moduleID } },
+        })),
+      },
+      {
+        key: 'admin-pages',
+        label: labels.pages,
+        icon: icons.page,
+        to: { name: 'admin.pages', params: { slug } },
+        children: pageTree(pages, p => ({
+          key: `admin-page-${p.pageID}`,
+          label: pageLabel(p),
+          search: p.handle || '',
+          ...pageTile(p, icons.page, baseURL),
+          to: { name: 'admin.pages.edit', params: { slug, pageID: p.pageID } },
+        })),
+      },
+      {
+        key: 'charts',
+        label: labels.charts,
+        icon: icons.chart,
+        to: { name: 'admin.charts', params: { slug } },
+      },
+    ],
+  })
+  return groups
+}
+
+// The row a Compose route sits under: a page, a module or a page in the admin
+// panel, or the admin entry its screen belongs to.
+export function composeCurrent(route) {
+  const name = String(route.name || '')
+  const { pageID, moduleID } = route.params || {}
+  if (name === 'page' || name === 'page.record') return String(pageID || '')
+  if (name.startsWith('admin.modules')) return moduleID ? `module-${moduleID}` : 'modules'
+  if (name.startsWith('admin.pages')) return pageID ? `admin-page-${pageID}` : 'admin-pages'
+  if (name.startsWith('admin.charts')) return 'charts'
+  return ''
+}
