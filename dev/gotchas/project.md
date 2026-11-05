@@ -78,3 +78,7 @@ Field labels (`CFormGroup`, `dt`) are small uppercase; a card's title is `shared
 ## `manage-incidents.spec.ts:276` can fail in a set run
 
 "the next draft is an empty bench…" timed out on `requests-card-<id>` when run with `manage-desk` and `rule-actions`, then passed alone with and without the change. Re-run it alone before blaming a diff.
+
+## A Manage ticket link on a non-draft version opens a blank form
+
+Manage in the project console works the draft's requests only; on a live or archived version `DeskRequests` never loads its list (`benchClosed`), so `/projects/<id>/manage/<section>?panel=<requestID>` shows a new, read-only request instead of the ticket. Link a ticket from anywhere else to the Service Desk: `{ name: 'desk', params: { section: typeSection(type) }, query: { project: <root>, panel: <requestID> } }`, as Comply's linked records do.
