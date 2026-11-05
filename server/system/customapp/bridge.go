@@ -784,7 +784,7 @@ func (b *bridge) runAutomation(ctx context.Context, a args) (any, error) {
 				if err != nil {
 					return nil, err
 				}
-				return map[string]bool{"ok": true}, nil
+				return automationReply(out.Output), nil
 			}
 		}
 	}
@@ -806,17 +806,49 @@ func (b *bridge) runAutomation(ctx context.Context, a args) (any, error) {
 			return nil, fmt.Errorf("workflow %q has no manual trigger to start it", handle)
 		}
 
-		if _, _, _, err = autoService.DefaultWorkflow.Exec(ctx, wf.ID, autoTypes.WorkflowExecParams{
+		results, _, _, err := autoService.DefaultWorkflow.Exec(ctx, wf.ID, autoTypes.WorkflowExecParams{
 			StepID: triggers[0].StepID,
 			Input:  input,
 			Wait:   true,
-		}); err != nil {
+		})
+		if err != nil {
 			return nil, err
 		}
-		return map[string]bool{"ok": true}, nil
+		var declared []autoTypes.WorkflowIODef
+		if wf.Meta != nil {
+			declared = wf.Meta.Output
+		}
+		return automationReply(declaredOutput(results, declared)), nil
 	}
 
 	return nil, fmt.Errorf("there is no automation %q this app can run", handle)
+}
+
+// automationReply is what automation.run answers a page: ok, and what the
+// automation returned when it returned anything.
+func automationReply(output map[string]any) map[string]any {
+	reply := map[string]any{"ok": true}
+	if len(output) > 0 {
+		reply["output"] = output
+	}
+	return reply
+}
+
+// declaredOutput is the part of a workflow's results its declared outputs
+// name, as plain values: whatever else the workflow set stays with it.
+func declaredOutput(results *expr.Vars, declared []autoTypes.WorkflowIODef) map[string]any {
+	if results == nil || len(declared) == 0 {
+		return nil
+	}
+
+	all := results.GetValue()
+	out := make(map[string]any, len(declared))
+	for _, d := range declared {
+		if v, ok := all[d.Name]; ok && d.Name != "" {
+			out[d.Name] = expr.Plain(v)
+		}
+	}
+	return out
 }
 
 // automationInput is what a page hands an automation: a flat object of

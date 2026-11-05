@@ -70,7 +70,7 @@ call with it.
 | `navigate`       | `{page}` or `{page, recordID}` or `{module, recordID}` | `true` — the shell opens it                                    |
 | `files.list`     | `{module, recordID, field}`                            | `[{attachmentID, name, mimetype, size}]`                       |
 | `files.read`     | `{module, recordID, field, attachmentID?}`             | `{attachmentID, name, mimetype, size, dataURL}`                |
-| `automation.run` | `{automation, input?}`                                 | `{ok: true}`                                                   |
+| `automation.run` | `{automation, input?}`                                 | `{ok: true, output?}`                                          |
 | `chatbot.open`   | `{chatbot}`                                            | `true` — the shell shows the chatbot                           |
 | `chatbot.close`  | `{chatbot}`                                            | `true`                                                         |
 | `refresh`        | —                                                      | `true` — the rest of the page catches up                       |
@@ -161,7 +161,10 @@ createdAt, updatedAt}` — `values` is a plain object keyed by field name,
   page's automation button uses. Input is flat strings, numbers and booleans;
   on a record page the record goes along — the shell sends which record
   beside the call, outside what the page can set, and the server reads it as
-  the caller; a public page is shown on none.
+  the caller; a public page is shown on none. The answer carries `output`
+  when the automation returned something: for a TAQ, what the End its run
+  reached returns; for a workflow, only the results its declared outputs
+  (`meta.output`) name. Whatever else either set stays on the server.
 - `chatbot.open` mounts the declared chatbot's own widget in the shell
   (`mountChatbot`), under its settings: enabled, this site's origin allowed,
   and readable by the viewer. It goes when the page does.

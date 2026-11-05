@@ -101,7 +101,7 @@ export const BRIDGE_CALLS = [
   {
     name: 'automation.run',
     args: '{ automation, input? }',
-    result: '{ ok: true }',
+    result: '{ ok: true, output? }',
     snippet: "run({ automation: '${automation}', input: { ${} } })",
   },
   {

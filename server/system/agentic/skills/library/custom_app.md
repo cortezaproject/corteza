@@ -244,7 +244,7 @@ Operations:
 | `human.open`           | `url`                                                | `true`, or `false` when the person stays     |
 | `human.files.list`     | `{module, recordID, field}`                          | `[{attachmentID, name, mimetype, size}]`     |
 | `human.files.read`     | `{module, recordID, field, attachmentID?}`           | the file, with `dataURL`                     |
-| `human.automation.run` | `{automation, input?}`                               | `{ok: true}`                                 |
+| `human.automation.run` | `{automation, input?}`                               | `{ok: true, output?}`                        |
 | `human.chatbot.open`   | `{chatbot}`                                          | `true` — Human shows the chatbot             |
 | `human.chatbot.close`  | `{chatbot}`                                          | `true`                                       |
 | `human.refresh`        | —                                                    | `true` — the rest of the page catches up     |
@@ -338,7 +338,11 @@ recordID, params}`. On a record page `recordID` is the record shown — read it
   declared in `automations`, by handle; it needs a manual (`onManual`)
   trigger. `input` is a flat object of strings, numbers and booleans, and on a
   record page the record goes along. Human asks the person once before the
-  first run, apart from asking about changes, and it runs as them.
+  first run, apart from asking about changes, and it runs as them. The answer
+  is `{ok: true}`, with `output` when the automation returns something: a
+  TAQ's End step returns values by name (its Returns), a workflow returns the
+  results its declared outputs name. On a public page that output reaches
+  anyone with the link, so return only what the page shows.
 - `human.chatbot.open({chatbot})` shows a Human chatbot the page declared in
   `chatbots`, as Human's own widget beside the page. It must be enabled and
   allow the Human site's address in its allowed origins.
