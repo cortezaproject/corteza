@@ -35,7 +35,10 @@
             :item="item"
             :hue="group.hue || 'gray'"
             :current-key="current"
+            :expanded-keys="expanded"
+            :force-open="!!query.trim()"
             @select="emit('select', $event)"
+            @toggle="toggle"
           />
           <div
             v-if="i < group.items.length - 1"
@@ -71,7 +74,9 @@ import type { LabelSet } from '../label/labels'
 // every other tile is soft. An item with `to` is a router link, one without a
 // button that only emits `select`. With a search placeholder a search box
 // heads the nav: a match keeps the rows above it and everything under it, and
-// a heading that matches keeps its group. A foot group sits at the bottom of a
+// a heading that matches keeps its group, and every row it keeps is unfolded.
+// Rows nested under another start folded, except those on the way to the
+// current row; a fold made by hand holds. A foot group sits at the bottom of a
 // nav given more height than its rows take. The current row is scrolled into
 // view when the nav opens and whenever it changes.
 defineOptions({ name: 'CGroupedNav' })
@@ -137,6 +142,42 @@ const shown = computed(() => {
     return items.length ? [{ ...group, items }] : []
   })
 })
+
+const expanded = ref(new Set<string>())
+
+function toggle(key: string) {
+  const next = new Set(expanded.value)
+  if (!next.delete(key)) next.add(key)
+  expanded.value = next
+}
+
+// The keys of the rows above `key`, or null when no row has it.
+function pathTo(items: GroupedNavItem[], key: string): string[] | null {
+  for (const item of items) {
+    if (item.key === key) return []
+    const below = pathTo(item.children || [], key)
+    if (below) return [item.key, ...below]
+  }
+  return null
+}
+
+// Unfolds the way to the current row once per row, waiting for the groups to
+// hold it, so a later fold of that path holds.
+let revealed = ''
+watch(
+  [() => props.current, () => props.groups],
+  () => {
+    if (!props.current || props.current === revealed) return
+    for (const group of props.groups) {
+      const path = pathTo(group.items, props.current)
+      if (!path) continue
+      revealed = props.current
+      if (path.length) expanded.value = new Set([...expanded.value, ...path])
+      return
+    }
+  },
+  { immediate: true },
+)
 
 const nav = useTemplateRef<HTMLElement>('nav')
 

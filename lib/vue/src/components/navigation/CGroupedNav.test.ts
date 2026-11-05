@@ -49,7 +49,7 @@ describe('CGroupedNav', () => {
     const w = render('roles')
     const row = w.find('[data-nav-item="roles"]')
     expect(row.attributes('aria-current')).toBe('page')
-    expect(row.classes()).toContain('bg-teal-50')
+    expect(row.element.parentElement!.className).toContain('bg-teal-50')
     expect(tileOf(w, 'roles')).toContain(HUES.fuchsia.solid.split(' ')[0])
     expect(w.find('[data-nav-item="users"]').attributes('aria-current')).toBeUndefined()
   })
@@ -131,12 +131,39 @@ describe('CGroupedNav rows with more to them', () => {
   const keys = (w: ReturnType<typeof mountTree>) =>
     w.findAll('[data-nav-item]').map(r => r.attributes('data-nav-item'))
 
-  it('nests rows under their parent, compact, at every depth', () => {
-    const w = mountTree()
+  it('folds nested rows, and unfolds the way to the current one, compact at every depth', () => {
+    expect(keys(mountTree())).toEqual(['accounts', 'contacts', 'modules'])
+
+    const w = mountTree('notes')
     expect(keys(w)).toEqual(['accounts', 'account', 'notes', 'contacts', 'modules'])
     expect(w.find('[data-nav-item="account"]').classes()).toContain('min-h-9')
     expect(w.find('[data-nav-item="accounts"]').classes()).toContain('min-h-12')
     expect(w.findAll('[data-nav-part="children"]')).toHaveLength(2)
+  })
+
+  it('unfolds and folds with the chevron, without following the row', async () => {
+    await router.push('/users')
+    const w = mountTree()
+    const toggle = w.find('[data-nav-item="accounts"]').element.parentElement!
+    const chevron = w.findAll('[data-nav-part="toggle"]')[0]
+    expect(toggle.contains(chevron.element)).toBe(true)
+    expect(chevron.attributes('aria-expanded')).toBe('false')
+
+    await chevron.trigger('click')
+    expect(keys(w)).toEqual(['accounts', 'account', 'contacts', 'modules'])
+    expect(chevron.attributes('aria-expanded')).toBe('true')
+    expect(router.currentRoute.value.path).toBe('/users')
+
+    await chevron.trigger('click')
+    expect(keys(w)).toEqual(['accounts', 'contacts', 'modules'])
+  })
+
+  it('keeps a fold of the way to the current row when the groups change', async () => {
+    const w = mountTree('account')
+    expect(keys(w)).toContain('account')
+    await w.findAll('[data-nav-part="toggle"]')[0].trigger('click')
+    await w.setProps({ groups: [...tree] })
+    expect(keys(w)).toEqual(['accounts', 'contacts', 'modules'])
   })
 
   it('draws labels under a row that has them, and an image in place of the icon', () => {
@@ -192,6 +219,7 @@ describe('CGroupedNav rows with more to them', () => {
             ],
           },
         ],
+        current: 'c',
       },
       global: { plugins: [router] },
     })
