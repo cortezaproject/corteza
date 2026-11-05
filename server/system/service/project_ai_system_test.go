@@ -39,7 +39,7 @@ func TestProjectAiSystemIsWrittenOnlyOnADraft(t *testing.T) {
 	require.NoError(t, store.UpdateProject(ctx, s, rev))
 
 	svc := &projectAiSystem{store: s}
-	const locked = "the project is read-only — only draft projects can be modified"
+	const locked = "the project is read-only — only draft projects can be modified; it has no open draft: the project owner creates a new revision in the console, and the change is made there"
 	requireErrMessage(t, svc.beforeCreate(ctx, &types.ProjectAiSystem{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, svc.guard(ctx, g), locked)
 	requireErrMessage(t, svc.onMemberAdd(ctx, &projectAiSystemActionProps{}, g.ID, resourceref.KindAgent+"/1"), locked)

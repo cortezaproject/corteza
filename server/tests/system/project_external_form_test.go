@@ -75,7 +75,7 @@ func TestProjectExternalFormRefusedOnAPublishedVersion(t *testing.T) {
 		JSON(helpers.JSON(map[string]interface{}{"name": "Late form"})).
 		Expect(t).
 		Status(http.StatusOK).
-		Assert(helpers.AssertError("project.errors.locked")).
+		Assert(helpers.AssertError("project.errors.lockedHasDraft")).
 		End()
 }
 

@@ -96,7 +96,7 @@ func TestProjectRegisterEntryOfAPublishedVersionReads(t *testing.T) {
 
 	ac := allowRegisters{}
 	now := time.Now()
-	const locked = "the project is read-only — only draft projects can be modified"
+	const locked = "the project is read-only — only draft projects can be modified; it has no open draft: the project owner creates a new revision in the console, and the change is made there"
 
 	policy := &types.ProjectPolicy{ID: nextID(), ProjectID: rev.ID, CreatedAt: now}
 	require.NoError(t, store.CreateProjectPolicy(ctx, s, policy))

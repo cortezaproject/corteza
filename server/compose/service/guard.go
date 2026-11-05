@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/crusttech/human/server/pkg/errors"
-	"github.com/crusttech/human/server/pkg/locale"
 	"github.com/crusttech/human/server/store"
+	systemService "github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
 )
 
@@ -20,17 +20,6 @@ import (
 // (reads are never guarded). The per-resource guard() methods (in the
 // hand-written service files, enabled via `service.guard: true` in the .cue)
 // delegate here.
-
-func projectLockedErr() *errors.Error {
-	return errors.New(
-		errors.KindInternal,
-		"the project is read-only — only draft projects can be modified",
-		errors.Meta("type", "projectLocked"),
-		errors.Meta("resource", "compose:project"),
-		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
-		errors.Meta(locale.ErrorMetaKey{}, "project.errors.locked"),
-	)
-}
 
 // guardProjectWritable blocks writes to a resource owned by a non-draft project.
 // A zero projectID means the resource is not project-scoped and is writable.
@@ -50,7 +39,7 @@ func guardProjectWritable(ctx context.Context, s store.Storer, projectID uint64)
 	}
 
 	if p.Status != systemTypes.ProjectStatusDraft {
-		return projectLockedErr()
+		return systemService.ProjectLockedErr(ctx, s, p, "compose:project", "compose")
 	}
 
 	return nil

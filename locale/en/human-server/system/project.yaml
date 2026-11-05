@@ -28,6 +28,8 @@ errors:
   invalidStatus: That project status isn't valid.
   locked: >-
     This project is no longer a draft, so its resources are read-only. Changes are made on a new draft revision and published from there.
+  lockedHasDraft: >-
+    This version of the project is no longer a draft, so its resources are read-only. Make the change in its open draft, revision {{revision}}, whose namespace is {{namespace}}.
   memberNotFound: This user isn't a member of the project.
   noDefaultUserGroup: New users can't be created because no default user group is configured. An administrator sets one on the default auth client in Global Admin, or with AUTH_DEFAULT_USER_GROUP.
   notAllowedToCreate: You don't have permission to create projects.

@@ -376,7 +376,7 @@ func TestProjectContextIsWrittenOnlyOnADraft(t *testing.T) {
 	rev.Status = types.ProjectStatusActive
 	require.NoError(t, store.UpdateProject(ctx, s, rev))
 
-	const locked = "the project is read-only — only draft projects can be modified"
+	const locked = "the project is read-only — only draft projects can be modified; it has no open draft: the project owner creates a new revision in the console, and the change is made there"
 	requireErrMessage(t, (&projectPolicy{store: s}).beforeCreate(ctx, &types.ProjectPolicy{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectPolicy{store: s}).guard(ctx, &types.ProjectPolicy{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectSensitiveData{store: s}).guard(ctx, &types.ProjectSensitiveData{ProjectID: rev.ID}), locked)

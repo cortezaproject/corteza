@@ -115,7 +115,7 @@ func TestProjectCdnjsSwitch(t *testing.T) {
 		JSON(helpers.JSON(map[string]interface{}{"allowed": false})).
 		Expect(t).
 		Status(http.StatusOK).
-		Assert(helpers.AssertError("project.errors.locked")).
+		Assert(helpers.AssertError("project.errors.lockedHasDraft")).
 		End()
 }
 
@@ -131,7 +131,7 @@ func TestProjectCdnRefusedOnAPublishedVersion(t *testing.T) {
 		JSON(helpers.JSON(map[string]interface{}{"name": "Late", "hosts": []string{"https://unpkg.com"}})).
 		Expect(t).
 		Status(http.StatusOK).
-		Assert(helpers.AssertError("project.errors.locked")).
+		Assert(helpers.AssertError("project.errors.lockedHasDraft")).
 		End()
 }
 
