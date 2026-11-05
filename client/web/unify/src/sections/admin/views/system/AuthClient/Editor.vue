@@ -148,7 +148,7 @@
                   v-tooltip.bottom="$t('system.authclients.editor.info.tooltip.regenerate-secret')"
                   :aria-label="$t('system.authclients.editor.info.tooltip.regenerate-secret')"
                   data-test-id="auth-client-secret-regenerate"
-                  @click="regenerateSecret"
+                  @click="confirmRegenerateSecret"
                 />
               </div>
             </CFormGroup>
@@ -460,6 +460,7 @@
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useConfirm } from 'primevue/useconfirm'
 import { system, NoID } from '@planetcrust/human-js'
 import {
   components,
@@ -494,6 +495,7 @@ const rbac = useRBACStore()
 const canCreate = computed(() => rbac.can('system/', 'auth-client.create'))
 const router = useRouter()
 const { t } = useI18n()
+const confirm = useConfirm()
 
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
@@ -648,6 +650,23 @@ const secretToggleLabel = computed(() =>
 
 function hideSecret() {
   secretVisible.value = false
+}
+
+function confirmRegenerateSecret() {
+  const label = t('system.authclients.editor.info.tooltip.regenerate-secret')
+  confirm.require({
+    header: label,
+    message: t('system.authclients.editor.info.regenerateConfirm'),
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: {
+      label: t('general.label.cancel'),
+      severity: 'secondary',
+      text: true,
+      size: 'small',
+    },
+    acceptProps: { label, severity: 'warn', size: 'small' },
+    accept: regenerateSecret,
+  })
 }
 
 async function regenerateSecret() {

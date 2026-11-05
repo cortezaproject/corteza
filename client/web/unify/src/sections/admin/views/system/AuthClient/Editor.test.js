@@ -5,7 +5,8 @@ import Editor from './Editor.vue'
 
 const CLIENT_ID = '518302746915209217'
 
-vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: vi.fn() }) }))
+const confirmRequire = vi.fn()
+vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
 
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
@@ -111,6 +112,26 @@ describe('AuthClient editor', () => {
     expect(field(w, 'auth-client-secret-toggle').attributes('aria-label')).toBe(
       tip + 'hide-client-secret',
     )
+  })
+
+  it('regenerates the secret only once the confirm is accepted', async () => {
+    api.authClientRegenerateSecret = vi.fn().mockResolvedValue('n3w-s3cr3t')
+    confirmRequire.mockClear()
+    const w = mountEditor(api, toast)
+    await flushPromises()
+
+    await field(w, 'auth-client-secret-regenerate').trigger('click')
+    await flushPromises()
+
+    expect(confirmRequire).toHaveBeenCalledTimes(1)
+    const options = confirmRequire.mock.calls[0][0]
+    expect(options.message).toBe('system.authclients.editor.info.regenerateConfirm')
+    expect(api.authClientRegenerateSecret).not.toHaveBeenCalled()
+
+    await options.accept()
+    await flushPromises()
+
+    expect(api.authClientRegenerateSecret).toHaveBeenCalledWith({ clientID: CLIENT_ID })
   })
 
   it('fetches the secret to copy it, without revealing it', async () => {
