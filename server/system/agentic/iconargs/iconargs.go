@@ -1,5 +1,5 @@
 // Package iconargs reads the `icon` and `color` arguments the MCP tools of
-// agents, chatbots, TAQs and workflows take: the preset icon and the palette
+// agents, chatbots, TAQs, workflows and modules take: the preset icon and the palette
 // hue of the item's tile in its section's navigation. Both are optional; an
 // item with neither draws its kind's icon in its concern's hue.
 package iconargs

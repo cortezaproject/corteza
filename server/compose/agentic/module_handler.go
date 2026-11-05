@@ -166,6 +166,9 @@ func (h *moduleHandler) create(ctx context.Context, req mcp.CallToolRequest) (*m
 	if mod.Labels, err = labelargs.Apply(ctx, args, ns.ProjectID, mod); err != nil {
 		return nil, err
 	}
+	if mod.Meta, err = applyModuleTile(args, mod.Meta); err != nil {
+		return nil, err
+	}
 
 	mod, err = cmpService.DefaultModule.Create(ctx, mod)
 	if err != nil {
@@ -305,6 +308,9 @@ func (h *moduleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 		f.Place = i
 	}
 	if mod.Labels, err = applyLabels(ctx, args, mod.NamespaceID, mod); err != nil {
+		return nil, err
+	}
+	if mod.Meta, err = applyModuleTile(args, mod.Meta); err != nil {
 		return nil, err
 	}
 
