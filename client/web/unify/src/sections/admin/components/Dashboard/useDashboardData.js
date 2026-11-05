@@ -2,7 +2,14 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { filters } from '@planetcrust/human-vue'
 import { SERIES, seriesColor } from './chartTheme'
-import { RESOURCES, TAQ_OUTCOMES, WORKFLOW_OUTCOMES, foldOutcomes, liveCount } from './resources'
+import {
+  RESOURCES,
+  TAQ_OUTCOMES,
+  WORKFLOW_OUTCOMES,
+  foldOutcomes,
+  liveCount,
+  tileHue,
+} from './resources'
 import { sum } from './useSystemStats'
 import { describeEvent } from './eventLabel'
 
@@ -26,6 +33,7 @@ export function useDashboardData(stats, isDark, bucketLabels, rangeLabels) {
         key: r.key,
         label: t(`dashboard.resources.${r.key}`),
         icon: r.icon,
+        hue: tileHue(r),
         route: r.route,
         total: s.total,
         live: liveCount(s.status),

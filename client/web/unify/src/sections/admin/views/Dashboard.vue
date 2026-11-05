@@ -48,10 +48,18 @@
           :data-testid="`dashboard-tile-${tile.key}`"
           @click="inspect(tile.key)"
         >
-          <div class="flex items-baseline justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <span class="flex items-center gap-2 min-w-0">
-              <i :class="tile.icon" class="text-muted-color" aria-hidden="true" />
-              <span class="text-base font-medium text-color truncate">{{ tile.label }}</span>
+              <CIconTile
+                :icon="tile.icon"
+                :hue="tile.hue"
+                tile="soft"
+                size="sm"
+                data-dashboard-part="icon"
+              />
+              <span class="text-base font-medium text-color whitespace-normal break-words">
+                {{ tile.label }}
+              </span>
             </span>
             <span v-if="tile.created" class="text-sm text-muted-color whitespace-nowrap">
               {{ $t('dashboard.tile.newInRange', { n: tile.created }) }}
@@ -204,7 +212,7 @@ import { orderedStatuses } from '../components/Dashboard/resources'
 import { useDashboardData } from '../components/Dashboard/useDashboardData'
 import { useSystemStats } from '../components/Dashboard/useSystemStats'
 
-const { CLoadingState, CManualScriptButtons, CNotice } = components
+const { CIconTile, CLoadingState, CManualScriptButtons, CNotice } = components
 const { t } = useI18n()
 
 const $ScriptBus = inject('$ScriptBus', null)

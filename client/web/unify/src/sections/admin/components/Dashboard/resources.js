@@ -1,8 +1,10 @@
-import { resourceKind } from '@planetcrust/human-vue'
+import { CONCERN_HUES, resourceKind } from '@planetcrust/human-vue'
+import { adminNav, routeHue } from '../../sidebar/adminNav'
 
 // The inventory the dashboard shows: one row per resource the stats endpoint
 // counts, in display order, with its kind's icon, where a click
-// lands and how its statuses stack. Status keys not listed here are still shown, after the listed ones.
+// lands and how its statuses stack. A resource the admin drawer does not list
+// names the concern its icon is coloured by. Status keys not listed here are still shown, after the listed ones.
 export const RESOURCES = [
   {
     key: 'users',
@@ -30,12 +32,14 @@ export const RESOURCES = [
   },
   {
     key: 'namespaces',
+    concern: 'data',
     icon: resourceKind('compose:namespace').icon,
     route: { name: 'namespace.list' },
     statuses: ['active', 'disabled', 'deleted'],
   },
   {
     key: 'modules',
+    concern: 'data',
     icon: resourceKind('compose:module').icon,
     route: { name: 'namespace.list' },
     statuses: ['active', 'deleted'],
@@ -54,12 +58,14 @@ export const RESOURCES = [
   },
   {
     key: 'agents',
+    concern: 'ai',
     icon: resourceKind('system:agent').icon,
     route: { name: 'agentic' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'chatbots',
+    concern: 'ai',
     icon: resourceKind('system:chatbot').icon,
     route: { name: 'chatbot' },
     statuses: ['enabled', 'disabled', 'deleted'],
@@ -101,6 +107,10 @@ export const RESOURCES = [
     statuses: ['enabled', 'disabled', 'deleted'],
   },
 ]
+
+// The hue a tile's icon is drawn in: its drawer entry's, else its concern's;
+// gray for one with neither, the way the drawer draws what spans every concern.
+export const tileHue = r => routeHue(adminNav, r.route.name) || CONCERN_HUES[r.concern] || 'gray'
 
 // Statuses that mean "in use": the number a tile leads with.
 export const LIVE_STATUSES = ['active', 'enabled', 'published']

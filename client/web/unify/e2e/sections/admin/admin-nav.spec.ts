@@ -78,6 +78,19 @@ test('editor cards keep their own colours: grey, coral for the one in view', asy
   await expect(page.locator('[data-section-part="icon"][data-current]')).toHaveClass(/bg-primary/)
 })
 
+test('dashboard tiles draw their icon as the drawer does, soft in the concern hue', async ({
+  page,
+}) => {
+  await page.goto('/admin/dashboard')
+  const icon = (key: string) =>
+    page.locator(`[data-testid="dashboard-tile-${key}"] [data-dashboard-part="icon"]`)
+  await expect(icon('users')).toBeVisible({ timeout: 30000 })
+  await expect(icon('users')).toHaveClass(/bg-fuchsia-100/)
+  await expect(icon('users').locator('i')).toHaveClass(/pi-user/)
+  await expect(icon('namespaces')).toHaveClass(/bg-indigo-100/)
+  await expect(icon('projects')).toHaveClass(/bg-gray-200/)
+})
+
 test('an entry stays current on the routes under it', async ({ page }) => {
   await page.goto('/admin/system/users')
   await row(page, 'roles').click()
