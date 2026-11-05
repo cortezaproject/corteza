@@ -1,5 +1,9 @@
+import { CONCERN_HUES } from '@planetcrust/human-vue'
+
 // Raw compose route tree. The section index wraps these children under a
-// /compose layout route (ComposeHost) and prefixes absolute paths.
+// /compose layout route (ComposeHost) and prefixes absolute paths. An admin
+// screen's `hue` is its drawer row's: modules and their records are data,
+// pages and charts interfaces.
 export const composeRoutes = [
   {
     path: '/',
@@ -53,16 +57,19 @@ export const composeRoutes = [
           {
             path: 'admin/modules',
             name: 'admin.modules',
+            meta: { hue: CONCERN_HUES.data },
             component: () => import('./views/Admin/Modules/List.vue'),
           },
           {
             path: 'admin/modules/create',
             name: 'admin.modules.create',
+            meta: { hue: CONCERN_HUES.data },
             component: () => import('./views/Admin/Modules/Edit.vue'),
           },
           {
             path: 'admin/modules/:moduleID/edit',
             name: 'admin.modules.edit',
+            meta: { hue: CONCERN_HUES.data },
             component: () => import('./views/Admin/Modules/Edit.vue'),
           },
 
@@ -70,21 +77,25 @@ export const composeRoutes = [
           {
             path: 'admin/pages',
             name: 'admin.pages',
+            meta: { hue: CONCERN_HUES.interface },
             component: () => import('./views/Admin/Pages/List.vue'),
           },
           {
             path: 'admin/pages/create',
             name: 'admin.pages.create',
+            meta: { hue: CONCERN_HUES.interface },
             component: () => import('./views/Admin/Pages/Edit.vue'),
           },
           {
             path: 'admin/pages/:pageID/edit',
             name: 'admin.pages.edit',
+            meta: { hue: CONCERN_HUES.interface },
             component: () => import('./views/Admin/Pages/Edit.vue'),
           },
           {
             path: 'admin/pages/:pageID/builder',
             name: 'admin.pages.builder',
+            meta: { hue: CONCERN_HUES.interface },
             component: () => import('./views/Admin/Pages/Builder.vue'),
           },
 
@@ -92,16 +103,19 @@ export const composeRoutes = [
           {
             path: 'admin/charts',
             name: 'admin.charts',
+            meta: { hue: CONCERN_HUES.interface },
             component: () => import('./views/Admin/Charts/List.vue'),
           },
           {
             path: 'admin/charts/create',
             name: 'admin.charts.create',
+            meta: { hue: CONCERN_HUES.interface },
             component: () => import('./views/Admin/Charts/Edit.vue'),
           },
           {
             path: 'admin/charts/:chartID/edit',
             name: 'admin.charts.edit',
+            meta: { hue: CONCERN_HUES.interface },
             component: () => import('./views/Admin/Charts/Edit.vue'),
           },
 
@@ -109,21 +123,25 @@ export const composeRoutes = [
           {
             path: 'admin/modules/:moduleID/records',
             name: 'admin.modules.record.list',
+            meta: { hue: CONCERN_HUES.data },
             component: () => import('./views/Admin/Modules/Records/List.vue'),
           },
           {
             path: 'admin/modules/:moduleID/records/create',
             name: 'admin.modules.record.create',
+            meta: { hue: CONCERN_HUES.data },
             component: () => import('./views/Admin/Modules/Records/Create.vue'),
           },
           {
             path: 'admin/modules/:moduleID/records/:recordID',
             name: 'admin.modules.record.view',
+            meta: { hue: CONCERN_HUES.data },
             component: () => import('./views/Admin/Modules/Records/Edit.vue'),
           },
           {
             path: 'admin/modules/:moduleID/records/:recordID/edit',
             name: 'admin.modules.record.edit',
+            meta: { hue: CONCERN_HUES.data },
             component: () => import('./views/Admin/Modules/Records/Edit.vue'),
           },
 
