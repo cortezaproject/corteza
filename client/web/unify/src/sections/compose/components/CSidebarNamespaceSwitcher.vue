@@ -1,6 +1,8 @@
 <template>
-  <div class="flex items-center gap-1 my-1">
-    <FloatLabel variant="on" class="flex-1 min-w-0">
+  <!-- The switcher and the nav's search share one edge and one width; editing
+       the namespace and the list of all of them live in its dropdown. -->
+  <div class="px-2 pt-2">
+    <FloatLabel variant="on" class="w-full">
       <CInputSelect
         id="namespace-selector"
         :model-value="currentNamespaceObject"
@@ -24,28 +26,32 @@
             <span>{{ option.name }}</span>
           </div>
         </template>
-        <template v-if="canManageNamespaces" #footer>
-          <RouterLink
-            :to="{ name: 'namespace.list' }"
-            class="block p-2 text-sm text-muted-color hover:text-primary transition-colors text-center border-t"
-          >
-            {{ $t('sidebar.namespaceSelector.allNamespaces') }}
-          </RouterLink>
+        <template v-if="canManageNamespaces || canEditCurrent" #footer>
+          <div class="flex border-t">
+            <RouterLink
+              v-if="canEditCurrent"
+              :to="{
+                name: 'namespace.edit',
+                params: { slug: currentNamespaceObject.slug || currentNamespaceObject.namespaceID },
+              }"
+              class="flex-1 flex items-center justify-center gap-2 p-2 text-sm text-muted-color hover:text-primary transition-colors"
+              data-testid="namespace-edit"
+            >
+              <i class="pi pi-pencil text-xs" aria-hidden="true" />
+              {{ $t('sidebar.editNamespace') }}
+            </RouterLink>
+            <RouterLink
+              v-if="canManageNamespaces"
+              :to="{ name: 'namespace.list' }"
+              class="flex-1 p-2 text-sm text-muted-color hover:text-primary transition-colors text-center"
+            >
+              {{ $t('sidebar.namespaceSelector.allNamespaces') }}
+            </RouterLink>
+          </div>
         </template>
       </CInputSelect>
       <label for="namespace-selector">{{ $t('sidebar.namespaceSelector.label') }}</label>
     </FloatLabel>
-
-    <RouterLink
-      v-if="currentNamespaceObject?.canUpdateNamespace"
-      :to="{
-        name: 'namespace.edit',
-        params: { slug: currentNamespaceObject.slug || currentNamespaceObject.namespaceID },
-      }"
-      v-tooltip.top="$t('sidebar.editNamespace')"
-    >
-      <Button icon="pi pi-pencil" size="small" text rounded severity="secondary" />
-    </RouterLink>
   </div>
 </template>
 
@@ -87,6 +93,8 @@ const currentNamespaceObject = computed(() => {
   const urlPart = currentNamespaceSlug.value
   return namespaceStore.set.find(ns => ns.slug === urlPart || ns.namespaceID === urlPart) || null
 })
+
+const canEditCurrent = computed(() => !!currentNamespaceObject.value?.canUpdateNamespace)
 
 const isAdminRoute = computed(() => {
   return route.name?.toString().includes('admin.')
