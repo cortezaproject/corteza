@@ -91,6 +91,9 @@ errors:
   - error: fieldNameInvalid
     message: "field name can not hold a dash or a dot"
 
+  - error: fieldKindUnknown
+    message: "field kind is not one the platform has"
+
   - error: defaultSchemaAlteration
     message: "field storage would need the shared record table altered"
 

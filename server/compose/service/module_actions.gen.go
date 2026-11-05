@@ -801,6 +801,39 @@ func ModuleErrFieldNameInvalid(mm ...*moduleActionProps) *errors.Error {
 	return e
 }
 
+// ModuleErrFieldKindUnknown returns "compose:module.fieldKindUnknown" as *errors.Error
+//
+// This function is auto-generated.
+func ModuleErrFieldKindUnknown(mm ...*moduleActionProps) *errors.Error {
+	var p = &moduleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("field kind is not one the platform has", nil),
+
+		errors.Meta("type", "fieldKindUnknown"),
+		errors.Meta("resource", "compose:module"),
+
+		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "module.errors.fieldKindUnknown"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ModuleErrDefaultSchemaAlteration returns "compose:module.defaultSchemaAlteration" as *errors.Error
 //
 // This function is auto-generated.

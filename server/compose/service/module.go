@@ -750,6 +750,12 @@ func (svc *module) createModule(ctx context.Context, new *types.Module) (*types.
 					return ModuleErrFieldNameInvalid().Apply(errors.Meta("field", f.Name))
 				}
 
+				kind, err := canonicalFieldKind(f)
+				if err != nil {
+					return err
+				}
+				f.Kind = kind
+
 				return nil
 			})
 			if err != nil {
@@ -876,6 +882,20 @@ func (svc module) uniqueCheck(ctx context.Context, m *types.Module) (err error) 
 	return nil
 }
 
+// canonicalFieldKind is f's kind as the platform writes it, or the error that
+// names the field and the kinds it may take.
+func canonicalFieldKind(f *types.ModuleField) (string, error) {
+	kind, ok := types.CanonicalModuleFieldKind(f.Kind)
+	if !ok {
+		return "", ModuleErrFieldKindUnknown().Apply(
+			errors.Meta("field", f.Name),
+			errors.Meta("kind", f.Kind),
+			errors.Meta("kinds", strings.Join(types.ModuleFieldKinds, ", ")),
+		)
+	}
+	return kind, nil
+}
+
 // updates module fields
 // expecting to receive all module fields, as it deletes the rest
 // also, sort order of the fields is also important as this fn stores and updates field's place as send
@@ -908,6 +928,14 @@ func updateModuleFields(ctx context.Context, s store.Storer, new, old *types.Mod
 
 		if !types.IsValidModuleFieldNameChars(f.Name) && old.Fields.FindByName(f.Name) == nil {
 			return ModuleErrFieldNameInvalid().Apply(errors.Meta("field", f.Name))
+		}
+
+		// A field keeps the kind it was saved with, whatever it is; a new kind
+		// is one the platform has.
+		if of := old.Fields.FindByID(f.ID); of == nil || f.ID == 0 || of.Kind != f.Kind {
+			if f.Kind, err = canonicalFieldKind(f); err != nil {
+				return err
+			}
 		}
 
 		if f.ModuleID != new.ID {

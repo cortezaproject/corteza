@@ -118,3 +118,20 @@ func TestMergeModuleFieldsNeedsAKindForANewField(t *testing.T) {
 	_, err = parseModuleFields(`[{"name":"fresh"}]`)
 	require.ErrorContains(t, err, "kind is required")
 }
+
+// A field kind written in another case is the platform's kind; any other is
+// refused with the kinds a field may take, so the caller can correct it.
+func TestParseModuleFieldsChecksTheKind(t *testing.T) {
+	got, err := parseModuleFields(`[{"name":"item","kind":"string"},{"name":"returned","kind":"BOOL"}]`)
+	require.NoError(t, err)
+	require.Equal(t, "String", got[0].Kind)
+	require.Equal(t, "Bool", got[1].Kind)
+
+	_, err = parseModuleFields(`[{"name":"due","kind":"date"}]`)
+	require.ErrorContains(t, err, `field "due": kind "date" is not one Human has; use one of String, Number, Bool, DateTime`)
+
+	in, err := parseFieldEntries(`[{"name":"note","kind":"text"}]`)
+	require.NoError(t, err)
+	_, _, err = mergeModuleFields(cmpTypes.ModuleFieldSet{{Name: "item", Kind: "String"}}, in)
+	require.ErrorContains(t, err, `kind "text" is not one Human has`)
+}

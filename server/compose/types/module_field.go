@@ -224,6 +224,18 @@ func IsValidModuleFieldKind(kind string) bool {
 	return slices.Contains(ModuleFieldKinds, kind)
 }
 
+// CanonicalModuleFieldKind is the field kind kind names, written as the
+// platform writes it: "string" is String. ok is false for a kind the platform
+// does not have.
+func CanonicalModuleFieldKind(kind string) (canonical string, ok bool) {
+	for _, k := range ModuleFieldKinds {
+		if strings.EqualFold(k, kind) {
+			return k, true
+		}
+	}
+	return "", false
+}
+
 // Dict exposes module field attributes for RBAC contextual role evaluation.
 func (f ModuleField) Dict() map[string]interface{} {
 	return projectaccess.DictOfData(projectaccess.InNamespace(f.ProjectID, f.NamespaceID), map[string]interface{}{

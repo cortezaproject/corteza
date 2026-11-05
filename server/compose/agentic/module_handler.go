@@ -533,6 +533,9 @@ func mergeModuleFields(existing cmpTypes.ModuleFieldSet, incoming []fieldEntry) 
 		if in.field.Kind == "" {
 			return nil, nil, toolkit.Requiredf("field %q is new: kind is required", in.field.Name)
 		}
+		if err := canonicalKind(in.field); err != nil {
+			return nil, nil, err
+		}
 		result = append(result, in.field)
 		listed = append(listed, in.field)
 	}
@@ -590,6 +593,18 @@ func parseModuleConfig(raw interface{}) (cmpTypes.ModuleConfig, error) {
 	return cfg, nil
 }
 
+// canonicalKind writes f's kind as the platform does ("string" is String), or
+// names the kinds it may take.
+func canonicalKind(f *cmpTypes.ModuleField) error {
+	kind, ok := cmpTypes.CanonicalModuleFieldKind(f.Kind)
+	if !ok {
+		return toolkit.WithCode(fmt.Errorf("field %q: kind %q is not one Human has; use one of %s",
+			f.Name, f.Kind, strings.Join(cmpTypes.ModuleFieldKinds, ", ")), toolkit.CodeInvalidArgument, "")
+	}
+	f.Kind = kind
+	return nil
+}
+
 // parseModuleFields reads the fields of a new module: every one needs a kind.
 func parseModuleFields(raw interface{}) (cmpTypes.ModuleFieldSet, error) {
 	entries, err := parseFieldEntries(raw)
@@ -600,6 +615,9 @@ func parseModuleFields(raw interface{}) (cmpTypes.ModuleFieldSet, error) {
 	for i, e := range entries {
 		if e.field.Kind == "" {
 			return nil, toolkit.Requiredf("field[%d] %q: kind is required", i, e.field.Name)
+		}
+		if err := canonicalKind(e.field); err != nil {
+			return nil, err
 		}
 		fields = append(fields, e.field)
 	}

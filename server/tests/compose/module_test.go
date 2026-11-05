@@ -508,6 +508,70 @@ func TestModuleFieldNameWithDashOrDot(t *testing.T) {
 	})
 }
 
+// A field's kind is one the platform has: one written in another case is
+// stored as the platform writes it, any other is refused, and a field saved
+// with an unknown kind keeps it so its module can still be edited.
+func TestModuleFieldKinds(t *testing.T) {
+	h := newHelper(t)
+	h.clearModules()
+
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "read", "modules.search")
+	ns := h.makeNamespace("some-namespace")
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "module.create")
+	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "read", "update")
+
+	for _, kind := range []string{"date", "NotAKind"} {
+		t.Run("a new field of kind "+kind, func(t *testing.T) {
+			h.apiInit().
+				Post(fmt.Sprintf("/namespace/%d/module/", ns.ID)).
+				Header("Accept", "application/json").
+				JSON(fmt.Sprintf(`{ "name": "kinds %s", "fields": [{ "name": "due", "kind": "%s" }]}`, kind, kind)).
+				Expect(t).
+				Status(http.StatusOK).
+				Assert(helpers.AssertError("module.errors.fieldKindUnknown")).
+				End()
+		})
+	}
+
+	t.Run("a kind in another case is stored as the platform writes it", func(t *testing.T) {
+		h.apiInit().
+			Post(fmt.Sprintf("/namespace/%d/module/", ns.ID)).
+			Header("Accept", "application/json").
+			JSON(`{ "name": "kinds cased", "fields": [{ "name": "item", "kind": "string" }, { "name": "returned", "kind": "BOOL" }]}`).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors).
+			Assert(jsonpath.Equal(`$.response.fields[0].kind`, "String")).
+			Assert(jsonpath.Equal(`$.response.fields[1].kind`, "Bool")).
+			End()
+	})
+
+	m := h.makeModule(ns, "saved unknown kind", &types.ModuleField{Name: "due", Kind: "date"})
+	f := m.Fields[0]
+
+	t.Run("a saved field keeps its kind", func(t *testing.T) {
+		h.apiInit().
+			Post(fmt.Sprintf("/namespace/%d/module/%d", ns.ID, m.ID)).
+			Header("Accept", "application/json").
+			JSON(fmt.Sprintf(`{ "name": "%s", "fields": [{ "fieldID": "%d", "name": "due", "kind": "date" }]}`, m.Name, f.ID)).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors).
+			End()
+	})
+
+	t.Run("a field added beside it may not take one", func(t *testing.T) {
+		h.apiInit().
+			Post(fmt.Sprintf("/namespace/%d/module/%d", ns.ID, m.ID)).
+			Header("Accept", "application/json").
+			JSON(fmt.Sprintf(`{ "name": "%s", "fields": [{ "fieldID": "%d", "name": "due", "kind": "date" }, { "name": "note", "kind": "text" }]}`, m.Name, f.ID)).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertError("module.errors.fieldKindUnknown")).
+			End()
+	})
+}
+
 func TestModuleRefusesDefaultSchemaAlteration(t *testing.T) {
 	h := newHelper(t)
 	h.clearModules()
