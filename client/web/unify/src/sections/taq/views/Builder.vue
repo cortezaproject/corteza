@@ -773,7 +773,7 @@ function handleConfigSave({ name, description, labels, runAs, icon, color }) {
   meta.color = color || undefined
   // A preset picked is stored by its class; none clears the icon.
   if (icon !== undefined) meta.icon = icon ? { type: 'name', value: icon } : undefined
-  editor.updateSettings({
+  editor.saveSettings({
     meta,
     labels: labels || {},
     runAs: runAs || '0',

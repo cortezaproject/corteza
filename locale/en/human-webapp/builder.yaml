@@ -421,6 +421,8 @@ toast:
   scopeError:
     detail: Failed to fetch execution scope. Ensure your selections are valid.
     summary: Scope Error
+  settingsSaved:
+    detail: The TAQ's settings are saved; any unsaved changes on the canvas are still unsaved
 trace:
   clear: Clear Trace
   completed: Completed

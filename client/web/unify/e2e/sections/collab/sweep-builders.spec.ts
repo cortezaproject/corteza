@@ -259,16 +259,15 @@ test.describe.serial('collaboration on the builders and automation editors', () 
         subject: 'TAQ',
         boSave: (bo, name) => boRenamesTaq(bo, automationID, name),
         shows: (p, name) => expect(p.locator('#topbar-title')).toContainText(name),
-        // The name lives in the settings dialog behind the topbar title; the
-        // server skips a save whose payload is unchanged, so this edit is real.
+        // The name lives in the settings dialog behind the topbar title, and
+        // its Apply is the save: it meets Bo's newer version on its own.
         edit: async (p, name) => {
           await p.locator('#topbar-title').click()
           const settings = p.getByRole('dialog')
           await settings.locator('input').first().fill(name)
           await settings.getByRole('button', { name: 'Apply' }).click()
-          await expect(p.locator('#topbar-title')).toContainText(name)
         },
-        save: p => byTestId(p, 'taq-save').click(),
+        save: async () => {},
       })
     } finally {
       await api.automation('ngAutomationDelete', { automationID }).catch(() => {})

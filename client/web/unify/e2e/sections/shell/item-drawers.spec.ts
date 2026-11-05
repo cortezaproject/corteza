@@ -112,10 +112,10 @@ test('a TAQ keeps its logo when only its colour changes, and takes a preset pick
     return page.getByRole('dialog')
   }
 
+  // Apply saves the settings; no Save is needed.
   let dialog = await settings()
   await dialog.locator('[data-test-id="item-color-amber"]').click()
   await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
-  await byTestId(page, 'taq-save').click()
   await expect
     .poll(async () => (await api.automation('ngAutomationRead', { automationID })).meta)
     .toMatchObject({ color: 'amber', icon: { type: 'brand', value: 'github' } })
@@ -123,7 +123,6 @@ test('a TAQ keeps its logo when only its colour changes, and takes a preset pick
   dialog = await settings()
   await dialog.locator('[data-test-id="item-icon-bell"]').click()
   await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
-  await byTestId(page, 'taq-save').click()
   await expect(tile(page, automationID).locator('i')).toHaveClass(/pi-bell/)
   await expect(page.locator('[data-topbar-part="tile"] i')).toHaveClass(/pi-bell/)
   await expect(tile(page, automationID)).toHaveClass(/bg-amber-/)

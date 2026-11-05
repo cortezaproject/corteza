@@ -2,9 +2,11 @@ import type { Page } from '@playwright/test'
 import { byTestId, expect, test } from '../../fixtures'
 
 // Contract under test (views/Builder.vue, composables/useFlowEditor.ts):
-// - the TAQ's own settings — enabled, name, description, run as, labels — are
-//   edits like any change to the graph: they undo, and reach the server only
-//   through Save;
+// - Enabled is an edit like any change to the graph: it undoes, and reaches
+//   the server only through Save;
+// - Apply in the settings dialog saves the settings alone — name,
+//   description, run as, labels, icon, colour — and leaves the canvas's
+//   unsaved edits unsaved;
 // - Run is offered on a TAQ that is turned off, as a traced test run;
 // - the step picker's search lists matches from every group at once;
 // - both Run as pickers, on the canvas and in the settings dialog, are named
@@ -14,7 +16,7 @@ import { byTestId, expect, test } from '../../fixtures'
 // - Enabled flipped outside the undo history, so leaving the page dropped it
 //   with no warning;
 // - renaming in the settings dialog saved the whole graph, unsaved edits
-//   included;
+//   included, or needed a second Save to reach the server;
 // - Run greyed out on every TAQ not yet enabled;
 // - a search for a step showed only the first group with a match;
 // - the Run as pickers named by their placeholder, "Default (invoker)".
@@ -86,8 +88,12 @@ test('flipping Enabled is an edit that undo takes back', async ({ page }) => {
   await expect(undo).toBeDisabled()
 })
 
-test('renaming in the settings dialog does not save', async ({ page }) => {
+test('renaming in the settings dialog saves the settings alone', async ({ page, api }) => {
   await openBuilder(page)
+
+  // An unsaved edit on the canvas, which the settings save must leave alone.
+  await page.locator('#taq-enabled').click()
+  await expect(byTestId(page, 'taq-undo')).toBeEnabled()
 
   const writes: string[] = []
   page.on('request', r => {
@@ -103,8 +109,19 @@ test('renaming in the settings dialog does not save', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Apply' }).click()
 
   await expect(page.locator('#topbar-title')).toContainText(`${NAME} renamed`)
+  await expect
+    .poll(async () => (await api.automation('ngAutomationRead', { automationID })).meta.short)
+    .toBe(`${NAME} renamed`)
+  expect(writes).toHaveLength(1)
+  const saved = await api.automation('ngAutomationRead', { automationID })
+  expect(saved.enabled).toBe(false)
+  await expect(page.locator('#taq-enabled')).toBeChecked()
   await expect(byTestId(page, 'taq-undo')).toBeEnabled()
-  expect(writes).toEqual([])
+
+  // The rename stays when the canvas edit is undone.
+  await byTestId(page, 'taq-undo').click()
+  await expect(page.locator('#taq-enabled')).not.toBeChecked()
+  await expect(page.locator('#topbar-title')).toContainText(`${NAME} renamed`)
 })
 
 test('a TAQ that is off still test-runs', async ({ page }) => {

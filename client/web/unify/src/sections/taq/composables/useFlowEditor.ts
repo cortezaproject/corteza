@@ -432,6 +432,7 @@ export function useFlowEditor() {
       let response
       if (automation.value.automationID && automation.value.automationID !== '0') {
         pendingPayload = dataToSave
+        pendingSettingsOnly = false
         response = await conflict.run()
         if (!response) return undefined
       } else {
@@ -476,8 +477,72 @@ export function useFlowEditor() {
     return automation.value
   }
 
-  // The payload save built, kept for the conflict's overwrite.
+  // The payload save built, kept for the conflict's overwrite, and whether it
+  // carries the TAQ's settings alone.
   let pendingPayload: TaqPayload | null = null
+  let pendingSettingsOnly = false
+
+  // Saves the TAQ's own settings alone, onto the TAQ as the server holds it:
+  // the canvas keeps whatever it has not saved. Another save in between opens
+  // the conflict dialog, as Save does. A TAQ never saved takes them in place.
+  async function saveSettings(update: Partial<TaqSettings>) {
+    if (readOnly.value || loadError.value) return
+    if (!isSaved.value) return updateSettings(update)
+
+    saving.value = true
+    try {
+      const stored = new NgAutomation(
+        await $AutomationAPI.ngAutomationRead({ automationID: automation.value.automationID }),
+      )
+      const settings = { ...settingsSnapshot(), ...update }
+      pendingPayload = {
+        automationID: stored.automationID,
+        projectID: stored.projectID,
+        handle: stored.handle,
+        labels: settings.labels,
+        meta: settings.meta,
+        enabled: stored.enabled,
+        keepSessions: stored.keepSessions,
+        triggers: stored.triggers,
+        steps: stored.steps,
+        paths: stored.paths,
+        runAs: settings.runAs,
+        ownedBy: stored.ownedBy,
+      } as TaqPayload
+      pendingSettingsOnly = true
+      const response = await conflict.run()
+      if (response) applySavedSettings(response)
+    } catch (e) {
+      console.error('Failed to save the TAQ settings:', e)
+      $toast?.toastErrorHandler(t('builder.toast.error.summary'))(e)
+    } finally {
+      saving.value = false
+    }
+  }
+
+  // Takes the server's answer to a settings save: its stamp and settings, and
+  // its list entry; the canvas and its undo history stay, each history entry
+  // holding the saved settings so an undo cannot take them back.
+  function applySavedSettings(response: unknown) {
+    const saved = new NgAutomation(response as Partial<NgAutomationInstance>)
+    automation.value.updatedAt = saved.updatedAt
+    applySettings({
+      meta: saved.meta,
+      labels: saved.labels,
+      runAs: saved.runAs,
+      enabled: automation.value.enabled,
+    })
+    const settings = settingsSnapshot()
+    history.value = history.value.map(entry => {
+      const state = JSON.parse(entry)
+      return JSON.stringify({
+        ...state,
+        settings: { ...settings, enabled: state.settings?.enabled ?? settings.enabled },
+      })
+    })
+    useAutomationStore().updateInList(saved)
+    $toast?.toastSuccess(t('builder.toast.settingsSaved.detail'), t('builder.toast.saved.summary'))
+  }
 
   // A save carries the stamp the TAQ was loaded with; another person's save in
   // between opens the conflict dialog instead of failing.
@@ -496,7 +561,9 @@ export function useFlowEditor() {
   async function handleOverwrite() {
     saving.value = true
     try {
-      applySaved(await conflict.overwrite())
+      const saved = await conflict.overwrite()
+      if (pendingSettingsOnly) applySavedSettings(saved)
+      else applySaved(saved)
     } catch (e) {
       console.error('Failed to save automation:', e)
       $toast?.toastErrorHandler(t('builder.toast.error.summary'))(e)
@@ -1974,6 +2041,7 @@ export function useFlowEditor() {
     updateEdgeCondition,
     updateGatewayType,
     updateSettings,
+    saveSettings,
     saveToHistory,
     getUpstreamResults,
     getTriggerProperties,
