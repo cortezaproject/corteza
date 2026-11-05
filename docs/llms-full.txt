@@ -4105,6 +4105,19 @@ of the list, and calling one by name is refused. This is a safety catch against
 accidents, such as a session pointed at a production instance deleting a
 namespace; permissions are what protect the data.
 
+## Sign-in and limits
+
+A client signs in through Human's OAuth server with an access token of scope
+`api`; a request without one is refused before any tool is listed. A
+client that uses PKCE sends its challenge with the `S256` method — a
+`plain` challenge, or one sent without a method, is refused.
+
+Each signed-in user may send up to 300 requests a minute to the MCP endpoint;
+a request above that is refused with HTTP 429 until the minute has passed. The
+limit is counted per user, not per address, so clients that share an address
+do not use up each other's. [`AGENTIC_MCP_REQUESTS_PER_MINUTE`](/reference/environment#AGENTIC_MCP_REQUESTS_PER_MINUTE)
+changes it, and `0` sets no limit.
+
 ## Risk levels
 
 Every tool declares one of three risk levels, shown as a badge on each entry
