@@ -143,24 +143,34 @@ test('on a wide screen the Permissions header spans the list column, over the gr
   const header = byTestId(page, 'permissions-header')
   const cards = page.locator('[data-editor-sections-content]')
   await expect(page.locator('[data-editor-sections-rail]')).toBeVisible({ timeout: 30000 })
+  // Edges sit on fractional pixels at this width, so within one pixel is flush.
+  const flush = (dx: number, dw: number) => Math.abs(dx) <= 1 && Math.abs(dw) <= 1
   const edges = async () => {
     const [h, c] = [await header.boundingBox(), await cards.boundingBox()]
-    return [Math.round(h!.x - c!.x), Math.round(h!.width - c!.width)]
+    return flush(h!.x - c!.x, h!.width - c!.width)
   }
-  await expect.poll(edges, { timeout: 5000 }).toEqual([0, 0])
+  await expect.poll(edges, { timeout: 5000 }).toBe(true)
 
   await page.goto('/admin/system/users')
   const list = page.locator('[data-page-header]')
   await expect(list).toBeVisible({ timeout: 30000 })
-  const users = await list.boundingBox()
+  // Measured once the drawer has finished sliding the content over.
+  let users = await list.boundingBox()
+  await expect
+    .poll(async () => {
+      const [was, now] = [users, await list.boundingBox()]
+      users = now
+      return was!.x === now!.x && was!.width === now!.width
+    })
+    .toBe(true)
   await page.goto('/admin/permissions/compose')
   await expect(header).toBeVisible({ timeout: 30000 })
   await expect
     .poll(async () => {
       const h = await header.boundingBox()
-      return [Math.round(h!.x - users!.x), Math.round(h!.width - users!.width)]
+      return flush(h!.x - users!.x, h!.width - users!.width)
     })
-    .toEqual([0, 0])
+    .toBe(true)
 })
 
 test('Appearance saves the theme, the top bar and map search in one request', async ({
