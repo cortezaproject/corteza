@@ -38,6 +38,7 @@ Traps in TAQs (Trigger Action Queries) and workflows: triggers, expressions, the
 
 ## Canvas
 
+- **Saving in the builder renames every handle** to `trigger_<id>` / `step_<id>` (`composables/useFlowEditor.ts`). A TAQ made through MCP with handles of its own (`ask`, `end`) loses them on its first builder save, and an argument scoped to the old handle then fails as `scope.unknown`. Give MCP-built TAQs builder-style handles when they will be opened in the builder (backlog `b02275359`).
 - **vue-flow connects by distance, not hit-testing**: starting a drag is a DOM event on the handle, ending one takes the closest handle within `connectionRadius` even when covered. To make connections easier to start, raise the handle and pad its hit area; do not gate `pointer-events`.
 
 ## Step form inputs

@@ -184,6 +184,12 @@ A loop exercising one control against one resource hits domain rules after the f
 
 **How to apply:** run the three tests directly, `HUMAN_UPDATE_DOCS=1 go test ./tests/mcp/ -run TestToolReferenceIsCurrent` (and `./tests/automation/ -run TestDocsCatalog`, `./tests/schemas/`) from `server/`, and delete a stray `tests/schemas/github.com/` if a `make` run left one.
 
+### An MCP tool description also lives in `docs/llms-full.txt`
+
+`make docs-reference` regenerates `docs/reference/mcp-tools.gen.md` and `tests/mcp` goes green, but the docs build copies the same text into `docs/llms-full.txt`, which only `make docs-llms` rebuilds (a vitepress build, about a minute). The check that fails is `node dev/agent/docs-llms.test.mjs`, which no Go suite runs. An expression function added to `pkg/expr/expr_functions.yaml` moves it the same way, after `make codegen-legacy`.
+
+**How to apply:** after changing a tool description or an expression function, run `make docs-llms` and the llms test, and commit `docs/llms-full.txt` with the change it reflects.
+
 ### A second person's token comes from `server_cli`
 
 `server_cli auth jwt <email> --scope profile --scope api` mints a token for any user, which is how a second person grants a publish approval from the toolkit.
