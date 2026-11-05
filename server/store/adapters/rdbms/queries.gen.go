@@ -8488,6 +8488,154 @@ var (
 		}
 	}
 
+	// projectSubmissionTable represents projectSubmissions store table
+	//
+	// This value is auto-generated
+	projectSubmissionTable = goqu.T("project_submissions")
+
+	// projectSubmissionSelectQuery assembles select query for fetching projectSubmissions
+	//
+	// This function is auto-generated
+	projectSubmissionSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"rel_revision",
+			"rel_ai_system",
+			"regime",
+			"obligation",
+			"status",
+			"ref_no",
+			"rel_request",
+			"due_at",
+			"submitted_at",
+			"acknowledged_at",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectSubmissionTable)
+	}
+
+	// projectSubmissionInsertQuery assembles query inserting projectSubmissions
+	//
+	// This function is auto-generated
+	projectSubmissionInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectSubmission) *goqu.InsertDataset {
+		return d.Insert(projectSubmissionTable).
+			Rows(goqu.Record{
+				"id":              res.ID,
+				"rel_tenant":      res.TenantID,
+				"rel_project":     res.ProjectID,
+				"rel_revision":    res.RevisionID,
+				"rel_ai_system":   res.AiSystemID,
+				"regime":          res.Regime,
+				"obligation":      res.Obligation,
+				"status":          res.Status,
+				"ref_no":          res.RefNo,
+				"rel_request":     res.RequestID,
+				"due_at":          res.DueAt,
+				"submitted_at":    res.SubmittedAt,
+				"acknowledged_at": res.AcknowledgedAt,
+				"meta":            res.Meta,
+				"created_at":      res.CreatedAt,
+				"updated_at":      res.UpdatedAt,
+				"deleted_at":      res.DeletedAt,
+				"created_by":      res.CreatedBy,
+				"updated_by":      res.UpdatedBy,
+				"deleted_by":      res.DeletedBy,
+			})
+	}
+
+	// projectSubmissionUpsertQuery assembles (insert+on-conflict) query for replacing projectSubmissions
+	//
+	// This function is auto-generated
+	projectSubmissionUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectSubmission) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectSubmissionInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":      res.TenantID,
+						"rel_project":     res.ProjectID,
+						"rel_revision":    res.RevisionID,
+						"rel_ai_system":   res.AiSystemID,
+						"regime":          res.Regime,
+						"obligation":      res.Obligation,
+						"status":          res.Status,
+						"ref_no":          res.RefNo,
+						"rel_request":     res.RequestID,
+						"due_at":          res.DueAt,
+						"submitted_at":    res.SubmittedAt,
+						"acknowledged_at": res.AcknowledgedAt,
+						"meta":            res.Meta,
+						"created_at":      res.CreatedAt,
+						"updated_at":      res.UpdatedAt,
+						"deleted_at":      res.DeletedAt,
+						"created_by":      res.CreatedBy,
+						"updated_by":      res.UpdatedBy,
+						"deleted_by":      res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectSubmissionUpdateQuery assembles query for updating projectSubmissions
+	//
+	// This function is auto-generated
+	projectSubmissionUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectSubmission) *goqu.UpdateDataset {
+		return d.Update(projectSubmissionTable).
+			Set(goqu.Record{
+				"rel_tenant":      res.TenantID,
+				"rel_project":     res.ProjectID,
+				"rel_revision":    res.RevisionID,
+				"rel_ai_system":   res.AiSystemID,
+				"regime":          res.Regime,
+				"obligation":      res.Obligation,
+				"status":          res.Status,
+				"ref_no":          res.RefNo,
+				"rel_request":     res.RequestID,
+				"due_at":          res.DueAt,
+				"submitted_at":    res.SubmittedAt,
+				"acknowledged_at": res.AcknowledgedAt,
+				"meta":            res.Meta,
+				"created_at":      res.CreatedAt,
+				"updated_at":      res.UpdatedAt,
+				"deleted_at":      res.DeletedAt,
+				"created_by":      res.CreatedBy,
+				"updated_by":      res.UpdatedBy,
+				"deleted_by":      res.DeletedBy,
+			}).
+			Where(projectSubmissionPrimaryKeys(res))
+	}
+
+	// projectSubmissionDeleteQuery assembles delete query for removing projectSubmissions
+	//
+	// This function is auto-generated
+	projectSubmissionDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectSubmissionTable).Where(ee...)
+	}
+
+	// projectSubmissionDeleteQuery assembles delete query for removing projectSubmissions
+	//
+	// This function is auto-generated
+	projectSubmissionTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectSubmissionTable)
+	}
+
+	// projectSubmissionPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectSubmissionPrimaryKeys = func(res *systemType.ProjectSubmission) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// queueTable represents queues store table
 	//
 	// This value is auto-generated

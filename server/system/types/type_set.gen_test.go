@@ -4170,6 +4170,82 @@ func TestProjectRequestMessageSetIDs(t *testing.T) {
 	}
 }
 
+func TestProjectSubmissionSetWalk(t *testing.T) {
+	var (
+		value = make(ProjectSubmissionSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		err := value.Walk(func(*ProjectSubmission) error { return nil })
+		req.NoError(err)
+	}
+
+	req.Error(value.Walk(func(*ProjectSubmission) error { return fmt.Errorf("walk error") }))
+}
+
+func TestProjectSubmissionSetFilter(t *testing.T) {
+	var (
+		value = make(ProjectSubmissionSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		set, err := value.Filter(func(*ProjectSubmission) (bool, error) { return true, nil })
+		req.NoError(err)
+		req.Equal(len(set), len(value))
+	}
+
+	{
+		found := false
+		set, err := value.Filter(func(*ProjectSubmission) (bool, error) {
+			if !found {
+				found = true
+				return found, nil
+			}
+			return false, nil
+		})
+		req.NoError(err)
+		req.Len(set, 1)
+	}
+
+	{
+		_, err := value.Filter(func(*ProjectSubmission) (bool, error) {
+			return false, fmt.Errorf("filter error")
+		})
+		req.Error(err)
+	}
+}
+
+func TestProjectSubmissionSetIDs(t *testing.T) {
+	var (
+		value = make(ProjectSubmissionSet, 3)
+		req   = require.New(t)
+	)
+
+	value[0] = new(ProjectSubmission)
+	value[1] = new(ProjectSubmission)
+	value[2] = new(ProjectSubmission)
+	value[0].ID = 1
+	value[1].ID = 2
+	value[2].ID = 3
+
+	{
+		val := value.FindByID(2)
+		req.Equal(uint64(2), val.ID)
+	}
+
+	{
+		val := value.FindByID(4)
+		req.Nil(val)
+	}
+
+	{
+		val := value.IDs()
+		req.Equal(len(val), len(value))
+	}
+}
+
 func TestProjectPrivacyNoticeSetWalk(t *testing.T) {
 	var (
 		value = make(ProjectPrivacyNoticeSet, 3)

@@ -1557,6 +1557,45 @@
   "updatedAt": "time.Time",
   "createdBy": "uint64"
 } },
+  { "project-submission": {
+  "submissionID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "revisionID": "uint64",
+  "aiSystemID": "uint64",
+  "regime": "string",
+  "obligation": "string",
+  "status": "string",
+  "refNo": "int",
+  "requestID": "uint64",
+  "dueAt": "time.Time",
+  "submittedAt": "time.Time",
+  "acknowledgedAt": "time.Time",
+  "meta": {
+  "scope": "string",
+  "dueNote": "string",
+  "sections": {
+  "title": "string",
+  "legalRef": "string",
+  "rows": {
+  "requirement": "string",
+  "where": "string",
+  "area": "string",
+  "sourced": "string",
+  "written": "string",
+  "acceptedBy": "uint64",
+  "acceptedAt": "time.Time"
+}
+},
+  "generatedAt": "time.Time"
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedBy": "uint64",
+  "deletedBy": "uint64"
+} },
   { "project-privacy-notice": {
   "projectPrivacyNoticeID": "uint64",
   "tenantID": "uint64",

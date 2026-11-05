@@ -3503,6 +3503,106 @@ func (r *ProjectRequestMessage) SetValue(name string, pos uint, value any) (err 
 	return nil
 }
 
+func (r ProjectSubmission) GetID() uint64 { return r.ID }
+
+func (r *ProjectSubmission) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "acknowledgedAt", "AcknowledgedAt":
+		return r.AcknowledgedAt, nil
+	case "aiSystemID", "AiSystemID":
+		return r.AiSystemID, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "deletedAt", "DeletedAt":
+		return r.DeletedAt, nil
+	case "deletedBy", "DeletedBy":
+		return r.DeletedBy, nil
+	case "dueAt", "DueAt":
+		return r.DueAt, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "obligation", "Obligation":
+		return r.Obligation, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "refNo", "RefNo":
+		return r.RefNo, nil
+	case "regime", "Regime":
+		return r.Regime, nil
+	case "requestID", "RequestID":
+		return r.RequestID, nil
+	case "revisionID", "RevisionID":
+		return r.RevisionID, nil
+	case "status", "Status":
+		return r.Status, nil
+	case "submittedAt", "SubmittedAt":
+		return r.SubmittedAt, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "updatedAt", "UpdatedAt":
+		return r.UpdatedAt, nil
+	case "updatedBy", "UpdatedBy":
+		return r.UpdatedBy, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ProjectSubmission) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ProjectSubmission{}
+	}
+
+	switch name {
+	case "acknowledgedAt", "AcknowledgedAt":
+		return cast2.TimePtr(value, &r.AcknowledgedAt)
+	case "aiSystemID", "AiSystemID":
+		return cast2.Uint64(value, &r.AiSystemID)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "deletedAt", "DeletedAt":
+		return cast2.TimePtr(value, &r.DeletedAt)
+	case "deletedBy", "DeletedBy":
+		return cast2.Uint64(value, &r.DeletedBy)
+	case "dueAt", "DueAt":
+		return cast2.TimePtr(value, &r.DueAt)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "obligation", "Obligation":
+		return cast2.String(value, &r.Obligation)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "refNo", "RefNo":
+		return cast2.Int(value, &r.RefNo)
+	case "regime", "Regime":
+		return cast2.String(value, &r.Regime)
+	case "requestID", "RequestID":
+		return cast2.Uint64(value, &r.RequestID)
+	case "revisionID", "RevisionID":
+		return cast2.Uint64(value, &r.RevisionID)
+	case "status", "Status":
+		return cast2.String(value, &r.Status)
+	case "submittedAt", "SubmittedAt":
+		return cast2.TimePtr(value, &r.SubmittedAt)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "updatedAt", "UpdatedAt":
+		return cast2.TimePtr(value, &r.UpdatedAt)
+	case "updatedBy", "UpdatedBy":
+		return cast2.Uint64(value, &r.UpdatedBy)
+
+	}
+	return nil
+}
+
 func (r ProjectPrivacyNotice) GetID() uint64 { return r.ID }
 
 func (r *ProjectPrivacyNotice) GetValue(name string, pos uint) (any, error) {

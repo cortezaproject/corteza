@@ -224,6 +224,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectSensitiveData", func(t *testing.T) {
 		testProjectSensitiveDatas(t, s)
 	})
+	t.Run("projectSubmission", func(t *testing.T) {
+		testProjectSubmissions(t, s)
+	})
 	t.Run("queue", func(t *testing.T) {
 		testQueues(t, s)
 	})

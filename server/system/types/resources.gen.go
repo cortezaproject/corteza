@@ -64,6 +64,7 @@ const (
 	ProjectRequestResourceType              = "corteza::system:project-request"
 	ProjectRequestPersonResourceType        = "corteza::system:project-request-person"
 	ProjectRequestMessageResourceType       = "corteza::system:project-request-message"
+	ProjectSubmissionResourceType           = "corteza::system:project-submission"
 	ProjectPrivacyNoticeResourceType        = "corteza::system:project-privacy-notice"
 	ProjectPrivacyNoticeVersionResourceType = "corteza::system:project-privacy-notice-version"
 	DmlConnectionResourceType               = "corteza::system:dml-connection"

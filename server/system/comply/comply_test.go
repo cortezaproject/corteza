@@ -1,0 +1,240 @@
+package comply
+
+import (
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/require"
+)
+
+func TestEuCatalogue(t *testing.T) {
+	req := require.New(t)
+	r, ok := Lookup(types.ComplyRegimeEuAiAct)
+	req.True(ok)
+	req.Equal("comply.euAiAct", r.Section)
+	req.Len(r.Obligations, 15)
+
+	var total, sourced int
+	for _, o := range r.Obligations {
+		req.NotEmpty(o.Name, o.Key)
+		got, ok := r.Obligation(o.Key)
+		req.True(ok)
+		req.Same(o, got)
+
+		n, s := o.Rows()
+		total += n
+		sourced += s
+		for _, sec := range o.Sections {
+			var reqs []string
+			for _, row := range sec.Rows {
+				req.NotContains(reqs, row.Requirement, "%s / %s: a regenerated report carries answers by requirement", o.Key, sec.Title)
+				reqs = append(reqs, row.Requirement)
+
+				if row.Source == "" {
+					req.Empty(row.Where+row.Area, "%s / %s: nothing answers it, so it names no place", o.Key, row.Requirement)
+					continue
+				}
+				req.True(Known(row.Source), "%s / %s: unknown source %q", o.Key, row.Requirement, row.Source)
+				req.NotEmpty(row.Where, "%s / %s", o.Key, row.Requirement)
+				req.True(knownArea(row.Area), "%s / %s: unknown area %q", o.Key, row.Requirement, row.Area)
+			}
+		}
+	}
+	req.Equal(154, total)
+	req.Equal(108, sourced)
+
+	_, ok = r.Obligation("nope")
+	req.False(ok)
+}
+
+// knownArea tells whether area is a console section a row can open.
+func knownArea(area string) bool {
+	if area == "publish.changelog" {
+		return true
+	}
+	stage, section, ok := strings.Cut(area, ".")
+	return ok && slices.Contains(types.ProjectStageSections[stage], section)
+}
+
+func TestEverySourceReadsOnlyWhatTheProjectHolds(t *testing.T) {
+	full, empty := fullFacts(), &Facts{}
+	for key := range sources {
+		require.NotEmpty(t, Resolve(key, full), "%s answers from a project that holds it", key)
+		require.Empty(t, Resolve(key, empty), "%s answers nothing from a project that holds nothing", key)
+	}
+	require.Empty(t, Resolve("nope", full))
+	require.Empty(t, Resolve("aiSystem.purpose", nil))
+}
+
+func TestSources(t *testing.T) {
+	f := fullFacts()
+	cases := map[string]string{
+		"aiSystem.name":          "credit-screen — Screens loan applications",
+		"aiSystem.purpose":       "Flags loan applications for a human decision",
+		"aiSystem.riskClass":     "High-risk",
+		"aiSystem.version":       "credit-screen on v2 (draft)",
+		"aiSystem.annex3":        "Annex III point 5 — access to essential private and public services and benefits",
+		"aiSystem.role":          "Provider and deployer",
+		"aiSystem.transp":        "The system interacts directly with people (Art. 50(1))",
+		"aiSystem.prohibited.a":  "Not engaged — the classification found no Art. 5 practice",
+		"aiSystem.oversight":     "Measures: A reviewer confirms every refusal. Who oversees: Credit desk. Competence: Trained on the model card.",
+		"riskScenarios":          "1 risk scenario: Unfair refusal (high)",
+		"riskScenarios.rights":   "Equality before the law and non discrimination",
+		"policies.acceptableUse": "1 policy: Acceptable use (v3, published)",
+		"incidents":              "1 incident, 1 resolved: INC-0004 Wrong refusal",
+		"tasks":                  "1 task, 0 resolved: TSK-0003 Retrain threshold",
+		"changeLog":              "V1 published, opened 3 Mar 2026; v2 draft, opened 1 Oct 2026",
+		"publish.status":         "v2 is draft",
+		"incident":               "INC-0004 · Wrong refusal",
+		"incident.raisedAt":      "2 Oct 2026",
+		"activity":               "412 events in the event log from 1 Oct 2026 to 31 Oct 2026",
+		"submissions":            "2 submissions: 1 auto-drafted and 1 submitted",
+		"members":                "2 members: Marta Kowalska (Governance owner) and Ana Novak (Builder)",
+		"users":                  "40 end-users",
+	}
+	for key, want := range cases {
+		require.Equal(t, want, Resolve(key, f), key)
+	}
+}
+
+func TestProhibitedPracticeScreening(t *testing.T) {
+	f := fullFacts()
+	f.AiSystem.Meta.Classification.Prohib = []string{"c"}
+	require.Equal(t, "Engaged — the classification selected Art. 5(1)(c), social scoring", Resolve("aiSystem.prohibited.c", f))
+	require.Equal(t, "Not engaged — the classification did not select Art. 5(1)(a), subliminal, manipulative or deceptive techniques", Resolve("aiSystem.prohibited.a", f))
+	f.AiSystem.Meta.Classification.Prohib = nil
+	require.Empty(t, Resolve("aiSystem.prohibited.c", f), "an unscreened point needs a human")
+}
+
+func TestSourcesKeepToTheAiSystem(t *testing.T) {
+	f := fullFacts()
+	f.Scenarios = append(f.Scenarios, &types.ProjectFriaScenario{AiSystemID: 99, Title: "Other system's"})
+	f.Requests = append(f.Requests, &types.ProjectRequest{Type: types.ProjectRequestIncident, RefNo: 9, AiSystemID: 99, Title: "Other system's"})
+	require.NotContains(t, Resolve("riskScenarios", f), "Other system's")
+	require.NotContains(t, Resolve("incidents", f), "Other system's")
+
+	f.AiSystem = nil
+	require.Contains(t, Resolve("riskScenarios", f), "Other system's", "a report on no AI system reads every scenario")
+}
+
+func TestLongListsAreCut(t *testing.T) {
+	f := &Facts{}
+	for i := range 11 {
+		f.Pages = append(f.Pages, Named{Name: string(rune('A' + i))})
+	}
+	require.Equal(t, "11 pages: A, B, C, D, E, F, G, H and 3 more", Resolve("pages", f))
+}
+
+func TestGenerateAndCarry(t *testing.T) {
+	req := require.New(t)
+	r, _ := Lookup(types.ComplyRegimeEuAiAct)
+	o, _ := r.Obligation("annex4")
+
+	secs := o.Generate(fullFacts())
+	req.Len(secs, len(o.Sections))
+	first := secs[0].Rows[0]
+	req.Equal("Intended purpose", first.Requirement)
+	req.Equal("Flags loan applications for a human decision", first.Sourced)
+	req.Equal("govern.aiSystems", first.Area)
+
+	human := findRow(secs, "Forms in which the system is placed on the market")
+	req.Empty(human.Sourced)
+	req.Empty(human.Where)
+	at := time.Now()
+	human.Written, human.AcceptedBy, human.AcceptedAt = "Self-hosted", 7, &at
+
+	next := o.Generate(&Facts{})
+	Carry(secs, next)
+	req.Empty(next[0].Rows[0].Sourced, "regenerating reads the project again")
+	carried := findRow(next, "Forms in which the system is placed on the market")
+	req.Equal("Self-hosted", carried.Written)
+	req.Equal(uint64(7), carried.AcceptedBy)
+	req.Equal(&at, carried.AcceptedAt)
+}
+
+func findRow(secs []types.ProjectSubmissionSection, requirement string) *types.ProjectSubmissionRow {
+	for i := range secs {
+		for j := range secs[i].Rows {
+			if secs[i].Rows[j].Requirement == requirement {
+				return &secs[i].Rows[j]
+			}
+		}
+	}
+	return nil
+}
+
+func TestWording(t *testing.T) {
+	require.Equal(t, "equality before the law", words("equalityBeforeTheLaw"))
+	require.Equal(t, "older persons", words("older_persons"))
+	require.Equal(t, "A, B and C", listText([]string{"A", "B", "C"}, 0))
+	require.Equal(t, "Basis: x. Result: y.", labelled("Basis", "x.", "Result", "y", "Empty", " "))
+}
+
+func fullFacts() *Facts {
+	d := func(y int, m time.Month, dd int) time.Time { return time.Date(y, m, dd, 9, 0, 0, 0, time.UTC) }
+	from, to := d(2026, 10, 1), d(2026, 10, 31)
+	sys := &types.ProjectAiSystem{
+		ID:        1,
+		Handle:    "credit-screen",
+		RiskClass: types.AiSystemHigh,
+		Meta: types.ProjectAiSystemMeta{
+			Short:           "Screens loan applications",
+			IntendedPurpose: "Flags loan applications for a human decision",
+			Classification: &types.ProjectAiSystemClassification{
+				AI: "yes", Excl: "no", Prohib: []string{"none"}, Annex1: "no", Annex3: "5",
+				Profiling: "yes", Transp: []string{"1"}, Role: "both",
+			},
+			Oversight: &types.ProjectAiSystemOversight{Measures: "A reviewer confirms every refusal.", Who: "Credit desk", Competence: "Trained on the model card"},
+			Transparency: &types.ProjectAiSystemTransparency{
+				Provider: "Acme B.V.", Characteristics: "Gradient-boosted scorer", Risks: "Bias against thin files",
+				Metrics: "AUC 0.81", InputData: "Application form fields", Logs: "Kept 12 months",
+				Disclosure: "Shown on the form", Marking: "Not applicable",
+			},
+		},
+	}
+	incident := &types.ProjectRequest{Type: types.ProjectRequestIncident, RefNo: 4, AiSystemID: 1, Title: "Wrong refusal", Status: types.ProjectRequestStatusResolved, CreatedAt: d(2026, 10, 2), Meta: types.ProjectRequestMeta{Resolution: "Threshold corrected"}}
+	return &Facts{
+		Version: &types.Project{Revision: 2, Status: types.ProjectStatusDraft, CreatedAt: d(2026, 10, 1)},
+		Versions: []*types.Project{
+			{Revision: 1, Status: types.ProjectStatusPublished, CreatedAt: d(2026, 3, 3)},
+			{Revision: 2, Status: types.ProjectStatusDraft, CreatedAt: d(2026, 10, 1)},
+		},
+		AiSystem: sys,
+		Scenarios: []*types.ProjectFriaScenario{{AiSystemID: 1, Title: "Unfair refusal", Severity: "high", Meta: types.ProjectFriaScenarioMeta{
+			ImpactedParties: []string{"applicants"}, VulnerableGroups: []string{"olderPersons"},
+			Rights: []string{"equalityBeforeTheLaw", "nonDiscrimination"}, HarmVectors: []string{"biasedOutcome"},
+		}}},
+		Policies: []*types.ProjectPolicy{
+			{Title: "Acceptable use", Category: "use-conduct", Version: "3", Status: "published"},
+			{Title: "Data retention", Category: "data", Status: "draft"},
+		},
+		MonitoringRules: []*types.ProjectMonitoringRule{{Name: "Refusal spike", Status: "active"}},
+		SensitiveData:   []*types.ProjectSensitiveData{{Name: "Income", Category: "financial", Level: "high"}},
+		Knowledge:       []*types.ProjectKnowledgeRegister{{Name: "Lending manual", IntendedUse: "Grounding answers"}},
+		Dpias:           []*types.ProjectDpia{{Name: "Credit screening", Basis: "Contract", Result: "Proceed with measures"}},
+		Requests: []*types.ProjectRequest{
+			incident,
+			{Type: types.ProjectRequestReview, RefNo: 1, Title: "Quarterly review"},
+			{Type: types.ProjectRequestTask, RefNo: 2, AiSystemID: 99, Title: "Other system's task"},
+			{Type: types.ProjectRequestTask, RefNo: 3, Title: "Retrain threshold"},
+		},
+		Incident: incident,
+		Submissions: []*types.ProjectSubmission{
+			{Status: types.SubmissionAuto},
+			{Status: types.SubmissionSubmitted},
+		},
+		Members:     []Named{{Kind: "Governance owner", Name: "Marta Kowalska"}, {Kind: "Builder", Name: "Ana Novak"}},
+		Resources:   []Named{{Kind: "LLM provider", Name: "Anthropic"}},
+		Automations: []Named{{Kind: "Workflow", Name: "Escalate refusal"}},
+		DataLayer:   []Named{{Kind: "Module", Name: "Application"}},
+		Connections: []Named{{Kind: "PostgreSQL", Name: "Customer master"}},
+		Pages:       []Named{{Name: "Review queue"}},
+		Roles:       []Named{{Name: "Credit officer"}},
+		Permissions: 14,
+		Users:       40,
+		Activity:    Activity{Events: 412, From: &from, To: &to},
+	}
+}

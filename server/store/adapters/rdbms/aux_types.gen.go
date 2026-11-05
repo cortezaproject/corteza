@@ -1231,6 +1231,30 @@ type (
 		DeletedBy uint64                              `db:"deleted_by"`
 	}
 
+	// auxProjectSubmission is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectSubmission struct {
+		ID             uint64                           `db:"id"`
+		TenantID       uint64                           `db:"tenant_id"`
+		ProjectID      uint64                           `db:"project_id"`
+		RevisionID     uint64                           `db:"revision_id"`
+		AiSystemID     uint64                           `db:"ai_system_id"`
+		Regime         string                           `db:"regime"`
+		Obligation     string                           `db:"obligation"`
+		Status         string                           `db:"status"`
+		RefNo          int                              `db:"ref_no"`
+		RequestID      uint64                           `db:"request_id"`
+		DueAt          *time.Time                       `db:"due_at"`
+		SubmittedAt    *time.Time                       `db:"submitted_at"`
+		AcknowledgedAt *time.Time                       `db:"acknowledged_at"`
+		Meta           systemType.ProjectSubmissionMeta `db:"meta"`
+		CreatedAt      time.Time                        `db:"created_at"`
+		UpdatedAt      *time.Time                       `db:"updated_at"`
+		DeletedAt      *time.Time                       `db:"deleted_at"`
+		CreatedBy      uint64                           `db:"created_by"`
+		UpdatedBy      uint64                           `db:"updated_by"`
+		DeletedBy      uint64                           `db:"deleted_by"`
+	}
+
 	// auxQueue is an auxiliary structure used for transporting to/from RDBMS store
 	auxQueue struct {
 		ID        uint64               `db:"id"`
@@ -5827,6 +5851,89 @@ func (aux *auxProjectSensitiveData) scan(row scanner) error {
 		&aux.Level,
 		&aux.Status,
 		&aux.OwnerID,
+		&aux.Meta,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+		&aux.DeletedBy,
+	)
+}
+
+// encodes ProjectSubmission to auxProjectSubmission
+//
+// This function is auto-generated
+func (aux *auxProjectSubmission) encode(res *systemType.ProjectSubmission) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.RevisionID = res.RevisionID
+	aux.AiSystemID = res.AiSystemID
+	aux.Regime = res.Regime
+	aux.Obligation = res.Obligation
+	aux.Status = res.Status
+	aux.RefNo = res.RefNo
+	aux.RequestID = res.RequestID
+	aux.DueAt = res.DueAt
+	aux.SubmittedAt = res.SubmittedAt
+	aux.AcknowledgedAt = res.AcknowledgedAt
+	aux.Meta = res.Meta
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	aux.DeletedBy = res.DeletedBy
+	return
+}
+
+// decodes ProjectSubmission from auxProjectSubmission
+//
+// This function is auto-generated
+func (aux auxProjectSubmission) decode() (res *systemType.ProjectSubmission, _ error) {
+	res = new(systemType.ProjectSubmission)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.RevisionID = aux.RevisionID
+	res.AiSystemID = aux.AiSystemID
+	res.Regime = aux.Regime
+	res.Obligation = aux.Obligation
+	res.Status = aux.Status
+	res.RefNo = aux.RefNo
+	res.RequestID = aux.RequestID
+	res.DueAt = aux.DueAt
+	res.SubmittedAt = aux.SubmittedAt
+	res.AcknowledgedAt = aux.AcknowledgedAt
+	res.Meta = aux.Meta
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	res.DeletedBy = aux.DeletedBy
+	return
+}
+
+// scans row and fills auxProjectSubmission fields
+//
+// This function is auto-generated
+func (aux *auxProjectSubmission) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.RevisionID,
+		&aux.AiSystemID,
+		&aux.Regime,
+		&aux.Obligation,
+		&aux.Status,
+		&aux.RefNo,
+		&aux.RequestID,
+		&aux.DueAt,
+		&aux.SubmittedAt,
+		&aux.AcknowledgedAt,
 		&aux.Meta,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,

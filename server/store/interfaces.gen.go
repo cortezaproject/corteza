@@ -114,6 +114,7 @@ type (
 		ProjectRiskFrameworks
 		ProjectRuntimeEnforcements
 		ProjectSensitiveDatas
+		ProjectSubmissions
 		Queues
 		QueueMessages
 		RbacRules
@@ -1028,6 +1029,18 @@ type (
 		DeleteProjectSensitiveDataByID(ctx context.Context, id uint64) error
 		TruncateProjectSensitiveDatas(ctx context.Context) error
 		LookupProjectSensitiveDataByID(ctx context.Context, id uint64) (*systemType.ProjectSensitiveData, error)
+	}
+
+	ProjectSubmissions interface {
+		SearchProjectSubmissions(ctx context.Context, f systemType.ProjectSubmissionFilter) (systemType.ProjectSubmissionSet, systemType.ProjectSubmissionFilter, error)
+		CreateProjectSubmission(ctx context.Context, rr ...*systemType.ProjectSubmission) error
+		UpdateProjectSubmission(ctx context.Context, rr ...*systemType.ProjectSubmission) error
+		UpsertProjectSubmission(ctx context.Context, rr ...*systemType.ProjectSubmission) error
+		DeleteProjectSubmission(ctx context.Context, rr ...*systemType.ProjectSubmission) error
+
+		DeleteProjectSubmissionByID(ctx context.Context, id uint64) error
+		TruncateProjectSubmissions(ctx context.Context) error
+		LookupProjectSubmissionByID(ctx context.Context, id uint64) (*systemType.ProjectSubmission, error)
 	}
 
 	Queues interface {
@@ -5682,6 +5695,64 @@ func TruncateProjectSensitiveDatas(ctx context.Context, s ProjectSensitiveDatas)
 // This function is auto-generated
 func LookupProjectSensitiveDataByID(ctx context.Context, s ProjectSensitiveDatas, id uint64) (*systemType.ProjectSensitiveData, error) {
 	return s.LookupProjectSensitiveDataByID(ctx, id)
+}
+
+// SearchProjectSubmissions returns all matching ProjectSubmissions from store
+//
+// This function is auto-generated
+func SearchProjectSubmissions(ctx context.Context, s ProjectSubmissions, f systemType.ProjectSubmissionFilter) (systemType.ProjectSubmissionSet, systemType.ProjectSubmissionFilter, error) {
+	return s.SearchProjectSubmissions(ctx, f)
+}
+
+// CreateProjectSubmission creates one or more ProjectSubmissions in store
+//
+// This function is auto-generated
+func CreateProjectSubmission(ctx context.Context, s ProjectSubmissions, rr ...*systemType.ProjectSubmission) error {
+	return s.CreateProjectSubmission(ctx, rr...)
+}
+
+// UpdateProjectSubmission updates one or more (existing) ProjectSubmissions in store
+//
+// This function is auto-generated
+func UpdateProjectSubmission(ctx context.Context, s ProjectSubmissions, rr ...*systemType.ProjectSubmission) error {
+	return s.UpdateProjectSubmission(ctx, rr...)
+}
+
+// UpsertProjectSubmission creates new or updates existing one or more ProjectSubmissions in store
+//
+// This function is auto-generated
+func UpsertProjectSubmission(ctx context.Context, s ProjectSubmissions, rr ...*systemType.ProjectSubmission) error {
+	return s.UpsertProjectSubmission(ctx, rr...)
+}
+
+// DeleteProjectSubmission deletes one or more ProjectSubmissions from store
+//
+// This function is auto-generated
+func DeleteProjectSubmission(ctx context.Context, s ProjectSubmissions, rr ...*systemType.ProjectSubmission) error {
+	return s.DeleteProjectSubmission(ctx, rr...)
+}
+
+// DeleteProjectSubmissionByID deletes one or more ProjectSubmissions from store
+//
+// This function is auto-generated
+func DeleteProjectSubmissionByID(ctx context.Context, s ProjectSubmissions, id uint64) error {
+	return s.DeleteProjectSubmissionByID(ctx, id)
+}
+
+// TruncateProjectSubmissions Deletes all ProjectSubmissions from store
+//
+// This function is auto-generated
+func TruncateProjectSubmissions(ctx context.Context, s ProjectSubmissions) error {
+	return s.TruncateProjectSubmissions(ctx)
+}
+
+// LookupProjectSubmissionByID searches for a submission by ID
+//
+// It also returns deleted entries.
+//
+// This function is auto-generated
+func LookupProjectSubmissionByID(ctx context.Context, s ProjectSubmissions, id uint64) (*systemType.ProjectSubmission, error) {
+	return s.LookupProjectSubmissionByID(ctx, id)
 }
 
 // SearchQueues returns all matching Queues from store

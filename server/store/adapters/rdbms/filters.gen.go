@@ -240,6 +240,9 @@ type (
 		// optional projectSensitiveData filter function called after the generated function
 		ProjectSensitiveData func(*Store, systemType.ProjectSensitiveDataFilter) ([]goqu.Expression, systemType.ProjectSensitiveDataFilter, error)
 
+		// optional projectSubmission filter function called after the generated function
+		ProjectSubmission func(*Store, systemType.ProjectSubmissionFilter) ([]goqu.Expression, systemType.ProjectSubmissionFilter, error)
+
 		// optional queue filter function called after the generated function
 		Queue func(*Store, systemType.QueueFilter) ([]goqu.Expression, systemType.QueueFilter, error)
 
@@ -2667,6 +2670,58 @@ func ProjectSensitiveDataFilter(d drivers.Dialect, f systemType.ProjectSensitive
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectSubmissionFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectSubmissions() and can be extended
+// by setting Store.Filters.ProjectSubmission. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectSubmissionFilter(d drivers.Dialect, f systemType.ProjectSubmissionFilter) (ee []goqu.Expression, _ systemType.ProjectSubmissionFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ProjectSubmissionID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectSubmissionID))
+	}
+
+	if f.TenantID > 0 {
+		ee = append(ee, goqu.C("rel_tenant").Eq(f.TenantID))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if f.RevisionID > 0 {
+		ee = append(ee, goqu.C("rel_revision").Eq(f.RevisionID))
+	}
+
+	if f.AiSystemID > 0 {
+		ee = append(ee, goqu.C("rel_ai_system").Eq(f.AiSystemID))
+	}
+
+	if val := strings.TrimSpace(f.Regime); len(val) > 0 {
+		ee = append(ee, goqu.C("regime").Eq(f.Regime))
+	}
+
+	if val := strings.TrimSpace(f.Obligation); len(val) > 0 {
+		ee = append(ee, goqu.C("obligation").Eq(f.Obligation))
+	}
+
+	if ss := trimStringSlice(f.Status); len(ss) > 0 {
+		ee = append(ee, goqu.C("status").In(ss))
+	}
+
+	if f.RequestID > 0 {
+		ee = append(ee, goqu.C("rel_request").Eq(f.RequestID))
 	}
 
 	return ee, f, err
