@@ -90,55 +90,49 @@
             </CFormGroup>
 
             <CFormGroup v-if="isEdit" :label="$t('system.authclients.editor.info.clientID')">
-              <div class="flex items-center gap-2">
+              <InputGroup>
                 <InputText
                   :value="authClient.authClientID"
                   readonly
-                  class="flex-1"
+                  :class="READONLY_FIELD"
                   data-test-id="auth-client-id"
                 />
                 <Button
                   icon="pi pi-copy"
-                  text
-                  rounded
-                  size="small"
                   severity="secondary"
                   v-tooltip.bottom="$t('general.label.copy')"
                   :aria-label="$t('general.label.copy')"
                   data-test-id="auth-client-id-copy"
                   @click="copyClientID"
                 />
-              </div>
+              </InputGroup>
             </CFormGroup>
 
             <CFormGroup v-if="isEdit" :label="$t('system.authclients.editor.info.secret')">
               <div class="flex items-center gap-2">
-                <InputText
-                  :value="secretVisible ? secret : '••••••••••••••••'"
-                  readonly
-                  class="flex-1"
-                  :type="secretVisible ? 'text' : 'password'"
-                  :disabled="!canEdit"
-                />
-                <Button
-                  :icon="secretVisible ? 'pi pi-eye-slash' : 'pi pi-eye'"
-                  text
-                  rounded
-                  size="small"
-                  severity="secondary"
-                  @click="secretVisible ? hideSecret() : showSecret()"
-                />
-                <Button
-                  icon="pi pi-copy"
-                  text
-                  rounded
-                  size="small"
-                  severity="secondary"
-                  v-tooltip.bottom="$t('general.label.copy')"
-                  :aria-label="$t('general.label.copy')"
-                  data-test-id="auth-client-secret-copy"
-                  @click="copySecret"
-                />
+                <InputGroup class="flex-1">
+                  <InputText
+                    :value="secretVisible ? secret : '••••••••••••••••'"
+                    readonly
+                    :class="READONLY_FIELD"
+                    :type="secretVisible ? 'text' : 'password'"
+                    :disabled="!canEdit"
+                    data-test-id="auth-client-secret"
+                  />
+                  <Button
+                    :icon="secretVisible ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                    severity="secondary"
+                    @click="secretVisible ? hideSecret() : showSecret()"
+                  />
+                  <Button
+                    icon="pi pi-copy"
+                    severity="secondary"
+                    v-tooltip.bottom="$t('general.label.copy')"
+                    :aria-label="$t('general.label.copy')"
+                    data-test-id="auth-client-secret-copy"
+                    @click="copySecret"
+                  />
+                </InputGroup>
                 <Button
                   icon="pi pi-refresh"
                   text
@@ -467,6 +461,9 @@ import {
   usePresence,
 } from '@planetcrust/human-vue'
 import axios from 'axios'
+
+// A value shown for reading and copying, styled apart from the editable fields.
+const READONLY_FIELD = '!bg-emphasis font-mono text-sm cursor-default'
 
 const {
   CEditorSection,

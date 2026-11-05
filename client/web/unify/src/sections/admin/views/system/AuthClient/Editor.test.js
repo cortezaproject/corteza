@@ -79,6 +79,16 @@ describe('AuthClient editor', () => {
     expect(toast.toastSuccess).toHaveBeenCalledTimes(1)
   })
 
+  it('shows the client ID and the secret as read-only fields', async () => {
+    const w = mountEditor(api, toast)
+    await flushPromises()
+
+    for (const id of ['auth-client-id', 'auth-client-secret']) {
+      expect(field(w, id).attributes('readonly')).toBeDefined()
+      expect(field(w, id).classes()).toContain('!bg-emphasis')
+    }
+  })
+
   it('fetches the secret to copy it, without revealing it', async () => {
     const w = mountEditor(api, toast)
     await flushPromises()
