@@ -13,8 +13,6 @@
   />
 
   <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="comply-page">
-    <SectionLead :text="lead" />
-
     <CPanel
       :title="$t(`${T}.context.line`, { count: obligations.length })"
       icon="pi pi-building-columns"
@@ -45,6 +43,7 @@
 
     <ObligationCatalogue
       v-if="shown === 'obligations'"
+      :lead="lead"
       :obligations="obligations"
       :submissions="submissions"
       :pending="pending"
@@ -56,6 +55,7 @@
     />
     <SubmissionList
       v-else
+      :lead="lead"
       :obligations="obligations"
       :submissions="submissions"
       :pending="pending"
@@ -93,7 +93,6 @@ import { REGIMES, submissionFromApi } from '../../config/comply'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useConsoleStore } from '../../stores/console'
-import SectionLead from '../shared/SectionLead.vue'
 import NewSubmissionDialog from './NewSubmissionDialog.vue'
 import ObligationCatalogue from './ObligationCatalogue.vue'
 import SubmissionList from './SubmissionList.vue'

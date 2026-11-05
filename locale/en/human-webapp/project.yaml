@@ -1310,6 +1310,7 @@ console:
       ack: Acknowledged
     list:
       search: Search submissions…
+      count: '{shown} of {total} submission | {shown} of {total} submissions'
       new: New submission
       empty: Nothing has been generated for this project yet. Pick an obligation in Obligations to generate its first submission.
       noMatch: No submissions match those filters.
@@ -1335,6 +1336,7 @@ console:
           ack: Acknowledged
     catalogue:
       search: Search obligations…
+      count: '{shown} of {total} obligation | {shown} of {total} obligations'
       noMatch: No obligations match those filters.
       never: Never generated for this project
       rows: "{rows} items · {'@'}Human can source {sourced}"

@@ -39,7 +39,7 @@
               </span>
               <span class="flex flex-wrap items-center gap-1.5">
                 <span :class="LEGAL_REF">{{ o.art }}</span>
-                <CPill>{{ o.role }}</CPill>
+                <CTypeChip>{{ o.role }}</CTypeChip>
                 <CPill :tone="riskTone(o.risk)">{{ o.risk }}</CPill>
               </span>
             </span>
@@ -167,7 +167,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { LEGAL_REF, obligationHue, obligationIcon, riskTone } from '../../config/comply'
 
-const { CDialog, CIconTile, CInputDateTime, CInputSelect, CPill } = components
+const { CDialog, CIconTile, CInputDateTime, CInputSelect, CPill, CTypeChip } = components
 
 // What a new submission is generated for: one obligation, for one AI system
 // at one version, with what it covers and when it is due. The rest is read

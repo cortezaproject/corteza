@@ -1,5 +1,16 @@
 <template>
   <div class="flex flex-col gap-3 lg:gap-4" data-test-id="comply-submissions">
+    <SectionLead :text="lead">
+      <span class="text-caption whitespace-nowrap" data-test-id="comply-count">
+        {{
+          $t(
+            `${T}.list.count`,
+            { shown: shown.length, total: submissions.length },
+            submissions.length,
+          )
+        }}
+      </span>
+    </SectionLead>
     <RegisterToolbar
       v-model:filter="filter"
       v-model:query="query"
@@ -106,6 +117,7 @@ import { CARD_COLUMNS } from '../../config/projects'
 import { blankFilter, textMatches } from '../../config/registerFilters'
 import { formatDay } from '../../utils/time'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
+import SectionLead from '../shared/SectionLead.vue'
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
 
@@ -113,6 +125,7 @@ const { CCard, CCardGrid, CEmptyState, CPill } = components
 // answers, for which AI system and version, how much of it the project
 // filled, and when it is due or went out.
 const props = defineProps({
+  lead: { type: String, default: '' },
   obligations: { type: Array, required: true },
   submissions: { type: Array, required: true },
   pending: { type: Boolean, default: false },
