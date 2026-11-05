@@ -95,6 +95,20 @@ documentType:
   pdf: PDF
   plain: Plain text
 emptyState: Start by adding a trigger
+endReturns:
+  add: Add return value
+  empty: This End returns nothing. Add a value to send it back to whatever ran the TAQ.
+  errors:
+    nameDuplicate: Each name can be returned only once from this End
+    nameInvalid: Use letters, digits and underscores, and do not start with a digit
+    nameRequired: Give the returned value a name
+  hint: Sent back, by name, to whatever ran this TAQ when the run ends here, such as a custom app page, an agent or a test run. Type a value, or link the result of an earlier step.
+  name: Name
+  namePlaceholder: name
+  remove: Remove this returned value
+  title: Returns
+  value: Value
+  valuePlaceholder: Value, or link a step's result
 enabled: Enabled
 fieldValueMap:
   addRow: Add field value

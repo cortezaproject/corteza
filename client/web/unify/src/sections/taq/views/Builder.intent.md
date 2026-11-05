@@ -77,8 +77,9 @@ other save error reaches the toast it always did.
   pick all resolve against it.
 - End nodes are real termination steps on save; that is what lets a reached
   End resolve from its own trace frame (`utils/trace-path.ts` owns the rule —
-  the view only supplies its reactive state). They are non-selectable and must
-  never open the config sidebar or be deletable directly.
+  the view only supplies its reactive state). Selecting one opens the config
+  sidebar with only what the run returns when it ends there (`EndReturnsForm`);
+  an End is never renamed or deletable directly.
 - `provide('activeReferenceArgument')` is the contract deep inputs
   (DynamicInput, CInputFieldValueMap, condition rows) rely on for active-link
   state — keep it when restructuring.

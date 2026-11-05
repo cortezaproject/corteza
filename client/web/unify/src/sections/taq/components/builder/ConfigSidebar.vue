@@ -26,7 +26,7 @@
               {{ node.data?.label || $t('builder.configSidebar.node') }}
             </span>
             <Button
-              v-if="!readOnly"
+              v-if="!readOnly && node.type !== 'end'"
               icon="pi pi-pencil"
               text
               rounded
@@ -113,6 +113,16 @@
         @update:arguments="onArgumentsUpdate"
         @toggle-reference="onToggleReference"
         class="mb-4"
+      />
+
+      <!-- What the run returns when it ends here -->
+      <EndReturnsForm
+        v-if="node.type === 'end'"
+        ref="returnsFormRef"
+        :arguments="node.data?.arguments || []"
+        class="mb-4"
+        @update:arguments="onArgumentsUpdate"
+        @toggle-reference="onToggleReference"
       />
 
       <!-- Input schema editor for the agent trigger (params the agent must pass) -->
@@ -221,7 +231,7 @@
     </div>
 
     <!-- Delete action at bottom -->
-    <div v-if="!readOnly" class="p-2 flex flex-col">
+    <div v-if="!readOnly && node.type !== 'end'" class="p-2 flex flex-col">
       <CInputDelete
         :label="$t('builder.configSidebar.deleteNode')"
         :message="$t('builder.confirmDelete.message')"
@@ -242,6 +252,7 @@ import { useI18n } from 'vue-i18n'
 import { conditionToShort, opLabels } from '@/sections/taq/utils/taq-parser'
 import TaqIcon from '../common/TaqIcon.vue'
 import ConditionBuilder from './condition/ConditionBuilder.vue'
+import EndReturnsForm from './form/EndReturnsForm.vue'
 import FunctionForm from './form/FunctionForm.vue'
 import InputSchemaEditor from './form/InputSchemaEditor.vue'
 import TriggerForm from './form/TriggerForm.vue'
@@ -269,6 +280,7 @@ const refreshNonce = ref(0)
 provide('taq-refresh-nonce', refreshNonce)
 
 const functionFormRef = ref(null)
+const returnsFormRef = ref(null)
 
 const emit = defineEmits([
   'close',
@@ -407,7 +419,8 @@ function onToggleReference(argumentInfo) {
 
 // Apply a reference selection from the ReferencePanel
 function applyReference(argumentName, ref, target) {
-  functionFormRef.value?.onReferenceSelect(argumentName, ref, target)
+  const form = props.node.type === 'end' ? returnsFormRef.value : functionFormRef.value
+  form?.onReferenceSelect(argumentName, ref, target)
 }
 
 // Expose applyReference for parent (Builder.vue)

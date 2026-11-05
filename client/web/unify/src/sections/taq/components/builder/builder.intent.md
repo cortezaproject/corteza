@@ -12,6 +12,8 @@ touched-by:
 tests:
   - client/web/unify/src/sections/taq/components/builder/NodePicker.disabled.test.js
   - client/web/unify/src/sections/taq/components/builder/NodePicker.search.test.js
+  - client/web/unify/src/sections/taq/components/builder/form/EndReturnsForm.test.js
+  - client/web/unify/src/sections/taq/components/builder/form/end-returns.test.js
   - client/web/unify/e2e/sections/taq/corredor-step.spec.ts
 ---
 
@@ -29,7 +31,7 @@ editing forms.
 ## Map
 
 - `NodePicker.vue` — the step palette dialog: triggers and function steps from the catalog, grouped (`groups[0]`) with fixed group icons; branches and loops pinned under the search box; search lists matches from every group at once, each with its group chip, picked by arrow keys and Enter; emits the chosen node type. A construct the catalog marks `disabled` (today only `corredorExec`, while `CORREDOR_ENABLED` is off) is listed greyed with a hint and cannot be picked, so a step's absence is never mistaken for a missing feature.
-- `ConfigSidebar.vue` — right drawer for the selected node: inline label/description edit, `TriggerForm`/`FunctionForm` dispatch, agent-trigger `InputSchemaEditor`, gateway type switch, drag-reorderable branch list with per-path `ConditionBuilder`; relays all changes as events and exposes `applyReference()`.
+- `ConfigSidebar.vue` — right drawer for the selected node: inline label/description edit, `TriggerForm`/`FunctionForm` dispatch, agent-trigger `InputSchemaEditor`, End `EndReturnsForm` (an End has no rename and no delete), gateway type switch, drag-reorderable branch list with per-path `ConditionBuilder`; relays all changes as events and exposes `applyReference()`.
 - `ReferencePanel.vue` — accordion of upstream sources (invoker/runner, trigger properties, step results); expandable typed values (e.g. ComposeRecord loads module fields) emit `{scope, source}` selections. A step several triggers reach sees their properties as one Trigger group, each marked with the triggers that do not provide it; a step one trigger reaches sees that trigger alone.
 - `RunModal.vue` — pre-run input: renders only supported trigger property types, prefills from constraint values, emits the run scope. A TAQ with several triggers gets a "Start from" choice of them (`v-model:entryPoint`); the inputs are the picked trigger's and start over when it changes.
 - `TracePanel.vue` — input/scope/output tabs for one executed step's frame, searchable, error display (parses JSON errors).
@@ -41,6 +43,7 @@ editing forms.
 - `form/FunctionForm.vue` — step arguments ↔ `Expr[]` (`value` vs `expr`/`source` reference mode, aggregate targets for map/array types); a constraint read through the Trigger group resolves only when every trigger gives the same value.
 - `form/TriggerForm.vue` — trigger constraints ↔ catalog constraint defs (`values[0]['@value']` encoding).
 - `form/InputSchemaEditor.vue` — agent/manual trigger declared input params (name/type/required/description; duplicate-name validation).
+- `form/EndReturnsForm.vue` — what the run returns when it ends at this End: rows of name and value-or-reference, stored as the termination step's arguments `{argumentName: 'returns', target: <name>}`; a typed-in `true`/`false` is a Boolean and a plain number a number (`form/end-returns.js`), anything else text. Names are unique on one End. It is its own form, not a registry input type, so no viewer is owed.
 - `form/CReferenceChip.vue` — the "bound to upstream value" chip: click re-opens panel, clear unbinds.
 - `form/inputs/registry.ts` — `input.type` → editor component map (lib CInput\* + local aggregates); fallback InputText.
 - `form/inputs/CInputArray.vue` — multi-row list argument; per-row value-or-reference (`toggleRowReference` with stable row targets).

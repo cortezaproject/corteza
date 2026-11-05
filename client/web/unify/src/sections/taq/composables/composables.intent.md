@@ -14,6 +14,7 @@ touched-by:
 tests:
   - client/web/unify/src/sections/taq/composables/useFlowEditor.history.test.ts
   - client/web/unify/src/sections/taq/composables/useFlowEditor.settings.test.ts
+  - client/web/unify/src/sections/taq/composables/useFlowEditor.returns.test.ts
 ---
 
 # TAQ composables
@@ -31,7 +32,8 @@ The builder's logic layer, kept out of the components.
 
 - Save serializes nodes/edges → `triggers`/`steps`/`paths`: existing backend
   IDs are preserved and new IDs minted above the current max so stored scope
-  references (`step_<id>`) never break; end nodes become `termination` steps;
+  references (`step_<id>`) never break; end nodes become `termination` steps,
+  carrying what the run returns there as their arguments;
   gateway edge order is meaningful (last = Else) and conditions ride on paths.
   Arguments and path conditions go through `utils/reference-binding` on the way
   out, because the `invoker`/`runner` scopes the panel offers are not scopes the

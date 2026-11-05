@@ -2427,9 +2427,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/taq/components/builder/ConfigSidebar.vue": {
-      "h": "d54dab7bf286",
+      "h": "462ab9138d04",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-05"
     },
     "client/web/unify/src/sections/taq/components/builder/form/CReferenceChip.vue": {
       "h": "ef2990901333",
@@ -2445,6 +2445,26 @@
       "h": "6fa413987394",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-08-13"
+    },
+    "client/web/unify/src/sections/taq/components/builder/form/end-returns.js": {
+      "h": "d3e065fc8c70",
+      "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
+      "t": "2026-11-05"
+    },
+    "client/web/unify/src/sections/taq/components/builder/form/end-returns.test.js": {
+      "h": "c85d25711362",
+      "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
+      "t": "2026-11-05"
+    },
+    "client/web/unify/src/sections/taq/components/builder/form/EndReturnsForm.test.js": {
+      "h": "f019ef01e87f",
+      "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
+      "t": "2026-11-05"
+    },
+    "client/web/unify/src/sections/taq/components/builder/form/EndReturnsForm.vue": {
+      "h": "dde127225f81",
+      "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
+      "t": "2026-11-05"
     },
     "client/web/unify/src/sections/taq/components/builder/form/FunctionForm.vue": {
       "h": "df14c95ab898",
@@ -2701,6 +2721,11 @@
       "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
       "t": "2026-10-20"
     },
+    "client/web/unify/src/sections/taq/composables/useFlowEditor.returns.test.ts": {
+      "h": "0b02b8b9db60",
+      "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
+      "t": "2026-11-05"
+    },
     "client/web/unify/src/sections/taq/composables/useFlowEditor.settings.test.ts": {
       "h": "8eee2ef1fc14",
       "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
@@ -2772,9 +2797,9 @@
       "t": "2026-10-22"
     },
     "client/web/unify/src/sections/taq/views/Builder.vue": {
-      "h": "bb59e6a5b822",
+      "h": "5b328859cdfd",
       "doc": "client/web/unify/src/sections/taq/views/Builder.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-05"
     },
     "client/web/unify/src/sections/taq/views/List.vue": {
       "h": "9ff18bfbf921",

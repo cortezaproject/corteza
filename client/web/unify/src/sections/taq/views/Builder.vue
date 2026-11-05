@@ -853,9 +853,7 @@ const selectedNode = computed(() => {
   if (!selected || selected.length === 0) return null
   // VueFlow's selection state may hold stale reference, look up fresh node by ID
   const node = editor.nodes.value.find(n => n.id === selected[0].id)
-  // Don't open sidebar for end nodes
-  if (node && node.type !== 'end') return node
-  return null
+  return node || null
 })
 
 // Compute upstream results for the selected node
@@ -1003,9 +1001,6 @@ function centerOnNode(node) {
 
 // Event handlers
 function onNodeClick({ node = {} } = {}) {
-  // Ignore clicks on end nodes
-  if (node.type === 'end') return
-
   const foundNode = editor.nodes.value.find(n => n.id === node.id)
   if (foundNode) {
     removeSelectedNodes(getSelectedNodes.value)
