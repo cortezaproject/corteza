@@ -178,7 +178,7 @@ var profileRules = []profileRule{
 // recommendedModels are what an agent runs on when neither it nor its provider
 // names a model — the case for every agent Human ships.
 var recommendedModels = map[string]string{
-	"anthropic": "claude-opus-5-5",
+	"anthropic": "claude-sonnet-5-5",
 	"openai":    "gpt-5.4",
 	"mistral":   "zai-glm-5-3",
 }

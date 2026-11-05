@@ -321,6 +321,7 @@ func TestModelFor(t *testing.T) {
 	assert.Equal(t, "mistral-small-latest", modelFor(p, ""))
 	assert.Equal(t, "codestral-latest", modelFor(p, "codestral-latest"))
 	assert.Equal(t, "", modelFor(&sysTypes.LlmProvider{Provider: "vllm-local"}, ""), "no guess for an unknown kind")
+	assert.Equal(t, "claude-sonnet-5-5", modelFor(&sysTypes.LlmProvider{Provider: "anthropic"}, ""), "a Claude provider naming no model runs Sonnet")
 }
 
 func TestWithEffort(t *testing.T) {
