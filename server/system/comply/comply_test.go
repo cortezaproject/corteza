@@ -10,44 +10,80 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestEuCatalogue(t *testing.T) {
-	req := require.New(t)
-	r, ok := Lookup(types.ComplyRegimeEuAiAct)
-	req.True(ok)
-	req.Equal("comply.euAiAct", r.Section)
-	req.Len(r.Obligations, 15)
+// Every regime's catalogue loads, keys its rows by requirement, and points
+// each sourced row at a known source and a console section.
+func TestCatalogues(t *testing.T) {
+	for _, c := range []struct {
+		regime, section                string
+		obligations, rows, sourcedRows int
+	}{
+		{types.ComplyRegimeEuAiAct, "comply.euAiAct", 15, 154, 106},
+		{types.ComplyRegimeIso42001, "comply.iso42001", 16, 100, 82},
+	} {
+		t.Run(c.regime, func(t *testing.T) {
+			req := require.New(t)
+			r, ok := Lookup(c.regime)
+			req.True(ok)
+			req.Equal(c.section, r.Section)
+			req.Contains(types.ProjectSubmissionSections, r.Section)
+			req.Len(r.Obligations, c.obligations)
 
-	var total, sourced int
-	for _, o := range r.Obligations {
-		req.NotEmpty(o.Name, o.Key)
-		got, ok := r.Obligation(o.Key)
-		req.True(ok)
-		req.Same(o, got)
+			var total, sourced int
+			for _, o := range r.Obligations {
+				req.NotEmpty(o.Name, o.Key)
+				got, ok := r.Obligation(o.Key)
+				req.True(ok)
+				req.Same(o, got)
 
-		n, s := o.Rows()
-		total += n
-		sourced += s
-		for _, sec := range o.Sections {
-			var reqs []string
-			for _, row := range sec.Rows {
-				req.NotContains(reqs, row.Requirement, "%s / %s: a regenerated report carries answers by requirement", o.Key, sec.Title)
-				reqs = append(reqs, row.Requirement)
+				n, s := o.Rows()
+				total += n
+				sourced += s
+				for _, sec := range o.Sections {
+					var reqs []string
+					for _, row := range sec.Rows {
+						req.NotContains(reqs, row.Requirement, "%s / %s: a regenerated report carries answers by requirement", o.Key, sec.Title)
+						reqs = append(reqs, row.Requirement)
 
-				if row.Source == "" {
-					req.Empty(row.Where+row.Area, "%s / %s: nothing answers it, so it names no place", o.Key, row.Requirement)
-					continue
+						if row.Source == "" {
+							req.Empty(row.Where+row.Area, "%s / %s: nothing answers it, so it names no place", o.Key, row.Requirement)
+							continue
+						}
+						req.True(Known(row.Source), "%s / %s: unknown source %q", o.Key, row.Requirement, row.Source)
+						req.NotEmpty(row.Where, "%s / %s", o.Key, row.Requirement)
+						req.True(knownArea(row.Area), "%s / %s: unknown area %q", o.Key, row.Requirement, row.Area)
+					}
 				}
-				req.True(Known(row.Source), "%s / %s: unknown source %q", o.Key, row.Requirement, row.Source)
-				req.NotEmpty(row.Where, "%s / %s", o.Key, row.Requirement)
-				req.True(knownArea(row.Area), "%s / %s: unknown area %q", o.Key, row.Requirement, row.Area)
 			}
-		}
-	}
-	req.Equal(154, total)
-	req.Equal(106, sourced)
+			req.Equal(c.rows, total)
+			req.Equal(c.sourcedRows, sourced)
 
-	_, ok = r.Obligation("nope")
-	req.False(ok)
+			_, ok = r.Obligation("nope")
+			req.False(ok)
+		})
+	}
+}
+
+// Each regime names itself, every status and an obligation's facts in its
+// own words, and numbers its submissions under its own prefix.
+func TestRegimeWords(t *testing.T) {
+	req := require.New(t)
+	req.Len(regimes, len(types.ComplyRegimes))
+	prefixes := map[string]bool{}
+	for key, r := range regimes {
+		req.NotEmpty(r.Name, key)
+		req.NotEmpty(r.RefPrefix, key)
+		req.False(prefixes[r.RefPrefix], "%s shares its ref prefix", key)
+		prefixes[r.RefPrefix] = true
+		for _, st := range types.SubmissionStatuses {
+			req.NotEmpty(r.StatusWords[st], "%s: %s", key, st)
+		}
+		req.NotContains([]string{r.Labels.Recipient, r.Labels.Channel, r.Labels.Cadence, r.Labels.Due}, "", key)
+	}
+	iso, _ := Lookup(types.ComplyRegimeIso42001)
+	req.Equal("AIMS", iso.RefPrefix)
+	req.Equal("Approved", iso.StatusWords[types.SubmissionSubmitted])
+	req.Equal("Audited", iso.StatusWords[types.SubmissionAck])
+	req.Equal("Retained for", iso.Labels.Recipient)
 }
 
 // knownArea tells whether area is a console section a row can open.
@@ -92,6 +128,9 @@ func TestSources(t *testing.T) {
 		"incident.raisedAt":      "2 Oct 2026",
 		"activity":               "412 events in the event log from 1 Oct 2026 to 31 Oct 2026",
 		"submissions":            "2 submissions: 1 auto-drafted and 1 submitted",
+		"submissions.eu_ai_act":  "2 submissions: 1 auto-drafted and 1 submitted",
+		"submissions.iso_42001":  "1 submission: 1 approved",
+		"privacyRequests":        "1 privacy request, 0 resolved: PRV-0005 Access to my file",
 		"members":                "2 members: Marta Kowalska (Governance owner) and Ana Novak (Builder)",
 		"users":                  "40 end-users",
 	}
@@ -230,11 +269,14 @@ func fullFacts() *Facts {
 			{Type: types.ProjectRequestReview, RefNo: 1, Title: "Quarterly review"},
 			{Type: types.ProjectRequestTask, RefNo: 2, AiSystemID: 99, Title: "Other system's task"},
 			{Type: types.ProjectRequestTask, RefNo: 3, Title: "Retrain threshold"},
+			{Type: types.ProjectRequestPrivacy, RefNo: 5, Title: "Access to my file"},
 		},
 		Incident: incident,
+		Regime:   types.ComplyRegimeEuAiAct,
 		Submissions: []*types.ProjectSubmission{
-			{Status: types.SubmissionAuto},
-			{Status: types.SubmissionSubmitted},
+			{Regime: types.ComplyRegimeEuAiAct, Status: types.SubmissionAuto},
+			{Regime: types.ComplyRegimeEuAiAct, Status: types.SubmissionSubmitted},
+			{Regime: types.ComplyRegimeIso42001, Status: types.SubmissionSubmitted},
 		},
 		Members:     []Named{{Kind: "Governance owner", Name: "Marta Kowalska"}, {Kind: "Builder", Name: "Ana Novak"}},
 		Resources:   []Named{{Kind: "claude-sonnet-5-5", Name: "Anthropic"}},

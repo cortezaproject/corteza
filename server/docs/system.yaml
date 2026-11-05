@@ -12698,7 +12698,7 @@ paths:
                 - name: regime
                   in: query
                   required: false
-                  description: Regime (eu_ai_act)
+                  description: Regime (eu_ai_act or iso_42001)
                   schema:
                     type: string
                 - name: obligation
@@ -12813,7 +12813,7 @@ paths:
                                     description: Obligation, by catalogue key (annex4, art73, …)
                                 regime:
                                     type: string
-                                    description: Regime (eu_ai_act)
+                                    description: Regime (eu_ai_act or iso_42001)
                                 revisionID:
                                     type: string
                                     format: uint64
@@ -13100,7 +13100,7 @@ paths:
                 - name: regime
                   in: query
                   required: true
-                  description: Regime (eu_ai_act)
+                  description: Regime (eu_ai_act or iso_42001)
                   schema:
                     type: string
             responses:

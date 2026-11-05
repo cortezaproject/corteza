@@ -31,12 +31,12 @@
   <div class="art">{{ .obligation.Art }}</div>
 </header>
 <table class="facts">
-  <tr><td>Addressed to</td><td>{{ .obligation.Recipient }}</td></tr>
-  <tr><td>Channel</td><td>{{ .obligation.Channel }}</td></tr>
-  <tr><td>Reporting cadence</td><td>{{ .obligation.Cadence }}</td></tr>
+  <tr><td>{{ .labels.Recipient }}</td><td>{{ .obligation.Recipient }}</td></tr>
+  <tr><td>{{ .labels.Channel }}</td><td>{{ .obligation.Channel }}</td></tr>
+  <tr><td>{{ .labels.Cadence }}</td><td>{{ .obligation.Cadence }}</td></tr>
   {{ if .scope }}<tr><td>Scope</td><td>{{ .scope }}</td></tr>{{ end }}
   {{ if .aiSystem }}<tr><td>AI system and version</td><td>{{ .aiSystem }} · {{ .version }}</td></tr>{{ else }}<tr><td>Version</td><td>{{ .version }}</td></tr>{{ end }}
-  {{ if .due }}<tr><td>Deadline</td><td>{{ .due }}{{ if .dueNote }} — {{ .dueNote }}{{ end }}</td></tr>{{ end }}
+  {{ if .due }}<tr><td>{{ .labels.Due }}</td><td>{{ .due }}{{ if .dueNote }} — {{ .dueNote }}{{ end }}</td></tr>{{ end }}
   <tr><td>Status</td><td>{{ .status }}</td></tr>
   {{ if .generated }}<tr><td>Generated</td><td>{{ .generated }}</td></tr>{{ end }}
 </table>

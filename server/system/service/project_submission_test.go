@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -18,7 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// submissionAC lets a caller edit the EU AI Act section of the chain, or
+// submissionAC lets a caller edit the chain's Comply regime sections, or
 // not; the component-wide create is never held.
 type submissionAC struct{ edit bool }
 
@@ -34,7 +35,7 @@ func (ac submissionAC) CanDeleteProjectSubmission(context.Context, *types.Projec
 	return ac.edit
 }
 func (ac submissionAC) CanEditChainSection(_ context.Context, _ uint64, areas ...string) bool {
-	return ac.edit && len(areas) == 1 && areas[0] == "comply.euAiAct"
+	return ac.edit && len(areas) == 1 && slices.Contains(types.ProjectSubmissionSections, areas[0])
 }
 func (submissionAC) CanReadProject(context.Context, *types.Project) bool { return true }
 
@@ -217,7 +218,7 @@ func TestProjectSubmission_StatusAndSent(t *testing.T) {
 	require.NotNil(t, sub.SubmittedAt)
 	require.Nil(t, sub.AcknowledgedAt)
 
-	const sent = "this submission has gone to the regulator and can no longer be changed"
+	const sent = "this submission has been filed and can no longer be changed"
 	_, err = svc.Answer(ctx, sub.ID, "1 · General description", "Forms in which the system is placed on the market", "x", true)
 	requireErrMessage(t, err, sent)
 	_, err = svc.Regenerate(ctx, sub.ID)
@@ -231,7 +232,7 @@ func TestProjectSubmission_StatusAndSent(t *testing.T) {
 	require.Equal(t, types.SubmissionAck, sub.Status)
 	require.NotNil(t, sub.AcknowledgedAt)
 	_, err = svc.Advance(ctx, sub.ID)
-	requireErrMessage(t, err, "this submission has been acknowledged and has no further step")
+	requireErrMessage(t, err, "this submission has reached its last step")
 }
 
 // One past its due date before anyone took it into review reads as overdue,
@@ -286,6 +287,19 @@ func TestProjectSubmission_Export(t *testing.T) {
 	require.Contains(t, r.html, "Flags loan applications for a human decision")
 	require.Contains(t, r.html, "Needs a human")
 	require.Contains(t, r.html, "credit-screen · v2")
+	require.Contains(t, r.html, "Addressed to")
+
+	// An ISO/IEC 42001 record is numbered and worded as its own regime's.
+	iso, err := svc.Generate(ctx, SubmissionGenerate{
+		ProjectID: rev.ID, AiSystemID: sys.ID, Regime: types.ComplyRegimeIso42001, Obligation: "iso_scope",
+	})
+	require.NoError(t, err)
+	out, err = svc.Export(ctx, iso.ID)
+	require.NoError(t, err)
+	require.Equal(t, "AIMS-0001.pdf", out.Filename)
+	require.Contains(t, r.html, "ISO/IEC 42001 · AIMS-0001")
+	require.Contains(t, r.html, "Retained for")
+	require.NotContains(t, r.html, "Addressed to")
 }
 
 // A submission belongs to the chain: branching a version copies none, and

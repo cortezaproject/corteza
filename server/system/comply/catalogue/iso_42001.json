@@ -1,0 +1,1110 @@
+[
+  {
+    "key": "iso_scope",
+    "icon": "map",
+    "color": "#0d9488",
+    "name": "Scope of the AI management system",
+    "art": "Clause 4.1–4.3",
+    "role": "Documented information",
+    "risk": "Management system",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; shown to the certification body at audit",
+    "cadence": "Reviewed at every management review",
+    "blurb": "What the AIMS covers: the organization’s role in the AI ecosystem, the interested parties it answers to, and the systems and sites inside the boundary.",
+    "sections": [
+      {
+        "title": "Context of the organization",
+        "legalRef": "Clause 4.1",
+        "rows": [
+          {
+            "requirement": "Role of the organization in the AI ecosystem",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.role",
+            "example": "Provider of the High-value decision notifier and deployer of Intruder Alert. Both roles are in scope of the AIMS."
+          },
+          {
+            "requirement": "Internal and external issues",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Self-hosted deployment across three EU sites, EU AI Act duties as both provider and deployer, twelve-month first-use horizon for site monitoring."
+          },
+          {
+            "requirement": "Climate change relevance",
+            "example": "Considered and not material to the AIMS beyond the hosting footprint already covered by the infrastructure policy."
+          }
+        ]
+      },
+      {
+        "title": "Interested parties",
+        "legalRef": "Clause 4.2",
+        "rows": [
+          {
+            "requirement": "Interested parties and their requirements",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios.parties",
+            "example": "Applicants, employees, contractors, site visitors, passers-by, the works council, deployers and the market surveillance authority."
+          },
+          {
+            "requirement": "Legal and regulatory requirements",
+            "where": "Compliance › EU AI Act",
+            "area": "comply.euAiAct",
+            "source": "submissions.eu_ai_act",
+            "example": "EU AI Act high-risk provider and deployer duties, Regulation (EU) 2016/679, national law on workplace monitoring."
+          }
+        ]
+      },
+      {
+        "title": "Scope statement",
+        "legalRef": "Clause 4.3",
+        "rows": [
+          {
+            "requirement": "AI systems in scope",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.name",
+            "example": "Two AI systems — Intruder Alert and High-value decision notifier — built from four automations, one agent and eleven mapped data fields."
+          },
+          {
+            "requirement": "Boundaries and exclusions",
+            "example": "Excludes the corporate CRM beyond the notification queue and any system not built in this project. No Annex A control is excluded on scope grounds."
+          },
+          {
+            "requirement": "Organizational units and sites",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Platform Engineering and Facilities, across three EU sites."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_policy",
+    "icon": "file-text",
+    "color": "#1f6feb",
+    "name": "AI policy",
+    "art": "Clause 5.1–5.2 · A.2",
+    "role": "Documented information",
+    "risk": "Management system",
+    "channel": "Documented information",
+    "recipient": "Retained and communicated; available to interested parties on request",
+    "cadence": "Approved once, reviewed at every management review",
+    "blurb": "The approved AI policy, what it commits the organization to, how it was communicated, and the evidence that top management stands behind it.",
+    "sections": [
+      {
+        "title": "Policy content",
+        "legalRef": "Clause 5.2",
+        "rows": [
+          {
+            "requirement": "Approved AI policy",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Four policies against v1: Acceptable Use, Data Retention, Human Oversight and Incident Response."
+          },
+          {
+            "requirement": "Alignment with organizational objectives",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Each policy names the AI objective it serves and the project version it applies to."
+          },
+          {
+            "requirement": "Commitments made",
+            "example": "Commits to lawful, transparent and humanly overseen use of AI, to continual improvement of the AIMS, and to acting on concerns raised."
+          }
+        ]
+      },
+      {
+        "title": "Policy governance",
+        "legalRef": "A.2.2 · A.2.4",
+        "rows": [
+          {
+            "requirement": "Approval and communication",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Approved by the Governance Co-ordinator; issued with the deployment package and summarised on the site notices."
+          },
+          {
+            "requirement": "Review cadence and last review",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Reviewed at each management review; last reviewed 24 Aug 2026."
+          },
+          {
+            "requirement": "Relationship to other policies",
+            "where": "Govern › Data Governance",
+            "area": "govern.sensitiveData",
+            "source": "dataGovernance",
+            "example": "Retention and protection rules cross-reference the sensitivity classes recorded in Data Governance."
+          }
+        ]
+      },
+      {
+        "title": "Leadership",
+        "legalRef": "Clause 5.1",
+        "rows": [
+          {
+            "requirement": "Evidence of top-management commitment",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Two reviews closed in the period with the Co-ordinator and the security lead as participants."
+          },
+          {
+            "requirement": "Resources committed",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "Permitted provider set, EU hosting with failover and named oversight roles funded for twelve months."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_roles",
+    "icon": "contact",
+    "color": "#7c3aed",
+    "name": "Roles, responsibilities and authorities",
+    "art": "Clause 5.3 · A.3",
+    "role": "Documented information",
+    "risk": "Management system",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; sampled at audit",
+    "cadence": "Kept current as people and permissions change",
+    "blurb": "Who owns the AIMS, who may stop or override an AI system, and how anyone raises a concern about one.",
+    "sections": [
+      {
+        "title": "Assignment",
+        "legalRef": "Clause 5.3 · A.3.2",
+        "rows": [
+          {
+            "requirement": "AIMS roles and their authority",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Governance Co-ordinator as AIMS owner, two duty managers, one security lead and one data owner."
+          },
+          {
+            "requirement": "Who may stop or override a system",
+            "where": "Govern › AI Systems › Art. 14",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.oversight.who",
+            "example": "Duty managers and the security lead. No alert dispatches a response without an on-screen confirmation."
+          },
+          {
+            "requirement": "Permissions backing each role",
+            "where": "Build › Permissions",
+            "area": "build.permissions",
+            "source": "permissions",
+            "example": "Permissions restrict who may publish, who may change monitoring rules and who may close an incident."
+          },
+          {
+            "requirement": "Role-based access rules in force",
+            "where": "Build › Roles",
+            "area": "build.roles",
+            "source": "roles",
+            "example": "24 roles configured, each mapped to the AIMS duty it supports; role changes are written to the configuration log."
+          },
+          {
+            "requirement": "Authentication of role holders",
+            "example": "MFA enforced for all 11 active accounts; enrolment is a precondition of holding an AIMS role."
+          }
+        ]
+      },
+      {
+        "title": "Reporting of concerns",
+        "legalRef": "A.3.3",
+        "rows": [
+          {
+            "requirement": "Route for raising concerns",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Named route in the Human Oversight Policy; concerns may go to the Co-ordinator or through the privacy channel."
+          },
+          {
+            "requirement": "Concerns raised in the period",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "privacyRequests",
+            "example": "One concern about camera coverage on the public path, open as PRV-19."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_riskproc",
+    "icon": "shield-alert",
+    "color": "#e6413a",
+    "name": "AI risk assessment and treatment",
+    "art": "Clause 6.1.2–6.1.3 · 8.2–8.3",
+    "role": "Record",
+    "risk": "Management system",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; the results are an audit input",
+    "cadence": "Reassessed on any material change and at least annually",
+    "blurb": "The criteria, the method and the results — read out of Risk Scenarios — plus the treatment chosen and who accepted what was left over.",
+    "sections": [
+      {
+        "title": "Criteria and process",
+        "legalRef": "Clause 6.1.2",
+        "rows": [
+          {
+            "requirement": "Risk criteria",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Severity scale recorded on each scenario together with the framework it was assessed under."
+          },
+          {
+            "requirement": "Assessment method",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Scenario-based per system, with affected parties, vulnerable groups and the fundamental rights engaged."
+          },
+          {
+            "requirement": "Assessment performed",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Four harm and two benefit scenarios across two systems; last updated 24 Aug 2026."
+          }
+        ]
+      },
+      {
+        "title": "Treatment",
+        "legalRef": "Clause 6.1.3 · 8.3",
+        "rows": [
+          {
+            "requirement": "Treatment chosen",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Five monitoring rules, a mandatory confirmation step, and routing of every firing to a named owner in Manage."
+          },
+          {
+            "requirement": "Residual risk and acceptance",
+            "example": "Residual risk accepted by the Governance Co-ordinator for the intended purpose of each system."
+          },
+          {
+            "requirement": "Risk owners",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Every scenario has an owner; scenarios without a rule are flagged in Govern."
+          }
+        ]
+      },
+      {
+        "title": "Verification",
+        "legalRef": "Clause 9.1",
+        "rows": [
+          {
+            "requirement": "Effectiveness of the treatment",
+            "example": "Override rate 11.3% against a 10% trigger — partially effective, carried into the v2 assessment."
+          },
+          {
+            "requirement": "Open items arising",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "Two tasks open, including the threshold review for v2."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_soa",
+    "icon": "list-checks",
+    "color": "#4f46e5",
+    "name": "Statement of Applicability",
+    "art": "Clause 6.1.3 d) · Annex A",
+    "role": "Documented information",
+    "risk": "Annex A",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; the first thing an auditor asks for",
+    "cadence": "Updated whenever a control or a risk changes",
+    "blurb": "Every Annex A control, whether it applies, why, and where the evidence for it lives in this project.",
+    "sections": [
+      {
+        "title": "Control determination",
+        "legalRef": "Clause 6.1.3",
+        "rows": [
+          {
+            "requirement": "Controls determined necessary",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "All control areas A.2 to A.10 applied. 34 of 38 controls implemented, 4 in progress."
+          },
+          {
+            "requirement": "Justification for inclusion",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Each included control is tied to a documented scenario or to a legal requirement recorded in the project."
+          },
+          {
+            "requirement": "Justification for exclusion",
+            "example": "A.5.5 third-party societal-impact reporting is not applicable: no such obligation applies beyond the Act, which is handled in Comply › EU AI Act."
+          }
+        ]
+      },
+      {
+        "title": "Implementation status",
+        "legalRef": "A.2 to A.10",
+        "rows": [
+          {
+            "requirement": "Controls not yet implemented",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "A.4.4 tooling inventory, A.7.5 data preparation record, A.9.4 responsible-use review, A.10.3 supplier clauses."
+          },
+          {
+            "requirement": "Where each control is evidenced",
+            "where": "Compliance › ISO 42001",
+            "area": "comply.iso42001",
+            "source": "submissions",
+            "example": "Each control points at the record in this section that carries its evidence."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_impact",
+    "icon": "users",
+    "color": "#6d31d6",
+    "name": "AI system impact assessment",
+    "art": "Clause 6.1.4 · 8.4 · A.5",
+    "role": "Record",
+    "risk": "Annex A",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; reused for the Art. 27 assessment",
+    "cadence": "Before first use and on any material change",
+    "blurb": "Who the system affects and how — individuals, groups and society — built from the affected parties and vulnerable groups already recorded in Risk Scenarios.",
+    "sections": [
+      {
+        "title": "Process",
+        "legalRef": "Clause 6.1.4 · A.5.2",
+        "rows": [
+          {
+            "requirement": "Documented assessment process",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Required before first use and on any material change; reuses the scenario data held in Govern."
+          },
+          {
+            "requirement": "Systems assessed and when",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.version",
+            "example": "Both systems. Intruder Alert assessed 12 Aug 2026; High-value decision notifier 2 Jul 2026."
+          }
+        ]
+      },
+      {
+        "title": "Impacts on individuals and groups",
+        "legalRef": "A.5.3 · A.5.4",
+        "rows": [
+          {
+            "requirement": "Individuals and groups affected",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios.parties",
+            "example": "Employees, contractors, site visitors, passers-by within camera range, and applicants."
+          },
+          {
+            "requirement": "Vulnerable groups considered",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios.vulnerable",
+            "example": "Children on the adjacent public path; night-shift staff working alone."
+          },
+          {
+            "requirement": "Potential harms identified",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios.harms",
+            "example": "Misidentification as an intruder, delayed access to a service, disproportionate monitoring."
+          }
+        ]
+      },
+      {
+        "title": "Societal impact",
+        "legalRef": "A.5.5",
+        "rows": [
+          {
+            "requirement": "Wider societal considerations",
+            "example": "Coverage of the public path is held to the minimum needed and is signposted; no biometric identification is performed."
+          },
+          {
+            "requirement": "Link to the regulatory assessment",
+            "where": "Compliance › EU AI Act",
+            "area": "comply.euAiAct",
+            "source": "submissions.eu_ai_act",
+            "example": "The Art. 27 fundamental rights assessment reuses this record."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_objectives",
+    "icon": "target",
+    "color": "#0f7a4a",
+    "name": "AI objectives and planning of changes",
+    "art": "Clause 6.2–6.3 · A.6.1.2",
+    "role": "Documented information",
+    "risk": "Management system",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; measured at every review",
+    "cadence": "Set per version, evaluated quarterly",
+    "blurb": "Measurable objectives for the AI systems, how each is evaluated, and what was assessed before a planned change went ahead.",
+    "sections": [
+      {
+        "title": "Objectives",
+        "legalRef": "Clause 6.2",
+        "rows": [
+          {
+            "requirement": "Measurable AI objectives",
+            "example": "Decision accuracy at or above 96%; human override rate below 10%; no high-value decision acted on unconfirmed."
+          },
+          {
+            "requirement": "How each is evaluated",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Each objective has a monitoring rule and a review trigger attached to it."
+          },
+          {
+            "requirement": "Who is responsible and by when",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "The Co-ordinator owns the decision objectives, the security lead the detection objectives; both reviewed quarterly."
+          }
+        ]
+      },
+      {
+        "title": "Planning of changes",
+        "legalRef": "Clause 6.3",
+        "rows": [
+          {
+            "requirement": "Planned changes",
+            "where": "Publish › Change log",
+            "area": "publish.changelog",
+            "source": "changeLog",
+            "example": "v2 moves the confirmation threshold to €2,500 and adds an export step."
+          },
+          {
+            "requirement": "Consequences assessed before the change",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "The threshold change re-opens two scenarios; the reassessment is carried into the v2 record."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_competence",
+    "icon": "graduation-cap",
+    "color": "#e07b2f",
+    "name": "Competence, awareness and communication",
+    "art": "Clause 7.2–7.4 · A.4.6",
+    "role": "Record",
+    "risk": "Management system",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; training evidence sampled at audit",
+    "cadence": "Refreshed every six months",
+    "blurb": "Who needs to be competent for the AIMS to work, what they were trained on, and what people inside and outside the organization have been told.",
+    "sections": [
+      {
+        "title": "Competence",
+        "legalRef": "Clause 7.2 · A.4.6",
+        "rows": [
+          {
+            "requirement": "Roles requiring competence",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Duty managers, security lead, data owner and the Governance Co-ordinator."
+          },
+          {
+            "requirement": "Training completed",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Oversight training completed 12 Jun 2026 by all three oversight holders."
+          },
+          {
+            "requirement": "Evidence retained",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "The six-month refresher is tracked as TSK-402; completion is recorded against the task."
+          }
+        ]
+      },
+      {
+        "title": "Awareness and communication",
+        "legalRef": "Clause 7.3–7.4",
+        "rows": [
+          {
+            "requirement": "What people are made aware of",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "The AI policy, their own oversight duties, and how to raise a concern."
+          },
+          {
+            "requirement": "Internal and external communication",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Site notices and the check-in disclosure externally; policy issue and the change log internally."
+          },
+          {
+            "requirement": "Workers and representatives informed",
+            "example": "The works council was informed on 2 Jun 2026, before the system was put into use."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_lifecycle",
+    "icon": "git-branch",
+    "color": "#1f6feb",
+    "name": "AI system life cycle records",
+    "art": "Clause 8.1 · A.6",
+    "role": "Record",
+    "risk": "Annex A",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; the technical file is shared with deployers",
+    "cadence": "Per version, from development through operation",
+    "blurb": "The development, verification, deployment and operation record for each AI system — assembled from Build, Publish and Manage.",
+    "sections": [
+      {
+        "title": "Development",
+        "legalRef": "A.6.1.2 · A.6.2.2–A.6.2.4",
+        "rows": [
+          {
+            "requirement": "Responsible development objectives",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.purpose",
+            "example": "An intended purpose is recorded per system, and no system may act where a confirmation step is required and missing."
+          },
+          {
+            "requirement": "Life cycle processes and requirements",
+            "where": "Build › Automations",
+            "area": "build.automations",
+            "source": "automations",
+            "example": "Four automations and one agent, each with declared inputs, outputs and a named owner."
+          },
+          {
+            "requirement": "Design and development decisions",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "Model choice, region, fallback and hosting recorded as permitted resources before Build could select them."
+          }
+        ]
+      },
+      {
+        "title": "Verification and deployment",
+        "legalRef": "A.6.2.4 · A.6.2.5",
+        "rows": [
+          {
+            "requirement": "Verification and validation performed",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Pre-publication oversight walkthrough and the quarterly review, both closed."
+          },
+          {
+            "requirement": "Deployment record",
+            "where": "Publish › Change log",
+            "area": "publish.changelog",
+            "source": "changeLog",
+            "example": "v1 published 14 Jul 2026; three changes since, none affecting the intended purpose."
+          },
+          {
+            "requirement": "Technical documentation",
+            "where": "Compliance › EU AI Act",
+            "area": "comply.euAiAct",
+            "source": "submissions.eu_ai_act",
+            "example": "The Annex IV pack is maintained per version and serves as the ISO technical documentation record."
+          }
+        ]
+      },
+      {
+        "title": "Operation and monitoring",
+        "legalRef": "A.6.2.6 · A.6.2.8",
+        "rows": [
+          {
+            "requirement": "Operation and monitoring arrangements",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Five rules; every firing creates a record in Manage with an owner and a timing."
+          },
+          {
+            "requirement": "Event logs kept",
+            "where": "Build › Data Layer",
+            "area": "build.dataLayer",
+            "source": "aiSystem.transparency.logs",
+            "example": "Operational log twelve months; configuration log for the life of the project."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_data",
+    "icon": "database",
+    "color": "#4f46e5",
+    "name": "Data for AI",
+    "art": "A.7 · A.4.2",
+    "role": "Record",
+    "risk": "Annex A",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; provenance sampled at audit",
+    "cadence": "Kept current as data sources change",
+    "blurb": "What data each system uses, where it came from, what quality is expected of it, and how personal data in it is classified and retained.",
+    "sections": [
+      {
+        "title": "Data management",
+        "legalRef": "A.7.2–A.7.3",
+        "rows": [
+          {
+            "requirement": "Data used by each system",
+            "where": "Govern › Data Governance",
+            "area": "govern.sensitiveData",
+            "source": "dataGovernance",
+            "example": "Eleven mapped fields — three Confidential, eight Internal — plus two knowledge bases."
+          },
+          {
+            "requirement": "Acquisition and provenance",
+            "where": "Build › Connections",
+            "area": "build.connections",
+            "source": "connections",
+            "example": "Customer Master (PostgreSQL 15, read-only) and camera feeds from three sites; both knowledge bases internally authored."
+          },
+          {
+            "requirement": "Quality expectations",
+            "where": "Build › Data Layer",
+            "area": "build.dataLayer",
+            "source": "dataLayer",
+            "example": "Types, ranges and required-ness declared in the data layer and validated on intake."
+          }
+        ]
+      },
+      {
+        "title": "Preparation and personal data",
+        "legalRef": "A.7.4–A.7.5",
+        "rows": [
+          {
+            "requirement": "Preparation steps applied",
+            "example": "Field normalisation and de-duplication on intake. No synthetic augmentation is used."
+          },
+          {
+            "requirement": "Personal data and sensitivity",
+            "where": "Govern › Data Governance",
+            "area": "govern.sensitiveData",
+            "source": "dataGovernance",
+            "example": "Personal data fields carry a sensitivity class; retention follows the retention policy."
+          },
+          {
+            "requirement": "Who may read each sensitivity class",
+            "where": "Build › Permissions",
+            "area": "build.permissions",
+            "source": "permissions",
+            "example": "Confidential fields are readable by three roles; the remaining 21 roles see the Internal set only."
+          },
+          {
+            "requirement": "Retention and deletion",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "The v2 retention draft differs from the recorded purposes — flagged for the management review."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_info",
+    "icon": "megaphone",
+    "color": "#95610d",
+    "name": "Information for interested parties",
+    "art": "A.8",
+    "role": "Documented information",
+    "risk": "Annex A",
+    "channel": "Published and retained",
+    "recipient": "Users, deployers and affected people; retained as documented information",
+    "cadence": "Kept current while the systems are in use",
+    "blurb": "What users, deployers and affected people are told: system documentation, intended use, the reporting channel and how incidents are communicated.",
+    "sections": [
+      {
+        "title": "Information for users",
+        "legalRef": "A.8.2 · A.8.5",
+        "rows": [
+          {
+            "requirement": "System documentation given to users",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Instruction set v1.3, issued with the deployment package."
+          },
+          {
+            "requirement": "Intended use and limits communicated",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.transparency.characteristics",
+            "example": "Purpose, thresholds and validated limits stated in the instructions and on the site notices."
+          }
+        ]
+      },
+      {
+        "title": "External reporting and incidents",
+        "legalRef": "A.8.3–A.8.4",
+        "rows": [
+          {
+            "requirement": "External reporting channel",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Published complaint and enquiry route; complaints arrive as a privacy request in Manage."
+          },
+          {
+            "requirement": "Incident communication",
+            "where": "Manage › Incidents",
+            "area": "manage.incidents",
+            "source": "incidents",
+            "example": "INC-142 was communicated to all three deployers on 18 Aug 2026."
+          },
+          {
+            "requirement": "Regulatory reporting performed",
+            "where": "Compliance › EU AI Act",
+            "area": "comply.euAiAct",
+            "source": "submissions.eu_ai_act",
+            "example": "Serious incident report SIR-2026-0011 open; corrective action notice CA-2026-0004 issued."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_supplier",
+    "icon": "handshake",
+    "color": "#0d9488",
+    "name": "Third parties and customers",
+    "art": "A.10",
+    "role": "Record",
+    "risk": "Annex A",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; contract terms sampled at audit",
+    "cadence": "Reviewed when a supplier or a customer obligation changes",
+    "blurb": "How responsibility is split across the value chain, which suppliers are relied on, and what deployers and customers are given.",
+    "sections": [
+      {
+        "title": "Allocation of responsibilities",
+        "legalRef": "A.10.2",
+        "rows": [
+          {
+            "requirement": "Responsibilities across the value chain",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "The model provider, the hosting provider and the deploying business unit each carry a recorded responsibility."
+          },
+          {
+            "requirement": "Suppliers relied on",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "Claude Sonnet 4.5 (EU) with Haiku 4.5 as fallback; AWS eu-central-1 with eu-west-1 failover."
+          }
+        ]
+      },
+      {
+        "title": "Supplier and customer obligations",
+        "legalRef": "A.10.3–A.10.4",
+        "rows": [
+          {
+            "requirement": "Requirements placed on suppliers",
+            "example": "No AI-specific clauses are in place with the hosting supplier yet; drafting is open as a task."
+          },
+          {
+            "requirement": "Information given to deployers",
+            "where": "Compliance › EU AI Act",
+            "area": "comply.euAiAct",
+            "source": "submissions.eu_ai_act",
+            "example": "Instructions for use, the declaration of conformity and the Art. 20 notice route."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_monitor",
+    "icon": "line-chart",
+    "color": "#0d9488",
+    "name": "Monitoring, measurement and evaluation",
+    "art": "Clause 9.1",
+    "role": "Record",
+    "risk": "Management system",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; a standing management review input",
+    "cadence": "Per reporting period",
+    "blurb": "What is measured, what the numbers were, and how they read against the objectives — taken straight from Manage.",
+    "sections": [
+      {
+        "title": "What is monitored",
+        "legalRef": "Clause 9.1",
+        "rows": [
+          {
+            "requirement": "Metrics and methods",
+            "example": "Accuracy, human override rate, drift on six mapped fields and error count, sampled monthly."
+          },
+          {
+            "requirement": "Results for the period",
+            "where": "Manage › Overview",
+            "area": "manage.eventLog",
+            "source": "activity",
+            "example": "691 decisions, 3 named users, 5 errors. Accuracy 97.4%, override rate 11.3%."
+          },
+          {
+            "requirement": "Evaluation against the objectives",
+            "example": "Two of three objectives met. The override objective is breached and under treatment."
+          }
+        ]
+      },
+      {
+        "title": "Follow-up",
+        "legalRef": "Clause 9.1 · 10.1",
+        "rows": [
+          {
+            "requirement": "Actions arising",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "Threshold review for v2, plus a proposed rule for repeated overrides of one decision type."
+          },
+          {
+            "requirement": "Reported to management",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Carried into the quarterly review REV-27."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_audit",
+    "icon": "clipboard-check",
+    "color": "#4f46e5",
+    "name": "Internal audit programme and results",
+    "art": "Clause 9.2",
+    "role": "Record",
+    "risk": "Management system",
+    "channel": "Internal audit file",
+    "recipient": "Retained as documented information; the certification body reads it first",
+    "cadence": "Two internal audits a year",
+    "blurb": "The audit programme, who ran it and how independently, what was audited and what was found.",
+    "sections": [
+      {
+        "title": "Programme",
+        "legalRef": "Clause 9.2.2",
+        "rows": [
+          {
+            "requirement": "Audit programme",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Two internal audits a year, scoped by clause and by Annex A area."
+          },
+          {
+            "requirement": "Auditor independence",
+            "example": "Audits are run by Risk and Compliance, which owns no AI system in this project."
+          }
+        ]
+      },
+      {
+        "title": "Results",
+        "legalRef": "Clause 9.2.2 f)",
+        "rows": [
+          {
+            "requirement": "Audits performed",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "One audit closed in the period — REV-27, covering clauses 6 and 8 plus Annex A.6."
+          },
+          {
+            "requirement": "Findings",
+            "where": "Manage › Incidents",
+            "area": "manage.incidents",
+            "source": "incidents",
+            "example": "One minor nonconformity: the confirmation step could fail silently (INC-142)."
+          },
+          {
+            "requirement": "Reported to",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "The Governance Co-ordinator and the security lead."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_mgmtreview",
+    "icon": "presentation",
+    "color": "#7c3aed",
+    "name": "Management review",
+    "art": "Clause 9.3",
+    "role": "Record",
+    "risk": "Management system",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; minutes and decisions sampled at audit",
+    "cadence": "At planned intervals, at least annually",
+    "blurb": "Every input the standard asks for — actions, performance, feedback, risk status — and the decisions that came out of the review.",
+    "sections": [
+      {
+        "title": "Inputs",
+        "legalRef": "Clause 9.3.2",
+        "rows": [
+          {
+            "requirement": "Status of actions from previous reviews",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "Three of four actions closed; the retention alignment remains open."
+          },
+          {
+            "requirement": "Performance and trends",
+            "example": "Volume steady, accuracy above the floor, override rate above the trigger."
+          },
+          {
+            "requirement": "Interested-party feedback",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "privacyRequests",
+            "example": "One concern about camera coverage; one deployer question about thresholds."
+          },
+          {
+            "requirement": "Risk and Annex A status",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Six scenarios assessed; four Annex A controls still in progress."
+          }
+        ]
+      },
+      {
+        "title": "Outputs",
+        "legalRef": "Clause 9.3.3",
+        "rows": [
+          {
+            "requirement": "Decisions and actions",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "Approve the v2 threshold change, add the repeated-override rule, close the retention gap."
+          },
+          {
+            "requirement": "Changes to the AIMS",
+            "example": "No change to scope or policy. The monitoring plan gains one rule."
+          },
+          {
+            "requirement": "Resource decisions",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "No additional resource required for v2."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "iso_nc",
+    "icon": "wrench",
+    "color": "#c0301f",
+    "name": "Nonconformity and corrective action",
+    "art": "Clause 10.1–10.2",
+    "role": "Record",
+    "risk": "Management system",
+    "channel": "Documented information",
+    "recipient": "Retained as documented information; each entry is traced at audit",
+    "cadence": "One entry per nonconformity",
+    "blurb": "What went wrong, what was done immediately, what the cause was, and what changed in the AIMS as a result.",
+    "sections": [
+      {
+        "title": "Nonconformities",
+        "legalRef": "Clause 10.2 a)",
+        "rows": [
+          {
+            "requirement": "Nonconformities recorded",
+            "where": "Manage › Incidents",
+            "area": "manage.incidents",
+            "source": "incidents",
+            "example": "Two in the period: INC-142 on the confirmation step and one closed configuration error."
+          },
+          {
+            "requirement": "Immediate action taken",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "Queue drained under manual review; the confirmation step was restored on 19 Aug 2026."
+          }
+        ]
+      },
+      {
+        "title": "Corrective action",
+        "legalRef": "Clause 10.2 b)–e)",
+        "rows": [
+          {
+            "requirement": "Cause analysis",
+            "example": "A configuration change removed the confirmation callback without failing loudly, and no test covered the silent path."
+          },
+          {
+            "requirement": "Action taken and its effectiveness",
+            "where": "Publish › Change log",
+            "area": "publish.changelog",
+            "source": "changeLog",
+            "example": "Corrective update published 19 Aug 2026 and monitored for four weeks with no recurrence."
+          },
+          {
+            "requirement": "Changes to the AIMS as a result",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "A new rule is proposed to detect an absent confirmation within one hour."
+          }
+        ]
+      }
+    ]
+  }
+]

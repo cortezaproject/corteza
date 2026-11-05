@@ -18,8 +18,21 @@ type (
 		// The console section its submissions are worked in.
 		Section string `json:"section"`
 		// What its submissions are numbered under ("DRAFT-0003").
-		RefPrefix   string        `json:"refPrefix"`
-		Obligations []*Obligation `json:"obligations"`
+		RefPrefix string `json:"refPrefix"`
+		// Its name in a report's heading ("EU AI Act").
+		Name string `json:"name"`
+		// What a report calls each status and its facts under this regime.
+		StatusWords map[string]string `json:"statusWords"`
+		Labels      Labels            `json:"labels"`
+		Obligations []*Obligation     `json:"obligations"`
+	}
+
+	// Labels name an obligation's facts in a report.
+	Labels struct {
+		Recipient string `json:"recipient"`
+		Channel   string `json:"channel"`
+		Cadence   string `json:"cadence"`
+		Due       string `json:"due"`
 	}
 
 	// Obligation is one report a regime can require, with the sections and
@@ -68,7 +81,24 @@ type (
 var catalogues embed.FS
 
 var regimes = map[string]*Regime{
-	types.ComplyRegimeEuAiAct: {Key: types.ComplyRegimeEuAiAct, Section: types.ComplyRegimes[types.ComplyRegimeEuAiAct], RefPrefix: "DRAFT"},
+	types.ComplyRegimeEuAiAct: {
+		Key: types.ComplyRegimeEuAiAct, Section: types.ComplyRegimes[types.ComplyRegimeEuAiAct], RefPrefix: "DRAFT",
+		Name: "EU AI Act",
+		StatusWords: map[string]string{
+			types.SubmissionAuto: "Auto-drafted", types.SubmissionDraft: "Draft", types.SubmissionReview: "In review",
+			types.SubmissionSubmitted: "Submitted", types.SubmissionAck: "Acknowledged", types.SubmissionOverdue: "Overdue",
+		},
+		Labels: Labels{Recipient: "Addressed to", Channel: "Channel", Cadence: "Reporting cadence", Due: "Deadline"},
+	},
+	types.ComplyRegimeIso42001: {
+		Key: types.ComplyRegimeIso42001, Section: types.ComplyRegimes[types.ComplyRegimeIso42001], RefPrefix: "AIMS",
+		Name: "ISO/IEC 42001",
+		StatusWords: map[string]string{
+			types.SubmissionAuto: "Auto-drafted", types.SubmissionDraft: "Draft", types.SubmissionReview: "In review",
+			types.SubmissionSubmitted: "Approved", types.SubmissionAck: "Audited", types.SubmissionOverdue: "Overdue",
+		},
+		Labels: Labels{Recipient: "Retained for", Channel: "Held as", Cadence: "Review cadence", Due: "Next due"},
+	},
 }
 
 func init() {

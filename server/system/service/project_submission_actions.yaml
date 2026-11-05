@@ -109,11 +109,11 @@ errors:
     severity: warning
 
   - error: sent
-    message: "this submission has gone to the regulator and can no longer be changed"
+    message: "this submission has been filed and can no longer be changed"
     severity: warning
 
   - error: finished
-    message: "this submission has been acknowledged and has no further step"
+    message: "this submission has reached its last step"
     severity: warning
 
   - error: exportUnavailable

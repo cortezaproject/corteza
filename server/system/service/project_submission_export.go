@@ -30,10 +30,6 @@ type (
 //go:embed templates/project_submission.html
 var submissionExportTemplate []byte
 
-var regimeNames = map[string]string{
-	types.ComplyRegimeEuAiAct: "EU AI Act",
-}
-
 // Export renders a submission's report as a PDF, as it stands.
 func (svc *projectSubmission) Export(ctx context.Context, ID uint64) (out *SubmissionExport, err error) {
 	aProps := &projectSubmissionActionProps{}
@@ -77,11 +73,12 @@ func (svc *projectSubmission) exportVariables(ctx context.Context, s *types.Proj
 	}
 	vars := map[string]interface{}{
 		"ref":        s.Ref(regime.RefPrefix),
-		"regimeName": regimeNames[s.Regime],
+		"regimeName": regime.Name,
+		"labels":     regime.Labels,
 		"obligation": o,
 		"scope":      s.Meta.Scope,
 		"dueNote":    s.Meta.DueNote,
-		"status":     submissionStatusWords[s.Status],
+		"status":     regime.StatusWords[s.Status],
 		"coverage":   s.Coverage(),
 		"sections":   s.Meta.Sections,
 	}
@@ -104,13 +101,4 @@ func (svc *projectSubmission) exportVariables(ctx context.Context, s *types.Proj
 		}
 	}
 	return vars, nil
-}
-
-var submissionStatusWords = map[string]string{
-	types.SubmissionAuto:      "Auto-drafted",
-	types.SubmissionDraft:     "Draft",
-	types.SubmissionReview:    "In review",
-	types.SubmissionSubmitted: "Submitted",
-	types.SubmissionAck:       "Acknowledged",
-	types.SubmissionOverdue:   "Overdue",
 }

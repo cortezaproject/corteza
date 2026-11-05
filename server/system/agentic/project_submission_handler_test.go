@@ -62,7 +62,7 @@ func (f fakeSubmissions) Catalogue(_ context.Context, projectID uint64, regime s
 }
 
 func (f fakeSubmissions) Generate(_ context.Context, in sysService.SubmissionGenerate) (*sysTypes.ProjectSubmission, error) {
-	*f.calls = append(*f.calls, fmt.Sprintf("generate %d %d %d %s %q", in.ProjectID, in.RevisionID, in.AiSystemID, in.Obligation, in.Scope))
+	*f.calls = append(*f.calls, fmt.Sprintf("generate %d %d %d %s/%s %q", in.ProjectID, in.RevisionID, in.AiSystemID, in.Regime, in.Obligation, in.Scope))
 	return f.sub(600), nil
 }
 
@@ -119,14 +119,22 @@ func TestProjectSubmissionCreate(t *testing.T) {
 		"projectID": pid(activeProjectID), "obligation": "annex4", "aiSystemID": "77", "revisionID": pid(activeProjectID), "scope": " Whole system ",
 	})
 	require.NoError(t, err)
-	assert.Equal(t, []string{`generate 2 2 77 annex4 "Whole system"`}, *fakes.calls)
+	assert.Equal(t, []string{`generate 2 2 77 eu_ai_act/annex4 "Whole system"`}, *fakes.calls)
 	assert.Equal(t, "DRAFT-0003", out["ref"])
 	assert.Equal(t, map[string]any{"total": float64(2), "filled": float64(1)}, out["coverage"])
+
+	*fakes.calls = nil
+	_, err = reg.call(t, "system_project_submission_create", map[string]any{
+		"projectID": pid(activeProjectID), "regime": "iso_42001", "obligation": "iso_soa",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []string{`generate 2 0 0 iso_42001/iso_soa ""`}, *fakes.calls)
 
 	for name, args := range map[string]map[string]any{
 		"no obligation":           {},
 		"an unknown obligation":   {"obligation": "annex99"},
 		"an unknown regime":       {"obligation": "annex4", "regime": "gdpr"},
+		"another regime's key":    {"obligation": "annex4", "regime": "iso_42001"},
 		"a due date that is none": {"obligation": "annex4", "dueAt": "soon"},
 	} {
 		args["projectID"] = pid(activeProjectID)

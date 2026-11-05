@@ -41,13 +41,15 @@ type (
 
 // The regimes a project reports under.
 const (
-	ComplyRegimeEuAiAct = "eu_ai_act"
+	ComplyRegimeEuAiAct  = "eu_ai_act"
+	ComplyRegimeIso42001 = "iso_42001"
 )
 
 // ComplyRegimes are the regimes built, each with the console section it is
 // worked in.
 var ComplyRegimes = map[string]string{
-	ComplyRegimeEuAiAct: "comply.euAiAct",
+	ComplyRegimeEuAiAct:  "comply.euAiAct",
+	ComplyRegimeIso42001: "comply.iso42001",
 }
 
 // The statuses of a submission. A generated one starts auto; review is a
@@ -67,8 +69,8 @@ var SubmissionStatuses = []string{
 	SubmissionAuto, SubmissionDraft, SubmissionReview, SubmissionSubmitted, SubmissionAck, SubmissionOverdue,
 }
 
-// Sent tells whether s has gone to the regulator: what was sent is never
-// changed afterwards.
+// Sent tells whether s has been filed — submitted to a regulator, or approved
+// as a retained record: what was filed is never changed afterwards.
 func (s *ProjectSubmission) Sent() bool {
 	return s.Status == SubmissionSubmitted || s.Status == SubmissionAck
 }

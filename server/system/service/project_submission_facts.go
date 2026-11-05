@@ -52,7 +52,8 @@ func (svc *projectSubmission) facts(ctx context.Context, sub *types.ProjectSubmi
 			f.Incident, _ = store.LookupProjectRequestByID(ctx, svc.store, sub.RequestID)
 		}
 	}
-	subs, _, err := store.SearchProjectSubmissions(ctx, svc.store, types.ProjectSubmissionFilter{ProjectID: root, Regime: sub.Regime})
+	f.Regime = sub.Regime
+	subs, _, err := store.SearchProjectSubmissions(ctx, svc.store, types.ProjectSubmissionFilter{ProjectID: root})
 	if err != nil {
 		return nil, err
 	}

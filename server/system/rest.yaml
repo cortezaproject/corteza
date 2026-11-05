@@ -7063,7 +7063,7 @@ endpoints:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
           get:
-            - { type: string, name: regime, title: 'Regime (eu_ai_act)' }
+            - { type: string, name: regime, title: 'Regime (eu_ai_act or iso_42001)' }
             - { type: string, name: obligation, title: 'Obligation, by catalogue key (annex4, art73, …)' }
             - { type: '[]string', name: status, title: 'Status filter (auto|draft|review|submitted|ack|overdue)' }
             - { type: uint64, name: revisionID, title: Only those reporting on this version }
@@ -7083,7 +7083,7 @@ endpoints:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
           get:
-            - { type: string, name: regime, required: true, title: 'Regime (eu_ai_act)' }
+            - { type: string, name: regime, required: true, title: 'Regime (eu_ai_act or iso_42001)' }
 
       - name: create
         method: POST
@@ -7093,7 +7093,7 @@ endpoints:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
           post:
-            - { type: string, name: regime, required: true, title: 'Regime (eu_ai_act)' }
+            - { type: string, name: regime, required: true, title: 'Regime (eu_ai_act or iso_42001)' }
             - { type: string, name: obligation, required: true, title: 'Obligation, by catalogue key (annex4, art73, …)' }
             - { type: uint64, name: revisionID, title: 'The version it reports on (default: the project version in the path)' }
             - { type: uint64, name: aiSystemID, title: An AI system of that version }

@@ -32,7 +32,9 @@ type (
 		Requests []*types.ProjectRequest
 		// The request that opened the report; nil when made by hand.
 		Incident *types.ProjectRequest
-		// The chain's other submissions under the regime.
+		// The regime reported under, and the chain's other submissions
+		// under every regime.
+		Regime      string
 		Submissions []*types.ProjectSubmission
 
 		// Names of what the version is built from, each with its kind
@@ -129,9 +131,10 @@ var sources = map[string]source{
 	"permissions": named(func(f *Facts) []Named { return f.Permissions }, "end-user role with rules", "end-user roles with rules"),
 	"users":       func(f *Facts) string { return countText(f.Users, "end-user", "end-users") },
 
-	"incidents": requestsText(types.ProjectRequestIncident, "incident", "incidents"),
-	"reviews":   requestsText(types.ProjectRequestReview, "review", "reviews"),
-	"tasks":     requestsText(types.ProjectRequestTask, "task", "tasks"),
+	"incidents":       requestsText(types.ProjectRequestIncident, "incident", "incidents"),
+	"privacyRequests": requestsText(types.ProjectRequestPrivacy, "privacy request", "privacy requests"),
+	"reviews":         requestsText(types.ProjectRequestReview, "review", "reviews"),
+	"tasks":           requestsText(types.ProjectRequestTask, "task", "tasks"),
 	"incident": func(f *Facts) string {
 		if f.Incident == nil {
 			return ""
@@ -151,13 +154,17 @@ var sources = map[string]source{
 		return f.Incident.Meta.Resolution
 	},
 
-	"activity":    activityText,
-	"submissions": submissionsText,
+	"activity": activityText,
+	// The report's own regime, or another by its key ("submissions.eu_ai_act").
+	"submissions": func(f *Facts) string { return submissionsText(f, f.Regime) },
 }
 
 func init() {
 	for _, p := range "abcdefgh" {
 		sources["aiSystem.prohibited."+string(p)] = classification(prohibitedText(string(p)))
+	}
+	for key := range regimes {
+		sources["submissions."+key] = func(f *Facts) string { return submissionsText(f, key) }
 	}
 }
 
@@ -477,30 +484,29 @@ func activityText(f *Facts) string {
 	return out
 }
 
-func submissionsText(f *Facts) string {
-	if len(f.Submissions) == 0 {
+func submissionsText(f *Facts, regime string) string {
+	r, ok := regimes[regime]
+	if !ok {
 		return ""
 	}
 	by := map[string]int{}
+	n := 0
 	for _, s := range f.Submissions {
-		by[s.Status]++
+		if s.Regime == regime {
+			by[s.Status]++
+			n++
+		}
+	}
+	if n == 0 {
+		return ""
 	}
 	var parts []string
 	for _, st := range types.SubmissionStatuses {
 		if by[st] > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", by[st], statusWords[st]))
+			parts = append(parts, fmt.Sprintf("%d %s", by[st], strings.ToLower(r.StatusWords[st])))
 		}
 	}
-	return countText(len(f.Submissions), "submission", "submissions") + ": " + listText(parts, 0)
-}
-
-var statusWords = map[string]string{
-	types.SubmissionAuto:      "auto-drafted",
-	types.SubmissionDraft:     "draft",
-	types.SubmissionReview:    "in review",
-	types.SubmissionSubmitted: "submitted",
-	types.SubmissionAck:       "acknowledged",
-	types.SubmissionOverdue:   "overdue",
+	return countText(n, "submission", "submissions") + ": " + listText(parts, 0)
 }
 
 // Wording.

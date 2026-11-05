@@ -811,7 +811,7 @@ func ProjectSubmissionErrSent(mm ...*projectSubmissionActionProps) *errors.Error
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("this submission has gone to the regulator and can no longer be changed", nil),
+		p.Format("this submission has been filed and can no longer be changed", nil),
 
 		errors.Meta("type", "sent"),
 		errors.Meta("resource", "system:project-submission"),
@@ -844,7 +844,7 @@ func ProjectSubmissionErrFinished(mm ...*projectSubmissionActionProps) *errors.E
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("this submission has been acknowledged and has no further step", nil),
+		p.Format("this submission has reached its last step", nil),
 
 		errors.Meta("type", "finished"),
 		errors.Meta("resource", "system:project-submission"),

@@ -42,7 +42,7 @@ type (
 
 		// Regime GET parameter
 		//
-		// Regime (eu_ai_act)
+		// Regime (eu_ai_act or iso_42001)
 		Regime string
 
 		// Obligation GET parameter
@@ -104,7 +104,7 @@ type (
 
 		// Regime GET parameter
 		//
-		// Regime (eu_ai_act)
+		// Regime (eu_ai_act or iso_42001)
 		Regime string
 	}
 
@@ -116,7 +116,7 @@ type (
 
 		// Regime POST parameter
 		//
-		// Regime (eu_ai_act)
+		// Regime (eu_ai_act or iso_42001)
 		Regime string
 
 		// Obligation POST parameter

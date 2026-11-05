@@ -80,8 +80,8 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 				"build.chatbots":    {approver},
 				"build.automations": {approver},
 			},
-			ChainReaders: map[string][]uint64{"manage.incidents": {approver}, "comply.euAiAct": {approver, builder}},
-			ChainEditors: map[string][]uint64{"manage.incidents": {approver}, "comply.euAiAct": {approver}},
+			ChainReaders: map[string][]uint64{"manage.incidents": {approver}, "comply.euAiAct": {approver, builder}, "comply.iso42001": {builder}},
+			ChainEditors: map[string][]uint64{"manage.incidents": {approver}, "comply.euAiAct": {approver}, "comply.iso42001": {builder}},
 			Draft:        id == projectID,
 		}
 	})
@@ -178,6 +178,12 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.False(t, can(builder, "delete", submission))
 	require.True(t, accessControl{}.CanEditChainSection(as(approver), liveID, "comply.euAiAct"), "and generates them from a published version")
 	require.False(t, accessControl{}.CanEditChainSection(as(builder), projectID, "comply.euAiAct"))
+
+	// Each regime goes by its own section: ISO/IEC 42001's records by
+	// Comply › ISO 42001, whatever the EU AI Act's allows.
+	record := &types.ProjectSubmission{ID: 23, ProjectID: projectID, RevisionID: projectID, Regime: types.ComplyRegimeIso42001}
+	require.True(t, can(builder, "update", record), "an editor of Comply › ISO 42001 works its records")
+	require.False(t, can(approver, "read", record), "an editor of the EU AI Act alone does not read them")
 
 	projectsApp := &types.Application{ID: 3, Unify: &types.ApplicationUnify{Url: types.ProjectsApplicationURL}}
 	customApp := &types.Application{ID: 4, ProjectID: projectID, Unify: &types.ApplicationUnify{Kind: "custom"}}

@@ -193,7 +193,7 @@ test.describe.serial('an EU AI Act report generated from the project', () => {
     await expect.poll(async () => (await stored(api)).status).toBe('submitted')
     await expect(
       api.system('projectSubmissionRegenerate', { projectID: draftID, submissionID }),
-    ).rejects.toThrow(/gone to the regulator/)
+    ).rejects.toThrow(/has been filed/)
   })
 
   test('a serious incident opens its draft report', async ({ page, api }) => {
