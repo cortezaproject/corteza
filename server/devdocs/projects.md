@@ -123,6 +123,15 @@ Not enforced yet:
 - Builders hold read, update and delete on their project's configured connections and create through `build`. Enabling one provisions its DAL connection and webhook routes as the service user. `listConnections` strips the connector's header templates; a configured connection's params are not masked from members yet.
 - `listConnections` also gives each installed connector its provider sign-in: `oauthApp`, the OAuth app it signs in with (`findOAuthOption`), and `oauthReady`, whether that app is registered in instance settings. Builders cannot read settings, so Build › Connections learns from this whether "Sign in with …" can work; someone with `settings.manage` registers the app from there (`ConnectionAuthSetup`).
 
+## Comply submissions
+
+1. A submission (`ProjectSubmission`, `system/project_submission.cue`) is one obligation of a regime reported for one version and, optionally, one of its AI systems. It belongs to the chain (`rel_project` is the root, `rel_revision` the version reported on) and is never copied on branch. `ref_no` counts per chain and regime.
+2. Each regime's obligations, sections and rows are a catalogue in `system/comply/catalogue/<regime>.json`, embedded. A row names a `source`, the console place that answers it (`where`, `area`), or none: only a person can answer it.
+3. A source (`system/comply/sources.go`) reads one answer from `comply.Facts`, the records of the version and chain. It states counts, names and stored values, never prose of its own, and answers nothing when the project holds nothing, so that row needs a person as well. A register left out of the facts reads the same way.
+4. A generated report is frozen in `meta.sections`: each row's `sourced` answer as the project held it, and what a person `written` and who accepted it. Regenerating reads every source again and carries the written answers over by section and requirement (`comply.Carry`).
+5. Coverage counts the rows with a sourced answer or an accepted written one (`ProjectSubmission.Coverage`).
+6. Status runs auto or draft → review → submitted → ack, with overdue for one past its due date that was never submitted (`ProjectSubmission.Next`); submitted and ack are what the regulator was sent.
+
 ## Deletion and restore
 
 1. A bound namespace cannot be deleted while it is bound. It goes only with its project. Standalone namespaces (`ProjectID` 0) delete normally.
