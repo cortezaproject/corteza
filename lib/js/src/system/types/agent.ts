@@ -5,6 +5,9 @@ interface AgentMeta {
   short: string
   description: string
   sidebarRoles: string[]
+  /** Preset icon class and palette hue of the agent's tile; empty takes its kind's. */
+  icon?: string
+  color?: string
 }
 
 interface AgentBehaviorKnowledgeBase {

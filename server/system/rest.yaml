@@ -4493,6 +4493,8 @@ endpoints:
             - { type: uint64, name: projectID, title: Project this chatbot belongs to }
             - { type: string, name: name, title: Chatbot display name }
             - { type: string, name: description, title: What the chatbot is for }
+            - { type: string, name: icon, title: Preset icon class of the chatbot tile }
+            - { type: string, name: color, title: Palette hue of the chatbot tile }
             - { type: bool, name: enabled, title: Whether the chatbot is enabled }
             - { type: string, name: sessionTTL, title: Session TTL (duration string) }
             - {
@@ -4543,6 +4545,8 @@ endpoints:
             - { type: string, name: handle, title: Chatbot handle }
             - { type: string, name: name, title: Chatbot display name }
             - { type: string, name: description, title: What the chatbot is for }
+            - { type: string, name: icon, title: Preset icon class of the chatbot tile }
+            - { type: string, name: color, title: Palette hue of the chatbot tile }
             - { type: bool, name: enabled, title: Whether the chatbot is enabled }
             - { type: string, name: sessionTTL, title: Session TTL (duration string) }
             - {

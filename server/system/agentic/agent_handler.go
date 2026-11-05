@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
@@ -330,7 +331,7 @@ func applyAgentSections(a *sysTypes.Agent, args map[string]any) error {
 		}
 	}
 
-	return nil
+	return iconargs.Check(a.Meta.Icon, a.Meta.Color)
 }
 
 // exec runs an agent through the agentic runtime.

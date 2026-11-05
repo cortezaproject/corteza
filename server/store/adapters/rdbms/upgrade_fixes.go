@@ -121,6 +121,7 @@ var (
 		fix_2026_10_29_addParentOnProjectRequests,
 		fix_2026_11_03_addServiceLevelOnProjectRequests,
 		fix_2026_11_03_addSlaWarnAtOnProjectRequests,
+		fix_2026_11_05_addIconAndColorOnChatbots,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -660,6 +661,20 @@ func fix_2026_10_08_addDescriptionOnChatbots(ctx context.Context, s *Store) erro
 	return addColumn(ctx, s, systemModel.Chatbot.Ident,
 		&dal.Attribute{Ident: "description", Type: &dal.TypeText{HasDefault: true, DefaultValue: ""}},
 	)
+}
+
+// A chatbot picks its tile's icon and hue. Existing rows get neither, and draw
+// their kind's icon in its concern's hue.
+func fix_2026_11_05_addIconAndColorOnChatbots(ctx context.Context, s *Store) error {
+	for _, ident := range []string{"icon", "color"} {
+		err := addColumn(ctx, s, systemModel.Chatbot.Ident,
+			&dal.Attribute{Ident: ident, Type: &dal.TypeText{HasDefault: true, DefaultValue: ""}},
+		)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // A custom application may be opened by its public link: its settings and the

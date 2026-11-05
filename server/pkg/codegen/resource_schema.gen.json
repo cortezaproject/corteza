@@ -671,7 +671,9 @@
   "short": "string",
   "description": "string",
   "sidebarRoles": "string",
-  "system": "string"
+  "system": "string",
+  "icon": "string",
+  "color": "string"
 },
   "behavior": {
   "systemPrompt": "string",
@@ -784,6 +786,8 @@
   "handle": "string",
   "name": "string",
   "description": "string",
+  "icon": "string",
+  "color": "string",
   "enabled": "bool",
   "widgetKey": "string",
   "allowedOrigins": "ChatbotAllowedOrigins",
@@ -1963,6 +1967,8 @@
   "description": "string",
   "visual": "map[string]interface{}",
   "subWorkflow": "bool",
+  "icon": "string",
+  "color": "string",
   "input": "WorkflowIODef",
   "output": "WorkflowIODef"
 },
@@ -2036,7 +2042,8 @@
   "icon": {
   "type": "string",
   "value": "string"
-}
+},
+  "color": "string"
 },
   "enabled": "bool",
   "keepSessions": "int",

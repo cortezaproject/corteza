@@ -132,6 +132,8 @@ func (svc *chatbot) Update(ctx context.Context, upd *types.Chatbot) (res *types.
 		res.Handle = upd.Handle
 		res.Name = upd.Name
 		res.Description = upd.Description
+		res.Icon = upd.Icon
+		res.Color = upd.Color
 		res.Enabled = upd.Enabled
 		res.SessionTTL = upd.SessionTTL
 		res.UpdatedBy = upd.UpdatedBy

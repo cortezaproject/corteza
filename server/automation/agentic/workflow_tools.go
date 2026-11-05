@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -109,6 +110,8 @@ func (h *workflowHandler) register() {
 			mcp.WithString("handle", mcp.Required(), mcp.Description("Unique handle, e.g. \"order_sync\". Must start with a letter, be at least 2 characters, and use only letters, digits, underscores, dashes and dots — but prefer snake_case: a hyphen is the subtraction operator wherever an identifier is parsed. Handles are unique across the whole instance, not per project, and a taken one is refused.")),
 			mcp.WithString("name", mcp.Required(), mcp.Description("Display name shown in the workflow list and editor. A workflow without one is refused.")),
 			mcp.WithString("description", mcp.Description("What this workflow is for. Markdown, shown formatted in the workflow editor.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the workflow may run. Defaults to true. A disabled workflow keeps its definition but never fires, and automation_workflow_exec reports it as not found. It is also left out of the automation_workflow_lookup listing unless includeDisabled is set — but it still resolves by handle, so it can be enabled again without its ID.")),
 			mcp.WithString("steps", mcp.Description(workflowStepsDoc)),
 			mcp.WithString("paths", mcp.Description(workflowPathsDoc)),
@@ -153,6 +156,8 @@ func (h *workflowHandler) register() {
 			mcp.WithString("handle", mcp.Description("New handle. Must be unique within the workflow's project, or among the workflows outside any project. An empty string clears it, after which the workflow can only be referenced by ID.")),
 			mcp.WithString("name", mcp.Description("New display name. Cannot be emptied — a workflow with no name is refused.")),
 			mcp.WithString("description", mcp.Description("New description. Markdown, shown formatted. An empty string clears it.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithBoolean("enabled", mcp.Description("Enable or disable the workflow. The definition is kept either way. A disabled workflow is left out of the automation_workflow_lookup listing unless includeDisabled is set, but it still resolves by handle, so this is reversible with the handle alone.")),
 			mcp.WithString("steps", mcp.Description("Replaces the stored steps wholesale. "+workflowStepsDoc)),
 			mcp.WithString("paths", mcp.Description("Replaces the stored paths wholesale. "+workflowPathsDoc)),

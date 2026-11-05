@@ -105,6 +105,9 @@ export class Chatbot {
   public handle = ''
   public name = ''
   public description = ''
+  /** Preset icon class and palette hue of the chatbot's tile; empty takes its kind's. */
+  public icon = ''
+  public color = ''
   public enabled = false
   public widgetKey = ''
   public allowedOrigins: string[] = []
@@ -164,7 +167,18 @@ export class Chatbot {
   apply(o?: PartialChatbot): void {
     Apply(this, o, HumanID, 'chatbotID', 'createdBy', 'updatedBy', 'deletedBy')
     Apply(this, o, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt')
-    Apply(this, o, String, 'handle', 'name', 'description', 'widgetKey', 'sessionTTL')
+    Apply(
+      this,
+      o,
+      String,
+      'handle',
+      'name',
+      'description',
+      'icon',
+      'color',
+      'widgetKey',
+      'sessionTTL',
+    )
     Apply(this, o, Boolean, 'enabled', 'canGrant', 'canUpdateChatbot', 'canDeleteChatbot')
 
     if (IsOf(o, 'labels')) {

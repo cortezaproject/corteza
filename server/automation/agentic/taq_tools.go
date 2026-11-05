@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -121,6 +122,8 @@ func (h *taqHandler) register() {
 			mcp.WithString("handle", mcp.Required(), mcp.Description("URL-friendly identifier, unique among TAQs in the same project. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed. This is what automation_taq_lookup searches and what automation_taq_exec resolves, so a TAQ without one can only ever be reached by its numeric ID.")),
 			mcp.WithString("name", mcp.Required(), mcp.Description("Human-readable name, shown in listings.")),
 			mcp.WithString("description", mcp.Description("What this TAQ is for. Markdown, shown formatted.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the TAQ is live. Defaults to true. False leaves its triggers unregistered AND makes automation_taq_exec refuse it, unless the run is traced.")),
 			mcp.WithString("runAs", mcp.Description("User ID as a string (to prevent precision loss) whose permissions the TAQ's steps run with. Omit to run as whoever or whatever started it. A TAQ with an interval or timestamp trigger needs one: without it the TAQ is stored with the issue 'trigger.runAsRequired' and never runs. A user that does not exist is stored with the issue 'runAs.loadFailed'; naming one you may not impersonate fails the whole call.")),
 			mcp.WithString("triggers", mcp.Description(taqTriggersDoc)),
@@ -163,6 +166,8 @@ func (h *taqHandler) register() {
 			mcp.WithString("handle", mcp.Description("New handle. Omit to leave it alone; an empty string clears it, after which the TAQ is reachable only by its numeric ID.")),
 			mcp.WithString("name", mcp.Description("New name. Omit to leave it alone; it cannot be cleared, because a TAQ must have a name.")),
 			mcp.WithString("description", mcp.Description("New description. Markdown, shown formatted. Omit to leave it alone; an empty string clears it.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the TAQ is live. Omit to leave it alone. False unregisters its triggers AND makes automation_taq_exec refuse an untraced run.")),
 			mcp.WithString("runAs", mcp.Description("User ID as a string (to prevent precision loss) whose permissions the steps run with. Omit to leave it alone; an empty string clears it, and a TAQ with an interval or timestamp trigger then stops running, with the issue 'trigger.runAsRequired'. A user that does not exist is stored with the issue 'runAs.loadFailed'; naming one you may not impersonate fails the whole call.")),
 			mcp.WithString("triggers", mcp.Description("Replaces every trigger. Omit to leave the triggers alone. "+taqTriggersDoc)),

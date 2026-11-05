@@ -1676,6 +1676,8 @@ func (r *Chatbot) GetValue(name string, pos uint) (any, error) {
 	}
 
 	switch name {
+	case "color", "Color":
+		return r.Color, nil
 	case "createdAt", "CreatedAt":
 		return r.CreatedAt, nil
 	case "createdBy", "CreatedBy":
@@ -1690,6 +1692,8 @@ func (r *Chatbot) GetValue(name string, pos uint) (any, error) {
 		return r.Enabled, nil
 	case "handle", "Handle":
 		return r.Handle, nil
+	case "icon", "Icon":
+		return r.Icon, nil
 	case "id", "ID":
 		return r.ID, nil
 	case "name", "Name":
@@ -1717,6 +1721,8 @@ func (r *Chatbot) SetValue(name string, pos uint, value any) (err error) {
 	}
 
 	switch name {
+	case "color", "Color":
+		return cast2.String(value, &r.Color)
 	case "createdAt", "CreatedAt":
 		return cast2.Time(value, &r.CreatedAt)
 	case "createdBy", "CreatedBy":
@@ -1731,6 +1737,8 @@ func (r *Chatbot) SetValue(name string, pos uint, value any) (err error) {
 		return cast2.Bool(value, &r.Enabled)
 	case "handle", "Handle":
 		return cast2.String(value, &r.Handle)
+	case "icon", "Icon":
+		return cast2.String(value, &r.Icon)
 	case "id", "ID":
 		return cast2.Uint64(value, &r.ID)
 	case "name", "Name":

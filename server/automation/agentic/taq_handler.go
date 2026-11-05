@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
@@ -197,6 +198,9 @@ func (h *taqHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 		Enabled:   true,
 		ProjectID: projectlink.From(ctx),
 	}
+	if err = applyTaqIcon(newTaq.Meta, args); err != nil {
+		return nil, err
+	}
 	if v, present := toolkit.OptBool(args, "enabled"); present {
 		newTaq.Enabled = v
 	}
@@ -286,6 +290,9 @@ func (h *taqHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	}
 	if v, present := toolkit.OptStr(args, "description"); present {
 		upd.Meta.Description = v
+	}
+	if err = applyTaqIcon(upd.Meta, args); err != nil {
+		return nil, err
 	}
 	if v, present := toolkit.OptBool(args, "enabled"); present {
 		upd.Enabled = v
@@ -844,4 +851,24 @@ func enableUnsaidTriggers(raw any, tt autoTypes.NgAutomationTriggerSet) {
 			tt[i].Enabled = true
 		}
 	}
+}
+
+// applyTaqIcon sets a TAQ's icon and colour from the arguments given, as
+// iconargs.Apply does. A TAQ stores its icon named by its class; an icon it
+// already has of another type (an image, a brand) is replaced only when an
+// icon is given.
+func applyTaqIcon(meta *autoTypes.NgAutomationMeta, args map[string]any) error {
+	class := ""
+	if err := iconargs.Apply(args, &class, &meta.Color); err != nil {
+		return err
+	}
+	if _, given := toolkit.OptStr(args, "icon"); !given {
+		return nil
+	}
+	if class == "" {
+		meta.Icon = nil
+	} else {
+		meta.Icon = &autoTypes.NgAutomationIcon{Type: "name", Value: class}
+	}
+	return nil
 }

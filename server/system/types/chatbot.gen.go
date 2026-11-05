@@ -24,6 +24,8 @@ type (
 		Handle         string                           `json:"handle"`
 		Name           string                           `json:"name"`
 		Description    string                           `json:"description,omitempty"`
+		Icon           string                           `json:"icon,omitempty"`
+		Color          string                           `json:"color,omitempty"`
 		Enabled        bool                             `json:"enabled"`
 		WidgetKey      string                           `json:"widgetKey,omitempty"`
 		AllowedOrigins ChatbotAllowedOrigins            `json:"allowedOrigins,omitempty"`
@@ -175,6 +177,14 @@ func (r Chatbot) Diff(cmp *Chatbot) []*revisions.Change {
 
 	if r.Description != cmp.Description {
 		out = append(out, &revisions.Change{Key: "description", Old: []any{cmp.Description}, New: []any{r.Description}})
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	if r.Enabled != cmp.Enabled {

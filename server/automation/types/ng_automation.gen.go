@@ -48,6 +48,7 @@ type (
 		Description string             `json:"description"`
 		Visual      NgAutomationVisual `json:"visual"`
 		Icon        *NgAutomationIcon  `json:"icon,omitempty"`
+		Color       string             `json:"color,omitempty"`
 	}
 
 	NgAutomationVisual struct {
@@ -369,6 +370,10 @@ func (r NgAutomationMeta) Diff(cmp *NgAutomationMeta) []*revisions.Change {
 			c.Key = "icon." + c.Key
 			out = append(out, c)
 		}
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

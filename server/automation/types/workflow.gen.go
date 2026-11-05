@@ -46,6 +46,8 @@ type (
 		Description string                 `json:"description"`
 		Visual      map[string]interface{} `json:"visual"`
 		SubWorkflow bool                   `json:"subWorkflow,omitempty"`
+		Icon        string                 `json:"icon,omitempty"`
+		Color       string                 `json:"color,omitempty"`
 		Input       []WorkflowIODef        `json:"input,omitempty"`
 		Output      []WorkflowIODef        `json:"output,omitempty"`
 	}
@@ -256,6 +258,14 @@ func (r WorkflowMeta) Diff(cmp *WorkflowMeta) []*revisions.Change {
 
 	if r.SubWorkflow != cmp.SubWorkflow {
 		out = append(out, &revisions.Change{Key: "subWorkflow", Old: []any{cmp.SubWorkflow}, New: []any{r.SubWorkflow}})
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	if !reflect.DeepEqual(r.Input, cmp.Input) {

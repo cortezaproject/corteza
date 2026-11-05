@@ -102,3 +102,21 @@ func TestAgentExecAllowsAPlainUser(t *testing.T) {
 	require.Error(t, err)
 	require.NotContains(t, err.Error(), "agent cannot start another agent")
 }
+
+// An agent's tile icon and colour come in its meta, from the presets the
+// Agents navigation can draw.
+func TestApplyAgentSectionsChecksTheTileIcon(t *testing.T) {
+	a := &sysTypes.Agent{}
+	require.NoError(t, applyAgentSections(a, map[string]any{
+		"meta": `{"short":"Triage","icon":"pi pi-inbox","color":"violet"}`,
+	}))
+	require.Equal(t, "pi pi-inbox", a.Meta.Icon)
+	require.Equal(t, "violet", a.Meta.Color)
+
+	require.Error(t, applyAgentSections(&sysTypes.Agent{}, map[string]any{
+		"meta": `{"short":"Triage","icon":"pi pi-rocket"}`,
+	}))
+	require.Error(t, applyAgentSections(&sysTypes.Agent{}, map[string]any{
+		"meta": `{"short":"Triage","color":"fuchsia"}`,
+	}))
+}

@@ -10,6 +10,8 @@ interface NgAutomationMeta {
   short: string
   description?: string
   icon?: IconDef | string
+  /** Palette hue of the TAQ's tile; empty takes its concern's. */
+  color?: string
 }
 
 /**

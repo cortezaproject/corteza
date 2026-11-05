@@ -113,6 +113,18 @@ chatbot: {
 				dal: { type: "Text", length: 0 }
 				json: { field: "description", omitEmpty: true }
 			}
+			// A preset icon class and a palette hue for the chatbot's tile; empty
+			// means its kind's icon in its concern's hue.
+			icon: {
+				goType: "string"
+				dal: { type: "Text", length: 0 }
+				json: { field: "icon", omitEmpty: true }
+			}
+			color: {
+				goType: "string"
+				dal: { type: "Text", length: 0 }
+				json: { field: "color", omitEmpty: true }
+			}
 			enabled: {
 				goType: "bool"
 				dal: { type: "Boolean" }

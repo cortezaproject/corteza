@@ -10,6 +10,10 @@ _workflowDefs: {
 				{name: "Description", type: "string", json:                 "description"},
 				{name: "Visual", goType:    "map[string]interface{}", json: "visual"},
 				{name: "SubWorkflow", type: "bool", json:                   "subWorkflow,omitempty"},
+				// A preset icon class and a palette hue for the workflow's tile; empty
+				// means its kind's icon in its concern's hue.
+				{name: "Icon", type:        "string", json:                 "icon,omitempty"},
+				{name: "Color", type:       "string", json:                 "color,omitempty"},
 
 				// Named input/output contract, read by the "Run Workflow" step
 				{name: "Input", goType:  "[]WorkflowIODef", json: "input,omitempty"},

@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -19,10 +20,12 @@ const agentSectionDoc = "An agent's configuration is four objects — meta, beha
 	"and access. Send only the ones you are changing; each REPLACES that whole section, so " +
 	"read the agent first and send an edited copy of the section rather than a fragment of it."
 
-const (
-	agentMetaDoc = `JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["<roleID>"]}. ` +
+var (
+	agentMetaDoc = `JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["<roleID>"],"icon":"pi pi-inbox","color":"violet"}. ` +
 		`'short' is the name a person sees and is required — an agent has no separate name field. 'description' is Markdown, shown formatted. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. ` +
-		`It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation.`
+		`It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. ` +
+		`'icon' and 'color' draw the agent's tile in the Agents navigation: 'icon' one of ` + iconargs.IconChoices +
+		`, 'color' one of ` + iconargs.ColorChoices + `. Without them the tile shows the agent icon in the AI colour.`
 
 	agentBehaviorDoc = `JSON object: what the agent is told and what it may draw on. ` +
 		`{"systemPrompt":"You triage support tickets.","rules":["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"platformRules":{"grounding":true,"citations":false,"confirmDeletes":true},"knowledgeBases":["<knowledgeBaseID>"]}. ` +

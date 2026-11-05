@@ -1,0 +1,70 @@
+// Package iconargs reads the `icon` and `color` arguments the MCP tools of
+// agents, chatbots, TAQs and workflows take: the preset icon and the palette
+// hue of the item's tile in its section's navigation. Both are optional; an
+// item with neither draws its kind's icon in its concern's hue.
+package iconargs
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+)
+
+// Icons are the preset icons an item's tile can carry, as the editors offer
+// them (lib/vue ITEM_ICONS).
+var Icons = []string{
+	"pi pi-sparkles", "pi pi-comments", "pi pi-bolt", "pi pi-sitemap", "pi pi-microchip-ai", "pi pi-send",
+	"pi pi-bell", "pi pi-envelope", "pi pi-inbox", "pi pi-users", "pi pi-user", "pi pi-briefcase",
+	"pi pi-shield", "pi pi-chart-line", "pi pi-calendar", "pi pi-clock", "pi pi-book", "pi pi-globe",
+	"pi pi-cog", "pi pi-file", "pi pi-heart", "pi pi-box", "pi pi-truck", "pi pi-search",
+}
+
+// Colors are the palette hues an item's tile can take (lib/vue HUE_NAMES).
+var Colors = []string{
+	"violet", "indigo", "teal", "orange", "red", "rose", "blue", "purple", "emerald", "green", "amber",
+	"slate", "gray",
+}
+
+// IconChoices and ColorChoices list the presets for a tool's description;
+// IconDoc and ColorDoc describe the arguments of a create or update tool.
+var (
+	IconChoices  = strings.Join(Icons, ", ")
+	ColorChoices = strings.Join(Colors, ", ")
+
+	IconDoc = `Icon of the item's tile in the section's navigation: one of ` + IconChoices +
+		`. Omit to leave it as it is; an empty string clears it, and the tile shows its kind's icon.`
+	ColorDoc = `Colour of the item's tile: one of ` + ColorChoices +
+		`. Omit to leave it as it is; an empty string clears it, and the tile takes its concern's colour.`
+)
+
+// Check refuses an icon or a colour the navigation cannot draw. Empty is
+// allowed for either: it means none.
+func Check(icon, color string) error {
+	if icon != "" && !slices.Contains(Icons, icon) {
+		return fmt.Errorf("icon %q is not one of the presets: %s", icon, IconChoices)
+	}
+	if color != "" && !slices.Contains(Colors, color) {
+		return fmt.Errorf("color %q is not one of the palette hues: %s", color, ColorChoices)
+	}
+	return nil
+}
+
+// Apply sets icon and color from the arguments a tool was given and leaves
+// either alone when it was not; an empty string clears it. A given value the
+// navigation cannot draw is refused, and nothing is set.
+func Apply(args map[string]any, icon, color *string) error {
+	newIcon, iconGiven := toolkit.OptStr(args, "icon")
+	newColor, colorGiven := toolkit.OptStr(args, "color")
+	if err := Check(newIcon, newColor); err != nil {
+		return err
+	}
+	if iconGiven {
+		*icon = newIcon
+	}
+	if colorGiven {
+		*color = newColor
+	}
+	return nil
+}

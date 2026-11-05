@@ -10,6 +10,8 @@ _ng_automationDefs: {
 					{name: "Description", type: "string", json:                              "description"},
 					{name: "Visual", type:      _ng_automationDefs.NgAutomationVisual, json: "visual"},
 					{name: "Icon", type:        _ng_automationDefs.NgAutomationIcon, ptr:    true, json: "icon,omitempty"},
+					// The palette hue of the TAQ's tile; empty means its concern's.
+					{name: "Color", type:       "string", json:                              "color,omitempty"},
 	]}
 	NgAutomationVisual: {name: "NgAutomationVisual", fields: []}
 	NgAutomationIcon: {name: "NgAutomationIcon", fields: [

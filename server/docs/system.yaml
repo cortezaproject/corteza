@@ -3067,6 +3067,9 @@ paths:
                                 allowedOrigins:
                                     type: object
                                     description: Allowed origins
+                                color:
+                                    type: string
+                                    description: Palette hue of the chatbot tile
                                 description:
                                     type: string
                                     description: What the chatbot is for
@@ -3079,6 +3082,9 @@ paths:
                                 handoff:
                                     type: object
                                     description: Chatbot handoff settings
+                                icon:
+                                    type: string
+                                    description: Preset icon class of the chatbot tile
                                 labels:
                                     type: object
                                     description: Labels
@@ -3243,6 +3249,9 @@ paths:
                                 allowedOrigins:
                                     type: object
                                     description: Allowed origins
+                                color:
+                                    type: string
+                                    description: Palette hue of the chatbot tile
                                 description:
                                     type: string
                                     description: What the chatbot is for
@@ -3255,6 +3264,9 @@ paths:
                                 handoff:
                                     type: object
                                     description: Chatbot handoff settings
+                                icon:
+                                    type: string
+                                    description: Preset icon class of the chatbot tile
                                 labels:
                                     type: object
                                     description: Labels

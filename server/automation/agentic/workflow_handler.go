@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	labelTypes "github.com/crusttech/human/server/pkg/label/types"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
@@ -157,6 +158,10 @@ func (h *workflowHandler) create(ctx context.Context, req mcp.CallToolRequest) (
 		Enabled: true,
 	}
 
+	if err = iconargs.Apply(args, &wf.Meta.Icon, &wf.Meta.Color); err != nil {
+		return nil, err
+	}
+
 	if _, given := args["enabled"]; given {
 		wf.Enabled = toolkit.Bool(args, "enabled")
 	}
@@ -234,6 +239,10 @@ func (h *workflowHandler) update(ctx context.Context, req mcp.CallToolRequest) (
 
 	if raw, given := args["description"]; given && raw != nil {
 		upd.Meta.Description = toolkit.Str(args, "description")
+	}
+
+	if err = iconargs.Apply(args, &upd.Meta.Icon, &upd.Meta.Color); err != nil {
+		return nil, err
 	}
 
 	if _, given := args["enabled"]; given {

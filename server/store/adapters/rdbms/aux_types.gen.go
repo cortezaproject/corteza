@@ -359,6 +359,8 @@ type (
 		Handle         string                           `db:"handle"`
 		Name           string                           `db:"name"`
 		Description    string                           `db:"description"`
+		Icon           string                           `db:"icon"`
+		Color          string                           `db:"color"`
 		Enabled        bool                             `db:"enabled"`
 		WidgetKey      string                           `db:"widget_key"`
 		AllowedOrigins systemType.ChatbotAllowedOrigins `db:"allowed_origins"`
@@ -2622,6 +2624,8 @@ func (aux *auxChatbot) encode(res *systemType.Chatbot) (_ error) {
 	aux.Handle = res.Handle
 	aux.Name = res.Name
 	aux.Description = res.Description
+	aux.Icon = res.Icon
+	aux.Color = res.Color
 	aux.Enabled = res.Enabled
 	aux.WidgetKey = res.WidgetKey
 	aux.AllowedOrigins = res.AllowedOrigins
@@ -2649,6 +2653,8 @@ func (aux auxChatbot) decode() (res *systemType.Chatbot, _ error) {
 	res.Handle = aux.Handle
 	res.Name = aux.Name
 	res.Description = aux.Description
+	res.Icon = aux.Icon
+	res.Color = aux.Color
 	res.Enabled = aux.Enabled
 	res.WidgetKey = aux.WidgetKey
 	res.AllowedOrigins = aux.AllowedOrigins
@@ -2676,6 +2682,8 @@ func (aux *auxChatbot) scan(row scanner) error {
 		&aux.Handle,
 		&aux.Name,
 		&aux.Description,
+		&aux.Icon,
+		&aux.Color,
 		&aux.Enabled,
 		&aux.WidgetKey,
 		&aux.AllowedOrigins,

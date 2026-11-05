@@ -350,6 +350,9 @@
         },
         "icon": {
           "$ref": "#/$defs/NgAutomationIcon"
+        },
+        "color": {
+          "type": "string"
         }
       },
       "additionalProperties": false,

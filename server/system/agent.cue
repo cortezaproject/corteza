@@ -10,6 +10,10 @@ _agentDefs: {
 				{name: "Description", type:   "string", json: "description,omitempty"},
 				{name: "SidebarRoles", slice: true, type:     "string", json: "sidebarRoles,omitempty"},
 				{name: "System", type:        "string", json: "system,omitempty"},
+				// A preset icon class and a palette hue for the agent's tile; empty
+				// means its kind's icon in its concern's hue.
+				{name: "Icon", type:          "string", json: "icon,omitempty"},
+				{name: "Color", type:         "string", json: "color,omitempty"},
 	]}
 
 	AgentBehavior: {name: "AgentBehavior", fields: [

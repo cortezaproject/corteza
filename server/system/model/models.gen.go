@@ -1376,6 +1376,18 @@ var Chatbot = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Icon",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "icon"},
+		},
+
+		&dal.Attribute{
+			Ident: "Color",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "color"},
+		},
+
+		&dal.Attribute{
 			Ident: "Enabled",
 			Type:  &dal.TypeBoolean{},
 			Store: &dal.CodecAlias{Ident: "enabled"},

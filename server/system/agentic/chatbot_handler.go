@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
@@ -175,6 +176,9 @@ func (h *chatbotHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 		Enabled:     toolkit.Bool(args, "enabled"),
 		SessionTTL:  toolkit.Str(args, "sessionTTL"),
 	}
+	if err = iconargs.Apply(args, &c.Icon, &c.Color); err != nil {
+		return nil, err
+	}
 
 	if err = resolveScenarioAgents(ctx, args); err != nil {
 		return nil, err
@@ -216,6 +220,9 @@ func (h *chatbotHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 	}
 	if v, ok := toolkit.OptStr(args, "description"); ok {
 		c.Description = v
+	}
+	if err = iconargs.Apply(args, &c.Icon, &c.Color); err != nil {
+		return nil, err
 	}
 	if v, ok := toolkit.OptStr(args, "handle"); ok {
 		c.Handle = v

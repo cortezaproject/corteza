@@ -43,6 +43,8 @@ type (
 		Description  string   `json:"description,omitempty"`
 		SidebarRoles []string `json:"sidebarRoles,omitempty"`
 		System       string   `json:"system,omitempty"`
+		Icon         string   `json:"icon,omitempty"`
+		Color        string   `json:"color,omitempty"`
 	}
 
 	AgentBehavior struct {
@@ -244,6 +246,14 @@ func (r AgentMeta) Diff(cmp *AgentMeta) []*revisions.Change {
 
 	if r.System != cmp.System {
 		out = append(out, &revisions.Change{Key: "system", Old: []any{cmp.System}, New: []any{r.System}})
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

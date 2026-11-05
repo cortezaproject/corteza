@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -73,6 +74,8 @@ func (h *chatbotHandler) register() {
 			),
 			mcp.WithString("name", mcp.Required(), mcp.Description("Human-readable name, shown in the admin list.")),
 			mcp.WithString("description", mcp.Description("What the chatbot is for, in a sentence or two. Markdown, shown formatted under its name in the project console.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString("handle", mcp.Description("URL-friendly identifier, unique across chatbots. Use snake_case (lowercase letters, digits, underscores).")),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the widget answers. A disabled chatbot keeps its configuration and serves nobody.")),
 			mcp.WithString("allowedOrigins", mcp.Description(`JSON array of origins the widget may be embedded on, e.g. ["https://example.com"]. This is the access control on the widget: it answers only pages served from a listed origin, so an empty list leaves it answering nowhere, and ["*"] lets any site embed it.`)),
@@ -104,6 +107,8 @@ func (h *chatbotHandler) register() {
 			mcp.WithString("chatbot", mcp.Required(), mcp.Description("Chatbot handle, or ID as a string to prevent precision loss.")),
 			mcp.WithString("name", mcp.Description("New name. An empty string is ignored — a chatbot without one is unidentifiable in the admin list.")),
 			mcp.WithString("description", mcp.Description("New description. Markdown, shown formatted. Pass an empty string to clear it.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString("handle", mcp.Description("New handle. Pass an empty string to clear it.")),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the widget answers.")),
 			mcp.WithString("allowedOrigins", mcp.Description(`JSON array of origins the widget may be embedded on. Replaces the list wholesale; an empty array leaves the widget answering nowhere, and ["*"] lets any site embed it.`)),

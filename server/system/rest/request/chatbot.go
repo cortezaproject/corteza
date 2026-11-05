@@ -105,6 +105,16 @@ type (
 		// What the chatbot is for
 		Description string
 
+		// Icon POST parameter
+		//
+		// Preset icon class of the chatbot tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette hue of the chatbot tile
+		Color string
+
 		// Enabled POST parameter
 		//
 		// Whether the chatbot is enabled
@@ -168,6 +178,16 @@ type (
 		//
 		// What the chatbot is for
 		Description string
+
+		// Icon POST parameter
+		//
+		// Preset icon class of the chatbot tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette hue of the chatbot tile
+		Color string
 
 		// Enabled POST parameter
 		//
@@ -392,6 +412,8 @@ func (r ChatbotCreate) Auditable() map[string]interface{} {
 		"projectID":      r.ProjectID,
 		"name":           r.Name,
 		"description":    r.Description,
+		"icon":           r.Icon,
+		"color":          r.Color,
 		"enabled":        r.Enabled,
 		"sessionTTL":     r.SessionTTL,
 		"allowedOrigins": r.AllowedOrigins,
@@ -420,6 +442,16 @@ func (r ChatbotCreate) GetName() string {
 // Auditable returns all auditable/loggable parameters
 func (r ChatbotCreate) GetDescription() string {
 	return r.Description
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatbotCreate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatbotCreate) GetColor() string {
+	return r.Color
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -501,6 +533,20 @@ func (r *ChatbotCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["description"]; ok && len(val) > 0 {
 				r.Description, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -612,6 +658,20 @@ func (r *ChatbotCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["description"]; ok && len(val) > 0 {
 			r.Description, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -742,6 +802,8 @@ func (r ChatbotUpdate) Auditable() map[string]interface{} {
 		"handle":         r.Handle,
 		"name":           r.Name,
 		"description":    r.Description,
+		"icon":           r.Icon,
+		"color":          r.Color,
 		"enabled":        r.Enabled,
 		"sessionTTL":     r.SessionTTL,
 		"allowedOrigins": r.AllowedOrigins,
@@ -771,6 +833,16 @@ func (r ChatbotUpdate) GetName() string {
 // Auditable returns all auditable/loggable parameters
 func (r ChatbotUpdate) GetDescription() string {
 	return r.Description
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatbotUpdate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatbotUpdate) GetColor() string {
+	return r.Color
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -850,6 +922,20 @@ func (r *ChatbotUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["description"]; ok && len(val) > 0 {
 				r.Description, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -961,6 +1047,20 @@ func (r *ChatbotUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["description"]; ok && len(val) > 0 {
 			r.Description, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
 			if err != nil {
 				return err
 			}

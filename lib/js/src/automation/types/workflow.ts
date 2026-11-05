@@ -13,6 +13,9 @@ interface Meta {
   description?: string
   visual?: Record<string, unknown>
   subWorkflow?: boolean
+  /** Preset icon class and palette hue of the workflow's tile; empty takes its kind's. */
+  icon?: string
+  color?: string
   input?: WorkflowIODef[]
   output?: WorkflowIODef[]
 }
