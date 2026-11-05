@@ -220,3 +220,7 @@ The agent editor validates a provider and a model before saving. An agent made t
 ### The project event log reads a resource's name out of the log's description
 
 `nameOf` (`sections/project/config/changelog.js`) takes an entry's description after its first word as the resource's name, so a description that doesn't follow `<verb> <name>` shows as a made-up name ("Workflow run completed" read as `Workflow "run completed" run`). An entry whose resource has no ID (`automation:workflow`, `system:notification`) gets no name; any other new action-log description has to follow the convention, or the feed and the Cause and effect chain will misread it.
+
+### `mountWithContext` leaves PrimeVue's globals unregistered
+
+The unify test helper (`@planetcrust/human-test-utils`) provides the APIs, i18n and stores, but not the PrimeVue components `main.js` registers globally. A view that uses `InputText` or `Button` without importing them renders them as unknown elements: `<inputtext value="…">`, so `.element.value` is `undefined`. Read `.attributes('value')` instead. `Button` falls back to a native `<button>`, so clicks still work. A full editor mount also needs `primevue/useconfirm` mocked (`useDraftGuard` asks for it) and its role, user and date inputs stubbed (`AuthClient/Editor.test.js`).
