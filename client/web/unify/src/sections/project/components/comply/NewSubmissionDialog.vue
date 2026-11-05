@@ -1,16 +1,16 @@
 <template>
   <CDialog
     :visible="visible"
-    :title="$t(`${T}.new.title`)"
+    :title="w(`new.title`)"
     size="lg"
     data-test-id="comply-new-dialog"
     @update:visible="$emit('update:visible', $event)"
   >
     <form class="flex flex-col gap-4" @submit.prevent="create">
-      <p class="text-description">{{ $t(`${T}.new.lead`) }}</p>
+      <p class="text-description">{{ w(`new.lead`) }}</p>
 
       <div class="flex flex-col gap-2">
-        <span :class="LABEL">{{ $t(`${T}.new.obligation`) }}</span>
+        <span :class="LABEL">{{ w(`new.obligation`) }}</span>
         <div
           class="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1"
           ref="list"
@@ -63,8 +63,8 @@
         <span class="text-caption">{{ chosen.recipient }}</span>
         <span class="text-caption" data-test-id="comply-new-sources">
           {{
-            $t(
-              `${T}.new.sources`,
+            w(
+              `new.sources`,
               {
                 sourced: chosen.sourced,
                 rows: chosen.rows,
@@ -77,7 +77,7 @@
       </div>
 
       <div class="grid gap-4 sm:grid-cols-2">
-        <CFormGroup input-id="comply-new-version" :label="$t(`${T}.new.version`)">
+        <CFormGroup input-id="comply-new-version" :label="w(`new.version`)">
           <CInputSelect
             v-model="draft.revisionID"
             input-id="comply-new-version"
@@ -87,7 +87,7 @@
             data-test-id="comply-new-version"
           />
         </CFormGroup>
-        <CFormGroup input-id="comply-new-system" :label="$t(`${T}.new.system`)">
+        <CFormGroup input-id="comply-new-system" :label="w(`new.system`)">
           <CInputSelect
             v-model="draft.aiSystemID"
             input-id="comply-new-system"
@@ -105,8 +105,8 @@
         data-test-id="comply-new-duplicate"
       >
         {{
-          $t(`${T}.new.duplicate`, {
-            name: systemName(draft.aiSystemID) || $t(`${T}.noSystem`),
+          w(`new.duplicate`, {
+            name: systemName(draft.aiSystemID) || w(`noSystem`),
             version: versionName(draft.revisionID),
           })
         }}
@@ -114,26 +114,26 @@
 
       <CFormGroup
         input-id="comply-new-scope"
-        :label="$t(`${T}.new.scope`)"
-        :description="$t(`${T}.new.scopeHint`)"
+        :label="w(`new.scope`)"
+        :description="w(`new.scopeHint`)"
       >
         <InputText
           id="comply-new-scope"
           v-model="draft.scope"
-          :placeholder="$t(`${T}.new.scopePlaceholder`)"
+          :placeholder="w(`new.scopePlaceholder`)"
           data-test-id="comply-new-scope"
         />
       </CFormGroup>
 
       <div class="grid gap-4 sm:grid-cols-2">
-        <CFormGroup :label="$t(`${T}.new.due`)" :description="chosen?.cadence || ''">
+        <CFormGroup :label="w(`new.due`)" :description="chosen?.cadence || ''">
           <CInputDateTime v-model="draft.due" only-date data-test-id="comply-new-due" />
         </CFormGroup>
-        <CFormGroup input-id="comply-new-due-note" :label="$t(`${T}.new.dueNote`)">
+        <CFormGroup input-id="comply-new-due-note" :label="w(`new.dueNote`)">
           <InputText
             id="comply-new-due-note"
             v-model="draft.dueNote"
-            :placeholder="$t(`${T}.new.dueNotePlaceholder`)"
+            :placeholder="w(`new.dueNotePlaceholder`)"
             data-test-id="comply-new-due-note"
           />
         </CFormGroup>
@@ -150,7 +150,7 @@
       />
       <Button
         size="small"
-        :label="$t(`${T}.new.create`)"
+        :label="w(`new.create`)"
         icon="pi pi-bolt"
         :disabled="!draft.obligation || !draft.revisionID"
         :loading="busy"
@@ -162,6 +162,7 @@
 </template>
 
 <script setup>
+import { useComplyWords } from '../../composables/useComplyWords'
 import { components } from '@planetcrust/human-vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -187,7 +188,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:visible', 'create'])
 
-const T = 'project.console.comply'
+const { w } = useComplyWords()
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 const { t } = useI18n()
 
@@ -242,9 +243,9 @@ const versionOptions = computed(() =>
 const systemOptions = computed(() => [
   ...systemsOn(draft.value.revisionID).map(s => ({
     value: s.id,
-    label: s.name || t(`${T}.untitledSystem`),
+    label: s.name || w(`untitledSystem`),
   })),
-  { value: '', label: t(`${T}.noSystem`) },
+  { value: '', label: w(`noSystem`) },
 ])
 
 const duplicate = computed(() =>

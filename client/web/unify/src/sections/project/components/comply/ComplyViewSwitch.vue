@@ -13,16 +13,20 @@
       :data-test-id="`comply-view-${v}`"
       @click="$emit('update:modelValue', v)"
     >
-      {{ $t(`project.console.comply.views.${v}`) }}
+      {{ w(`views.${v}`) }}
     </button>
   </div>
 </template>
 
 <script setup>
+import { useComplyWords } from '../../composables/useComplyWords'
+
 // The segmented switch between a regime's two lists.
 defineProps({
   modelValue: { type: String, required: true },
   views: { type: Array, required: true },
 })
 defineEmits(['update:modelValue'])
+
+const { w } = useComplyWords()
 </script>

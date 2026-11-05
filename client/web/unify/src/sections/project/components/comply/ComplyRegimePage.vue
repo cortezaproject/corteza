@@ -14,9 +14,9 @@
 
   <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="comply-page">
     <CCard
-      :title="$t(`${T}.context.line`, { count: obligations.length })"
-      :subtitle="$t(`${T}.context.note`)"
-      icon="pi pi-building-columns"
+      :title="w(`context.line`, { count: obligations.length })"
+      :subtitle="w(`context.note`)"
+      :icon="regime.icon"
       hue="blue"
       tile="soft"
       data-test-id="comply-context"
@@ -74,10 +74,12 @@
 </template>
 
 <script setup>
+import { provideComplyRegime, useComplyWords } from '../../composables/useComplyWords'
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { REGIMES, submissionFromApi } from '../../config/comply'
+import { useRoute } from 'vue-router'
+import { regimeOf, submissionFromApi } from '../../config/comply'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useConsoleStore } from '../../stores/console'
@@ -105,14 +107,18 @@ const props = defineProps({
   lead: { type: String, default: '' },
 })
 
-const T = 'project.console.comply'
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
+const route = useRoute()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
 const { openId, open, close } = useOpenPanel()
 
-const regime = REGIMES.euAiAct
+// The regime is the section the page is open on; the shell remounts the page
+// when the section changes.
+const regime = regimeOf(route.params.section)
+provideComplyRegime(regime.key)
+const { w } = useComplyWords(regime.key)
 const projectID = computed(() => String(props.project.projectID))
 const canGenerate = useAreaCapability(() => props.project, regime.area, 'edit')
 
@@ -138,7 +144,7 @@ const versionName = id => versions.value.find(v => v.id === String(id))?.label |
 
 // Every AI system of the chain's versions, each with the version it is on.
 const systemName = id =>
-  systems.value.find(s => s.id === String(id))?.name || (id ? t(`${T}.untitledSystem`) : '')
+  systems.value.find(s => s.id === String(id))?.name || (id ? w(`untitledSystem`) : '')
 
 const systemOptions = computed(() => {
   const seen = new Map()
@@ -216,7 +222,7 @@ const generate = async ({ obligation, aiSystemID, revisionID, scope, dueAt, dueN
     creating.value = false
     open(made.id)
   } catch (err) {
-    $toast?.toastErrorHandler(t(`${T}.generateFailed`))(err)
+    $toast?.toastErrorHandler(w(`generateFailed`))(err)
   } finally {
     generating.value = false
   }

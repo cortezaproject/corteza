@@ -3,11 +3,7 @@
     <SectionLead :text="lead">
       <span class="text-caption whitespace-nowrap" data-test-id="comply-count">
         {{
-          $t(
-            `${T}.list.count`,
-            { shown: shown.length, total: submissions.length },
-            submissions.length,
-          )
+          w(`list.count`, { shown: shown.length, total: submissions.length }, submissions.length)
         }}
       </span>
     </SectionLead>
@@ -15,13 +11,13 @@
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"
-      :search-placeholder="$t(`${T}.list.search`)"
+      :search-placeholder="w(`list.search`)"
       test-id="comply"
     >
       <template #actions>
         <Button
           v-if="canGenerate"
-          :label="$t(`${T}.list.new`)"
+          :label="w(`list.new`)"
           icon="pi pi-plus"
           size="small"
           data-test-id="comply-new"
@@ -36,7 +32,7 @@
       {{ emptyText }}
       <template v-if="!submissions.length" #action>
         <Button
-          :label="$t(`${T}.list.toCatalogue`)"
+          :label="w(`list.toCatalogue`)"
           severity="secondary"
           size="small"
           data-test-id="comply-empty-catalogue"
@@ -59,7 +55,7 @@
       >
         <template #aside>
           <CPill :tone="STATUS_TONE[s.status]" :data-test-id="`comply-status-${s.id}`">
-            {{ $t(`${T}.status.${s.status}`) }}
+            {{ w(`status.${s.status}`) }}
           </CPill>
         </template>
         <div class="flex flex-col gap-3">
@@ -103,6 +99,7 @@
 </template>
 
 <script setup>
+import { useComplyWords } from '../../composables/useComplyWords'
 import { components } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -138,8 +135,8 @@ const props = defineProps({
 
 defineEmits(['new', 'open', 'catalogue'])
 
-const T = 'project.console.comply'
-const { t, locale } = useI18n()
+const { w } = useComplyWords()
+const { locale } = useI18n()
 
 const DONE = 'text-green-700 dark:text-green-400'
 const OPEN = 'text-amber-700 dark:text-amber-400'
@@ -151,32 +148,32 @@ const obl = s => props.obligations.find(o => o.key === s.obligation) || { name: 
 const filters = computed(() => [
   {
     key: 'system',
-    label: t(`${T}.list.filters.system`),
-    all: t(`${T}.list.filters.allSystems`),
+    label: w(`list.filters.system`),
+    all: w(`list.filters.allSystems`),
     options: props.systems
       .filter(x => props.submissions.some(s => s.aiSystemID === x.id))
-      .map(x => ({ value: x.id, label: x.name || t(`${T}.untitledSystem`) })),
+      .map(x => ({ value: x.id, label: x.name || w(`untitledSystem`) })),
   },
   {
     key: 'obligation',
-    label: t(`${T}.list.filters.obligation`),
-    all: t(`${T}.list.filters.allObligations`),
+    label: w(`list.filters.obligation`),
+    all: w(`list.filters.allObligations`),
     options: props.obligations.map(o => ({ value: o.key, label: `${o.art} — ${o.name}` })),
   },
   {
     key: 'version',
-    label: t(`${T}.list.filters.version`),
-    all: t(`${T}.list.filters.allVersions`),
+    label: w(`list.filters.version`),
+    all: w(`list.filters.allVersions`),
     options: props.versions.map(v => ({ value: v.id, label: v.label })),
   },
   {
     key: 'status',
-    label: t(`${T}.list.filters.status`),
-    all: t(`${T}.list.filters.allStatuses`),
+    label: w(`list.filters.status`),
+    all: w(`list.filters.allStatuses`),
     radio: true,
     options: STATUS_FILTERS.map(value => ({
       value,
-      label: t(`${T}.list.filters.statuses.${value}`),
+      label: w(`list.filters.statuses.${value}`),
       count: props.submissions.filter(s => statusMatches(s.status, value)).length,
     })),
   },
@@ -205,33 +202,28 @@ const shown = computed(() =>
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
 )
 
-const emptyText = computed(() =>
-  props.submissions.length ? t(`${T}.list.noMatch`) : t(`${T}.list.empty`),
-)
+const emptyText = computed(() => (props.submissions.length ? w(`list.noMatch`) : w(`list.empty`)))
 
 const pct = s => (s.coverage.total ? Math.round((s.coverage.filled / s.coverage.total) * 100) : 0)
 
 const systemLine = s =>
-  [
-    s.aiSystemID ? props.systemName(s.aiSystemID) : t(`${T}.noSystem`),
-    props.versionName(s.revisionID),
-  ]
+  [s.aiSystemID ? props.systemName(s.aiSystemID) : w(`noSystem`), props.versionName(s.revisionID)]
     .filter(Boolean)
     .join(' · ')
 
 const coverageLine = s => {
   const { total, filled } = s.coverage
   return filled === total
-    ? t(`${T}.list.coverageAll`, { total })
-    : t(`${T}.list.coverage`, { filled, total, gaps: total - filled })
+    ? w(`list.coverageAll`, { total })
+    : w(`list.coverage`, { filled, total, gaps: total - filled })
 }
 
 const day = at => formatDay(at, locale.value)
 
 const dateLine = s => {
-  if (s.submittedAt) return t(`${T}.list.submittedOn`, { day: day(s.submittedAt) })
-  if (!s.dueAt) return t(`${T}.list.noDeadline`)
-  const due = t(`${T}.list.due`, { day: day(s.dueAt) })
+  if (s.submittedAt) return w(`list.submittedOn`, { day: day(s.submittedAt) })
+  if (!s.dueAt) return w(`list.noDeadline`)
+  const due = w(`list.due`, { day: day(s.dueAt) })
   return s.dueNote ? `${due} · ${s.dueNote}` : due
 }
 </script>

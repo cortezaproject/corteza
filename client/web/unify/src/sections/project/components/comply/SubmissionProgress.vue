@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-3 lg:gap-4">
     <section :class="CARD" data-test-id="comply-advance">
       <Button
-        :label="$t(`${T}.details.next.${submission.status}`)"
+        :label="w(`details.next.${submission.status}`)"
         icon="pi pi-send"
         :disabled="!submission.canAdvance"
         :loading="busy === 'advance'"
@@ -11,7 +11,7 @@
       />
       <p class="text-description" data-test-id="comply-advance-note">
         {{
-          $t(`${T}.details.notes.${advanceNote(submission.status)}`, {
+          w(`details.notes.${advanceNote(submission.status)}`, {
             due: day(submission.dueAt),
           })
         }}
@@ -19,7 +19,7 @@
     </section>
 
     <section :class="CARD" data-test-id="comply-trail">
-      <span :class="LABEL">{{ $t(`${T}.details.trail`) }}</span>
+      <span :class="LABEL">{{ w(`details.trail`) }}</span>
       <ol class="flex flex-col gap-3">
         <li
           v-for="e in trail"
@@ -30,7 +30,7 @@
           <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-surface-400" />
           <span class="flex-1 min-w-0 flex flex-col">
             <span class="text-item-title">
-              {{ $t(`${T}.details.events.${e.key}`) }}
+              {{ w(`details.events.${e.key}`) }}
             </span>
             <span class="text-caption">
               {{ [formatDate(e.at, locale), userName(e.by)].filter(Boolean).join(' · ') }}
@@ -41,13 +41,14 @@
     </section>
 
     <section :class="CARD" data-test-id="comply-about">
-      <span :class="LABEL">{{ $t(`${T}.details.about`) }}</span>
+      <span :class="LABEL">{{ w(`details.about`) }}</span>
       <p class="text-description">{{ obligation.blurb }}</p>
     </section>
   </div>
 </template>
 
 <script setup>
+import { useComplyWords } from '../../composables/useComplyWords'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { advanceNote, trailOf } from '../../config/comply'
@@ -64,7 +65,7 @@ const props = defineProps({
 
 defineEmits(['advance'])
 
-const T = 'project.console.comply'
+const { w } = useComplyWords()
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 

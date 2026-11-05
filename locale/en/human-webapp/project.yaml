@@ -1447,6 +1447,89 @@ console:
       record: Read from
       note: This is read straight from the project record. Change it at the source, then regenerate the report from current data.
       open: Open {where}
+    # A regime's own words for what the shared ones above say for the EU AI Act.
+    regimes:
+      iso42001:
+        generateFailed: The record couldn't be generated.
+        views:
+          submissions: Records
+          obligations: Requirements
+        context:
+          line: ISO/IEC 42001 AI management system · {count} documented-information requirements in scope
+          note: Clauses 4 to 10 and Annex A, filled from Policies, Build, Govern and Manage. Anything the project cannot evidence is left for a person to write and accept.
+        status:
+          submitted: Approved
+          ack: Audited
+        list:
+          search: Search records…
+          count: '{shown} of {total} record | {shown} of {total} records'
+          new: New record
+          empty: Nothing has been generated for this project yet. Pick a requirement in Requirements to generate its first record.
+          noMatch: No records match those filters.
+          toCatalogue: Open Requirements
+          submittedOn: Approved {day}
+          filters:
+            obligation: Requirement
+            allObligations: All requirements
+            statuses:
+              submitted: Approved
+              ack: Audited
+        catalogue:
+          search: Search requirements…
+          count: '{shown} of {total} requirement | {shown} of {total} requirements'
+          noMatch: No requirements match those filters.
+          filters:
+            role: Management system or Annex A
+            roles:
+              ms: Management system
+              annexa: Annex A controls
+        new:
+          title: New record
+          lead: Pick the clause or control and what it covers. {'@'}Human fills the rest from this project.
+          obligation: Requirement
+          duplicate: A record for this requirement already exists for {name} on {version}. Generating again adds a newer one beside it.
+          scopeHint: One record covers one requirement, for one AI system, at one version. Generate a separate one for each other system the requirement applies to.
+          scopePlaceholder: What this record covers within this system and version
+          due: Next due
+          dueNote: Due date note
+          dueNotePlaceholder: For example, before the next management review
+          create: Generate record
+        record:
+          back: Back to all records
+          delete: Delete this record
+          deleteHeader: Delete this record?
+          tabs:
+            report: Record
+            submission: Retention
+          regenerateFailed: The record couldn't be generated again.
+          advanceFailed: The record couldn't be moved on.
+        report:
+          coverageGaps: 1 item can't be filled from this project. Write it and accept it before you approve the record. | {count} items can't be filled from this project. Write each one and accept it before you approve the record.
+        details:
+          title: Retention and audit
+          facts:
+            recipient: Retained for
+            channel: Held as
+            legalBasis: Clause
+            cadence: Review cadence
+            deadline: Next due
+            submittedOn: Approved on
+          notSubmitted: Not yet approved
+          linkedNone: Nothing in Manage is linked to this record.
+          linkedGone: The Manage record linked to this record can no longer be read.
+          next:
+            review: Approve record
+            submitted: Mark audited
+            ack: Audited
+          notes:
+            overdue: This was due on {due}. An auditor will read the delay as a nonconformity against clause 9.3.
+            ack: Audited and closed. Nothing further is owed until the next audit cycle.
+            submitted: Approved and retained. It will be sampled at the next internal audit.
+            other: Review the items a person wrote first — an auditor tests exactly those.
+          events:
+            submitted: Approved
+            ack: Audited by the certification body
+          about: What this requirement is
   runtimeEnforcement:
     columns:
       enforcement: Enforcement

@@ -8,11 +8,9 @@
       <div class="sm:flex-[1_1_380px] min-w-0 flex flex-col gap-2">
         <div class="flex items-baseline gap-2">
           <span class="text-2xl font-semibold text-color" data-test-id="comply-coverage-count">
-            {{
-              $t(`${T}.report.coverageCount`, { filled: coverage.filled, total: coverage.total })
-            }}
+            {{ w(`report.coverageCount`, { filled: coverage.filled, total: coverage.total }) }}
           </span>
-          <span class="text-description">{{ $t(`${T}.report.coverageLabel`) }}</span>
+          <span class="text-description">{{ w(`report.coverageLabel`) }}</span>
         </div>
         <div class="h-1.5 rounded-full bg-emphasis overflow-hidden">
           <div
@@ -24,22 +22,22 @@
         <p class="text-description" data-test-id="comply-coverage-note">
           {{
             coverage.gaps
-              ? $t(
-                  `${T}.report.${submission.canUpdate ? 'coverageGaps' : 'coverageGapsSent'}`,
+              ? w(
+                  `report.${submission.canUpdate ? 'coverageGaps' : 'coverageGapsSent'}`,
                   { count: coverage.gaps },
                   coverage.gaps,
                 )
-              : $t(`${T}.report.coverageFull`)
+              : w(`report.coverageFull`)
           }}
         </p>
         <p class="text-caption">
-          {{ $t(`${T}.report.generated`, { when: formatDate(submission.generatedAt, locale) }) }}
+          {{ w(`report.generated`, { when: formatDate(submission.generatedAt, locale) }) }}
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <Button
           v-if="submission.canUpdate"
-          :label="$t(`${T}.report.regenerate`)"
+          :label="w(`report.regenerate`)"
           icon="pi pi-refresh"
           severity="secondary"
           size="small"
@@ -48,7 +46,7 @@
           @click="$emit('regenerate')"
         />
         <Button
-          :label="$t(`${T}.report.export`)"
+          :label="w(`report.export`)"
           icon="pi pi-download"
           severity="secondary"
           size="small"
@@ -76,8 +74,8 @@
         >
           {{
             sectionGaps(sec)
-              ? $t(`${T}.report.sectionGaps`, { count: sectionGaps(sec) }, sectionGaps(sec))
-              : $t(`${T}.report.sectionComplete`)
+              ? w(`report.sectionGaps`, { count: sectionGaps(sec) }, sectionGaps(sec))
+              : w(`report.sectionComplete`)
           }}
         </CPill>
       </div>
@@ -94,7 +92,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <span :class="LABEL">{{ row.requirement }}</span>
             <CPill v-if="rowState(row) === 'gap'" tone="attention">
-              {{ $t(`${T}.report.needsHuman`) }}
+              {{ w(`report.needsHuman`) }}
             </CPill>
           </div>
 
@@ -104,7 +102,7 @@
               rows="3"
               auto-resize
               class="w-full"
-              :placeholder="$t(`${T}.report.writePlaceholder`)"
+              :placeholder="w(`report.writePlaceholder`)"
               :data-test-id="`comply-row-${si}-${ri}-text`"
             />
           </template>
@@ -115,7 +113,7 @@
           >
             {{ shown(row) }}
           </p>
-          <CValueUnset v-else class="text-sm">{{ $t(`${T}.report.unanswered`) }}</CValueUnset>
+          <CValueUnset v-else class="text-sm">{{ w(`report.unanswered`) }}</CValueUnset>
 
           <div class="flex flex-wrap items-center gap-2">
             <button
@@ -125,7 +123,7 @@
                 CHIP,
                 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300',
               ]"
-              :title="$t(`${T}.report.seeSource`)"
+              :title="w(`report.seeSource`)"
               :data-test-id="`comply-row-${si}-${ri}-source`"
               @click="$emit('source', { ...row, legalRef: sec.legalRef })"
             >
@@ -142,16 +140,12 @@
             </span>
             <span v-else :class="[CHIP, VIOLET_CHIP]">
               <i class="pi pi-pencil text-[0.65rem]" />
-              {{
-                row.area
-                  ? $t(`${T}.report.emptySource`, { where: row.where })
-                  : $t(`${T}.report.noSource`)
-              }}
+              {{ row.area ? w(`report.emptySource`, { where: row.where }) : w(`report.noSource`) }}
             </span>
             <template v-if="submission.canUpdate">
               <Button
                 v-if="isOpen(sec, row)"
-                :label="$t(`${T}.report.accept`)"
+                :label="w(`report.accept`)"
                 icon="pi pi-check"
                 severity="secondary"
                 size="small"
@@ -162,7 +156,7 @@
               />
               <Button
                 v-if="isOpen(sec, row) && editing[key(sec, row)]"
-                :label="$t(`${T}.report.cancelEdit`)"
+                :label="w(`report.cancelEdit`)"
                 severity="secondary"
                 variant="text"
                 size="small"
@@ -170,7 +164,7 @@
               />
               <Button
                 v-if="rowState(row) === 'accepted' && !isOpen(sec, row)"
-                :label="$t(`${T}.report.edit`)"
+                :label="w(`report.edit`)"
                 icon="pi pi-pencil"
                 severity="secondary"
                 variant="text"
@@ -187,6 +181,7 @@
 </template>
 
 <script setup>
+import { useComplyWords } from '../../composables/useComplyWords'
 import { components } from '@planetcrust/human-vue'
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -207,7 +202,7 @@ const props = defineProps({
 
 const emit = defineEmits(['regenerate', 'export', 'answer', 'source'])
 
-const T = 'project.console.comply'
+const { w } = useComplyWords()
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 const CHIP =
@@ -216,7 +211,7 @@ const VIOLET_CHIP =
   'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-300'
 const GAP_ROW = 'border-amber-200 bg-amber-50/60 dark:border-amber-800 dark:bg-amber-950/30'
 
-const { t, locale } = useI18n()
+const { locale } = useI18n()
 
 const coverage = computed(() => coverageOf(props.submission.sections))
 
@@ -247,7 +242,7 @@ const shown = row => row.sourced || row.written || ''
 const acceptedLine = row => {
   const who = props.userName(row.acceptedBy)
   const day = formatDay(row.acceptedAt, locale.value)
-  return who ? t(`${T}.report.acceptedBy`, { who, day }) : t(`${T}.report.accepted`, { day })
+  return who ? w(`report.acceptedBy`, { who, day }) : w(`report.accepted`, { day })
 }
 
 const startEdit = (sec, row) => {

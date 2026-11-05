@@ -113,6 +113,7 @@ const BODIES = {
   manage: DESK_BODIES,
   comply: {
     euAiAct: defineAsyncComponent(() => import('../components/comply/ComplyRegimePage.vue')),
+    iso42001: defineAsyncComponent(() => import('../components/comply/ComplyRegimePage.vue')),
   },
   publish: {
     publish: defineAsyncComponent(() => import('../components/publish/PublishPage.vue')),
@@ -198,7 +199,7 @@ const CHAIN_WIDE = {
   context: ['privacyNotice'],
   build: ['users', 'clients'],
   govern: ['privacyNotice'],
-  comply: ['euAiAct'],
+  comply: ['euAiAct', 'iso42001'],
   manage: ['my', 'watching', 'nearBreach', 'major', 'board', ...Object.keys(SECTION_TYPES)],
 }
 

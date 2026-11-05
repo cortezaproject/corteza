@@ -2,10 +2,40 @@
 // one per obligation, AI system and version. The catalogue's text comes from
 // the server; this holds how a submission is read and shown.
 
-// A regime's section and the key it is stored under.
+// The obligations filter's choices under each regime: by role or risk tier
+// under the EU AI Act, by management system or Annex A under ISO/IEC 42001.
+const EU_ROLES = [
+  'all',
+  'provider',
+  'deployer',
+  'prohibited',
+  'high',
+  'limited',
+  'minimal',
+  'alltiers',
+]
+const ISO_ROLES = ['all', 'ms', 'annexa']
+
+// Each regime by its section: the key it is stored under, its area, its icon
+// and the filters its obligations are sorted by.
 export const REGIMES = {
-  euAiAct: { regime: 'eu_ai_act', area: 'comply.euAiAct' },
+  euAiAct: {
+    key: 'euAiAct',
+    regime: 'eu_ai_act',
+    area: 'comply.euAiAct',
+    icon: 'pi pi-building-columns',
+    roles: EU_ROLES,
+  },
+  iso42001: {
+    key: 'iso42001',
+    regime: 'iso_42001',
+    area: 'comply.iso42001',
+    icon: 'pi pi-verified',
+    roles: ISO_ROLES,
+  },
 }
+
+export const regimeOf = section => REGIMES[section] || REGIMES.euAiAct
 
 // The statuses in the order a submission moves through them; overdue is a
 // draft whose deadline passed.
@@ -47,6 +77,14 @@ export const OBLIGATION_ICONS = {
   'refresh-cw': 'pi pi-refresh',
   feather: 'pi pi-pencil',
   eye: 'pi pi-eye',
+  map: 'pi pi-map',
+  contact: 'pi pi-id-card',
+  'shield-alert': 'pi pi-shield',
+  'list-checks': 'pi pi-list-check',
+  target: 'pi pi-bullseye',
+  handshake: 'pi pi-briefcase',
+  'clipboard-check': 'pi pi-check-square',
+  presentation: 'pi pi-desktop',
 }
 
 export const OBLIGATION_HUES = {
@@ -60,6 +98,8 @@ export const OBLIGATION_HUES = {
   '#6d31d6': 'violet',
   '#95610d': 'amber',
   '#5e6772': 'slate',
+  '#7c3aed': 'violet',
+  '#e6413a': 'red',
 }
 
 export const obligationIcon = o => OBLIGATION_ICONS[o?.icon] || 'pi pi-file'
@@ -69,17 +109,8 @@ export const obligationHue = o => OBLIGATION_HUES[String(o?.color || '').toLower
 export const riskTone = risk =>
   risk === 'High-risk' || risk === 'Prohibited' ? 'negative' : 'neutral'
 
-// The obligations filter: by role, or by risk tier.
-export const ROLE_FILTERS = [
-  'all',
-  'provider',
-  'deployer',
-  'prohibited',
-  'high',
-  'limited',
-  'minimal',
-  'alltiers',
-]
+// Every filter choice any regime offers.
+export const ROLE_FILTERS = [...new Set([...EU_ROLES, ...ISO_ROLES])]
 
 export const roleMatches = (o, key) => {
   switch (key) {
@@ -97,6 +128,10 @@ export const roleMatches = (o, key) => {
       return o.risk === 'High-risk' || o.risk === 'Classification'
     case 'limited':
       return o.risk === 'Limited risk'
+    case 'ms':
+      return o.risk === 'Management system'
+    case 'annexa':
+      return o.risk === 'Annex A'
     case 'alltiers':
       return o.risk === 'All risk levels'
     default:

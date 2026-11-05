@@ -5,8 +5,8 @@
       :subtitle="meta"
       :icon="obligationIcon(obligation)"
       :tint="obligationHue(obligation)"
-      :back-label="$t(`${T}.record.back`)"
-      :delete-label="$t(`${T}.record.delete`)"
+      :back-label="w(`record.back`)"
+      :delete-label="w(`record.delete`)"
       :editable="sub.canDelete"
       :deletable="sub.canDelete"
       @back="$emit('back')"
@@ -14,7 +14,7 @@
     >
       <template #tags>
         <CPill :tone="STATUS_TONE[sub.status]" data-test-id="comply-record-status">
-          {{ $t(`${T}.status.${sub.status}`) }}
+          {{ w(`status.${sub.status}`) }}
         </CPill>
       </template>
       <template #tabs>
@@ -59,10 +59,11 @@
 
   <CLoadingState v-else-if="loading" data-test-id="comply-record-loading" />
 
-  <PanelMissing v-else :back-label="$t(`${T}.record.back`)" @back="$emit('back')" />
+  <PanelMissing v-else :back-label="w(`record.back`)" @back="$emit('back')" />
 </template>
 
 <script setup>
+import { useComplyWords } from '../../composables/useComplyWords'
 import { components, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -92,7 +93,7 @@ const props = defineProps({
 
 const emit = defineEmits(['back', 'changed', 'removed'])
 
-const T = 'project.console.comply'
+const { w } = useComplyWords()
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
@@ -114,7 +115,7 @@ const meta = computed(() => {
   const s = sub.value
   return [
     obligation.value.art,
-    s.aiSystemID ? props.systemName(s.aiSystemID) : t(`${T}.noSystem`),
+    s.aiSystemID ? props.systemName(s.aiSystemID) : w(`noSystem`),
     props.versionName(s.revisionID),
     s.scope,
   ]
@@ -125,11 +126,11 @@ const meta = computed(() => {
 const tabs = computed(() => [
   {
     key: 'report',
-    label: t(`${T}.record.tabs.report`),
+    label: w(`record.tabs.report`),
     count: `${sub.value.coverage.filled}/${sub.value.coverage.total}`,
     tone: sub.value.coverage.filled === sub.value.coverage.total ? 'green' : 'amber',
   },
-  { key: 'submission', label: t(`${T}.record.tabs.submission`) },
+  { key: 'submission', label: w(`record.tabs.submission`) },
 ])
 
 const userName = id => (Number(id) ? store.userById(String(id))?.name || '' : '')
@@ -178,7 +179,7 @@ const act = async (key, call, failKey) => {
   try {
     return take(await call({ projectID: projectID.value, submissionID: sub.value.id }))
   } catch (err) {
-    $toast?.toastErrorHandler(t(`${T}.record.${failKey}`))(err)
+    $toast?.toastErrorHandler(w(`record.${failKey}`))(err)
   } finally {
     busy.value = ''
   }
@@ -211,7 +212,7 @@ const exportPdf = async () => {
     const blob = res.data
     if ((blob.type || '').includes('json')) {
       const body = JSON.parse(await blob.text())
-      throw new Error(body?.error?.message || t(`${T}.record.exportFailed`))
+      throw new Error(body?.error?.message || w(`record.exportFailed`))
     }
     const named = /filename=([^;]+)/.exec(res.headers?.['content-disposition'] || '')
     const url = URL.createObjectURL(blob)
@@ -221,7 +222,7 @@ const exportPdf = async () => {
     a.click()
     URL.revokeObjectURL(url)
   } catch (err) {
-    $toast?.toastErrorHandler(t(`${T}.record.exportFailed`))(err)
+    $toast?.toastErrorHandler(w(`record.exportFailed`))(err)
   } finally {
     busy.value = ''
   }
@@ -229,8 +230,8 @@ const exportPdf = async () => {
 
 const remove = () =>
   confirmDelete({
-    header: t(`${T}.record.deleteHeader`),
-    message: t(`${T}.record.deleteConfirm`, { ref: sub.value.ref }),
+    header: w(`record.deleteHeader`),
+    message: w(`record.deleteConfirm`, { ref: sub.value.ref }),
     onConfirm: async () => {
       try {
         await $SystemAPI.projectSubmissionDelete({

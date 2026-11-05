@@ -3,8 +3,8 @@
     <SectionLead :text="lead">
       <span class="text-caption whitespace-nowrap" data-test-id="comply-obl-count">
         {{
-          $t(
-            `${T}.catalogue.count`,
+          w(
+            `catalogue.count`,
             { shown: shown.length, total: obligations.length },
             obligations.length,
           )
@@ -15,14 +15,14 @@
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"
-      :search-placeholder="$t(`${T}.catalogue.search`)"
+      :search-placeholder="w(`catalogue.search`)"
       test-id="comply-obl"
     />
 
     <CCardGrid v-if="pending" :min-width="560" :max-columns="1" loading />
 
     <CEmptyState v-else-if="!shown.length" data-test-id="comply-obl-empty">
-      {{ $t(`${T}.catalogue.noMatch`) }}
+      {{ w(`catalogue.noMatch`) }}
     </CEmptyState>
 
     <div v-else class="flex flex-col gap-3" data-test-id="comply-obl-list">
@@ -50,12 +50,12 @@
               {{ latestLine(o) }}
             </span>
             <span class="text-caption" :data-test-id="`comply-obl-rows-${o.key}`">
-              {{ $t(`${T}.catalogue.rows`, { rows: o.rows, sourced: o.sourced }) }}
+              {{ w(`catalogue.rows`, { rows: o.rows, sourced: o.sourced }) }}
             </span>
             <div class="flex flex-wrap items-center gap-2">
               <Button
                 v-if="canGenerate"
-                :label="$t(`${T}.catalogue.${latest(o) ? 'generateAgain' : 'generate'}`)"
+                :label="w(`catalogue.${latest(o) ? 'generateAgain' : 'generate'}`)"
                 icon="pi pi-refresh"
                 severity="secondary"
                 size="small"
@@ -64,7 +64,7 @@
               />
               <Button
                 v-if="latest(o)"
-                :label="$t(`${T}.catalogue.openLatest`)"
+                :label="w(`catalogue.openLatest`)"
                 variant="link"
                 size="small"
                 :data-test-id="`comply-obl-open-${o.key}`"
@@ -79,6 +79,7 @@
 </template>
 
 <script setup>
+import { useComplyWords } from '../../composables/useComplyWords'
 import { components } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -88,7 +89,6 @@ import {
   obligationHue,
   obligationIcon,
   riskTone,
-  ROLE_FILTERS,
   roleMatches,
 } from '../../config/comply'
 import { blankFilter, textMatches } from '../../config/registerFilters'
@@ -114,20 +114,22 @@ const props = defineProps({
 
 defineEmits(['generate', 'open'])
 
-const T = 'project.console.comply'
-const { t, locale } = useI18n()
+const { w, regime } = useComplyWords()
+const { locale } = useI18n()
 
 const filters = computed(() => [
   {
     key: 'role',
-    label: t(`${T}.catalogue.filters.role`),
-    all: t(`${T}.catalogue.filters.roles.all`),
+    label: w(`catalogue.filters.role`),
+    all: w(`catalogue.filters.roles.all`),
     radio: true,
-    options: ROLE_FILTERS.filter(k => k !== 'all').map(value => ({
-      value,
-      label: t(`${T}.catalogue.filters.roles.${value}`),
-      count: props.obligations.filter(o => roleMatches(o, value)).length,
-    })),
+    options: regime.value.roles
+      .filter(k => k !== 'all')
+      .map(value => ({
+        value,
+        label: w(`catalogue.filters.roles.${value}`),
+        count: props.obligations.filter(o => roleMatches(o, value)).length,
+      })),
   },
 ])
 
@@ -146,9 +148,9 @@ const latest = o => latestOf(props.submissions, o.key)
 
 const latestLine = o => {
   const s = latest(o)
-  if (!s) return t(`${T}.catalogue.never`)
+  if (!s) return w(`catalogue.never`)
   return [
-    t(`${T}.status.${s.status}`),
+    w(`status.${s.status}`),
     [s.aiSystemID ? props.systemName(s.aiSystemID) : '', props.versionName(s.revisionID)]
       .filter(Boolean)
       .join(' '),

@@ -10,7 +10,8 @@ import {
   OBLIGATION_HUES,
   OBLIGATION_ICONS,
   obligationIcon,
-  ROLE_FILTERS,
+  REGIMES,
+  regimeOf,
   roleMatches,
   rowFilled,
   rowState,
@@ -27,11 +28,22 @@ const repo = join(__dirname, '..', '..', '..', '..', '..', '..', '..')
 const locale = yaml.load(readFileSync(join(repo, 'locale/en/human-webapp/project.yaml'), 'utf8'))
 const L = locale.console.comply
 
+// Each regime's catalogue, by the key it is stored under.
 const catalogueDir = join(repo, 'server/system/comply/catalogue')
-const catalogues = readdirSync(catalogueDir).map(f =>
-  JSON.parse(readFileSync(join(catalogueDir, f), 'utf8')),
+const catalogues = Object.fromEntries(
+  readdirSync(catalogueDir).map(f => [
+    f.replace('.json', ''),
+    JSON.parse(readFileSync(join(catalogueDir, f), 'utf8')),
+  ]),
 )
-const obligations = catalogues.flat()
+const obligations = Object.values(catalogues).flat()
+
+// Every leaf path of a locale object, as "a.b.c".
+const paths = (o, at = '') =>
+  Object.entries(o).flatMap(([k, v]) =>
+    v && typeof v === 'object' ? paths(v, `${at}${k}.`) : [`${at}${k}`],
+  )
+const get = (o, path) => path.split('.').reduce((x, k) => x?.[k], o)
 
 const sourced = { requirement: 'Intended purpose', area: 'govern.aiSystems', sourced: 'Ranks CVs' }
 const empty = { requirement: 'Interaction with hardware', area: 'build.connections' }
@@ -117,13 +129,29 @@ describe('comply catalogue', () => {
     }
   })
 
-  it('files every obligation under at least one role or tier filter', () => {
-    for (const o of obligations)
-      expect(
-        ROLE_FILTERS.filter(k => k !== 'all').some(k => roleMatches(o, k)),
-        o.key,
-      ).toBe(true)
-    for (const k of ROLE_FILTERS) expect(L.catalogue.filters.roles[k], k).toBeTruthy()
+  it('has a regime for every catalogue the server holds', () => {
+    expect(
+      Object.values(REGIMES)
+        .map(r => r.regime)
+        .sort(),
+    ).toEqual(Object.keys(catalogues).sort())
+    expect(regimeOf('iso42001').regime).toBe('iso_42001')
+    expect(regimeOf('nope')).toBe(REGIMES.euAiAct)
+  })
+
+  it("files every obligation under one of its regime's filters, each labelled", () => {
+    for (const r of Object.values(REGIMES)) {
+      for (const o of catalogues[r.regime])
+        expect(
+          r.roles.filter(k => k !== 'all').some(k => roleMatches(o, k)),
+          `${r.key}: ${o.key}`,
+        ).toBe(true)
+      for (const k of r.roles)
+        expect(
+          L.regimes?.[r.key]?.catalogue?.filters?.roles?.[k] || L.catalogue.filters.roles[k],
+          `${r.key}: ${k}`,
+        ).toBeTruthy()
+    }
   })
 
   it('opens every row source in a console section', () => {
@@ -168,5 +196,24 @@ describe('comply submissions', () => {
     ]
     expect(latestOf(subs, 'annex4').id).toBe('2')
     expect(latestOf(subs, 'art5')).toBeNull()
+  })
+})
+
+describe('comply wording', () => {
+  it('words a regime only where the shared message exists, or as its own filter', () => {
+    for (const [key, words] of Object.entries(L.regimes)) {
+      expect(REGIMES[key], key).toBeTruthy()
+      for (const path of paths(words)) {
+        const filter = path.startsWith('catalogue.filters.roles.')
+        expect(filter || get(L, path) !== undefined, `${key}: ${path}`).toBe(true)
+        if (filter) expect(REGIMES[key].roles, `${key}: ${path}`).toContain(path.split('.').pop())
+      }
+    }
+  })
+
+  it('calls ISO/IEC 42001 records approved and audited', () => {
+    const iso = L.regimes.iso42001
+    expect([iso.status.submitted, iso.status.ack]).toEqual(['Approved', 'Audited'])
+    expect(iso.views).toEqual({ submissions: 'Records', obligations: 'Requirements' })
   })
 })

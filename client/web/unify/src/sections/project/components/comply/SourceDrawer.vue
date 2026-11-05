@@ -3,7 +3,7 @@
     :visible="!!source"
     position="right"
     :style="{ width: 'min(28rem, 100vw)' }"
-    :header="$t(`${T}.source.title`)"
+    :header="w(`source.title`)"
     data-test-id="comply-source"
     @update:visible="v => !v && $emit('close')"
   >
@@ -15,7 +15,7 @@
         </p>
       </div>
       <div class="flex flex-col gap-1">
-        <span :class="LABEL">{{ $t(`${T}.source.record`) }}</span>
+        <span :class="LABEL">{{ w(`source.record`) }}</span>
         <span class="text-item-title" data-test-id="comply-source-where">
           {{ source.where }}
         </span>
@@ -23,10 +23,10 @@
           {{ source.legalRef }}
         </span>
       </div>
-      <p class="text-description">{{ $t(`${T}.source.note`) }}</p>
+      <p class="text-description">{{ w(`source.note`) }}</p>
       <Button
         v-if="target"
-        :label="$t(`${T}.source.open`, { where: whereName })"
+        :label="w(`source.open`, { where: whereName })"
         icon="pi pi-arrow-up-right"
         icon-pos="right"
         severity="secondary"
@@ -40,6 +40,7 @@
 </template>
 
 <script setup>
+import { useComplyWords } from '../../composables/useComplyWords'
 import Drawer from 'primevue/drawer'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
@@ -55,7 +56,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close'])
 
-const T = 'project.console.comply'
+const { w } = useComplyWords()
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 const router = useRouter()
 

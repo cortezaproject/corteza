@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-3 lg:gap-4" data-test-id="comply-details">
     <section :class="CARD" data-test-id="comply-facts">
-      <span :class="LABEL">{{ $t(`${T}.details.title`) }}</span>
+      <span :class="LABEL">{{ w(`details.title`) }}</span>
       <dl class="flex flex-col">
         <div
           v-for="f in facts"
@@ -10,7 +10,7 @@
           :data-test-id="`comply-fact-${f.key}`"
         >
           <dt class="flex-[0_0_150px] text-description">
-            {{ $t(`${T}.details.facts.${f.key}`) }}
+            {{ w(`details.facts.${f.key}`) }}
           </dt>
           <dd class="flex-1 min-w-0 text-body whitespace-normal break-words">
             {{ f.value }}
@@ -20,7 +20,7 @@
     </section>
 
     <section :class="CARD" data-test-id="comply-linked">
-      <span :class="LABEL">{{ $t(`${T}.details.linked`) }}</span>
+      <span :class="LABEL">{{ w(`details.linked`) }}</span>
       <RouterLink
         v-if="request"
         :to="requestRoute"
@@ -41,25 +41,25 @@
         </CPill>
       </RouterLink>
       <p v-else-if="submission.requestID && requestGone" class="text-description">
-        {{ $t(`${T}.details.linkedGone`) }}
+        {{ w(`details.linkedGone`) }}
       </p>
       <p
         v-else-if="!submission.requestID"
         class="text-description"
         data-test-id="comply-linked-none"
       >
-        {{ $t(`${T}.details.linkedNone`) }}
+        {{ w(`details.linkedNone`) }}
       </p>
     </section>
 
     <section :class="CARD" data-test-id="comply-documents">
-      <span :class="LABEL">{{ $t(`${T}.details.documents`) }}</span>
+      <span :class="LABEL">{{ w(`details.documents`) }}</span>
       <div class="flex items-center gap-3 rounded-lg border border-surface bg-emphasis px-3 py-2.5">
         <span class="flex-1 min-w-0 flex flex-col">
           <span class="text-item-title">{{ submission.ref }}.pdf</span>
           <span class="text-caption">
             {{
-              $t(`${T}.details.documentMeta`, {
+              w(`details.documentMeta`, {
                 when: formatDate(submission.generatedAt, locale),
                 filled: submission.coverage.filled,
                 total: submission.coverage.total,
@@ -68,7 +68,7 @@
           </span>
         </span>
         <Button
-          :label="$t(`${T}.details.download`)"
+          :label="w(`details.download`)"
           icon="pi pi-download"
           severity="secondary"
           size="small"
@@ -82,6 +82,7 @@
 </template>
 
 <script setup>
+import { useComplyWords } from '../../composables/useComplyWords'
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -104,11 +105,11 @@ const props = defineProps({
 
 defineEmits(['export'])
 
-const T = 'project.console.comply'
+const { w } = useComplyWords()
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 
-const { t, locale } = useI18n()
+const { locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 
 const day = at => formatDay(at, locale.value)
@@ -126,16 +127,16 @@ const facts = computed(() => {
       key: 'deadline',
       value: s.dueAt
         ? [day(s.dueAt), s.dueNote].filter(Boolean).join(' · ')
-        : s.dueNote || t(`${T}.details.noDeadline`),
+        : s.dueNote || w(`details.noDeadline`),
     },
     {
       key: 'submittedOn',
-      value: s.submittedAt ? day(s.submittedAt) : t(`${T}.details.notSubmitted`),
+      value: s.submittedAt ? day(s.submittedAt) : w(`details.notSubmitted`),
     },
     {
       key: 'system',
       value: [
-        s.aiSystemID ? props.systemName(s.aiSystemID) : t(`${T}.noSystem`),
+        s.aiSystemID ? props.systemName(s.aiSystemID) : w(`noSystem`),
         props.versionName(s.revisionID),
       ]
         .filter(Boolean)
