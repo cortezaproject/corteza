@@ -27,21 +27,18 @@ describe('pageTree', () => {
 })
 
 describe('pageTile', () => {
-  it('draws a preset on its hue, an image over the page icon, else the page icon', () => {
-    expect(pageTile(page('1', preset('pi pi-users', 'teal')), ICONS.page)).toEqual({
+  it('draws a preset on its hue or an image, and nothing for a page without its own icon', () => {
+    expect(pageTile(page('1', preset('pi pi-users', 'teal')))).toEqual({
       icon: 'pi pi-users',
       hue: 'teal',
     })
-    expect(pageTile(page('1', preset('pi pi-users')), ICONS.page)).toEqual({
+    expect(pageTile(page('1', preset('pi pi-users')))).toEqual({
       icon: 'pi pi-users',
       hue: undefined,
     })
-    expect(pageTile(page('1'), ICONS.page)).toEqual({ icon: ICONS.page })
+    expect(pageTile(page('1'))).toEqual({})
     const link = { config: { navItem: { icon: { type: 'link', src: 'https://x.test/a.png' } } } }
-    expect(pageTile(page('1', link), ICONS.page)).toEqual({
-      icon: ICONS.page,
-      image: 'https://x.test/a.png',
-    })
+    expect(pageTile(page('1', link))).toEqual({ image: 'https://x.test/a.png' })
   })
 })
 
@@ -51,9 +48,12 @@ describe('composeNavGroups', () => {
   const groups = canManage =>
     composeNavGroups({ slug: 'crm', pages, modules, canManage, icons: ICONS, labels: LABELS })
 
-  it('lists the visible pages in blue with their count; a record page opens a new record', () => {
+  it('lists the visible pages in blue under no heading; a record page opens a new record', () => {
     const [pagesGroup] = groups(false)
-    expect(pagesGroup).toMatchObject({ label: 'Pages', hue: 'blue', count: 2 })
+    expect(pagesGroup).toMatchObject({ key: 'pages', hue: 'blue' })
+    expect(pagesGroup.label).toBeUndefined()
+    expect(pagesGroup.count).toBeUndefined()
+    expect(pagesGroup.items[0].icon).toBeUndefined()
     expect(pagesGroup.items.map(i => i.key)).toEqual(['1', '3'])
     expect(pagesGroup.items[1].to).toEqual({
       name: 'page.record',

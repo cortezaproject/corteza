@@ -25,7 +25,9 @@ const pageLayoutStore = { getByPageID: () => layouts }
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
-vi.mock('@planetcrust/human-vue', () => ({
+vi.mock('@planetcrust/human-vue', async () => ({
+  ...(await vi.importActual('@planetcrust/human-vue/src/utils/pageIcons')),
+  CONCERN_HUES: (await vi.importActual('@planetcrust/human-vue/src/utils/hues')).CONCERN_HUES,
   usePageStore: () => pageStore,
   usePageLayoutStore: () => pageLayoutStore,
   usePresence: () => {},

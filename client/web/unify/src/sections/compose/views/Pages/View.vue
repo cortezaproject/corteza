@@ -1,7 +1,10 @@
 <template>
   <!-- Page title in topbar -->
   <Teleport to="#topbar-title" :defer="true">
-    <span v-if="page">{{ pageTitle }}</span>
+    <template v-if="page">
+      <TopbarTile v-bind="topbarTile" />
+      <span>{{ pageTitle }}</span>
+    </template>
   </Teleport>
 
   <!-- Page builder button in topbar tools -->
@@ -64,6 +67,9 @@
 <script setup>
 import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
 import PageTranslator from '@/sections/compose/components/Admin/Page/PageTranslator.vue'
+import TopbarTile from '@/components/TopbarTile.vue'
+import { pageTile } from '@/sections/compose/sidebar/composeNav'
+import { CONCERN_HUES } from '@planetcrust/human-vue'
 import { components, usePageLayoutStore, usePresence } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
@@ -139,6 +145,15 @@ const emptyStateMessage = computed(() => {
  * reading one cannot be evaluated and the page title stands, as it does
  * whenever the override is off, empty, or the template is malformed.
  */
+const $ComposeAPI = inject('$ComposeAPI', null)
+
+// The page's own icon before its title in the topbar, as its drawer row draws
+// it; a page without one shows none.
+const topbarTile = computed(() => {
+  const own = pageTile(page.value, $ComposeAPI?.baseURL || '')
+  return { icon: '', image: '', ...own, hue: own.hue || CONCERN_HUES.interface }
+})
+
 const pageTitle = computed(() => {
   if (!page.value) return ''
 

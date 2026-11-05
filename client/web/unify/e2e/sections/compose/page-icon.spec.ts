@@ -116,6 +116,11 @@ test.describe.serial('page icon presets', () => {
     await expect(row).toHaveAttribute('aria-current', 'page')
     await expect(row.locator('[data-entity-part="tile"]')).toHaveClass(/bg-teal-600/)
     await expect(page.locator('[data-nav-group="admin"]')).toContainText('Admin panel')
+    // No heading over the pages, and the topbar draws the page's tile.
+    await expect(page.locator('[data-nav-group="pages"] [data-nav-part="heading"]')).toHaveCount(0)
+    const topbar = page.locator('#topbar-title [data-topbar-part="tile"]')
+    await expect(topbar).toHaveClass(/bg-teal-600/)
+    await expect(topbar.locator('i')).toHaveClass(/pi-chart-bar/)
 
     expect(crashes).toEqual([])
   })
@@ -135,9 +140,17 @@ test.describe.serial('page icon presets', () => {
       .toBe('')
     await page.reload()
     await appReady(page)
-    // The tile falls back to the page icon, in the blue of interfaces.
-    await expect(navTile(page, pageID)).toHaveClass(/bg-blue-600/)
-    await expect(navTile(page, pageID).locator('i')).not.toHaveClass(/pi-chart-bar/)
+    // A page with no icon of its own has no tile, in the drawer or the topbar.
+    await expect(page.locator(`[data-nav-item="admin-page-${pageID}"]`)).toBeVisible()
+    await expect(navTile(page, pageID)).toHaveCount(0)
+    await page.goto(`/compose/namespace/${SLUG}/pages/${pageID}`)
+    await appReady(page)
+    await expect(page.locator(`[data-nav-item="${pageID}"]`)).toBeVisible()
+    await expect(page.locator(`[data-nav-item="${pageID}"] [data-entity-part="tile"]`)).toHaveCount(
+      0,
+    )
+    await expect(page.locator('#topbar-title')).toContainText(NAME)
+    await expect(page.locator('#topbar-title [data-topbar-part="tile"]')).toHaveCount(0)
   })
 
   test('an image replaces the preset and takes no hue', async ({ page, api }) => {

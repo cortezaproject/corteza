@@ -1,9 +1,9 @@
 import { CONCERN_HUES, pageIconImage, pagePreset } from '@planetcrust/human-vue'
 
-// A namespace's navigation: its visible pages as a tree under the Pages
-// heading, then, for whoever may manage the namespace, the admin panel with
-// Modules, Pages and Charts at the nav's foot. Pages are interfaces (blue) and modules data
-// (indigo), as the colour key has them.
+// A namespace's navigation: its visible pages as a tree with no heading over
+// it, then, for whoever may manage the namespace, the admin panel with
+// Modules, Pages and Charts at the nav's foot. Pages are interfaces (blue) and
+// modules data (indigo), as the colour key has them.
 
 // Pages nested under their parent (`selfID`), each level by weight. A page
 // whose parent is not in the set is left out with it, as the tree always has.
@@ -21,12 +21,13 @@ export function pageTree(pages, row) {
   return build('0')
 }
 
-// A page's tile: its preset on the preset's hue, its image, else the kind's icon.
-export function pageTile(page, kindIcon, baseURL = '') {
+// A page's tile: its preset on the preset's hue, or its image; a page with no
+// icon of its own has no tile.
+export function pageTile(page, baseURL = '') {
   const preset = pagePreset(page)
   if (preset) return { icon: preset.icon, hue: preset.hue || undefined }
   const image = pageIconImage(page, baseURL)
-  return image ? { icon: kindIcon, image } : { icon: kindIcon }
+  return image ? { image } : {}
 }
 
 const pageLabel = p => p.title || p.handle || p.pageID
@@ -36,14 +37,12 @@ export function composeNavGroups({ slug, pages, modules, canManage, icons, label
   const groups = [
     {
       key: 'pages',
-      label: labels.pages,
       hue: CONCERN_HUES.interface,
-      count: visible.length,
       items: pageTree(visible, p => ({
         key: p.pageID,
         label: pageLabel(p),
         search: p.handle || '',
-        ...pageTile(p, icons.page, baseURL),
+        ...pageTile(p, baseURL),
         to: p.isRecordPage
           ? { name: 'page.record', params: { slug, pageID: p.pageID, recordID: '0' } }
           : { name: 'page', params: { slug, pageID: p.pageID } },
@@ -81,7 +80,7 @@ export function composeNavGroups({ slug, pages, modules, canManage, icons, label
           key: `admin-page-${p.pageID}`,
           label: pageLabel(p),
           search: p.handle || '',
-          ...pageTile(p, icons.page, baseURL),
+          ...pageTile(p, baseURL),
           to: { name: 'admin.pages.edit', params: { slug, pageID: p.pageID } },
         })),
       },
