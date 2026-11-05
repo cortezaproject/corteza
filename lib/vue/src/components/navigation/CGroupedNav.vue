@@ -9,7 +9,7 @@
       data-testid="grouped-nav-search"
     />
 
-    <nav ref="nav" class="flex flex-col min-h-0" data-grouped-nav>
+    <nav ref="nav" class="flex flex-col flex-1 min-h-0 overflow-y-auto" data-grouped-nav>
       <div v-for="group in shown" :key="group.key" :data-nav-group="group.key">
         <div
           v-if="group.label"
