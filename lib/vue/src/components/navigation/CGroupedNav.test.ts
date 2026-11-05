@@ -38,22 +38,24 @@ describe('CGroupedNav', () => {
     expect(heads.map(h => h.text())).toEqual(['Access'])
   })
 
-  it("draws every row's tile solid in its group's hue, an item's own hue first, as the project sidebar does", () => {
+  it("draws every row's tile soft in its group's hue, an item's own hue first, its name muted, as the project sidebar does", () => {
     const w = render()
-    expect(tileOf(w, 'users')).toContain(HUES.fuchsia.solid.split(' ')[0])
+    expect(tileOf(w, 'users')).toContain(HUES.fuchsia.tint.split(' ')[0])
     expect(tileOf(w, 'users')).toContain('w-7')
-    expect(tileOf(w, 'special')).toContain(HUES.violet.solid.split(' ')[0])
-    expect(tileOf(w, 'dashboard')).toContain(HUES.gray.solid.split(' ')[0])
+    expect(tileOf(w, 'special')).toContain(HUES.violet.tint.split(' ')[0])
+    expect(tileOf(w, 'dashboard')).toContain(HUES.gray.tint.split(' ')[0])
     const label = w.find('[data-nav-item="users"] [data-nav-part="label"]').classes()
     expect(label).toContain('text-sm')
+    expect(label).toContain('text-muted-color')
     expect(label.some(c => /^font-/.test(c))).toBe(false)
   })
 
-  it('marks the current row teal', () => {
+  it("marks the current row in the theme's primary, with a solid tile", () => {
     const w = render('roles')
     const row = w.find('[data-nav-item="roles"]')
     expect(row.attributes('aria-current')).toBe('page')
-    expect(row.element.parentElement!.className).toContain('bg-teal-50')
+    expect(row.element.parentElement!.className).toContain('bg-highlight')
+    expect(row.find('[data-nav-part="label"]').classes()).toContain('text-primary')
     expect(tileOf(w, 'roles')).toContain(HUES.fuchsia.solid.split(' ')[0])
     expect(w.find('[data-nav-item="users"]').attributes('aria-current')).toBeUndefined()
   })

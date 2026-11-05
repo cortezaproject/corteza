@@ -150,7 +150,7 @@ test('a TAQ without an icon of its own shows none; All TAQs carries the TAQ icon
   await expect(page.locator('#topbar-title')).toContainText(`E2E drawer plain TAQ ${STAMP}`)
   await expect(page.locator('#topbar-title [data-topbar-part="tile"]')).toHaveCount(0)
   await expect(tile(page, 'all').locator('i')).toHaveClass(/pi-bolt/)
-  await expect(tile(page, 'all')).toHaveClass(/bg-orange-500/)
+  await expect(tile(page, 'all')).toHaveClass(/bg-orange-100/)
 })
 
 test('a chatbot picks its icon in General; the drawer and the server keep it', async ({

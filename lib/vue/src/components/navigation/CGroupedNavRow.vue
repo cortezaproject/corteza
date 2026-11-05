@@ -1,12 +1,8 @@
 <template>
   <div class="flex flex-col" :data-nav-depth="depth">
     <div
-      class="flex items-center rounded-lg border transition-colors"
-      :class="
-        current
-          ? 'bg-teal-50 border-teal-200 dark:bg-teal-950/30 dark:border-teal-800/60'
-          : 'border-transparent hover:bg-emphasis'
-      "
+      class="flex items-center rounded-lg transition-colors"
+      :class="current ? 'bg-highlight' : 'hover:bg-emphasis'"
     >
       <component
         :is="item.to ? RouterLink : 'button'"
@@ -26,7 +22,11 @@
           <i v-else :class="item.icon" aria-hidden="true" />
         </span>
         <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-          <span class="text-sm text-color whitespace-normal break-words" data-nav-part="label">
+          <span
+            class="text-sm whitespace-normal break-words"
+            :class="current ? 'text-primary' : 'text-muted-color'"
+            data-nav-part="label"
+          >
             {{ item.label }}
           </span>
           <CLabelList
@@ -80,11 +80,13 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import CLabelList from '../label/CLabelList.vue'
 import type { GroupedNavItem } from './CGroupedNav.vue'
-import { tile } from '../../utils/hues'
+import { hue, tile } from '../../utils/hues'
 
 // One row of a CGroupedNav and the rows nested under it, drawn as the project
-// sidebar draws its rows: a 28 px solid tile in the item's hue, else the one it
-// inherits, then the name in regular weight and any labels under it. The tile
+// sidebar draws its rows: a 28 px tile in the item's hue, else the one it
+// inherits, then the name in regular weight and any labels under it. The open
+// row is the theme's highlight with its tile solid; every other row is muted
+// with its tile soft. The tile
 // is the item's image, else its icon; an item with neither has no tile.
 // Nested rows match, indented on a rail from their parent's tile. A row with
 // rows under it ends in a chevron that folds them without following the
@@ -117,6 +119,9 @@ const current = computed(() => props.item.key === props.currentKey)
 const tint = computed(() => props.item.hue || props.hue)
 const hasChildren = computed(() => !!props.item.children?.length)
 const open = computed(() => props.forceOpen || props.expandedKeys.has(props.item.key))
-const tileClass = computed(() => (props.item.image ? 'bg-emphasis' : tile(tint.value)))
+const tileClass = computed(() => {
+  if (props.item.image) return 'bg-emphasis'
+  return current.value ? tile(tint.value) : hue(tint.value).tint
+})
 const hasLabels = computed(() => Object.keys(props.item.labels || {}).length > 0)
 </script>
