@@ -220,7 +220,7 @@ func aiSystemVersion(f *Facts) string {
 	if f.AiSystem == nil || f.Version == nil {
 		return ""
 	}
-	return fmt.Sprintf("%s on %s (%s)", f.AiSystem.Handle, VersionName(f.Version), f.Version.Status)
+	return fmt.Sprintf("%s on %s (%s)", firstSet(f.AiSystem.Meta.Short, f.AiSystem.Handle), VersionName(f.Version), f.Version.Status)
 }
 
 var annex3Words = map[string]string{
@@ -558,6 +558,16 @@ func listText(items []string, max int) string {
 		return items[0]
 	}
 	return strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
+}
+
+// firstSet is the first of ss with text.
+func firstSet(ss ...string) string {
+	for _, s := range ss {
+		if s = strings.TrimSpace(s); s != "" {
+			return s
+		}
+	}
+	return ""
 }
 
 func joinNonEmpty(sep string, ss ...string) string {

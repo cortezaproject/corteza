@@ -628,9 +628,9 @@
           },
           {
             "requirement": "Deployers and distributors informed",
-            "where": "Manage › Event log",
-            "area": "manage.eventLog",
-            "source": "activity",
+            "where": "",
+            "area": "",
+            "source": "",
             "example": "All three deployers notified on 18 Aug 2026 under Art. 20."
           },
           {
@@ -903,9 +903,9 @@
           },
           {
             "requirement": "Information given to the provider",
-            "where": "Manage › Event log",
-            "area": "manage.eventLog",
-            "source": "activity",
+            "where": "",
+            "area": "",
+            "source": "",
             "example": "Two findings reported upstream in the period."
           }
         ]

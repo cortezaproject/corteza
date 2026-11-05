@@ -44,7 +44,7 @@ func TestEuCatalogue(t *testing.T) {
 		}
 	}
 	req.Equal(154, total)
-	req.Equal(108, sourced)
+	req.Equal(106, sourced)
 
 	_, ok = r.Obligation("nope")
 	req.False(ok)
@@ -75,7 +75,7 @@ func TestSources(t *testing.T) {
 		"aiSystem.name":          "credit-screen — Screens loan applications",
 		"aiSystem.purpose":       "Flags loan applications for a human decision",
 		"aiSystem.riskClass":     "High-risk",
-		"aiSystem.version":       "credit-screen on v2 (draft)",
+		"aiSystem.version":       "Screens loan applications on v2 (draft)",
 		"aiSystem.annex3":        "Annex III point 5 — access to essential private and public services and benefits",
 		"aiSystem.role":          "Provider and deployer",
 		"aiSystem.transp":        "The system interacts directly with people (Art. 50(1))",
