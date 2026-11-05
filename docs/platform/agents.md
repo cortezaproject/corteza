@@ -116,9 +116,14 @@ leave both empty: it is given the provider marked as the default once there is
 one, and an empty model is the provider's default model, or else the one Human
 recommends for that kind of provider. With **Temperature** off the agent sends
 none and the model's default applies; models that do not take a temperature
-are sent none either way. The conversation budget counts what the conversation spends:
-tokens the provider serves from its prompt cache count at a tenth, since they
-cost about a tenth.
+are sent none either way. The conversation budget counts what the conversation spends,
+each token weighed by what it costs against a fresh input token on that model:
+on Claude an output token counts five times, one read from the prompt cache a
+tenth (a twentieth on Opus 5.5, a fortieth on Fable 5.1) and one written to it
+a quarter more; OpenAI's reasoning models count output six times, Mistral three
+times, and a provider Human does not know four times. A provider's own weights can be set through
+the API, in its `config.profile` (`outputWeight`, `cacheReadWeight`,
+`cacheWriteWeight`).
 
 **Effort** says how hard a reasoning model works on each answer: Quick is
 fastest and cheapest, Thorough takes longer and costs more, and left unset the
