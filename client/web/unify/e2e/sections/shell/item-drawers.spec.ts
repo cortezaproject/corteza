@@ -12,6 +12,7 @@ const STAMP = Date.now()
 let workflowID = ''
 let automationID = ''
 let chatbotID = ''
+let agentID = ''
 
 const open = (page: Page, section: string) =>
   page.addInitScript(
@@ -42,6 +43,18 @@ test.beforeAll(async ({ api }) => {
       meta: { short: `E2E drawer TAQ ${STAMP}`, icon: { type: 'brand', value: 'github' } },
     })
   ).automationID
+  // The agent editor's Save validates a provider and a model.
+  const { set: providers } = await api.system('llmProviderList', {})
+  const provider = providers.find((p: any) => p.status === 'active') ?? providers[0]
+  agentID = (
+    await api.system('agentCreate', {
+      meta: { short: `E2E drawer agent ${STAMP}`, description: '' },
+      behavior: { systemPrompt: 'Answer briefly.' },
+      execution: {
+        model: { llmProviderID: provider.llmProviderID, model: 'mistral-small-latest' },
+      },
+    })
+  ).agentID
   chatbotID = (
     await api.system('chatbotCreate', {
       name: `E2E drawer chatbot ${STAMP}`,
@@ -54,6 +67,7 @@ test.afterAll(async ({ api }) => {
   if (workflowID) await api.automation('workflowDelete', { workflowID }).catch(() => {})
   if (automationID) await api.automation('ngAutomationDelete', { automationID }).catch(() => {})
   if (chatbotID) await api.system('chatbotDelete', { chatbotID }).catch(() => {})
+  if (agentID) await api.system('agentDelete', { agentID }).catch(() => {})
 })
 
 test('a disabled workflow without an icon is its kind in orange; one picked shows after Save', async ({
@@ -129,6 +143,26 @@ test('a chatbot picks its icon in General; the drawer and the server keep it', a
   await expect(tile(page, chatbotID).locator('i')).toHaveClass(/pi-comments/)
   const saved = await api.system('chatbotRead', { chatbotID })
   expect(saved.icon).toBe('pi pi-comments')
+})
+
+test('an agent picks its icon and colour beside its name; the drawer and the server keep them', async ({
+  page,
+  api,
+}) => {
+  await open(page, 'agentic')
+  await page.goto(`/agentic/${agentID}/edit`)
+  await expect(row(page, agentID)).toHaveAttribute('aria-current', 'page', { timeout: 30000 })
+  await expect(tile(page, agentID)).toHaveClass(/bg-violet-600/)
+
+  const picker = page.locator('[data-testid="agent-tile"]')
+  await picker.locator('[data-test-id="item-icon-briefcase"]').click()
+  await picker.locator('[data-test-id="item-color-rose"]').click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+
+  await expect(tile(page, agentID)).toHaveClass(/bg-rose-[67]00/)
+  await expect(tile(page, agentID).locator('i')).toHaveClass(/pi-briefcase/)
+  const saved = await api.system('agentRead', { agentID })
+  expect(saved.meta).toMatchObject({ icon: 'pi pi-briefcase', color: 'rose' })
 })
 
 test('the list headers take their section hue', async ({ page }) => {
