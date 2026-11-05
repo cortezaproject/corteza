@@ -433,3 +433,32 @@ func TestScriptStepFailureCarriesItsLogs(t *testing.T) {
 	require.NotContains(t, err.Error(), "INFO line 5\n")
 	require.Contains(t, err.Error(), "INFO line 25")
 }
+
+// TL;DR: ctx.randomToken() hands a script a secret from a secure source, 43
+// URL-safe characters by default, a different one each call; a size too
+// small for a secret is refused.
+func TestScriptRandomToken(t *testing.T) {
+	f := newScriptFixture()
+
+	res, err := f.h.TestScript(context.Background(), ScriptTestRequest{
+		Source: `async function exec(args, ctx) {
+  const a = await ctx.randomToken()
+  const b = await ctx.randomToken()
+  const short = await ctx.randomToken(16)
+  return { a, b, short }
+}`,
+	})
+	require.NoError(t, err)
+	require.Empty(t, res.Error)
+
+	out := res.Result.(map[string]any)
+	require.Regexp(t, `^[A-Za-z0-9_-]{43}$`, out["a"])
+	require.NotEqual(t, out["a"], out["b"])
+	require.Len(t, out["short"], 22)
+
+	res, err = f.h.TestScript(context.Background(), ScriptTestRequest{
+		Source: "async function exec(args, ctx) {\n  return await ctx.randomToken(8)\n}",
+	})
+	require.NoError(t, err)
+	require.Contains(t, res.Error, "16 to 64 bytes")
+}

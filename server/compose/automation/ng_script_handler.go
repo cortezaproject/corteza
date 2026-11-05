@@ -364,8 +364,9 @@ func (r *scriptRun) context() map[string]any {
 	}
 
 	return map[string]any{
-		"namespace": ns,
-		"project":   project,
+		"namespace":   ns,
+		"project":     project,
+		"randomToken": jsenv.AsyncFunc(scriptRandomToken),
 		"Compose": map[string]any{
 			"findRecords":    jsenv.AsyncFunc(r.findRecords),
 			"findRecordByID": jsenv.AsyncFunc(r.findRecordByID),
@@ -376,6 +377,31 @@ func (r *scriptRun) context() map[string]any {
 			"notify": jsenv.AsyncFunc(r.notify),
 		},
 	}
+}
+
+// randomToken(bytes?) is a secret from the operating system's secure source,
+// as expr's randomToken() gives one
+func scriptRandomToken(_ context.Context, args []any) (any, error) {
+	if len(args) == 0 || args[0] == nil {
+		return expr.RandomToken()
+	}
+	if len(args) > 1 {
+		return nil, fmt.Errorf("randomToken takes at most one argument, the number of bytes")
+	}
+
+	var n int
+	switch v := args[0].(type) {
+	case int64:
+		n = int(v)
+	case float64:
+		if v != math.Trunc(v) {
+			return nil, fmt.Errorf("randomToken takes a whole number of bytes, got %v", v)
+		}
+		n = int(v)
+	default:
+		return nil, fmt.Errorf("randomToken takes a number of bytes, got %T", args[0])
+	}
+	return expr.RandomToken(n)
 }
 
 // findRecords(module, query?, { limit, sort, namespace })

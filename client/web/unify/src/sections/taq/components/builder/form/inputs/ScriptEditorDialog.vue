@@ -279,6 +279,7 @@ const helpers = [
   { key: 'saveRecord', call: 'ctx.Compose.saveRecord(record | { module, values })' },
   { key: 'deleteRecord', call: 'ctx.Compose.deleteRecord(record)' },
   { key: 'notify', call: 'ctx.System.notify(user, { title, description?, link? })' },
+  { key: 'randomToken', call: 'ctx.randomToken(bytes?)' },
   { key: 'log', call: 'ctx.log.info(…), ctx.log.warn(…), ctx.log.error(…)' },
   { key: 'namespace', call: 'ctx.namespace' },
   { key: 'project', call: 'ctx.project' },

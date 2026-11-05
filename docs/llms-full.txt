@@ -2262,6 +2262,19 @@ random(10)
 // → a number from 0 up to 10
 ```
 
+### `randomToken` {#randomToken}
+
+```ts
+randomToken(bytes?: Integer): String
+```
+
+A secret nobody can guess: `bytes` random bytes (32 when left out, 16 to 64) from the operating system's secure source, as URL-safe base64 with no padding, so 32 bytes give 43 characters. Use it for share codes and other secrets; `random` is not safe for them.
+
+```js
+randomToken()
+// → a 43-character URL-safe code
+```
+
 ### `int` {#int}
 
 ```ts
@@ -8100,7 +8113,7 @@ List TAQs (Trigger Action Query automations), or fetch one whole. Scoped to a pr
 
 &#x20;Listed under `/api/mcp/project`.
 
-Test-run the source of a TAQ Script step (function scriptRun) once, as a dry run, before putting it in a step or after changing it. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Returns what the script returned, every line it logged through ctx.log, its error with line and column when it threw, and how long it took. A script that throws is a normal answer with 'error' set, not a failed call. Nothing is written: ctx.Compose.saveRecord and deleteRecord and ctx.System.notify are only logged as 'would save …', 'would delete …', 'would notify …'; finds run for real with your permissions. The source must define a function named exec: async function exec(args, ctx) { … }. ctx offers ctx.Compose.findRecords(module, query?, {limit, sort}), findRecordByID(module, id), saveRecord(record | {module, values}), deleteRecord(record), ctx.System.notify(user, {title, description?, link?}), ctx.log.info/warn/error, ctx.namespace and ctx.project. Modules are named by handle and resolve in the project's namespace; outside a project every call names its namespace with {namespace: '\<handle>'}. A run stops at its timeout (default 5 s, at most 30 s); memory is not limited, so avoid building huge values. The step itself is written with system\_project\_taq\_create or system\_project\_taq\_update: a function step with ref scriptRun and the arguments source (the script, type String), args (Vars) and timeout (Integer seconds).
+Test-run the source of a TAQ Script step (function scriptRun) once, as a dry run, before putting it in a step or after changing it. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Returns what the script returned, every line it logged through ctx.log, its error with line and column when it threw, and how long it took. A script that throws is a normal answer with 'error' set, not a failed call. Nothing is written: ctx.Compose.saveRecord and deleteRecord and ctx.System.notify are only logged as 'would save …', 'would delete …', 'would notify …'; finds run for real with your permissions. The source must define a function named exec: async function exec(args, ctx) { … }. ctx offers ctx.Compose.findRecords(module, query?, {limit, sort}), findRecordByID(module, id), saveRecord(record | {module, values}), deleteRecord(record), ctx.System.notify(user, {title, description?, link?}), ctx.randomToken(bytes?) (a secret from a secure source, 32 bytes as 43 URL-safe characters by default; Math.random is not safe for secrets), ctx.log.info/warn/error, ctx.namespace and ctx.project. Modules are named by handle and resolve in the project's namespace; outside a project every call names its namespace with {namespace: '\<handle>'}. A run stops at its timeout (default 5 s, at most 30 s); memory is not limited, so avoid building huge values. The step itself is written with system\_project\_taq\_create or system\_project\_taq\_update: a function step with ref scriptRun and the arguments source (the script, type String), args (Vars) and timeout (Integer seconds).
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -8957,7 +8970,7 @@ List TAQs (Trigger Action Query automations), or fetch one whole. Omit 'taq' to 
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Test-run the source of a TAQ Script step (function scriptRun) once, as a dry run, before putting it in a step or after changing it. Returns what the script returned, every line it logged through ctx.log, its error with line and column when it threw, and how long it took. A script that throws is a normal answer with 'error' set, not a failed call. Nothing is written: ctx.Compose.saveRecord and deleteRecord and ctx.System.notify are only logged as 'would save …', 'would delete …', 'would notify …'; finds run for real with your permissions. The source must define a function named exec: async function exec(args, ctx) { … }. ctx offers ctx.Compose.findRecords(module, query?, {limit, sort}), findRecordByID(module, id), saveRecord(record | {module, values}), deleteRecord(record), ctx.System.notify(user, {title, description?, link?}), ctx.log.info/warn/error, ctx.namespace and ctx.project. Modules are named by handle and resolve in the project's namespace; outside a project every call names its namespace with {namespace: '\<handle>'}. A run stops at its timeout (default 5 s, at most 30 s); memory is not limited, so avoid building huge values. The step itself is written with automation\_taq\_create or automation\_taq\_update: a function step with ref scriptRun and the arguments source (the script, type String), args (Vars) and timeout (Integer seconds).
+Test-run the source of a TAQ Script step (function scriptRun) once, as a dry run, before putting it in a step or after changing it. Returns what the script returned, every line it logged through ctx.log, its error with line and column when it threw, and how long it took. A script that throws is a normal answer with 'error' set, not a failed call. Nothing is written: ctx.Compose.saveRecord and deleteRecord and ctx.System.notify are only logged as 'would save …', 'would delete …', 'would notify …'; finds run for real with your permissions. The source must define a function named exec: async function exec(args, ctx) { … }. ctx offers ctx.Compose.findRecords(module, query?, {limit, sort}), findRecordByID(module, id), saveRecord(record | {module, values}), deleteRecord(record), ctx.System.notify(user, {title, description?, link?}), ctx.randomToken(bytes?) (a secret from a secure source, 32 bytes as 43 URL-safe characters by default; Math.random is not safe for secrets), ctx.log.info/warn/error, ctx.namespace and ctx.project. Modules are named by handle and resolve in the project's namespace; outside a project every call names its namespace with {namespace: '\<handle>'}. A run stops at its timeout (default 5 s, at most 30 s); memory is not limited, so avoid building huge values. The step itself is written with automation\_taq\_create or automation\_taq\_update: a function step with ref scriptRun and the arguments source (the script, type String), args (Vars) and timeout (Integer seconds).
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

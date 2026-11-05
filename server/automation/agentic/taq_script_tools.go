@@ -22,7 +22,9 @@ func (h *taqHandler) registerScriptTest() {
 					"The source must define a function named exec: async function exec(args, ctx) { … }. ctx "+
 					"offers ctx.Compose.findRecords(module, query?, {limit, sort}), findRecordByID(module, id), "+
 					"saveRecord(record | {module, values}), deleteRecord(record), ctx.System.notify(user, {title, "+
-					"description?, link?}), ctx.log.info/warn/error, ctx.namespace and ctx.project. Modules are "+
+					"description?, link?}), ctx.randomToken(bytes?) (a secret from a secure source, 32 bytes as 43 "+
+					"URL-safe characters by default; Math.random is not safe for secrets), "+
+					"ctx.log.info/warn/error, ctx.namespace and ctx.project. Modules are "+
 					"named by handle and resolve in the project's namespace; outside a project every call names "+
 					"its namespace with {namespace: '<handle>'}. "+
 					"A run stops at its timeout (default 5 s, at most 30 s); memory is not limited, so avoid "+

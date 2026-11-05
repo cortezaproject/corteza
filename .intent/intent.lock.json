@@ -2536,6 +2536,11 @@
       "doc": "client/web/unify/src/sections/taq/components/builder/form/inputs/registry.intent.md",
       "t": "2026-11-03"
     },
+    "client/web/unify/src/sections/taq/components/builder/form/inputs/ScriptEditorDialog.vue": {
+      "h": "789366f5cead",
+      "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
+      "t": "2026-11-05"
+    },
     "client/web/unify/src/sections/taq/components/builder/form/InputSchemaEditor.vue": {
       "h": "92a9cd8ad1de",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",

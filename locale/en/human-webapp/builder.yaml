@@ -330,6 +330,7 @@ script:
       namespace: The namespace the script works in.
       notify: Sends a notification to a user, with a title and an optional description and link.
       project: The project the TAQ belongs to, when it belongs to one.
+      randomToken: A secret nobody can guess, such as a share code, from the operating system's secure source. 32 random bytes unless you pass 16 to 64, as 43 URL-safe characters. Math.random is not safe for secrets.
       saveRecord: Creates or updates a record, from a record that was found or from a module and its values.
     rules:
       memory: Memory is not limited, so avoid loops over very large numbers of records.

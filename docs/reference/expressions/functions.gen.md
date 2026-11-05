@@ -521,6 +521,19 @@ random(10)
 // → a number from 0 up to 10
 ```
 
+### `randomToken` {#randomToken}
+
+```ts
+randomToken(bytes?: Integer): String
+```
+
+A secret nobody can guess: `bytes` random bytes (32 when left out, 16 to 64) from the operating system's secure source, as URL-safe base64 with no padding, so 32 bytes give 43 characters. Use it for share codes and other secrets; `random` is not safe for them.
+
+```js
+randomToken()
+// → a 43-character URL-safe code
+```
+
 ### `int` {#int}
 
 ```ts

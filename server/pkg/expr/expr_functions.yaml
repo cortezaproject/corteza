@@ -316,6 +316,16 @@ groups:
           `int()` or `floor()` for a whole number. Negative bounds fail.
         example: { expr: 'random(10)', note: 'a number from 0 up to 10' }
 
+      - name: randomToken
+        params: [{ name: bytes, type: Integer, optional: true }]
+        returns: String
+        description: >-
+          A secret nobody can guess: `bytes` random bytes (32 when left out,
+          16 to 64) from the operating system's secure source, as URL-safe
+          base64 with no padding, so 32 bytes give 43 characters. Use it for
+          share codes and other secrets; `random` is not safe for them.
+        example: { expr: 'randomToken()', note: 'a 43-character URL-safe code' }
+
       - name: int
         params: [{ name: value, type: Any }]
         returns: Integer

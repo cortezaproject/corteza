@@ -57,6 +57,7 @@ var builtInFunctionNames = map[string]struct{}{
 	"pow":           {},
 	"push":          {},
 	"random":        {},
+	"randomToken":   {},
 	"repeat":        {},
 	"replace":       {},
 	"round":         {},
