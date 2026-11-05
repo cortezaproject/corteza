@@ -29,6 +29,10 @@ API endpoint) and an **API Key**.
 The API key is write-only: once saved it is never shown again, only replaced
 with **Update API Key**. Agents pick a provider and one of the models it offers.
 
+People who can edit a provider also see its **Usage**: every call agents made
+through it, counted in the tokens the provider reported, by model and by agent,
+with a **Tokens, 30 days** column on the provider list.
+
 ## The Human Assistant
 
 Human ships with one agent, the **Human Assistant**, offered in the Assistant on
@@ -48,7 +52,7 @@ there is more than one provider. To change what it does, create your own agent.
 
 The editor lists its sections down the left in three groups: **Build**
 (Instructions, Knowledge, Tools & access), **Run** (Model & limits, Safety,
-Deployment) and **Operate** (Inspect, History), with a live chat beside them so
+Deployment) and **Operate** (Inspect, History, Usage), with a live chat beside them so
 you can test the agent as you change it. The agent's **Name** and **Status**
 sit above the sections; only active agents can be invoked.
 
@@ -176,9 +180,15 @@ it. An agent with no tools answers only from what it knows.
 Once saved, an agent can be tested in the chat beside the editor.
 
 - **Inspect** shows each run step by step under **Exchanges** — every tool
-  call with its arguments and result, and the tokens used — and the full
+  call with its arguments and result, each call's input, cached and output
+  tokens, and how much of the conversation budget the run used — and the full
   prompt the model was given under **Prompt**.
 - **History** lists past conversations; opening one continues it.
+- **Usage**, shown to people who can edit the agent, counts the tokens of every
+  model call the agent made, guard checks included, over 7 days to a year:
+  input, cache reads, cache writes and output, per day, by model and by
+  conversation. Tokens are counted as the provider reported them; Human shows
+  no prices.
 
 ## Where agents run
 
