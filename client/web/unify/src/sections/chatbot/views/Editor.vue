@@ -1,9 +1,12 @@
 <template>
   <Teleport to="#topbar-title" defer>
     <span v-if="isCreate">{{ $t('chatbot.editor.titleCreate') }}</span>
-    <span v-else class="font-semibold">
-      {{ chatbot?.name || chatbot?.handle || $t('chatbot.editor.titleEdit') }}
-    </span>
+    <template v-else>
+      <TopbarTile v-bind="topbarTile" />
+      <span class="font-semibold">
+        {{ chatbot?.name || chatbot?.handle || $t('chatbot.editor.titleEdit') }}
+      </span>
+    </template>
   </Teleport>
 
   <CLoadingState v-if="loading" fill />
@@ -126,7 +129,9 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useChatbotStore } from '@planetcrust/human-vue'
-import { resourceKind } from '@planetcrust/human-vue'
+import { CONCERN_HUES, resourceKind } from '@planetcrust/human-vue'
+import TopbarTile from '@/components/TopbarTile.vue'
+import { itemTopbarTile } from '@/utils/itemNav'
 
 import General from './Editor/General.vue'
 import Styling from './Editor/Styling.vue'
@@ -145,6 +150,16 @@ const {
 } = components
 
 const route = useRoute()
+
+// The chatbot's tile before its name in the topbar, as its drawer row draws it.
+const topbarTile = computed(() =>
+  itemTopbarTile({
+    icon: chatbot.value?.icon,
+    color: chatbot.value?.color,
+    kindIcon: resourceKind('system:chatbot').icon,
+    hue: CONCERN_HUES.ai,
+  }),
+)
 const rbac = useRBACStore()
 const canCreate = computed(() => rbac.can('system/', 'chatbot.create'))
 const router = useRouter()

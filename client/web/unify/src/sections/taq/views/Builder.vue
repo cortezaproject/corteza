@@ -6,6 +6,7 @@
       class="flex items-center gap-2 group/title hover:bg-surface-hover px-2 py-1 rounded-border cursor-pointer -ml-2 transition-colors"
       @click="showConfigDialog = true"
     >
+      <TopbarTile v-if="editor.isSaved.value" v-bind="topbarTile" />
       {{ editor.name.value }}
       <Button
         icon="pi pi-pencil"
@@ -597,6 +598,9 @@ import {
   traceFrameFor,
 } from '@/sections/taq/utils/trace-path'
 import { placeIssues } from '@/sections/taq/utils/taq-issues'
+import TopbarTile from '@/components/TopbarTile.vue'
+import { itemTopbarTile } from '@/utils/itemNav'
+import { CONCERN_HUES, resourceKind } from '@planetcrust/human-vue'
 import {
   useAutomationStore,
   useRBACStore,
@@ -753,6 +757,16 @@ const showUnsavedDialog = ref(false)
 
 // Config Modal State
 const showConfigDialog = ref(false)
+
+// The TAQ's tile before its name in the topbar, as its drawer row draws it.
+const topbarTile = computed(() =>
+  itemTopbarTile({
+    icon: editor.automation.value.meta?.icon,
+    color: editor.automation.value.meta?.color,
+    kindIcon: resourceKind('automation:ng-automation').icon,
+    hue: CONCERN_HUES.automation,
+  }),
+)
 
 function handleConfigSave({ name, description, labels, runAs, icon, color }) {
   const meta = { ...editor.automation.value.meta, short: name, description }

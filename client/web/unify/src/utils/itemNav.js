@@ -47,3 +47,9 @@ export function itemRow({ key, label, search, icon, color, kindIcon, labels, pro
     to,
   }
 }
+
+// An item's tile in the topbar: what its drawer row draws, in its concern's
+// hue when it has no colour of its own.
+export function itemTopbarTile({ icon, color, kindIcon, hue }) {
+  return { image: '', ...itemTile(icon, kindIcon), hue: isHue(color) ? color : hue }
+}

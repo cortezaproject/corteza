@@ -125,6 +125,7 @@ test('a TAQ keeps its logo when only its colour changes, and takes a preset pick
   await dialog.getByRole('button', { name: 'Apply', exact: true }).click()
   await byTestId(page, 'taq-save').click()
   await expect(tile(page, automationID).locator('i')).toHaveClass(/pi-bell/)
+  await expect(page.locator('[data-topbar-part="tile"] i')).toHaveClass(/pi-bell/)
   await expect(tile(page, automationID)).toHaveClass(/bg-amber-/)
   const saved = await api.automation('ngAutomationRead', { automationID })
   expect(saved.meta.icon).toEqual({ type: 'name', value: 'pi pi-bell' })
@@ -161,6 +162,10 @@ test('an agent picks its icon and colour beside its name; the drawer and the ser
 
   await expect(tile(page, agentID)).toHaveClass(/bg-rose-[67]00/)
   await expect(tile(page, agentID).locator('i')).toHaveClass(/pi-briefcase/)
+  // The topbar draws the same tile before the agent's name.
+  const topbar = page.locator('#topbar-title [data-topbar-part="tile"]')
+  await expect(topbar).toHaveClass(/bg-rose-[67]00/)
+  await expect(topbar.locator('i')).toHaveClass(/pi-briefcase/)
   const saved = await api.system('agentRead', { agentID })
   expect(saved.meta).toMatchObject({ icon: 'pi pi-briefcase', color: 'rose' })
 })
