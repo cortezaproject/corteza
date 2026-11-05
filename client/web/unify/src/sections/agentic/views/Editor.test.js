@@ -245,6 +245,22 @@ describe('Agent editor rail', () => {
     }
   })
 
+  it('counts the conversations History lists', async () => {
+    const w = await mountEditor()
+    api.aiConversationList.mockResolvedValue({
+      set: [{ aiConversationID: '1' }, { aiConversationID: '2' }, { aiConversationID: '3' }],
+      filter: { total: 3 },
+    })
+    await w.find('[data-editor-sections-view="history"]').trigger('click')
+    await flushPromises()
+
+    expect(api.aiConversationList).toHaveBeenLastCalledWith(
+      expect.objectContaining({ agentID: '7', incTotal: true }),
+    )
+    const list = w.findAllComponents({ name: 'CResourceList' }).at(-1)
+    expect(list.vm.$attrs.pagination.total).toBe(3)
+  })
+
   it('puts the built-in notice above the editor, not under it', async () => {
     const w = await mountEditor({
       agent: agentRecord({ meta: { short: 'Helper', system: true, sidebarRoles: [] } }),

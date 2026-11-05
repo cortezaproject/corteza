@@ -1541,6 +1541,7 @@ async function loadConversations() {
       sort: `${sortingConversations.value.sortBy} ${sortingConversations.value.sortDesc ? 'DESC' : 'ASC'}`,
       limit: pagingConversations.value.limit,
       pageCursor: pagingConversations.value.pageCursor,
+      incTotal: true,
     })
     agentConversations.value = res.set || []
 
@@ -1548,6 +1549,7 @@ async function loadConversations() {
       ...pagingConversations.value,
       nextPage: res.filter?.nextPage || '',
       prevPage: res.filter?.prevPage || '',
+      total: res.filter?.total ?? agentConversations.value.length,
     }
   } catch (e) {
     if (e.message !== 'canceled') {
