@@ -133,6 +133,7 @@ var sources = map[string]source{
 
 	"incidents":       requestsText(types.ProjectRequestIncident, "incident", "incidents"),
 	"privacyRequests": requestsText(types.ProjectRequestPrivacy, "privacy request", "privacy requests"),
+	"breaches":        breachesText,
 	"reviews":         requestsText(types.ProjectRequestReview, "review", "reviews"),
 	"tasks":           requestsText(types.ProjectRequestTask, "task", "tasks"),
 	"incident": func(f *Facts) string {
@@ -470,6 +471,26 @@ func requestsText(kind, one, many string) source {
 		}
 		return fmt.Sprintf("%s, %d resolved: %s", countText(len(refs), one, many), resolved, listText(refs, maxListed))
 	}
+}
+
+// breachesText is the chain's breach assessments, each with whether it had to
+// be notified under Art. 33.
+func breachesText(f *Facts) string {
+	var refs []string
+	notified := 0
+	for _, r := range f.Requests {
+		if !r.IsBreachAssessment() {
+			continue
+		}
+		refs = append(refs, r.Ref()+" "+r.Title)
+		if r.Meta.Fields[types.BreachNotificationField] == "yes" {
+			notified++
+		}
+	}
+	if len(refs) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s, %d notifiable: %s", countText(len(refs), "breach", "breaches"), notified, listText(refs, maxListed))
 }
 
 func activityText(f *Facts) string {

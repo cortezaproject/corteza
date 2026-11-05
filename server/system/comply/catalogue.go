@@ -99,6 +99,15 @@ var regimes = map[string]*Regime{
 		},
 		Labels: Labels{Recipient: "Retained for", Channel: "Held as", Cadence: "Review cadence", Due: "Next due"},
 	},
+	types.ComplyRegimeGdpr: {
+		Key: types.ComplyRegimeGdpr, Section: types.ComplyRegimes[types.ComplyRegimeGdpr], RefPrefix: "GDPR",
+		Name: "GDPR",
+		StatusWords: map[string]string{
+			types.SubmissionAuto: "Auto-drafted", types.SubmissionDraft: "Draft", types.SubmissionReview: "In review",
+			types.SubmissionSubmitted: "Filed", types.SubmissionAck: "Closed", types.SubmissionOverdue: "Overdue",
+		},
+		Labels: Labels{Recipient: "Addressed to", Channel: "Held as", Cadence: "Review cadence", Due: "Deadline"},
+	},
 }
 
 func init() {

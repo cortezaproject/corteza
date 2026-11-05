@@ -1,0 +1,1871 @@
+[
+  {
+    "key": "gdpr_ropa",
+    "icon": "list",
+    "color": "#7c3aed",
+    "name": "Record of processing activities",
+    "art": "Art. 30",
+    "role": "Controller",
+    "risk": "Accountability",
+    "channel": "Held on file",
+    "recipient": "Held by the controller; made available to the supervisory authority on request",
+    "cadence": "Kept current; reviewed at each published version",
+    "blurb": "The register Art. 30 requires: every purpose this project processes personal data for, whose data it is, who receives it, how long it is kept and how it is protected.",
+    "sections": [
+      {
+        "title": "Controller and contacts",
+        "legalRef": "Art. 30(1)(a)",
+        "rows": [
+          {
+            "requirement": "Name and contact details of the controller",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Acme Financial Operations B.V., Keizersgracht 241, Amsterdam · privacy@acme.example."
+          },
+          {
+            "requirement": "Data protection officer",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Marta Kowalska, Governance Co-ordinator, designated as DPO · dpo@acme.example."
+          },
+          {
+            "requirement": "Joint controllers, where any",
+            "example": "None. The three deploying business units act inside a single controller."
+          },
+          {
+            "requirement": "Representative in the Union",
+            "example": "Not applicable — the controller is established in the Union."
+          }
+        ]
+      },
+      {
+        "title": "Purposes, people and data",
+        "legalRef": "Art. 30(1)(b)–(c)",
+        "rows": [
+          {
+            "requirement": "Purposes of the processing",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.purpose",
+            "example": "Confirmation of automated decisions above a monetary threshold by a named co-ordinator; perimeter monitoring at three sites."
+          },
+          {
+            "requirement": "Categories of data subjects",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios.parties",
+            "example": "Customers and applicants; employees, contractors, site visitors and passers-by within camera range."
+          },
+          {
+            "requirement": "Categories of personal data",
+            "where": "Govern › Data Governance",
+            "area": "govern.sensitiveData",
+            "source": "dataGovernance",
+            "example": "Eleven mapped fields — three Confidential, eight Internal — plus camera imagery from three sites."
+          },
+          {
+            "requirement": "Special categories of data",
+            "example": "None processed. Biometric identification is not enabled on the camera feeds."
+          }
+        ]
+      },
+      {
+        "title": "Recipients and transfers",
+        "legalRef": "Art. 30(1)(d)–(e)",
+        "rows": [
+          {
+            "requirement": "Categories of recipients",
+            "where": "Build › Connections",
+            "area": "build.connections",
+            "source": "connections",
+            "example": "The internal CRM outbound queue; Anthropic as inference processor; AWS as hosting processor."
+          },
+          {
+            "requirement": "Transfers to third countries",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "None. Processing stays in AWS eu-central-1 with eu-west-1 failover, model inference in the EU region only."
+          }
+        ]
+      },
+      {
+        "title": "Retention and security",
+        "legalRef": "Art. 30(1)(f)–(g)",
+        "rows": [
+          {
+            "requirement": "Erasure time limits",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Operational log twelve months; decision records five years; camera footage fourteen days unless an incident is opened."
+          },
+          {
+            "requirement": "Security measures",
+            "example": "MFA on every account with write access, role-based access per sensitivity class, TLS 1.3 in transit and AES-256 at rest."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_lawful",
+    "icon": "gavel",
+    "color": "#1f4fd8",
+    "name": "Lawful basis and legitimate interests assessment",
+    "art": "Art. 6 · Art. 5(1)",
+    "role": "Controller",
+    "risk": "Lawfulness",
+    "channel": "Held on file",
+    "recipient": "Held by the controller; produced to the supervisory authority on request",
+    "cadence": "Reviewed whenever a purpose or an input changes",
+    "blurb": "Why each purpose is lawful, and — where legitimate interests are relied on — the three-part test that has to be written down before the processing starts.",
+    "sections": [
+      {
+        "title": "Purpose and basis",
+        "legalRef": "Art. 6(1) · Art. 5(1)(b)",
+        "rows": [
+          {
+            "requirement": "Purpose each processing serves",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.purpose",
+            "example": "Two purposes, one per system, each recorded as an intended purpose before Build could select resources."
+          },
+          {
+            "requirement": "Lawful basis relied on per purpose",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Contract, Art. 6(1)(b), for the decision notifier; legitimate interests, Art. 6(1)(f), for perimeter monitoring."
+          },
+          {
+            "requirement": "Compatibility with the purpose of collection",
+            "where": "Govern › Data Governance",
+            "area": "govern.sensitiveData",
+            "source": "dataGovernance",
+            "example": "Customer Master fields are reused for the confirmation step only; no further purpose is served by them."
+          }
+        ]
+      },
+      {
+        "title": "Legitimate interests assessment",
+        "legalRef": "Art. 6(1)(f) · Recital 47",
+        "rows": [
+          {
+            "requirement": "Interest pursued",
+            "example": "Protection of staff and property at three sites that are unstaffed outside working hours."
+          },
+          {
+            "requirement": "Necessity and less intrusive alternatives",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Lighting and lock changes were considered and kept; monitoring is limited to the declared hours and to the site perimeter."
+          },
+          {
+            "requirement": "Balancing against the rights of data subjects",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Passers-by on the adjacent public path and children are recorded as affected; masking of the public path is the mitigation."
+          },
+          {
+            "requirement": "Objection route offered",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Objection route published on the site notices; an objection arrives as a privacy request in Manage."
+          }
+        ]
+      },
+      {
+        "title": "Minimisation and accuracy",
+        "legalRef": "Art. 5(1)(c)–(d)",
+        "rows": [
+          {
+            "requirement": "Minimisation applied",
+            "where": "Build › Data Layer",
+            "area": "build.dataLayer",
+            "source": "dataLayer",
+            "example": "Six of the eleven mapped fields are read by the automation; the remaining five are not passed to it."
+          },
+          {
+            "requirement": "Accuracy measures",
+            "example": "Decision accuracy 97.4% against a declared floor of 96%; corrections propagate from Customer Master on the next read."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_transparency",
+    "icon": "megaphone",
+    "color": "#95610d",
+    "name": "Information given to data subjects",
+    "art": "Art. 12 · Art. 13 · Art. 14",
+    "role": "Controller",
+    "risk": "Transparency",
+    "channel": "Published and held on file",
+    "recipient": "The people whose data is processed; the notice itself is published",
+    "cadence": "Kept current while the systems are in use",
+    "blurb": "What the privacy notice actually says, where it appears, and how the automated decision-making disclosure Art. 13(2)(f) requires is worded.",
+    "sections": [
+      {
+        "title": "Information provided",
+        "legalRef": "Art. 13(1) · Art. 14(1)",
+        "rows": [
+          {
+            "requirement": "Identity and contact of the controller and DPO",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Acme Financial Operations B.V. · privacy@acme.example · dpo@acme.example."
+          },
+          {
+            "requirement": "Purposes and lawful basis stated",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Privacy notice v2.1 states contract for the notifier and legitimate interests for monitoring, with the interest named."
+          },
+          {
+            "requirement": "Recipients named",
+            "where": "Build › Connections",
+            "area": "build.connections",
+            "source": "connections",
+            "example": "The inference processor, the hosting processor and the internal CRM queue are named."
+          },
+          {
+            "requirement": "Retention periods stated",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Twelve months for logs, five years for decision records, fourteen days for footage."
+          },
+          {
+            "requirement": "Rights and the right to complain",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "All applicable rights listed, with the Autoriteit Persoonsgegevens named as the supervisory authority."
+          }
+        ]
+      },
+      {
+        "title": "Automated decision-making disclosure",
+        "legalRef": "Art. 13(2)(f) · Art. 14(2)(g)",
+        "rows": [
+          {
+            "requirement": "Existence of automated decision-making disclosed",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.transparency.disclosure",
+            "example": "Disclosed: a decision above the threshold is prepared automatically and confirmed by a person before it takes effect."
+          },
+          {
+            "requirement": "Logic, significance and consequences explained",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "The notice explains the threshold, the confirmation step and what a delayed confirmation means for the applicant."
+          },
+          {
+            "requirement": "Where the AI disclosure appears",
+            "where": "Build › Automations",
+            "area": "build.automations",
+            "source": "automations",
+            "example": "Site notices at each entrance, the first screen of the visitor check-in, and the applicant portal for the notifier."
+          },
+          {
+            "requirement": "Accessibility of the notice",
+            "example": "Dutch and English, plain language, screen-reader text on the check-in screen."
+          }
+        ]
+      },
+      {
+        "title": "Data not obtained from the data subject",
+        "legalRef": "Art. 14(1)(f) · Art. 14(3)",
+        "rows": [
+          {
+            "requirement": "Source of the data",
+            "where": "Build › Connections",
+            "area": "build.connections",
+            "source": "connections",
+            "example": "Customer Master (PostgreSQL 15, read-only) and the camera feeds from three sites."
+          },
+          {
+            "requirement": "When the information is given",
+            "example": "Within one month of obtaining the record, or at the first communication with the person if that is sooner."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_art22",
+    "icon": "scale",
+    "color": "#6d31d6",
+    "name": "Automated decision-making safeguards",
+    "art": "Art. 22 · Recital 71",
+    "role": "Controller",
+    "risk": "Data subject rights",
+    "channel": "Held on file",
+    "recipient": "Held by the controller; the safeguards themselves are offered to the person",
+    "cadence": "Reviewed at each version and whenever the threshold moves",
+    "blurb": "Whether a decision is solely automated, and the safeguards that must exist either way: real human intervention, a route to contest, and testing for discriminatory effect.",
+    "sections": [
+      {
+        "title": "Whether Art. 22 applies",
+        "legalRef": "Art. 22(1)",
+        "rows": [
+          {
+            "requirement": "Decisions taken by automated means",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.purpose",
+            "example": "Decisions above €5,000 are prepared automatically; the system cannot act on an unconfirmed decision."
+          },
+          {
+            "requirement": "Whether the decision is solely automated",
+            "where": "Govern › AI Systems › Art. 14",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.oversight",
+            "example": "No — a named co-ordinator confirms every decision and may change or refuse it."
+          },
+          {
+            "requirement": "Legal or similarly significant effect",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Yes — access to an essential private service. The Art. 22(3) safeguards are applied regardless of the solely-automated question."
+          }
+        ]
+      },
+      {
+        "title": "Safeguards",
+        "legalRef": "Art. 22(3) · Recital 71",
+        "rows": [
+          {
+            "requirement": "Human intervention available",
+            "where": "Build › Roles",
+            "area": "build.roles",
+            "source": "roles",
+            "example": "Duty Manager and Co-ordinator roles carry the override authority; the override rate ran at 11.3% in the period."
+          },
+          {
+            "requirement": "Right to express a view and contest the decision",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Contest route published; a contested decision opens a privacy request and a review in Manage."
+          },
+          {
+            "requirement": "Meaningfulness of the human review",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Tested in the pre-publication oversight walkthrough — the confirmation screen shows the inputs and the reason for the score."
+          },
+          {
+            "requirement": "Special category data in the decision",
+            "example": "None used, so Art. 22(4) is not engaged."
+          }
+        ]
+      },
+      {
+        "title": "Discriminatory effect",
+        "legalRef": "Art. 5(1)(a) · Recital 71",
+        "rows": [
+          {
+            "requirement": "Testing performed",
+            "example": "Outcome rates compared across the recorded segments in the June sample; no material divergence found."
+          },
+          {
+            "requirement": "Measures if a disparity is found",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "A confirmed disparity opens an incident and suspends automatic preparation for the affected segment."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_dsr",
+    "icon": "user-check",
+    "color": "#1f6feb",
+    "name": "Data subject request record",
+    "art": "Art. 12 · Art. 15–21",
+    "role": "Controller",
+    "risk": "Data subject rights",
+    "channel": "Held on file",
+    "recipient": "Held by the controller; each response goes to the person who asked",
+    "cadence": "One entry per request; the register is kept per period",
+    "blurb": "Every request received, how long it took, how each right is actually served out of this project’s data, and the reason given wherever a request was refused.",
+    "sections": [
+      {
+        "title": "Requests received",
+        "legalRef": "Art. 12(3)",
+        "rows": [
+          {
+            "requirement": "Requests in the period",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "privacyRequests",
+            "example": "Three: one access, one objection to monitoring (PRV-19) and one erasure."
+          },
+          {
+            "requirement": "Time taken to respond",
+            "where": "Manage › Activity",
+            "area": "manage.eventLog",
+            "source": "activity",
+            "example": "Longest 21 days, inside the one-month limit. No Art. 12(3) extension used."
+          },
+          {
+            "requirement": "Identity verification applied",
+            "example": "Portal requests are authenticated with MFA; a postal request needs one identity document."
+          }
+        ]
+      },
+      {
+        "title": "How each right is served",
+        "legalRef": "Art. 15–21",
+        "rows": [
+          {
+            "requirement": "Access, including a copy of the data",
+            "where": "Build › Data Layer",
+            "area": "build.dataLayer",
+            "source": "dataLayer",
+            "example": "Extract assembled from the eleven mapped fields plus the decision log entries for that person."
+          },
+          {
+            "requirement": "Rectification and completion",
+            "where": "Build › Connections",
+            "area": "build.connections",
+            "source": "connections",
+            "example": "Corrections are made in Customer Master and propagate on the next read."
+          },
+          {
+            "requirement": "Erasure and its limits",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Honoured unless the five-year financial retention rule applies; where it does, the reason is given in the response."
+          },
+          {
+            "requirement": "Restriction and objection",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "privacyRequests",
+            "example": "PRV-19 objection upheld for the public-path camera; masking applied rather than deletion."
+          },
+          {
+            "requirement": "Portability",
+            "example": "JSON export offered for the contract-based processing only, as Art. 20(1) limits it to consent and contract."
+          },
+          {
+            "requirement": "Notifying recipients of a correction or erasure",
+            "where": "Build › Connections",
+            "area": "build.connections",
+            "source": "connections",
+            "example": "The CRM outbound queue is notified with the record identifier."
+          }
+        ]
+      },
+      {
+        "title": "Refusals and complaints",
+        "legalRef": "Art. 12(4)–(5)",
+        "rows": [
+          {
+            "requirement": "Requests refused, and why",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "privacyRequests",
+            "example": "One erasure partly refused on the retention rule; the person was told of the right to complain to the authority."
+          },
+          {
+            "requirement": "Fees charged or requests treated as excessive",
+            "example": "No fee charged and no request treated as excessive in the period."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_dpia",
+    "icon": "clipboard-list",
+    "color": "#c0301f",
+    "name": "Data protection impact assessment",
+    "art": "Art. 35 · Art. 36",
+    "role": "Controller",
+    "risk": "Risk assessment",
+    "channel": "Held on file · authority if consulted",
+    "recipient": "Held by the controller; goes to the supervisory authority if prior consultation is needed",
+    "cadence": "Before the processing starts, then reviewed when the risk changes",
+    "blurb": "The assessment Art. 35 requires before high-risk processing begins — trigger, description, necessity, risks, mitigations and the views of the people affected.",
+    "sections": [
+      {
+        "title": "Whether a DPIA is required",
+        "legalRef": "Art. 35(1) · 35(3)",
+        "rows": [
+          {
+            "requirement": "Trigger relied on",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Art. 35(3)(a) systematic and extensive automated evaluation, and 35(3)(c) systematic monitoring of a publicly accessible area."
+          },
+          {
+            "requirement": "Systems and versions assessed",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.version",
+            "example": "Both systems — the notifier at v1, Intruder Alert before first use."
+          },
+          {
+            "requirement": "Advice of the DPO sought",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Advice of the Governance Co-ordinator recorded on 3 Jun 2026, as Art. 35(2) requires."
+          }
+        ]
+      },
+      {
+        "title": "The assessment",
+        "legalRef": "Art. 35(7)",
+        "rows": [
+          {
+            "requirement": "Systematic description of the processing",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.purpose",
+            "example": "Purpose, inputs, model, thresholds, oversight step and recipients for each system."
+          },
+          {
+            "requirement": "Necessity and proportionality",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Monitoring limited to the perimeter and to declared hours; the notifier reads six fields rather than eleven."
+          },
+          {
+            "requirement": "Risks to rights and freedoms",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios.rights",
+            "example": "Four harm scenarios, including misidentification of a passer-by and delayed access to a service."
+          },
+          {
+            "requirement": "Measures to address the risks",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Confirmation step, public-path masking and five monitoring rules routed to named owners."
+          },
+          {
+            "requirement": "Views of data subjects or their representatives",
+            "where": "Manage › Activity",
+            "area": "manage.eventLog",
+            "source": "activity",
+            "example": "Works council consulted 2 Jun 2026. No consultation with site visitors has been held."
+          }
+        ]
+      },
+      {
+        "title": "Outcome",
+        "legalRef": "Art. 35(11) · Art. 36",
+        "rows": [
+          {
+            "requirement": "Residual risk after mitigation",
+            "example": "Acceptable for both systems, on condition the public-path masking stays in place."
+          },
+          {
+            "requirement": "Prior consultation with the supervisory authority",
+            "example": "Not required — no high residual risk remains. To be revisited if masking is removed."
+          },
+          {
+            "requirement": "Review of the assessment",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Reviewed when the confirmation threshold moves to €2,500 in v2."
+          },
+          {
+            "requirement": "Reuse for the AI Act assessment",
+            "where": "Compliance › EU AI Act",
+            "area": "comply.euAiAct",
+            "source": "submissions.eu_ai_act",
+            "example": "Relied on for the data-protection elements of the Art. 27 FRIA, as Art. 27(4) permits."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_bydesign",
+    "icon": "shield",
+    "color": "#0d9488",
+    "name": "Accountability, by design and by default",
+    "art": "Art. 24 · Art. 25 · Art. 5(2)",
+    "role": "Controller",
+    "risk": "Accountability",
+    "channel": "Held on file",
+    "recipient": "Held by the controller; the demonstration an authority asks for first",
+    "cadence": "Reviewed at each published version",
+    "blurb": "The measures that make the project able to demonstrate compliance, and the ones built into the design rather than bolted on: minimisation, pseudonymisation and closed defaults.",
+    "sections": [
+      {
+        "title": "Accountability measures",
+        "legalRef": "Art. 24 · Art. 5(2)",
+        "rows": [
+          {
+            "requirement": "Policies in place",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Four policies against v1: acceptable use, retention, human oversight and security."
+          },
+          {
+            "requirement": "Assignment of responsibility",
+            "where": "Build › Roles",
+            "area": "build.roles",
+            "source": "roles",
+            "example": "24 roles; the AIMS owner, two duty managers, one security lead and one data owner carry named duties."
+          },
+          {
+            "requirement": "How compliance is demonstrated",
+            "where": "Compliance › ISO 42001",
+            "area": "comply.iso42001",
+            "source": "submissions.iso_42001",
+            "example": "The AI management system records carry the evidence and are sampled at internal audit."
+          }
+        ]
+      },
+      {
+        "title": "Data protection by design",
+        "legalRef": "Art. 25(1)",
+        "rows": [
+          {
+            "requirement": "Measures built into the design",
+            "where": "Build › Automations",
+            "area": "build.automations",
+            "source": "automations",
+            "example": "A confirmation gate before any decision takes effect; public-path masking applied at ingest rather than after storage."
+          },
+          {
+            "requirement": "Pseudonymisation and minimisation at design time",
+            "where": "Govern › Data Governance",
+            "area": "govern.sensitiveData",
+            "source": "dataGovernance",
+            "example": "Identifiers are pseudonymised in both knowledge bases; five of eleven fields are never passed to the automation."
+          },
+          {
+            "requirement": "State of the art and cost of implementation considered",
+            "example": "Masking and in-region inference were selected over cheaper options; the reasoning is recorded on the resource decision."
+          }
+        ]
+      },
+      {
+        "title": "Data protection by default",
+        "legalRef": "Art. 25(2)",
+        "rows": [
+          {
+            "requirement": "Default settings",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Monitoring is off outside the declared hours; the confirmation threshold defaults to the lower recorded bound."
+          },
+          {
+            "requirement": "Default access",
+            "where": "Build › Permissions",
+            "area": "build.permissions",
+            "source": "permissions",
+            "example": "A new role receives no access to Confidential fields until it is granted explicitly."
+          },
+          {
+            "requirement": "Default retention",
+            "where": "Build › Data Layer",
+            "area": "build.dataLayer",
+            "source": "dataLayer",
+            "example": "A new module inherits the shortest retention period unless a longer one is justified."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_security",
+    "icon": "lock",
+    "color": "#16232e",
+    "name": "Security of processing",
+    "art": "Art. 32",
+    "role": "Controller and processor",
+    "risk": "Security",
+    "channel": "Held on file",
+    "recipient": "Held by the controller and each processor; tested at audit",
+    "cadence": "Reviewed at least annually and after any incident",
+    "blurb": "The technical and organisational measures Art. 32 asks for, read from what is actually configured: access rules, authentication, encryption, logging and resilience.",
+    "sections": [
+      {
+        "title": "Technical measures",
+        "legalRef": "Art. 32(1)(a)–(b)",
+        "rows": [
+          {
+            "requirement": "Encryption and pseudonymisation",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "TLS 1.3 in transit, AES-256 at rest in eu-central-1; identifiers pseudonymised in the knowledge bases."
+          },
+          {
+            "requirement": "Access control",
+            "where": "Build › Permissions",
+            "area": "build.permissions",
+            "source": "permissions",
+            "example": "Role-based rules per sensitivity class — Confidential fields readable by three roles of 24, write access by nine."
+          },
+          {
+            "requirement": "Authentication",
+            "example": "MFA enforced on all 11 active accounts, TOTP or WebAuthn with no SMS fallback, re-authentication before a threshold change."
+          },
+          {
+            "requirement": "Logging of access and overrides",
+            "where": "Build › Data Layer",
+            "area": "build.dataLayer",
+            "source": "dataLayer",
+            "example": "Authentication, failed authentication, resource access and human overrides are logged; operational log retained twelve months."
+          }
+        ]
+      },
+      {
+        "title": "Resilience",
+        "legalRef": "Art. 32(1)(b)–(c)",
+        "rows": [
+          {
+            "requirement": "Availability and restoration",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "eu-west-1 failover; restoration last tested 12 Jun 2026."
+          },
+          {
+            "requirement": "Confidentiality and integrity of the AI components",
+            "example": "No training on project data, model region pinned, prompt and output logging enabled."
+          }
+        ]
+      },
+      {
+        "title": "Testing and assurance",
+        "legalRef": "Art. 32(1)(d) · 32(4)",
+        "rows": [
+          {
+            "requirement": "Testing of the measures",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Two reviews closed in the period, one covering access rules after the role changes."
+          },
+          {
+            "requirement": "Staff bound to confidentiality and trained",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Oversight and security training completed 12 Jun 2026; refresher every six months."
+          },
+          {
+            "requirement": "Security events in the period",
+            "where": "Manage › Incidents",
+            "area": "manage.incidents",
+            "source": "incidents",
+            "example": "No security event. INC-142 was an availability failure in the confirmation step, not a confidentiality breach."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_breach",
+    "icon": "siren",
+    "color": "#e6413a",
+    "name": "Personal data breach record and notification",
+    "art": "Art. 33 · Art. 34",
+    "role": "Controller",
+    "risk": "Security",
+    "channel": "Supervisory authority · data subjects",
+    "recipient": "Supervisory authority within 72 hours; data subjects where the risk is high",
+    "cadence": "72 hours from awareness to the authority; without undue delay to data subjects",
+    "blurb": "One entry per breach, opened from the incident in Manage, carrying the Art. 33(3) content and the reasoning for whether the people affected had to be told.",
+    "sections": [
+      {
+        "title": "The breach",
+        "legalRef": "Art. 33(3)(a)",
+        "rows": [
+          {
+            "requirement": "Incident record",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "incident",
+            "example": "INC-142 — Override backlog on high-value decisions, opened 18 Aug 2026, 07:42."
+          },
+          {
+            "requirement": "Nature of the breach",
+            "example": "Availability, not confidentiality: no personal data was disclosed, altered or lost."
+          },
+          {
+            "requirement": "Date and time of awareness",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "incident.raisedAt",
+            "example": "18 Aug 2026, 07:42. The Art. 33(1) 72-hour deadline fell on 21 Aug 2026, 07:42."
+          },
+          {
+            "requirement": "Categories and approximate number of data subjects",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios.parties",
+            "example": "Up to 214 applicants whose decisions were held unconfirmed."
+          },
+          {
+            "requirement": "Categories and approximate number of records",
+            "where": "Govern › Data Governance",
+            "area": "govern.sensitiveData",
+            "source": "dataGovernance",
+            "example": "214 decision records, across three Confidential fields."
+          }
+        ]
+      },
+      {
+        "title": "Assessment and notification",
+        "legalRef": "Art. 33(1) · Art. 34(1)",
+        "rows": [
+          {
+            "requirement": "Likely consequences",
+            "example": "Delayed access to a service for up to 38 hours. No financial loss identified."
+          },
+          {
+            "requirement": "Supervisory authority notified",
+            "example": "Notified as a precaution on 19 Aug 2026, inside 72 hours, with the assessment that the risk was low."
+          },
+          {
+            "requirement": "Data subjects notified, or why not",
+            "example": "Not individually notified — no high risk to rights and freedoms under Art. 34(1). The reasoning is held here."
+          },
+          {
+            "requirement": "Measures taken and proposed",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "incident.resolution",
+            "example": "Queue drained under manual review, confirmation step restored 19 Aug, absence-detection rule proposed."
+          },
+          {
+            "requirement": "Contact point for the authority",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Marta Kowalska, Governance Co-ordinator."
+          }
+        ]
+      },
+      {
+        "title": "Register of all breaches",
+        "legalRef": "Art. 33(5)",
+        "rows": [
+          {
+            "requirement": "Breaches recorded in the period",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "breaches",
+            "example": "One notified; one closed configuration error assessed as not a personal data breach, with the reasoning recorded."
+          },
+          {
+            "requirement": "Processor notifications received",
+            "example": "None. No processor has reported a breach in the period."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_processor",
+    "icon": "handshake",
+    "color": "#0f7a4a",
+    "name": "Processor engagement record",
+    "art": "Art. 28 · Art. 29",
+    "role": "Controller and processor",
+    "risk": "Third parties",
+    "channel": "Held on file",
+    "recipient": "Held by the controller; contract terms sampled at audit",
+    "cadence": "Reviewed when a processor, a sub-processor or a service changes",
+    "blurb": "Which processors touch personal data, the due diligence behind each, and whether the Art. 28(3) terms — instructions, confidentiality, breach help, deletion, audit — are actually in the contract.",
+    "sections": [
+      {
+        "title": "Processors engaged",
+        "legalRef": "Art. 28(1)",
+        "rows": [
+          {
+            "requirement": "Processors and what each processes",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "Anthropic — Claude Sonnet 4.5 (EU) with Haiku 4.5 fallback — for inference; AWS for hosting and storage."
+          },
+          {
+            "requirement": "Due diligence performed",
+            "example": "Security documentation and region commitments reviewed 14 May 2026, before either was permitted."
+          },
+          {
+            "requirement": "Sub-processors and the authorisation route",
+            "example": "Sub-processor lists accepted with a 30-day objection window; no objection raised in the period."
+          }
+        ]
+      },
+      {
+        "title": "Contract terms",
+        "legalRef": "Art. 28(3)",
+        "rows": [
+          {
+            "requirement": "Written contract in place",
+            "example": "Data processing agreements signed with both processors, covering Art. 28(3)(a) to (h)."
+          },
+          {
+            "requirement": "Processing only on documented instruction",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.oversight",
+            "example": "Inference only, on the declared purpose, with no training on project data."
+          },
+          {
+            "requirement": "Assistance with requests and breaches",
+            "example": "Both agreements carry notification without undue delay and assistance with data subject requests."
+          },
+          {
+            "requirement": "Deletion or return at the end of the service",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Return-or-delete on termination, evidenced by a deletion certificate."
+          },
+          {
+            "requirement": "Audit and inspection rights",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Exercised through annual report review; no on-site audit performed yet."
+          }
+        ]
+      },
+      {
+        "title": "Where this project acts as processor",
+        "legalRef": "Art. 28(3) · Art. 29",
+        "rows": [
+          {
+            "requirement": "Processing carried out for another controller",
+            "example": "None. Both systems are operated for the controller’s own purposes."
+          },
+          {
+            "requirement": "Instructions received and their limits",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Not applicable while no third-party controller is served."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_roles",
+    "icon": "git-fork",
+    "color": "#4f46e5",
+    "name": "Controller and processor roles across the value chain",
+    "art": "Art. 4(7)–(8) · Art. 26",
+    "role": "Controller",
+    "risk": "Third parties",
+    "channel": "Held on file",
+    "recipient": "Held by the controller; the essence of any joint arrangement is published",
+    "cadence": "Reviewed when a party or a purpose changes",
+    "blurb": "Who decides the purposes and means, who merely processes on instruction, and what would have to be agreed and published if joint control ever arose.",
+    "sections": [
+      {
+        "title": "Determination of roles",
+        "legalRef": "Art. 4(7)–(8)",
+        "rows": [
+          {
+            "requirement": "Who determines the purposes and means",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.role",
+            "example": "Acme Financial Operations B.V., for both the notifier and perimeter monitoring."
+          },
+          {
+            "requirement": "Parties acting as processors",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "The inference provider and the hosting provider; neither determines a purpose of its own."
+          },
+          {
+            "requirement": "Joint control, where any",
+            "example": "None. The three deploying business units act inside a single controller."
+          }
+        ]
+      },
+      {
+        "title": "If joint control arises",
+        "legalRef": "Art. 26(1)–(3)",
+        "rows": [
+          {
+            "requirement": "Arrangement allocating responsibilities",
+            "example": "Would need a written arrangement allocating the Art. 13–14 duty and the handling of requests."
+          },
+          {
+            "requirement": "Essence of the arrangement made available",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Would be published alongside the privacy notice."
+          },
+          {
+            "requirement": "Contact point for data subjects",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "A request reaches privacy@acme.example whichever party the person approaches."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_transfers",
+    "icon": "globe",
+    "color": "#0d9488",
+    "name": "International transfers record",
+    "art": "Art. 44–49",
+    "role": "Controller",
+    "risk": "Transfers",
+    "channel": "Held on file",
+    "recipient": "Held by the controller; transfer tools produced to the authority on request",
+    "cadence": "Reviewed whenever a region, a processor or a support arrangement changes",
+    "blurb": "Where the data physically is, whether anything leaves the EEA, and which transfer tool and assessment would be needed before anything did.",
+    "sections": [
+      {
+        "title": "Whether transfers occur",
+        "legalRef": "Art. 44",
+        "rows": [
+          {
+            "requirement": "Processing locations",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "AWS eu-central-1 primary with eu-west-1 failover; model inference in the EU region only."
+          },
+          {
+            "requirement": "Transfers outside the EEA",
+            "example": "None in normal operation. No administrative or support access from outside the EEA is enabled."
+          },
+          {
+            "requirement": "Remote access by processors",
+            "example": "Processor support access is disabled; any grant needs an MFA-backed break-glass role and is written to the log."
+          }
+        ]
+      },
+      {
+        "title": "If a transfer becomes necessary",
+        "legalRef": "Art. 46 · Art. 49",
+        "rows": [
+          {
+            "requirement": "Transfer tool relied on",
+            "example": "Standard contractual clauses (Decision 2021/914), modules two and three, already annexed to both processor agreements."
+          },
+          {
+            "requirement": "Transfer impact assessment",
+            "example": "No assessment on file, since no transfer is made. One is required before any transfer is enabled."
+          },
+          {
+            "requirement": "Derogations",
+            "example": "No reliance on the Art. 49 derogations."
+          }
+        ]
+      },
+      {
+        "title": "Monitoring",
+        "legalRef": "Art. 44 · Art. 5(2)",
+        "rows": [
+          {
+            "requirement": "How a change of region would be detected",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "A region change on a permitted resource is a configuration change and re-opens the assessment."
+          },
+          {
+            "requirement": "Record of region changes",
+            "where": "Publish › Change log",
+            "area": "publish.changelog",
+            "source": "changeLog",
+            "example": "No region change in the period."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_retention",
+    "icon": "timer",
+    "color": "#e07b2f",
+    "name": "Storage limitation and erasure record",
+    "art": "Art. 5(1)(e) · Art. 17",
+    "role": "Controller",
+    "risk": "Retention",
+    "channel": "Held on file",
+    "recipient": "Held by the controller; the periods themselves are published in the notice",
+    "cadence": "Reviewed at each version; deletion evidenced per cycle",
+    "blurb": "How long each category is kept, on what basis, how deletion actually runs, and where the recorded periods no longer match the purposes.",
+    "sections": [
+      {
+        "title": "Retention periods",
+        "legalRef": "Art. 5(1)(e)",
+        "rows": [
+          {
+            "requirement": "Period per category of data",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Operational log twelve months; decision records five years; camera footage fourteen days unless an incident is opened."
+          },
+          {
+            "requirement": "Basis for each period",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Financial record-keeping duty for decisions; the AI Act six-month log minimum is exceeded at twelve months."
+          },
+          {
+            "requirement": "Where the periods are configured",
+            "where": "Build › Data Layer",
+            "area": "build.dataLayer",
+            "source": "dataLayer",
+            "example": "Retention is set per module and enforced by the deletion job."
+          }
+        ]
+      },
+      {
+        "title": "Deletion in practice",
+        "legalRef": "Art. 17(1)",
+        "rows": [
+          {
+            "requirement": "Deletion mechanism",
+            "where": "Build › Automations",
+            "area": "build.automations",
+            "source": "automations",
+            "example": "Nightly deletion job on the camera store; monthly on the operational log."
+          },
+          {
+            "requirement": "Backups and derived copies",
+            "example": "Backups roll off on the same periods; the knowledge bases hold no personal identifiers."
+          },
+          {
+            "requirement": "Deletion of AI artefacts",
+            "where": "Govern › Data Governance",
+            "area": "govern.sensitiveData",
+            "source": "dataGovernance",
+            "example": "Prompt and output logs follow the operational log period; no personal data persists in the model."
+          }
+        ]
+      },
+      {
+        "title": "Open points",
+        "legalRef": "Art. 5(2)",
+        "rows": [
+          {
+            "requirement": "Alignment with the recorded purposes",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "The v2 retention draft keeps decision records longer than the recorded purposes support — carried to the management review."
+          },
+          {
+            "requirement": "Evidence that deletion ran",
+            "where": "Manage › Activity",
+            "area": "manage.eventLog",
+            "source": "activity",
+            "example": "Deletion job outcomes are logged; the last four cycles completed without error."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_consent",
+    "icon": "check-square",
+    "color": "#0d9488",
+    "name": "Consent and children’s data record",
+    "art": "Art. 7 · Art. 8",
+    "role": "Controller",
+    "risk": "Lawfulness",
+    "channel": "Held on file",
+    "recipient": "Held by the controller; the demonstration Art. 7(1) requires",
+    "cadence": "Per consent; reviewed whenever a purpose changes",
+    "blurb": "Where consent is relied on, the controller must be able to demonstrate it was freely given, specific, informed and unambiguous — and that withdrawing it is as easy as giving it.",
+    "sections": [
+      {
+        "title": "Whether consent is relied on",
+        "legalRef": "Art. 6(1)(a)",
+        "rows": [
+          {
+            "requirement": "Processing relying on consent",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "None. The notifier runs on contract and perimeter monitoring on legitimate interests."
+          },
+          {
+            "requirement": "Where consent would be needed",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "Only if audio capture were enabled on the camera feeds — not permitted as a resource and not enabled."
+          },
+          {
+            "requirement": "Consent separated from other terms",
+            "example": "No consent is bundled into the terms of service, because none is sought."
+          }
+        ]
+      },
+      {
+        "title": "If consent is later relied on",
+        "legalRef": "Art. 7(1)–(4)",
+        "rows": [
+          {
+            "requirement": "How consent would be recorded",
+            "example": "Who consented, when, to what wording and by what means, held against the same record."
+          },
+          {
+            "requirement": "Withdrawal route",
+            "example": "Withdrawal must be as easy as giving consent and must be honoured without detriment."
+          },
+          {
+            "requirement": "Freely given test",
+            "example": "Consent could not be a condition of the service where the processing is not necessary for it."
+          }
+        ]
+      },
+      {
+        "title": "Children",
+        "legalRef": "Art. 8",
+        "rows": [
+          {
+            "requirement": "Information society services offered to children",
+            "example": "None offered. Neither system markets to or contracts with children."
+          },
+          {
+            "requirement": "Age of consent applied",
+            "example": "Not applicable while no consent-based processing exists; the UK and Dutch thresholds differ if it ever does."
+          },
+          {
+            "requirement": "Children in the affected population",
+            "where": "Govern › Risk Scenarios",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios.vulnerable",
+            "example": "Children on the adjacent public path are recorded as an affected group; masking is the mitigation, not consent."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_special",
+    "icon": "lock",
+    "color": "#c0301f",
+    "name": "Special category and criminal offence data",
+    "art": "Art. 9 · Art. 10",
+    "role": "Controller",
+    "risk": "Lawfulness",
+    "channel": "Held on file",
+    "recipient": "Held by the controller; the appropriate policy document goes to the authority on request",
+    "cadence": "Reviewed whenever an input or a model changes",
+    "blurb": "Whether any processing touches Art. 9 or Art. 10 data — including by inference — and the additional condition and safeguards that would then be required.",
+    "sections": [
+      {
+        "title": "Whether special category data is processed",
+        "legalRef": "Art. 9(1)",
+        "rows": [
+          {
+            "requirement": "Special category data in the inputs",
+            "where": "Govern › Data Governance",
+            "area": "govern.sensitiveData",
+            "source": "dataGovernance",
+            "example": "None. The eleven mapped fields carry no health, biometric, racial, political, religious, union, sex-life or sexual-orientation data."
+          },
+          {
+            "requirement": "Biometric identification",
+            "example": "Not enabled. The camera feeds detect presence, they do not identify a person biometrically."
+          },
+          {
+            "requirement": "Inference of special category data",
+            "example": "The model is not asked to infer any protected attribute, and no output field records one. This has not been tested empirically."
+          }
+        ]
+      },
+      {
+        "title": "Criminal offence data",
+        "legalRef": "Art. 10",
+        "rows": [
+          {
+            "requirement": "Offence or alleged-offence data processed",
+            "example": "An intrusion alert can become an allegation once it is passed to the police; the alert record itself holds no offence data."
+          },
+          {
+            "requirement": "Official authority or legal basis",
+            "example": "Any onward disclosure to the police rests on a legal obligation or the substantial public interest condition, decided case by case."
+          }
+        ]
+      },
+      {
+        "title": "Safeguards if either applies",
+        "legalRef": "Art. 9(2) · DPA Sch. 1",
+        "rows": [
+          {
+            "requirement": "Condition that would be relied on",
+            "example": "Substantial public interest — prevention or detection of unlawful acts — is the only realistic condition here."
+          },
+          {
+            "requirement": "Appropriate policy document",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "No appropriate policy document is on file. One is required before any Sch. 1 condition can be relied on."
+          },
+          {
+            "requirement": "Additional access restriction",
+            "where": "Build › Permissions",
+            "area": "build.permissions",
+            "source": "permissions",
+            "example": "Any such field would be Confidential class, readable by three roles only."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_authority",
+    "icon": "landmark",
+    "color": "#1f6feb",
+    "name": "Co-operation with the supervisory authority",
+    "art": "Art. 31 · Art. 27 · Art. 51–59",
+    "role": "Controller",
+    "risk": "Accountability",
+    "channel": "Supervisory authority",
+    "recipient": "The lead supervisory authority; the Autoriteit Persoonsgegevens",
+    "cadence": "Kept current; each engagement logged",
+    "blurb": "Which authority supervises this processing, who they contact, and the record of every request, notification and engagement with them.",
+    "sections": [
+      {
+        "title": "Which authority",
+        "legalRef": "Art. 56",
+        "rows": [
+          {
+            "requirement": "Lead supervisory authority",
+            "example": "Autoriteit Persoonsgegevens — the main establishment is in Amsterdam."
+          },
+          {
+            "requirement": "Cross-border processing",
+            "example": "Processing affects data subjects in the Netherlands, Ireland and Belgium, so the one-stop-shop applies."
+          },
+          {
+            "requirement": "Representative in the Union",
+            "example": "Not applicable — the controller is established in the Union."
+          }
+        ]
+      },
+      {
+        "title": "Co-operation",
+        "legalRef": "Art. 31",
+        "rows": [
+          {
+            "requirement": "Contact point for the authority",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Marta Kowalska, Governance Co-ordinator · dpo@acme.example."
+          },
+          {
+            "requirement": "Requests received and answered",
+            "where": "Manage › Activity",
+            "area": "manage.eventLog",
+            "source": "activity",
+            "example": "None received in the period beyond the acknowledgement of the breach notification."
+          },
+          {
+            "requirement": "Engagements in the period",
+            "example": "Breach notification of 19 Aug 2026; DPO designation notified 6 Jun 2026. No investigation is open."
+          },
+          {
+            "requirement": "Records made available on request",
+            "where": "Compliance › GDPR",
+            "area": "comply.gdpr",
+            "source": "submissions",
+            "example": "The Art. 30 register, the DPIA and the security record are the three most likely to be asked for."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_p_ropa",
+    "icon": "list",
+    "color": "#0f7a4a",
+    "name": "Processor record of processing categories",
+    "art": "Art. 30(2)",
+    "role": "Processor",
+    "risk": "Processor duty",
+    "channel": "Held on file",
+    "recipient": "Held by the processor; made available to the supervisory authority on request",
+    "cadence": "One entry per controller; kept current",
+    "blurb": "The processor’s own register — a different and shorter list from Art. 30(1): each controller served, the categories of processing carried out for them, transfers and the security measures.",
+    "sections": [
+      {
+        "title": "Parties",
+        "legalRef": "Art. 30(2)(a)",
+        "rows": [
+          {
+            "requirement": "Controllers served",
+            "example": "None. Both systems are operated for this organisation’s own purposes, so no Art. 30(2) entry is open."
+          },
+          {
+            "requirement": "Processor and any representative",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Acme Financial Operations B.V. · dpo@acme.example. No Art. 27 representative is needed."
+          },
+          {
+            "requirement": "Data protection officer",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Marta Kowalska, Governance Co-ordinator."
+          }
+        ]
+      },
+      {
+        "title": "What would be recorded per controller",
+        "legalRef": "Art. 30(2)(b)–(d)",
+        "rows": [
+          {
+            "requirement": "Categories of processing carried out",
+            "where": "Build › Automations",
+            "area": "build.automations",
+            "source": "automations",
+            "example": "Intake, threshold check, notification and confirmation capture — the four operations that would be performed on a controller’s behalf."
+          },
+          {
+            "requirement": "Transfers to third countries",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "None. Processing stays in AWS eu-central-1 with eu-west-1 failover."
+          },
+          {
+            "requirement": "General description of the security measures",
+            "example": "MFA on every write account, role-based access per sensitivity class, TLS 1.3 and AES-256, twelve-month access logging."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_p_instructions",
+    "icon": "clipboard-list",
+    "color": "#1f4fd8",
+    "name": "Processing on documented instructions",
+    "art": "Art. 28(3)(a)–(b) · Art. 29 · Art. 28(10)",
+    "role": "Processor",
+    "risk": "Processor duty",
+    "channel": "Held on file",
+    "recipient": "Held by the processor; the controller and the authority on request",
+    "cadence": "Per engagement; reviewed on any change of instruction",
+    "blurb": "A processor may act only on the controller’s documented instructions, must bind everyone under its authority to the same limit, and must say so when an instruction looks unlawful.",
+    "sections": [
+      {
+        "title": "Instructions",
+        "legalRef": "Art. 28(3)(a)",
+        "rows": [
+          {
+            "requirement": "Documented instructions held",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "No third-party controller is served, so no instruction set is open. The template DPA carries the instruction clause."
+          },
+          {
+            "requirement": "Transfers only on instruction",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "No transfer outside the EEA is possible without a configuration change, which is itself an approval gate."
+          },
+          {
+            "requirement": "Processing beyond instruction",
+            "example": "Acting outside the instruction would make this organisation a controller for that processing under Art. 28(10). No such processing has occurred."
+          }
+        ]
+      },
+      {
+        "title": "People under the processor’s authority",
+        "legalRef": "Art. 28(3)(b) · Art. 29 · Art. 32(4)",
+        "rows": [
+          {
+            "requirement": "Confidentiality undertakings",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Every employee and contractor is under a written confidentiality undertaking; suppliers are bound by contract."
+          },
+          {
+            "requirement": "Access limited to those who need it",
+            "where": "Build › Permissions",
+            "area": "build.permissions",
+            "source": "permissions",
+            "example": "Confidential fields are readable by three roles of 24; a new role starts with no access."
+          },
+          {
+            "requirement": "No processing except on instruction",
+            "where": "Build › Roles",
+            "area": "build.roles",
+            "source": "roles",
+            "example": "No role can export or re-purpose data; export is a distinct logged permission held by two people."
+          }
+        ]
+      },
+      {
+        "title": "Unlawful instructions",
+        "legalRef": "Art. 28(3) final paragraph",
+        "rows": [
+          {
+            "requirement": "Duty to inform the controller",
+            "example": "An instruction that appeared to infringe the GDPR would be raised in writing with the controller before it was acted on."
+          },
+          {
+            "requirement": "Escalation route",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "The Governance Co-ordinator raises it, and may suspend the processing pending the answer."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_p_sub",
+    "icon": "git-fork",
+    "color": "#6d31d6",
+    "name": "Sub-processor authorisation and flow-down",
+    "art": "Art. 28(2) · Art. 28(4)",
+    "role": "Processor",
+    "risk": "Processor duty",
+    "channel": "Held on file",
+    "recipient": "Held by the processor; the controller is notified of every change",
+    "cadence": "On every sub-processor change; the list is kept current",
+    "blurb": "No sub-processor without the controller’s prior authorisation, the same obligations flowed down in writing, and full liability retained for what the sub-processor does.",
+    "sections": [
+      {
+        "title": "Authorisation",
+        "legalRef": "Art. 28(2)",
+        "rows": [
+          {
+            "requirement": "Authorisation basis relied on",
+            "example": "General written authorisation would be sought, with a 30-day notice period before any addition or replacement."
+          },
+          {
+            "requirement": "Sub-processors that would be used",
+            "where": "Govern › Resource Management",
+            "area": "setup.aiProviders",
+            "source": "resources",
+            "example": "Anthropic for inference and AWS for hosting — the same two this organisation relies on as controller."
+          },
+          {
+            "requirement": "Controller’s right to object",
+            "example": "An objection would be met by keeping the existing sub-processor for that controller, or by ending the service."
+          }
+        ]
+      },
+      {
+        "title": "Flow-down and liability",
+        "legalRef": "Art. 28(4)",
+        "rows": [
+          {
+            "requirement": "Same obligations imposed in writing",
+            "example": "The template DPA passes Art. 28(3)(a) to (h) through to every sub-processor unchanged."
+          },
+          {
+            "requirement": "Evidence of the flow-down",
+            "example": "Signed agreements with both suppliers carry the equivalent clauses; a copy would be given to the controller on request."
+          },
+          {
+            "requirement": "Liability retained",
+            "example": "This organisation remains fully liable to the controller for the performance of any sub-processor."
+          },
+          {
+            "requirement": "Sub-processor list kept current",
+            "where": "Publish › Change log",
+            "area": "publish.changelog",
+            "source": "changeLog",
+            "example": "A supplier change is a configuration change with an owner and an approval."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_p_assist",
+    "icon": "life-buoy",
+    "color": "#e07b2f",
+    "name": "Assistance to the controller",
+    "art": "Art. 28(3)(e)–(f) · Art. 33(2)",
+    "role": "Processor",
+    "risk": "Processor duty",
+    "channel": "Controller",
+    "recipient": "The controller; a breach goes to the controller, never to the authority direct",
+    "cadence": "Per request; breach notification without undue delay",
+    "blurb": "The three duties of help a processor owes: rights requests, security and breach notification, and the impact assessment — each with a time limit the controller can actually meet.",
+    "sections": [
+      {
+        "title": "Data subject requests",
+        "legalRef": "Art. 28(3)(e)",
+        "rows": [
+          {
+            "requirement": "Assistance offered",
+            "where": "Build › Data Layer",
+            "area": "build.dataLayer",
+            "source": "dataLayer",
+            "example": "An extract of every field and decision log entry for a named person can be produced from the data layer."
+          },
+          {
+            "requirement": "Requests received direct from data subjects",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "privacyRequests",
+            "example": "A request arriving direct would be passed to the controller without answering it, and logged here."
+          },
+          {
+            "requirement": "Time limit for assistance",
+            "example": "Five working days, so the controller keeps a usable margin inside its own one-month limit."
+          }
+        ]
+      },
+      {
+        "title": "Security and breach",
+        "legalRef": "Art. 28(3)(f) · Art. 33(2)",
+        "rows": [
+          {
+            "requirement": "Notification of a breach to the controller",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "breaches",
+            "example": "Without undue delay after becoming aware, target 24 hours, using the incident record as the evidence pack."
+          },
+          {
+            "requirement": "Information provided with the notification",
+            "example": "Nature, categories and approximate numbers affected, likely consequences and the measures taken — enough for the controller’s Art. 33(3)."
+          },
+          {
+            "requirement": "No direct notification to the authority",
+            "example": "The processor does not notify the supervisory authority; that duty stays with the controller."
+          },
+          {
+            "requirement": "Assistance with Art. 32 security",
+            "example": "Access rules, the MFA position and log retention are produced on request as evidence of the measures."
+          }
+        ]
+      },
+      {
+        "title": "Impact assessment",
+        "legalRef": "Art. 28(3)(f) · Art. 35–36",
+        "rows": [
+          {
+            "requirement": "Assistance with a DPIA",
+            "where": "Compliance › GDPR",
+            "area": "comply.gdpr",
+            "source": "submissions",
+            "example": "The systematic description, the measures and the monitoring evidence are supplied from the existing assessment material."
+          },
+          {
+            "requirement": "Assistance with prior consultation",
+            "example": "Documentation would be provided for any Art. 36 consultation the controller had to open."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_p_audit",
+    "icon": "search-check",
+    "color": "#16232e",
+    "name": "Audit, information and end of service",
+    "art": "Art. 28(3)(g)–(h)",
+    "role": "Processor",
+    "risk": "Processor duty",
+    "channel": "Controller",
+    "recipient": "The controller or an auditor it mandates",
+    "cadence": "On request; deletion or return at the end of the service",
+    "blurb": "The processor must make available everything needed to show compliance, allow and contribute to audits, and at the end of the service delete or return the data on the controller’s choice.",
+    "sections": [
+      {
+        "title": "Information and audit",
+        "legalRef": "Art. 28(3)(h)",
+        "rows": [
+          {
+            "requirement": "Information made available",
+            "where": "Compliance › ISO 42001",
+            "area": "comply.iso42001",
+            "source": "submissions.iso_42001",
+            "example": "The AIMS records, the security record and the access logs are the standing evidence pack."
+          },
+          {
+            "requirement": "Audits and inspections allowed",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Audits by the controller or an auditor it mandates are permitted, with 30 days’ notice, once a year and after any breach."
+          },
+          {
+            "requirement": "Contribution to audits",
+            "example": "Named contact, system access under supervision and a written response to findings within 20 working days."
+          },
+          {
+            "requirement": "Duty to flag an infringing instruction",
+            "example": "The same duty applies here: an instruction that appeared to infringe the GDPR would be raised in writing."
+          }
+        ]
+      },
+      {
+        "title": "End of service",
+        "legalRef": "Art. 28(3)(g)",
+        "rows": [
+          {
+            "requirement": "Delete or return, at the controller’s choice",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Return in a machine-readable export, then deletion, unless retention is required by Union or Member State law."
+          },
+          {
+            "requirement": "Deletion of copies",
+            "where": "Build › Automations",
+            "area": "build.automations",
+            "source": "automations",
+            "example": "The nightly and monthly deletion jobs cover backups and derived copies on the same periods."
+          },
+          {
+            "requirement": "Evidence of deletion",
+            "where": "Manage › Activity",
+            "area": "manage.eventLog",
+            "source": "activity",
+            "example": "A deletion certificate is issued and the job outcome is logged."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gdpr_dpo",
+    "icon": "user-cog",
+    "color": "#6d31d6",
+    "name": "Data protection officer designation and tasks",
+    "art": "Art. 37–39",
+    "role": "Controller",
+    "risk": "Oversight",
+    "channel": "Held on file · authority notified",
+    "recipient": "Contact details published and notified to the supervisory authority",
+    "cadence": "Kept current; tasks recorded per period",
+    "blurb": "Who the DPO is, that the position is independent and conflict-free, and the record of the advice actually given on the DPIA, the balancing test and the breach.",
+    "sections": [
+      {
+        "title": "Designation",
+        "legalRef": "Art. 37",
+        "rows": [
+          {
+            "requirement": "Whether a DPO is required",
+            "example": "Designated voluntarily; large-scale systematic monitoring of a publicly accessible area makes designation prudent under Art. 37(1)(b)."
+          },
+          {
+            "requirement": "Person designated and contact details",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Marta Kowalska, Governance Co-ordinator · dpo@acme.example, published in the privacy notice."
+          },
+          {
+            "requirement": "Supervisory authority informed",
+            "example": "Notified to the Autoriteit Persoonsgegevens on 6 Jun 2026."
+          }
+        ]
+      },
+      {
+        "title": "Position",
+        "legalRef": "Art. 38",
+        "rows": [
+          {
+            "requirement": "Independence and reporting line",
+            "example": "Reports to the board; receives no instruction on how to perform the tasks."
+          },
+          {
+            "requirement": "Involvement in relevant decisions",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "A participant in both closed reviews and in the pre-publication oversight walkthrough."
+          },
+          {
+            "requirement": "Resources and access",
+            "where": "Build › Permissions",
+            "area": "build.permissions",
+            "source": "permissions",
+            "example": "Read access to every governance record and to the operational log, with no write access."
+          },
+          {
+            "requirement": "Conflict of interest",
+            "example": "The role holds no decision authority over the systems it advises on."
+          }
+        ]
+      },
+      {
+        "title": "Tasks performed",
+        "legalRef": "Art. 39",
+        "rows": [
+          {
+            "requirement": "Advice and monitoring of compliance",
+            "where": "Compliance › GDPR",
+            "area": "comply.gdpr",
+            "source": "submissions",
+            "example": "Advice recorded on the impact assessment, the balancing test and the breach assessment."
+          },
+          {
+            "requirement": "Advice on the DPIA",
+            "example": "Recorded 3 Jun 2026, as Art. 35(2) requires."
+          },
+          {
+            "requirement": "Co-operation and point of contact for the authority",
+            "example": "Named contact on the breach notification of 19 Aug 2026."
+          },
+          {
+            "requirement": "Awareness raising and training",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Oversight and security training 12 Jun 2026; next refresher due December 2026."
+          }
+        ]
+      }
+    ]
+  }
+]

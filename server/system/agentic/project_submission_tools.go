@@ -8,8 +8,9 @@ import (
 
 // Project submission tools: the reports a project's Comply stage files under a
 // regime — the EU AI Act's Annex IV documentation and Art. 73 serious incident
-// reports, ISO/IEC 42001's AI management system records, and the rest of
-// their obligations. A submission belongs to the whole
+// reports, ISO/IEC 42001's AI management system records, the GDPR's records
+// such as the Art. 30 record of processing and Art. 33 breach records, and the
+// rest of their obligations. A submission belongs to the whole
 // revision chain and reports on one version and, optionally, one of its AI
 // systems. Generating one reads every row the project can answer out of its
 // own records; the rest are left for a person to write and accept.
@@ -21,20 +22,23 @@ const (
 	submissionProjectArgDoc = "ID of a version of the project, as a string, as system_project_lookup returns it. " +
 		"Submissions belong to the whole project; a new one reports on the version named here unless revisionID names another."
 
-	submissionRegimeDoc = "The regime: eu_ai_act (EU AI Act) or iso_42001 (ISO/IEC 42001, numbered AIMS-0001). Default eu_ai_act."
+	submissionRegimeDoc = "The regime: eu_ai_act (EU AI Act), iso_42001 (ISO/IEC 42001, numbered AIMS-0001) or gdpr " +
+		"(GDPR, numbered GDPR-0001). Default eu_ai_act."
 
 	submissionObligationDoc = "The obligation, by its catalogue key: annex4 (technical documentation), declaration, annex8 " +
 		"(EU database registration), art72 (post-market monitoring), art73 (serious incident), art20 (corrective action), " +
 		"fria, art26, art5 (prohibited practices), art6 (classification), art4 (AI literacy), art50dep, art25, art95 or art50 " +
 		"under eu_ai_act; iso_scope, iso_policy, iso_roles, iso_riskproc, iso_soa (Statement of Applicability), iso_impact, " +
 		"iso_objectives, iso_competence, iso_lifecycle, iso_data, iso_info, iso_supplier, iso_monitor, iso_audit, " +
-		"iso_mgmtreview or iso_nc under iso_42001. system_project_submission_lookup with catalogue lists them with what each covers."
+		"iso_mgmtreview or iso_nc under iso_42001; gdpr_ropa (record of processing), gdpr_dpia, gdpr_breach (Art. 33 breach " +
+		"record) and the rest of the gdpr_ keys under gdpr. system_project_submission_lookup with catalogue lists them with " +
+		"what each covers."
 
-	submissionStatusDoc = "auto (auto-drafted), draft, review, submitted (approved, under iso_42001), ack (acknowledged; " +
-		"audited, under iso_42001) or overdue (past its due date " +
+	submissionStatusDoc = "auto (auto-drafted), draft, review, submitted (approved under iso_42001, filed under gdpr), " +
+		"ack (acknowledged; audited under iso_42001, closed under gdpr) or overdue (past its due date " +
 		"before anyone took it into review)."
 
-	submissionEditNote = " Allowed to whoever may edit the regime's Comply section (comply.euAiAct, comply.iso42001) by the " +
+	submissionEditNote = " Allowed to whoever may edit the regime's Comply section (comply.euAiAct, comply.iso42001, comply.gdpr) by the " +
 		"project's live version. A submitted or acknowledged submission is what was filed and refuses every change but advancing it."
 )
 
@@ -98,7 +102,7 @@ func (h *projectHandler) registerSubmissionTools() {
 				"Work a submission of a project's Comply stage, in this order: change its scope and deadline, write "+
 					"and accept answers to the rows the project could not answer, read every row from the project again "+
 					"(regenerate, which keeps the written answers and sends one in review back to auto-drafted), and "+
-					"move it to its next status (advance: to review, submitted, then acknowledged — approved, then audited, under iso_42001). Only what is sent "+
+					"move it to its next status (advance: to review, submitted, then acknowledged — approved, then audited, under iso_42001; filed, then closed, under gdpr). Only what is sent "+
 					"changes."+submissionEditNote,
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(submissionProjectArgDoc)),

@@ -19,6 +19,7 @@ func TestCatalogues(t *testing.T) {
 	}{
 		{types.ComplyRegimeEuAiAct, "comply.euAiAct", 15, 154, 106},
 		{types.ComplyRegimeIso42001, "comply.iso42001", 16, 100, 82},
+		{types.ComplyRegimeGdpr, "comply.gdpr", 22, 198, 125},
 	} {
 		t.Run(c.regime, func(t *testing.T) {
 			req := require.New(t)
@@ -84,6 +85,10 @@ func TestRegimeWords(t *testing.T) {
 	req.Equal("Approved", iso.StatusWords[types.SubmissionSubmitted])
 	req.Equal("Audited", iso.StatusWords[types.SubmissionAck])
 	req.Equal("Retained for", iso.Labels.Recipient)
+	gdpr, _ := Lookup(types.ComplyRegimeGdpr)
+	req.Equal("GDPR", gdpr.RefPrefix)
+	req.Equal("Filed", gdpr.StatusWords[types.SubmissionSubmitted])
+	req.Equal("Closed", gdpr.StatusWords[types.SubmissionAck])
 }
 
 // knownArea tells whether area is a console section a row can open.
@@ -130,7 +135,9 @@ func TestSources(t *testing.T) {
 		"submissions":            "2 submissions: 1 auto-drafted and 1 submitted",
 		"submissions.eu_ai_act":  "2 submissions: 1 auto-drafted and 1 submitted",
 		"submissions.iso_42001":  "1 submission: 1 approved",
-		"privacyRequests":        "1 privacy request, 0 resolved: PRV-0005 Access to my file",
+		"submissions.gdpr":       "1 submission: 1 closed",
+		"privacyRequests":        "2 privacy requests, 1 resolved: PRV-0005 Access to my file and PRV-0006 Exported list",
+		"breaches":               "1 breach, 1 notifiable: PRV-0006 Exported list",
 		"members":                "2 members: Marta Kowalska (Governance owner) and Ana Novak (Builder)",
 		"users":                  "40 end-users",
 	}
@@ -270,6 +277,9 @@ func fullFacts() *Facts {
 			{Type: types.ProjectRequestTask, RefNo: 2, AiSystemID: 99, Title: "Other system's task"},
 			{Type: types.ProjectRequestTask, RefNo: 3, Title: "Retrain threshold"},
 			{Type: types.ProjectRequestPrivacy, RefNo: 5, Title: "Access to my file"},
+			{Type: types.ProjectRequestPrivacy, RefNo: 6, Title: "Exported list", Status: types.ProjectRequestStatusResolved, Meta: types.ProjectRequestMeta{
+				Fields: map[string]string{"privacy_request_type": "breach_assessment", types.BreachNotificationField: "yes"},
+			}},
 		},
 		Incident: incident,
 		Regime:   types.ComplyRegimeEuAiAct,
@@ -277,6 +287,7 @@ func fullFacts() *Facts {
 			{Regime: types.ComplyRegimeEuAiAct, Status: types.SubmissionAuto},
 			{Regime: types.ComplyRegimeEuAiAct, Status: types.SubmissionSubmitted},
 			{Regime: types.ComplyRegimeIso42001, Status: types.SubmissionSubmitted},
+			{Regime: types.ComplyRegimeGdpr, Status: types.SubmissionAck},
 		},
 		Members:     []Named{{Kind: "Governance owner", Name: "Marta Kowalska"}, {Kind: "Builder", Name: "Ana Novak"}},
 		Resources:   []Named{{Kind: "claude-sonnet-5-5", Name: "Anthropic"}},

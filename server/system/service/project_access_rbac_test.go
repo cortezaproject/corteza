@@ -80,7 +80,7 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 				"build.chatbots":    {approver},
 				"build.automations": {approver},
 			},
-			ChainReaders: map[string][]uint64{"manage.incidents": {approver}, "comply.euAiAct": {approver, builder}, "comply.iso42001": {builder}},
+			ChainReaders: map[string][]uint64{"manage.incidents": {approver}, "comply.euAiAct": {approver, builder}, "comply.iso42001": {builder}, "comply.gdpr": {approver}},
 			ChainEditors: map[string][]uint64{"manage.incidents": {approver}, "comply.euAiAct": {approver}, "comply.iso42001": {builder}},
 			Draft:        id == projectID,
 		}
@@ -184,6 +184,9 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	record := &types.ProjectSubmission{ID: 23, ProjectID: projectID, RevisionID: projectID, Regime: types.ComplyRegimeIso42001}
 	require.True(t, can(builder, "update", record), "an editor of Comply › ISO 42001 works its records")
 	require.False(t, can(approver, "read", record), "an editor of the EU AI Act alone does not read them")
+	gdpr := &types.ProjectSubmission{ID: 24, ProjectID: projectID, RevisionID: projectID, Regime: types.ComplyRegimeGdpr}
+	require.True(t, can(approver, "read", gdpr), "a reader of Comply › GDPR reads its records")
+	require.False(t, can(builder, "read", gdpr))
 
 	projectsApp := &types.Application{ID: 3, Unify: &types.ApplicationUnify{Url: types.ProjectsApplicationURL}}
 	customApp := &types.Application{ID: 4, ProjectID: projectID, Unify: &types.ApplicationUnify{Kind: "custom"}}

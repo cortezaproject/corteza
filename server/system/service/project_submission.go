@@ -200,17 +200,40 @@ func (svc *projectSubmission) Generate(ctx context.Context, in SubmissionGenerat
 	return svc.generate(ctx, in, true)
 }
 
-// FileSeriousIncident opens the draft Art. 73 report of incident r once it is
-// resolved as a serious incident under the EU AI Act, unless one is open
-// already. The obligation follows from the incident, so it is filed for
-// whoever resolved it whatever they may edit in Comply; its rows are read as
-// far as they may read. A test incident files nothing.
-func (svc *projectSubmission) FileSeriousIncident(ctx context.Context, r *types.ProjectRequest) (*types.ProjectSubmission, error) {
-	if r.Type != types.ProjectRequestIncident || r.Test || !r.Resolved() || r.Meta.Fields[types.SeriousIncidentField] != "yes" {
+type regulatoryReport struct {
+	regime, obligation string
+	due                time.Duration
+	dueNote            string
+}
+
+// regulatoryReports are the reports a resolved request opens when it answers
+// its regulatory question yes, by that question's field: a serious incident's
+// Art. 73 report, a notifiable breach's Art. 33 record.
+var regulatoryReports = map[string]regulatoryReport{
+	types.SeriousIncidentField: {
+		regime: types.ComplyRegimeEuAiAct, obligation: "art73", due: 15 * 24 * time.Hour,
+		dueNote: "15 days from awareness (Art. 73(2)); 10 if a person died, 2 for a widespread infringement or critical infrastructure",
+	},
+	types.BreachNotificationField: {
+		regime: types.ComplyRegimeGdpr, obligation: "gdpr_breach", due: 72 * time.Hour,
+		dueNote: "72 hours from awareness to the supervisory authority (Art. 33(1)); the people affected without undue delay where the risk to them is high (Art. 34)",
+	},
+}
+
+// FileRegulatoryReport opens the draft report request r owes once it is
+// resolved answering its regulatory question yes, unless one is open
+// already: an incident's Art. 73 report, a breach assessment's Art. 33
+// record. The obligation follows from the request, so it is filed for whoever
+// resolved it whatever they may edit in Comply; its rows are read as far as
+// they may read. A test request files nothing.
+func (svc *projectSubmission) FileRegulatoryReport(ctx context.Context, r *types.ProjectRequest) (*types.ProjectSubmission, error) {
+	field := r.RegulatoryCheck()
+	rep, ok := regulatoryReports[field]
+	if !ok || r.Test || !r.Resolved() || r.Meta.Fields[field] != "yes" {
 		return nil, nil
 	}
 	set, _, err := store.SearchProjectSubmissions(ctx, svc.store, types.ProjectSubmissionFilter{
-		ProjectID: r.ProjectID, RequestID: r.ID, Regime: types.ComplyRegimeEuAiAct, Obligation: seriousIncidentObligation,
+		ProjectID: r.ProjectID, RequestID: r.ID, Regime: rep.regime, Obligation: rep.obligation,
 	})
 	if err != nil {
 		return nil, err
@@ -226,22 +249,19 @@ func (svc *projectSubmission) FileSeriousIncident(ctx context.Context, r *types.
 	in := SubmissionGenerate{
 		ProjectID:  r.RevisionID,
 		RequestID:  r.ID,
-		Regime:     types.ComplyRegimeEuAiAct,
-		Obligation: seriousIncidentObligation,
+		Regime:     rep.regime,
+		Obligation: rep.obligation,
 		Scope:      r.Ref() + " · " + r.Title,
-		DueNote:    "15 days from awareness (Art. 73(2)); 10 if a person died, 2 for a widespread infringement or critical infrastructure",
+		DueNote:    rep.dueNote,
 		Status:     types.SubmissionDraft,
 	}
 	if sys != nil {
 		in.AiSystemID = sys.ID
 	}
-	due := r.CreatedAt.Add(15 * 24 * time.Hour)
+	due := r.CreatedAt.Add(rep.due)
 	in.DueAt = &due
 	return svc.generate(ctx, in, false)
 }
-
-// seriousIncidentObligation is the EU AI Act's serious incident report.
-const seriousIncidentObligation = "art73"
 
 // generate is Generate, with the caller's right to generate checked or not.
 func (svc *projectSubmission) generate(ctx context.Context, in SubmissionGenerate, checkRights bool) (res *types.ProjectSubmission, err error) {

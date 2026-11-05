@@ -130,6 +130,13 @@ func TestProjectSubmissionCreate(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{`generate 2 0 0 iso_42001/iso_soa ""`}, *fakes.calls)
 
+	*fakes.calls = nil
+	_, err = reg.call(t, "system_project_submission_create", map[string]any{
+		"projectID": pid(activeProjectID), "regime": "gdpr", "obligation": "gdpr_ropa",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []string{`generate 2 0 0 gdpr/gdpr_ropa ""`}, *fakes.calls)
+
 	for name, args := range map[string]map[string]any{
 		"no obligation":           {},
 		"an unknown obligation":   {"obligation": "annex99"},

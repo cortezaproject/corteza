@@ -385,9 +385,54 @@ func TestProjectSubmission_SeriousIncidentOpensItsReport(t *testing.T) {
 
 	test := *serious
 	test.ID, test.Test = nextID(), true
-	got, err := subs.FileSeriousIncident(ctx, &test)
+	got, err := subs.FileRegulatoryReport(ctx, &test)
 	require.NoError(t, err)
 	require.Nil(t, got, "a test incident files nothing")
+}
+
+// Resolving a breach assessment as notifiable under Art. 33 opens its draft
+// GDPR breach record once, due 72 hours from when it was raised; "no", or
+// another privacy request, opens none.
+func TestProjectSubmission_BreachOpensItsRecord(t *testing.T) {
+	ctx := context.Background()
+	subs, _, s, root, rev, _ := newTestSubmissionService(t)
+	subs.ac = &submissionAC{edit: false}
+	requests := &projectRequest{store: s, ac: &requestAC{edit: true, areas: []string{"manage.privacy"}}, submissions: subs}
+
+	raise := func(title, kind, art33 string) *types.ProjectRequest {
+		t.Helper()
+		r, err := requests.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestPrivacy, Title: title,
+			Meta: types.ProjectRequestMeta{Fields: map[string]string{"privacy_request_type": kind}}})
+		require.NoError(t, err)
+		upd := *r
+		upd.Status, upd.Meta.Resolution = "resolved", "Access revoked and the list recalled"
+		upd.Meta.Fields = map[string]string{"privacy_request_type": kind, types.BreachNotificationField: art33}
+		r, err = requests.Update(ctx, &upd)
+		require.NoError(t, err)
+		return r
+	}
+	reports := func(r *types.ProjectRequest) types.ProjectSubmissionSet {
+		t.Helper()
+		set, _, err := store.SearchProjectSubmissions(ctx, s, types.ProjectSubmissionFilter{ProjectID: root.ID, RequestID: r.ID})
+		require.NoError(t, err)
+		return set
+	}
+
+	breach := raise("Exported customer list", "breach_assessment", "yes")
+	set := reports(breach)
+	require.Len(t, set, 1, "opened though the person resolving it cannot edit Comply")
+	rec := set[0]
+	require.Equal(t, types.ComplyRegimeGdpr, rec.Regime)
+	require.Equal(t, "gdpr_breach", rec.Obligation)
+	require.Equal(t, types.SubmissionDraft, rec.Status)
+	require.Equal(t, "GDPR-0001", rec.Ref("GDPR"))
+	require.Equal(t, breach.CreatedAt.Add(72*time.Hour), *rec.DueAt)
+	require.Equal(t, "PRV-0001 · Exported customer list", rec.Meta.Scope)
+	require.Equal(t, "PRV-0001 · Exported customer list", rec.Row("The breach", "Incident record").Sourced)
+	require.Equal(t, "Access revoked and the list recalled", rec.Row("Assessment and notification", "Measures taken and proposed").Sourced)
+
+	require.Empty(t, reports(raise("Lost laptop, encrypted", "breach_assessment", "no")))
+	require.Empty(t, reports(raise("Copy of my data", "access", "yes")), "only a breach assessment asks Art. 33")
 }
 
 // The event log names what an action was on by the words after its verb, so

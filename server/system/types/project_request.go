@@ -241,8 +241,18 @@ func (r ProjectRequest) Resolved() bool {
 }
 
 // SeriousIncidentField is the incident field answering whether it is a
-// serious incident under EU AI Act Art. 73.
-const SeriousIncidentField = "serious_incident_art73"
+// serious incident under EU AI Act Art. 73; BreachNotificationField the
+// breach assessment's, whether the breach must be notified under GDPR Art. 33.
+const (
+	SeriousIncidentField    = "serious_incident_art73"
+	BreachNotificationField = "authority_notification_art33"
+)
+
+// IsBreachAssessment tells whether r is a privacy request assessing a
+// personal data breach.
+func (r ProjectRequest) IsBreachAssessment() bool {
+	return r.Type == ProjectRequestPrivacy && r.Meta.Fields["privacy_request_type"] == "breach_assessment"
+}
 
 // RegulatoryCheck is the field a request must answer before it is resolved:
 // whether an incident is a serious incident under EU AI Act Art. 73, and
@@ -252,8 +262,8 @@ func (r ProjectRequest) RegulatoryCheck() string {
 	switch {
 	case r.Type == ProjectRequestIncident:
 		return SeriousIncidentField
-	case r.Type == ProjectRequestPrivacy && r.Meta.Fields["privacy_request_type"] == "breach_assessment":
-		return "authority_notification_art33"
+	case r.IsBreachAssessment():
+		return BreachNotificationField
 	}
 	return ""
 }

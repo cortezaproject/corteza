@@ -279,7 +279,7 @@ func submissionInProject(ctx context.Context, projectID, id uint64) (*sysTypes.P
 // submissionRegime is the regime the arguments name, eu_ai_act when none.
 func submissionRegime(args map[string]any) (string, error) {
 	regime := sysTypes.ComplyRegimeEuAiAct
-	if err := setEnum(args, "regime", []string{sysTypes.ComplyRegimeEuAiAct, sysTypes.ComplyRegimeIso42001}, false, &regime); err != nil {
+	if err := setEnum(args, "regime", []string{sysTypes.ComplyRegimeEuAiAct, sysTypes.ComplyRegimeIso42001, sysTypes.ComplyRegimeGdpr}, false, &regime); err != nil {
 		return "", err
 	}
 	return regime, nil

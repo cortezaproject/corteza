@@ -43,6 +43,7 @@ type (
 const (
 	ComplyRegimeEuAiAct  = "eu_ai_act"
 	ComplyRegimeIso42001 = "iso_42001"
+	ComplyRegimeGdpr     = "gdpr"
 )
 
 // ComplyRegimes are the regimes built, each with the console section it is
@@ -50,6 +51,7 @@ const (
 var ComplyRegimes = map[string]string{
 	ComplyRegimeEuAiAct:  "comply.euAiAct",
 	ComplyRegimeIso42001: "comply.iso42001",
+	ComplyRegimeGdpr:     "comply.gdpr",
 }
 
 // The statuses of a submission. A generated one starts auto; review is a
