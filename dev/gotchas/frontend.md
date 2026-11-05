@@ -224,3 +224,7 @@ The agent editor validates a provider and a model before saving. An agent made t
 ### `mountWithContext` leaves PrimeVue's globals unregistered
 
 The unify test helper (`@planetcrust/human-test-utils`) provides the APIs, i18n and stores, but not the PrimeVue components `main.js` registers globally. A view that uses `InputText` or `Button` without importing them renders them as unknown elements: `<inputtext value="…">`, so `.element.value` is `undefined`. Read `.attributes('value')` instead. `Button` falls back to a native `<button>`, so clicks still work. A full editor mount also needs `primevue/useconfirm` mocked (`useDraftGuard` asks for it) and its role, user and date inputs stubbed (`AuthClient/Editor.test.js`).
+
+### A CEditorSection's DOM id is `section-<id>`, not its `id` prop
+
+`<CEditorSection id="theme">` renders `id="section-theme"` (`lib/vue/src/components/editor/CEditorSection.vue`), so `document.getElementById('theme')` finds nothing and a scroll to a `#theme` hash silently does nothing. Look sections up as `section-${id}`, or by `[data-editor-section="<id>"]` (`sections/admin/views/ui/Appearance/Index.vue`).
