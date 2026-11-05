@@ -1353,7 +1353,7 @@ List the LLM providers configured on this instance, or fetch one. A provider is 
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Update an LLM provider's configuration: its name, handle and description, its default model, temperature, prompt URL, timeout, and whether it is the default for new agents. Omit a field to leave it unchanged. 'timeout' is how long the provider may send nothing — before it starts answering, or between the pieces of a streamed answer — before the call fails. A reply that keeps streaming is never cut by it; the whole run is limited by the agent's own 'execution.limits.timeout'. Raise it when runs fail with "LLM provider sent nothing for …"; empty means 10 minutes. Saving re-checks the provider against its vendor with the stored key, and the result carries the status that check gave and, when it is not active, 'statusReason'. This cannot read or set the API key, and cannot change the provider kind: both are a person's job in the admin UI.
+Update an LLM provider's configuration: its name, handle and description, its default model, prompt URL, timeout, and whether it is the default for new agents. Omit a field to leave it unchanged. 'timeout' is how long the provider may send nothing — before it starts answering, or between the pieces of a streamed answer — before the call fails. A reply that keeps streaming is never cut by it; the whole run is limited by the agent's own 'execution.limits.timeout'. Raise it when runs fail with "LLM provider sent nothing for …"; empty means 10 minutes. Saving re-checks the provider against its vendor with the stored key, and the result carries the status that check gave and, when it is not active, 'statusReason'. This cannot read or set the API key, and cannot change the provider kind: both are a person's job in the admin UI.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1364,7 +1364,6 @@ Update an LLM provider's configuration: its name, handle and description, its de
 | `model` | string |  | Default model for agents that name none, e.g. "mistral-large-latest". Empty clears it. system_llm_provider_lookup with 'models' lists what the vendor offers. |
 | `name` | string |  | New display name. |
 | `promptURL` | string |  | Base URL of the vendor's API, e.g. "https://api.mistral.ai/v1". |
-| `temperature` | number |  | Default temperature for agents that set none, e.g. 0.7. |
 | `timeout` | string |  | How long the provider may stay silent before a call fails: a number with a unit, e.g. "90s" or "5m". Empty means 10 minutes. A value without a unit is rejected. |
 
 ### `system_permission_grant` {#system_permission_grant}

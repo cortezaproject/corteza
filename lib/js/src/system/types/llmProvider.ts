@@ -17,7 +17,6 @@ interface LlmProviderMeta {
 interface LlmProviderConfig {
   promptURL: string
   model: string
-  temperature: number
   maxTokens: number
   timeout: string
   default?: boolean
@@ -38,7 +37,6 @@ export class LlmProvider {
   public config: LlmProviderConfig = {
     promptURL: '',
     model: '',
-    temperature: 0,
     maxTokens: 0,
     timeout: '',
   }

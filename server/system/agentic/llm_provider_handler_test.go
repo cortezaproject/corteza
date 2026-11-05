@@ -42,7 +42,6 @@ func TestApplyLlmProviderArgsSetsEveryField(t *testing.T) {
 		"handle":      "",
 		"description": "",
 		"model":       "mistral-medium-latest",
-		"temperature": 0.2,
 		"promptURL":   "https://proxy.example.com/v1",
 		"timeout":     "",
 		"default":     false,
@@ -52,14 +51,9 @@ func TestApplyLlmProviderArgsSetsEveryField(t *testing.T) {
 	require.Empty(t, p.Handle)
 	require.Empty(t, p.Meta.Description)
 	require.Equal(t, "mistral-medium-latest", p.Config.Model)
-	require.Equal(t, 0.2, *p.Config.Temperature)
 	require.Equal(t, "https://proxy.example.com/v1", p.Config.PromptURL)
 	require.Empty(t, p.Config.Timeout)
 	require.False(t, p.Config.Default)
 	require.Equal(t, "mistral", p.Provider, "the kind is not on the tool")
 	require.Equal(t, uint64(42), p.CredentialID, "the key is not on the tool")
-}
-
-func TestApplyLlmProviderArgsRefusesATemperatureThatIsNotANumber(t *testing.T) {
-	require.Error(t, applyLlmProviderArgs(storedProvider(), map[string]any{"temperature": "warm"}))
 }

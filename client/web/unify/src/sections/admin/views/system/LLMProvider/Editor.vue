@@ -331,7 +331,7 @@ async function loadLlmProvider() {
     llmProvider.value = new system.LlmProvider({
       status: 'active',
       provider: defaultProvider,
-      config: { temperature: 0.7, promptURL: providerDefaultURLs[defaultProvider] || '' },
+      config: { promptURL: providerDefaultURLs[defaultProvider] || '' },
     })
     capture()
     return

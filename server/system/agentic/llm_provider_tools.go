@@ -56,7 +56,7 @@ func (h *llmProviderHandler) register() {
 		mcp.NewTool("system_llm_provider_update",
 			mcp.WithDescription(
 				"Update an LLM provider's configuration: its name, handle and description, its default "+
-					"model, temperature, prompt URL, timeout, and whether it is the default for new agents. "+
+					"model, prompt URL, timeout, and whether it is the default for new agents. "+
 					"Omit a field to leave it unchanged. "+
 					"'timeout' is how long the provider may send nothing — before it starts answering, or "+
 					"between the pieces of a streamed answer — before the call fails. A reply that keeps "+
@@ -73,7 +73,6 @@ func (h *llmProviderHandler) register() {
 			mcp.WithString("handle", mcp.Description("New handle. Empty clears it.")),
 			mcp.WithString("description", mcp.Description("New description. Markdown. Empty clears it.")),
 			mcp.WithString("model", mcp.Description("Default model for agents that name none, e.g. \"mistral-large-latest\". Empty clears it. system_llm_provider_lookup with 'models' lists what the vendor offers.")),
-			mcp.WithNumber("temperature", mcp.Description("Default temperature for agents that set none, e.g. 0.7.")),
 			mcp.WithString("promptURL", mcp.Description("Base URL of the vendor's API, e.g. \"https://api.mistral.ai/v1\".")),
 			mcp.WithString("timeout", mcp.Description("How long the provider may stay silent before a call fails: a number with a unit, e.g. \"90s\" or \"5m\". Empty means 10 minutes. A value without a unit is rejected.")),
 			mcp.WithBoolean("default", mcp.Description("Make this the provider a new agent naming none is given. At most one provider is the default; setting it clears the others. A guard provider cannot be the default.")),

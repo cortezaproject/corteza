@@ -136,13 +136,6 @@ func applyLlmProviderArgs(p *sysTypes.LlmProvider, args map[string]any) error {
 	if v, ok := toolkit.OptBool(args, "default"); ok {
 		p.Config.Default = v
 	}
-	if v, ok := args["temperature"]; ok {
-		t, isNum := v.(float64)
-		if !isNum {
-			return fmt.Errorf("llm provider update failed: 'temperature' must be a number, e.g. 0.7")
-		}
-		p.Config.Temperature = &t
-	}
 	return nil
 }
 

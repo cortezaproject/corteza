@@ -628,12 +628,6 @@ func (svc *Service) prepare(ctx context.Context, config rt.LLMConfig) (call, err
 
 	profile := withEffort(ResolveProfile(provider.Provider, model, provider.Config.Profile), config.Effort)
 
-	// Agent-level temperature overrides provider default; fall back to provider if not set.
-	temp := config.Temperature
-	if temp == nil {
-		temp = provider.Config.Temperature
-	}
-
 	timeout := defaultTimeout
 	if provider.Config.Timeout != "" {
 		if d, err := time.ParseDuration(provider.Config.Timeout); err == nil && d > 0 {
@@ -650,7 +644,7 @@ func (svc *Service) prepare(ctx context.Context, config rt.LLMConfig) (call, err
 		timeout:          timeout,
 		model:            model,
 		profile:          profile,
-		temperature:      temp,
+		temperature:      config.Temperature,
 		maxTokens:        outputCap(config.OutputTokens, profile),
 		cacheKey:         config.CacheKey,
 	}, nil
