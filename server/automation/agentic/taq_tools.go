@@ -105,7 +105,8 @@ func (h *taqHandler) register() {
 					"for real events. Pass false to author without arming: a disabled TAQ refuses "+
 					"automation_taq_exec unless the run is traced, so test it with 'trace' before you arm it. "+
 					"Storing is not proof of working. Run it with automation_taq_exec and 'trace', then read "+
-					"automation_taq_execution_trace, because exec reports status only: a 'completed' status with "+
+					"automation_taq_execution_trace, because exec reports the status and what the End returned, not what "+
+					"each step did: a 'completed' status with "+
 					"no working frames in the trace — nothing, or only frames of kind 'trigger' and "+
 					"'termination' — is a failure, it means no step ran. A termination frame records the flow "+
 					"reaching that end, which is how you tell which branch arm ran, but it is not work done. "+
@@ -223,7 +224,8 @@ func (h *taqHandler) register() {
 		mcp.NewTool("automation_taq_exec",
 			mcp.WithDescription(
 				"Run a TAQ and wait for it to finish. Returns the execution result — executionID, status, "+
-					"error, timings — not the values the TAQ produced. Run it with 'trace' to see each step's "+
+					"error, timings — and 'output', the values the End step the run reached returns (its "+
+					"Returns, by name); a run whose End returns nothing has no 'output'. Run it with 'trace' to see each step's "+
 					"input and output: pass the returned executionID to automation_taq_execution_trace. "+
 					"Every run is stored with its status; its steps are kept only when traced, or when it fails. "+
 					"This runs the automation for real, doing whatever its steps do. There is no dry run, so "+

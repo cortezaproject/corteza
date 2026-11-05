@@ -974,7 +974,7 @@ func resolveArgNames(in automationTypes.ExprSet) automationTypes.ExprSet {
 }
 
 func stepConvTermination(step *automationTypes.NgAutomationStep) (out execTypes.StepHandler, err error) {
-	return automationTypes.TerminationStep()
+	return automationTypes.TerminationStep(step.Arguments...)
 }
 
 // stepConvGateway creates a gateway handler.

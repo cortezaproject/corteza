@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/crusttech/human/server/pkg/automation_exec/types"
+	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/id"
 	"go.uber.org/zap"
 )
@@ -152,6 +153,21 @@ func (l *ledger) ExecutionCancelled(ctx context.Context, executableID, execution
 	return l.transition(ctx, executableID, executionID, revision, types.StatusCancelled, nil)
 }
 
+// ExecutionReturned keeps what a run returned with it, for the caller that
+// waits on it
+func (l *ledger) ExecutionReturned(ctx context.Context, executableID, executionID id.ID, revision int, output map[string]expr.TypedValue) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	ex, ok := l.store[executableID][executionID][revision]
+	if !ok {
+		return ErrExecutionNotFound
+	}
+
+	ex.Output = output
+	return nil
+}
+
 func (l *ledger) ExecutionCompleted(ctx context.Context, executableID, executionID id.ID, revision int) error {
 	return l.transition(ctx, executableID, executionID, revision, types.StatusCompleted, nil)
 }
@@ -207,6 +223,7 @@ func (l *ledger) apply(executableID, executionID id.ID, revision int, status typ
 	snapshot = *ex
 	snapshot.Events = nil
 	snapshot.Trace = nil
+	snapshot.Output = nil
 
 	// a failed run that was not traced is explained by its last frames, so
 	// they go with it into the store

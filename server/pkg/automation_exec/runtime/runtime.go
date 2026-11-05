@@ -29,6 +29,7 @@ type stateLedger interface {
 	StepCompleted(ctx context.Context, executableID, executionID, stepID id.ID, rev int, out any) error
 	StepFailed(ctx context.Context, executableID, executionID, stepID id.ID, rev int, err error) error
 
+	ExecutionReturned(ctx context.Context, executableID, executionID id.ID, rev int, output map[string]expr.TypedValue) error
 	ExecutionCompleted(ctx context.Context, executableID, executionID id.ID, rev int) error
 	ExecutionFailed(ctx context.Context, executableID, executionID id.ID, rev int, err error) error
 
@@ -47,7 +48,10 @@ type executionState struct {
 	CurrentStep     *id.ID
 	CompletedSteps  map[id.ID]StepResult
 	InProgressSteps map[id.ID]bool
-	mux             sync.RWMutex
+	// Returned is what the End steps reached so far returned, by name; a
+	// later End's value wins
+	Returned map[string]expr.TypedValue
+	mux      sync.RWMutex
 }
 
 type runtime struct {
@@ -313,6 +317,14 @@ func (r *runtime) executeStep(ctx context.Context, step *types.Step, frameID, pa
 				}
 			}
 
+			// an End step declares no results: everything it hands back is
+			// what the run returns
+			if step.Kind == "termination" {
+				for k, v := range vars.GetValue() {
+					outputMap[k] = v
+				}
+			}
+
 			// Preserve internal iterator bindings.
 			if iterHandler, ok := vars.GetValue()["_iter_handler"]; ok {
 				outputMap["_iter_handler"] = iterHandler
@@ -326,6 +338,14 @@ func (r *runtime) executeStep(ctx context.Context, step *types.Step, frameID, pa
 	delete(r.state.InProgressSteps, step.ID)
 	r.state.CompletedSteps[step.ID] = result
 	r.state.CurrentStep = nil
+	if step.Kind == "termination" && len(outputMap) > 0 {
+		if r.state.Returned == nil {
+			r.state.Returned = make(map[string]expr.TypedValue, len(outputMap))
+		}
+		for k, v := range outputMap {
+			r.state.Returned[k] = v
+		}
+	}
 	r.state.mux.Unlock()
 
 	// Store outputs in scheduler for future step resolution
@@ -512,6 +532,16 @@ func (r *runtime) waitForPermission(ctx context.Context, ops int) error {
 }
 
 func (r *runtime) complete(ctx context.Context) error {
+	r.state.mux.RLock()
+	returned := r.state.Returned
+	r.state.mux.RUnlock()
+
+	if len(returned) > 0 {
+		if err := r.ledger.ExecutionReturned(ctx, r.exec.ID, r.executionID, r.exec.Revision, returned); err != nil {
+			return fmt.Errorf("execution returned: %w", err)
+		}
+	}
+
 	if err := r.ledger.ExecutionCompleted(ctx, r.exec.ID, r.executionID, r.exec.Revision); err != nil {
 		return fmt.Errorf("execution complete: %w", err)
 	}

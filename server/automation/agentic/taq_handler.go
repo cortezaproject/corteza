@@ -664,8 +664,8 @@ func taqWriteResultOf(taq *autoTypes.NgAutomation, submitted []string) taqWriteR
 			"'trace', then set enabled to true to make it live.")
 	default:
 		notes = append(notes, "Registered with the automation runtime. Storing is not proof of working: run it "+
-			"with automation_taq_exec and 'trace', then read automation_taq_execution_trace, because exec reports status "+
-			"only. A \"completed\" status with no step frames in the trace — nothing, or only the trigger "+
+			"with automation_taq_exec and 'trace', then read automation_taq_execution_trace, because exec reports the status "+
+			"and what the End returned, not what each step did. A \"completed\" status with no step frames in the trace — nothing, or only the trigger "+
 			"frame — means no step ran. A frame carries the arguments it resolved under \"args\" and its "+
 			"results under \"output\": read \"args\" to confirm an expression evaluated to what you "+
 			"meant. It proves the step ran, not that it had its effect, so verify any visible effect "+

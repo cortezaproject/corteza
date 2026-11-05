@@ -62,6 +62,7 @@ type Ledger interface {
 	StepFailed(ctx context.Context, executableID, executionID, stepID id.ID, rev int, err error) error
 
 	ExecutionStarted(ctx context.Context, executableID, executionID id.ID, rev int) error
+	ExecutionReturned(ctx context.Context, executableID, executionID id.ID, rev int, output map[string]expr.TypedValue) error
 	ExecutionCompleted(ctx context.Context, executableID, executionID id.ID, rev int) error
 	ExecutionCancelled(ctx context.Context, executableID, executionID id.ID, rev int) error
 	ExecutionFailed(ctx context.Context, executableID, executionID id.ID, rev int, err error) error

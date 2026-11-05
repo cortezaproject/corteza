@@ -8,6 +8,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/cli"
+	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/id"
 	"go.uber.org/zap"
 )
@@ -50,6 +51,9 @@ func (m *mockLedger) ExecutionCancelled(_ context.Context, _, _ id.ID, _ int) er
 	m.mu.Lock()
 	m.cancelledCalled++
 	m.mu.Unlock()
+	return nil
+}
+func (m *mockLedger) ExecutionReturned(context.Context, id.ID, id.ID, int, map[string]expr.TypedValue) error {
 	return nil
 }
 func (m *mockLedger) ExecutionCompleted(_ context.Context, _, _ id.ID, _ int) error {

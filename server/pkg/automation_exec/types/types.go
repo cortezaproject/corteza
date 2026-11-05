@@ -142,6 +142,10 @@ type (
 
 		Error error
 
+		// Output is what the run's End steps returned; it is held in memory
+		// for whoever waits on the run and never stored
+		Output map[string]expr.TypedValue
+
 		Trace []StackFrame
 
 		Events []StepEvent
@@ -228,6 +232,9 @@ type (
 		ResourceType string     `json:"resourceType,omitempty"`
 		// EntryPoint is the handle of the trigger the run started from
 		EntryPoint string `json:"entryPoint,omitempty"`
+		// Output is what the run returned, given only to the caller that
+		// waited on it
+		Output map[string]any `json:"output,omitempty"`
 	}
 )
 

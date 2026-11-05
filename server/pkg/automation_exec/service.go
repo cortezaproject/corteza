@@ -11,6 +11,7 @@ import (
 	manager "github.com/crusttech/human/server/pkg/automation_exec/runtime_manager"
 	"github.com/crusttech/human/server/pkg/automation_exec/supervisor"
 	"github.com/crusttech/human/server/pkg/automation_exec/types"
+	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/id"
 	"go.uber.org/zap"
 )
@@ -152,7 +153,9 @@ func (s *automationService) ExecuteAndWait(
 			return nil, err
 		}
 
-		return s.prepMetaResponse(exec), nil
+		out := s.prepMetaResponse(exec)
+		out.Output = untypedOutput(exec.Output)
+		return out, nil
 
 	case <-ctx.Done():
 		return nil, ctx.Err()
@@ -244,6 +247,16 @@ func (s *automationService) prepMetaResponse(exec *types.Execution) *types.Execu
 	}
 
 	return out
+}
+
+// untypedOutput is what a run returned as plain values, nil when it
+// returned nothing
+func untypedOutput(in map[string]expr.TypedValue) map[string]any {
+	if len(in) == 0 {
+		return nil
+	}
+
+	return expr.Plain(in).(map[string]any)
 }
 
 func FormatDuration(d time.Duration) string {

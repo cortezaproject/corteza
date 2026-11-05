@@ -15,6 +15,7 @@ import (
 type loopLedger struct {
 	completed, failed int
 	frames            []string
+	returned          map[string]expr.TypedValue
 }
 
 func (l *loopLedger) StepStarted(context.Context, id.ID, id.ID, id.ID, int) error { return nil }
@@ -22,6 +23,10 @@ func (l *loopLedger) StepCompleted(context.Context, id.ID, id.ID, id.ID, int, an
 	return nil
 }
 func (l *loopLedger) StepFailed(context.Context, id.ID, id.ID, id.ID, int, error) error { return nil }
+func (l *loopLedger) ExecutionReturned(_ context.Context, _, _ id.ID, _ int, out map[string]expr.TypedValue) error {
+	l.returned = out
+	return nil
+}
 func (l *loopLedger) ExecutionCompleted(context.Context, id.ID, id.ID, int) error {
 	l.completed++
 	return nil

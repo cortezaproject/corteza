@@ -24,9 +24,9 @@ over doing the same thing step by step.
 2. `automation_taq_exec` runs it: `taq` is the handle or ID, `input` must
    satisfy the chosen trigger's input schema (the lookup shows it), and the
    first trigger is used unless `entryPoint` names another.
-3. `exec` reports status only. Read `automation_taq_execution_trace` for what
-   each step received and produced; `automation_taq_executions` lists past
-   runs.
+3. `exec` reports the status and `output`, what the End the run reached
+   returns. Read `automation_taq_execution_trace` for what each step received
+   and produced; `automation_taq_executions` lists past runs.
 
 "manager: executable not found" means the TAQ has validation `issues` and is
 not runnable — not that the ID is wrong. A disabled TAQ also refuses to run.
