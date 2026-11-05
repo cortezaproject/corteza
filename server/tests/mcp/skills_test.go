@@ -90,7 +90,12 @@ func documentedBlocks(t *testing.T) []documentedBlock {
 	var out []documentedBlock
 
 	for _, s := range lib.All() {
-		for _, m := range blockOptionsInline.FindAllStringSubmatch(s.Body, -1) {
+		text := s.Body
+		for _, r := range s.References {
+			text += "\n\n" + r.Body
+		}
+
+		for _, m := range blockOptionsInline.FindAllStringSubmatch(text, -1) {
 			kind, raw := m[1], m[2]
 
 			var opts map[string]any
@@ -102,7 +107,7 @@ func documentedBlocks(t *testing.T) []documentedBlock {
 			})
 		}
 
-		for _, m := range blockArrayFence.FindAllStringSubmatch(s.Body, -1) {
+		for _, m := range blockArrayFence.FindAllStringSubmatch(text, -1) {
 			var blocks []struct {
 				Kind    string         `json:"kind"`
 				Options map[string]any `json:"options"`

@@ -21,6 +21,9 @@ const roleContext = "context"
 // loadToolsName is the runtime's own tool for loading deferred tools.
 const loadToolsName = "load_tools"
 
+// skillLookupName is the tool a skill's references are read through.
+const skillLookupName = "system_skill_lookup"
+
 // loadToolsLimit caps how many tools one search loads.
 const loadToolsLimit = 5
 
@@ -31,7 +34,7 @@ var starterTools = []string{
 	"discovery_search",
 	"compose_namespace_lookup",
 	"compose_module_lookup",
-	"system_skill_lookup",
+	skillLookupName,
 	"system_project_lookup",
 	"system_project_module_lookup",
 }
@@ -149,6 +152,12 @@ func planTools(tools []Tool, caps Capabilities, history []types.AiConversationMe
 		ts.markLoaded(name)
 	}
 	return ts
+}
+
+// grants reports whether the agent holds the tool, loaded or not.
+func (ts *toolSet) grants(name string) bool {
+	_, ok := ts.all[name]
+	return ok
 }
 
 // offersLoading reports whether load_tools is among the model's tools. A call
@@ -469,10 +478,14 @@ func stringList(v any) []string {
 // a conversation already carries by it.
 const skillHeader = "## SKILL: "
 
+// referenceHeader starts a skill's reference attached inline.
+const referenceHeader = "## SKILL REFERENCE: "
+
 // attachSkills appends to a call's result each skill its tool needs that the
 // conversation does not carry yet. A refused or failed call gets none: the
-// work it would guide did not happen.
-func attachSkills(results []types.AiConversationMessage, calls []ToolCall, reg skills.Registry, active map[string]bool) {
+// work it would guide did not happen. A skill's references are read through
+// system_skill_lookup; an agent that cannot call it gets them inline.
+func attachSkills(results []types.AiConversationMessage, calls []ToolCall, reg skills.Registry, active map[string]bool, inline bool) {
 	byCall := map[string]*types.AiConversationToolResult{}
 	for i := range results {
 		for j := range results[i].ToolResults {
@@ -491,6 +504,11 @@ func attachSkills(results []types.AiConversationMessage, calls []ToolCall, reg s
 			}
 			active[sk.Name] = true
 			r.Data += "\n\n" + skillHeader + sk.Name + "\n\n" + sk.Body
+			if inline {
+				for _, ref := range sk.References {
+					r.Data += "\n\n" + referenceHeader + ref.Name + "\n\n" + ref.Body
+				}
+			}
 		}
 	}
 }

@@ -6,12 +6,18 @@ import (
 	"strings"
 	"testing"
 
+	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/system/agentic/skills"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/stretchr/testify/require"
 )
 
 func callSkillLookup(t *testing.T, args map[string]any) map[string]any {
+	t.Helper()
+	return callSkillLookupIn(t, context.Background(), args)
+}
+
+func callSkillLookupIn(t *testing.T, ctx context.Context, args map[string]any) map[string]any {
 	t.Helper()
 
 	lib, err := skills.LoadLibrary()
@@ -22,7 +28,7 @@ func callSkillLookup(t *testing.T, args map[string]any) map[string]any {
 	req := mcp.CallToolRequest{}
 	req.Params.Arguments = args
 
-	res, err := h.lookup(context.Background(), req)
+	res, err := h.lookup(ctx, req)
 	require.NoError(t, err)
 
 	text, ok := mcp.AsTextContent(res.Content[0])
@@ -180,4 +186,45 @@ func TestSkillLookupInAProjectSessionNamesTheProjectTools(t *testing.T) {
 		}
 	}
 	require.Contains(t, names, "module_building")
+}
+
+// A long skill reads as its own text and the references it names; each
+// reference is read on its own with 'file', in a project session with its
+// tools named as the project's.
+func TestSkillLookupReadsAReference(t *testing.T) {
+	out := callSkillLookup(t, map[string]any{"skill": "custom_app"})
+	require.NotContains(t, out["body"], "human.records.list", "the bridge is a reference, not the skill's own text")
+	require.Contains(t, out["body"], `"file": "<name>"`)
+	var files []any
+	for _, raw := range out["references"].([]any) {
+		files = append(files, raw.(map[string]any)["file"])
+	}
+	require.Equal(t, []any{"bridge", "compose_page", "deploying"}, files)
+
+	ref := callSkillLookup(t, map[string]any{"skill": "custom_app", "file": "bridge"})
+	require.Equal(t, "bridge", ref["file"])
+	require.Contains(t, ref["body"], "human.records.list")
+	require.Equal(t, ref, callSkillLookup(t, map[string]any{"skill": "custom_app", "file": "bridge.md"}), "a file name with its extension reads the same")
+
+	project := hmcp.WithScope(context.Background(), hmcp.Scope{Group: hmcp.GroupProject})
+	ProjectBuildHandler(&handlerRegistrar{}, nil)
+	page := callSkillLookupIn(t, project, map[string]any{"skill": "custom_app", "file": "compose_page"})
+	require.NotContains(t, page["body"], "compose_page_create")
+	require.Contains(t, page["body"], "system_project_page_create")
+}
+
+// A reference that does not exist names the ones that do.
+func TestSkillLookupRejectsAnUnknownReference(t *testing.T) {
+	lib, err := skills.LoadLibrary()
+	require.NoError(t, err)
+
+	h := &skillHandler{reg: &stubRegistrar{}, lib: lib}
+	req := mcp.CallToolRequest{}
+	req.Params.Arguments = map[string]any{"skill": "custom_app", "file": "nope"}
+	_, err = h.lookup(context.Background(), req)
+	require.ErrorContains(t, err, "bridge, compose_page, deploying")
+
+	req.Params.Arguments = map[string]any{"skill": "page_layout", "file": "nope"}
+	_, err = h.lookup(context.Background(), req)
+	require.ErrorContains(t, err, "has no references")
 }

@@ -57,10 +57,24 @@ func (h *skillHandler) announce() {
 }
 
 type skillItem struct {
-	Name        string   `json:"name"`
-	Description string   `json:"description,omitempty"`
-	Tools       []string `json:"tools,omitempty"`
-	Body        string   `json:"body,omitempty"`
+	Name        string          `json:"name"`
+	Description string          `json:"description,omitempty"`
+	Tools       []string        `json:"tools,omitempty"`
+	Body        string          `json:"body,omitempty"`
+	References  []referenceItem `json:"references,omitempty"`
+}
+
+// referenceItem names one of a skill's references; File, the reference's own
+// text, is read with 'file'.
+type referenceItem struct {
+	File  string `json:"file"`
+	Title string `json:"title,omitempty"`
+}
+
+type referenceBody struct {
+	Skill string `json:"skill"`
+	File  string `json:"file"`
+	Body  string `json:"body"`
 }
 
 func (h *skillHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -76,11 +90,17 @@ func (h *skillHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 	tool := strings.TrimSpace(toolkit.Str(args, "tool"))
 	render := renderFor(ctx, tool)
 
+	file := strings.TrimSuffix(strings.TrimSpace(toolkit.Str(args, "file")), ".md")
+
 	if name := strings.TrimSpace(toolkit.Str(args, "skill")); name != "" {
 		for _, s := range h.lib.All() {
-			if s.Name == name {
+			if s.Name != name {
+				continue
+			}
+			if file == "" {
 				return toolkit.JSONResult(render(s))
 			}
+			return reference(ctx, s, file)
 		}
 		// A tool name passed as 'skill' is read as 'tool'.
 		if len(h.lib.ForTool(name)) > 0 || h.isTool(name) {
@@ -102,9 +122,31 @@ func (h *skillHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 	return toolkit.JSONResult(map[string]any{"skills": out})
 }
 
-// forTool returns every skill one tool triggers, whole: the caller is about to
-// make that call, so a name and a summary would only cost it a second round
-// trip.
+// reference returns one of a skill's references, in a project session with
+// its tools named as the project tools.
+func reference(ctx context.Context, s *skills.Skill, file string) (*mcp.CallToolResult, error) {
+	ref := s.Reference(file)
+	if ref == nil {
+		names := make([]string, 0, len(s.References))
+		for _, r := range s.References {
+			names = append(names, r.Name)
+		}
+		if len(names) == 0 {
+			return nil, fmt.Errorf("skill %q has no references; read it with 'skill' alone", s.Name)
+		}
+		return nil, fmt.Errorf("skill %q has no reference %q — its references are %s", s.Name, file, strings.Join(names, ", "))
+	}
+
+	body := ref.Body
+	if hmcp.ScopeFromContext(ctx).Group == hmcp.GroupProject {
+		body = projectToolNames().Replace(body)
+	}
+	return toolkit.JSONResult(referenceBody{Skill: s.Name, File: ref.Name, Body: body})
+}
+
+// forTool returns every skill one tool triggers, with its own text: the caller
+// is about to make that call, so a name and a summary would only cost it a
+// second round trip. A skill's references are named, read with 'file'.
 func (h *skillHandler) forTool(tool string, render func(*skills.Skill) skillItem) (*mcp.CallToolResult, error) {
 	hits := h.lib.ForTool(tool)
 	out := make([]skillItem, 0, len(hits))
@@ -133,8 +175,13 @@ func renderFor(ctx context.Context, tool string) func(*skills.Skill) skillItem {
 	return whole
 }
 
+// whole is a skill's own text and the references it names.
 func whole(s *skills.Skill) skillItem {
-	return skillItem{Name: s.Name, Description: s.Description, Tools: s.Triggers, Body: s.Body}
+	it := skillItem{Name: s.Name, Description: s.Description, Tools: s.Triggers, Body: s.Body}
+	for _, r := range s.References {
+		it.References = append(it.References, referenceItem{File: r.Name, Title: r.Title})
+	}
+	return it
 }
 
 // projectSkillNote heads a skill read in a project session.

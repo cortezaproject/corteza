@@ -10,7 +10,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-//go:embed library/*.md
+//go:embed library
 var libraryFS embed.FS
 
 type (
@@ -23,7 +23,18 @@ type (
 		// Announce is one sentence a client reads at initialize, for a skill
 		// that must be read before any of its trigger tools is called.
 		Announce string
-		Body     string
+		// Body is what a tool's result carries: the whole skill, or for a
+		// skill kept as a folder its SKILL.md, which names its references.
+		Body string
+		// References are a folder skill's other files, read on request.
+		References []*Reference
+	}
+
+	// Reference is one file of a folder skill beside its SKILL.md.
+	Reference struct {
+		Name  string
+		Title string
+		Body  string
 	}
 
 	Registry interface {
@@ -78,6 +89,22 @@ func (r *registry) All() []*Skill {
 	return r.skills
 }
 
+// Reference is the skill's reference of that name, or nil.
+func (s *Skill) Reference(name string) *Reference {
+	for _, r := range s.References {
+		if r.Name == name {
+			return r
+		}
+	}
+	return nil
+}
+
+// SkillFile is the file that holds a folder skill's own text.
+const SkillFile = "SKILL.md"
+
+// load reads a library: each <name>.md is a skill, and each <name>/ folder is
+// one whose SKILL.md is its body and whose other .md files are its
+// references, one level deep.
 func load(fsys fs.FS, dir string) (*registry, error) {
 	entries, err := fs.ReadDir(fsys, dir)
 	if err != nil {
@@ -88,17 +115,20 @@ func load(fsys fs.FS, dir string) (*registry, error) {
 	seen := make(map[string]bool)
 
 	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
+		var (
+			s   *Skill
+			err error
+		)
+		switch {
+		case e.IsDir():
+			s, err = loadFolder(fsys, dir+"/"+e.Name())
+		case strings.HasSuffix(e.Name(), ".md"):
+			s, err = loadFile(fsys, dir+"/"+e.Name())
+		default:
 			continue
 		}
-		path := dir + "/" + e.Name()
-		data, err := fs.ReadFile(fsys, path)
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", path, err)
-		}
-		s, err := parseSkill(data)
-		if err != nil {
-			return nil, fmt.Errorf("parse %s: %w", path, err)
+			return nil, err
 		}
 		if seen[s.Name] {
 			return nil, fmt.Errorf("duplicate skill name %q", s.Name)
@@ -112,6 +142,50 @@ func load(fsys fs.FS, dir string) (*registry, error) {
 
 	sort.Slice(reg.skills, func(i, j int) bool { return reg.skills[i].Name < reg.skills[j].Name })
 	return reg, nil
+}
+
+func loadFile(fsys fs.FS, path string) (*Skill, error) {
+	data, err := fs.ReadFile(fsys, path)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	s, err := parseSkill(data)
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", path, err)
+	}
+	return s, nil
+}
+
+func loadFolder(fsys fs.FS, dir string) (*Skill, error) {
+	s, err := loadFile(fsys, dir+"/"+SkillFile)
+	if err != nil {
+		return nil, err
+	}
+
+	entries, err := fs.ReadDir(fsys, dir)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", dir, err)
+	}
+	for _, e := range entries {
+		if e.Name() == SkillFile {
+			continue
+		}
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
+			return nil, fmt.Errorf("%s/%s: a skill's references are .md files beside its %s", dir, e.Name(), SkillFile)
+		}
+		data, err := fs.ReadFile(fsys, dir+"/"+e.Name())
+		if err != nil {
+			return nil, fmt.Errorf("read %s/%s: %w", dir, e.Name(), err)
+		}
+		body := strings.TrimSpace(string(data))
+		title, _, _ := strings.Cut(body, "\n")
+		s.References = append(s.References, &Reference{
+			Name:  strings.TrimSuffix(e.Name(), ".md"),
+			Title: strings.TrimSpace(strings.TrimPrefix(title, "# ")),
+			Body:  body,
+		})
+	}
+	return s, nil
 }
 
 func parseSkill(data []byte) (*Skill, error) {

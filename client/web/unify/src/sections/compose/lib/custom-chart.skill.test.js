@@ -12,7 +12,7 @@ import { customChartStarters, customChartStarterFamilies, starterPreview } from 
 
 const SKILL = resolve(
   __dirname,
-  '../../../../../../../server/system/agentic/skills/library/chart_building.md',
+  '../../../../../../../server/system/agentic/skills/library/chart_building/chart_templates.md',
 )
 const LOCALE = resolve(__dirname, '../../../../../../../locale/en/human-webapp/chart.yaml')
 const START =

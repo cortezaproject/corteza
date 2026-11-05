@@ -853,3 +853,30 @@ func TestPlanTools_StartsWithOneRecordPair(t *testing.T) {
 	assert.Equal(t, composeRecordTools, loaded(planTools(tools, caps, []types.AiConversationMessage{onProject}, true)),
 		"a project agent reads its namespace with the compose tools")
 }
+
+// A skill reaches a tool's result as its own text, which names its references;
+// an agent that cannot call system_skill_lookup to read them gets them inline.
+func TestAttachSkills_SendsTheSkillAndNamesItsReferences(t *testing.T) {
+	lib, err := skills.LoadLibrary()
+	require.NoError(t, err)
+
+	attach := func(tool string, inline bool) string {
+		results := []types.AiConversationMessage{{Role: "tool", ToolResults: []types.AiConversationToolResult{{CallID: "1", Data: "ok"}}}}
+		attachSkills(results, []ToolCall{{ID: "1", Name: tool}}, lib, map[string]bool{}, inline)
+		return results[0].ToolResults[0].Data
+	}
+
+	for _, tool := range []string{"compose_chart_create", "system_project_create", "system_application_source_set"} {
+		got := attach(tool, false)
+		assert.LessOrEqual(t, len(got), 20000, tool+": a skill's own text, not its references")
+		assert.Contains(t, got, "\n## References\n", tool)
+		assert.NotContains(t, got, referenceHeader, tool)
+	}
+	assert.NotContains(t, attach("compose_chart_create", false), "### Compare values", "the chart templates are a reference")
+
+	inline := attach("compose_chart_create", true)
+	assert.Contains(t, inline, referenceHeader+"chart_templates\n\n# Custom chart templates")
+	assert.Contains(t, inline, referenceHeader+"custom_charts\n\n# Custom charts")
+	assert.Equal(t, map[string]bool{"chart_building": true}, skillsIn([]types.AiConversationMessage{{Role: "tool", ToolResults: []types.AiConversationToolResult{{Data: inline}}}}),
+		"an inline reference is not read back as a skill of its own")
+}

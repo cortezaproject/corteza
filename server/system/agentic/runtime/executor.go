@@ -510,7 +510,7 @@ func (r *runtime) runExecutionLoop(
 		}
 		results, infos, pending := r.executeTools(ctx, agent, calls, approved, unattended, toolset, hooks, tc)
 		if r.skills != nil {
-			attachSkills(results, calls, r.skills, activatedSkills)
+			attachSkills(results, calls, r.skills, activatedSkills, !toolset.grants(skillLookupName))
 		}
 		conversation.Messages = append(conversation.Messages, results...)
 		executedTools = append(executedTools, infos...)
@@ -622,7 +622,7 @@ func (r *runtime) runExecutionLoop(
 			// A skill arrives with the result of the first call that needs
 			// it, so the conversation only ever grows at the end.
 			if r.skills != nil {
-				attachSkills(results, calls, r.skills, activatedSkills)
+				attachSkills(results, calls, r.skills, activatedSkills, !toolset.grants(skillLookupName))
 			}
 
 			conversation.Messages = append(conversation.Messages, results...)

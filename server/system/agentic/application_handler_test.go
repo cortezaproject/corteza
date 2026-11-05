@@ -182,7 +182,8 @@ func TestTheSkillsBridgeSnippetSurvivesTheSourceGuard(t *testing.T) {
 		"compose_page_update",
 	}, skill.Triggers)
 
-	snippet := indentedBlockContaining(skill.Body, "human:hello")
+	require.NotNil(t, skill.Reference("bridge"), "custom_app keeps its bridge in a reference")
+	snippet := indentedBlockContaining(skill.Reference("bridge").Body, "human:hello")
 	require.NotEmpty(t, snippet,
 		"the bridge snippet was not found in the custom_app skill as an indented block; "+
 			"this test is asserting nothing until it is")
