@@ -17,6 +17,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     CInputRole: { name: 'CInputRole', props: ['modelValue'], template: '<div />' },
     CInputUser: { name: 'CInputUser', props: ['modelValue'], template: '<div />' },
     CLoadingState: { name: 'CLoadingState', template: '<div />' },
+    CNotice: { name: 'CNotice', template: '<div><slot /></div>' },
     CSegmented: {
       name: 'CSegmented',
       props: ['modelValue', 'options'],
@@ -253,5 +254,73 @@ describe('CPermissionGrid cell states', () => {
 
     expect(await clickThrough(del, 2)).toEqual(['deny', 'deny'])
     expect(isChanged(del)).toBe(false)
+  })
+})
+
+describe('CPermissionGrid switching parts', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    guard = null
+  })
+
+  // A part with its own operations; `gate` holds its list back until released.
+  const part = (ops, gate) => ({
+    ...api,
+    permissionsList: async () => {
+      if (gate) await gate
+      return ops.map(op => ({ type: 'corteza::system:project', any: RES, op }))
+    },
+  })
+
+  it('reloads in place: the new part replaces the columns rather than adding to them', async () => {
+    const wrapper = await mountGrid(EDIT_COLUMN)
+    expect(cells(wrapper)).toHaveLength(3)
+
+    await wrapper.setProps({ api: part(['read', 'update']), component: 'compose' })
+    await flushPromises()
+    await flushPromises()
+
+    expect(cells(wrapper)).toHaveLength(2)
+    expect(cells(wrapper).map(state)).toEqual(['allow', 'deny'])
+  })
+
+  it('shows the last part picked even when an earlier one answers later', async () => {
+    const wrapper = await mountGrid(EDIT_COLUMN)
+    let release
+    const slow = part(['read'], new Promise(r => (release = r)))
+
+    await wrapper.setProps({ api: slow, component: 'compose' })
+    await wrapper.setProps({ api: part(['read', 'update']), component: 'automation' })
+    await flushPromises()
+    release()
+    await flushPromises()
+    await flushPromises()
+
+    expect(cells(wrapper)).toHaveLength(2)
+  })
+
+  it('keeps the header showing for a part that cannot be granted', async () => {
+    localStorage.setItem('permissionList.roles', JSON.stringify([EDIT_COLUMN]))
+    const denied = {
+      ...api,
+      permissionsList: async () => {
+        throw new Error('denied')
+      },
+    }
+    const wrapper = mount(CPermissionGrid, {
+      props: { api: denied, component: 'system' },
+      slots: { header: '<div data-test-id="the-header">Header</div>' },
+      global: {
+        provide: { $SystemAPI: {}, $toast: { toastErrorHandler: () => () => {} } },
+        mocks: { $t: k => k },
+        directives: { tooltip: {} },
+        stubs: { Button: stub('Button'), CEditorActions: stub('CEditorActions') },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-test-id="the-header"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('permissions.ui.not-allowed')
+    expect(cells(wrapper)).toHaveLength(0)
   })
 })

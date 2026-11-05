@@ -7,9 +7,10 @@
     <CNotice tone="negative">{{ $t('permissions.ui.not-allowed') }}</CNotice>
   </div>
 
-  <div v-else class="flex flex-col h-full">
-    <!-- CViewContainer's list column, the one the grid's cards take below. -->
-    <div class="c-view c-view--list w-full min-w-0 px-4 md:px-6 pt-4 md:pt-6 shrink-0">
+  <!-- The header heads the grid's own pinned top, so it shares the grid's
+       column with or without a scrollbar; one grid reloads in place per part. -->
+  <CPermissionGrid v-else :api="apis[part.key]" :component="part.key">
+    <template #header>
       <CPageHeader
         icon="pi pi-lock"
         :title="$t('permissions.ui.title.all')"
@@ -26,11 +27,8 @@
           />
         </template>
       </CPageHeader>
-    </div>
-    <div class="flex-1 min-h-0">
-      <CPermissionGrid :key="part.key" :api="apis[part.key]" :component="part.key" />
-    </div>
-  </div>
+    </template>
+  </CPermissionGrid>
 </template>
 
 <script setup>

@@ -1,106 +1,124 @@
 <template>
   <CLoadingState v-if="!loaded" fill />
 
-  <div v-else-if="!canGrant" class="flex items-center justify-center h-full">
-    <CNotice tone="negative">
-      {{ $t('permissions.ui.not-allowed') }}
-    </CNotice>
-  </div>
-
-  <div v-else class="flex flex-col h-full">
-    <CEditorSections class="flex-1 min-h-0 w-full p-4 md:p-6">
-      <!-- Permission grid: the role bar stays put, the resource type cards scroll
-           below it. The label column has a fixed width so the role columns line
-           up across the bar and the cards whether or not a scrollbar shows. -->
+  <div v-else ref="root" class="flex flex-col h-full">
+    <CEditorSections pinned-headers class="flex-1 min-h-0 w-full p-4 md:p-6">
+      <!-- Permission grid: the `header` slot and the role bar stay put, the
+           resource type cards scroll below them. The label column has a fixed
+           width so the role columns line up across the bar and the cards
+           whether or not a scrollbar shows. Another part loading dims both. -->
       <template #toolbar>
-        <div class="flex bg-surface border border-surface rounded-xl">
-          <div class="w-96 shrink-0 px-4 py-3 flex items-center text-sm text-muted-color">
-            {{ $t('permissions.ui.click-on-cell-to-cycle') }}
-          </div>
-          <div class="flex">
-            <div
-              v-for="role in roles"
-              :key="role.ID"
-              class="w-48 flex flex-col items-center justify-center px-3 py-3 border-l border-surface cursor-pointer group"
-              @click="hideRole(role)"
-            >
-              <span
-                v-for="(n, index) in role.name"
-                :key="index"
-                :title="n"
-                class="text-center text-primary text-sm font-semibold max-w-full whitespace-normal break-words"
-              >
-                {{ n }}
-              </span>
-              <span
-                class="text-xs mt-1"
-                :class="role.mode === 'edit' ? 'text-primary' : 'text-muted-color'"
-              >
-                {{ $t(`permissions.ui.${role.mode === 'edit' ? 'edit' : 'evaluate'}.title`) }}
-              </span>
-
-              <CTypeChip
-                v-if="role.bypass"
-                v-tooltip.bottom="$t('permissions.ui.bypass.description')"
-                class="mt-1"
-                icon="pi pi-shield"
-                :label="$t('permissions.ui.bypass.label')"
-              />
-
-              <span
-                v-if="role.inactive"
-                class="text-xs mt-1 px-1.5 py-0.5 rounded-full border border-surface text-muted-color"
-                :title="$t('permissions.ui.inactive.tooltip')"
-              >
-                {{ $t('permissions.ui.inactive.label') }}
-              </span>
-
-              <i
-                class="pi pi-times text-muted-color text-xs mt-1 opacity-0 group-hover:opacity-100 transition-opacity"
-              />
+        <div class="flex flex-col gap-4">
+          <slot name="header" />
+          <div
+            v-if="canGrant"
+            class="flex bg-surface border border-surface rounded-xl transition-opacity"
+            :class="{ 'opacity-60 pointer-events-none': reloading }"
+          >
+            <div class="w-96 shrink-0 px-4 py-3 flex items-center text-sm text-muted-color">
+              {{ $t('permissions.ui.click-on-cell-to-cycle') }}
             </div>
+            <div class="flex">
+              <div
+                v-for="role in roles"
+                :key="role.ID"
+                class="w-48 flex flex-col items-center justify-center px-3 py-3 border-l border-surface cursor-pointer group"
+                @click="hideRole(role)"
+              >
+                <span
+                  v-for="(n, index) in role.name"
+                  :key="index"
+                  :title="n"
+                  class="text-center text-primary text-sm font-semibold max-w-full whitespace-normal break-words"
+                >
+                  {{ n }}
+                </span>
+                <span
+                  class="text-xs mt-1"
+                  :class="role.mode === 'edit' ? 'text-primary' : 'text-muted-color'"
+                >
+                  {{ $t(`permissions.ui.${role.mode === 'edit' ? 'edit' : 'evaluate'}.title`) }}
+                </span>
 
-            <div
-              v-if="roles.length < 8"
-              class="w-32 flex items-center justify-center gap-2 px-3 py-3 border-l border-surface cursor-pointer rounded-r-xl hover:bg-emphasis"
-              @click="addDialogVisible = true"
-            >
-              <i class="pi pi-plus text-primary" />
-              <span class="text-primary text-sm font-medium">
-                {{ $t('permissions.ui.add.label') }}
-              </span>
+                <CTypeChip
+                  v-if="role.bypass"
+                  v-tooltip.bottom="$t('permissions.ui.bypass.description')"
+                  class="mt-1"
+                  icon="pi pi-shield"
+                  :label="$t('permissions.ui.bypass.label')"
+                />
+
+                <span
+                  v-if="role.inactive"
+                  class="text-xs mt-1 px-1.5 py-0.5 rounded-full border border-surface text-muted-color"
+                  :title="$t('permissions.ui.inactive.tooltip')"
+                >
+                  {{ $t('permissions.ui.inactive.label') }}
+                </span>
+
+                <i
+                  class="pi pi-times text-muted-color text-xs mt-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                />
+              </div>
+
+              <div
+                v-if="roles.length < 8"
+                class="w-32 flex items-center justify-center gap-2 px-3 py-3 border-l border-surface cursor-pointer rounded-r-xl hover:bg-emphasis"
+                @click="addDialogVisible = true"
+              >
+                <i class="pi pi-plus text-primary" />
+                <span class="text-primary text-sm font-medium">
+                  {{ $t('permissions.ui.add.label') }}
+                </span>
+              </div>
             </div>
           </div>
         </div>
       </template>
 
+      <div v-if="!canGrant" class="flex justify-center py-6">
+        <CNotice tone="negative">
+          {{ $t('permissions.ui.not-allowed') }}
+        </CNotice>
+      </div>
+
       <CEditorSectionAnchor
-        v-for="type in sortedTypes"
+        v-for="type in canGrant ? sortedTypes : []"
         :id="type"
         :key="type"
         :title="getTranslation(type)"
         v-slot="{ current }"
-        class="shrink-0 bg-surface border border-surface rounded-xl overflow-hidden"
+        class="shrink-0 bg-surface border border-surface rounded-xl transition-opacity"
+        :class="{ 'opacity-60 pointer-events-none': reloading }"
       >
-        <!-- Resource type -->
-        <div class="flex items-center gap-2 px-4 py-3 border-b border-surface">
-          <span
-            class="text-base font-semibold transition-colors"
-            :class="current ? 'text-primary' : 'text-color'"
-            :data-current="current || undefined"
+        <!-- Resource type: stays under the role bar while its rows scroll by,
+             drawn as the card's own rounded top over the card's edge, with the
+             page colour behind its corners. -->
+        <div
+          class="sticky z-[5] top-[calc(var(--editor-sections-toolbar,0px)_-_1px)] -mx-px -mt-px body-bg"
+          data-permission-type-heading
+        >
+          <div
+            class="flex items-center gap-2 px-4 py-3 bg-surface border border-surface rounded-t-xl"
           >
-            {{ getTranslation(type) }}
-          </span>
-          <span class="text-xs text-muted-color tabular-nums">
-            {{ permissions[type].ops.length }}
-          </span>
+            <span
+              class="text-base font-semibold transition-colors"
+              :class="current ? 'text-primary' : 'text-color'"
+              :data-current="current || undefined"
+            >
+              {{ getTranslation(type) }}
+            </span>
+            <span class="text-xs text-muted-color tabular-nums">
+              {{ permissions[type].ops.length }}
+            </span>
+          </div>
         </div>
 
         <!-- Operation rows -->
         <div
           v-for="operation in permissions[type].ops"
           :key="`${type}-${operation}`"
-          class="flex border-b border-surface last:border-b-0 hover:bg-emphasis transition-colors"
+          class="flex border-b border-surface last:border-b-0 last:rounded-b-xl hover:bg-emphasis transition-colors"
         >
           <div
             class="w-96 shrink-0 px-4 py-2.5 flex items-center text-sm text-color"
@@ -148,7 +166,7 @@
       </CEditorSectionAnchor>
     </CEditorSections>
 
-    <CEditorActions>
+    <CEditorActions v-if="canGrant">
       <Button
         :label="$t('permissions.ui.save')"
         icon="pi pi-save"
@@ -235,7 +253,7 @@
 </template>
 
 <script setup>
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useUnsavedGuard } from '@planetcrust/human-vue'
 import { kebabCase } from 'lodash-es'
@@ -269,8 +287,11 @@ const $toast = inject('$toast')
 
 const LS_KEY = 'permissionList.roles'
 
-// State
+// State: `loaded` once the first part has loaded; `reloading` while another
+// part loads in place of the one shown.
 const loaded = ref(false)
+const reloading = ref(false)
+const root = ref(null)
 const saving = ref(false)
 const canGrant = ref(false)
 const permissions = ref({})
@@ -408,10 +429,10 @@ function ruleChange(ID, res, op) {
   rp.rules[key] = NEXT_ACCESS[ruleAccess(ID, res, op)] || 'allow'
 }
 
-function roleRules(rules, mode = 'edit') {
+function roleRules(rules, mode = 'edit', types = permissions.value) {
   return (rules || []).reduce((map, { resource, operation, access, resolution }) => {
     const [type] = resource.split('/', 2)
-    const p = permissions.value[type]
+    const p = types[type]
     if (p && p.ops.indexOf(operation) > -1) {
       if (mode === 'eval') {
         if (resolution === 'unknown-context') access = 'unknown-context'
@@ -461,8 +482,8 @@ async function isInactiveRole(roleID) {
 }
 
 // Every operation of every listed type, allowed.
-function allAllowed() {
-  return Object.values(permissions.value).reduce((map, { any, ops }) => {
+function allAllowed(types = permissions.value) {
+  return Object.values(types).reduce((map, { any, ops }) => {
     ops.forEach(op => (map[`${op}@${any}`] = 'allow'))
     return map
   }, {})
@@ -477,77 +498,98 @@ function getRuleTooltip(isUnknown = false, isUser = false) {
   return t(`permissions.ui.tooltip.unknown-context.${isUser ? 'user' : 'role'}`)
 }
 
-// API methods
-async function readPermissions({ name, roleID }) {
-  const resource = [...resources.value]
+// API methods. A read lands in `into`: the grid's own columns, or the next
+// part's while it loads.
+const shown = () => ({
+  roles: roles.value,
+  rolePermissions: rolePermissions.value,
+  resource: [...resources.value],
+})
+
+async function readPermissions({ name, roleID }, into = shown()) {
+  const { resource } = into
   try {
     const [rr, { inactive, bypass }] = await Promise.all([
       props.api.permissionsRead({ resource, roleID }),
       readRoleState(roleID),
     ])
     const ID = `edit-${roleID}`
-    const rules = bypass ? allAllowed() : roleRules(rr, 'edit')
-    rolePermissions.value.push({ resource: '', ID, rules })
-    roles.value.push({ mode: 'edit', ID, roleID, name, inactive, bypass })
+    const rules = bypass ? allAllowed(into.permissions) : roleRules(rr, 'edit', into.permissions)
+    into.rolePermissions.push({ resource: '', ID, rules })
+    into.roles.push({ mode: 'edit', ID, roleID, name, inactive, bypass })
   } catch (e) {
     $toast.toastErrorHandler(t('permissions.ui.notification.save.failed'))(e)
   }
 }
 
-async function evaluatePermissions({ name, roleID, userID }) {
-  const resource = [...resources.value]
+async function evaluatePermissions({ name, roleID, userID }, into = shown()) {
+  const { resource } = into
   try {
     const [rr, states] = await Promise.all([
       props.api.permissionsTrace({ resource, roleID, userID }),
       userID ? [] : Promise.all((roleID || []).map(isInactiveRole)),
     ])
     const ID = userID ? `eval-${userID}` : `eval-${roleID.join('-')}`
-    rolePermissions.value.push({ resource: '', ID, rules: roleRules(rr, 'eval') })
-    roles.value.push({ mode: 'eval', ID, roleID, userID, name, inactive: states.some(Boolean) })
+    into.rolePermissions.push({ resource: '', ID, rules: roleRules(rr, 'eval', into.permissions) })
+    into.roles.push({ mode: 'eval', ID, roleID, userID, name, inactive: states.some(Boolean) })
   } catch (e) {
     $toast.toastErrorHandler(t('permissions.ui.notification.save.failed'))(e)
   }
 }
 
-async function prepareRoles() {
-  rolePermissions.value = []
-  const included = getIncludedRoles()
-  await Promise.all(
-    included.map(({ mode, name, roleID, userID }) => {
-      if (mode === 'edit') return readPermissions({ name, roleID })
-      return evaluatePermissions({ name, roleID, userID })
-    }),
-  )
-}
+// Loads the part's operations and the stored role columns, then shows them
+// in one go. A part that cannot be listed cannot be granted. Only the latest
+// load lands: switching parts quickly drops the answers of the earlier ones.
+let generation = 0
 
-async function fetchPermissions() {
-  loaded.value = false
+async function load() {
+  const mine = ++generation
+  const current = () => mine === generation
+  reloading.value = loaded.value
   try {
-    const perms = await props.api.permissionsList()
+    let perms
+    try {
+      perms = await props.api.permissionsList()
+    } catch {
+      if (current()) canGrant.value = false
+      return
+    }
+    if (!current()) return
+
     const res = new Set()
-    permissions.value = (perms || []).reduce((map, { type, any, op }) => {
+    const types = (perms || []).reduce((map, { type, any, op }) => {
       res.add(any)
       if (!map[type]) map[type] = { any, ops: [] }
       map[type].ops.push(op)
       return map
     }, {})
+    const next = { roles: [], rolePermissions: [], resource: [...res], permissions: types }
+    await Promise.all(
+      getIncludedRoles().map(({ mode, name, roleID, userID }) =>
+        mode === 'edit'
+          ? readPermissions({ name, roleID }, next)
+          : evaluatePermissions({ name, roleID, userID }, next),
+      ),
+    )
+    if (!current()) return
+
+    canGrant.value = true
+    permissions.value = types
     resources.value = res
-    await prepareRoles()
+    roles.value = next.roles
+    rolePermissions.value = next.rolePermissions
+    permissionChanges.value = []
+    if (reloading.value) {
+      await nextTick()
+      root.value?.querySelector('[data-editor-sections-scroller]')?.scrollTo?.({ top: 0 })
+    }
   } catch (e) {
     $toast.toastErrorHandler(t('permissions.ui.notification.save.failed'))(e)
   } finally {
-    loaded.value = true
-  }
-}
-
-// Check grant permission
-async function checkGrantPermission() {
-  try {
-    // Try to list permissions — if the API call succeeds, user can grant
-    await props.api.permissionsList()
-    canGrant.value = true
-  } catch {
-    canGrant.value = false
+    if (current()) {
+      loaded.value = true
+      reloading.value = false
+    }
   }
 }
 
@@ -654,12 +696,6 @@ function hideRole(role) {
   setIncludedRoles(roles.value)
 }
 
-onMounted(async () => {
-  await checkGrantPermission()
-  if (canGrant.value) {
-    await fetchPermissions()
-  } else {
-    loaded.value = true
-  }
-})
+onMounted(load)
+watch(() => props.component, load)
 </script>
