@@ -758,17 +758,16 @@ const showUnsavedDialog = ref(false)
 // Config Modal State
 const showConfigDialog = ref(false)
 
-// The TAQ's tile before its name in the topbar, as its drawer row draws it:
-// its own icon, else the first letter of its name.
-const topbarTile = computed(() => ({
-  ...itemTopbarTile({
+// The TAQ's own icon before its name in the topbar, as its drawer row draws
+// it; a TAQ without one shows none.
+const topbarTile = computed(() =>
+  itemTopbarTile({
     icon: editor.automation.value.meta?.icon,
     color: editor.automation.value.meta?.color,
     kindIcon: '',
     hue: CONCERN_HUES.automation,
   }),
-  label: editor.name.value,
-}))
+)
 
 function handleConfigSave({ name, description, labels, runAs, icon, color }) {
   const meta = { ...editor.automation.value.meta, short: name, description }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import TopbarTile from './TopbarTile.vue'
+import { readTitleText } from '@/utils/documentTitle'
 
 describe('TopbarTile', () => {
   it('draws the icon on a solid tile in its hue', () => {
@@ -15,22 +16,19 @@ describe('TopbarTile', () => {
     expect(w.find('[data-topbar-part="tile"] img').attributes('src')).toBe('https://x.test/a.png')
   })
 
-  it('draws the first letter of the name without an icon or an image', () => {
-    const w = mount(TopbarTile, { props: { hue: 'orange', label: 'nightly sync' } })
-    expect(w.find('[data-topbar-part="tile"]').classes()).toContain('bg-orange-500')
-    expect(w.find('[data-topbar-part="letter"]').text()).toBe('N')
-  })
-
-  it('draws no letter over an icon', () => {
-    const w = mount(TopbarTile, { props: { icon: 'pi pi-bell', label: 'Bell' } })
-    expect(w.find('[data-topbar-part="letter"]').exists()).toBe(false)
-  })
-
-  it('draws nothing without an icon, an image or a name', () => {
+  it('draws nothing without an icon or an image', () => {
     expect(
       mount(TopbarTile, { props: { hue: 'blue' } })
         .find('[data-topbar-part="tile"]')
         .exists(),
     ).toBe(false)
+  })
+
+  it('stays out of the tab title', () => {
+    const w = mount({
+      components: { TopbarTile },
+      template: '<div><TopbarTile icon="pi pi-table" hue="blue" /><span>Accounts</span></div>',
+    })
+    expect(readTitleText(w.element)).toBe('Accounts')
   })
 })

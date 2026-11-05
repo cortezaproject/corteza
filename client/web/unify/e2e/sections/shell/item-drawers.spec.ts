@@ -140,20 +140,17 @@ test('a TAQ keeps its logo when only its colour changes, and takes a preset pick
   expect(saved.meta.icon).toEqual({ type: 'name', value: 'pi pi-bell' })
 })
 
-test('a TAQ without an icon of its own shows its first letter; All TAQs carries the TAQ icon in orange', async ({
+test('a TAQ without an icon of its own shows none; All TAQs carries the TAQ icon in orange', async ({
   page,
 }) => {
   await open(page, 'taq')
   await page.goto(`/taq/builder/${plainTaqID}`)
   await expect(row(page, plainTaqID)).toHaveAttribute('aria-current', 'page', { timeout: 30000 })
-  await expect(tile(page, plainTaqID)).toHaveClass(/bg-orange-500/)
-  await expect(tile(page, plainTaqID).locator('[data-nav-part="letter"]')).toHaveText('E')
+  await expect(tile(page, plainTaqID)).toHaveCount(0)
   await expect(page.locator('#topbar-title')).toContainText(`E2E drawer plain TAQ ${STAMP}`)
-  const topbar = page.locator('#topbar-title [data-topbar-part="tile"]')
-  await expect(topbar).toHaveClass(/bg-orange-500/)
-  await expect(topbar.locator('[data-topbar-part="letter"]')).toHaveText('E')
+  await expect(page.locator('#topbar-title [data-topbar-part="tile"]')).toHaveCount(0)
   await expect(tile(page, 'all').locator('i')).toHaveClass(/pi-bolt/)
-  await expect(tile(page, 'all')).toHaveClass(/bg-orange-/)
+  await expect(tile(page, 'all')).toHaveClass(/bg-orange-500/)
 })
 
 test('a chatbot picks its icon in General; the drawer and the server keep it', async ({
