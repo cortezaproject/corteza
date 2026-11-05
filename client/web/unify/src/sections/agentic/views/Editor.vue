@@ -16,12 +16,19 @@
     @submit="handleSubmit"
     class="flex flex-col h-full overflow-hidden"
   >
-    <CNotice v-if="!canEdit" tone="attention">
-      {{ $t('general.editor.readOnly') }}
-    </CNotice>
-    <CNotice v-if="canEdit && isSystem" tone="info">
-      {{ $t('agent.editor.builtIn') }}
-    </CNotice>
+    <!-- In the page's own gutters, so it lines up with the cards below -->
+    <div
+      v-if="!canEdit || isSystem"
+      class="shrink-0 flex flex-col gap-2 px-4 md:pl-6 pt-4"
+      data-testid="agent-editor-notices"
+    >
+      <CNotice v-if="!canEdit" tone="attention" class="!my-0">
+        {{ $t('general.editor.readOnly') }}
+      </CNotice>
+      <CNotice v-if="canEdit && isSystem" tone="info" class="!my-0">
+        {{ $t('agent.editor.builtIn') }}
+      </CNotice>
+    </div>
 
     <div class="flex-1 flex flex-row min-h-0 overflow-hidden">
       <CViewContainer width="sections" class="flex-1 flex flex-col min-h-0">
