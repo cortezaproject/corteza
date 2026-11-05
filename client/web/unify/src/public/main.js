@@ -15,6 +15,7 @@ import { keyFromPath, refusal, translate } from './shell'
 import './public.css'
 
 const api = String(window.HumanAPI || '').replace(/\/$/, '')
+const openedHash = window.location.hash
 const base = `${api}/public/v1/apps/${keyFromPath(window.location.pathname)}`
 const root = document.getElementById('public-app')
 
@@ -216,7 +217,9 @@ async function start() {
       document.title = text || app.name || document.title
     },
     theme: themeInfo,
-    context: () => ({ public: true }),
+    // The link's #fragment, as the visitor opened it: the part of a link the
+    // browser never sends to the server.
+    context: () => ({ public: true, hash: openedHash }),
     resize: () => {},
     user: () => null,
     openChatbot: () => {

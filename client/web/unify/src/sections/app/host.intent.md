@@ -54,35 +54,35 @@ call with it.
 
 ## Operations
 
-| op               | args                                                   | result                                                         |
-| ---------------- | ------------------------------------------------------ | -------------------------------------------------------------- |
-| `records.list`   | `{module, filter?, sort?, limit?, pageCursor?}`        | `{records, refs, nextPageCursor}`                              |
-| `records.read`   | `{module, recordID}`                                   | `{record, refs}`                                               |
-| `records.report` | `{module, dimension, metrics?, filter?}`               | `{rows, refs}`, or the rows alone in contract 1                |
-| `modules`        | —                                                      | the declared modules, with their fields today                  |
-| `user`           | —                                                      | `{userID, name, email}`                                        |
-| `theme`          | —                                                      | `{dark: bool, colors: {primary, body-bg, ...}}`                |
-| `records.create` | `{module, values}`                                     | `{record}`                                                     |
-| `records.update` | `{module, recordID, values}`                           | `{record}`                                                     |
-| `download`       | `{name, text}`                                         | `true` — the shell saves the file                              |
-| `resize`         | `{height}`                                             | `true` — the shell sets the frame height                       |
-| `context`        | —                                                      | `{namespaceID, namespace, pageID, moduleID, recordID, params}` |
-| `navigate`       | `{page}` or `{page, recordID}` or `{module, recordID}` | `true` — the shell opens it                                    |
-| `files.list`     | `{module, recordID, field}`                            | `[{attachmentID, name, mimetype, size}]`                       |
-| `files.read`     | `{module, recordID, field, attachmentID?}`             | `{attachmentID, name, mimetype, size, dataURL}`                |
-| `automation.run` | `{automation, input?}`                                 | `{ok: true, output?}`                                          |
-| `chatbot.open`   | `{chatbot}`                                            | `true` — the shell shows the chatbot                           |
-| `chatbot.close`  | `{chatbot}`                                            | `true`                                                         |
-| `refresh`        | —                                                      | `true` — the rest of the page catches up                       |
-| `records.delete` | `{module, recordID}`                                   | `true`                                                         |
-| `records.open`   | `{module, recordID, edit?}`                            | `true` — Human shows the record                                |
-| `files.upload`   | `{module, recordID, field, name, dataURL}`             | the stored file, as `files.list` describes it                  |
-| `users.search`   | `{query, limit?}`                                      | `[{userID, name, email}]`                                      |
-| `toast`          | `{message, severity?, title?}`                         | `true` — Human shows it                                        |
-| `confirm`        | `{message, title?, accept?, reject?}`                  | `true` or `false`                                              |
-| `prompt`         | `{message, title?, value?}`                            | the text, or `null` when dismissed                             |
-| `title`          | `{text}`                                               | `true` — the block or top bar shows it                         |
-| `open`           | `{url}`                                                | `true` once opened, `false` when the viewer stays              |
+| op               | args                                                   | result                                                               |
+| ---------------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
+| `records.list`   | `{module, filter?, sort?, limit?, pageCursor?}`        | `{records, refs, nextPageCursor}`                                    |
+| `records.read`   | `{module, recordID}`                                   | `{record, refs}`                                                     |
+| `records.report` | `{module, dimension, metrics?, filter?}`               | `{rows, refs}`, or the rows alone in contract 1                      |
+| `modules`        | —                                                      | the declared modules, with their fields today                        |
+| `user`           | —                                                      | `{userID, name, email}`                                              |
+| `theme`          | —                                                      | `{dark: bool, colors: {primary, body-bg, ...}}`                      |
+| `records.create` | `{module, values}`                                     | `{record}`                                                           |
+| `records.update` | `{module, recordID, values}`                           | `{record}`                                                           |
+| `download`       | `{name, text}`                                         | `true` — the shell saves the file                                    |
+| `resize`         | `{height}`                                             | `true` — the shell sets the frame height                             |
+| `context`        | —                                                      | `{namespaceID, namespace, pageID, moduleID, recordID, params, hash}` |
+| `navigate`       | `{page}` or `{page, recordID}` or `{module, recordID}` | `true` — the shell opens it                                          |
+| `files.list`     | `{module, recordID, field}`                            | `[{attachmentID, name, mimetype, size}]`                             |
+| `files.read`     | `{module, recordID, field, attachmentID?}`             | `{attachmentID, name, mimetype, size, dataURL}`                      |
+| `automation.run` | `{automation, input?}`                                 | `{ok: true, output?}`                                                |
+| `chatbot.open`   | `{chatbot}`                                            | `true` — the shell shows the chatbot                                 |
+| `chatbot.close`  | `{chatbot}`                                            | `true`                                                               |
+| `refresh`        | —                                                      | `true` — the rest of the page catches up                             |
+| `records.delete` | `{module, recordID}`                                   | `true`                                                               |
+| `records.open`   | `{module, recordID, edit?}`                            | `true` — Human shows the record                                      |
+| `files.upload`   | `{module, recordID, field, name, dataURL}`             | the stored file, as `files.list` describes it                        |
+| `users.search`   | `{query, limit?}`                                      | `[{userID, name, email}]`                                            |
+| `toast`          | `{message, severity?, title?}`                         | `true` — Human shows it                                              |
+| `confirm`        | `{message, title?, accept?, reject?}`                  | `true` or `false`                                                    |
+| `prompt`         | `{message, title?, value?}`                            | the text, or `null` when dismissed                                   |
+| `title`          | `{text}`                                               | `true` — the block or top bar shows it                               |
+| `open`           | `{url}`                                                | `true` once opened, `false` when the viewer stays                    |
 
 Rules the bridge enforces, whatever the app asks — on the server for data
 calls, in the shell for its own:
@@ -149,7 +149,7 @@ createdAt, updatedAt}` — `values` is a plain object keyed by field name,
 - `context` is a plain copy of where the page is shown (a reactive object
   cannot be posted, and a block's options are a reactive draft in the
   builder): a Custom block's namespace, page, record page module and record,
-  and `params`; the app view hands nothing.
+  and `params`; the app view hands `hash`, the `#fragment` of its address.
 - `navigate` opens a page of the namespace the app reads, by handle or ID, or a
   module's record page with a record — Human routes only; the page asks its
   own permissions.
@@ -223,7 +223,8 @@ as and what is around it.
   calls run as the run-as user, and a change is declaration and then that
   user's permissions, with nobody to ask. `records.open` and `navigate` are
   refused by name (there is no Human around it), `user` answers `null`,
-  `context` answers `{public: true}`; `download`, `resize`, `title`, `toast`,
+  `context` answers `{public: true, hash}`, `hash` being the link's `#fragment`
+  as the visitor opened it (empty without one); `download`, `resize`, `title`, `toast`,
   `confirm`, `prompt`, `theme` and `open` are the public shell's own — `open`
   asks in its own dialog, and opens a page of this Human in a new tab, as there
   is none around the page. Each visitor

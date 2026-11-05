@@ -123,7 +123,7 @@ bridge:
   chatbot_close: Hides a declared chatbot again.
   automation: Runs a workflow or TAQ the page declared.
   automation_run: Runs a declared workflow or TAQ with a manual trigger, by handle. input is a flat object of strings, numbers and booleans; on a record page the record goes along.
-  context: Where the page is shown. On a record page recordID is the record shown; params are the block's own parameters. In the application view it is an empty object.
+  context: Where the page is shown. On a record page recordID is the record shown; params are the block's own parameters. In the application view and on a public link it carries hash, the part of the link after #.
   modules: The declared modules as they stand now, with every field's name, label, kind and, for a Select, its options.
   user: The person using the page.
   theme: Whether Human is shown dark, and its colors, so the page can match them.
@@ -152,6 +152,7 @@ bridge:
     moduleID: The module of the record page the block sits on. Empty elsewhere.
     recordID: The record shown on a record page. Read it with human.records.read. Empty elsewhere.
     params: The block's own parameters, set in the block's settings. An empty object in the application view.
+    hash: The part of the link after #, as the page was opened, "#" included; empty when there is none. Only the application view and a public link have one. Put a per-person code here, never in a ?query, because the browser never sends this part to the server.
 snippets:
   insert: Insert example
   starter: Starter page with a record list

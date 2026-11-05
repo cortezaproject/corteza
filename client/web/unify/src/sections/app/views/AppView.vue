@@ -24,6 +24,7 @@
         :source="source"
         :source-meta="sourceMeta"
         :name="application?.name || ''"
+        :context="{ hash: route.hash }"
         @title="appTitle = $event"
         @navigated="problem = $t('app.state.navigated')"
       />

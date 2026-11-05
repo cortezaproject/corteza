@@ -323,7 +323,14 @@ createdAt, updatedAt}`. `values` is an object keyed by field name, multi-value
 - `human.context()` answers `{namespaceID, namespace, pageID, moduleID,
 recordID, params}`. On a record page `recordID` is the record shown — read it
   with `human.records.read` rather than asking for one. `params` are the
-  block's own settings (see On a compose page). In the app view it is `{}`.
+  block's own settings (see On a compose page). In the app view it is
+  `{hash}` and on a public link `{public: true, hash}`: `hash` is the part of
+  the link after `#`, `#` included, empty without one. A per-person code goes
+  there, never in a `?query`: the browser never sends a fragment to the
+  server, so it stays out of logs and of links to other sites. Give the
+  public app's run-as user no read on the module the codes unlock, and let a
+  TAQ that runs as another user find the record by the code and return only
+  what the page shows.
 - `human.navigate` opens a page of the namespace the page reads, by handle or
   ID, or the record page of a module: `{module: 'task', recordID}`. The page it
   opens asks its own permissions.

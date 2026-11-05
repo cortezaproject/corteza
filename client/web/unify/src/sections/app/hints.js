@@ -107,7 +107,7 @@ export const BRIDGE_CALLS = [
   {
     name: 'context',
     args: '',
-    result: '{ namespaceID, namespace, pageID, moduleID, recordID, params }',
+    result: '{ namespaceID, namespace, pageID, moduleID, recordID, params, hash }',
     snippet: 'context()',
   },
   {
@@ -163,7 +163,15 @@ export const BRIDGE_CALLS = [
 ]
 
 // What `human.context()` answers.
-export const CONTEXT_KEYS = ['namespaceID', 'namespace', 'pageID', 'moduleID', 'recordID', 'params']
+export const CONTEXT_KEYS = [
+  'namespaceID',
+  'namespace',
+  'pageID',
+  'moduleID',
+  'recordID',
+  'params',
+  'hash',
+]
 
 const byName = Object.fromEntries(BRIDGE_CALLS.map(c => [c.name, c]))
 

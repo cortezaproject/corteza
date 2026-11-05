@@ -92,8 +92,8 @@ async function signedIn<T>(browser: Browser, fn: (_page: Page) => Promise<T>): P
 // A public app has a frame of its own, not the signed-in sandbox's srcdoc pair.
 const appFrame = (page: Page) => page.frameLocator('iframe.public-frame').frameLocator('iframe')
 
-async function probe(page: Page, key: string) {
-  await page.goto(`/p/${key}`)
+async function probe(page: Page, key: string, hash = '') {
+  await page.goto(`/p/${key}${hash}`)
   const out = appFrame(page).locator('#out')
   await expect(out).not.toBeEmpty({ timeout: 20000 })
   return JSON.parse(await out.innerText())
@@ -215,8 +215,16 @@ test.describe.serial('public custom apps', () => {
     expect(out.undeclared.error).toContain('module "e2e_secret" is not declared for this app')
     expect(out.open.error).toContain('operation "records.open" is not available to a public app')
     expect(out.user.ok).toBeNull()
-    expect(out.context.ok).toEqual({ public: true })
+    expect(out.context.ok).toEqual({ public: true, hash: '' })
     expect(out.readOnly.error).toMatch(/not declared as one this app may change/)
+  })
+
+  test("the page reads its link's #fragment, which never reaches the server", async ({ page }) => {
+    const sent: string[] = []
+    page.on('request', r => sent.push(r.url()))
+    const out = await probe(page, made.apps.probe.key, '#k=Q7f-client-code')
+    expect(out.context.ok).toEqual({ public: true, hash: '#k=Q7f-client-code' })
+    expect(sent.some(u => u.includes('Q7f-client-code'))).toBe(false)
   })
 
   test("a signed-in visitor's session stays out of the page's reach", async ({ browser }) => {

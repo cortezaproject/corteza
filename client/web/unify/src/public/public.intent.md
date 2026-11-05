@@ -49,6 +49,10 @@ folder is only the document that shows it.
   the same dialog). A
   chatbot cannot be opened yet.
 - The footer names the application the visitor's data goes to.
+- `context` hands the page the link's `#fragment` as `hash`, read once as the
+  visitor opened it. The browser never sends a fragment to the server, so a
+  per-visitor code there reaches the page and no log; the shell sends it
+  nowhere either.
 
 ## Map
 

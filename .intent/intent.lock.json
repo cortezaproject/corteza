@@ -122,9 +122,9 @@
       "t": "2026-10-26"
     },
     "client/web/unify/e2e/sections/app/public.spec.ts": {
-      "h": "158b2468ff7f",
+      "h": "438e5fc2465c",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-26"
+      "t": "2026-11-05"
     },
     "client/web/unify/e2e/sections/collab/project-registers.spec.ts": {
       "h": "7273be74e658",
@@ -357,9 +357,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/public/main.js": {
-      "h": "467a3a1a8c9a",
+      "h": "b0ae9be8a70c",
       "doc": "client/web/unify/src/public/public.intent.md",
-      "t": "2026-11-02"
+      "t": "2026-11-05"
     },
     "client/web/unify/src/public/public.css": {
       "h": "810297b17001",
@@ -1152,7 +1152,7 @@
       "t": "2026-10-26"
     },
     "client/web/unify/src/sections/app/hints.js": {
-      "h": "9305b65a9839",
+      "h": "99df9389cc0b",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-11-05"
     },
@@ -1202,9 +1202,9 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/sections/app/views/AppView.vue": {
-      "h": "6f26c617abeb",
+      "h": "671b1856b2e7",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-05"
     },
     "client/web/unify/src/sections/chatbot/composables/usePreviewClient.ts": {
       "h": "0566a4e37d26",
