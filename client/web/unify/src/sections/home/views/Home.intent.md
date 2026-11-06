@@ -55,7 +55,9 @@ their attention. The applications are in the topbar's app selector.
 - Asking, typed or a suggestion, queues the question and turns the page into
   the conversation (`?chat=1`): the box slides down to the foot of the page
   while the rest fades (at once under reduced motion), then `CAgentChat` fades
-  in across the page's full width, its list over the chat, which sends the queued question as a new conversation. Its ✕, or the
+  in at the Ask box's width, its conversation list beside it on the left (open
+  from the start from a 1100 px window, as in the drawer, in room the page
+  keeps for it), which sends the queued question as a new conversation. Its ✕, or the
   browser's Back, returns to the page; a page loaded on `?chat=1` opens the
   latest conversation. The drawer and this chat share the same conversations.
 - Recent conversations, under the Ask box on the left of one row, headed like

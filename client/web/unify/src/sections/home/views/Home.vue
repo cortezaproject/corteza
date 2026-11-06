@@ -5,26 +5,32 @@
     class="home-chat-in flex h-full flex-col px-4 py-4 md:px-8"
     data-test-id="home-chat"
   >
-    <div class="home-panel flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-      <CAgentChat
-        :translations="chatTranslations"
-        list-placement="over"
-        :auto-resume="resumeOnOpen"
-      >
-        <template #actions>
-          <Button
-            v-tooltip.bottom="{ value: $t('home.chat.close'), showDelay: 500 }"
-            icon="pi pi-times"
-            severity="secondary"
-            variant="text"
-            rounded
-            size="small"
-            :aria-label="$t('home.chat.close')"
-            data-test-id="home-chat-close"
-            @click="closeChat"
-          />
-        </template>
-      </CAgentChat>
+    <!-- The Ask box's width; from 1100 px the conversation list, open from
+         the start, sits in the room kept on its left. -->
+    <div
+      class="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col min-[1100px]:max-w-[calc(56rem+288px)] min-[1100px]:pl-[288px]"
+    >
+      <div class="home-panel flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+        <CAgentChat
+          :translations="chatTranslations"
+          list-placement="beside"
+          :auto-resume="resumeOnOpen"
+        >
+          <template #actions>
+            <Button
+              v-tooltip.bottom="{ value: $t('home.chat.close'), showDelay: 500 }"
+              icon="pi pi-times"
+              severity="secondary"
+              variant="text"
+              rounded
+              size="small"
+              :aria-label="$t('home.chat.close')"
+              data-test-id="home-chat-close"
+              @click="closeChat"
+            />
+          </template>
+        </CAgentChat>
+      </div>
     </div>
   </div>
 
