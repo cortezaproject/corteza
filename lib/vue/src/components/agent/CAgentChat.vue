@@ -2,7 +2,7 @@
   <div ref="rootEl" class="relative flex flex-col min-h-0 flex-1">
     <!-- Header: the open conversation, and the agent it is with -->
     <div class="flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0">
-      <i class="pi pi-sparkles text-primary text-sm shrink-0" />
+      <CIconTile v-bind="RESOURCE_KINDS['system:agent']" tile="soft" size="sm" />
       <div class="flex-1 min-w-0" data-testid="agent-chat-title">
         <span
           v-if="visibleAgents.length === 0"
@@ -178,6 +178,8 @@ import { handleInternalAnchorClick } from '../../utils/internalNav'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import { useAgentTurn } from '../../composables/useAgentTurn'
 import CChatMessages from './CChatMessages.vue'
+import CIconTile from '../card/CIconTile.vue'
+import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import { sidebarAgents } from './sidebarAgents'
 import CConversationList from './CConversationList.vue'
 import type { AgentChatTranslations } from './translations'

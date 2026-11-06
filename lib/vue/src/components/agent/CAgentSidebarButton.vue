@@ -6,6 +6,7 @@
       severity="secondary"
       variant="text"
       rounded
+      :class="rightSidebarStore.isOpen('agent') && openTint('system:agent')"
       @click="rightSidebarStore.toggle('agent')"
     />
     <!-- A run of the person's is going, on this screen or another -->
@@ -28,6 +29,7 @@ import { inject, onMounted, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
+import { openTint } from '../../utils/resourceKinds'
 import { sidebarAgents } from './sidebarAgents'
 
 const { t } = useI18n()

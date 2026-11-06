@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col min-h-0">
     <div class="flex items-center gap-2 px-4 py-3 border-b border-surface">
-      <i class="pi pi-bell text-primary text-sm" aria-hidden="true" />
+      <CIconTile v-bind="RESOURCE_KINDS['system:notification']" tile="soft" size="sm" />
       <span class="text-item-title flex-1">{{ title }}</span>
       <Button
         :label="seeAllLabel"
@@ -44,6 +44,8 @@
 <script setup>
 import { computed } from 'vue'
 import Button from 'primevue/button'
+import CIconTile from '../card/CIconTile.vue'
+import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 
 // A short list of notifications for a page that has other things on it: the
 // newest unread ones, each opened by the host; the full list lives elsewhere.

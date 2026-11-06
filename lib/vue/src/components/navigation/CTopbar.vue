@@ -79,6 +79,7 @@
           severity="secondary"
           variant="text"
           rounded
+          :class="rightSidebar.isOpen('app-list') && openTint('system:application')"
           @click="onAppMenuClick"
         />
 
@@ -128,6 +129,8 @@ import CAvatar from '../avatar/CAvatar.vue'
 import { useUserStore } from '../../stores/useUserStore'
 import CNotificationButton from '../notifications/CNotificationButton.vue'
 import CAgentSidebarButton from '../agent/CAgentSidebarButton.vue'
+import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
+import { openTint } from '../../utils/resourceKinds'
 
 const { onAnchorClick } = useInternalLink()
 
@@ -173,6 +176,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['app-menu-click'])
+
+const rightSidebar = useRightSidebarStore()
 
 const onAppMenuClick = () => {
   emit('app-menu-click')

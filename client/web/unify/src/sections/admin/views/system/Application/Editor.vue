@@ -465,7 +465,11 @@ const resolver = ref(({ values }) => {
 async function loadApplication() {
   const applicationID = route.params.applicationID
   if (!applicationID) {
-    application.value = new system.Application({ enabled: true })
+    application.value = new system.Application({
+      enabled: true,
+      meta: { icon: resourceKind('system:application').icon },
+    })
+    tileMode.value = 'icon'
     capture()
     return
   }

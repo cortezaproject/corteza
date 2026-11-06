@@ -213,7 +213,11 @@
               <!-- As tall as the attention header beside it, whose See all is
                    taller than a line of text -->
               <div class="flex min-h-[45.5px] items-center gap-2 border-b border-surface px-4 py-3">
-                <i class="pi pi-comment text-sm text-primary" aria-hidden="true" />
+                <CIconTile
+                  v-bind="RESOURCE_KINDS['system:ai-conversation']"
+                  tile="soft"
+                  size="sm"
+                />
                 <h2 class="m-0 flex-1 text-item-title">{{ $t('home.recent.title') }}</h2>
               </div>
               <div class="flex flex-col gap-0.5 p-2">
@@ -254,6 +258,7 @@
 import {
   CAgentChat,
   CONCERN_HUES,
+  RESOURCE_KINDS,
   components,
   makeAgentChatTranslations,
   sidebarAgents,
@@ -280,7 +285,7 @@ import SetupReminder from '../components/SetupReminder.vue'
 import WelcomeCard from '../components/WelcomeCard.vue'
 import WelcomeWizard from '../components/wizard/WelcomeWizard.vue'
 
-const { CNotice, CNotificationsDigest } = components
+const { CIconTile, CNotice, CNotificationsDigest } = components
 
 const { t, locale } = useI18n()
 const $Auth = inject('$Auth')

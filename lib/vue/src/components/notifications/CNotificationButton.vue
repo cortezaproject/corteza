@@ -6,7 +6,10 @@
       "
       :icon="notifications.muted ? 'pi pi-bell-slash' : 'pi pi-bell'"
       :severity="notifications.badgeCount > 0 ? undefined : 'secondary'"
-      :class="{ 'notification-bell-ring': ringing }"
+      :class="[
+        { 'notification-bell-ring': ringing },
+        rightSidebarStore.isOpen('notifications') && openTint('system:notification'),
+      ]"
       variant="text"
       rounded
       data-testid="notification-bell"
@@ -26,6 +29,7 @@
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { useNotificationsStore } from '../../stores/useNotificationsStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
+import { openTint } from '../../utils/resourceKinds'
 
 const RING_MS = 900
 

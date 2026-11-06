@@ -58,6 +58,7 @@
               severity="secondary"
               variant="text"
               rounded
+              :class="searchRef?.visible && openTint('console:search')"
               @click="searchRef.open()"
             />
           </template>
@@ -89,6 +90,7 @@
     </div>
 
     <CAppListSidebar
+      :describe="describeApp"
       :labels="{
         title: $t('navigation.appList.title'),
         search: $t('navigation.appList.search'),
@@ -132,8 +134,10 @@
 import { homeHref } from '@/router'
 import { sectionById } from '@/sections'
 import { previewsSwitchedOffApp } from '@/sections/app/preview'
+import { appDescription } from '@/sections/home/builtinApps'
 import {
   components,
+  openTint,
   providePageHue,
   providePermissions,
   useAgentRouteContextProvider,
@@ -185,6 +189,9 @@ providePermissions()
 const APP_KIND = 'unify'
 
 const { t } = useI18n()
+
+// The line under an application's name in the Menu: its own, or the shipped one of a built-in.
+const describeApp = app => appDescription(app, t)
 
 const $Auth = inject('$Auth')
 const $Settings = inject('$Settings')

@@ -32,26 +32,21 @@
         >
           <!-- List and tile variants -->
           <template v-if="variant !== 'grid'">
-            <CIconTile
-              v-if="app.meta?.icon"
-              :icon="ownTile(app.meta, 'system:application').icon"
-              :hue="ownTile(app.meta, 'system:application').hue"
-              :class="variant === 'tile' ? '!w-11 !h-11' : '!w-16 !h-16 !text-2xl'"
-              data-test-id="app-tile-icon"
-            />
             <img
-              v-else
+              v-if="!app.meta?.icon"
               :src="getAppLogoUrl(app)"
               @error="onAppLogoError"
               :alt="app.unify?.name || app.name"
-              :class="[
-                'object-contain rounded-md shrink-0',
-                variant === 'tile' ? 'w-11 h-11' : 'w-16 h-16',
-              ]"
+              class="w-10 h-10 object-contain rounded-lg shrink-0"
               loading="lazy"
             />
-            <div class="flex flex-col gap-0.5 min-w-0">
-              <span class="font-medium text-[0.9375rem] leading-snug break-words whitespace-normal">
+            <CEntityLabel
+              class="flex-1"
+              :icon="app.meta?.icon ? ownTile(app.meta, 'system:application').icon : ''"
+              :hue="ownTile(app.meta, 'system:application').hue"
+              tile="soft"
+            >
+              <template #title>
                 <template v-if="app.applicationID === applicationsStore.homeID">
                   {{ nameParts(app).head }}
                   <span class="whitespace-nowrap">
@@ -66,42 +61,50 @@
                   </span>
                 </template>
                 <template v-else>{{ app.unify?.name || app.name }}</template>
-              </span>
-              <span v-if="describe(app)" class="text-caption" data-test-id="app-tile-description">
-                <CMarkdownLine :source="describe(app)" />
-              </span>
-            </div>
+              </template>
+              <template v-if="describe(app)" #subtitle>
+                <span data-test-id="app-tile-description">
+                  <CMarkdownLine :source="describe(app)" />
+                </span>
+              </template>
+            </CEntityLabel>
           </template>
 
           <!-- Grid variant -->
           <template v-else>
             <Card
               :pt="{
-                body: { class: 'grow justify-center gap-0 py-1' },
+                body: { class: 'grow justify-center gap-0 pt-1 pb-5' },
                 title: { class: 'text-center line-clamp-2 group-hover:line-clamp-none' },
               }"
               :class="[
-                'group w-80 min-h-72 overflow-hidden transition-all duration-100',
+                'group w-80 overflow-hidden transition-all duration-100',
                 isOpenable(app)
                   ? 'cursor-pointer hover:shadow-lg hover:scale-105 hover:text-primary'
                   : 'cursor-not-allowed',
               ]"
             >
               <template #header>
-                <div v-if="app.meta?.icon" class="h-40 grid place-items-center">
+                <div v-if="app.meta?.icon" class="grid place-items-center pt-6 pb-2">
                   <CIconTile
                     :icon="ownTile(app.meta, 'system:application').icon"
                     :hue="ownTile(app.meta, 'system:application').hue"
-                    class="!w-24 !h-24 !text-4xl !rounded-2xl"
+                    tile="soft"
+                    class="!w-16 !h-16 !rounded-2xl"
                     data-test-id="app-tile-icon"
-                  />
+                  >
+                    <i
+                      :class="[ownTile(app.meta, 'system:application').icon, '!text-2xl']"
+                      aria-hidden="true"
+                    />
+                  </CIconTile>
                 </div>
                 <img
                   v-else
                   :src="getAppLogoUrl(app)"
                   @error="onAppLogoError"
                   :alt="app.unify?.name || app.name"
-                  class="w-full h-full object-contain"
+                  class="w-full h-40 object-contain"
                   loading="lazy"
                   decoding="async"
                 />
@@ -169,6 +172,7 @@ import { useApplicationsStore } from '../../stores/useApplicationsStore'
 import { appIconFallback, resolveAppLogoUrl } from '../../utils/appIcons'
 import { ownTile } from '../../utils/itemIcons'
 import CIconTile from '../card/CIconTile.vue'
+import CEntityLabel from '../card/CEntityLabel.vue'
 import { resolveAppUrl } from '../../utils/appUrl'
 
 const $appIconMap = inject('$appIconMap', {})
@@ -372,7 +376,7 @@ const ordered = computed({
 const containerClass = computed(
   () =>
     ({
-      list: 'flex flex-col gap-2',
+      list: 'flex flex-col gap-3',
       tile: 'grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3',
     })[props.variant] || 'flex flex-wrap justify-center gap-7',
 )
@@ -380,7 +384,7 @@ const containerClass = computed(
 const itemClass = computed(() =>
   props.variant === 'grid'
     ? 'block'
-    : 'flex items-center gap-3 p-3 pr-10 h-full rounded-lg border border-surface hover:bg-emphasis hover:border-primary transition-all duration-150 no-underline text-color',
+    : 'flex items-center gap-3 px-3 py-2.5 pr-10 h-full rounded-lg border border-surface hover:bg-emphasis hover:border-primary transition-all duration-150 no-underline text-color',
 )
 
 const emptyClass = computed(() =>

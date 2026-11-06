@@ -16,7 +16,12 @@
       <div class="flex-1 flex flex-col min-w-0">
         <!-- Header -->
         <div class="flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0">
-          <i class="pi pi-th-large text-primary text-sm" />
+          <CIconTile
+            icon="pi pi-th-large"
+            :hue="RESOURCE_KINDS['system:application'].hue"
+            tile="soft"
+            size="sm"
+          />
           <span class="font-semibold text-base text-color flex-1">{{ labels.title }}</span>
           <Button
             icon="pi pi-times"
@@ -38,6 +43,7 @@
           <CAppList
             :query="query"
             variant="list"
+            :describe="describe"
             :no-apps-text="labels.noApps"
             :no-results-text="labels.noResults"
             :labels="labels"
@@ -53,6 +59,8 @@ import { ref } from 'vue'
 import CInputSearch from '../input/CInputSearch.vue'
 import CResizeHandle from '../CResizeHandle.vue'
 import CAppList from './CAppList.vue'
+import CIconTile from '../card/CIconTile.vue'
+import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import { useRightSidebarResize } from '../../composables/useRightSidebarResize'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 
@@ -60,6 +68,11 @@ defineProps({
   labels: {
     type: Object,
     required: true,
+  },
+  // The one line under an application's name; CAppList's own when unset.
+  describe: {
+    type: Function,
+    default: undefined,
   },
 })
 

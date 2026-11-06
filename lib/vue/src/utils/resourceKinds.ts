@@ -1,3 +1,4 @@
+import { hue } from './hues'
 import type { HueName } from './hues'
 
 // The icon and hue of each kind of resource, wherever the console shows one —
@@ -84,6 +85,7 @@ export const RESOURCE_KINDS = {
   'console:labels': kind('pi-tags', 'blue'),
   'console:code-snippets': kind('pi-code', 'teal'),
   'console:profiler': kind('pi-gauge', 'indigo'),
+  'console:search': kind('pi-search', 'slate'),
 } satisfies Record<string, ResourceKind>
 
 export type ResourceKindType = keyof typeof RESOURCE_KINDS
@@ -125,3 +127,7 @@ export function resourceKind(type?: string | null): ResourceKind | undefined {
   if (own(ALIASES, key)) return RESOURCE_KINDS[ALIASES[key]]
   return own(RESOURCE_KINDS, key) ? RESOURCE_KINDS[key as ResourceKindType] : undefined
 }
+
+// The tint a topbar button takes while what it opens is open: the soft tile
+// of that kind.
+export const openTint = (type: ResourceKindType): string => hue(RESOURCE_KINDS[type].hue).tint

@@ -426,5 +426,5 @@ async function onOpenNewTab(hit) {
   }
 }
 
-defineExpose({ open: openSearch })
+defineExpose({ open: openSearch, visible: showModal })
 </script>

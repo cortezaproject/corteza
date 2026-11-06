@@ -13,6 +13,7 @@
     <CViewContainer scroll width="list">
       <CAppList
         variant="grid"
+        :describe="app => appDescription(app, $t)"
         :query="query"
         :no-apps-text="$t('one.apps.empty')"
         :no-results-text="$t('one.apps.noResults')"
@@ -36,6 +37,7 @@
 <script setup>
 import { components, useBrandLogo } from '@planetcrust/human-vue'
 import { ref } from 'vue'
+import { appDescription } from '@/sections/home/builtinApps'
 
 const { CInputSearch, CAppList, CViewContainer } = components
 
