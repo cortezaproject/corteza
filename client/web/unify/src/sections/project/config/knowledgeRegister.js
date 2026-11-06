@@ -145,6 +145,8 @@ export const knowledgeRegisterFromApi = raw => {
     languages: [...(m.languages || [])],
     notes: m.notes || '',
     reviews: (m.reviews || []).map(reviewFromApi),
+    icon: m.icon || '',
+    color: m.color || '',
     createdAt: raw.createdAt || null,
     updatedAt: raw.updatedAt || null,
     updatedBy: id(raw.updatedBy),
@@ -178,6 +180,8 @@ export const knowledgeRegisterPayload = e => ({
     approverID: r.approverID || '',
     due: r.due || null,
   })),
+  icon: e.icon || '',
+  color: e.color || '',
   updatedAt: e.updatedAt,
 })
 

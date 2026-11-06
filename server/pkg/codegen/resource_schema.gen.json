@@ -1337,7 +1337,9 @@
   "approverID": "string",
   "revision": "string",
   "backlog": "string"
-}
+},
+  "icon": "string",
+  "color": "string"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

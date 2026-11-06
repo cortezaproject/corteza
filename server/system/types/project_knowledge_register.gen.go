@@ -49,6 +49,8 @@ type (
 		Languages          []string                         `json:"languages,omitempty"`
 		Notes              string                           `json:"notes,omitempty"`
 		Reviews            []ProjectKnowledgeRegisterReview `json:"reviews,omitempty"`
+		Icon               string                           `json:"icon,omitempty"`
+		Color              string                           `json:"color,omitempty"`
 	}
 
 	ProjectKnowledgeRegisterReview struct {
@@ -248,6 +250,14 @@ func (r ProjectKnowledgeRegisterMeta) Diff(cmp *ProjectKnowledgeRegisterMeta) []
 
 	if !reflect.DeepEqual(r.Reviews, cmp.Reviews) {
 		out = append(out, &revisions.Change{Key: "reviews", Old: []any{cmp.Reviews}, New: []any{r.Reviews}})
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

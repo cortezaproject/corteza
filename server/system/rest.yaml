@@ -6512,6 +6512,8 @@ endpoints:
                 title: Reviews of the knowledge base,
                 genHook: true,
               }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: read
         method: GET
@@ -6577,6 +6579,8 @@ endpoints:
                 genHook: true,
               }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: delete
         method: DELETE

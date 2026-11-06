@@ -102,6 +102,8 @@ func metaOf(moduleIDs []string, docTypes, thirdParty, thirdPartyCategory, proven
 func (ctrl *ProjectKnowledgeRegister) beforeCreate(ctx context.Context, res *types.ProjectKnowledgeRegister, r *request.ProjectKnowledgeRegisterCreate) error {
 	res.ProjectID = r.ProjectID
 	res.Meta = metaOf(r.ModuleIDs, r.DocTypes, r.ThirdParty, r.ThirdPartyCategory, r.Provenance, r.CreatedOn, r.UpdatedOn, r.ImportDates, r.Country, r.BusinessUnit, r.LegalDomain, r.Languages, r.Notes, r.Reviews)
+	res.Meta.Icon = r.Icon
+	res.Meta.Color = r.Color
 	return nil
 }
 
@@ -109,6 +111,8 @@ func (ctrl *ProjectKnowledgeRegister) beforeCreate(ctx context.Context, res *typ
 // the stored blob with it wholesale.
 func (ctrl *ProjectKnowledgeRegister) beforeUpdate(ctx context.Context, res *types.ProjectKnowledgeRegister, r *request.ProjectKnowledgeRegisterUpdate) error {
 	res.Meta = metaOf(r.ModuleIDs, r.DocTypes, r.ThirdParty, r.ThirdPartyCategory, r.Provenance, r.CreatedOn, r.UpdatedOn, r.ImportDates, r.Country, r.BusinessUnit, r.LegalDomain, r.Languages, r.Notes, r.Reviews)
+	res.Meta.Icon = r.Icon
+	res.Meta.Color = r.Color
 	return nil
 }
 

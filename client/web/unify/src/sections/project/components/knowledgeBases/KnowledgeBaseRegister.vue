@@ -43,8 +43,8 @@
           <template #body="{ data: e }">
             <CEntityLabel
               size="sm"
-              :icon="KB.icon"
-              :hue="KB.hue"
+              :icon="ownOver(e, KB).icon"
+              :hue="ownOver(e, KB).hue"
               :title="e.name || $t(`${T}.untitled`)"
               :subtitle="label('uses', e.intendedUse)"
               :data-test-id="`kr-row-${e.id}`"
@@ -119,8 +119,8 @@
         :key="e.id"
         :title="e.name || $t(`${T}.untitled`)"
         :subtitle="cardSubtitle(e)"
-        :icon="KB.icon"
-        :hue="KB.hue"
+        :icon="ownOver(e, KB).icon"
+        :hue="ownOver(e, KB).hue"
         :meta="dateLine(e)"
         clickable
         :data-test-id="`kr-card-${e.id}`"
@@ -172,8 +172,8 @@
     <PanelHeader
       :title="draft.name || $t(`${T}.untitled`)"
       :subtitle="recordSubtitle"
-      :icon="KB.icon"
-      :tint="KB.hue"
+      :icon="ownOver(draft, KB).icon"
+      :tint="ownOver(draft, KB).hue"
       :back-label="$t(`${T}.back`)"
       :delete-label="$t(`${T}.delete`)"
       :editable="editable"
@@ -211,6 +211,15 @@
               data-test-id="kr-name"
             />
           </CFormGroup>
+          <ItemTileInput
+            :icon="draft.icon"
+            :color="draft.color"
+            :disabled="!editable"
+            test-id="kr"
+            class="md:col-span-2 xl:col-span-3"
+            @update:icon="draft.icon = $event || ''"
+            @update:color="draft.color = $event || ''"
+          />
           <CFormGroup input-id="kr-status" :label="$t(`${T}.fields.status`)">
             <CInputSelect
               v-model="draft.status"
@@ -570,6 +579,8 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import { ownOver } from '@/utils/itemNav'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import {
   components,

@@ -2527,9 +2527,11 @@ Add an entry to a draft project's knowledge register: one knowledge base the app
 | `name` | string | Yes | What the knowledge base is, e.g. "Supplier policy library". |
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `businessUnit` | string |  | Business unit responsible, e.g. "Customer Operations". |
+| `color` | string |  | Colour of the item's tile: one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Omit to leave it as it is; an empty string clears it, and the tile takes its concern's colour. |
 | `country` | string |  | Country the material is held in or governed by. |
 | `createdOn` | string |  | When the material was created, RFC3339. |
 | `docTypes` | string |  | Document types stored, e.g. "contracts, policies, FAQs". |
+| `icon` | string |  | Icon of the item's tile in the section's navigation: one of pi pi-sparkles, pi pi-comments, pi pi-bolt, pi pi-sitemap, pi pi-microchip-ai, pi pi-send, pi pi-bell, pi pi-envelope, pi pi-inbox, pi pi-users, pi pi-user, pi pi-briefcase, pi pi-shield, pi pi-chart-line, pi pi-calendar, pi pi-clock, pi pi-book, pi pi-globe, pi pi-cog, pi pi-file, pi pi-heart, pi pi-box, pi pi-truck, pi pi-search, pi pi-home, pi pi-folder, pi pi-database, pi pi-table, pi pi-th-large, pi pi-list, pi pi-chart-bar, pi pi-shopping-cart, pi pi-wallet, pi pi-ticket, pi pi-check-square, pi pi-building, pi pi-building-columns, pi pi-map-marker, pi pi-flag, pi pi-lock, pi pi-sun. Omit to leave it as it is; an empty string clears it, and the tile shows its kind's icon. |
 | `importDates` | string |  | When material was imported, as a list of RFC3339 timestamps. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `intendedUse` | string |  | informational, decision-support or automated-decision. |
 | `knowledgeBaseID` | string |  | ID of the Build knowledge base this entry governs, as a string; one of this project's own. Omit for material held outside Build. |
@@ -2585,9 +2587,11 @@ Change an entry of a draft project's knowledge register. Only the arguments you 
 | `knowledgeRegisterID` | string | Yes | Register entry ID as a string. |
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `businessUnit` | string |  | Business unit. Empty clears it. |
+| `color` | string |  | Colour of the item's tile: one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Omit to leave it as it is; an empty string clears it, and the tile takes its concern's colour. |
 | `country` | string |  | Country. Empty clears it. |
 | `createdOn` | string |  | Creation time of the material, RFC3339. Empty clears it. |
 | `docTypes` | string |  | Document types stored. Empty clears it. |
+| `icon` | string |  | Icon of the item's tile in the section's navigation: one of pi pi-sparkles, pi pi-comments, pi pi-bolt, pi pi-sitemap, pi pi-microchip-ai, pi pi-send, pi pi-bell, pi pi-envelope, pi pi-inbox, pi pi-users, pi pi-user, pi pi-briefcase, pi pi-shield, pi pi-chart-line, pi pi-calendar, pi pi-clock, pi pi-book, pi pi-globe, pi pi-cog, pi pi-file, pi pi-heart, pi pi-box, pi pi-truck, pi pi-search, pi pi-home, pi pi-folder, pi pi-database, pi pi-table, pi pi-th-large, pi pi-list, pi pi-chart-bar, pi pi-shopping-cart, pi pi-wallet, pi pi-ticket, pi pi-check-square, pi pi-building, pi pi-building-columns, pi pi-map-marker, pi pi-flag, pi pi-lock, pi pi-sun. Omit to leave it as it is; an empty string clears it, and the tile shows its kind's icon. |
 | `importDates` | string |  | Import timestamps, RFC3339. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `intendedUse` | string |  | New intended use. Empty clears it. |
 | `knowledgeBaseID` | string |  | The Build knowledge base this entry governs, as a string. Empty unbinds it. |

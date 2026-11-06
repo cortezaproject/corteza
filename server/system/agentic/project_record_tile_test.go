@@ -37,6 +37,10 @@ func TestProjectRecordArgsSetTheTile(t *testing.T) {
 			r := &sysTypes.ProjectFriaScenario{}
 			return tile{&r.Meta.Icon, &r.Meta.Color}, applyRiskScenarioArgs(r, args)
 		},
+		"knowledge register entry": func(args map[string]any) (tile, error) {
+			r := &sysTypes.ProjectKnowledgeRegister{}
+			return tile{&r.Meta.Icon, &r.Meta.Color}, applyKnowledgeRegisterArgs(r, args)
+		},
 		"monitoring rule": func(args map[string]any) (tile, error) {
 			r := &sysTypes.ProjectMonitoringRule{}
 			return tile{&r.Meta.Icon, &r.Meta.Color}, applyMonitoringRuleArgs(r, args)

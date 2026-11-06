@@ -1162,6 +1162,9 @@ func knowledgeRegisterInProject(ctx context.Context, projectID, id uint64) (*sys
 }
 
 func applyKnowledgeRegisterArgs(k *sysTypes.ProjectKnowledgeRegister, args map[string]any) (err error) {
+	if err = iconargs.Apply(args, &k.Meta.Icon, &k.Meta.Color); err != nil {
+		return err
+	}
 	if err = setName(args, "name", &k.Name); err != nil {
 		return
 	}

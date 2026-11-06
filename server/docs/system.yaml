@@ -9259,6 +9259,9 @@ paths:
                                 businessUnit:
                                     type: string
                                     description: Business unit
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 country:
                                     type: string
                                     description: Country
@@ -9269,6 +9272,9 @@ paths:
                                 docTypes:
                                     type: string
                                     description: Document types stored
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 importDates:
                                     type: array
                                     items:
@@ -9424,6 +9430,9 @@ paths:
                                 businessUnit:
                                     type: string
                                     description: Business unit
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 country:
                                     type: string
                                     description: Country
@@ -9434,6 +9443,9 @@ paths:
                                 docTypes:
                                     type: string
                                     description: Document types stored
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 importDates:
                                     type: array
                                     items:

@@ -197,6 +197,16 @@ type (
 		//
 		// Reviews of the knowledge base
 		Reviews []types.ProjectKnowledgeRegisterReview
+
+		// Icon POST parameter
+		//
+		// Preset icon of its tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette colour of its tile
+		Color string
 	}
 
 	ProjectKnowledgeRegisterRead struct {
@@ -321,6 +331,16 @@ type (
 		//
 		// Last update timestamp
 		UpdatedAt *time.Time
+
+		// Icon POST parameter
+		//
+		// Preset icon of its tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette colour of its tile
+		Color string
 	}
 
 	ProjectKnowledgeRegisterDelete struct {
@@ -542,6 +562,8 @@ func (r ProjectKnowledgeRegisterCreate) Auditable() map[string]interface{} {
 		"languages":          r.Languages,
 		"notes":              r.Notes,
 		"reviews":            r.Reviews,
+		"icon":               r.Icon,
+		"color":              r.Color,
 	}
 }
 
@@ -643,6 +665,16 @@ func (r ProjectKnowledgeRegisterCreate) GetNotes() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectKnowledgeRegisterCreate) GetReviews() []types.ProjectKnowledgeRegisterReview {
 	return r.Reviews
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectKnowledgeRegisterCreate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectKnowledgeRegisterCreate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -771,6 +803,19 @@ func (r *ProjectKnowledgeRegisterCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -913,6 +958,20 @@ func (r *ProjectKnowledgeRegisterCreate) Fill(req *http.Request) (err error) {
 		//        return err
 		//    }
 		//}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{
@@ -1007,6 +1066,8 @@ func (r ProjectKnowledgeRegisterUpdate) Auditable() map[string]interface{} {
 		"notes":                      r.Notes,
 		"reviews":                    r.Reviews,
 		"updatedAt":                  r.UpdatedAt,
+		"icon":                       r.Icon,
+		"color":                      r.Color,
 	}
 }
 
@@ -1118,6 +1179,16 @@ func (r ProjectKnowledgeRegisterUpdate) GetReviews() []types.ProjectKnowledgeReg
 // Auditable returns all auditable/loggable parameters
 func (r ProjectKnowledgeRegisterUpdate) GetUpdatedAt() *time.Time {
 	return r.UpdatedAt
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectKnowledgeRegisterUpdate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectKnowledgeRegisterUpdate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -1248,6 +1319,20 @@ func (r *ProjectKnowledgeRegisterUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["updatedAt"]; ok && len(val) > 0 {
 				r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -1397,6 +1482,20 @@ func (r *ProjectKnowledgeRegisterUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["updatedAt"]; ok && len(val) > 0 {
 			r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
 			if err != nil {
 				return err
 			}

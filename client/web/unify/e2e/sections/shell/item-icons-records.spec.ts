@@ -3,7 +3,8 @@ import { appReady, byTestId, expect, test, watchForCrashes } from '../../fixture
 // A project record's icon and colour, picked in its register's panel, is saved
 // through its REST update and drawn on its card in place of the register's
 // own tile: policies, sensitive data, risk scenarios, DPIA processes, AI
-// systems, runtime enforcements and monitoring rules.
+// systems, runtime enforcements, monitoring rules and knowledge register
+// entries.
 //
 // Setup/teardown are hooks through the API, not tests, so cleanup survives a
 // failing test.
@@ -80,6 +81,14 @@ const KINDS: Kind[] = [
     api: 'ProjectMonitoringRule',
     idKey: 'projectMonitoringRuleID',
     create: { name: `E2E rule ${STAMP}`, status: 'draft' },
+  },
+  {
+    name: 'knowledge register entry',
+    section: 'govern/knowledgeBases',
+    prefix: 'kr',
+    api: 'ProjectKnowledgeRegister',
+    idKey: 'projectKnowledgeRegisterID',
+    create: { name: `E2E knowledge ${STAMP}`, status: 'draft' },
   },
 ]
 

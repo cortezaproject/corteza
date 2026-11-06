@@ -26,6 +26,9 @@ _project_knowledge_registerDefs: {
 		{name: "Languages", slice: true, type: "string", json: "languages,omitempty"},
 		{name: "Notes", type: "string", json: "notes,omitempty"},
 		{name: "Reviews", slice: true, type: _project_knowledge_registerDefs.ProjectKnowledgeRegisterReview, json: "reviews,omitempty"},
+		// The preset icon and palette colour of its tile wherever it is shown.
+		{name: "Icon", type: "string", json: "icon,omitempty"},
+		{name: "Color", type: "string", json: "color,omitempty"},
 	]}
 
 	// One review of the knowledge base, planned or done.

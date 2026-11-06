@@ -15748,6 +15748,8 @@ export default class System {
       languages,
       notes,
       reviews,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -15779,6 +15781,8 @@ export default class System {
       languages,
       notes,
       reviews,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -15873,6 +15877,8 @@ export default class System {
       notes,
       reviews,
       updatedAt,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -15909,6 +15915,8 @@ export default class System {
       notes,
       reviews,
       updatedAt,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
