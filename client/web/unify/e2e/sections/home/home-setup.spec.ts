@@ -86,9 +86,19 @@ test('the setup guide opens for an administrator with essential steps open', asy
   await expect(byTestId(page, 'home-wizard-step-email')).toBeVisible()
   await expect(page).toHaveURL(/\/\?stay=1$/)
 
+  // Hiding the checklist, after confirming, leaves the setup reminder, whose
+  // Continue setup brings the checklist back and opens the guide.
+  await byTestId(page, 'home-wizard-later').click()
+  await byTestId(page, 'home-setup-hide').click()
+  await page.getByRole('button', { name: 'Hide the checklist' }).click()
+  await expect(byTestId(page, 'home-setup-reminder')).toBeVisible()
+  await byTestId(page, 'home-setup-reminder-continue').click()
+  await expect(byTestId(page, 'home-wizard-step-aiProvider')).toBeVisible()
+  await byTestId(page, 'home-wizard-later').click()
+  await expect(byTestId(page, 'home-setup-checklist')).toBeVisible()
+
   // The Ask box: two suggestions, and every preset in the menu beside them,
   // the open email step's among them.
-  await byTestId(page, 'home-wizard-later').click()
   await expect(byTestId(page, 'home-ask-suggestion')).toHaveCount(2)
   await byTestId(page, 'home-ask-more').click()
   await expect(page.getByRole('menuitem', { name: 'Help me set up outgoing email' })).toBeVisible()

@@ -33,6 +33,14 @@ func TestKeepOnboarding(t *testing.T) {
 		require.Equal(t, &earlier, upd.Onboarding.WizardClosedAt)
 	})
 
+	t.Run("bringing the checklist back keeps the time it was hidden", func(t *testing.T) {
+		upd := &types.UserMeta{Onboarding: &types.UserOnboarding{ChecklistShownAt: &now}}
+		keepOnboarding(upd, &types.UserMeta{Onboarding: &types.UserOnboarding{ChecklistHiddenAt: &earlier}})
+
+		require.Equal(t, &now, upd.Onboarding.ChecklistShownAt)
+		require.Equal(t, &earlier, upd.Onboarding.ChecklistHiddenAt)
+	})
+
 	t.Run("nothing stored leaves the update as sent", func(t *testing.T) {
 		upd := &types.UserMeta{}
 		keepOnboarding(upd, nil)

@@ -45,6 +45,18 @@ describe('useOnboarding', () => {
     expect(typeof sent.welcomeDismissedAt).toBe('string')
   })
 
+  it('saves a moment again with the new time', async () => {
+    const $Auth = { user: { userID: '7', meta: {} } }
+    const userUpdate = vi.fn(async () => ({}))
+    const o = withSetup($Auth, {
+      userRead: async () => ({ meta: { onboarding: { checklistShownAt: 'then' } } }),
+      userUpdate,
+    })
+    await o.load()
+    await o.mark('checklistShownAt')
+    expect(userUpdate.mock.calls[0][0].meta.onboarding.checklistShownAt).not.toBe('then')
+  })
+
   it('puts the state back when the save fails', async () => {
     const $Auth = { user: { userID: '7', meta: {} } }
     const o = withSetup($Auth, {

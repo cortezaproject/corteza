@@ -40,6 +40,12 @@ function readable(key, i) {
   }[key]
 }
 
+// The checklist is hidden when it was hidden after it was last brought back.
+export function checklistHidden(o = {}) {
+  if (!o?.checklistHiddenAt) return false
+  return !o.checklistShownAt || new Date(o.checklistHiddenAt) > new Date(o.checklistShownAt)
+}
+
 // The band: 'wizard' | 'checklist' | 'needsSetup' | 'welcome' | 'welcomeNoAccess' | 'none'.
 //
 // Someone who can set the instance up and finds an essential step open gets
@@ -53,7 +59,7 @@ export function homeBand({ steps, onboarding = {}, hasApps, setupHiddenThisSessi
   const openEssential = open.filter(s => s.essential)
 
   if (openEssential.length && !o.wizardClosedAt) return 'wizard'
-  if (open.length && o.wizardClosedAt && !o.checklistHiddenAt) return 'checklist'
+  if (open.length && o.wizardClosedAt && !checklistHidden(o)) return 'checklist'
   if (openEssential.length && !setupHiddenThisSession) return 'needsSetup'
   if (o.welcomeDismissedAt) return 'none'
   return hasApps ? 'welcome' : 'welcomeNoAccess'

@@ -399,7 +399,12 @@ function openGuideAt(key) {
   guideStep.value = key || ''
   guideOpen.value = true
 }
-const continueSetup = () => openGuideAt(steps.value.find(s => !s.done)?.key)
+// The reminder's way back: the checklist returns, and the guide opens on
+// the first step still open.
+function continueSetup() {
+  save('checklistShownAt')
+  openGuideAt(steps.value.find(s => !s.done)?.key)
+}
 
 function closeGuide() {
   guideOpen.value = false

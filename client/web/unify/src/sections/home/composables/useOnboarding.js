@@ -32,7 +32,7 @@ export function useOnboarding() {
     const was = { ...state.value }
     const at = new Date().toISOString()
     const next = { ...was }
-    fields.forEach(f => (next[f] = next[f] || at))
+    fields.forEach(f => (next[f] = at))
     user.meta.onboarding = next
     state.value = next
     try {

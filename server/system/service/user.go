@@ -693,6 +693,7 @@ func keepOnboarding(upd, stored *types.UserMeta) {
 	keep(&o.WelcomeDismissedAt, so.WelcomeDismissedAt)
 	keep(&o.WizardClosedAt, so.WizardClosedAt)
 	keep(&o.ChecklistHiddenAt, so.ChecklistHiddenAt)
+	keep(&o.ChecklistShownAt, so.ChecklistShownAt)
 }
 
 // keepSecurityPolicy carries the stored multi-factor settings into a

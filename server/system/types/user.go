@@ -178,6 +178,9 @@ type UserOnboarding struct {
 	WelcomeDismissedAt *time.Time `json:"welcomeDismissedAt,omitempty"`
 	WizardClosedAt     *time.Time `json:"wizardClosedAt,omitempty"`
 	ChecklistHiddenAt  *time.Time `json:"checklistHiddenAt,omitempty"`
+
+	// The checklist was brought back; it is hidden only when hidden after this
+	ChecklistShownAt *time.Time `json:"checklistShownAt,omitempty"`
 }
 
 func (meta *UserMeta) Scan(src any) error           { return sql.ParseJSON(src, meta) }

@@ -71,6 +71,17 @@ describe('homeBand', () => {
     ).toBe('none')
   })
 
+  it('brings the checklist back once it is shown after it was hidden', () => {
+    const hidden = { wizardClosedAt: 'x', checklistHiddenAt: '2026-11-06T10:00:00Z' }
+    const open = { ...ready, smtp: false }
+    expect(band(all, open, { ...hidden, checklistShownAt: '2026-11-06T11:00:00Z' })).toBe(
+      'checklist',
+    )
+    expect(band(all, open, { ...hidden, checklistShownAt: '2026-11-06T09:00:00Z' })).toBe(
+      'needsSetup',
+    )
+  })
+
   it('never shows setup to someone who may do none of it', () => {
     expect(band(none, fresh)).toBe('welcome')
     expect(band(only('project.create'), fresh)).toBe('welcome')

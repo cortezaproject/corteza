@@ -47,7 +47,8 @@ the instance up for someone who can, a once-only welcome for everyone else.
     `settings.manage`, `user.create`, `project.create`) and left out when its
     fact cannot be read. The first three are essential.
   - `homeBand`: an essential step open and the wizard never closed → `wizard`;
-    after it, anything open → `checklist` until hidden; an essential step open
+    after it, anything open → `checklist` unless hidden since it was last
+    brought back (`checklistHidden`); an essential step open
     after that → `needsSetup` unless put off for the browser session; else the
     welcome once (`welcome`, or `welcomeNoAccess` when nothing can be opened)
     until dismissed; else `none`. No account age is consulted: someone on an
@@ -71,7 +72,8 @@ the instance up for someone who can, a once-only welcome for everyone else.
   sign-up step is done for every administrator once it is set), more than one
   user, a project exists.
 - `composables/useOnboarding.js` — `user.meta.onboarding`: when the person
-  dismissed the welcome, closed the wizard and hid the checklist. The session's user does not carry it, so it is read from
+  dismissed the welcome, closed the wizard, hid the checklist and last
+  brought it back; saving a moment again records the new time. The session's user does not carry it, so it is read from
   the person's own user record and the band waits for it; each close saves
   the user (a self-update) and is undone if the save fails. The server keeps
   any moment an update leaves out (`keepOnboarding` in
