@@ -228,3 +228,7 @@ The unify test helper (`@planetcrust/human-test-utils`) provides the APIs, i18n 
 ### A CEditorSection's DOM id is `section-<id>`, not its `id` prop
 
 `<CEditorSection id="theme">` renders `id="section-theme"` (`lib/vue/src/components/editor/CEditorSection.vue`), so `document.getElementById('theme')` finds nothing and a scroll to a `#theme` hash silently does nothing. Look sections up as `section-${id}`, or by `[data-editor-section="<id>"]` (`sections/admin/views/ui/Appearance/Index.vue`).
+
+### The admin event log table has no spare width at 1280px
+
+At the e2e viewport (1280×720) the Admin › Event log table is already at its narrowest, so anything that widens a column's minimum, such as an icon or an unbreakable word in a description, makes the table scroll sideways. `event-log-chain.spec.ts` fails with `scrollWidth - clientWidth` above 1, while a 1440px screenshot looks fine. Text in the Event cell wraps anywhere (`whitespace-normal [overflow-wrap:anywhere]`); keep it that way when adding to the cell.
