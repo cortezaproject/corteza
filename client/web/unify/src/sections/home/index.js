@@ -1,7 +1,5 @@
-import HomeSidebar from './sidebar/HomeSidebar.vue'
-
-// Home section — the `/` landing: the apps by group in the left sidebar, the
-// assistant in the middle, setup and what needs the user beside it.
+// Home section — the `/` landing: setup, the assistant, recent conversations
+// and what needs the user. No left sidebar.
 export default {
   id: 'home',
   // No gate: home is where a user with no applications lands, so it stays
@@ -16,8 +14,7 @@ export default {
       meta: { section: 'home' },
     },
   ],
-  sidebar: HomeSidebar,
-  sidebarExpandedByDefault: true,
+  sidebar: null,
   topbar: {
     // The home button would open this page, and the page is the assistant.
     // The app selector stays: its menu picks a home application and orders

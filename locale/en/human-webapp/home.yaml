@@ -18,7 +18,6 @@ apps:
   homeUnavailable: Your home page application {app} could not be opened, so the application list is shown instead. It may be switched off, deleted, or no longer available to you.
   homeUnavailableUnnamed: Your home page application could not be opened, so the application list is shown instead. It may be switched off, deleted, or no longer available to you.
   noResults: No applications found
-  search: Search apps
 ask:
   groups:
     around: Get around
@@ -76,6 +75,7 @@ setup:
   lead: These steps are still open. They tick themselves as you go.
   open: Not done yet
   openGuide: Open the setup guide
+  pageLead: A few steps get Human ready for your team; once they are done, this page opens up with the assistant, your conversations and what needs your attention.
   progress: '{done} of {total} done'
   steps:
     aiProvider:

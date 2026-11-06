@@ -212,12 +212,12 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/home/home-app.spec.ts": {
-      "h": "de47e8abe05e",
+      "h": "58a918ac82d3",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/e2e/sections/home/home-setup.spec.ts": {
-      "h": "9d29f941c5da",
+      "h": "c40c9d3f171a",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-06"
     },
@@ -2367,12 +2367,12 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/builtinApps.js": {
-      "h": "89c243d1ff12",
+      "h": "97467a3ee601",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/builtinApps.test.js": {
-      "h": "1c47a1a94b8f",
+      "h": "a423053ccb7a",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
@@ -2457,17 +2457,12 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/index.js": {
-      "h": "c86af40ea598",
-      "doc": "client/web/unify/src/sections/home/home.intent.md",
-      "t": "2026-11-06"
-    },
-    "client/web/unify/src/sections/home/sidebar/HomeSidebar.vue": {
-      "h": "608b8f6b7f43",
+      "h": "6d10fc5b0ac9",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "8dc5a7380d5f",
+      "h": "3dab2c16efb9",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-06"
     },
@@ -6092,7 +6087,7 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "7cbed8006982",
+      "h": "1913be4e4e7b",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-11-06"
     },

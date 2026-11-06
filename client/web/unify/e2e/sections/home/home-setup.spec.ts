@@ -78,7 +78,9 @@ test('the setup guide opens for an administrator with essential steps open', asy
   await expect(byTestId(page, 'home-setup-checklist')).toBeVisible()
   await expect(byTestId(page, 'home-setup-step-email')).toBeVisible()
 
-  // Until setup is finished or the checklist hidden, the checklist is the page.
+  // Until setup is finished or the checklist hidden, the checklist is the page,
+  // under a greeting and a line of welcome.
+  await expect(byTestId(page, 'home-setup-lead')).toBeVisible()
   await expect(byTestId(page, 'home-ask')).toHaveCount(0)
   await expect(byTestId(page, 'home-rail')).toHaveCount(0)
 

@@ -30,12 +30,27 @@
 
   <div v-else ref="pageEl" class="h-full overflow-y-auto" :class="{ 'home-leaving': leaving }">
     <div
-      class="mx-auto grid w-full items-start gap-5 px-4 py-6 md:px-8"
-      :class="setupOnly ? 'max-w-5xl xl:pt-[6vh]' : 'max-w-7xl xl:grid-cols-[minmax(0,1fr)_22rem]'"
+      class="mx-auto flex min-h-full w-full flex-col px-4 py-6 md:px-8"
+      :class="setupOnly ? 'max-w-5xl' : 'max-w-4xl'"
     >
-      <div class="flex min-w-0 flex-col gap-5">
+      <!-- The setup or welcome card at the top, the rest centred below it -->
+      <div class="flex min-w-0 flex-1 flex-col gap-5">
         <!-- Notices and the setup or welcome card, over the Ask box -->
-        <div v-if="hasTop" class="home-fade flex min-w-0 flex-col gap-4" data-test-id="home-top">
+        <div
+          v-if="hasTop"
+          class="home-fade flex min-w-0 flex-col gap-4"
+          :class="{ 'flex-1 justify-center': setupOnly }"
+          data-test-id="home-top"
+        >
+          <!-- While setup is the page, a greeting over it -->
+          <div v-if="setupOnly" class="mb-2 flex flex-col items-center gap-2 text-center">
+            <h1 class="m-0 text-3xl font-semibold text-color" data-test-id="home-greeting">
+              {{ greeting }}
+            </h1>
+            <p class="m-0 max-w-xl text-description" data-test-id="home-setup-lead">
+              {{ $t('home.setup.pageLead') }}
+            </p>
+          </div>
           <CNotice v-if="deniedSection" tone="attention">
             {{ $t('home.apps.denied', { app: deniedSection }) }}
           </CNotice>
@@ -85,11 +100,7 @@
           />
         </div>
 
-        <div
-          v-if="showRest"
-          class="mx-auto flex w-full max-w-3xl flex-col gap-4"
-          :class="{ 'xl:pt-[8vh]': !hasTop }"
-        >
+        <div v-if="showRest" class="flex w-full flex-1 flex-col justify-center gap-4">
           <div class="home-fade flex flex-col items-center gap-1 text-center">
             <h1 class="m-0 text-3xl font-semibold text-color" data-test-id="home-greeting">
               {{ greeting }}
@@ -182,44 +193,53 @@
             </div>
           </form>
 
-          <section
-            v-if="recent.length"
-            class="home-fade home-panel flex flex-col gap-0.5 p-2"
-            data-test-id="home-recent"
+          <!-- Recent conversations and what needs the person, side by side -->
+          <div
+            class="home-fade grid items-start gap-5"
+            :class="{ 'md:grid-cols-2': recent.length }"
+            data-test-id="home-rail"
           >
-            <h2 class="m-0 px-2 py-1 text-base font-semibold text-color">
-              {{ $t('home.recent.title') }}
-            </h2>
-            <button
-              v-for="item in recent"
-              :key="item.key"
-              type="button"
-              class="flex cursor-pointer items-center gap-3 rounded-lg border-0 bg-transparent px-2 py-2 text-left hover:bg-emphasis"
-              data-test-id="home-recent-item"
-              @click="openRecent(item)"
+            <section
+              v-if="recent.length"
+              class="home-panel flex min-w-0 flex-col"
+              data-test-id="home-recent"
             >
-              <i class="pi pi-comment text-sm text-muted-color" aria-hidden="true" />
-              <span class="min-w-0 flex-1 whitespace-normal break-words text-body">
-                {{ item.label }}
-              </span>
-              <span class="shrink-0 text-caption">{{ item.when }}</span>
-            </button>
-          </section>
+              <!-- As tall as the attention header beside it, whose See all is
+                   taller than a line of text -->
+              <div class="flex min-h-[45.5px] items-center gap-2 border-b border-surface px-4 py-3">
+                <i class="pi pi-comment text-sm text-primary" aria-hidden="true" />
+                <h2 class="m-0 flex-1 text-item-title">{{ $t('home.recent.title') }}</h2>
+              </div>
+              <div class="flex flex-col gap-0.5 p-2">
+                <button
+                  v-for="item in recent"
+                  :key="item.key"
+                  type="button"
+                  class="flex cursor-pointer items-center gap-3 rounded-lg border-0 bg-transparent px-2 py-2 text-left hover:bg-emphasis"
+                  data-test-id="home-recent-item"
+                  @click="openRecent(item)"
+                >
+                  <i class="pi pi-comment text-sm text-muted-color" aria-hidden="true" />
+                  <span class="min-w-0 flex-1 whitespace-normal break-words text-body">
+                    {{ item.label }}
+                  </span>
+                  <span class="shrink-0 text-caption">{{ item.when }}</span>
+                </button>
+              </div>
+            </section>
+            <section class="home-panel min-w-0" data-test-id="home-attention">
+              <CNotificationsDigest
+                :notifications="notifications.notifications"
+                :title="$t('home.attention.title')"
+                :see-all-label="$t('home.attention.seeAll')"
+                :empty-text="$t('home.attention.empty')"
+                @see-all="rightSidebar.open('notifications')"
+                @open="openNotification"
+              />
+            </section>
+          </div>
         </div>
       </div>
-
-      <aside v-if="showRest" class="home-fade flex min-w-0 flex-col gap-5" data-test-id="home-rail">
-        <section class="home-panel">
-          <CNotificationsDigest
-            :notifications="notifications.notifications"
-            :title="$t('home.attention.title')"
-            :see-all-label="$t('home.attention.seeAll')"
-            :empty-text="$t('home.attention.empty')"
-            @see-all="rightSidebar.open('notifications')"
-            @open="openNotification"
-          />
-        </section>
-      </aside>
     </div>
   </div>
 </template>

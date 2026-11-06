@@ -4,7 +4,6 @@ covers: recursive
 owner: fe
 depends-on:
   - lib/vue/src/components/agent/CAgentChat.vue
-  - lib/vue/src/components/navigation/CGroupedNav.vue
   - lib/vue/src/components/notifications/CNotificationsDigest.vue
   - lib/vue/src/stores/useAgentChatStore.ts
 touched-by:
@@ -26,30 +25,25 @@ tests:
 ## Intention
 
 The landing page of the unified app at `/`, the same page for everyone: the
-applications the person can see, grouped, in the left sidebar; the assistant
-in the middle under a greeting, where a conversation goes on once asked; the
-notifications that need them on the right. While the setup checklist is up it is the whole page. Above the assistant one band changes
+assistant under a greeting, where a conversation goes on once asked, with
+recent conversations and the notifications that need them beside each other
+under it. While the setup checklist is up it is the whole page. At the top one band changes
 with who the person is and where they and the instance stand: setting the
 instance up for someone who can, a once-only welcome for everyone else.
 
 ## Map
 
 - `index.js` — section registration: single `home` route at `/`, no gate (a
-  user with no applications lands here), the apps sidebar open by default.
-  The topbar hides the home button and the assistant button, which this page
+  user with no applications lands here), no sidebar. The topbar hides the home button and the assistant button, which this page
   makes redundant; the app selector (whose tile menu picks the person's home
   application and orders the list) and notifications stay.
-- `sidebar/HomeSidebar.vue` — the applications in a `CGroupedNav` under the
-  home page groups, with a search; one that cannot be opened is greyed. An
-  application this app hosts is a link in place, any other a page load.
 - `views/Home.vue` — the page (see `views/Home.intent.md`).
 - `builtinApps.js` — the home page groups (`build`, `run`, `administer`) and,
   for a built-in application provisioned without them, its group and the
   shipped one-line description, keyed by its URL. A value on the application
   always wins; any other application without a group sits under build.
-  `appTile`: the sidebar icon — the application's own icon and colour, else a
-  built-in's resource kind in its sidebar concern's hue (automation orange,
-  AI violet, data indigo) or the kind's own, else the application kind's.
+  Nothing on Home lists the applications now; the descriptions serve the
+  welcome's starters.
 - `band.js` — the band rule, pure and tested (`band.test.js`):
   - Setup steps (AI provider, email, sign-up, team, first project), each shown
     only to someone holding its permission (`llm-provider.create`,
@@ -112,7 +106,7 @@ instance up for someone who can, a once-only welcome for everyone else.
 
 ## Data touched
 
-- `useApplicationsStore` (the sidebar); `useNotificationsStore` (loads unread
+- `useApplicationsStore` (the welcome's starters and the Ask presets); `useNotificationsStore` (loads unread
   notifications when the store holds none yet); `useAgentChatStore` (the
   agents when it holds none, each agent's history, `queuePrompt`, opening a
   past conversation) and `useRightSidebarStore` (opens `notifications`).
@@ -124,5 +118,3 @@ instance up for someone who can, a once-only welcome for everyone else.
   (`lib/vue/src/components/agent`).
 - The wizard writes only through the admin APIs its steps' permissions already
   gate; it holds no rule of its own about what a setting means.
-- A sidebar group, heading included, shows only when it lists something; a
-  search that hides every application says so once.

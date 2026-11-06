@@ -14,25 +14,27 @@ tests:
 
 ## Intention
 
-The page a signed-in person starts from: the assistant in the middle, with
-who they are greeted as and their recent conversations; setting the instance
-up, or a welcome, above it; what needs their attention in a column on the
-right. Every
-application they can see is in the section's left sidebar
-(`sidebar/HomeSidebar.vue`).
+The page a signed-in person starts from: setting the instance up, or a
+welcome, at the top; under it, centred in the height left, who they are
+greeted as, the assistant, and their recent conversations beside what needs
+their attention. The applications are in the topbar's app selector.
 
 ## UX capabilities
 
+- Under the top, the greeting, the Ask box and the row of recent
+  conversations and attention sit together, centred in the height the page
+  has left.
 - Greeting by time of day with the person's first name (name, else handle,
   else email), and today's date in the UI locale.
 - While the setup checklist is up (band `wizard` or `checklist`) it is the
-  page, centred under any notice: no greeting, Ask box, recent conversations
+  page, centred in the page's height under any notice, with the greeting and
+  a line of welcome over it: no greeting, Ask box, recent conversations
   or attention column until every step is done or the checklist is hidden.
   Nothing besides the notices shows before the band is known, so the rest
   never appears only to leave.
 - The router's `denied` and `homeUnavailable` query values each show a notice
-  at the top of the middle column.
-- The band (`band.js`), at the top of the middle column under any notice, once permissions,
+  at the top of the page.
+- The band (`band.js`), at the top under any notice, once permissions,
   applications and the instance facts are loaded: the setup checklist (headed as a welcome until the wizard is
   closed), the setup reminder, or the welcome card. A checklist step's
   action opens the setup guide on that step; the checklist's ✕ hides it once the
@@ -56,11 +58,13 @@ application they can see is in the section's left sidebar
   in across the page's full width, its list over the chat, which sends the queued question as a new conversation. Its ✕, or the
   browser's Back, returns to the page; a page loaded on `?chat=1` opens the
   latest conversation. The drawer and this chat share the same conversations.
-- Recent conversations, under the Ask box: the five newest across the agents
-  the drawer offers (`sidebarAgents`, read here since the topbar's assistant
-  button is not on Home), each opening in the middle.
-- Needs your attention, its own column on the right from the top from
-  1280 px, under everything below it: `CNotificationsDigest` over the shared notifications store; opening one
+- Recent conversations, under the Ask box on the left of one row, headed like
+  the attention panel beside it (its icon and title, the same height): the five
+  newest across the agents the drawer offers (`sidebarAgents`, read here
+  since the topbar's assistant button is not on Home), each opening in the
+  middle. Without any, attention takes the whole row; under 768 px the two
+  stack.
+- Needs your attention, on the right of that row: `CNotificationsDigest` over the shared notifications store; opening one
   marks it read and opens what it points at; See all opens the notifications
   sidebar.
 

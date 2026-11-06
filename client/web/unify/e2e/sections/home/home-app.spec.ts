@@ -40,9 +40,7 @@ test('own home application opens on entry', async ({ page }) => {
   test.setTimeout(120000)
   await setupClosed(page)
 
-  const row = page.locator('[data-test-id="home-sidebar"] [data-nav-item]', {
-    hasText: 'Automation (TAQ)',
-  })
+  const row = page.locator('[data-test-id="home-ask"]')
   const tile = page.locator('.right-sidebar [data-drag-item]', { hasText: 'Automation (TAQ)' })
   const openSelector = async () => {
     if (!(await tile.isVisible())) await page.locator('[data-test-id="app-selector"]').click()

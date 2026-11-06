@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appDescription, appGroup, appTile, builtinKey } from './builtinApps'
+import { appDescription, appGroup, builtinKey } from './builtinApps'
 
 const t = key => `t:${key}`
 const app = (url, unify = {}, meta = {}) => ({ unify: { url, ...unify }, meta })
@@ -38,35 +38,5 @@ describe('appDescription', () => {
   it('falls back to the shipped line for a built-in only', () => {
     expect(appDescription(app('desk/'), t)).toBe('t:home.apps.builtin.desk')
     expect(appDescription(app('app/1'), t)).toBe('')
-  })
-})
-
-describe('appTile', () => {
-  const KINDS = {
-    'system:application': { icon: 'pi pi-window-maximize', hue: 'teal' },
-    'system:project': { icon: 'pi pi-folder', hue: 'blue' },
-    'automation:ng-automation': { icon: 'pi pi-bolt', hue: 'orange' },
-    'system:agent': { icon: 'pi pi-sparkles', hue: 'violet' },
-  }
-  const ownTile = (own, type) => ({
-    icon: own?.icon || KINDS[type].icon,
-    hue: own?.color || KINDS[type].hue,
-  })
-  const deps = { ownTile, concernHues: { automation: 'orange', ai: 'violet', data: 'indigo' } }
-
-  it("draws an application's own icon and colour first", () => {
-    expect(appTile(app('taq/', {}, { icon: 'pi pi-star', color: 'rose' }), deps)).toEqual({
-      icon: 'pi pi-star',
-      hue: 'rose',
-    })
-  })
-
-  it("draws a built-in as its kind, in its concern's hue where it has one", () => {
-    expect(appTile(app('taq/'), deps)).toEqual({ icon: 'pi pi-bolt', hue: 'orange' })
-    expect(appTile(app('/project'), deps)).toEqual({ icon: 'pi pi-folder', hue: 'blue' })
-  })
-
-  it('draws any other application as an application', () => {
-    expect(appTile(app('app/1'), deps)).toEqual({ icon: 'pi pi-window-maximize', hue: 'teal' })
   })
 })
