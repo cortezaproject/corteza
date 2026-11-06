@@ -6,8 +6,11 @@
     data-test-id="home-wizard"
     @update:visible="v => !v && $emit('close')"
   >
-    <div class="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
-      <ol class="m-0 flex list-none flex-col gap-1 p-0" :aria-label="$t('home.wizard.stepsLabel')">
+    <div class="grid gap-6 md:h-[min(30rem,62vh)] md:grid-cols-[13rem_minmax(0,1fr)]">
+      <ol
+        class="m-0 flex list-none flex-col gap-1 p-0 md:overflow-y-auto"
+        :aria-label="$t('home.wizard.stepsLabel')"
+      >
         <li v-for="(page, i) in pages" :key="page.key">
           <button
             type="button"
@@ -21,7 +24,7 @@
               class="grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs font-semibold"
               :class="marker(page, i)"
             >
-              <i v-if="page.key === 'welcome'" class="pi pi-home text-xs" />
+              <i v-if="page.key === 'welcome'" class="pi pi-home text-[0.8125rem]" />
               <i v-else-if="page.done" class="pi pi-check text-xs" />
               <template v-else>{{ i }}</template>
             </span>
@@ -31,7 +34,7 @@
       </ol>
 
       <section
-        class="flex min-h-[22rem] flex-col gap-4"
+        class="flex min-h-0 flex-col gap-4 md:overflow-y-auto md:pr-1"
         :data-test-id="`home-wizard-step-${current.key}`"
       >
         <span class="text-caption">
@@ -141,10 +144,13 @@ const current = computed(() => pages.value[Math.min(index.value, pages.value.len
 const pageTitle = key =>
   key === 'welcome' ? t('home.wizard.welcome.title') : t(`home.setup.steps.${key}.title`)
 
-// A page's marker: green when done, outlined in primary when it is the one shown.
+// A page's marker: a green tint when done, a primary tint when it is the one
+// shown, a plain ring otherwise.
 const marker = (page, i) => {
-  if (page.done) return 'border-green-600 bg-green-600 text-white'
-  if (i === index.value) return 'border-primary bg-surface-0 text-primary dark:bg-surface-900'
+  if (page.done)
+    return 'border-transparent bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300'
+  if (i === index.value)
+    return 'border-transparent bg-primary-100 text-primary dark:bg-primary-900/50 dark:text-primary-300'
   return 'border-surface bg-surface-0 text-muted-color dark:bg-surface-900'
 }
 
