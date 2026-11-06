@@ -9,6 +9,7 @@ import ComposeSidebar from './sidebar/ComposeSidebar.vue'
 import { useModuleStore, useNamespaceStore, useRecordStore } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { useReminderStore } from './stores/reminder'
+import { namespaceHidesSidebar } from './utils/sidebarHidden'
 import { useRightSidebarStore } from '@planetcrust/human-vue'
 
 const PREFIX = '/compose'
@@ -28,6 +29,8 @@ function prefixAbsolute(routes) {
 }
 
 const legacyRoot = composeRoutes.find(route => route.name === 'root')
+
+const sidebarHidden = route => namespaceHidesSidebar(route, useNamespaceStore().getByUrlPart)
 
 // Resolves namespace/page/module/record entities for the AI agent context,
 // layered on top of the shell's base route context.
@@ -120,6 +123,7 @@ export default {
   ],
   sidebar: ComposeSidebar,
   sidebarExpandedByDefault: true,
+  sidebarHidden,
   agentContext,
   presenceContainer,
   profileItems,

@@ -267,8 +267,9 @@ const isMobile = ref(window.innerWidth < 1024)
 const sidebarDisabled = computed(() => {
   if (!hasSidebar.value) return true
   // Routes opt out of the sidebar via `meta: { hideSidebar: true }` (refactor-
-  // safe — the flag travels with the route, so renames can't silently break it).
-  return !!route.meta.hideSidebar
+  // safe — the flag travels with the route, so renames can't silently break it);
+  // a section may also hide it where its own data says so.
+  return !!route.meta.hideSidebar || !!activeSection.value?.sidebarHidden?.(route)
 })
 
 const contentMargin = computed(() =>
