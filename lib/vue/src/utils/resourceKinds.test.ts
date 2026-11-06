@@ -23,6 +23,26 @@ describe('resourceKind', () => {
     )
   })
 
+  it('shows sign-ins, sessions, tokens and credentials as authentication', () => {
+    const auth = { icon: 'pi pi-sign-in', hue: 'emerald' }
+    expect(resourceKind('corteza::system:auth')).toEqual(auth)
+    for (const type of ['auth-session', 'auth-oa2token', 'auth-confirmed-client', 'credential']) {
+      expect(resourceKind(`corteza::system:${type}/1`), type).toEqual(auth)
+    }
+  })
+
+  it('shows an event log type that is part of another as that one', () => {
+    expect(resourceKind('corteza::compose:module-field/1/2/3')).toBe(
+      RESOURCE_KINDS['compose:module'],
+    )
+    expect(resourceKind('corteza::compose:record-revision/1')).toBe(
+      RESOURCE_KINDS['compose:record'],
+    )
+    expect(resourceKind('corteza::system:role-member/1')).toBe(RESOURCE_KINDS['system:role'])
+    expect(resourceKind('corteza::system:project-task/1')).toBe(RESOURCE_KINDS['system:project'])
+    expect(resourceKind('corteza::system:settings')).toBe(RESOURCE_KINDS['console:settings'])
+  })
+
   it('holds console destinations that list no resource', () => {
     expect(resourceKind('console:permissions')).toEqual({ icon: 'pi pi-lock', hue: 'purple' })
   })

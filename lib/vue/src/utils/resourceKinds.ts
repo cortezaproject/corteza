@@ -41,6 +41,7 @@ export const RESOURCE_KINDS = {
   'system:application': kind('pi-window-maximize', 'teal'),
 
   'system:user': kind('pi-user', 'emerald'),
+  'system:auth': kind('pi-sign-in', 'emerald'),
   'system:user-group': kind('pi-users', 'emerald'),
   'system:role': kind('pi-id-card', 'purple'),
   'system:auth-client': kind('pi-key', 'blue'),
@@ -92,6 +93,25 @@ const ALIASES: Record<string, ResourceKindType> = {
   'system:configured-connection': 'system:connection',
   'system:apigw-filter': 'system:apigw-route',
   'system:project-ai-system-entry': 'system:project-ai-system',
+  'system:auth-session': 'system:auth',
+  'system:auth-oa2token': 'system:auth',
+  'system:auth-confirmed-client': 'system:auth',
+  'system:credential': 'system:auth',
+  'compose:module-field': 'compose:module',
+  'compose:record-revision': 'compose:record',
+  'compose:attachment': 'system:attachment',
+  'system:role-member': 'system:role',
+  'system:queue-message': 'system:queue',
+  'system:dal-schema-alteration': 'system:dal-connection',
+  'system:dal-sensitivity-level': 'system:dal-connection',
+  'system:settings': 'console:settings',
+  'system:project-backlog-item': 'system:project',
+  'system:project-feature': 'system:project',
+  'system:project-incident': 'system:project',
+  'system:project-member': 'system:project',
+  'system:project-privacy': 'system:project',
+  'system:project-review': 'system:project',
+  'system:project-task': 'system:project',
 }
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
