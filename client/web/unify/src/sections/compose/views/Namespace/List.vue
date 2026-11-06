@@ -97,17 +97,20 @@
               <span class="inline-flex flex-wrap items-center gap-2 min-w-0 max-w-full">
                 <span class="min-w-0 [overflow-wrap:anywhere]">{{ namespace.name }}</span>
                 <CLabelList :labels="namespace.labels" :projectID="namespace.projectID" />
+                <CPill
+                  v-if="!namespace.enabled"
+                  tone="amber"
+                  icon="pi pi-ban"
+                  data-test-id="namespace-card-disabled"
+                >
+                  {{ $t('namespace.card.disabled') }}
+                </CPill>
               </span>
             </template>
             <template v-if="captionOf(namespace)" #subtitle>
               <span class="whitespace-normal break-words" data-test-id="namespace-card-subtitle">
                 {{ captionOf(namespace) }}
               </span>
-            </template>
-            <template v-if="!namespace.enabled" #aside>
-              <CPill tone="amber" icon="pi pi-ban" data-test-id="namespace-card-disabled">
-                {{ $t('namespace.card.disabled') }}
-              </CPill>
             </template>
             <template #icon>
               <NamespaceTile :namespace="namespace" />
@@ -127,7 +130,7 @@
                 {{ $t('namespace.card.updated', { date: updatedAgo(namespace) }) }}
               </span>
             </template>
-            <template v-if="getActionsMenuItems(namespace).length" #actions>
+            <template v-if="getActionsMenuItems(namespace).length" #menu>
               <Button
                 v-tooltip.bottom="$t('namespace.card.actions')"
                 icon="pi pi-ellipsis-v"
