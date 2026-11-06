@@ -56,6 +56,10 @@ A DAL `Text` with no length is `TEXT` on MySQL — 65,535 bytes, and anything lo
 
 `pkg/api/response.go` serves errors masked unless the request is in debug, and `maskError` (`pkg/errors/http.go`) then keeps the translated message plus `meta.type` (`staleData`, `notFound`, …; and `title` for an automation error). The generated API clients expose it as `.type` on the thrown error; a client branches on that, never on the message, which is localised. Any other meta (resource IDs, stack) is gone outside debug, so a check that reads it only passes on a dev server.
 
+### Stored times carry microseconds; a stale stamp is compared to the millisecond
+
+Rows written by provisioning or a migration keep microseconds (`createdAt …50.581533+02:00`), while the API stores whole seconds and a browser's `Date` holds milliseconds. `isStale` (one copy each in system, compose, automation, federation `service/service.go`) truncates both sides to the millisecond; an exact `Equal` makes the first save of every built-in resource answer `staleData` and opens the conflict dialog for nobody's edit. A new stale check uses `sameMilli`, never `Equal`.
+
 ### Generated action errors are all KindInternal
 
 `*_actions.gen.go` constructors (`NamespaceErrNotFound()` and the rest) are `errors.KindInternal`, with the real kind in their `type` meta; `errors.IsNotFound(err)` is false for all of them. Classify by `MetaValue("type")` first (`mcp.ClassifyError` does). They also carry no meta, so a `{{name}}` in their translation shows literally unless the value is attached with `.Apply(errors.Meta("name", v))`. `store.ErrNotUniqueOn` names the constraint on Postgres only.
