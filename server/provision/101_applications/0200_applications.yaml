@@ -11,6 +11,8 @@ applications:
 
   - name: Projects
     (envoy): { skipIf: '!missing' }
+    meta:
+      description: Build and govern your applications, with versions, policies and risks
     enabled: true
     weight: 2
     unify:
@@ -18,9 +20,12 @@ applications:
       icon: applications/projects.png
       logo: applications/projects.png
       url: project/
+      group: build
 
   - name: Service Desk
     (envoy): { skipIf: '!missing' }
+    meta:
+      description: Requests, incidents and approvals across your projects
     enabled: true
     weight: 2
     unify:
@@ -28,9 +33,12 @@ applications:
       icon: applications/projects.png
       logo: applications/projects.png
       url: desk/
+      group: run
 
   - name: Agentic
     (envoy): { skipIf: '!missing' }
+    meta:
+      description: AI agents and the tools they use
     enabled: true
     weight: 3
     unify:
@@ -38,9 +46,12 @@ applications:
       icon: applications/agentic.png
       logo: applications/agentic.png
       url: agentic/
+      group: build
 
   - name: Chatbot
     (envoy): { skipIf: '!missing' }
+    meta:
+      description: Chatbots for your users and customers
     enabled: true
     weight: 4
     unify:
@@ -48,9 +59,12 @@ applications:
       icon: applications/agentic.png
       logo: applications/agentic.png
       url: chatbot/
+      group: build
 
   - name: Automation (TAQ)
     (envoy): { skipIf: '!missing' }
+    meta:
+      description: Trigger Action Query automation
     enabled: true
     weight: 4
     unify:
@@ -58,9 +72,12 @@ applications:
       icon: applications/taq.png
       logo: applications/taq.png
       url: taq/
+      group: build
 
   - name: Namespaces
     (envoy): { skipIf: '!missing' }
+    meta:
+      description: Data modules, pages and records
     enabled: true
     weight: 5
     unify:
@@ -68,9 +85,12 @@ applications:
       icon: applications/namespaces.png
       logo: applications/namespaces.png
       url: compose/
+      group: build
 
   - name: Admin Area
     (envoy): { skipIf: '!missing' }
+    meta:
+      description: Users, roles and instance settings
     enabled: true
     weight: 6
     unify:
@@ -78,9 +98,12 @@ applications:
       icon: applications/admin-area.png
       logo: applications/admin-area.png
       url: admin/
+      group: administer
 
   - name: Automation (Workflows)
     (envoy): { skipIf: '!missing' }
+    meta:
+      description: Visual workflows
     enabled: false
     weight: 7
     unify:
@@ -88,9 +111,12 @@ applications:
       icon: applications/workflows.png
       logo: applications/workflows.png
       url: workflow/
+      group: build
 
   - name: One
     (envoy): { skipIf: '!missing' }
+    meta:
+      description: All your applications in one place
     enabled: false
     weight: 8
     unify:
@@ -98,3 +124,4 @@ applications:
       icon: applications/default-app.png
       logo: applications/default-app.png
       url: one/
+      group: run

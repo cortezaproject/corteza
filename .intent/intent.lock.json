@@ -576,11 +576,6 @@
       "doc": "client/web/unify/src/sections/admin/sidebar/sidebar.intent.md",
       "t": "2026-10-26"
     },
-    "client/web/unify/src/sections/admin/views/automation/Permissions/Index.vue": {
-      "h": "0b2134046021",
-      "doc": "client/web/unify/src/sections/admin/views/automation/Permissions/Index.intent.md",
-      "t": "2026-07-23"
-    },
     "client/web/unify/src/sections/admin/views/automation/Script/Index.vue": {
       "h": "3b732c8e64ba",
       "doc": "client/web/unify/src/sections/admin/views/automation/Script/Index.intent.md",
@@ -661,11 +656,6 @@
       "doc": "client/web/unify/src/sections/admin/views/automation/Workflow/List.intent.md",
       "t": "2026-10-20"
     },
-    "client/web/unify/src/sections/admin/views/compose/Permissions/Index.vue": {
-      "h": "fb3b9dd5934a",
-      "doc": "client/web/unify/src/sections/admin/views/compose/Permissions/Index.intent.md",
-      "t": "2026-07-23"
-    },
     "client/web/unify/src/sections/admin/views/compose/Settings/Index.vue": {
       "h": "fd33f7b94a63",
       "doc": "client/web/unify/src/sections/admin/views/compose/Settings/Index.intent.md",
@@ -695,11 +685,6 @@
       "h": "80cd1cabd2aa",
       "doc": "client/web/unify/src/sections/admin/views/federation/federation.intent.md",
       "t": "2026-10-27"
-    },
-    "client/web/unify/src/sections/admin/views/federation/Permissions/Index.vue": {
-      "h": "0ff2390a152d",
-      "doc": "client/web/unify/src/sections/admin/views/federation/Permissions/Index.intent.md",
-      "t": "2026-07-23"
     },
     "client/web/unify/src/sections/admin/views/system/ActionLog/EntryDetails.vue": {
       "h": "181df0a68c30",
@@ -762,9 +747,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/admin/views/system/Application/Editor.vue": {
-      "h": "8c2fe28df3e2",
+      "h": "2f27988e0ae6",
       "doc": "client/web/unify/src/sections/admin/views/system/Application/Editor.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-06"
     },
     "client/web/unify/src/sections/admin/views/system/Application/List.vue": {
       "h": "f311fd02e2f5",
@@ -926,11 +911,6 @@
       "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/List.intent.md",
       "t": "2026-10-23"
     },
-    "client/web/unify/src/sections/admin/views/system/Permissions/Index.vue": {
-      "h": "9adbc19ed8c2",
-      "doc": "client/web/unify/src/sections/admin/views/system/Permissions/Index.intent.md",
-      "t": "2026-07-23"
-    },
     "client/web/unify/src/sections/admin/views/system/Queue/Editor.vue": {
       "h": "94607376fd30",
       "doc": "client/web/unify/src/sections/admin/views/system/Queue/Editor.intent.md",
@@ -1005,21 +985,6 @@
       "h": "b30079db3030",
       "doc": "client/web/unify/src/sections/admin/views/system/UserGroup/List.intent.md",
       "t": "2026-09-25"
-    },
-    "client/web/unify/src/sections/admin/views/ui/Location/Index.vue": {
-      "h": "0ca9f6fe03d6",
-      "doc": "client/web/unify/src/sections/admin/views/ui/Location/Index.intent.md",
-      "t": "2026-10-29"
-    },
-    "client/web/unify/src/sections/admin/views/ui/Navigation/Index.vue": {
-      "h": "f1b9870a25f2",
-      "doc": "client/web/unify/src/sections/admin/views/ui/Navigation/Index.intent.md",
-      "t": "2026-10-27"
-    },
-    "client/web/unify/src/sections/admin/views/ui/Theming/Index.vue": {
-      "h": "cc7cc858feae",
-      "doc": "client/web/unify/src/sections/admin/views/ui/Theming/Index.intent.md",
-      "t": "2026-10-27"
     },
     "client/web/unify/src/sections/agent-screen.test.js": {
       "h": "567d7bad8115",
@@ -3887,9 +3852,9 @@
       "t": "2026-10-12"
     },
     "lib/js/src/system/types/application.ts": {
-      "h": "f754a13442c5",
+      "h": "2c53b8915abb",
       "doc": "lib/js/src/system/system.intent.md",
-      "t": "2026-10-26"
+      "t": "2026-11-06"
     },
     "lib/js/src/system/types/authClient.ts": {
       "h": "8edca48cfb88",

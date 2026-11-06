@@ -105,6 +105,20 @@
             </CFormGroup>
 
             <CFormGroup
+              :label="$t('system.applications.editor.unify.group.label')"
+              :description="$t('system.applications.editor.unify.group.description')"
+              input-id="unifyGroup"
+            >
+              <CSegmented
+                id="unifyGroup"
+                v-model="groupModel"
+                :options="groupOptions"
+                test-id="application-group"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
               :label="$t('system.applications.editor.unify.url.label')"
               :description="
                 isCustom ? $t('system.applications.editor.unify.url.customDescription') : ''
@@ -334,6 +348,22 @@ const kindModel = computed({
 })
 
 const isCustom = computed(() => application.value?.unify?.kind === 'custom')
+
+const groupOptions = computed(() =>
+  ['build', 'run', 'administer'].map(value => ({
+    label: t(`system.applications.editor.unify.group.${value}`),
+    value,
+  })),
+)
+
+// An application with no group sits under build; the control shows that and
+// the draft keeps '' until someone picks.
+const groupModel = computed({
+  get: () => application.value?.unify?.group || 'build',
+  set: group => {
+    application.value.unify.group = group
+  },
+})
 
 // The server stores a custom application's url as its app-view route; before
 // the application exists there is no ID to put in it.

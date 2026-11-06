@@ -304,6 +304,12 @@ applications:
         description: Application configuration (JSON)
         label: Configuration
       description: 'How the application appears in the app selector and what it opens: a built-in section, a link or a custom app.'
+      group:
+        administer: Administer
+        build: Build
+        description: The group this application is listed under on the home page.
+        label: Home page group
+        run: Run
       home: Home page for everyone
       homeDescription: Opens this application on sign-in and on Home, unless someone picked their own home page.
       homeHint: Only one application can be the home page; turning it on here turns it off on the one that had it.
