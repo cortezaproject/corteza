@@ -13,7 +13,7 @@ vi.mock('@planetcrust/human-vue', () => ({
       template: '<div><slot /></div>',
     },
     CInputSelect: { template: '<div />' },
-    CIconTile: { template: '<span />' },
+    CEntityTag: { props: ['name'], template: '<span>{{ name }}</span>' },
     CPill: { template: '<span><slot /></span>' },
     CTypeChip: { props: ['label'], template: '<span>{{ label }}</span>' },
     CUserAvatar: { template: '<span />' },

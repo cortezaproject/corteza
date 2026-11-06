@@ -80,14 +80,14 @@
                 <span class="text-sm font-semibold whitespace-normal break-words">
                   {{ r.title }}
                 </span>
-                <span
+                <CEntityTag
                   v-if="projectOf(r)"
-                  class="self-start inline-flex items-center gap-1.5 max-w-full rounded-md border border-surface bg-surface py-0.5 pl-0.5 pr-2 text-xs font-medium text-color"
+                  class="self-start"
+                  :name="projectOf(r).name"
+                  :icon="projectOf(r).icon"
+                  :hue="projectOf(r).hue"
                   :data-test-id="`board-project-${r.id}`"
-                >
-                  <CIconTile :icon="projectOf(r).icon" :hue="projectOf(r).hue" size="xs" />
-                  <span class="min-w-0 whitespace-normal break-words">{{ projectOf(r).name }}</span>
-                </span>
+                />
               </span>
               <span
                 class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 border-t border-surface text-xs text-muted-color"
@@ -186,7 +186,7 @@ const props = defineProps({
 
 const emit = defineEmits(['open', 'move', 'change'])
 
-const { CDraggableList, CIconTile, CPill, CTypeChip, CUserAvatar } = components
+const { CDraggableList, CEntityTag, CPill, CTypeChip, CUserAvatar } = components
 const T = 'project.console.requests'
 const D = 'project.console.desk'
 const { t, locale } = useI18n()
