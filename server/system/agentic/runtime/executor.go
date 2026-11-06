@@ -81,6 +81,9 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		req.OnConversation(conversation.ID)
 	}
 
+	// Messages from here on are this run's, and get the time they are saved.
+	fresh := len(conversation.Messages)
+
 	config := llmConfigFor(agent, conversation)
 	run.ConversationID, run.ProviderID, run.Model = conversation.ID, config.ProviderID, config.Model
 	// A model whose capabilities cannot be read is still asked: the turn
@@ -138,6 +141,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 			Role:    "user",
 			Content: req.Input,
 		})
+		stampNew(conversation.Messages, fresh, time.Now())
 		saved, err := r.conversationStore.Update(ctx, conversation)
 		if err != nil {
 			return nil, fmt.Errorf("failed to persist user turn: %w", err)
@@ -250,6 +254,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	// context is already cancelled, so the save does not use it.
 	conversation.TokenCount = usage.ContextWindow
 	conversation.SystemPrompt = compiledPrompt
+	stampNew(conversation.Messages, fresh, time.Now())
 	if _, err := r.conversationStore.Update(context.WithoutCancel(ctx), conversation); err != nil && runErr == nil {
 		return nil, fmt.Errorf("failed to save conversation: %w", err)
 	}
@@ -469,6 +474,10 @@ func (r *runtime) runExecutionLoop(
 	hooks runHooks,
 	tc traceCtx,
 ) (*executionResult, error) {
+	// Messages from here on are this loop's; earlier ones are stamped already,
+	// or were saved before times existed.
+	ownFrom := len(conversation.Messages)
+
 	// The canary differs per conversation, so it follows the part of the
 	// prompt every conversation of the agent shares and a provider can cache.
 	canaryTail := canarySection(canaryToken)
@@ -524,6 +533,10 @@ func (r *runtime) runExecutionLoop(
 			runErr = errTimeout()
 			break
 		}
+
+		// A message has its time before the model sees it, so no earlier
+		// message changes between calls.
+		stampNew(conversation.Messages, ownFrom, time.Now())
 
 		llmSpanID := sid()
 		llmStart := time.Now()
@@ -1898,4 +1911,15 @@ func validateToolArgs(_ string, args map[string]any) error {
 		}
 	}
 	return nil
+}
+
+// stampNew gives every message from index from on that has no time yet the
+// time at. Messages saved before times existed keep none.
+func stampNew(msgs []types.AiConversationMessage, from int, at time.Time) {
+	for i := from; i < len(msgs); i++ {
+		if msgs[i].CreatedAt == nil {
+			t := at
+			msgs[i].CreatedAt = &t
+		}
+	}
 }

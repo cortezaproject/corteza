@@ -895,3 +895,42 @@ func TestAttachSkills_BuildToolsLeaveCustomAppOut(t *testing.T) {
 		assert.LessOrEqual(t, len(got), 15000, tool)
 	}
 }
+
+// Every message a run saves carries the time it was saved: the question when
+// the turn starts, the reply when it ends. Messages saved before times existed
+// keep none.
+func TestRun_StampsItsMessages(t *testing.T) {
+	agent, tools := manyTools(1)
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "demo_tool_00", Args: map[string]any{}}}},
+		{Text: "the answer"},
+	}}
+	store := &historyStore{conv: &types.AiConversation{ID: 9, AgentID: 42, Messages: types.AiConversationMessages{
+		{Role: "user", Content: "an old question"},
+		{Role: "assistant", Content: "an old answer"},
+	}}}
+	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm, &mockMCP{tools: tools, result: "ok"}, store)
+
+	before := time.Now()
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "a new question"})
+	require.NoError(t, err)
+
+	msgs := store.conv.Messages
+	assert.Nil(t, msgs[0].CreatedAt, "an old message stays without a time")
+	assert.Nil(t, msgs[1].CreatedAt)
+
+	var question, reply *time.Time
+	for _, m := range msgs[2:] {
+		require.NotNil(t, m.CreatedAt, "a %s message of this run has a time", m.Role)
+		assert.False(t, m.CreatedAt.Before(before.Truncate(time.Second)))
+		if m.Role == "user" {
+			question = m.CreatedAt
+		}
+		if m.Role == "assistant" && m.Content == "the answer" {
+			reply = m.CreatedAt
+		}
+	}
+	require.NotNil(t, question)
+	require.NotNil(t, reply)
+	assert.False(t, reply.Before(*question), "the reply comes no earlier than the question")
+}
