@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CChatMessages from './CChatMessages.vue'
+import { applyRunEvent, newRun } from './chatRun'
 
 const mountWith = (content: string) =>
   mount(CChatMessages, {
@@ -27,5 +28,28 @@ describe('CChatMessages', () => {
     expect(own.find('b').exists()).toBe(false)
     expect(own.find('img').exists()).toBe(false)
     expect(own.text()).toContain('What does <b>bold</b> do?')
+  })
+
+  // The live block opens on a click and the next run starts folded again.
+  it('starts each run folded', async () => {
+    const run = newRun()
+    applyRunEvent(run, 'delta', { kind: 'reasoning', text: 'Count the leads.' })
+    const w = mount(CChatMessages, {
+      props: { messages: [{ role: 'user', content: 'how many?' }], run, executing: true },
+      global: { stubs: { CChatComposer: true } },
+    })
+    const live = () => w.find('[data-test-id="chat-activity-live"]')
+    expect(live().text()).not.toContain('Count the leads.')
+
+    await w.find('[data-test-id="chat-activity-toggle"]').trigger('click')
+    expect(live().text()).toContain('Count the leads.')
+
+    const next = newRun()
+    applyRunEvent(next, 'delta', { kind: 'reasoning', text: 'Count again.' })
+    await w.setProps({ run: next })
+    expect(live().text()).not.toContain('Count again.')
+    expect(w.find('[data-test-id="chat-activity-toggle"]').attributes('aria-expanded')).toBe(
+      'false',
+    )
   })
 })

@@ -122,15 +122,24 @@ describe('CAgentChat streaming', () => {
     s.push('conversation', { conversationID: '9' })
     s.push('delta', { kind: 'reasoning', text: 'Count the leads.' })
     s.push('tool', { phase: 'start', tool: 'compose_record_lookup', title: 'Lookup record' })
+    await flushPromises()
+
+    // Folded: the time and the step it is on, not the steps or reasoning.
+    const live = () => w.find('[data-test-id="chat-activity-live"]')
+    expect(live().exists()).toBe(true)
+    expect(live().text()).toContain('x.run.working')
+    expect(live().text()).toContain('Lookup record')
+    expect(live().find('ul').exists()).toBe(false)
+    expect(live().text()).not.toContain('Count the leads.')
+
     s.push('tool', { phase: 'end', tool: 'compose_record_lookup', title: 'Lookup record' })
     s.push('delta', { kind: 'text', text: 'There are ' })
     await flushPromises()
 
-    const live = w.find('[data-test-id="chat-activity-live"]')
-    expect(live.exists()).toBe(true)
-    expect(live.text()).toContain('x.run.working')
-    expect(live.text()).toContain('Lookup record')
-    expect(live.text()).toContain('Count the leads.')
+    // A click opens the steps and the reasoning.
+    await w.find('[data-test-id="chat-activity-toggle"]').trigger('click')
+    expect(live().find('ul').text()).toContain('Lookup record')
+    expect(live().text()).toContain('Count the leads.')
     expect(w.find('[data-test-id="chat-live"]').text()).toContain('There are')
     expect(w.text()).not.toContain('x.thinking')
     expect(agentMessages(vm)).toHaveLength(0)

@@ -108,11 +108,27 @@
             class="chat-activity rounded-lg border border-surface px-2.5 py-1.5 flex flex-col gap-1.5 text-xs text-muted-color"
             data-test-id="chat-activity-live"
           >
-            <div class="flex items-center gap-2 font-medium">
-              <i class="pi pi-spin pi-spinner text-xs" />
-              <span>{{ runLabels.working }} · {{ elapsed }}</span>
-            </div>
-            <ul v-if="run.steps.length" class="flex flex-col gap-1">
+            <!-- Folded to the step and the time until clicked -->
+            <button
+              type="button"
+              class="flex items-center gap-2 font-medium text-left cursor-pointer"
+              :aria-expanded="liveOpen"
+              data-test-id="chat-activity-toggle"
+              @click="liveOpen = !liveOpen"
+            >
+              <i class="pi pi-spin pi-spinner text-xs shrink-0" />
+              <span class="whitespace-normal break-words">
+                {{ runLabels.working }} · {{ elapsed }}
+                <template v-if="!liveOpen && runningStep">· {{ runningStep }}</template>
+              </span>
+              <i
+                :class="[
+                  'pi text-[10px] shrink-0',
+                  liveOpen ? 'pi-chevron-down' : 'pi-chevron-right',
+                ]"
+              />
+            </button>
+            <ul v-if="liveOpen && run.steps.length" class="flex flex-col gap-1">
               <li v-for="(step, i) in run.steps" :key="i" class="flex items-start gap-2">
                 <i
                   v-if="step.status === 'running'"
@@ -123,7 +139,7 @@
               </li>
             </ul>
             <div
-              v-if="run.reasoning"
+              v-if="liveOpen && run.reasoning"
               class="max-h-40 overflow-y-auto whitespace-pre-wrap break-words italic"
             >
               {{ run.reasoning }}
@@ -388,11 +404,23 @@ const elapsed = computed(() => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 })
 
-// The step the run is on, for the one-line status.
-const currentStep = computed(() => {
+// The step the run is on, if any.
+const runningStep = computed(() => {
   const open = [...(props.run?.steps || [])].reverse().find(s => s.status === 'running')
-  return open ? stepText(open) : runLabels.value.working
+  return open ? stepText(open) : ''
 })
+
+// The step the run is on, for the one-line status.
+const currentStep = computed(() => runningStep.value || runLabels.value.working)
+
+// The live block's steps and reasoning, open once clicked; each run starts folded.
+const liveOpen = ref(false)
+watch(
+  () => props.run,
+  (run, before) => {
+    if (run !== before) liveOpen.value = false
+  },
+)
 
 function stepText(step: ChatStep): string {
   const name = stepLabel(step, runLabels.value.loadingTools)

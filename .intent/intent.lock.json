@@ -4177,7 +4177,7 @@
       "t": "2026-10-26"
     },
     "lib/vue/src/components/agent/CAgentChat.stream.test.ts": {
-      "h": "4b8d97d1ac1d",
+      "h": "ba3603ef6ba5",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
@@ -4201,8 +4201,13 @@
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-10-17"
     },
+    "lib/vue/src/components/agent/CChatMessages.test.ts": {
+      "h": "c25bb62395a9",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-11-06"
+    },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "1e91895e1d1d",
+      "h": "495770cb848d",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },

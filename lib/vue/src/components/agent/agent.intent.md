@@ -33,9 +33,10 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   also reused by chatbot/ (inbox reply box). Links to this app's screens open
   in place. Its markdown is styled at chat size (`chat-md`) over the shared
   rich-text styles, which are sized for documents.
-  A `run` prop shows the run going on as it happens: an activity block with
-  "Working · m:ss", each step (running, done, failed, waiting) and the
-  reasoning, and under it the reply as it is written. With `hideReasoning` the
+  A `run` prop shows the run going on as it happens: an activity block folded
+  to "Working · m:ss · <the step it is on>" that a click opens to each step
+  (running, done, failed, waiting) and the reasoning, and under it the reply
+  as it is written. Each run starts folded. With `hideReasoning` the
   block is one line instead: the current step and the time. A chat that passes
   no run shows the thinking bubble while `executing`.
   A finished reply folds its `activity` (steps and duration) and `thinking`
