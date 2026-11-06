@@ -82,14 +82,27 @@
 
       <template #body-event="{ data }">
         <div class="flex items-start gap-3 min-w-64 max-w-[40rem]" data-test-id="event-cell">
-          <CIconTile
-            v-bind="eventTile(data)"
-            v-tooltip.top="Number(data.severity) <= 4 ? severityLabel(data.severity) : undefined"
-            tile="soft"
-            size="sm"
-            class="mt-0.5"
+          <span
+            class="relative shrink-0 mt-0.5"
+            v-tooltip.top="eventBadge(data) ? severityLabel(data.severity) : undefined"
             data-test-id="event-tile"
-          />
+          >
+            <CIconTile v-bind="eventTile(data)" tile="soft" size="sm" />
+            <span
+              v-if="eventBadge(data)"
+              class="absolute -right-1 -bottom-1 w-4 h-4 rounded-full grid place-items-center text-white ring-2 ring-surface-0 dark:ring-surface-900"
+              :class="eventBadge(data).bg"
+              :data-severity-badge="eventBadge(data).key"
+            >
+              <i
+                v-if="eventBadge(data).icon"
+                :class="eventBadge(data).icon"
+                class="text-[0.5rem]"
+                aria-hidden="true"
+              />
+              <span v-else class="text-[0.65rem] font-bold leading-none" aria-hidden="true">!</span>
+            </span>
+          </span>
           <div class="flex flex-col min-w-0">
             <span
               :class="[
@@ -370,12 +383,15 @@ const severityLabel = s => t('system.actionlog.list.severity.' + (SEVERITY_MAP[s
 const subject = e => subjectOf(e, names.resourceName(e.resource))
 const detail = e => detailOf(e, subject(e))
 
-// An event's tile: a failure or a warning by its severity, anything else by its resource's kind.
-const eventTile = e => {
+// An event's tile: its resource's kind.
+const eventTile = e => resourceKind(e.resource) ?? { icon: 'pi pi-circle', hue: 'gray' }
+
+// The mark on a failed or warned event's tile; null for any other.
+const eventBadge = e => {
   const severity = Number(e.severity)
-  if (severity <= 3) return { icon: 'pi pi-times', hue: 'red' }
-  if (severity === 4) return { icon: 'pi pi-exclamation-triangle', hue: 'orange' }
-  return resourceKind(e.resource) ?? { icon: 'pi pi-circle', hue: 'gray' }
+  if (severity <= 3) return { key: 'error', icon: 'pi pi-times', bg: 'bg-red-600' }
+  if (severity === 4) return { key: 'warning', bg: 'bg-orange-500' }
+  return null
 }
 
 // "At least as severe as", from the most severe down to Info.
