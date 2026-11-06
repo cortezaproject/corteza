@@ -20,11 +20,24 @@ apps:
   noResults: No applications found
   title: Your apps
 ask:
+  groups:
+    around: Get around
+    automate: Automate
+    build: Build
+    setup: Set up Human
+  more: More suggestions
   placeholder: Ask Human anything, or tell it what to do…
   submit: Ask
   suggestions:
     attention: What needs my attention today?
+    changedThisWeek: What changed in my projects this week?
+    dataModel: Suggest a data model for tracking supplier contracts
     newProject: Help me create a new project
+    notifyOwner: When a request is approved, notify its owner
+    requestsPage: Add a page that lists open requests
+    setupEmail: Help me set up outgoing email
+    signupWho: Who can sign up to this instance right now?
+    weeklySummary: Send me a summary of open requests every Monday
     whatCanIDo: What can I do in Human?
 attention:
   empty: Nothing needs you right now. Updates on your work show up here.

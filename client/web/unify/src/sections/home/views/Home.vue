@@ -71,20 +71,41 @@
             class="flex-1 !border-0 !shadow-none !bg-transparent"
             autocomplete="off"
           />
-          <Button type="submit" :label="$t('home.ask.submit')" :disabled="!question.trim()" />
-        </div>
-        <div class="flex flex-wrap gap-2">
           <Button
-            v-for="suggestion in suggestions"
-            :key="suggestion"
-            :label="suggestion"
+            type="submit"
+            icon="pi pi-send"
+            :label="$t('home.ask.submit')"
+            :disabled="!question.trim()"
+          />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <Button
+            v-for="preset in suggestions"
+            :key="preset.key"
+            :label="presetText(preset)"
             severity="secondary"
             variant="outlined"
             size="small"
             rounded
             class="!whitespace-normal !text-left"
-            @click="ask(suggestion)"
+            data-test-id="home-ask-suggestion"
+            @click="ask(presetText(preset))"
           />
+          <template v-if="presets.length > suggestions.length">
+            <Button
+              icon="pi pi-ellipsis-h"
+              severity="secondary"
+              variant="outlined"
+              size="small"
+              rounded
+              :aria-label="$t('home.ask.more')"
+              aria-haspopup="true"
+              aria-controls="home-ask-more"
+              data-test-id="home-ask-more"
+              @click="moreMenu.toggle($event)"
+            />
+            <Menu id="home-ask-more" ref="moreMenu" :model="moreItems" popup />
+          </template>
         </div>
       </form>
 
@@ -153,6 +174,7 @@ import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { GROUPS, appDescription, appGroup } from '../builtinApps'
+import { ASK_GROUPS, askPresets, pickSuggestions } from '../askPresets'
 import { homeBand, setupSteps, welcomeStarters } from '../band'
 import { useInstanceSetup } from '../composables/useInstanceSetup'
 import { useOnboarding } from '../composables/useOnboarding'
@@ -201,11 +223,29 @@ const homeUnavailable = computed(() =>
 // ── Ask ──────────────────────────────────────────────────────
 // A question opens the assistant sidebar, which sends it as a new conversation.
 const question = ref('')
-const suggestions = computed(() => [
-  t('home.ask.suggestions.whatCanIDo'),
-  t('home.ask.suggestions.attention'),
-  ...(rbac.can('system/', 'project.create') ? [t('home.ask.suggestions.newProject')] : []),
-])
+
+// Presets this person can act on (askPresets.js): three on the box, picked in
+// an order drawn once per visit, and all of them in the menu beside.
+const presets = computed(() =>
+  askPresets({
+    can: (resource, op) => rbac.can(resource, op),
+    openSteps: steps.value.filter(s => !s.done).map(s => s.key),
+  }),
+)
+const ranks = {}
+const rank = key => (ranks[key] ??= Math.random())
+const suggestions = computed(() => pickSuggestions(presets.value, rank))
+const presetText = p => t(`home.ask.suggestions.${p.key}`)
+
+const moreMenu = ref()
+const moreItems = computed(() =>
+  ASK_GROUPS.map(group => ({
+    label: t(`home.ask.groups.${group}`),
+    items: presets.value
+      .filter(p => p.group === group)
+      .map(p => ({ label: presetText(p), command: () => ask(presetText(p)) })),
+  })).filter(g => g.items.length),
+)
 
 function ask(text = question.value) {
   const prompt = (text || '').trim()

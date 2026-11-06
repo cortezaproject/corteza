@@ -2346,6 +2346,16 @@
       "doc": "client/web/unify/src/sections/dev/dev.intent.md",
       "t": "2026-10-28"
     },
+    "client/web/unify/src/sections/home/askPresets.js": {
+      "h": "7ebd38062955",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/askPresets.test.js": {
+      "h": "8f4ca64d028e",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
     "client/web/unify/src/sections/home/band.js": {
       "h": "2c76b7b7fabe",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
@@ -2452,7 +2462,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "47a3572d7dcc",
+      "h": "b100a8ae4e2d",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-06"
     },

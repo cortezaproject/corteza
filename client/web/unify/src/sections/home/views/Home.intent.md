@@ -36,8 +36,10 @@ for, and what needs their attention.
   first close records the wizard and the welcome as closed; a place picked on
   its last page closes it and goes there, as from the welcome.
 - Ask bar: a question, typed or one of the suggestions, is queued for the
-  assistant and the assistant sidebar opens. Suggesting a new project needs
-  `project.create`.
+  assistant and the assistant sidebar opens; the button carries the send icon
+  the assistant's own composer uses. Three suggestions are drawn at random
+  each visit from the presets the person can act on (`askPresets.js`), and a
+  ⋯ chip beside them opens every one of those presets in groups.
 - Your apps: a search and one `CAppList` tile grid per group (Build, Run,
   Administer), each with the tile menu that sets the person's own home page.
 - Needs your attention: `CNotificationsDigest` over the shared notifications

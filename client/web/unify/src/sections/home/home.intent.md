@@ -11,6 +11,7 @@ touched-by:
 tests:
   - client/web/unify/e2e/sections/home/home-app.spec.ts
   - client/web/unify/e2e/sections/home/home-setup.spec.ts
+  - client/web/unify/src/sections/home/askPresets.test.js
   - client/web/unify/src/sections/home/band.test.js
   - client/web/unify/src/sections/home/builtinApps.test.js
   - client/web/unify/src/sections/home/composables/useOnboarding.test.js
@@ -54,6 +55,11 @@ the instance up for someone who can, a once-only welcome for everyone else.
   - `welcomeStarters`: up to four — what is waiting on them, then Projects and
     Service Desk, then the other openable applications in menu order, and Ask
     Human when an assistant agent is available.
+- `askPresets.js` — the Ask bar's presets in groups (get around, build,
+  automate, set up Human), each kept to whoever holds its permission
+  (`project.create`, `automation/` `workflow.create`) or, for a setup one,
+  while that step is open; `pickSuggestions` takes three in an order drawn once
+  per visit.
 - `composables/useInstanceSetup.js` — the instance facts, each read only with
   its step's permission: an LLM provider exists, `smtp.servers` has a host,
   `auth.internal.signup.enabled` (never stored reads as closed) and
