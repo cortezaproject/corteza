@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   activeClock,
   bySla,
+  classFor,
+  DEFAULT_MATRIX,
   deskChanges,
   durationParts,
   durationToMinutes,
   isHot,
   minutesToDuration,
+  priorityFor,
   slaClock,
   slaClocks,
   slaFromApi,
@@ -194,5 +197,53 @@ describe("the desk's service level settings", () => {
     expect(
       deskChanges({ sla: {}, queues: {} }, { sla: slaSettings({ escalateTo: '9' }), queues: {} }),
     ).toEqual([{ field: 'sla.escalateTo', old: '', new: '9' }])
+  })
+})
+
+describe('the impact × urgency table', () => {
+  it('gives each impact and urgency a priority, the default table unless the desk set one', () => {
+    expect(priorityFor({}, 'high', 'high')).toBe('critical')
+    expect(priorityFor({}, 'medium', 'high')).toBe('high')
+    expect(priorityFor({}, 'low', 'low')).toBe('low')
+    expect(priorityFor({}, 'huge', 'low')).toBe('')
+    const steep = {
+      matrix: [
+        [1, 1, 1],
+        [1, 2, 2],
+        [2, 3, 4],
+      ],
+    }
+    expect(priorityFor(steep, 'medium', 'medium')).toBe('high')
+    expect(slaSettings({ matrix: [[1, 2]] }).matrix).toEqual(DEFAULT_MATRIX)
+    expect(
+      slaSettings({
+        matrix: [
+          [0, 2, 3],
+          [2, 3, 4],
+          [3, 4, 4],
+        ],
+      }).matrix,
+    ).toEqual(DEFAULT_MATRIX)
+  })
+
+  it('finds the impact and urgency that give a priority', () => {
+    for (const p of ['critical', 'high', 'medium', 'low'])
+      expect(priorityFor({}, ...classFor({}, p))).toBe(p)
+    const steep = {
+      matrix: [
+        [1, 1, 2],
+        [2, 3, 4],
+        [3, 4, 4],
+      ],
+    }
+    expect(classFor(steep, 'high')).toEqual(['high', 'low'])
+  })
+
+  it('logs each changed cell', () => {
+    const matrix = DEFAULT_MATRIX.map(row => [...row])
+    matrix[1][1] = 2
+    expect(
+      deskChanges({ sla: {}, queues: {} }, { sla: slaSettings({ matrix }), queues: {} }),
+    ).toEqual([{ field: 'sla.matrix.medium.medium', old: '3', new: '2' }])
   })
 })

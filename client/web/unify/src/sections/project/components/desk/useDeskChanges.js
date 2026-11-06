@@ -1,5 +1,6 @@
 import { useI18n } from 'vue-i18n'
 import { monthLabel } from '../../config/desk'
+import { PRIORITY_BY_NUMBER } from '../../config/sla'
 import { queuesOf, stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import { useSlaText } from '../requests/useSla'
@@ -33,6 +34,16 @@ export const useDeskChanges = () => {
         clock: t(`${S}.sla.${clock}`),
         from: duration(Number(old)),
         to: duration(Number(next)),
+      })
+    }
+    if (part === 'sla' && key === 'matrix') {
+      const [impact, urgency] = rest
+      const name = n => t(`${T}.priorities.${PRIORITY_BY_NUMBER[Number(n) - 1]}`)
+      return t(`${S}.changes.matrix`, {
+        impact: t(`${T}.levels.${impact}`),
+        urgency: t(`${T}.levels.${urgency}`),
+        from: name(old),
+        to: name(next),
       })
     }
     if (part === 'sla' && key === 'escalateTo')

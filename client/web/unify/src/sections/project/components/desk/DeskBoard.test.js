@@ -50,6 +50,8 @@ const optionsFor = r =>
         ...MEMBERS[r.project].map(id => ({ id, name: id })),
       ]
 
+const toast = { toastInfo: vi.fn() }
+
 const mountBoard = (props = {}) =>
   mount(DeskBoard, {
     props: {
@@ -60,7 +62,7 @@ const mountBoard = (props = {}) =>
       optionsFor,
       ...props,
     },
-    global: { mocks: { $t: k => k } },
+    global: { mocks: { $t: k => k }, provide: { $toast: toast } },
   })
 
 const lists = w => w.findAllComponents({ name: 'CDraggableList' })
@@ -184,17 +186,35 @@ describe('DeskBoard', () => {
     expect(idsIn(w, 'medium')).toEqual(['r2'])
   })
 
-  it('changes the status or priority of a card dropped on its column', async () => {
+  it('changes the status of a card dropped on its column', async () => {
     const w = mountBoard({ group: 'status' })
     const [r1] = w.props('requests')
     await drop(w, r1, 'new', 'in_progress')
-    await w.setProps({ group: 'priority' })
-    await drop(w, r1, 'medium', 'critical')
-    expect(w.emitted('change')).toEqual([
-      [r1, { status: 'in_progress' }],
-      [r1, { priority: 'critical' }],
-    ])
+    expect(w.emitted('change')).toEqual([[r1, { status: 'in_progress' }]])
     expect(w.emitted('move')).toBeUndefined()
+  })
+
+  it('keeps a card in its priority column and says where priority comes from', async () => {
+    toast.toastInfo.mockClear()
+    const w = mountBoard({ group: 'priority' })
+    const [r1] = w.props('requests')
+    const { put } = listOf(w, 'medium').props('group')
+    listOf(w, 'medium').vm.$emit('start', { item: r1, fromKey: 'medium' })
+    expect(
+      put({ el: { dataset: { dragKey: 'critical' } } }, null, { dataset: { requestId: 'r1' } }),
+    ).toBe(false)
+    listOf(w, 'medium').vm.$emit('end', { item: r1, fromKey: 'medium', toKey: 'medium' })
+    await nextTick()
+    expect(w.emitted('change')).toBeUndefined()
+    expect(toast.toastInfo).toHaveBeenCalledWith(
+      'project.console.desk.board.priorityFromClass',
+      'project.console.desk.board.priorityFromClassTitle',
+    )
+
+    toast.toastInfo.mockClear()
+    listOf(w, 'medium').vm.$emit('start', { item: r1, fromKey: 'medium' })
+    listOf(w, 'medium').vm.$emit('end', { item: r1, fromKey: 'medium', toKey: 'medium' })
+    expect(toast.toastInfo).not.toHaveBeenCalled()
   })
 
   it('opens every other status column to a card the viewer may change, and none to one they may not', async () => {

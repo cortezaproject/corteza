@@ -39,8 +39,8 @@
             <CTypeChip :icon="categoryIcon" data-test-id="request-context-type">
               {{ kindLabel }}
             </CTypeChip>
-            <CPill :tone="PRIORITY_TONE[draft.priority]" data-test-id="request-context-priority">
-              {{ $t(`${T}.priorities.${draft.priority}`) }}
+            <CPill :tone="PRIORITY_TONE[priority]" data-test-id="request-context-priority">
+              {{ $t(`${T}.priorities.${priority}`) }}
             </CPill>
           </div>
           <dl
@@ -470,19 +470,39 @@
             </p>
           </section>
 
-          <section :class="CARD" data-test-id="request-routing">
-            <PartHeading :title="$t(`${T}.routing.title`)" />
-            <CFormGroup input-id="request-priority" :label="$t(`${T}.fields.priority`)">
+          <section :class="CARD" data-test-id="request-classification">
+            <PartHeading :title="$t(`${T}.classification.title`)" />
+            <CFormGroup
+              v-for="key in ['impact', 'urgency']"
+              :key="key"
+              :input-id="`request-${key}`"
+              :label="$t(`${T}.fields.${key}`)"
+            >
               <CInputSelect
-                v-model="draft.priority"
-                input-id="request-priority"
-                :options="priorityOptions"
+                v-model="draft[key]"
+                :input-id="`request-${key}`"
+                :options="levelOptions"
                 option-label="label"
                 option-value="value"
                 :disabled="!editable"
-                data-test-id="request-priority"
+                :data-test-id="`request-${key}`"
               />
             </CFormGroup>
+            <div class="flex flex-col gap-1">
+              <span :class="LABEL">{{ $t(`${T}.fields.priority`) }}</span>
+              <span class="flex flex-wrap items-center gap-2">
+                <CPill :tone="PRIORITY_TONE[priority]" data-test-id="request-priority">
+                  {{ $t(`${T}.priorities.${priority}`) }}
+                </CPill>
+                <span class="text-caption whitespace-normal break-words">
+                  {{ $t(`${T}.classification.hint`) }}
+                </span>
+              </span>
+            </div>
+          </section>
+
+          <section :class="CARD" data-test-id="request-routing">
+            <PartHeading :title="$t(`${T}.routing.title`)" />
             <CFormGroup
               v-if="queueOptions.length > 1"
               input-id="request-queue"
@@ -597,7 +617,6 @@ import {
   blankRequest,
   CATEGORY_FIELD,
   isResolved,
-  PRIORITIES,
   PRIORITY_TONE,
   regulatoryCheck,
   requestFromApi,
@@ -608,6 +627,7 @@ import {
   typeSection,
 } from '../../config/requests'
 import { STATUS_TONE as REPORT_TONE, regimeByKey, submissionFromApi } from '../../config/comply'
+import { classFor, LEVELS, priorityFor } from '../../config/sla'
 import { queuesOf, stageByKey } from '../../config/stages'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
@@ -717,7 +737,7 @@ const reset = () => {
     ? clone(props.request)
     : {
         ...blankRequest(props.type, projectID.value),
-        ...(props.priority ? { priority: props.priority } : {}),
+        ...(props.priority ? startingClass(props.priority) : {}),
         ...(props.queue ? { queue: props.queue } : {}),
       }
   editingDescription.value = false
@@ -1077,9 +1097,23 @@ const setDue = d => (draft.value.dueAt = d ? new Date(d).toISOString() : '')
 
 const statusLabel = s => t(`${T}.statuses.${s}`)
 const valueLabel = (key, v) => t(`${T}.values.${key}.${v}`)
-const priorityOptions = computed(() =>
-  PRIORITIES.map(p => ({ value: p, label: t(`${T}.priorities.${p}`) })),
-)
+const levelOptions = computed(() => LEVELS.map(l => ({ value: l, label: t(`${T}.levels.${l}`) })))
+
+// A new request a desk section raises at a priority starts at the impact and
+// urgency that give it.
+function startingClass(p) {
+  const [impact, urgency] = classFor(store.deskSla, p)
+  return { impact, urgency, priority: p }
+}
+
+// The priority the impact and urgency give through the desk's table; a saved
+// request keeps the one it has until it is reclassified.
+const priority = computed(() => {
+  const d = draft.value
+  const saved = props.request
+  if (saved && d.impact === saved.impact && d.urgency === saved.urgency) return saved.priority
+  return priorityFor(store.deskSla, d.impact, d.urgency) || d.priority
+})
 const queueOptions = computed(() =>
   queuesOf(typeSection(draft.value.type)).map(q => ({ value: q.value, label: t(q.labelKey) })),
 )

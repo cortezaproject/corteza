@@ -38,6 +38,8 @@ describe('an action', () => {
       type: 'incident',
       title: '',
       description: '',
+      impact: 'medium',
+      urgency: 'medium',
       priority: 'medium',
       fields: {},
       tags: [],

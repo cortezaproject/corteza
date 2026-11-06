@@ -14,7 +14,8 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // A monitoring rule's Related Actions (components/monitoringRules/RuleActions):
 // a governance owner of a project, who is no administrator, gives a paused
 // rule an incident to file, assigned to themselves, due three days after
-// filing, tagged, and telling the project's builder in-app and by email, and
+// filing, tagged, at medium impact and high urgency (P2 through the desk's
+// table), and telling the project's builder in-app and by email, and
 // activates it. Tripping the rule files TEST-INC-0001 on the draft,
 // with the rule's scenario and AI system; its ticket names the rule, opens the
 // events behind the firing and leads back to the rule. The builder, who only
@@ -127,10 +128,10 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     await expect(byTestId(page, 'mr-action-0-scenario')).toContainText(SCENARIO)
     await expect(byTestId(page, 'mr-action-0-system')).toContainText('Support assistant')
     await byTestId(page, 'mr-action-0-title').fill(TITLE)
-    await byTestId(page, 'mr-action-0-priority').click()
+    await expect(byTestId(page, 'mr-action-0-priority')).toHaveText('P3 · Medium')
+    await byTestId(page, 'mr-action-0-urgency').click()
     await page.locator('.p-select-option', { hasText: 'High' }).click()
-    await byTestId(page, 'mr-action-0-field-impact').click()
-    await page.locator('.p-select-option', { hasText: 'Multiple users' }).click()
+    await expect(byTestId(page, 'mr-action-0-priority')).toHaveText('P2 · High')
     await byTestId(page, 'mr-action-0-assignee').click()
     await page.locator('.p-select-option', { hasText: OWNER.split('@')[0] }).click()
     await byTestId(page, 'mr-action-0-users').click()
@@ -167,8 +168,9 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
       {
         type: 'incident',
         title: TITLE,
+        impact: 'medium',
+        urgency: 'high',
         priority: 'high',
-        fields: { impact: 'multiple_users' },
         assigneeID: userIDs[0],
         notifyUserIDs: [userIDs[1]],
       },
@@ -205,7 +207,7 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
       riskScenarioID: scenarioID,
       aiSystemID,
       assigneeID: userIDs[0],
-      meta: { fields: { impact: 'multiple_users' }, tags: ['ai-behaviour'] },
+      meta: { impact: 'medium', urgency: 'high', tags: ['ai-behaviour'] },
     })
     expect(request.firingID).not.toBe('0')
     const days = (Date.parse(request.dueAt) - Date.parse(request.createdAt)) / 86400000

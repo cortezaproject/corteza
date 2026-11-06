@@ -148,17 +148,32 @@
             <span class="text-sm font-semibold text-color">{{ $t(`${A}.whenImmediately`) }}</span>
             <template #description>{{ $t(`${A}.whenNote`) }}</template>
           </CFormGroup>
-          <CFormGroup :input-id="`mr-action-${i}-priority`" :label="$t(`${A}.fields.priority`)">
+          <CFormGroup
+            v-for="key in ['impact', 'urgency']"
+            :key="key"
+            :input-id="`mr-action-${i}-${key}`"
+            :label="$t(`project.console.requests.fields.${key}`)"
+          >
             <CInputSelect
-              :model-value="a.priority"
-              :input-id="`mr-action-${i}-priority`"
-              :options="priorityOptions"
+              :model-value="a[key]"
+              :input-id="`mr-action-${i}-${key}`"
+              :options="levelOptions"
               option-label="label"
               option-value="value"
               :disabled="!editable"
-              :data-test-id="`mr-action-${i}-priority`"
-              @update:model-value="set(i, { priority: $event })"
+              :data-test-id="`mr-action-${i}-${key}`"
+              @update:model-value="set(i, { [key]: $event })"
             />
+          </CFormGroup>
+          <CFormGroup :label="$t(`${A}.fields.priority`)">
+            <span class="flex flex-wrap items-center gap-2">
+              <CPill :tone="PRIORITY_TONE[priorityOf(a)]" :data-test-id="`mr-action-${i}-priority`">
+                {{ $t(`project.console.requests.priorities.${priorityOf(a)}`) }}
+              </CPill>
+            </span>
+            <template #description>
+              {{ $t('project.console.requests.classification.hint') }}
+            </template>
           </CFormGroup>
         </div>
 
@@ -373,9 +388,10 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import { computed, reactive, watch } from 'vue'
+import { computed, onMounted, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { advancedFieldCount, PRIORITIES, typeSection } from '../../config/requests'
+import { advancedFieldCount, PRIORITY_TONE, typeSection } from '../../config/requests'
+import { LEVELS, priorityFor } from '../../config/sla'
 import {
   ACTION_TYPES,
   BACKLOG,
@@ -390,6 +406,7 @@ import {
   recipientCount,
 } from '../../config/ruleActions'
 import { stageByKey } from '../../config/stages'
+import { useConsoleStore } from '../../stores/console'
 import PartHeading from '../shared/PartHeading.vue'
 import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
@@ -509,9 +526,14 @@ const notifyNote = a => {
   return t(`${A}.notifyNote.${channels.join('_')}`)
 }
 
-const priorityOptions = computed(() =>
-  PRIORITIES.map(value => ({ value, label: t(`project.console.requests.priorities.${value}`) })),
+const levelOptions = computed(() =>
+  LEVELS.map(value => ({ value, label: t(`project.console.requests.levels.${value}`) })),
 )
+
+// The priority an action files at, through the desk's table.
+const store = useConsoleStore()
+onMounted(() => store.loadDeskSettings().catch(() => {}))
+const priorityOf = a => priorityFor(store.deskSla, a.impact, a.urgency) || a.priority
 
 const roleOptions = computed(() =>
   NOTIFY_ROLES.map(value => ({ value, label: t(`project.roles.${value}.label`) })),

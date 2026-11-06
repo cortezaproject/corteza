@@ -58,9 +58,15 @@ const updateParts = changes => {
     parts.push(id ? { key: 'assigned', userID: id } : { key: 'unassigned' })
   }
 
+  // A new impact or urgency, and the priority it gave.
+  const levels = ['impact', 'urgency'].filter(k => by[`meta.${k}`])
+  for (const k of levels) {
+    told.add(`meta.${k}`)
+    parts.push({ key: k, level: by[`meta.${k}`].new })
+  }
   if (by.priority) {
     told.add('priority')
-    parts.push({ key: 'priority', priority: by.priority.new })
+    parts.push({ key: levels.length ? 'now' : 'priority', priority: by.priority.new })
   }
 
   const edited = [

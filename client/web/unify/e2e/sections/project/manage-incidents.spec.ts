@@ -18,7 +18,8 @@ type Page = import('@playwright/test').Page
 // Manage is the draft's test bench (sections/project/components/desk): it
 // opens on My work. A governance owner of a project, who is no administrator,
 // raises an incident by hand on the draft under Incidents: a test, numbered
-// TEST-INC-0001. They associate it with a harm scenario and fill its impact;
+// TEST-INC-0001. They associate it with a harm scenario and raise its impact to
+// High, which makes it P2 through the desk's table;
 // the category's badge counts it while it is open, and My work once they take
 // it. They start work on it, cannot resolve it without a note or before saying
 // whether it is a serious incident under EU AI Act Art. 73, resolve it with
@@ -122,8 +123,10 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await byTestId(page, 'request-description-input').fill('Reviewers overrode 40% of replies.')
     await byTestId(page, 'request-scenario').click()
     await page.locator('.p-select-option', { hasText: SCENARIO }).click()
-    await byTestId(page, 'request-field-impact').click()
-    await page.locator('.p-select-option', { hasText: 'Multiple users' }).click()
+    await expect(byTestId(page, 'request-priority')).toHaveText('P3 · Medium')
+    await byTestId(page, 'request-impact').click()
+    await page.locator('.p-select-option', { hasText: 'High' }).click()
+    await expect(byTestId(page, 'request-priority')).toHaveText('P2 · High')
     await byTestId(page, 'panel-save').click()
 
     await expect(page).toHaveURL(/[?&]panel=\d+/)
@@ -136,10 +139,10 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
       type: 'incident',
       revisionID: projectID,
       status: 'new',
-      priority: 'medium',
+      priority: 'high',
       queue: 'first_line',
       riskScenarioID: scenarioID,
-      meta: { fields: { impact: 'multiple_users' } },
+      meta: { impact: 'high', urgency: 'medium' },
     })
 
     await byTestId(page, 'request-take').click()

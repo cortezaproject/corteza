@@ -148,7 +148,7 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { OPEN_STATUSES, PRIORITIES, PRIORITY_TONE, STATUS_TONE } from '../../config/requests'
 import { formatDate, relativeTime } from '../../utils/time'
@@ -162,9 +162,11 @@ import { useMinuteNow } from '../requests/useSla'
 // service level stands or, with no clock running, when it was opened and,
 // across projects, its project; the one the columns stand for is left off. A card opens its ticket; one the viewer may change is
 // dragged onto another column: by owner onto another member of its project,
-// or onto Unassigned; by status or priority onto another of them. While a
-// card is carried, the columns it cannot go to fade; a move that is refused
-// or fails puts it back. Each column scrolls its own cards.
+// or onto Unassigned; by status onto another of them. Priority comes from a
+// request's impact and urgency, so by priority a card stays in its column,
+// and one let go over another says where to change it. While a card is
+// carried, the columns it cannot go to fade; a move that is refused or fails
+// puts it back. Each column scrolls its own cards.
 const props = defineProps({
   requests: { type: Array, required: true },
   // The share of a target that warns, as the desk sets it.
@@ -191,6 +193,7 @@ const T = 'project.console.requests'
 const D = 'project.console.desk'
 const { t, locale } = useI18n()
 const now = useMinuteNow()
+const $toast = inject('$toast', null)
 
 const priorityLabel = p => t(`${T}.priorities.${p}`)
 const statusLabel = s => t(`${T}.statuses.${s}`)
@@ -240,11 +243,17 @@ const draggable = r =>
   props.group === 'owner' ? props.optionsFor(r).length > 0 : !!r.canUpdate && !r.archived
 
 // Whether request r may be dropped on column col: by owner, one of its move
-// options; by status or priority, any column but its own.
+// options; by status, any column but its own; by priority, none.
 const holds = (r, col) => keyOf(r) === col.id
 const accepts = (r, col) =>
   !holds(r, col) &&
-  (props.group === 'owner' ? props.optionsFor(r).some(o => o.id === targetOf(col)) : draggable(r))
+  (props.group === 'owner'
+    ? props.optionsFor(r).some(o => o.id === targetOf(col))
+    : props.group === 'status' && draggable(r))
+
+// Whether the card being carried was held over a priority column it cannot
+// go to, so letting it go says why.
+let refused = false
 
 // The request being carried.
 const dragging = ref(null)
@@ -268,12 +277,16 @@ watch(
 
 const onStart = e => {
   dragging.value = e.item || null
+  refused = false
 }
 
 // A card dropped back into its own column keeps its place in urgency order.
 const onEnd = ({ fromKey, toKey }) => {
   dragging.value = null
   if (stale || fromKey === toKey) rebuild()
+  if (refused && props.group === 'priority')
+    $toast?.toastInfo(t(`${D}.board.priorityFromClass`), t(`${D}.board.priorityFromClassTitle`))
+  refused = false
 }
 
 const sortable = {
@@ -282,6 +295,7 @@ const sortable = {
   put: (to, _from, el) => {
     const r = byID.value.get(el?.dataset?.requestId)
     const col = columns.value.find(c => c.id === (to.el?.dataset?.dragKey ?? ''))
+    if (r && col && props.group === 'priority' && !holds(r, col)) refused = true
     return !!r && !!col && accepts(r, col)
   },
 }

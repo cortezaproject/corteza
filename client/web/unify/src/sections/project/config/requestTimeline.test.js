@@ -84,6 +84,21 @@ describe('timelineLines', () => {
     ])
   })
 
+  it('names a new impact or urgency and the priority it gave', () => {
+    expect(
+      partsOf([
+        saved(change('meta.impact', 'medium', 'high'), change('priority', 'medium', 'high')),
+        saved(change('meta.urgency', 'medium', 'low')),
+      ]),
+    ).toEqual([
+      [
+        { key: 'impact', level: 'high' },
+        { key: 'now', priority: 'high' },
+      ],
+      [{ key: 'urgency', level: 'low' }],
+    ])
+  })
+
   it('leaves out a save that changed nothing a line names', () => {
     expect(partsOf([saved(change('resolvedAt', '2026-10-26T10:00:00Z'))])).toEqual([])
     expect(partsOf([{ event: 'deleted' }])).toEqual([])

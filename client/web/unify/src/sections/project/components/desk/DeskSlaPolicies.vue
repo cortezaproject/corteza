@@ -47,6 +47,67 @@
       </div>
     </CPanel>
 
+    <CPanel flush data-test-id="desk-sla-matrix">
+      <div class="flex flex-col gap-0.5 px-4 pt-3 pb-2 border-b border-surface">
+        <span class="text-item-title">{{ $t(`${S}.matrix`) }}</span>
+        <span class="text-caption whitespace-normal break-words">
+          {{ $t(`${S}.matrixHint`) }}
+        </span>
+      </div>
+      <div class="overflow-x-auto px-4 py-3">
+        <div
+          class="grid items-center gap-2 [grid-template-columns:minmax(7rem,auto)_repeat(3,minmax(9rem,1fr))]"
+          role="table"
+          :aria-label="$t(`${S}.matrix`)"
+        >
+          <span
+            role="columnheader"
+            class="text-xs font-bold uppercase tracking-wide text-muted-color"
+          >
+            {{ $t(`${S}.matrixAxes`) }}
+          </span>
+          <span
+            v-for="u in LEVELS"
+            :key="u"
+            role="columnheader"
+            class="text-xs font-bold uppercase tracking-wide text-muted-color"
+          >
+            {{ $t(`${S}.urgency`, { level: $t(`${T}.levels.${u}`) }) }}
+          </span>
+          <template v-for="(impact, i) in LEVELS" :key="impact">
+            <span role="rowheader" class="text-body font-semibold">
+              {{ $t(`${S}.impact`, { level: $t(`${T}.levels.${impact}`) }) }}
+            </span>
+            <span v-for="(urgency, u) in LEVELS" :key="urgency" role="cell" class="min-w-0">
+              <CInputSelect
+                v-if="editable"
+                :model-value="sla.matrix[i][u]"
+                :input-id="`desk-sla-matrix-${impact}-${urgency}`"
+                :options="matrixOptions"
+                option-label="label"
+                option-value="value"
+                :aria-label="
+                  $t(`${S}.matrixCell`, {
+                    impact: $t(`${T}.levels.${impact}`),
+                    urgency: $t(`${T}.levels.${urgency}`),
+                  })
+                "
+                :data-test-id="`desk-sla-matrix-${impact}-${urgency}`"
+                @update:model-value="setCell(i, u, $event)"
+              />
+              <CPill
+                v-else
+                :tone="PRIORITY_TONE[PRIORITY_BY_NUMBER[sla.matrix[i][u] - 1]]"
+                :data-test-id="`desk-sla-matrix-${impact}-${urgency}`"
+              >
+                {{ $t(`${T}.priorities.${PRIORITY_BY_NUMBER[sla.matrix[i][u] - 1]}`) }}
+              </CPill>
+            </span>
+          </template>
+        </div>
+      </div>
+    </CPanel>
+
     <CPanel data-test-id="desk-sla-clock">
       <div class="flex flex-col gap-4">
         <CFormGroup
@@ -134,12 +195,13 @@ import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PRIORITIES, PRIORITY_TONE } from '../../config/requests'
-import { durationToMinutes, minutesToDuration } from '../../config/sla'
+import { durationToMinutes, LEVELS, minutesToDuration, PRIORITY_BY_NUMBER } from '../../config/sla'
 import { useConsoleStore } from '../../stores/console'
 import { useSlaText } from '../requests/useSla'
 
 // Desk settings › SLA policies: the standard policy's targets by priority,
-// when a clock warns, which waits stop it and who a breach escalates to, as
+// the impact × urgency table that gives a request its priority, when a clock
+// warns, which waits stop it and who a breach escalates to, as
 // a draft the Save bar writes; the policies the law and each item set are shown, not edited.
 const { CInputDuration, CInputSelect, CInputToggleCard, CInputUser, CPanel, CPill, CUserAvatar } =
   components
@@ -167,6 +229,16 @@ const FIXED = ['statutory_30d', 'statutory_72h', 'due_date']
 const warnOptions = computed(() =>
   [50, 60, 70, 75, 80, 90].map(value => ({ value, label: t(`${S}.percent`, { n: value }) })),
 )
+
+const matrixOptions = computed(() =>
+  PRIORITY_BY_NUMBER.map((p, i) => ({ value: i + 1, label: t(`${T}.priorities.${p}`) })),
+)
+
+const setCell = (i, u, value) => {
+  const matrix = props.sla.matrix.map(row => [...row])
+  matrix[i][u] = value
+  emit('update', { ...props.sla, matrix })
+}
 
 const setTarget = (p, i, value) => {
   const mins = durationToMinutes(value)

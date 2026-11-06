@@ -16,6 +16,41 @@ export const DEFAULT_TARGETS = {
 }
 export const STATUTORY_TARGETS = { statutory_30d: [1440, 43200], statutory_72h: [60, 4320] }
 
+// The levels a request's impact and urgency take, highest first.
+export const LEVELS = ['high', 'medium', 'low']
+
+// The priorities by their number, P1 first.
+export const PRIORITY_BY_NUMBER = ['critical', 'high', 'medium', 'low']
+
+// The impact × urgency table a desk starts with: the row is the impact, the
+// column the urgency, each cell a priority number from 1 to 4.
+export const DEFAULT_MATRIX = [
+  [1, 2, 3],
+  [2, 3, 4],
+  [3, 4, 4],
+]
+
+const validMatrix = m =>
+  Array.isArray(m) &&
+  m.length === 3 &&
+  m.every(
+    row =>
+      Array.isArray(row) &&
+      row.length === 3 &&
+      row.every(p => Number.isInteger(p) && p >= 1 && p <= 4),
+  )
+
+// A priority's number ("critical" is 1).
+export const priorityNumber = p => PRIORITY_BY_NUMBER.indexOf(p) + 1
+
+// The priority an impact and an urgency give through a desk's table; '' when
+// either is not a level.
+export const priorityFor = (sla, impact, urgency) => {
+  const [i, u] = [LEVELS.indexOf(impact), LEVELS.indexOf(urgency)]
+  if (i < 0 || u < 0) return ''
+  return PRIORITY_BY_NUMBER[slaSettings(sla).matrix[i][u] - 1]
+}
+
 // A desk's service level settings with every unset part at its default.
 export const slaSettings = (sla = {}) => ({
   targets: Object.fromEntries(
@@ -28,6 +63,9 @@ export const slaSettings = (sla = {}) => ({
   pauseCustomer: sla.pauseCustomer ?? true,
   pauseThirdParty: sla.pauseThirdParty ?? true,
   escalateTo: sla.escalateTo || '',
+  matrix: validMatrix(sla.matrix)
+    ? sla.matrix.map(row => [...row])
+    : DEFAULT_MATRIX.map(row => [...row]),
 })
 
 export const slaWarnShare = sla => slaSettings(sla).warnPct / 100
@@ -57,6 +95,11 @@ export const deskChanges = (old, next) => {
   add('sla.pauseCustomer', a.pauseCustomer, b.pauseCustomer)
   add('sla.pauseThirdParty', a.pauseThirdParty, b.pauseThirdParty)
   add('sla.escalateTo', a.escalateTo, b.escalateTo)
+  LEVELS.forEach((impact, i) =>
+    LEVELS.forEach((urgency, u) =>
+      add(`sla.matrix.${impact}.${urgency}`, a.matrix[i][u], b.matrix[i][u]),
+    ),
+  )
   const queues = [
     ...new Set([...Object.keys(old.queues || {}), ...Object.keys(next.queues || {})]),
   ].sort()
@@ -212,3 +255,22 @@ export const bySla =
     const [x, y] = [rank(a), rank(b)]
     return x[0] - y[0] || x[1] - y[1]
   }
+
+// The impact and urgency that give a priority through a desk's table: the
+// pair it stands for when the table gives it there, otherwise the first cell
+// that does, highest impact first.
+const STANDS_FOR = {
+  critical: ['high', 'high'],
+  high: ['high', 'medium'],
+  medium: ['medium', 'medium'],
+  low: ['low', 'low'],
+}
+export const classFor = (sla, priority) => {
+  const pair = STANDS_FOR[priority] || STANDS_FOR.medium
+  if (priorityFor(sla, ...pair) === priority) return pair
+  const m = slaSettings(sla).matrix
+  for (let i = 0; i < 3; i++)
+    for (let u = 0; u < 3; u++)
+      if (PRIORITY_BY_NUMBER[m[i][u] - 1] === priority) return [LEVELS[i], LEVELS[u]]
+  return pair
+}

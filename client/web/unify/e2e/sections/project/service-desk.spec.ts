@@ -271,7 +271,7 @@ test.describe.serial('the Service Desk', () => {
   test('Major incidents lists the critical one, and the board moves work', async ({ page }) => {
     await signIn(page.context(), OWNER, PASSWORD)
     await open(page, '/desk/major', `requests-card-${critical}`)
-    await expect(byTestId(page, `requests-priority-${critical}`)).toHaveText('Critical')
+    await expect(byTestId(page, `requests-priority-${critical}`)).toHaveText('P1 · Critical')
     await expect(byTestId(page, `requests-card-${live[0]}`)).toHaveCount(0)
     await expect(byTestId(page, `requests-card-${live[1]}`)).toHaveCount(0)
     await shot(page, 'service-desk-major')
@@ -320,8 +320,9 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, `board-type-${live[0]}`)).toHaveText('Incident')
     await expect(byTestId(page, `board-project-${live[0]}`)).toHaveCount(0)
 
-    // Grouped by status or priority, a drop sets that, and the grouping
-    // stays in the link.
+    // Grouped by status, a drop sets it; grouped by priority, a drop is put
+    // back with a note, since impact and urgency give the priority. The
+    // grouping stays in the link.
     await byTestId(page, 'board-group-status').click()
     await expect(page).toHaveURL(/[?&]group=status/)
     await expect(card('new')).toBeVisible()
@@ -336,12 +337,12 @@ test.describe.serial('the Service Desk', () => {
     await expect(page).toHaveURL(/[?&]group=priority/)
     await expect(card('medium')).toBeVisible()
     await drag('high')
-    await expect(card('high')).toBeVisible()
-    await shot(page, 'service-desk-board-priority')
-    await page.reload()
-    await expect(card('high')).toBeVisible()
-    await drag('medium')
+    await expect(
+      page.locator('.p-toast-summary', { hasText: 'Priority comes from impact and urgency' }),
+    ).toBeVisible()
     await expect(card('medium')).toBeVisible()
+    await expect(card('high')).toHaveCount(0)
+    await shot(page, 'service-desk-board-priority')
     await page.reload()
     await expect(card('medium')).toBeVisible()
     await expect(byTestId(page, `board-status-${live[0]}`)).toHaveText('New')
@@ -524,8 +525,8 @@ test.describe.serial('the Service Desk', () => {
     await byTestId(ownerPage, 'request-add-collaborator').click()
     await ownerPage.getByRole('option', { name: ownerName }).click()
     await expect(byTestId(ownerPage, `request-person-${ownerID}`)).toBeVisible()
-    await byTestId(ownerPage, 'request-field-impact').click()
-    await ownerPage.locator('.p-select-option', { hasText: 'Multiple users' }).click()
+    await byTestId(ownerPage, 'request-impact').click()
+    await ownerPage.locator('.p-select-option', { hasText: 'High' }).click()
     await byTestId(ownerPage, 'panel-save').click()
     await expect(byTestId(ownerPage, 'panel-save')).toBeDisabled()
     await shot(ownerPage, 'service-desk-people')
@@ -729,11 +730,11 @@ test.describe.serial('the Service Desk', () => {
       await byTestId(adminPage, 'desk-sla-high-resolve-choice').click()
       await adminPage.getByRole('option', { name: '4 hours' }).click()
       await expect(byTestId(adminPage, 'desk-settings-changes')).toHaveText(
-        'High Resolution: 8h → 4h',
+        'P2 · High Resolution: 8h → 4h',
       )
       await byTestId(adminPage, 'desk-settings-reason').fill('Aligned with the supplier contract')
       await byTestId(adminPage, 'desk-settings-save').click()
-      await expect(byTestId(adminPage, 'desk-log-0')).toContainText('High Resolution: 8h → 4h')
+      await expect(byTestId(adminPage, 'desk-log-0')).toContainText('P2 · High Resolution: 8h → 4h')
       await expect(byTestId(adminPage, 'desk-log-0-reason')).toHaveText(
         'Why: Aligned with the supplier contract',
       )
@@ -751,6 +752,68 @@ test.describe.serial('the Service Desk', () => {
         await open(page, '/desk/incidents', `requests-card-${id}`)
         await byTestId(page, `requests-card-${id}`).click()
         await expect(byTestId(page, 'request-sla-resolve-target')).toHaveText(target)
+      }
+    } finally {
+      await api.system('settingsUpdate', {
+        values: [
+          { name: 'desk.sla', value: sla },
+          { name: 'desk.change-log', value: changeLog },
+        ],
+      })
+      await context.close()
+    }
+  })
+  test('an administrator changes a cell of the impact × urgency table: new tickets take its priority, open ones keep theirs', async ({
+    api,
+    browser,
+  }) => {
+    const { sla = {}, changeLog = [] } = (await api.system('settingsCurrent')).desk || {}
+    const context = await contextAs(browser, OWNER, PASSWORD)
+    const owner = await openApi(context)
+    const priority = async (requestID: string) =>
+      (await owner.system('projectRequestRead', { projectID: projects[0], requestID })).priority
+    try {
+      const before = await incident(owner, projects[0], `Table before Alpha ${STAMP}`)
+      expect(await priority(before)).toBe('medium')
+      const admin = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+      const adminPage = await admin.newPage()
+      await open(adminPage, '/desk/deskSettings', 'desk-sla-matrix-medium-medium')
+      await byTestId(adminPage, 'desk-sla-matrix-medium-medium').click()
+      await adminPage.getByRole('option', { name: 'P2 · High' }).click()
+      await expect(byTestId(adminPage, 'desk-settings-changes')).toHaveText(
+        'Impact Medium × urgency Medium: P3 · Medium → P2 · High',
+      )
+      await byTestId(adminPage, 'desk-settings-reason').fill('Medium work waits too long')
+      await byTestId(adminPage, 'desk-settings-save').click()
+      await expect(byTestId(adminPage, 'desk-log-0')).toContainText(
+        'Impact Medium × urgency Medium: P3 · Medium → P2 · High',
+      )
+      await shot(adminPage, 'service-desk-priority-table')
+      await admin.close()
+
+      const after = String(
+        (
+          await owner.system('projectRequestCreate', {
+            projectID: projects[0],
+            type: 'incident',
+            title: `Table after Alpha ${STAMP}`,
+            impact: 'medium',
+            urgency: 'medium',
+          })
+        ).requestID,
+      )
+      expect(await priority(after)).toBe('high')
+      expect(await priority(before)).toBe('medium')
+
+      const page = await context.newPage()
+      for (const [id, shown] of [
+        [after, 'P2 · High'],
+        [before, 'P3 · Medium'],
+      ]) {
+        await page.goto('/desk/my')
+        await open(page, '/desk/incidents', `requests-card-${id}`)
+        await byTestId(page, `requests-card-${id}`).click()
+        await expect(byTestId(page, 'request-priority')).toHaveText(shown)
       }
     } finally {
       await api.system('settingsUpdate', {

@@ -74,16 +74,6 @@ export const FIELD_GROUPS = {
         },
         { key: 'service_or_component', kind: 'text' },
         { key: 'environment', options: ['production', 'staging', 'development'] },
-      ],
-    },
-    {
-      key: 'prioritisation',
-      fields: [
-        {
-          key: 'impact',
-          options: ['widespread', 'multiple_users', 'single_user', 'no_user_impact'],
-        },
-        { key: 'urgency', options: ['high', 'medium', 'low'] },
         { key: 'severity', options: ['critical_serious', 'major', 'minor', 'cosmetic'] },
       ],
     },
@@ -390,6 +380,10 @@ export const blankRequest = (type, revisionID = '') => ({
   title: '',
   description: '',
   status: 'new',
+  // How many it affects and how soon it must be dealt with; the priority is
+  // what the two give through the desk's impact × urgency table.
+  impact: 'medium',
+  urgency: 'medium',
   priority: 'medium',
   source: 'portal',
   // Left empty, the server routes it when it is raised.
@@ -427,6 +421,8 @@ export const requestFromApi = raw => ({
   title: raw.title || '',
   description: raw.description || '',
   status: raw.status || 'new',
+  impact: raw.meta?.impact || 'medium',
+  urgency: raw.meta?.urgency || 'medium',
   priority: raw.priority || 'medium',
   source: raw.source || 'portal',
   queue: raw.queue || '',
@@ -469,7 +465,8 @@ export const requestPayload = r => ({
   title: r.title.trim(),
   description: r.description,
   status: r.status,
-  priority: r.priority,
+  impact: r.impact,
+  urgency: r.urgency,
   source: r.source,
   queue: r.queue || undefined,
   assigneeID: r.assigneeID || '0',

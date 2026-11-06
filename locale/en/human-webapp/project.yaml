@@ -2289,8 +2289,15 @@ console:
         escalateTo: 'Escalate breaches to: {from} → {to}'
         owner: '{queue} owner: {from} → {to}'
         review: '{queue} next review: {from} → {to}'
+        matrix: 'Impact {impact} × urgency {urgency}: {from} → {to}'
       sla:
         lead: The service levels every request is raised with. A change applies to requests raised after it, and to an open request whose priority or queue changes; the others keep the targets they started with. A new warning share applies to every open request at once.
+        matrix: Impact × urgency
+        matrixHint: Every request's priority comes from this table. A changed cell applies to new requests and to any request that is reclassified; an open request keeps the priority it has.
+        matrixAxes: Impact ↓ Urgency →
+        impact: '{level} impact'
+        urgency: '{level} urgency'
+        matrixCell: 'Priority for {impact} impact and {urgency} urgency'
         standard: Standard policy
         standardHint: Used by every queue without a statutory or due-date policy, by priority.
         priority: Priority
@@ -2382,6 +2389,8 @@ console:
         owner: Owner
         status: Status
         priority: Priority
+      priorityFromClassTitle: Priority comes from impact and urgency
+      priorityFromClass: Open the request and change its impact or urgency to give it another priority.
   requests:
     new: New request
     # The report a request opened in Comply, by its obligation.
@@ -2480,6 +2489,9 @@ console:
       assigned: 'Assigned to {name}'
       unassigned: Unassigned
       priority: 'Priority set to {priority}'
+      impact: 'Impact set to {level}'
+      urgency: 'Urgency set to {level}'
+      now: 'now {priority}'
       edited: 'Edited {fields}'
       carriedOver: '{from} archived — carried over to {to}'
       carriedOverTo: 'Carried over to {to}'
@@ -2556,10 +2568,18 @@ console:
       resolved: Resolved
       closed: Closed
     priorities:
-      critical: Critical
+      critical: P1 · Critical
+      high: P2 · High
+      medium: P3 · Medium
+      low: P4 · Low
+    # How many a request affects and how soon it must be dealt with.
+    levels:
       high: High
       medium: Medium
       low: Low
+    classification:
+      title: Prioritisation
+      hint: From impact and urgency, through the desk's impact × urgency table.
     sources:
       portal: Portal
       api: API
@@ -2669,7 +2689,6 @@ console:
     groups:
       envelope: Request envelope
       classification: Classification
-      prioritisation: Prioritisation
       detection: Detection
       scope: Affected scope
       productContext: Product context
@@ -7246,7 +7265,7 @@ console:
     triage: New requests waiting to be classified. Each arrives with a recommendation from the triage advisor, which you accept or override by classifying it yourself.
     nearBreach: Every open request you can see whose first response or resolution has used 75% or more of its target, or gone past it, the most urgent first. Paused requests are left out until their clock runs again.
     major: Incidents at Critical priority. One raised here starts at Critical.
-    board: Every open request, by who is working it, its status or its priority. Drag one to another column to hand it to another member of its project, or to change its status or priority.
+    board: Every open request, by who is working it, its status or its priority. Drag one to another column to hand it to another member of its project, or to change its status. Priority comes from impact and urgency, changed on the request.
     overview: Every queue on the desk and how it is holding against its service level, counting the requests you can read, with the share of the last 30 days' resolved requests that met it. Below, every open request whose clock has warned or escalated, the most urgent first, and who was told.
     deskSettings: "How the desk runs: its service levels, its queues and who works each one, the approval matrix, the channels requests arrive by, the projects it serves, its members, and the change log of all of it."
     eventLog: Everything recorded against this version of the project, configuration and operations alike, failures included.

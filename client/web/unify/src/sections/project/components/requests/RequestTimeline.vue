@@ -128,7 +128,11 @@ const part = p => {
     case 'assigned':
       return t(`${T}.assigned`, { name: userName(p.userID) })
     case 'priority':
-      return t(`${T}.priority`, { priority: t(`${R}.priorities.${p.priority}`) })
+    case 'now':
+      return t(`${T}.${p.key}`, { priority: t(`${R}.priorities.${p.priority}`) })
+    case 'impact':
+    case 'urgency':
+      return t(`${T}.${p.key}`, { level: t(`${R}.levels.${p.level}`) })
     case 'edited':
       return t(`${T}.edited`, { fields: p.labels.map(l => t(`${R}.${l}`)).join(', ') })
     case 'carriedOver':

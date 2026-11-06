@@ -137,14 +137,10 @@ describe('the vocabularies', () => {
     expect(isOpen({ status: 'resolved' })).toBe(false)
   })
 
-  it('gives an incident its four groups, the last two folded', () => {
+  it('gives an incident its three groups, the last two folded', () => {
     const groups = fieldGroups('incident')
-    expect(groups.map(g => g.key)).toEqual([
-      'classification',
-      'prioritisation',
-      'detection',
-      'scope',
-    ])
+    expect(groups.map(g => g.key)).toEqual(['classification', 'detection', 'scope'])
+    expect(groups[0].fields.map(f => f.key)).toContain('severity')
     expect(groups.filter(g => g.advanced).map(g => g.key)).toEqual(['detection', 'scope'])
     expect(fieldGroups('unknown')).toEqual([])
   })
