@@ -3,7 +3,7 @@
     :icon="icon || ''"
     :color="color || ''"
     :icons="ITEM_ICONS"
-    :icon-label="$t('navigation.tile.icon')"
+    :icon-label="iconLabel ?? $t('navigation.tile.icon')"
     :color-label="$t('navigation.tile.color')"
     allow-none-icon
     :none-icon-label="$t('navigation.tile.noIcon')"
@@ -33,6 +33,8 @@ defineProps({
   // A colour that means nothing without an icon of its own, as on a page.
   colorNeedsIcon: { type: Boolean, default: false },
   testId: { type: String, default: 'item' },
+  // The icon grid's own label; empty where a heading above already names it.
+  iconLabel: { type: String, default: undefined },
 })
 
 defineEmits(['update:icon', 'update:color'])

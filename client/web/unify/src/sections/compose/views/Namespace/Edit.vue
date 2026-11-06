@@ -110,29 +110,6 @@
 
             <Divider />
 
-            <!-- Logo -->
-            <div class="flex flex-col gap-2">
-              <CInputToggleCard
-                v-model="namespace.meta.logoEnabled"
-                :label="$t('namespace.logo.show')"
-              />
-              <CFileDropZone
-                v-if="namespace.meta.logoEnabled"
-                accept="image/*"
-                :uploading="logoUploading"
-                :error="logoError"
-                :preview-url="logoPreviewUrl"
-                :clearable="!!namespace.meta.logo"
-                :drop-label="$t('namespace.logo.upload')"
-                compact
-                preview-max-width="100%"
-                preview-max-height="200px"
-                :label="$t('namespace.logo.show')"
-                @select="onLogoSelect"
-                @clear="onLogoClear"
-              />
-            </div>
-
             <!-- Subtitle -->
             <CFormGroup :label="$t('namespace.subtitle.label')" input-id="subtitle">
               <InputText
@@ -152,11 +129,20 @@
                 :rows="3"
               />
             </CFormGroup>
-            <ItemTileInput
+            <TileInput
+              :mode="namespace.meta.logoEnabled ? 'logo' : 'icon'"
               :icon="namespace.meta.icon"
               :color="namespace.meta.color"
+              :logo-url="logoPreviewUrl"
+              :logo-clearable="!!namespace.meta.logo"
+              :logo-uploading="logoUploading"
+              :logo-error="logoError"
+              test-id="namespace"
+              @update:mode="namespace.meta.logoEnabled = $event === 'logo'"
               @update:icon="namespace.meta.icon = $event || undefined"
               @update:color="namespace.meta.color = $event || undefined"
+              @logo-select="onLogoSelect"
+              @logo-clear="onLogoClear"
             />
 
             <Divider />
@@ -210,7 +196,7 @@
 </template>
 
 <script setup>
-import ItemTileInput from '@/components/ItemTileInput.vue'
+import TileInput from '@/components/TileInput.vue'
 import NamespaceTile from '@/sections/compose/components/NamespaceTile.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { useNamespaceStore } from '@planetcrust/human-vue'
@@ -226,14 +212,7 @@ import {
 } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 
-const {
-  CInputDelete,
-  CFileDropZone,
-  CInputLabel,
-  CLoadingState,
-  CViewContainer,
-  CSaveConflictDialog,
-} = components
+const { CInputDelete, CInputLabel, CLoadingState, CViewContainer, CSaveConflictDialog } = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import NamespaceTranslator from '@/sections/compose/components/Namespaces/NamespaceTranslator.vue'

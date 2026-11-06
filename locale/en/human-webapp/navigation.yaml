@@ -93,8 +93,13 @@ tile:
   color: Colour
   colorNeedsIcon: The colour applies to an icon picked above.
   icon: Icon
+  label: Tile
+  logo: Logo
+  logoDrop: Drop an image here or choose a file
   noColor: The section's own colour
   noIcon: The kind's own icon
+  useIcon: Icon
+  useLogo: Logo
 themes:
   labels:
     dark: Dark

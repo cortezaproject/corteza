@@ -58,12 +58,22 @@
                 :disabled="!canEdit"
               />
             </CFormGroup>
-            <ItemTileInput
+            <TileInput
+              :mode="tileMode"
               :icon="application.meta.icon"
               :color="application.meta.color"
+              :logo-url="logoPreviewUrl"
+              :logo-clearable="isCustomLogo"
+              :logo-uploading="logoUploading"
+              :logo-error="logoError"
               :disabled="!canEdit"
+              test-id="application"
+              class="md:col-span-2"
+              @update:mode="setTileMode"
               @update:icon="application.meta.icon = $event || undefined"
               @update:color="application.meta.color = $event || undefined"
+              @logo-select="onLogoSelect"
+              @logo-clear="onLogoClear"
             />
 
             <CFormGroup
@@ -182,23 +192,6 @@
               class="self-start"
               :disabled="!canEdit || !canSetHome"
             />
-
-            <div class="flex flex-col gap-2">
-              <CFileDropZone
-                accept="image/*"
-                :uploading="logoUploading"
-                :error="logoError"
-                :preview-url="logoPreviewUrl"
-                :clearable="isCustomLogo"
-                :drop-label="$t('system.applications.editor.unify.logo.placeholder')"
-                :label="$t('system.applications.editor.unify.logo.label')"
-                compact
-                preview-max-width="100%"
-                preview-max-height="200px"
-                @select="onLogoSelect"
-                @clear="onLogoClear"
-              />
-            </div>
           </CFormSection>
         </CEditorSection>
         <CEditorSection
@@ -264,7 +257,7 @@
 </template>
 
 <script setup>
-import ItemTileInput from '@/components/ItemTileInput.vue'
+import TileInput from '@/components/TileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
@@ -291,7 +284,6 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CFileDropZone,
   CInputDelete,
   CInputLabel,
   CInputToggleCard,
@@ -314,6 +306,29 @@ const saving = ref(false)
 const deleting = ref(false)
 const restoring = ref(false)
 const application = ref(null)
+
+// What the app's tile shows: its own icon, or its logo when it picked none.
+// Switching to the logo puts the icon aside, and switching back brings it back.
+const tileMode = ref('logo')
+const asideIcon = ref('')
+watch(
+  () => application.value?.applicationID,
+  () => {
+    tileMode.value = application.value?.meta?.icon ? 'icon' : 'logo'
+    asideIcon.value = ''
+  },
+)
+
+function setTileMode(mode) {
+  const meta = application.value.meta
+  tileMode.value = mode
+  if (mode === 'logo') {
+    asideIcon.value = meta.icon || asideIcon.value
+    meta.icon = undefined
+  } else if (!meta.icon && asideIcon.value) {
+    meta.icon = asideIcon.value
+  }
+}
 
 // The application's own tile before its name in the topbar; none until it picks an icon.
 const topbarTile = computed(() =>

@@ -34,13 +34,6 @@ label:
   permissions: Permissions
 labels:
   label: Labels
-logo:
-  label: Logo
-  placeholder: Choose an image for namespace logo or drop it here...
-  preview: Preview
-  reset: Reset
-  show: Show logo
-  upload: Click or drop logo image here to upload
 manage:
   delete:
     confirm: Are you sure you want to delete this namespace?

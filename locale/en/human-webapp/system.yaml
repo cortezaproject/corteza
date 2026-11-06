@@ -320,11 +320,6 @@ applications:
         section: A section of Human or a link
       listed: Listed
       listedDescription: When listed, this application will be visible in the app selector for users to access
-      logo:
-        description: Logo used in the application selector
-        label: Logo
-        placeholder: Choose a logo or drop it here...
-        reset: Reset
       name:
         description: Name used in the application selector
         label: Name
