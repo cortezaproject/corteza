@@ -2,20 +2,6 @@
   <div ref="rootEl" class="relative flex flex-col min-h-0 flex-1">
     <!-- Header: the open conversation, and the agent it is with -->
     <div class="flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0">
-      <Button
-        v-if="agentStore.activeAgentID && visibleAgents.length > 0 && !listShown"
-        icon="pi pi-bars"
-        severity="secondary"
-        variant="text"
-        rounded
-        size="small"
-        class="!w-8 !h-8 shrink-0"
-        :aria-label="translations.list.show"
-        :aria-expanded="false"
-        v-tooltip.bottom="{ value: translations.list.show, showDelay: 500 }"
-        data-testid="agent-list-toggle"
-        @click="toggleList"
-      />
       <i class="pi pi-sparkles text-primary text-sm shrink-0" />
       <div class="flex-1 min-w-0" data-testid="agent-chat-title">
         <span
@@ -33,6 +19,21 @@
           </span>
         </template>
       </div>
+      <!-- Brings the folded conversation list back -->
+      <Button
+        v-if="agentStore.activeAgentID && visibleAgents.length > 0 && !listShown"
+        icon="pi pi-bars"
+        severity="secondary"
+        variant="text"
+        rounded
+        size="small"
+        class="!w-8 !h-8 shrink-0"
+        :aria-label="translations.list.show"
+        :aria-expanded="false"
+        v-tooltip.bottom="{ value: translations.list.show, showDelay: 500 }"
+        data-testid="agent-list-toggle"
+        @click="toggleList"
+      />
       <slot name="actions" />
     </div>
 
