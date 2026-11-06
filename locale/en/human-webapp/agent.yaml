@@ -368,6 +368,12 @@ sidebar:
     empty: No previous conversations
     loading: Loading…
     untitled: New conversation
+  list:
+    close: Close the conversation list
+    deleteConfirm: Delete this conversation? It is removed from your list on every screen.
+    earlier: Earlier
+    newReply: New reply
+    show: Conversations
   newChat: New Chat
   noAgents: No assistant agents are configured for your account.
   placeholder: Message...

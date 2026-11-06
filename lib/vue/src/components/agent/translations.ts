@@ -20,6 +20,14 @@ export interface AgentChatTranslations {
     deny: string
     denied: string
   }
+  // The list of conversations beside the chat.
+  list: {
+    show: string
+    close: string
+    earlier: string
+    newReply: string
+    deleteConfirm: string
+  }
   history: {
     button: string
     empty: string
@@ -74,6 +82,13 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       allowChat: k('approval.allowChat'),
       deny: k('approval.deny'),
       denied: k('approval.denied'),
+    },
+    list: {
+      show: k('list.show'),
+      close: k('list.close'),
+      earlier: k('list.earlier'),
+      newReply: k('list.newReply'),
+      deleteConfirm: k('list.deleteConfirm'),
     },
     history: {
       button: k('history.button'),

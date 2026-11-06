@@ -254,6 +254,23 @@ export const useAgentChatStore = defineStore('agentChat', () => {
   // A reply arrived while the drawer was closed.
   const unseenReply = ref(false)
 
+  // Conversations whose run ended while nobody was looking at them.
+  const unseen = ref<Record<string, boolean>>({})
+
+  function markConversationSeen(conversationID: string) {
+    if (!unseen.value[conversationID]) return
+    const { [conversationID]: _, ...rest } = unseen.value
+    unseen.value = rest
+  }
+
+  // The conversation the drawer shows right now, when it is open.
+  function onScreen(conversationID: string): boolean {
+    if (!useRightSidebarStore().isOpen('agent') || !activeAgentID.value) return false
+    const list = conversations.value[activeAgentID.value] || []
+    const open = list[activeConversationIndex.value[activeAgentID.value] || 0]
+    return String(open?.conversationID || '') === conversationID
+  }
+
   const anyRunning = computed(
     () =>
       Object.keys(running.value).length > 0 ||
@@ -305,6 +322,7 @@ export const useAgentChatStore = defineStore('agentChat', () => {
     const { [id]: _, ...rest } = running.value
     running.value = rest
     if (!useRightSidebarStore().isOpen('agent')) unseenReply.value = true
+    if (!onScreen(id)) unseen.value = { ...unseen.value, [id]: true }
 
     // A tab showing the conversation without following its stream catches up.
     const conv = findConversation(id)
@@ -391,6 +409,8 @@ export const useAgentChatStore = defineStore('agentChat', () => {
   return {
     running,
     unseenReply,
+    unseen,
+    markConversationSeen,
     anyRunning,
     markSeen,
     findConversation,

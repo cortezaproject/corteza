@@ -4177,19 +4177,19 @@
       "t": "2026-10-26"
     },
     "lib/vue/src/components/agent/CAgentChat.stream.test.ts": {
-      "h": "983127e22b63",
+      "h": "4b8d97d1ac1d",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "bc933dd59832",
+      "h": "22d69fc8ebc6",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CAgentSidebar.vue": {
-      "h": "f1a7a1902838",
+      "h": "809b8a8a48c6",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CAgentSidebarButton.vue": {
       "h": "54dc35721d85",
@@ -4206,10 +4206,15 @@
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
-    "lib/vue/src/components/agent/CConversationTabs.vue": {
-      "h": "3a49c195b1a4",
+    "lib/vue/src/components/agent/CConversationList.vue": {
+      "h": "3bf272c37dc1",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-11-06"
+    },
+    "lib/vue/src/components/agent/CConversationTabs.vue": {
+      "h": "c9e5ae98c943",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/chatRun.test.ts": {
       "h": "96cc0ca6adb4",
@@ -4237,7 +4242,7 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/translations.ts": {
-      "h": "ac6503e308db",
+      "h": "67df7d24a012",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
@@ -6122,12 +6127,12 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/stores/useAgentChatStore.runs.test.ts": {
-      "h": "cb9986e90747",
+      "h": "1d20f18ba29c",
       "doc": "lib/vue/src/stores/stores.intent.md",
       "t": "2026-11-06"
     },
     "lib/vue/src/stores/useAgentChatStore.ts": {
-      "h": "40081019c629",
+      "h": "147b79cec0d7",
       "doc": "lib/vue/src/stores/useAgentChatStore.intent.md",
       "t": "2026-11-06"
     },

@@ -14,7 +14,11 @@
     >
       <CResizeHandle @mousedown="startDrawerResize" />
       <div class="flex-1 flex flex-col min-w-0">
-        <CAgentChat :translations="translations" :context-provider="contextProvider">
+        <CAgentChat
+          :translations="translations"
+          :context-provider="contextProvider"
+          list-placement="beside"
+        >
           <template #actions>
             <Button
               icon="pi pi-times"

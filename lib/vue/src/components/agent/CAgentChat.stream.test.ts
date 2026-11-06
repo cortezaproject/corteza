@@ -55,7 +55,11 @@ function mountChat(agentExec = vi.fn(), extra: Record<string, any> = {}, keepPin
   }
   return mount(CAgentChat, {
     props: { translations, allowedAgentIDs: ['1'], defaultAgentID: '1', autoResume: false },
-    global: { provide: { $SystemAPI: api } },
+    global: {
+      provide: { $SystemAPI: api },
+      // The real one asks through PrimeVue's confirm dialog; here it confirms at once.
+      stubs: { CInputDelete: { template: '<slot :trigger="() => $emit(\'confirm\')" />' } },
+    },
   })
 }
 
@@ -349,5 +353,114 @@ describe('CAgentChat streaming', () => {
     ])
     expect(second.messages).toEqual([])
     expect(second.conversationID).toBeFalsy()
+  })
+})
+
+describe('CAgentChat conversation list', () => {
+  const ctx = (vm: any) => vm.$.setupState
+
+  // The list replaces the tab strip and the History popover.
+  it('shows no tabs or history popover, and opens the list from its button', async () => {
+    const w = mountChat(vi.fn(), {
+      aiConversationList: async () => ({
+        set: [
+          {
+            aiConversationID: '7',
+            updatedAt: new Date().toISOString(),
+            messages: [
+              {
+                role: 'user',
+                content: 'List every namespace you can see and describe each one in two sentences.',
+              },
+            ],
+          },
+        ],
+      }),
+    })
+    await flushPromises()
+    ctx(w.vm).agentStore.setActiveAgentID('1')
+    await flushPromises()
+
+    expect(w.find('[data-testid="agent-conversation-list"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('x.history.button')
+
+    await w.find('[data-testid="agent-list-toggle"]').trigger('click')
+    await flushPromises()
+
+    const rows = w.findAll('[data-testid="agent-list-item"]')
+    expect(rows.map(r => r.text())).toContainEqual(
+      expect.stringContaining(
+        'List every namespace you can see and describe each one in two sentences.',
+      ),
+    )
+    expect(w.text()).not.toContain('…')
+  })
+
+  // Picking a conversation opens it and closes the list.
+  it('opens a picked conversation and closes the list', async () => {
+    const stored = {
+      aiConversationID: '7',
+      updatedAt: new Date().toISOString(),
+      messages: [
+        { role: 'user', content: 'Which page am I on?' },
+        { role: 'assistant', content: 'The home page.' },
+      ],
+    }
+    const w = mountChat(vi.fn(), { aiConversationList: async () => ({ set: [stored] }) })
+    await flushPromises()
+    const store = ctx(w.vm).agentStore
+    store.setActiveAgentID('1')
+    await w.find('[data-testid="agent-list-toggle"]').trigger('click')
+    await flushPromises()
+
+    await w.find('[data-testid="agent-list-item"]').trigger('click')
+    await flushPromises()
+
+    expect(w.find('[data-testid="agent-conversation-list"]').exists()).toBe(false)
+    const open = store.getConversation('1')
+    expect(open.conversationID).toBe('7')
+    expect(open.messages.map((m: any) => m.content)).toEqual([
+      'Which page am I on?',
+      'The home page.',
+    ])
+  })
+
+  // New chat reuses an empty one rather than stacking another.
+  it('starts a new chat once, however often it is asked', async () => {
+    const w = mountChat()
+    await flushPromises()
+    const store = ctx(w.vm).agentStore
+    store.setActiveAgentID('1')
+
+    ctx(w.vm).onNewChat()
+    ctx(w.vm).onNewChat()
+
+    expect(store.getAllConversations('1')).toHaveLength(1)
+  })
+
+  // A conversation working elsewhere shows its spinner; one with a reply nobody
+  // saw shows its dot.
+  it('marks a working conversation and one with an unseen reply', async () => {
+    const now = new Date().toISOString()
+    const w = mountChat(vi.fn(), {
+      aiConversationList: async () => ({
+        set: [
+          { aiConversationID: '7', updatedAt: now, messages: [{ role: 'user', content: 'a' }] },
+          { aiConversationID: '8', updatedAt: now, messages: [{ role: 'user', content: 'b' }] },
+        ],
+      }),
+    })
+    await flushPromises()
+    const store = ctx(w.vm).agentStore
+    store.setActiveAgentID('1')
+    store.running = { '7': { agentID: '1', startedAt: now } }
+    store.unseen = { '8': true }
+    await w.find('[data-testid="agent-list-toggle"]').trigger('click')
+    await flushPromises()
+
+    const rows = w.findAll('[data-testid="agent-list-item"]')
+    const row = (label: string) => rows.find(r => r.text().startsWith(label))!
+    expect(row('a').find('[data-testid="agent-list-running"]').exists()).toBe(true)
+    expect(row('b').find('[data-testid="agent-list-unseen"]').exists()).toBe(true)
   })
 })

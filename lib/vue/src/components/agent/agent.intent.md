@@ -19,7 +19,12 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 
 ## Map
 
-- `CAgentChat.vue` — the full chat: agent picker, tabs, messages, composer, history.
+- `CAgentChat.vue` — the full chat: agent picker, the conversation list behind
+  its ☰ button, messages, composer.
+- `CConversationList.vue` — the person's conversations with the agent, grouped
+  Today / Yesterday / Earlier, newest first: each row its whole first question
+  (wrapped) and time, a spinner and "Working" while its run goes, a dot for a
+  reply nobody has seen, and a delete that asks first; New chat on top.
 - `CAgentSidebar.vue` / `CAgentSidebarButton.vue` — right-sidebar host + topbar
   toggle. The toggle spins a ring while any of the person's runs is going (on
   this screen or another) and shows a dot for a reply that ended while the
@@ -48,7 +53,7 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   with none. Context and tool messages are not shown; messages stored before
   times have none. A question sent here carries the time it was sent until
   the stored one replaces it.
-- `CConversationTabs.vue` — multi-conversation tab strip.
+- `CConversationTabs.vue` — multi-conversation tab strip, for the agent editor's chat column.
 - `translations.ts` — `AgentChatTranslations` contract + `makeAgentChatTranslations(t, prefix)`.
 - `sidebarAgents.ts` — which agents the drawer offers: switched on, and listing one of the person's roles; a shipped agent (`meta.system`) listing none is for everyone signed in. With one agent the header shows its name instead of a picker.
 
@@ -60,7 +65,11 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 - CAgentChat props: `allowedAgentIDs` (allowlist — when set, agents resolve
   via API and bypass sidebar roles), `defaultAgentID`, `autoResume`, and
   `contextProvider` (callable whose result is sent as `context` on agentExec —
-  how the page block attaches record/page IDs without UI changes).
+  how the page block attaches record/page IDs without UI changes), and
+  `listPlacement`: `beside` (the drawer) opens the conversation list as a
+  panel left of the drawer, over the page; `over` (the default, the page
+  block) slides it over the chat's own left side. Picking a conversation,
+  Escape or a click outside closes it.
 - APIs arrive via inject (`$SystemAPI`, `$Auth`), never imports.
 - CAgentChat runs a turn through `agentExecStream` when the injected client
   has it. The run is kept on its conversation in the store (`run`), so closing

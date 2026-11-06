@@ -29,7 +29,9 @@ it; `takeQueuedPrompt` returns it and empties the queue.
 Runs: `running` (the person's runs in progress the server reports, by
 conversation ID, from `syncRunning` and the `agentRun` websocket messages
 `handleRealtime` takes), `unseenReply` (a run ended while the agent drawer was
-closed; `markSeen` clears it) and `anyRunning`. A conversation tab showing a
+closed; `markSeen` clears it), `unseen` (by conversation ID, a run that ended
+while that conversation was not the one on screen in an open drawer;
+`markConversationSeen` clears it) and `anyRunning`. A conversation tab showing a
 run carries it as `run` while it goes. `attachRunning(agentID)` opens each of
 the agent's runs no tab here shows and `followRun` reads its stream from the
 start; `stopRun` asks the server to stop one, or, before it has a
@@ -44,7 +46,7 @@ not the store).
 
 ## Consumers
 
-`CAgentSidebar` and its tab/history subcomponents, `CAgentSidebarButton`, and
+`CAgentSidebar` and its conversation list, `CAgentSidebarButton`, and
 the webapp shell (`App.vue`), which hands it the websocket's `agentRun`
 messages and calls `syncRunning` on every (re)connect.
 

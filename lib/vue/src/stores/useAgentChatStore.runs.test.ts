@@ -82,3 +82,21 @@ describe('useAgentChatStore agents', () => {
     ])
   })
 })
+
+describe('useAgentChatStore unseen conversations', () => {
+  // A run that ends where nobody is looking marks its conversation; opening it
+  // clears the mark. The one on screen in an open drawer is never marked.
+  it('marks a conversation whose run ended out of sight', () => {
+    const store = storeWith({})
+    store.setAvailableAgents([{ agentID: '1', meta: { short: 'A' } }])
+    store.handleRealtime(msg('finished', '9'))
+    expect(store.unseen['9']).toBe(true)
+    store.markConversationSeen('9')
+    expect(store.unseen['9']).toBeUndefined()
+
+    store.getConversation('1').conversationID = '10'
+    useRightSidebarStore().open('agent')
+    store.handleRealtime(msg('finished', '10'))
+    expect(store.unseen['10']).toBeUndefined()
+  })
+})

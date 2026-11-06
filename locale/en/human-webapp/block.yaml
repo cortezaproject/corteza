@@ -27,6 +27,12 @@ agentChat:
     loading: Loading…
     untitled: New conversation
   label: Agent Chat
+  list:
+    close: Close the conversation list
+    deleteConfirm: Delete this conversation? It is removed from your list on every screen.
+    earlier: Earlier
+    newReply: New reply
+    show: Conversations
   newChat: New Chat
   noAgents: No agent configured
   placeholder: Message...
