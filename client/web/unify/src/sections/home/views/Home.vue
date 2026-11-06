@@ -54,7 +54,7 @@
               v-if="logoUrl"
               :src="logoUrl"
               alt=""
-              class="mb-4 h-[38px] w-auto"
+              class="mb-4 h-[52px] w-auto"
               data-test-id="home-logo"
             />
             <h1
@@ -129,7 +129,7 @@
               v-if="logoUrl"
               :src="logoUrl"
               alt=""
-              class="mb-5 h-[38px] w-auto"
+              class="mb-5 h-[52px] w-auto"
               data-test-id="home-logo"
             />
             <h1
