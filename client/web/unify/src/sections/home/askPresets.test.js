@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { RESOURCE_KINDS } from '@planetcrust/human-vue'
 import { ASK_PRESETS, askPresets, pickSuggestions } from './askPresets'
 
 const keys = list => list.map(p => p.key)
@@ -25,6 +26,12 @@ describe('askPresets', () => {
   it('suggests a setup step only while it is still open for the person', () => {
     expect(keys(askPresets({ can: can([]), openSteps: ['email'] }))).toContain('setupEmail')
     expect(keys(askPresets({ can: can([]), openSteps: ['email'] }))).not.toContain('signupWho')
+  })
+})
+
+describe('ASK_PRESETS', () => {
+  it('names a resource kind with an icon for every preset', () => {
+    for (const p of ASK_PRESETS) expect(RESOURCE_KINDS[p.kind]?.icon, p.key).toBeTruthy()
   })
 })
 

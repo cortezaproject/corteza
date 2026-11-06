@@ -2,20 +2,31 @@
 // only to someone who can act on it, three of them on the box at random and
 // every one in the menu beside them.
 //
+// kind is the resource kind a preset is about (resourceKind), for its icon.
 // can: (resource, operation) => bool; openSteps: keys of the setup steps
 // (band.js) still open for this person.
 
 export const ASK_PRESETS = [
-  { key: 'whatCanIDo', group: 'around' },
-  { key: 'attention', group: 'around' },
-  { key: 'changedThisWeek', group: 'around' },
-  { key: 'newProject', group: 'build', can: ['system/', 'project.create'] },
-  { key: 'dataModel', group: 'build', can: ['system/', 'project.create'] },
-  { key: 'requestsPage', group: 'build', can: ['system/', 'project.create'] },
-  { key: 'weeklySummary', group: 'automate', can: ['automation/', 'workflow.create'] },
-  { key: 'notifyOwner', group: 'automate', can: ['automation/', 'workflow.create'] },
-  { key: 'setupEmail', group: 'setup', step: 'email' },
-  { key: 'signupWho', group: 'setup', step: 'signup' },
+  { key: 'whatCanIDo', kind: 'system:agent', group: 'around' },
+  { key: 'attention', kind: 'system:notification', group: 'around' },
+  { key: 'changedThisWeek', kind: 'system:project', group: 'around' },
+  { key: 'newProject', kind: 'system:project', group: 'build', can: ['system/', 'project.create'] },
+  { key: 'dataModel', kind: 'compose:module', group: 'build', can: ['system/', 'project.create'] },
+  { key: 'requestsPage', kind: 'compose:page', group: 'build', can: ['system/', 'project.create'] },
+  {
+    key: 'weeklySummary',
+    kind: 'automation:workflow',
+    group: 'automate',
+    can: ['automation/', 'workflow.create'],
+  },
+  {
+    key: 'notifyOwner',
+    kind: 'automation:workflow',
+    group: 'automate',
+    can: ['automation/', 'workflow.create'],
+  },
+  { key: 'setupEmail', kind: 'console:email', group: 'setup', step: 'email' },
+  { key: 'signupWho', kind: 'system:user', group: 'setup', step: 'signup' },
 ]
 
 export const ASK_GROUPS = ['around', 'build', 'automate', 'setup']

@@ -56,7 +56,8 @@ the instance up for someone who can, a once-only welcome for everyone else.
     Service Desk, then the other openable applications in menu order, and Ask
     Human when an assistant agent is available.
 - `askPresets.js` — the Ask bar's presets in groups (get around, build,
-  automate, set up Human), each kept to whoever holds its permission
+  automate, set up Human), each naming the resource kind it is about (its
+  icon in the menu, from `resourceKind`) and kept to whoever holds its permission
   (`project.create`, `automation/` `workflow.create`) or, for a setup one,
   while that step is open; `pickSuggestions` takes three in an order drawn once
   per visit.

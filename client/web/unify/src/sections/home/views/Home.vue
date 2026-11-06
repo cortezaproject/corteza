@@ -117,8 +117,9 @@
                 </span>
               </template>
               <template #item="{ item, props }">
-                <a v-bind="props.action" class="block !px-3 !py-1">
-                  <span class="text-body leading-snug">{{ item.label }}</span>
+                <a v-bind="props.action" class="flex items-start gap-3">
+                  <i :class="item.icon" class="mt-0.5 text-muted-color" aria-hidden="true" />
+                  <span class="text-body">{{ item.label }}</span>
                 </a>
               </template>
             </Menu>
@@ -180,6 +181,7 @@
 import {
   components,
   resolveAppUrl,
+  resourceKind,
   useAgentChatStore,
   useApplicationsStore,
   useNotificationsStore,
@@ -261,7 +263,11 @@ const moreItems = computed(() =>
     label: t(`home.ask.groups.${group}`),
     items: presets.value
       .filter(p => p.group === group)
-      .map(p => ({ label: presetText(p), command: () => ask(presetText(p)) })),
+      .map(p => ({
+        label: presetText(p),
+        icon: resourceKind(p.kind)?.icon,
+        command: () => ask(presetText(p)),
+      })),
   }))
     .filter(g => g.items.length)
     .flatMap((g, i) => (i ? [{ separator: true }, g] : [g])),
