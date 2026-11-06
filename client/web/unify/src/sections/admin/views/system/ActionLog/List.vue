@@ -93,7 +93,6 @@
               :class="[
                 'self-start font-medium whitespace-normal [overflow-wrap:anywhere]',
                 FILTER_HOVER,
-                isEventFiltered(data) ? 'text-primary' : '',
               ]"
               @click.stop="drillEvent(data)"
             >
@@ -105,7 +104,7 @@
             >
               <span
                 v-if="subject(data)"
-                :class="linkClass(filter.resource === data.resource)"
+                :class="[FILTER_HOVER, 'text-primary-500']"
                 data-test-id="event-resource"
                 @click.stop="drill('resource', data.resource)"
               >
@@ -123,7 +122,7 @@
             v-if="data.actor || given(data.actorID)"
             v-tooltip.top="data.actorID"
             class="self-start"
-            :class="plainLinkClass(filter.actorID === data.actorID)"
+            :class="FILTER_HOVER"
             @click.stop="drill('actorID', data.actorID)"
           >
             <CUserAvatar :userID="data.actorID" :name="actorLabel(data)" with-name />
@@ -136,7 +135,7 @@
             {{ $t('system.actionlog.list.via') }}
             <span
               v-if="given(data.agentID)"
-              :class="plainLinkClass(filter.agentID === data.agentID)"
+              :class="FILTER_HOVER"
               @click.stop="drill('agentID', data.agentID)"
             >
               {{ names.name('agent', data.agentID) }}
@@ -144,7 +143,7 @@
             <template v-if="given(data.agentID) && given(data.authClientID)">·</template>
             <span
               v-if="given(data.authClientID)"
-              :class="plainLinkClass(filter.authClientID === data.authClientID)"
+              :class="FILTER_HOVER"
               @click.stop="drill('authClientID', data.authClientID)"
             >
               {{ names.name('client', data.authClientID) }}
@@ -158,7 +157,6 @@
           v-if="given(data.projectID)"
           type="button"
           class="max-w-full text-left cursor-pointer rounded-lg [&_span]:[overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          :class="{ 'ring-1 ring-primary': filter.projectID === data.projectID }"
           data-test-id="event-project"
           @click.stop="drill('projectID', data.projectID)"
         >
@@ -494,10 +492,6 @@ function drillEvent(data) {
 // wider than the text, one step darker than the row's own hover.
 const FILTER_HOVER =
   'cursor-pointer rounded hover:bg-surface-200 hover:shadow-[0_0_0_3px_var(--p-surface-200)] dark:hover:bg-surface-700 dark:hover:shadow-[0_0_0_3px_var(--p-surface-700)]'
-
-const plainLinkClass = active => [FILTER_HOVER, active ? 'font-medium underline' : '']
-
-const linkClass = active => [FILTER_HOVER, active ? 'text-primary font-medium' : 'text-primary-500']
 
 const hasVia = e => given(e.agentID) || given(e.authClientID)
 
