@@ -24,6 +24,11 @@ for, and what needs their attention.
   else email), and today's date in the UI locale.
 - The router's `denied` and `homeUnavailable` query values each show a notice
   under the greeting.
+- The band (`band.js`), once permissions, applications and the instance facts
+  are loaded: the setup checklist (headed as a welcome until the wizard is
+  closed), the needs-setup banner, or the welcome card. A step's action opens
+  its admin screen; hiding the checklist also closes the wizard and the
+  welcome.
 - Ask bar: a question, typed or one of the suggestions, is queued for the
   assistant and the assistant sidebar opens. Suggesting a new project needs
   `project.create`.

@@ -19,6 +19,16 @@ interface UserMeta {
   avatarBgColor?: string
   theme?: string
   homeApplicationID?: string
+  onboarding?: UserOnboarding
+}
+
+// What the user has closed on the home page, each as when they did.
+interface UserOnboarding {
+  welcomeDismissedAt?: string
+  wizardClosedAt?: string
+  checklistHiddenAt?: string
+  // The user chose who may sign up, keeping sign-up open.
+  signupDecidedAt?: string
 }
 
 interface SecurityPolicy {

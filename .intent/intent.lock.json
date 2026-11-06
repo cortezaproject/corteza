@@ -2316,6 +2316,16 @@
       "doc": "client/web/unify/src/sections/dev/dev.intent.md",
       "t": "2026-10-28"
     },
+    "client/web/unify/src/sections/home/band.js": {
+      "h": "f00d7377100e",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/band.test.js": {
+      "h": "d82ed6f28790",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
     "client/web/unify/src/sections/home/builtinApps.js": {
       "h": "97467a3ee601",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
@@ -2326,13 +2336,38 @@
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
+    "client/web/unify/src/sections/home/components/NeedsSetupBanner.vue": {
+      "h": "ea4636fb5f68",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/components/SetupChecklist.vue": {
+      "h": "eb7107789357",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/components/WelcomeCard.vue": {
+      "h": "d0ce92e3a41e",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/composables/useInstanceSetup.js": {
+      "h": "af8905730172",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/composables/useOnboarding.js": {
+      "h": "4270b84ce01a",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
     "client/web/unify/src/sections/home/index.js": {
       "h": "dd1398d659c4",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "7296febb9111",
+      "h": "8e70c4657d44",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-06"
     },
@@ -3922,9 +3957,9 @@
       "t": "2026-10-05"
     },
     "lib/js/src/system/types/user.ts": {
-      "h": "d0b6057e3700",
+      "h": "158b807aeaea",
       "doc": "lib/js/src/system/system.intent.md",
-      "t": "2026-10-05"
+      "t": "2026-11-06"
     },
     "lib/js/src/system/types/userGroup.ts": {
       "h": "0fa3eb29cac7",

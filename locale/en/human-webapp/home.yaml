@@ -37,3 +37,52 @@ greeting:
   eveningUnnamed: Good evening
   morning: Good morning, {name}
   morningUnnamed: Good morning
+needsSetup:
+  notNow: Not now
+  steps:
+    aiProvider: No AI provider is connected, so the assistant and agents cannot answer.
+    email: Outgoing email is not set up, so invitations and password resets are not sent.
+    signup: Anyone who reaches this address can create an account, and nobody has decided whether that is wanted.
+  title: This instance needs your attention
+saveError: Your choice could not be saved
+setup:
+  done: Done
+  hide: Hide this checklist
+  lead: These steps are still open. They tick themselves as you go.
+  open: Not done yet
+  progress: '{done} of {total} done'
+  steps:
+    aiProvider:
+      action: Connect
+      title: Connect an AI provider
+      why: The assistant, agents and chatbots answer only once one is connected.
+    email:
+      action: Set up
+      title: Set up outgoing email
+      why: Needed for invitations, password resets and email confirmation.
+    signup:
+      action: Review
+      title: Decide who can sign up
+      why: Right now anyone who reaches this address can create an account.
+    team:
+      action: Invite
+      title: Invite your team
+      why: Add the people who will build and use your applications.
+    project:
+      action: Create
+      title: Create your first project
+      why: A project holds an application with its data, policies and risks.
+  title: Finish setting up Human
+  welcomeLead: You are setting up this instance. These steps get it ready for your team; they tick themselves as you go, and you can come back to them any time.
+  welcomeTitle: Welcome to Human
+welcome:
+  dismiss: Close the welcome
+  lead: Here is where to start. You can ask Human what something is or how to do it at any time.
+  noAccess: Your account is ready, but nothing has been shared with you yet. An administrator gives you access to applications and projects.
+  noAccessWho: Ask the person who invited you, or your organisation's Human administrator.
+  starters:
+    ask: Ask Human
+    askHint: What can I do here?
+    attention: '{count} things need you'
+    attentionHint: Notifications waiting for you
+  title: Welcome to Human

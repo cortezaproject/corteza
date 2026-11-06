@@ -19,7 +19,9 @@ tests:
 
 The landing page of the unified app at `/`, the same page for everyone: a
 greeting, an Ask bar for the assistant, the applications the person can see,
-grouped, and the notifications that need them.
+grouped, and the notifications that need them. Under the greeting one band
+changes with who the person is and where they and the instance stand: setting
+the instance up for someone who can, a once-only welcome for everyone else.
 
 ## Map
 
@@ -32,6 +34,29 @@ grouped, and the notifications that need them.
   for a built-in application provisioned without them, its group and the
   shipped one-line description, keyed by its URL. A value on the application
   always wins; any other application without a group sits under build.
+- `band.js` — the band rule, pure and tested (`band.test.js`):
+  - Setup steps (AI provider, email, sign-up, team, first project), each shown
+    only to someone holding its permission (`llm-provider.create`,
+    `settings.manage`, `user.create`, `project.create`) and left out when its
+    fact cannot be read. The first three are essential.
+  - `homeBand`: an essential step open and the wizard never closed → `wizard`;
+    after it, anything open → `checklist` until hidden; an essential step open
+    after that → `needsSetup` unless put off for the browser session; else the
+    welcome once (`welcome`, or `welcomeNoAccess` when nothing can be opened)
+    until dismissed; else `none`. No account age is consulted: someone on an
+    instance that predates this sees it once too.
+  - `welcomeStarters`: up to four — what is waiting on them, then Projects and
+    Service Desk, then the other openable applications in menu order, and Ask
+    Human when an assistant agent is available.
+- `composables/useInstanceSetup.js` — the instance facts, each read only with
+  its step's permission: an LLM provider exists, `smtp.servers` has a host,
+  `auth.internal.signup.enabled` (never stored reads as closed), more than one
+  user, a project exists.
+- `composables/useOnboarding.js` — `user.meta.onboarding`: when the person
+  dismissed the welcome, closed the wizard, hid the checklist and decided to
+  keep sign-up open; each close saves the user (a self-update) and is undone
+  if the save fails.
+- `components/` — `SetupChecklist`, `NeedsSetupBanner`, `WelcomeCard`.
 
 ## Data touched
 

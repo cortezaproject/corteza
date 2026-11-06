@@ -61,6 +61,10 @@ type (
 		// instance-wide home application
 		HomeApplicationID uint64 `json:"homeApplicationID,string,omitempty"`
 
+		// Where the user stands with the home page's welcome and, for someone
+		// who can set the instance up, its setup wizard and checklist
+		Onboarding *UserOnboarding `json:"onboarding,omitempty"`
+
 		// User's security policy settings
 		SecurityPolicy struct {
 			// settings for multi-factor authentication
@@ -166,6 +170,17 @@ func (u *User) Clone() *User {
 		DeletedAt:      u.DeletedAt,
 		roles:          u.roles,
 	}
+}
+
+// UserOnboarding records what the user has closed on the home page, each as
+// the time they did; nil is never
+type UserOnboarding struct {
+	WelcomeDismissedAt *time.Time `json:"welcomeDismissedAt,omitempty"`
+	WizardClosedAt     *time.Time `json:"wizardClosedAt,omitempty"`
+	ChecklistHiddenAt  *time.Time `json:"checklistHiddenAt,omitempty"`
+
+	// The user chose who may sign up, keeping sign-up open
+	SignupDecidedAt *time.Time `json:"signupDecidedAt,omitempty"`
 }
 
 func (meta *UserMeta) Scan(src any) error           { return sql.ParseJSON(src, meta) }

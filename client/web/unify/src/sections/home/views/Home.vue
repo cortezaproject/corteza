@@ -20,6 +20,28 @@
         }}
       </CNotice>
 
+      <SetupChecklist
+        v-if="band === 'wizard' || band === 'checklist'"
+        :steps="steps"
+        :first-time="!onboarding.wizardClosedAt"
+        @go="goToStep"
+        @hide="hideChecklist"
+      />
+      <NeedsSetupBanner
+        v-else-if="band === 'needsSetup'"
+        :steps="openEssential"
+        @go="goToStep"
+        @not-now="setupNotNow"
+      />
+      <WelcomeCard
+        v-else-if="band === 'welcome' || band === 'welcomeNoAccess'"
+        :no-access="band === 'welcomeNoAccess'"
+        :starters="starters"
+        :describe="describe"
+        @start="start"
+        @dismiss="dismissWelcome"
+      />
+
       <form
         class="home-panel flex flex-col gap-2 p-3"
         data-test-id="home-ask"
@@ -105,16 +127,24 @@
 <script setup>
 import {
   components,
+  resolveAppUrl,
   useAgentChatStore,
+  useApplicationsStore,
   useNotificationsStore,
   useOpenNotification,
   useRBACStore,
   useRightSidebarStore,
 } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, reactive, ref } from 'vue'
+import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { GROUPS, appDescription, appGroup } from '../builtinApps'
+import { homeBand, setupSteps, welcomeStarters } from '../band'
+import { useInstanceSetup } from '../composables/useInstanceSetup'
+import { useOnboarding } from '../composables/useOnboarding'
+import NeedsSetupBanner from '../components/NeedsSetupBanner.vue'
+import SetupChecklist from '../components/SetupChecklist.vue'
+import WelcomeCard from '../components/WelcomeCard.vue'
 
 const { CInputSearch, CAppList, CNotice, CNotificationsDigest } = components
 
@@ -200,6 +230,86 @@ async function openNotification(n) {
   if (n.kind === 'record' || n.config?.link) openInApp(n)
 }
 
+// ── The band under the greeting ──────────────────────────────
+// Chosen from what the person may do, where the instance stands and what they
+// have already closed (band.js).
+const $SystemAPI = inject('$SystemAPI')
+const $appReachable = inject('$appReachable', null)
+const $toast = inject('$toast', null)
+const router = useRouter()
+const applications = useApplicationsStore()
+const { onboarding, mark } = useOnboarding()
+const can = op => rbac.can('system/', op)
+const { instance, loaded: setupLoaded, load: loadSetup } = useInstanceSetup({ $SystemAPI, can })
+
+watch(
+  () => rbac.loaded,
+  ready => ready && loadSetup(),
+  { immediate: true },
+)
+
+const openable = app => app.enabled && ($appReachable ? $appReachable(app) : true)
+const steps = computed(() => setupSteps({ can, instance, onboarding: onboarding.value }))
+const openEssential = computed(() => steps.value.filter(s => s.essential && !s.done))
+
+const HIDDEN_KEY = 'home.setupNotNow'
+const setupHiddenThisSession = ref(sessionStorage.getItem(HIDDEN_KEY) === '1')
+
+const band = computed(() => {
+  if (!setupLoaded.value || applications.loading) return 'none'
+  return homeBand({
+    steps: steps.value,
+    onboarding: onboarding.value,
+    hasApps: applications.unifyOnly.some(openable),
+    setupHiddenThisSession: setupHiddenThisSession.value,
+  })
+})
+
+const starters = computed(() =>
+  welcomeStarters({
+    apps: applications.unifyOnly,
+    openable,
+    unread: notifications.unreadCount,
+    canAsk: agentStore.availableAgents.length > 0,
+  }),
+)
+
+const STEP_ROUTES = {
+  aiProvider: { name: 'system.llmProviders.create' },
+  email: { name: 'system.email' },
+  signup: { name: 'system.settings' },
+  team: { name: 'system.users.create' },
+  project: '/project',
+}
+
+function goToStep(key) {
+  router.push(STEP_ROUTES[key])
+}
+
+async function save(...fields) {
+  try {
+    await mark(...fields)
+  } catch (error) {
+    $toast?.toastErrorHandler?.(t('home.saveError'))(error)
+  }
+}
+
+const hideChecklist = () => save('checklistHiddenAt', 'wizardClosedAt', 'welcomeDismissedAt')
+const dismissWelcome = () => save('welcomeDismissedAt')
+
+function setupNotNow() {
+  sessionStorage.setItem(HIDDEN_KEY, '1')
+  setupHiddenThisSession.value = true
+}
+
+function start(starter) {
+  if (starter.kind === 'attention') return rightSidebar.open('notifications')
+  if (starter.kind === 'ask') return ask(t('home.ask.suggestions.whatCanIDo'))
+  const href = resolveAppUrl(starter.app.unify?.url)
+  if (href.startsWith('/')) router.push(href)
+  else window.location.assign(href)
+}
+
 const appListLabels = computed(() => ({
   tileMenu: t('navigation.appList.tileMenu'),
   setHome: t('navigation.appList.setHome'),
@@ -218,6 +328,14 @@ const appListLabels = computed(() => ({
 .home-panel {
   background-color: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-border-radius-xl);
+  box-shadow: var(--p-overlay-popover-shadow);
+}
+
+/* The band's cards (setup, welcome) are the page's one tinted panel. */
+.home-band {
+  background-color: var(--p-content-background);
+  border: 1px solid color-mix(in srgb, var(--p-primary-color) 40%, var(--p-content-border-color));
   border-radius: var(--p-border-radius-xl);
   box-shadow: var(--p-overlay-popover-shadow);
 }
