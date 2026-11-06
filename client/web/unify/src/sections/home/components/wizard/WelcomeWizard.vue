@@ -11,21 +11,21 @@
         <li v-for="(page, i) in pages" :key="page.key">
           <button
             type="button"
-            class="flex w-full items-center gap-2 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-color cursor-pointer hover:bg-emphasis"
+            class="flex w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-sm text-color cursor-pointer hover:bg-emphasis"
             :class="{ 'bg-emphasis font-semibold text-primary': i === index }"
             :aria-current="i === index ? 'step' : undefined"
             :data-test-id="`home-wizard-nav-${page.key}`"
             @click="index = i"
           >
             <span
-              class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[0.6rem]"
-              :class="page.done ? 'border-green-600 bg-green-600 text-white' : 'border-surface'"
+              class="grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs font-semibold"
+              :class="marker(page, i)"
             >
-              <i v-if="page.key === 'welcome'" class="pi pi-home" />
-              <i v-else-if="page.done" class="pi pi-check" />
+              <i v-if="page.key === 'welcome'" class="pi pi-home text-xs" />
+              <i v-else-if="page.done" class="pi pi-check text-xs" />
               <template v-else>{{ i }}</template>
             </span>
-            <span class="whitespace-normal break-words">{{ pageTitle(page.key) }}</span>
+            <span class="whitespace-normal break-words pt-0.5">{{ pageTitle(page.key) }}</span>
           </button>
         </li>
       </ol>
@@ -140,6 +140,13 @@ const current = computed(() => pages.value[Math.min(index.value, pages.value.len
 
 const pageTitle = key =>
   key === 'welcome' ? t('home.wizard.welcome.title') : t(`home.setup.steps.${key}.title`)
+
+// A page's marker: green when done, outlined in primary when it is the one shown.
+const marker = (page, i) => {
+  if (page.done) return 'border-green-600 bg-green-600 text-white'
+  if (i === index.value) return 'border-primary bg-surface-0 text-primary dark:bg-surface-900'
+  return 'border-surface bg-surface-0 text-muted-color dark:bg-surface-900'
+}
 
 const nextLabel = computed(() =>
   current.value.key === 'welcome'
