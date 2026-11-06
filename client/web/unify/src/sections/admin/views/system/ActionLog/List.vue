@@ -91,7 +91,8 @@
           <div class="flex flex-col min-w-0">
             <span
               :class="[
-                'self-start font-medium cursor-pointer hover:underline whitespace-normal [overflow-wrap:anywhere]',
+                'self-start font-medium whitespace-normal [overflow-wrap:anywhere]',
+                FILTER_HOVER,
                 isEventFiltered(data) ? 'text-primary' : '',
               ]"
               @click.stop="drillEvent(data)"
@@ -121,6 +122,7 @@
           <span
             v-if="data.actor || given(data.actorID)"
             v-tooltip.top="data.actorID"
+            class="self-start"
             :class="plainLinkClass(filter.actorID === data.actorID)"
             @click.stop="drill('actorID', data.actorID)"
           >
@@ -155,12 +157,13 @@
         <button
           v-if="given(data.projectID)"
           type="button"
-          class="max-w-full text-left cursor-pointer rounded-md [&_span]:[overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          class="max-w-full text-left cursor-pointer rounded-lg [&_span]:[overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           :class="{ 'ring-1 ring-primary': filter.projectID === data.projectID }"
           data-test-id="event-project"
           @click.stop="drill('projectID', data.projectID)"
         >
           <CEntityTag
+            class="hover:bg-surface-200 dark:hover:bg-surface-700"
             v-bind="
               names.project(data.projectID) || { name: names.name('project', data.projectID) }
             "
@@ -487,20 +490,16 @@ function drillEvent(data) {
 }
 
 // Who acted reads in the text's own colour; it still filters on a click.
-const plainLinkClass = active => [
-  'cursor-pointer hover:underline',
-  active ? 'font-medium underline' : '',
-]
+// What every filter target does under the pointer: a soft background a little
+// wider than the text, one step darker than the row's own hover.
+const FILTER_HOVER =
+  'cursor-pointer rounded hover:bg-surface-200 hover:shadow-[0_0_0_3px_var(--p-surface-200)] dark:hover:bg-surface-700 dark:hover:shadow-[0_0_0_3px_var(--p-surface-700)]'
 
-const linkClass = active => [
-  'cursor-pointer hover:underline',
-  active ? 'text-primary font-medium' : 'text-primary-500',
-]
+const plainLinkClass = active => [FILTER_HOVER, active ? 'font-medium underline' : '']
+
+const linkClass = active => [FILTER_HOVER, active ? 'text-primary font-medium' : 'text-primary-500']
 
 const hasVia = e => given(e.agentID) || given(e.authClientID)
-
-// A description that only repeats the event with its resource's ID ("updated
-// 5187…") adds nothing the row does not say; the panel keeps it.
 
 // Sequence token: discard responses from filter changes that have been superseded.
 let loadSeq = 0
