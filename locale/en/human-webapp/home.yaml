@@ -45,12 +45,9 @@ attention:
 chat:
   close: Back to the home page
 greeting:
-  afternoon: Good afternoon, {name}
-  afternoonUnnamed: Good afternoon
-  evening: Good evening, {name}
-  eveningUnnamed: Good evening
-  morning: Good morning, {name}
-  morningUnnamed: Good morning
+  afternoon: Good afternoon
+  evening: Good evening
+  morning: Good morning
 recent:
   title: Recent conversations
   untitled: New conversation

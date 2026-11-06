@@ -57,8 +57,18 @@
               class="mb-4 h-[38px] w-auto"
               data-test-id="home-logo"
             />
-            <h1 class="m-0 text-3xl font-semibold text-color" data-test-id="home-greeting">
-              {{ greeting }}
+            <h1
+              class="m-0 flex flex-col text-3xl font-semibold text-color"
+              data-test-id="home-greeting"
+            >
+              <span>{{ greeting }}</span>
+              <span
+                v-if="fullName"
+                class="whitespace-normal break-words"
+                data-test-id="home-greeting-name"
+              >
+                {{ fullName }}
+              </span>
             </h1>
             <p class="m-0 max-w-xl text-description" data-test-id="home-setup-lead">
               {{ $t('home.setup.pageLead') }}
@@ -122,8 +132,18 @@
               class="mb-5 h-[38px] w-auto"
               data-test-id="home-logo"
             />
-            <h1 class="m-0 text-3xl font-semibold text-color" data-test-id="home-greeting">
-              {{ greeting }}
+            <h1
+              class="m-0 flex flex-col text-3xl font-semibold text-color"
+              data-test-id="home-greeting"
+            >
+              <span>{{ greeting }}</span>
+              <span
+                v-if="fullName"
+                class="whitespace-normal break-words"
+                data-test-id="home-greeting-name"
+              >
+                {{ fullName }}
+              </span>
             </h1>
             <span class="text-muted-color">{{ today }}</span>
           </div>
@@ -318,9 +338,7 @@ const fullName = computed(() => greetingName($Auth?.user))
 const greeting = computed(() => {
   const hour = now.getHours()
   const part = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
-  return fullName.value
-    ? t(`home.greeting.${part}`, { name: fullName.value })
-    : t(`home.greeting.${part}Unnamed`)
+  return t(`home.greeting.${part}`)
 })
 const today = computed(() =>
   now.toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' }),
