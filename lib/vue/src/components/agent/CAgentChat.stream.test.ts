@@ -458,7 +458,7 @@ describe('CAgentChat conversation list', () => {
   })
 
   // A conversation working elsewhere shows its spinner; one with a reply nobody
-  // saw shows its dot.
+  // saw shows its dot, and any other an empty ring in its place.
   it('marks a working conversation and one with an unseen reply', async () => {
     const now = new Date().toISOString()
     const w = mountChat(vi.fn(), {
@@ -466,6 +466,7 @@ describe('CAgentChat conversation list', () => {
         set: [
           { aiConversationID: '7', updatedAt: now, messages: [{ role: 'user', content: 'a' }] },
           { aiConversationID: '8', updatedAt: now, messages: [{ role: 'user', content: 'b' }] },
+          { aiConversationID: '9', updatedAt: now, messages: [{ role: 'user', content: 'c' }] },
         ],
       }),
     })
@@ -481,6 +482,8 @@ describe('CAgentChat conversation list', () => {
     const row = (label: string) => rows.find(r => r.text().startsWith(label))!
     expect(row('a').find('[data-testid="agent-list-running"]').exists()).toBe(true)
     expect(row('b').find('[data-testid="agent-list-unseen"]').exists()).toBe(true)
+    expect(row('b').find('[data-testid="agent-list-seen"]').exists()).toBe(false)
+    expect(row('c').find('[data-testid="agent-list-seen"]').exists()).toBe(true)
   })
 })
 

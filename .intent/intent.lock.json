@@ -4182,7 +4182,7 @@
       "t": "2026-10-26"
     },
     "lib/vue/src/components/agent/CAgentChat.stream.test.ts": {
-      "h": "e94b6a80770c",
+      "h": "1e6d823017db",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
@@ -4222,7 +4222,7 @@
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CConversationList.vue": {
-      "h": "d032658cc1aa",
+      "h": "aa2a80d100ba",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },

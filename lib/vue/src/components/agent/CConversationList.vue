@@ -48,25 +48,34 @@
           @click="emit('select', item)"
           @keydown.enter.prevent="emit('select', item)"
         >
-          <!-- Working, failed, or a reply nobody has seen -->
-          <i
-            v-if="item.running"
-            class="pi pi-spin pi-spinner text-xs mt-1 shrink-0 text-primary"
-            :aria-label="labels.working"
-            data-testid="agent-list-running"
-          />
-          <i
-            v-else-if="item.failed"
-            class="pi pi-exclamation-triangle text-xs mt-1 shrink-0 text-red-600"
-            :aria-label="labels.failed"
-            data-testid="agent-list-failed"
-          />
-          <span
-            v-else-if="item.unseen"
-            class="mt-1.5 w-2 h-2 rounded-full bg-primary shrink-0"
-            :aria-label="labels.newReply"
-            data-testid="agent-list-unseen"
-          />
+          <!-- Working, failed, a reply nobody has seen, or an empty ring; one
+               slot, so every name starts in the same place -->
+          <span class="mt-0.5 grid h-4 w-3 shrink-0 place-items-center">
+            <i
+              v-if="item.running"
+              class="pi pi-spin pi-spinner text-xs text-primary"
+              :aria-label="labels.working"
+              data-testid="agent-list-running"
+            />
+            <i
+              v-else-if="item.failed"
+              class="pi pi-exclamation-triangle text-xs text-red-600"
+              :aria-label="labels.failed"
+              data-testid="agent-list-failed"
+            />
+            <span
+              v-else-if="item.unseen"
+              class="w-2 h-2 rounded-full bg-primary"
+              :aria-label="labels.newReply"
+              data-testid="agent-list-unseen"
+            />
+            <span
+              v-else
+              class="w-2 h-2 rounded-full border border-surface-400 dark:border-surface-500"
+              aria-hidden="true"
+              data-testid="agent-list-seen"
+            />
+          </span>
           <div class="flex-1 min-w-0">
             <div class="text-sm whitespace-normal break-words">{{ item.label }}</div>
             <div v-if="item.agentLabel" class="text-caption">

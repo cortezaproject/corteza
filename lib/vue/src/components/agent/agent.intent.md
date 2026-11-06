@@ -26,7 +26,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   chat offers, grouped Today / Yesterday / Earlier, newest first: each row its
   title (its whole first question, wrapped, until it has one; the question on
   hover), its agent when there are several, a spinner while its run goes, ⚠
-  when its last turn did not finish, and a dot for a reply nobody has seen. A ⋯ that shows on hover holds Delete, which
+  when its last turn did not finish, a dot for a reply nobody has seen, and an
+  empty ring otherwise, all in one slot so every name starts in the same place. A ⋯ that shows on hover holds Delete, which
   asks first. New chat on top asks which agent when there are several; a
   chevron beside it folds the list.
 - `CAgentSidebar.vue` / `CAgentSidebarButton.vue` — right-sidebar host + topbar
