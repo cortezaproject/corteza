@@ -166,12 +166,14 @@ var (
 			ProjectStageGovern:  capsRRG,
 			ProjectStageManage:  capsR,
 			ProjectStageComply:  capsRERG,
+			"manage.privacy":    capsRE,
 		},
 	}
 
 	capsR    = []ProjectCapability{ProjectCapabilityRead}
 	capsRR   = []ProjectCapability{ProjectCapabilityRead, ProjectCapabilityRequest}
 	capsRG   = []ProjectCapability{ProjectCapabilityRead, ProjectCapabilityGrant}
+	capsRE   = []ProjectCapability{ProjectCapabilityRead, ProjectCapabilityEdit}
 	capsRER  = []ProjectCapability{ProjectCapabilityRead, ProjectCapabilityEdit, ProjectCapabilityRequest}
 	capsRRG  = []ProjectCapability{ProjectCapabilityRead, ProjectCapabilityRequest, ProjectCapabilityGrant}
 	capsRERG = []ProjectCapability{ProjectCapabilityRead, ProjectCapabilityEdit, ProjectCapabilityRequest, ProjectCapabilityGrant}

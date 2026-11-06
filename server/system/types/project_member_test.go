@@ -165,6 +165,18 @@ func TestProjectRoleMatrixDropsBuildOther(t *testing.T) {
 	require.False(t, ValidProjectArea("build.other"))
 }
 
+// TestProjectRoleDataProtectionOfficerWorksPrivacy: a Data Protection Officer
+// edits Manage › Privacy by default and only reads the rest of Manage.
+func TestProjectRoleDataProtectionOfficerWorksPrivacy(t *testing.T) {
+	dpo := ProjectMemberRoleDataProtectionOfficer.DefaultMatrix()
+	require.True(t, dpo.Allows("manage.privacy", ProjectCapabilityEdit))
+	require.False(t, dpo.Allows("manage.privacy", ProjectCapabilityGrant))
+	require.False(t, dpo.Allows("manage.incidents", ProjectCapabilityEdit))
+	require.True(t, dpo.Allows("manage.incidents", ProjectCapabilityRead))
+	_, err := dpo.Normalize()
+	require.NoError(t, err)
+}
+
 // TestProjectRoleMatrixFollowsClientsToBuild reads a rule stored for Setup's
 // Clients as one for Build's, where the section moved.
 func TestProjectRoleMatrixFollowsClientsToBuild(t *testing.T) {
