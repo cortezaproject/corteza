@@ -28,7 +28,7 @@
           :title="$t('system.email.editor.server.title')"
           :description="$t('system.email.editor.server.description')"
         >
-          <SmtpServerFields v-model="server" />
+          <SmtpServerFields :model-value="server" />
         </CEditorSection>
 
         <CEditorSection
