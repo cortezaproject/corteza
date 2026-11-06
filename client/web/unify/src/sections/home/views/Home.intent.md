@@ -1,36 +1,46 @@
 ---
 kind: file
 covers: Home.vue
-backfilled: true
 owner: fe
 depends-on:
-  - lib/vue/src/composables/useAgentRouteContextProvider.ts
-  - client/web/unify/src/sections/home/composables/useColumnResize.js
+  - client/web/unify/src/sections/home/builtinApps.js
 touched-by:
   - client/web/unify/src/sections/home/index.js
-tests: []
+tests:
+  - client/web/unify/e2e/sections/home/home-app.spec.ts
 ---
 
 # Home view
 
 ## Intention
 
-One screen with everything a signed-in user starts from: the app catalog, the
-AI agent, and their notifications — three side-by-side columns.
+The page a signed-in person starts from: who they are greeted as, one place to
+ask the assistant, every application they can see with a line on what it is
+for, and what needs their attention.
 
 ## UX capabilities
 
-- Left column: searchable app list (`CAppList`, query filtered locally).
-- Middle column: inline agent chat (`CAgentChat`) wired identically to `CAgentSidebar` elsewhere — same `agent.sidebar.*` translation namespace and `useAgentRouteContextProvider('home')`.
-- Right column: notifications panel (`CNotificationsPanel`, store activated here).
-- Outer two columns are drag-resizable and persisted; the middle column flexes.
+- Greeting by time of day with the person's first name (name, else handle,
+  else email), and today's date in the UI locale.
+- The router's `denied` and `homeUnavailable` query values each show a notice
+  under the greeting.
+- Ask bar: a question, typed or one of the suggestions, is queued for the
+  assistant and the assistant sidebar opens. Suggesting a new project needs
+  `project.create`.
+- Your apps: a search and one `CAppList` tile grid per group (Build, Run,
+  Administer), each with the tile menu that sets the person's own home page.
+- Needs your attention: `CNotificationsDigest` over the shared notifications
+  store; opening one marks it read and opens what it points at; See all opens
+  the notifications sidebar.
 
 ## Routes
 
-`home` at `/` (`meta.section: 'home'`) — the app's default landing route; no params.
+`home` at `/` (`meta.section: 'home'`); no params. The entry redirect to a home
+application (`router/homeEntry.js`) runs before this page and is skipped by any
+query.
 
 ## When changing this
 
-- The agent column must stay wiring-compatible with `CAgentSidebar` so behavior matches the sidebar used in other webapps.
-- The section's topbar overrides (in `index.js`) exist because these columns duplicate that chrome — removing a column means restoring its topbar toggle.
-- Column widths persist via `useColumnResize` localStorage keys; keep clamping when adjusting layout.
+- The page scrolls as a whole inside the shell; the panels have no scroller of
+  their own.
+- The greeting is a `div`: the topbar is the page's only `header`.

@@ -55,6 +55,10 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   agent's `setup` (an agent naming no provider carries one): it replaces the
   empty-chat text, and the composer is off with `setup.waiting` as its
   placeholder until the agent list is read again.
+- A question queued in `useAgentChatStore` (`queuePrompt`) is sent by the
+  sidebar chat, once it is mounted and has an agent, as a new conversation
+  when the open one already has messages; the queue is then empty. A chat
+  with `allowedAgentIDs` (a page block) never takes it.
 
 ## When changing this
 

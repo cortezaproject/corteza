@@ -25,18 +25,21 @@
             {
               'cursor-pointer': isOpenable(app),
               'cursor-not-allowed opacity-50': !isOpenable(app),
-              '!border-primary bg-primary/5': variant === 'list' && isActiveApp(app),
+              '!border-primary bg-primary/5': variant !== 'grid' && isActiveApp(app),
             },
           ]"
           @click="onItemClick($event, app)"
         >
-          <!-- List variant -->
-          <template v-if="variant === 'list'">
+          <!-- List and tile variants -->
+          <template v-if="variant !== 'grid'">
             <img
               :src="getAppLogoUrl(app)"
               @error="onAppLogoError"
               :alt="app.unify?.name || app.name"
-              class="w-16 h-16 object-contain rounded-md shrink-0"
+              :class="[
+                'object-contain rounded-md shrink-0',
+                variant === 'tile' ? 'w-11 h-11' : 'w-16 h-16',
+              ]"
               loading="lazy"
             />
             <div class="flex flex-col gap-0.5 min-w-0">
@@ -56,12 +59,8 @@
                 </template>
                 <template v-else>{{ app.unify?.name || app.name }}</template>
               </span>
-              <span
-                v-if="app.meta?.description"
-                class="text-caption"
-                data-test-id="app-tile-description"
-              >
-                <CMarkdownLine :source="app.meta.description" />
+              <span v-if="describe(app)" class="text-caption" data-test-id="app-tile-description">
+                <CMarkdownLine :source="describe(app)" />
               </span>
             </div>
           </template>
@@ -106,9 +105,9 @@
                 </template>
                 <template v-else>{{ app.unify?.name || app.name }}</template>
               </template>
-              <template v-if="app.meta?.description" #subtitle>
+              <template v-if="describe(app)" #subtitle>
                 <span class="block text-center break-words" data-test-id="app-tile-description">
-                  <CMarkdownLine :source="app.meta.description" />
+                  <CMarkdownLine :source="describe(app)" />
                 </span>
               </template>
             </Card>
@@ -129,9 +128,9 @@
     </TransitionGroup>
   </CDraggableList>
 
-  <!-- Empty state -->
-  <div v-else :class="emptyClass">
-    <span :class="variant === 'list' ? 'text-muted-color text-sm' : 'text-muted-color text-lg'">
+  <!-- Empty state; a grouped list leaves it to its host -->
+  <div v-else-if="!group" :class="emptyClass">
+    <span :class="variant === 'grid' ? 'text-muted-color text-lg' : 'text-muted-color text-sm'">
       {{ query ? noResultsText : noAppsText }}
     </span>
   </div>
@@ -141,7 +140,7 @@
 
 <script setup>
 import CMarkdownLine from '../CMarkdownLine.vue'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
@@ -171,7 +170,22 @@ const props = defineProps({
   },
   variant: {
     type: String,
-    default: 'list', // 'list' | 'grid'
+    default: 'list', // 'list' | 'grid' | 'tile'
+  },
+  // Lists only the applications in this home page group ('' lists them all).
+  group: {
+    type: String,
+    default: '',
+  },
+  // The group an application sits in; the host may fill in one it leaves empty.
+  groupOf: {
+    type: Function,
+    default: app => app.unify?.group || 'build',
+  },
+  // The one line under an application's name.
+  describe: {
+    type: Function,
+    default: app => app.meta?.description || '',
   },
   noAppsText: {
     type: String,
@@ -229,6 +243,7 @@ const canReorder = computed(() => applicationsStore.apps.some(a => a.canUpdateAp
 const normalizedQuery = computed(() => (props.query || '').trim().toUpperCase())
 
 const isAppVisible = app => {
+  if (props.group && props.groupOf(app) !== props.group) return false
   const q = normalizedQuery.value
   if (!q) return true
   return (
@@ -239,6 +254,14 @@ const isAppVisible = app => {
 
 const filteredApps = computed(() => apps.value.filter(isAppVisible))
 const areAppsVisible = computed(() => filteredApps.value.length > 0)
+
+// How many entries show, so a host can hide the heading of an empty group.
+const emit = defineEmits(['visible-count'])
+watch(
+  () => filteredApps.value.length,
+  count => emit('visible-count', count),
+  { immediate: true },
+)
 
 const getAppLogoUrl = app => resolveAppLogoUrl(app, $SystemAPI.baseURL, $appIconMap)
 const onAppLogoError = appIconFallback($appIconMap)
@@ -327,19 +350,23 @@ const ordered = computed({
 })
 
 // Layout classes
-const containerClass = computed(() =>
-  props.variant === 'list' ? 'flex flex-col gap-2' : 'flex flex-wrap justify-center gap-7',
+const containerClass = computed(
+  () =>
+    ({
+      list: 'flex flex-col gap-2',
+      tile: 'grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3',
+    })[props.variant] || 'flex flex-wrap justify-center gap-7',
 )
 
 const itemClass = computed(() =>
-  props.variant === 'list'
-    ? 'flex items-center gap-3 p-3 pr-10 rounded-lg border border-surface hover:bg-emphasis hover:border-primary transition-all duration-150 no-underline text-color'
-    : 'block',
+  props.variant === 'grid'
+    ? 'block'
+    : 'flex items-center gap-3 p-3 pr-10 h-full rounded-lg border border-surface hover:bg-emphasis hover:border-primary transition-all duration-150 no-underline text-color',
 )
 
 const emptyClass = computed(() =>
-  props.variant === 'list'
-    ? 'flex items-center justify-center'
-    : 'flex justify-center items-center mt-20 w-full',
+  props.variant === 'grid'
+    ? 'flex justify-center items-center mt-20 w-full'
+    : 'flex items-center justify-center',
 )
 </script>

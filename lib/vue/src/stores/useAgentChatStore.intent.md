@@ -21,7 +21,9 @@ section navigation.
 
 `availableAgents` (sorted, with auto-selected `activeAgentID`), per-agent
 `conversations` tab lists + active tab index, per-agent `history` /
-`historyLoading` / `historyLoadedAt`.
+`historyLoading` / `historyLoadedAt`, and `queuedPrompt`: a question asked
+somewhere else (the home page's Ask bar) waiting for the sidebar chat to send
+it; `takeQueuedPrompt` returns it and empties the queue.
 
 ## API surface consumed
 

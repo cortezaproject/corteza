@@ -1,21 +1,18 @@
 <template>
-  <div class="flex h-full p-3 gap-0 overflow-hidden">
-    <!-- ── Apps column (left) ──────────────────────────────── -->
-    <div class="column-panel flex flex-col shrink-0" :style="{ width: menuWidth + 'px' }">
-      <div class="flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0">
-        <i class="pi pi-th-large text-primary text-sm" />
-        <span class="font-semibold text-base text-color">{{ $t('home.column.apps') }}</span>
+  <div class="h-full overflow-y-auto">
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 md:px-8">
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h1 class="m-0 text-2xl font-semibold text-color" data-test-id="home-greeting">
+          {{ greeting }}
+        </h1>
+        <span class="text-muted-color">{{ today }}</span>
       </div>
 
-      <div class="px-3 pt-3 pb-2 shrink-0">
-        <CInputSearch v-model="appsQuery" size="small" class="w-full" />
-      </div>
-
-      <CNotice v-if="deniedSection" tone="attention" class="mx-3 mb-2 shrink-0">
+      <CNotice v-if="deniedSection" tone="attention">
         {{ $t('home.apps.denied', { app: deniedSection }) }}
       </CNotice>
 
-      <CNotice v-if="homeUnavailable !== undefined" tone="attention" class="mx-3 mb-2 shrink-0">
+      <CNotice v-if="homeUnavailable !== undefined" tone="attention">
         {{
           homeUnavailable
             ? $t('home.apps.homeUnavailable', { app: homeUnavailable })
@@ -23,49 +20,84 @@
         }}
       </CNotice>
 
-      <div class="flex-1 overflow-y-auto px-3 pb-3">
-        <CAppList
-          variant="list"
-          :query="appsQuery"
-          :no-apps-text="$t('home.apps.empty')"
-          :no-results-text="$t('home.apps.noResults')"
-          :labels="{
-            tileMenu: $t('navigation.appList.tileMenu'),
-            setHome: $t('navigation.appList.setHome'),
-            clearHome: $t('navigation.appList.clearHome'),
-            homeSet: $t('navigation.appList.homeSet', { app: '{app}' }),
-            homeSetTitle: $t('navigation.appList.homeSetTitle'),
-            homeClearedTitle: $t('navigation.appList.homeClearedTitle'),
-            homeErrorTitle: $t('navigation.appList.homeErrorTitle'),
-            homeCleared: $t('navigation.appList.homeCleared', { app: '{app}' }),
-            homeOwn: $t('navigation.appList.homeOwn'),
-            homeGlobal: $t('navigation.appList.homeGlobal'),
-          }"
-        />
+      <form
+        class="home-panel flex flex-col gap-2 p-3"
+        data-test-id="home-ask"
+        @submit.prevent="ask()"
+      >
+        <div class="flex items-center gap-2">
+          <i class="pi pi-sparkles px-1 text-primary" aria-hidden="true" />
+          <InputText
+            id="home-ask-input"
+            v-model="question"
+            :placeholder="$t('home.ask.placeholder')"
+            :aria-label="$t('home.ask.placeholder')"
+            class="flex-1 !border-0 !shadow-none !bg-transparent"
+            autocomplete="off"
+          />
+          <Button type="submit" :label="$t('home.ask.submit')" :disabled="!question.trim()" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <Button
+            v-for="suggestion in suggestions"
+            :key="suggestion"
+            :label="suggestion"
+            severity="secondary"
+            variant="outlined"
+            size="small"
+            rounded
+            class="!whitespace-normal !text-left"
+            @click="ask(suggestion)"
+          />
+        </div>
+      </form>
+
+      <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <section class="home-panel flex flex-col gap-4 p-4" data-test-id="home-apps">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="m-0 flex-1 text-base font-semibold text-color">
+              {{ $t('home.apps.title') }}
+            </h2>
+            <CInputSearch v-model="appsQuery" size="small" class="w-64 max-w-full" />
+          </div>
+
+          <div
+            v-for="group in GROUPS"
+            v-show="counts[group]"
+            :key="group"
+            class="flex flex-col gap-2"
+            :data-test-id="`home-apps-${group}`"
+          >
+            <h3 class="m-0 text-xs font-semibold uppercase tracking-wide text-muted-color">
+              {{ $t(`home.apps.groups.${group}`) }}
+            </h3>
+            <CAppList
+              variant="tile"
+              :group="group"
+              :group-of="appGroup"
+              :describe="describe"
+              :query="appsQuery"
+              :labels="appListLabels"
+              @visible-count="count => (counts[group] = count)"
+            />
+          </div>
+
+          <p v-if="noAppsVisible" class="m-0 text-sm text-muted-color">
+            {{ appsQuery ? $t('home.apps.noResults') : $t('home.apps.empty') }}
+          </p>
+        </section>
+
+        <section class="home-panel">
+          <CNotificationsDigest
+            :notifications="notifications.notifications"
+            :title="$t('home.attention.title')"
+            :see-all-label="$t('home.attention.seeAll')"
+            :empty-text="$t('home.attention.empty')"
+            @see-all="rightSidebar.open('notifications')"
+            @open="openNotification"
+          />
+        </section>
       </div>
-    </div>
-
-    <!-- ── Resize handle: menu / agent ──────────────────────── -->
-    <div class="resize-handle group" @mousedown="startMenuResize">
-      <div class="resize-handle-bar group-hover:opacity-100" />
-    </div>
-
-    <!-- ── Agent column (middle) ────────────────────────────── -->
-    <!-- Same wiring as CAgentSidebar: translation namespace + route context
-         provider so the inline agent block behaves identically to the
-         right-side sidebar in other webapps. -->
-    <div class="column-panel flex flex-col flex-1 min-w-0">
-      <CAgentChat :translations="agentTranslations" :context-provider="agentContextProvider" />
-    </div>
-
-    <!-- ── Resize handle: agent / notifications ──────────────── -->
-    <div class="resize-handle group" @mousedown="startNotificationsResize">
-      <div class="resize-handle-bar group-hover:opacity-100" />
-    </div>
-
-    <!-- ── Notifications column (right) ─────────────────────── -->
-    <div class="column-panel flex flex-col shrink-0" :style="{ width: notificationsWidth + 'px' }">
-      <CNotificationsPanel />
     </div>
   </div>
 </template>
@@ -73,18 +105,42 @@
 <script setup>
 import {
   components,
-  makeAgentChatTranslations,
-  useAgentRouteContextProvider,
+  useAgentChatStore,
   useNotificationsStore,
+  useOpenNotification,
+  useRBACStore,
+  useRightSidebarStore,
 } from '@planetcrust/human-vue'
-import { computed, ref } from 'vue'
+import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { useColumnResize } from '../composables/useColumnResize'
+import { GROUPS, appDescription, appGroup } from '../builtinApps'
 
-const { CInputSearch, CAppList, CAgentChat, CNotice, CNotificationsPanel } = components
+const { CInputSearch, CAppList, CNotice, CNotificationsDigest } = components
 
-const appsQuery = ref('')
+const { t, locale } = useI18n()
+const $Auth = inject('$Auth')
+const rbac = useRBACStore()
+const rightSidebar = useRightSidebarStore()
+const agentStore = useAgentChatStore()
+
+// ── Greeting ─────────────────────────────────────────────────
+const now = new Date()
+const firstName = computed(() => {
+  const user = $Auth?.user || {}
+  const name = (user.name || user.handle || user.email || '').trim()
+  return name.split(/\s+/)[0] || ''
+})
+const greeting = computed(() => {
+  const hour = now.getHours()
+  const part = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
+  return firstName.value
+    ? t(`home.greeting.${part}`, { name: firstName.value })
+    : t(`home.greeting.${part}Unnamed`)
+})
+const today = computed(() =>
+  now.toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' }),
+)
 
 // The section the router refused before sending the user here. Without it a
 // denied deep link looks like the app simply ignored the address.
@@ -97,48 +153,72 @@ const homeUnavailable = computed(() =>
   route.query.homeUnavailable === undefined ? undefined : String(route.query.homeUnavailable),
 )
 
-// ── Notifications column ─────────────────────────────────────
-useNotificationsStore()
+// ── Ask ──────────────────────────────────────────────────────
+// A question opens the assistant sidebar, which sends it as a new conversation.
+const question = ref('')
+const suggestions = computed(() => [
+  t('home.ask.suggestions.whatCanIDo'),
+  t('home.ask.suggestions.attention'),
+  ...(rbac.can('system/', 'project.create') ? [t('home.ask.suggestions.newProject')] : []),
+])
 
-// ── Agent column ─────────────────────────────────────────────
-// Mirrors the CAgentSidebar wiring used by every other webapp's App.vue —
-// the `agent.sidebar.*` namespace already exists in the home locale, so the
-// inline block picks up the same labels.
-const { t } = useI18n()
-const agentTranslations = computed(() => makeAgentChatTranslations(t, 'agent.sidebar.'))
-const agentContextProvider = useAgentRouteContextProvider()
+function ask(text = question.value) {
+  const prompt = (text || '').trim()
+  if (!prompt) return
+  agentStore.queuePrompt(prompt)
+  rightSidebar.open('agent')
+  question.value = ''
+}
 
-// ── Column resize ────────────────────────────────────────────
-const { menuWidth, notificationsWidth, startMenuResize, startNotificationsResize } =
-  useColumnResize()
+// ── Apps ─────────────────────────────────────────────────────
+const appsQuery = ref('')
+const counts = reactive(Object.fromEntries(GROUPS.map(g => [g, 0])))
+const noAppsVisible = computed(() => GROUPS.every(g => !counts[g]))
+const describe = app => appDescription(app, t)
+
+// ── Needs your attention ─────────────────────────────────────
+// The newest unread notifications from the shared store; the sidebar's own
+// list loads them again when it opens.
+const notifications = useNotificationsStore()
+const openInApp = useOpenNotification()
+
+onMounted(async () => {
+  if (notifications.notifications.length) return
+  try {
+    await notifications.fetchNotifications({ unreadOnly: true })
+  } catch {
+    // the notifications sidebar reports a failed load; here the list stays empty
+  }
+})
+
+async function openNotification(n) {
+  try {
+    await notifications.markAsRead(String(n.notificationID))
+  } catch {
+    // opening still works when marking fails
+  }
+  if (n.kind === 'record' || n.config?.link) openInApp(n)
+}
+
+const appListLabels = computed(() => ({
+  tileMenu: t('navigation.appList.tileMenu'),
+  setHome: t('navigation.appList.setHome'),
+  clearHome: t('navigation.appList.clearHome'),
+  homeSet: t('navigation.appList.homeSet', { app: '{app}' }),
+  homeSetTitle: t('navigation.appList.homeSetTitle'),
+  homeClearedTitle: t('navigation.appList.homeClearedTitle'),
+  homeErrorTitle: t('navigation.appList.homeErrorTitle'),
+  homeCleared: t('navigation.appList.homeCleared', { app: '{app}' }),
+  homeOwn: t('navigation.appList.homeOwn'),
+  homeGlobal: t('navigation.appList.homeGlobal'),
+}))
 </script>
 
 <style scoped>
-/* Matches .right-sidebar visual style from useTheme.ts */
-.column-panel {
+.home-panel {
   background-color: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
   border-radius: var(--p-border-radius-xl);
   box-shadow: var(--p-overlay-popover-shadow);
-  overflow: hidden;
-}
-
-/* Slim drag handle between columns */
-.resize-handle {
-  width: 12px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: ew-resize;
-}
-
-.resize-handle-bar {
-  width: 2px;
-  height: 2rem;
-  border-radius: 9999px;
-  background-color: var(--p-content-border-color);
-  opacity: 0.4;
-  transition: opacity 150ms;
 }
 </style>

@@ -1,0 +1,67 @@
+<template>
+  <div class="flex flex-col min-h-0">
+    <div class="flex items-center gap-2 px-4 py-3 border-b border-surface">
+      <i class="pi pi-bell text-primary text-sm" aria-hidden="true" />
+      <span class="text-item-title flex-1">{{ title }}</span>
+      <Button
+        :label="seeAllLabel"
+        variant="link"
+        size="small"
+        class="!p-0"
+        data-test-id="notifications-digest-see-all"
+        @click="$emit('see-all')"
+      />
+    </div>
+
+    <ul v-if="shown.length" class="flex flex-col gap-2 p-3 m-0 list-none">
+      <li v-for="n in shown" :key="n.notificationID">
+        <button
+          type="button"
+          class="w-full text-left rounded-lg border border-surface p-3 hover:bg-emphasis hover:border-primary transition-colors cursor-pointer bg-transparent text-color"
+          data-test-id="notifications-digest-item"
+          @click="$emit('open', n)"
+        >
+          <span class="block text-item-title whitespace-normal break-words">
+            {{ n.config?.title || '' }}
+          </span>
+          <span
+            v-if="n.config?.description"
+            class="block mt-0.5 text-description whitespace-normal break-words"
+          >
+            {{ n.config.description }}
+          </span>
+          <span class="block mt-1 text-caption">{{ when(n.createdAt) }}</span>
+        </button>
+      </li>
+    </ul>
+
+    <p v-else class="m-0 p-4 text-description" data-test-id="notifications-digest-empty">
+      {{ emptyText }}
+    </p>
+  </div>
+</template>
+
+<script setup>
+import { computed } from 'vue'
+import Button from 'primevue/button'
+
+// A short list of notifications for a page that has other things on it: the
+// newest unread ones, each opened by the host; the full list lives elsewhere.
+const props = defineProps({
+  notifications: { type: Array, default: () => [] },
+  limit: { type: Number, default: 4 },
+  title: { type: String, default: 'Needs your attention' },
+  seeAllLabel: { type: String, default: 'See all' },
+  emptyText: { type: String, default: 'Nothing needs you right now.' },
+})
+
+defineEmits(['see-all', 'open'])
+
+const shown = computed(() => props.notifications.filter(n => !n.readAt).slice(0, props.limit))
+
+function when(value) {
+  if (!value) return ''
+  const date = value instanceof Date ? value : new Date(value)
+  return date.toLocaleString()
+}
+</script>

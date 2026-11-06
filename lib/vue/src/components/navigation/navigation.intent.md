@@ -41,6 +41,14 @@ so branding/visibility changes need no code.
   openable is shown greyed and inert rather than hidden, so the menu is never
   silently shorter than the registry. Hrefs come from `resolveAppUrl`, so a
   `unify.url` naming a bare host links off-site instead of as a local path.
+  Variants: `list` (sidebar rows), `grid` (large cards) and `tile` (compact
+  cards in an auto-fill grid, the home page's). With `group` set it lists only
+  that home page group, taken from the host's `groupOf` (default
+  `unify.group`, empty is `build`), shows no empty message of its own, and
+  emits `visible-count` so the host can hide an empty group's heading. The
+  line under a name comes from the host's `describe` (default
+  `meta.description`). Drag-reorder saves the whole order whatever the group or
+  search hides.
 - `CToolbar.vue` — slot-only bottom bar (`start`/`center`/`end`).
 - `CRouterLinkButton.vue` — Button-styled router-link.
 

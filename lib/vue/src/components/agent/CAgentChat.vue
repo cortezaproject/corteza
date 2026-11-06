@@ -309,7 +309,24 @@ onMounted(async () => {
   if (props.autoResume && agentStore.activeAgentID) {
     await maybeResumeLatest(agentStore.activeAgentID)
   }
+
+  mounted.value = true
 })
+
+// A question queued elsewhere starts its own conversation here, once the chat
+// is mounted and has an agent. Allowlist (block) chats never take one.
+const mounted = ref(false)
+watch(
+  () => [mounted.value, agentStore.queuedPrompt, agentStore.activeAgentID],
+  () => {
+    if (usingAllowlist.value || !mounted.value || !agentStore.activeAgentID) return
+    if (!agentStore.queuedPrompt || executing.value) return
+    const text = agentStore.takeQueuedPrompt()
+    const current = activeConversation.value as any
+    if (current?.messages?.length) agentStore.startNewConversation(agentStore.activeAgentID)
+    onSend(text)
+  },
+)
 
 const activeConversation = computed(() => {
   if (!agentStore.activeAgentID) return null

@@ -22,7 +22,7 @@ test('own home application opens on entry', async ({ page }) => {
   // Three full page loads, each through the auth flow.
   test.setTimeout(120000)
 
-  const appsColumn = page.locator('.column-panel').first()
+  const appsColumn = page.locator('[data-test-id="home-apps"]')
   const tile = appsColumn.locator('[data-drag-item]', { hasText: 'Automation (TAQ)' })
 
   const pick = async (label: RegExp) => {

@@ -1,6 +1,5 @@
-// Home section — the `/` landing. No left sidebar; it renders its own
-// columns (apps / agent / notifications) inline, so we hide the topbar's
-// agent + notification toggles for this section.
+// Home section — the `/` landing: a greeting, the Ask bar, the apps by group
+// and what needs the user. No left sidebar.
 export default {
   id: 'home',
   // No gate: home is where a user with no applications lands, so it stays
@@ -17,11 +16,8 @@ export default {
   ],
   sidebar: null,
   topbar: {
-    // Home lists the apps inline (left column), so the topbar's app-menu
-    // button is redundant here — hidden, like the agent + notification toggles.
+    // Home lists the apps itself, and the home button would open this page.
     hideAppSelector: true,
-    hideAgentSidebar: true,
-    hideNotifications: true,
     hideHomeButton: true,
   },
 }

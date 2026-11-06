@@ -27,6 +27,9 @@ websocket delivery live in `useNotificationsStore`; this folder is the view.
 - `CNotificationsPanel.vue` — titled panel wrapper (with `actions` slot) around
   Notifications.
 - `Notifications.vue` — tabs (unread/all), mark-all-read, mute toggle.
+- `CNotificationsDigest.vue` — the newest unread notifications (`limit`, 4) as
+  a short list for a page with other things on it. Presentational: the host
+  passes `notifications` and handles `open` and `see-all`.
 - `NotificationList.vue` / `NotificationItem.vue` — list + row; row emits
   `mark-read`/`mark-unread`/`delete` and resolves record links via `$ComposeAPI`.
 - `types/` — per-kind bodies (NotificationSimple, NotificationRecord). Nothing
@@ -42,6 +45,6 @@ websocket delivery live in `useNotificationsStore`; this folder is the view.
 
 ## When changing this
 
-Barrel exports only Button/Sidebar/Panel/Notifications — inner list/item/types
+Barrel exports only Button/Sidebar/Panel/Notifications/Digest — inner list/item/types
 are internal and safe to reshape. Store owns unread counts and pagination;
 components must not fetch on their own except record-link resolution.

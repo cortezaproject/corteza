@@ -221,7 +221,24 @@ export const useAgentChatStore = defineStore('agentChat', () => {
     }
   }
 
+  // A question asked somewhere else (the home page's Ask bar) for the chat to
+  // send as a new conversation once it is open and has an agent.
+  const queuedPrompt = ref('')
+
+  function queuePrompt(text: string) {
+    queuedPrompt.value = (text || '').trim()
+  }
+
+  function takeQueuedPrompt(): string {
+    const text = queuedPrompt.value
+    queuedPrompt.value = ''
+    return text
+  }
+
   return {
+    queuedPrompt,
+    queuePrompt,
+    takeQueuedPrompt,
     availableAgents,
     activeAgentID,
     conversations,
