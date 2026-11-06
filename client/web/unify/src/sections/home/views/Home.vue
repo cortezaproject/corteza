@@ -25,7 +25,7 @@
         :steps="steps"
         :first-time="!onboarding.wizardClosedAt"
         guide
-        @go="goToStep"
+        @go="openGuideAt"
         @hide="hideChecklist"
         @open-guide="guideOpen = true"
       />
@@ -289,18 +289,6 @@ const starters = computed(() =>
   }),
 )
 
-const STEP_ROUTES = {
-  aiProvider: { name: 'system.llmProviders.create' },
-  email: { name: 'system.email' },
-  signup: { name: 'system.settings' },
-  team: { name: 'system.users.create' },
-  project: '/project',
-}
-
-function goToStep(key) {
-  router.push(STEP_ROUTES[key])
-}
-
 async function save(...fields) {
   try {
     await mark(...fields)
@@ -316,11 +304,13 @@ const guideOpen = ref(false)
 const guideStep = ref('')
 watch(band, b => b === 'wizard' && (guideOpen.value = true), { immediate: true })
 
-// From the setup reminder: the guide opens on the first step still open.
-function continueSetup() {
-  guideStep.value = steps.value.find(s => !s.done)?.key || ''
+// The guide opened on one step: a checklist action's, or from the setup
+// reminder the first step still open.
+function openGuideAt(key) {
+  guideStep.value = key || ''
   guideOpen.value = true
 }
+const continueSetup = () => openGuideAt(steps.value.find(s => !s.done)?.key)
 
 function closeGuide() {
   guideOpen.value = false

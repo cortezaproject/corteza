@@ -78,7 +78,11 @@ test('the setup guide opens for an administrator with essential steps open', asy
   await expect(byTestId(page, 'home-setup-checklist')).toBeVisible()
   await expect(byTestId(page, 'home-setup-step-email')).toBeVisible()
 
-  // The checklist opens the guide again.
+  // The checklist opens the guide again, and a step's action opens it there.
   await byTestId(page, 'home-setup-open-guide').click()
-  await expect(firstStep).toBeVisible()
+  await expect(byTestId(page, 'home-wizard-step-welcome')).toBeVisible()
+  await byTestId(page, 'home-wizard-later').click()
+  await byTestId(page, 'home-setup-step-email').getByRole('button').click()
+  await expect(byTestId(page, 'home-wizard-step-email')).toBeVisible()
+  await expect(page).toHaveURL(/\/\?stay=1$/)
 })
