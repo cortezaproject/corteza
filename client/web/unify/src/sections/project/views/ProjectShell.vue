@@ -48,7 +48,12 @@
       @select="goStage"
     />
 
-    <div class="flex-1 min-h-0 flex flex-col lg:flex-row lg:gap-4 p-2 lg:p-4">
+    <!-- A page of one section takes the list column of CViewContainer, the
+         width the projects list and other registers stop at -->
+    <div
+      class="flex-1 min-h-0 flex flex-col lg:flex-row lg:gap-4 p-2 lg:p-4"
+      :class="{ 'c-view c-view--list': solo }"
+    >
       <SectionNav
         v-if="!solo"
         :stage="navStage"
@@ -60,11 +65,7 @@
         @select-queue="goQueue"
       />
 
-      <div
-        class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4"
-        :class="{ 'w-full max-w-[56rem] mx-auto': solo }"
-        data-test-id="section-pane"
-      >
+      <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
         <!-- Drawn once the section's code is in, so its header, toolbar and body
              arrive in one frame -->
         <template v-if="bodyReady">
