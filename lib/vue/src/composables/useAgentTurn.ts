@@ -24,7 +24,8 @@ export type AgentTurnOptions = {
   exec: (req: Record<string, unknown>) => Promise<any>
 
   // Runs the turn as a stream instead of exec, resolving with the same
-  // response exec would. Aborting the signal stops the run.
+  // response exec would. Aborting the signal stops reading it; a stream that
+  // rejects with `stopped` set was stopped.
   stream?: (req: Record<string, unknown>, signal: AbortSignal) => Promise<any>
   // The person stopped the run before it finished.
   onStopped?: (agentID: string) => void
@@ -127,7 +128,7 @@ export function useAgentTurn(opts: AgentTurnOptions) {
       settled = res
       return res
     } catch (err: any) {
-      if (controller?.signal.aborted) opts.onStopped?.(agentID)
+      if (controller?.signal.aborted || err?.stopped) opts.onStopped?.(agentID)
       else opts.onError?.(err, agentID)
     } finally {
       controller = null
@@ -136,8 +137,8 @@ export function useAgentTurn(opts: AgentTurnOptions) {
     }
   }
 
-  // stop ends the run in flight. What the agent did before it is kept; the
-  // answer it was writing is not.
+  // stop stops reading the run in flight. A chat whose server owns the run
+  // stops it there.
   function stop() {
     controller?.abort()
   }

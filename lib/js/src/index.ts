@@ -16,7 +16,7 @@ export { markdownLine, renderMarkdown, renderMarkdownInline, sanitizeHtml } from
 export type { MarkdownOptions } from './markdown'
 
 // POST requests answered with a stream of server-sent events (agent runs)
-export { postEventStream, parseEvents, StreamError } from './eventStream'
+export { postEventStream, getEventStream, parseEvents, StreamError } from './eventStream'
 export type { StreamEvent, StreamClient } from './eventStream'
 
 // Event bus for client-side event handling

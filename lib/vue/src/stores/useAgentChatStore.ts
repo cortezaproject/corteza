@@ -1,5 +1,8 @@
 import { defineStore } from 'pinia'
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
+import { getEventStream } from '@planetcrust/human-js'
+import { applyRunEvent, newRun, toChatMessages } from '../components/agent/chatRun'
+import { useRightSidebarStore } from './useRightSidebarStore'
 
 export const useAgentChatStore = defineStore('agentChat', () => {
   const $SystemAPI = inject<any>('$SystemAPI')
@@ -25,6 +28,14 @@ export const useAgentChatStore = defineStore('agentChat', () => {
     ) {
       activeAgentID.value = availableAgents.value[0].agentID
     }
+  }
+
+  // updateAvailableAgent puts a saved agent in place of the one the chat has,
+  // so a change to how its chat shows (hideReasoning) applies without a
+  // reload. An agent the chat does not offer is left out.
+  function updateAvailableAgent(agent: any) {
+    const i = availableAgents.value.findIndex(a => String(a.agentID) === String(agent?.agentID))
+    if (i >= 0) availableAgents.value.splice(i, 1, agent)
   }
 
   function setActiveAgentID(agentID: string) {
@@ -168,11 +179,7 @@ export const useAgentChatStore = defineStore('agentChat', () => {
       return
     }
 
-    const messages = (conv.messages || []).map((m: any) => ({
-      role: m.role === 'assistant' ? 'agent' : m.role,
-      content: m.content || '',
-      thinking: m.thinking || '',
-    }))
+    const messages = toChatMessages(conv.messages || [])
 
     // If the only tab is an empty, fresh one, reuse it instead of stacking.
     const current = conversations.value[agentID]
@@ -235,7 +242,164 @@ export const useAgentChatStore = defineStore('agentChat', () => {
     return text
   }
 
+  // --- Runs in progress ---
+  //
+  // A run belongs to the server, not to the screen that started it: closing
+  // the drawer or the tab leaves it going. `running` is every run of the
+  // person's that the server reports, by conversation ID; a conversation tab
+  // that shows one carries it as `run` while it goes.
+
+  const running = ref<Record<string, { agentID: string; startedAt: string }>>({})
+
+  // A reply arrived while the drawer was closed.
+  const unseenReply = ref(false)
+
+  const anyRunning = computed(
+    () =>
+      Object.keys(running.value).length > 0 ||
+      Object.values(conversations.value).some(list => list.some((c: any) => c.run)),
+  )
+
+  function markSeen() {
+    unseenReply.value = false
+  }
+
+  function findConversation(conversationID: string) {
+    for (const list of Object.values(conversations.value)) {
+      const conv = list.find((c: any) => String(c.conversationID || '') === String(conversationID))
+      if (conv) return conv
+    }
+    return null
+  }
+
+  // syncRunning reads the person's runs in progress from the server.
+  async function syncRunning() {
+    try {
+      const res = await $SystemAPI.aiConversationRunning()
+      const next: Record<string, any> = {}
+      for (const r of res?.set || []) {
+        next[String(r.conversationID)] = { agentID: String(r.agentID), startedAt: r.startedAt }
+      }
+      running.value = next
+    } catch {
+      // an older server has no runs list
+    }
+  }
+
+  // handleRealtime takes the server's word that one of the person's runs
+  // started or finished; true when the message was one.
+  function handleRealtime(msg: any): boolean {
+    if (msg?.['@type'] !== 'agentRun') return false
+    const v = msg['@value'] || {}
+    const id = String(v.conversationID || '')
+    if (!id) return true
+
+    if (v.state === 'started') {
+      running.value = {
+        ...running.value,
+        [id]: { agentID: String(v.agentID), startedAt: v.startedAt },
+      }
+      return true
+    }
+
+    const { [id]: _, ...rest } = running.value
+    running.value = rest
+    if (!useRightSidebarStore().isOpen('agent')) unseenReply.value = true
+
+    // A tab showing the conversation without following its stream catches up.
+    const conv = findConversation(id)
+    if (conv && !conv.run?.following) {
+      conv.run = undefined
+      refreshConversation(conv)
+    }
+    return true
+  }
+
+  // refreshConversation replaces a tab's messages with the stored ones, times
+  // and steps included.
+  async function refreshConversation(conv: any): Promise<boolean> {
+    if (!conv?.conversationID) return false
+    try {
+      const fresh = await $SystemAPI.aiConversationRead({ aiConversationID: conv.conversationID })
+      conv.messages = toChatMessages(fresh?.messages || [])
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  // followRun shows a run that started elsewhere in its conversation's tab:
+  // everything it did so far, then the rest as it happens.
+  async function followRun(conv: any, startedAt?: string) {
+    conv.run = newRun(startedAt ? new Date(startedAt).getTime() : Date.now())
+    try {
+      await getEventStream(
+        $SystemAPI,
+        $SystemAPI.aiConversationStreamEndpoint({ aiConversationID: conv.conversationID }),
+        e => conv.run && applyRunEvent(conv.run, e.event, e.data),
+      )
+    } catch {
+      // over before it could be followed: the stored conversation says how it ended
+    }
+    conv.run = undefined
+    await refreshConversation(conv)
+  }
+
+  // attachRunning opens and follows the agent's runs in progress that no tab
+  // here is showing. A run this tab started and has not heard the ID of yet is
+  // left alone: it is one of those.
+  async function attachRunning(agentID: string) {
+    const list = getAllConversations(agentID)
+    if (list.some((c: any) => c.run && !c.conversationID)) return
+
+    for (const [id, r] of Object.entries(running.value)) {
+      if (r.agentID !== String(agentID)) continue
+      const open = findConversation(id)
+      if (open?.run) continue
+
+      if (open) {
+        followRun(open, r.startedAt)
+        continue
+      }
+      try {
+        const conv = await $SystemAPI.aiConversationRead({ aiConversationID: id })
+        if (findConversation(id)?.run) continue
+        openConversationFromHistory(agentID, conv)
+        const tab = findConversation(id)
+        if (tab) followRun(tab, r.startedAt)
+      } catch {
+        // gone, or not readable here
+      }
+    }
+  }
+
+  // stopRun ends the run going on in a conversation. One still waiting for its
+  // conversation is stopped as soon as it has one.
+  async function stopRun(conv: any) {
+    if (!conv?.run) return
+    if (!conv.conversationID) {
+      conv.run.stopAsked = true
+      return
+    }
+    try {
+      await $SystemAPI.aiConversationStop({ aiConversationID: conv.conversationID })
+    } catch {
+      // already over
+    }
+  }
+
   return {
+    running,
+    unseenReply,
+    anyRunning,
+    markSeen,
+    findConversation,
+    syncRunning,
+    handleRealtime,
+    refreshConversation,
+    followRun,
+    attachRunning,
+    stopRun,
     queuedPrompt,
     queuePrompt,
     takeQueuedPrompt,
@@ -247,6 +411,7 @@ export const useAgentChatStore = defineStore('agentChat', () => {
     historyLoading,
     historyLoadedAt,
     setAvailableAgents,
+    updateAvailableAgent,
     setActiveAgentID,
     initConversation,
     getConversation,

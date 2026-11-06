@@ -3,64 +3,147 @@
     <!-- Message list -->
     <div class="flex-1 p-4 overflow-y-auto flex flex-col gap-4" ref="chatContainer">
       <template v-if="visibleMessages.length > 0">
-        <div
-          v-for="(msg, index) in visibleMessages"
-          :key="index"
-          class="flex flex-col gap-1"
-          :class="msg.role === 'user' ? 'items-end' : 'items-start'"
-        >
+        <template v-for="(msg, index) in visibleMessages" :key="index">
+          <!-- A day line where the day changes -->
           <div
-            :ref="el => assignMsgRef(el, msg)"
-            :class="[
-              'px-3.5 py-2.5 rounded-2xl text-sm leading-normal transition-all duration-200',
-              msg.role === 'user'
-                ? 'max-w-[85%] rounded-br-sm bg-primary text-primary-contrast break-words [overflow-wrap:anywhere]'
-                : 'max-w-[92%] rounded-bl-sm bg-emphasis text-color',
-              msg.traceIndex !== undefined ? 'cursor-pointer' : '',
-              msg.traceIndex !== undefined && ['agent', 'assistant'].includes(msg.role)
-                ? 'hover:shadow-md'
-                : '',
-              selectedTraceIndex === msg.traceIndex &&
-              msg.traceIndex !== undefined &&
-              selectedTraceType === (msg.role === 'user' ? 'prompt' : 'response')
-                ? 'ring-2 ring-primary ring-offset-1'
-                : '',
-            ]"
-            @click="onBubbleClick(msg)"
+            v-if="dayLines[index]"
+            class="self-center text-xs text-muted-color"
+            data-test-id="chat-day"
           >
-            <template v-if="['agent', 'assistant'].includes(msg.role)">
-              <details v-if="msg.thinking" class="mb-2 text-xs text-muted-color">
-                <summary class="cursor-pointer select-none">{{ labels.reasoning }}</summary>
-                <div class="mt-1 whitespace-pre-wrap break-words">{{ msg.thinking }}</div>
-              </details>
+            {{ dayLines[index] }}
+          </div>
+          <div
+            class="flex flex-col gap-1"
+            :class="msg.role === 'user' ? 'items-end' : 'items-start'"
+          >
+            <div
+              :ref="el => assignMsgRef(el, msg)"
+              :class="[
+                'px-3.5 py-2.5 rounded-2xl text-sm leading-normal transition-all duration-200',
+                msg.role === 'user'
+                  ? 'max-w-[85%] rounded-br-sm bg-primary text-primary-contrast break-words [overflow-wrap:anywhere]'
+                  : 'max-w-[92%] rounded-bl-sm bg-emphasis text-color',
+                msg.traceIndex !== undefined ? 'cursor-pointer' : '',
+                msg.traceIndex !== undefined && ['agent', 'assistant'].includes(msg.role)
+                  ? 'hover:shadow-md'
+                  : '',
+                selectedTraceIndex === msg.traceIndex &&
+                msg.traceIndex !== undefined &&
+                selectedTraceType === (msg.role === 'user' ? 'prompt' : 'response')
+                  ? 'ring-2 ring-primary ring-offset-1'
+                  : '',
+              ]"
+              @click="onBubbleClick(msg)"
+            >
+              <template v-if="['agent', 'assistant'].includes(msg.role)">
+                <!-- What the reply did on the way, folded -->
+                <details
+                  v-if="!hideReasoning && hasActivity(msg)"
+                  class="chat-activity mb-2 rounded-lg border border-surface px-2.5 py-1.5 text-xs text-muted-color"
+                  data-test-id="chat-activity"
+                >
+                  <summary class="cursor-pointer select-none font-medium">
+                    {{ activitySummary(msg) }}
+                  </summary>
+                  <ul v-if="msg.activity?.steps?.length" class="mt-1.5 flex flex-col gap-1">
+                    <li
+                      v-for="(step, i) in msg.activity.steps"
+                      :key="i"
+                      class="flex items-start gap-2"
+                    >
+                      <i :class="['pi mt-0.5 shrink-0 text-xs', stepIcon(step.status)]" />
+                      <span class="whitespace-normal break-words">{{ stepText(step) }}</span>
+                    </li>
+                  </ul>
+                  <div v-if="msg.thinking" class="mt-1.5 whitespace-pre-wrap break-words italic">
+                    {{ msg.thinking }}
+                  </div>
+                </details>
+                <div
+                  v-if="msg.content"
+                  class="rt-content chat-md"
+                  v-html="renderMarkdown(msg.content)"
+                  @click="onContentClick"
+                />
+              </template>
               <div
-                v-if="msg.content"
-                class="rt-content chat-md"
-                v-html="renderMarkdown(msg.content)"
+                v-else
+                class="rt-content chat-md chat-md-own"
+                data-test-id="chat-own-message"
+                v-html="renderMarkdown(msg.content, { html: false })"
                 @click="onContentClick"
               />
-            </template>
+            </div>
+            <!-- When it was written; a reply adds how long it took -->
             <div
-              v-else
-              class="rt-content chat-md chat-md-own"
-              data-test-id="chat-own-message"
-              v-html="renderMarkdown(msg.content, { html: false })"
-              @click="onContentClick"
-            />
+              v-if="msg.createdAt"
+              class="px-1 text-xs text-muted-color"
+              :title="fullTime(msg.createdAt)"
+              data-test-id="chat-time"
+            >
+              {{ shortTime(msg.createdAt) }}
+              <template v-if="msg.activity?.durationMs !== undefined">
+                · {{ formatDuration(msg.activity.durationMs) }}
+              </template>
+            </div>
           </div>
-        </div>
+        </template>
       </template>
 
       <!-- Empty state -->
       <div
-        v-else
+        v-else-if="!run"
         class="flex h-full items-center justify-center text-muted-color p-4 text-center text-sm flex-1"
       >
         <slot name="empty" />
       </div>
 
-      <!-- Thinking bubble, while a run is in flight -->
-      <div v-if="executing" class="flex items-start">
+      <!-- The run going on: its steps, reasoning and reply as they happen -->
+      <div v-if="run" class="flex flex-col items-start" data-test-id="chat-live">
+        <div
+          class="max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-emphasis text-color text-sm leading-normal flex flex-col gap-2"
+        >
+          <div
+            v-if="!hideReasoning"
+            class="chat-activity rounded-lg border border-surface px-2.5 py-1.5 flex flex-col gap-1.5 text-xs text-muted-color"
+            data-test-id="chat-activity-live"
+          >
+            <div class="flex items-center gap-2 font-medium">
+              <i class="pi pi-spin pi-spinner text-xs" />
+              <span>{{ runLabels.working }} · {{ elapsed }}</span>
+            </div>
+            <ul v-if="run.steps.length" class="flex flex-col gap-1">
+              <li v-for="(step, i) in run.steps" :key="i" class="flex items-start gap-2">
+                <i
+                  v-if="step.status === 'running'"
+                  class="pi pi-spin pi-spinner mt-0.5 shrink-0 text-xs"
+                />
+                <i v-else :class="['pi mt-0.5 shrink-0 text-xs', stepIcon(step.status)]" />
+                <span class="whitespace-normal break-words">{{ stepText(step) }}</span>
+              </li>
+            </ul>
+            <div
+              v-if="run.reasoning"
+              class="max-h-40 overflow-y-auto whitespace-pre-wrap break-words italic"
+            >
+              {{ run.reasoning }}
+            </div>
+          </div>
+          <div v-else class="flex items-center gap-2 text-muted-color" data-test-id="chat-status">
+            <i class="pi pi-spin pi-spinner text-xs" />
+            <span class="whitespace-normal break-words">{{ currentStep }} · {{ elapsed }}</span>
+          </div>
+          <div
+            v-if="run.text"
+            class="rt-content chat-md"
+            v-html="renderMarkdown(run.text)"
+            @click="onContentClick"
+          />
+        </div>
+      </div>
+
+      <!-- Thinking bubble, for a chat that does not stream its runs -->
+      <div v-else-if="executing" class="flex items-start">
         <div
           class="bg-emphasis text-color shadow-sm p-3 rounded-xl flex items-center gap-2 text-sm"
         >
@@ -82,7 +165,7 @@
       :disabled="disabled || executing"
       :loading="executing"
       :stoppable="stoppable"
-      :stop-label="labels.stop"
+      :stop-label="runLabels.stop"
       @send="submit"
       @stop="emit('stop')"
     />
@@ -90,11 +173,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { renderMarkdown } from '@planetcrust/human-js'
 import CChatComposer from './CChatComposer.vue'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
+import {
+  formatDuration,
+  stepLabel,
+  type ChatActivity,
+  type ChatRun,
+  type ChatStep,
+  type ChatStepStatus,
+} from './chatRun'
 
 interface ChatMessage {
   role: 'user' | 'agent' | 'assistant' | string
@@ -102,11 +193,36 @@ interface ChatMessage {
   traceIndex?: number
   // The model's reasoning summary.
   thinking?: string
+  // ISO time it was written.
+  createdAt?: string
+  // The steps a reply took and how long it took.
+  activity?: ChatActivity
 }
 
 export interface ChatRunLabels {
   reasoning: string
   stop: string
+  working?: string
+  workedFor?: (duration: string) => string
+  steps?: (count: number) => string
+  loadingTools?: string
+  stepFailed?: string
+  stepWaiting?: string
+  today?: string
+  yesterday?: string
+}
+
+const defaultLabels: Required<ChatRunLabels> = {
+  reasoning: 'Thinking',
+  stop: 'Stop',
+  working: 'Working',
+  workedFor: (d: string) => `Worked for ${d}`,
+  steps: (n: number) => (n === 1 ? '1 step' : `${n} steps`),
+  loadingTools: 'Finding the tools for this',
+  stepFailed: 'did not work',
+  stepWaiting: 'waiting for your approval',
+  today: 'Today',
+  yesterday: 'Yesterday',
 }
 
 const props = defineProps({
@@ -149,12 +265,21 @@ const props = defineProps({
   },
   labels: {
     type: Object as () => ChatRunLabels,
-    default: () => ({
-      reasoning: 'Thinking',
-      stop: 'Stop',
-    }),
+    default: () => ({}),
+  },
+  // The run going on in this conversation, shown as it happens.
+  run: {
+    type: Object as () => ChatRun | null,
+    default: null,
+  },
+  // Show only the run's current step and time, not its reasoning or steps.
+  hideReasoning: {
+    type: Boolean,
+    default: false,
   },
 })
+
+const runLabels = computed<Required<ChatRunLabels>>(() => ({ ...defaultLabels, ...props.labels }))
 
 const emit = defineEmits<{
   (_e: 'send', _input: string): void
@@ -216,9 +341,9 @@ watch(
   () => scrollToBottom(),
 )
 
-// Keep the thinking bubble in view when a run starts.
+// Keep the run in view when it starts.
 watch(
-  () => props.executing,
+  () => props.executing || !!props.run,
   on => {
     if (on) scrollToBottom()
   },
@@ -234,6 +359,124 @@ watch(
       const el = refs.value[idx as number]
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
     })
+  },
+)
+
+// A clock for the run's timer, ticking only while a run is shown.
+const now = ref(Date.now())
+let ticker: ReturnType<typeof setInterval> | null = null
+watch(
+  () => !!props.run,
+  on => {
+    if (ticker) clearInterval(ticker)
+    ticker = null
+    if (on) {
+      now.value = Date.now()
+      ticker = setInterval(() => (now.value = Date.now()), 1000)
+    }
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  if (ticker) clearInterval(ticker)
+})
+
+// How long the run has been going, as m:ss.
+const elapsed = computed(() => {
+  if (!props.run) return ''
+  const s = Math.max(0, Math.floor((now.value - props.run.startedAt) / 1000))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+})
+
+// The step the run is on, for the one-line status.
+const currentStep = computed(() => {
+  const open = [...(props.run?.steps || [])].reverse().find(s => s.status === 'running')
+  return open ? stepText(open) : runLabels.value.working
+})
+
+function stepText(step: ChatStep): string {
+  const name = stepLabel(step, runLabels.value.loadingTools)
+  if (step.status === 'failed') return `${name} — ${runLabels.value.stepFailed}`
+  if (step.status === 'waiting') return `${name} — ${runLabels.value.stepWaiting}`
+  return name
+}
+
+function stepIcon(status: ChatStepStatus): string {
+  switch (status) {
+    case 'failed':
+      return 'pi-times-circle text-red-500'
+    case 'waiting':
+      return 'pi-pause-circle'
+    default:
+      return 'pi-check-circle text-green-600'
+  }
+}
+
+function hasActivity(msg: ChatMessage): boolean {
+  return !!(msg.thinking || msg.activity?.steps?.length)
+}
+
+// "Worked for 38s · 3 steps", or what of it is known.
+function activitySummary(msg: ChatMessage): string {
+  const parts: string[] = []
+  const ms = msg.activity?.durationMs
+  parts.push(
+    ms !== undefined ? runLabels.value.workedFor(formatDuration(ms)) : runLabels.value.reasoning,
+  )
+  const n = msg.activity?.steps?.length || 0
+  if (n) parts.push(runLabels.value.steps(n))
+  return parts.join(' · ')
+}
+
+function shortTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+}
+
+function fullTime(iso: string): string {
+  return new Date(iso).toLocaleString()
+}
+
+function dayOf(iso: string): string {
+  return new Date(iso).toDateString()
+}
+
+// A day line before the first message with a time, and wherever the day
+// changes after it; by message index.
+const dayLines = computed(() => {
+  const out: Record<number, string> = {}
+  let last = ''
+  visibleMessages.value.forEach((m, i) => {
+    if (!m.createdAt) return
+    const day = dayOf(m.createdAt)
+    if (day !== last) out[i] = dayLabel(m.createdAt)
+    last = day
+  })
+  return out
+})
+
+function dayLabel(iso: string): string {
+  const day = new Date(iso)
+  const today = new Date()
+  const yesterday = new Date(today.getTime() - 86400000)
+  if (day.toDateString() === today.toDateString()) return runLabels.value.today
+  if (day.toDateString() === yesterday.toDateString()) return runLabels.value.yesterday
+  return day.toLocaleDateString([], {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    ...(day.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}),
+  })
+}
+
+// Follow a run as it writes, unless the person has scrolled up to read.
+watch(
+  () =>
+    props.run
+      ? `${props.run.text.length}:${props.run.reasoning.length}:${props.run.steps.length}`
+      : '',
+  key => {
+    const el = chatContainer.value
+    if (key && el && el.scrollHeight - el.scrollTop - el.clientHeight < 120) scrollToBottom()
   },
 )
 

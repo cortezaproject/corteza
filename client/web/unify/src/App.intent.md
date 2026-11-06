@@ -28,7 +28,7 @@ from the section's declaration — App.vue must know no section specifics.
 
 ## Data touched
 
-- Stores: applications, notifications, presence, rightSidebar, workflowPrompts, rbac, users, namespaces (all from lib/vue). The websocket's `onOpen` hands the presence store a sender, so what the tab has open is declared on every (re)connect; `presence` and `resource.changed` messages go to that store before the shell's own dispatch, and `CLiveChangeStrip` sits between the topbar and the page. The shell keeps the tab's presence place — screen (the route path) and container (the section's `presenceContainer`) — and mounts the one `CPresencePill` in the topbar's tools slot.
+- Stores: applications, notifications, presence, rightSidebar, workflowPrompts, rbac, users, namespaces (all from lib/vue). The websocket's `onOpen` hands the presence store a sender, so what the tab has open is declared on every (re)connect; `presence` and `resource.changed` messages go to that store before the shell's own dispatch, and `agentRun` messages (one of the person's assistant runs starting or ending, on any screen) to the agent chat store, which also re-reads the runs in progress on every (re)connect; and `CLiveChangeStrip` sits between the topbar and the page. The shell keeps the tab's presence place — screen (the route path) and container (the section's `presenceContainer`) — and mounts the one `CPresencePill` in the topbar's tools slot.
 - `$Settings` (`ui.topbar`, `discovery.enabled`), `$Auth`, websocket, event bus.
 - Provides `$appIconMap`; agent context = route context + active section + `screen` (the page title and what open screens describe of themselves through `useAgentScreen`) (+ section `agentContext` enrichment).
 

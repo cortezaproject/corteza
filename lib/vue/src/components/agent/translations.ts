@@ -27,11 +27,20 @@ export interface AgentChatTranslations {
     deleteTooltip: string
     untitled: string
   }
-  // A finished reply's reasoning, and stopping a run.
+  // A run as it goes and once it has ended: its steps, reasoning and time,
+  // and stopping it.
   run: {
     reasoning: string
     stop: string
     stopped: string
+    working: string
+    workedFor: (duration: string) => string
+    steps: (count: number) => string
+    loadingTools: string
+    stepFailed: string
+    stepWaiting: string
+    today: string
+    yesterday: string
   }
   // What a run that found no AI provider to use says, to someone who can set
   // one up and to someone who cannot.
@@ -77,6 +86,14 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       reasoning: k('run.reasoning'),
       stop: k('run.stop'),
       stopped: k('run.stopped'),
+      working: k('run.working'),
+      workedFor: (duration: string) => k('run.workedFor', { duration }),
+      steps: (count: number) => (count === 1 ? k('run.oneStep') : k('run.steps', { count })),
+      loadingTools: k('run.loadingTools'),
+      stepFailed: k('run.stepFailed'),
+      stepWaiting: k('run.stepWaiting'),
+      today: k('run.today'),
+      yesterday: k('run.yesterday'),
     },
     setup: {
       noProvider: k('setup.noProvider'),

@@ -317,9 +317,9 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "d66f2511e9b0",
+      "h": "ad4061a02493",
       "doc": "client/web/unify/src/App.intent.md",
-      "t": "2026-10-26"
+      "t": "2026-11-06"
     },
     "client/web/unify/src/config-check.js": {
       "h": "b8ddb8e7274a",
@@ -1082,9 +1082,9 @@
       "t": "2026-08-28"
     },
     "client/web/unify/src/sections/agentic/views/Editor.vue": {
-      "h": "74f01d5fb273",
+      "h": "77129f866aae",
       "doc": "client/web/unify/src/sections/agentic/views/Editor.intent.md",
-      "t": "2026-11-03"
+      "t": "2026-11-06"
     },
     "client/web/unify/src/sections/agentic/views/Home.vue": {
       "h": "70b0a6bf1081",
@@ -3842,9 +3842,9 @@
       "t": "2026-10-17"
     },
     "lib/js/src/eventStream.ts": {
-      "h": "491346a65c30",
+      "h": "23538352ae94",
       "doc": "lib/js/js.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-11-06"
     },
     "lib/js/src/formatting/datetime.ts": {
       "h": "be0a7d821bd4",
@@ -3887,9 +3887,9 @@
       "t": "2026-10-26"
     },
     "lib/js/src/index.ts": {
-      "h": "36477e1e09e0",
+      "h": "ba96b898e4d2",
       "doc": "lib/js/js.intent.md",
-      "t": "2026-10-26"
+      "t": "2026-11-06"
     },
     "lib/js/src/markdown.test.ts": {
       "h": "1faaa485bba4",
@@ -3967,9 +3967,9 @@
       "t": "2026-08-13"
     },
     "lib/js/src/system/types/agent.ts": {
-      "h": "65b392795a9f",
+      "h": "3edfa99d2a18",
       "doc": "lib/js/src/system/system.intent.md",
-      "t": "2026-09-14"
+      "t": "2026-11-06"
     },
     "lib/js/src/system/types/application.test.ts": {
       "h": "540e5956ff31",
@@ -4167,12 +4167,12 @@
       "t": "2026-10-26"
     },
     "lib/vue/src/components/agent/CAgentChat.stream.test.ts": {
-      "h": "09180e2412a6",
+      "h": "983127e22b63",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "345727cb472b",
+      "h": "bc933dd59832",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
@@ -4182,9 +4182,9 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/agent/CAgentSidebarButton.vue": {
-      "h": "d144c364bed5",
+      "h": "54dc35721d85",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CChatComposer.vue": {
       "h": "79617a3d06f7",
@@ -4192,14 +4192,24 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "ce207901549a",
+      "h": "1e91895e1d1d",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CConversationTabs.vue": {
       "h": "3a49c195b1a4",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-07-23"
+    },
+    "lib/vue/src/components/agent/chatRun.test.ts": {
+      "h": "96cc0ca6adb4",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-11-06"
+    },
+    "lib/vue/src/components/agent/chatRun.ts": {
+      "h": "269449462bdf",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/index.ts": {
       "h": "e25e8f06e957",
@@ -4217,9 +4227,9 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/translations.ts": {
-      "h": "6a695062d5b2",
+      "h": "ac6503e308db",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-10-26"
+      "t": "2026-11-06"
     },
     "lib/vue/src/components/app/CAppDisabled.vue": {
       "h": "57720ad9855e",
@@ -5747,9 +5757,9 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/composables/useAgentTurn.ts": {
-      "h": "ef122e6c8d28",
+      "h": "9b102b65aebe",
       "doc": "lib/vue/src/composables/composables.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-11-06"
     },
     "lib/vue/src/composables/useBrandLogo.test.ts": {
       "h": "e213ac90e576",
@@ -6101,8 +6111,13 @@
       "doc": "lib/vue/src/plugins/plugins.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/stores/useAgentChatStore.runs.test.ts": {
+      "h": "cb9986e90747",
+      "doc": "lib/vue/src/stores/stores.intent.md",
+      "t": "2026-11-06"
+    },
     "lib/vue/src/stores/useAgentChatStore.ts": {
-      "h": "22d15c842e8f",
+      "h": "40081019c629",
       "doc": "lib/vue/src/stores/useAgentChatStore.intent.md",
       "t": "2026-11-06"
     },

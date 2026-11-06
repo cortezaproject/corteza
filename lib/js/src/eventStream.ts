@@ -1,4 +1,4 @@
-// A POST whose response is a stream of server-sent events: what an agent run
+// A response that is a stream of server-sent events: what an agent run
 // streams back. EventSource cannot send a body or an Authorization header, so
 // the response is read with fetch.
 
@@ -55,9 +55,31 @@ export function parseEvents(buffer: string): { events: StreamEvent[]; rest: stri
 // postEventStream sends body to path and calls onEvent for each event until
 // the stream ends. Aborting signal stops the request; the promise then rejects
 // with the abort error.
-export async function postEventStream(
+export function postEventStream(
   client: StreamClient,
   path: string,
+  body: unknown,
+  onEvent: (e: StreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return readEventStream(client, path, 'POST', body, onEvent, signal)
+}
+
+// getEventStream follows a stream that is already going, such as a run another
+// screen started, the same way.
+export function getEventStream(
+  client: StreamClient,
+  path: string,
+  onEvent: (e: StreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return readEventStream(client, path, 'GET', undefined, onEvent, signal)
+}
+
+async function readEventStream(
+  client: StreamClient,
+  path: string,
+  method: 'GET' | 'POST',
   body: unknown,
   onEvent: (e: StreamEvent) => void,
   signal?: AbortSignal,
@@ -66,14 +88,14 @@ export async function postEventStream(
   const auth = headers.Authorization ?? headers.common?.Authorization
 
   const res = await fetch(baseURL.replace(/\/$/, '') + path, {
-    method: 'POST',
+    method,
     credentials: 'include',
     headers: {
-      'Content-Type': 'application/json',
+      ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
       Accept: 'text/event-stream',
       ...(auth ? { Authorization: auth } : {}),
     },
-    body: JSON.stringify(body),
+    ...(method === 'POST' ? { body: JSON.stringify(body) } : {}),
     signal,
   })
 

@@ -659,6 +659,15 @@
                 />
               </CFormGroup>
 
+              <CInputToggleCard
+                :model-value="!agent.meta.hideReasoning"
+                :label="$t('agent.editor.showReasoning.label')"
+                :description="$t('agent.editor.showReasoning.help')"
+                :disabled="!canEdit"
+                data-testid="agent-show-reasoning"
+                @update:model-value="on => (agent.meta.hideReasoning = !on)"
+              />
+
               <CFormGroup
                 v-if="!isCreate"
                 :label="$t('agent.editor.deployment.label')"
@@ -887,7 +896,12 @@ import { CONCERN_HUES, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { useAgentStore, useAgentScreen, useRBACStore } from '@planetcrust/human-vue'
+import {
+  useAgentChatStore,
+  useAgentStore,
+  useAgentScreen,
+  useRBACStore,
+} from '@planetcrust/human-vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   useModuleStore,
@@ -971,6 +985,8 @@ const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 const $AutomationAPI = inject('$AutomationAPI')
 const agentStore = useAgentStore()
+// The chat drawer's copy of the agent, kept in step with each save.
+const agentChatStore = useAgentChatStore()
 const moduleStore = useModuleStore()
 
 const loading = ref(false)
@@ -1363,6 +1379,7 @@ async function handleSubmit({ valid }) {
       const updated = await conflict.run()
       if (!updated) return
       agentStore.updateInList(updated)
+      agentChatStore.updateAvailableAgent(updated)
       applyAgentData(updated)
       $toast.toastSuccess(t('notification.agent.saved'))
     }
@@ -1403,6 +1420,7 @@ async function handleOverwrite() {
   try {
     const updated = await conflict.overwrite()
     agentStore.updateInList(updated)
+    agentChatStore.updateAvailableAgent(updated)
     applyAgentData(updated)
     $toast.toastSuccess(t('notification.agent.saved'))
   } catch (err) {

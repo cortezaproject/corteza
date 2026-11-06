@@ -30,7 +30,8 @@ screen without saving round-trips elsewhere.
 - History view (edit mode): past `aiConversation`s, row click reopens one as a chat tab (deduped by ID).
 - Right: resizable, persisted chat column (`AiChat` + `CConversationTabs`, multi-conversation), placeholder in create mode; below a 1024px viewport it is a drawer (`CEditorAside`) opened by the toolbar's Open chat button, its conversation kept while closed.
 - Unsaved-changes guard; delete gated by `canDeleteAgent`; create redirects to the edit route.
-- A shipped agent (`meta.system`) is read-only except Status, Agent Sidebar Roles and the provider, model, effort and temperature it runs with: a note says so, Delete is hidden, and provider and model are not required (Human picks them when left empty). Describes the open agent to the Assistant (`useAgentScreen`).
+- Deployment carries "Show reasoning in chat" (`meta.hideReasoning`, stored inverted so an agent without it shows reasoning): off, the chats show only a run's current step and time. Every save hands the saved agent to the chat drawer's store, so an open drawer follows it without a reload.
+- A shipped agent (`meta.system`) is read-only except Status, Agent Sidebar Roles, Show reasoning in chat and the provider, model, effort and temperature it runs with: a note says so, Delete is hidden, and provider and model are not required (Human picks them when left empty). Describes the open agent to the Assistant (`useAgentScreen`).
 
 ## Access panel
 

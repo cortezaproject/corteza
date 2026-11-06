@@ -26,7 +26,7 @@ re-create their own copies; per-store contracts live in the sidecar docs.
 
 ## Map
 
-- useAgentChatStore.ts — per-agent chat tabs + server-persisted conversation history.
+- useAgentChatStore.ts — per-agent chat tabs, server-persisted conversation history, and the person's agent runs in progress on any screen.
 - useAgentStore.js — AI agent list cache.
 - useApplicationsStore.js — application list; unify menu visibility + enabled/disabled path checks.
 - useAutomationStore.js — TAQ automations list + function/trigger catalog.

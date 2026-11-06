@@ -161,6 +161,9 @@ editor:
     label: Used by
     loadFailed: Where this agent is used could not be loaded. Reload the page to try again.
     scenarios: 'Scenarios: {scenarios}'
+  showReasoning:
+    help: The chat shows each step and the agent's reasoning while it works. Off, only the current step.
+    label: Show reasoning in chat
   split:
     chatPlaceholder: Save the agent to start chatting.
     chatTitle: Chat with this agent
@@ -369,9 +372,18 @@ sidebar:
   noAgents: No assistant agents are configured for your account.
   placeholder: Message...
   run:
+    loadingTools: Finding the tools for this
+    oneStep: 1 step
     reasoning: Thinking
+    stepFailed: did not work
+    steps: '{count} steps'
+    stepWaiting: waiting for your approval
     stop: Stop
     stopped: Stopped before finishing.
+    today: Today
+    workedFor: Worked for {duration}
+    working: Working
+    yesterday: Yesterday
   setup:
     chooseProvider: This agent can't answer yet. There are several AI providers and an administrator needs to choose which one it uses.
     chooseProviderAdmin: There are several AI providers and this agent doesn't know which one to use. Choose one in [its settings]({link}).
@@ -380,6 +392,7 @@ sidebar:
     waiting: Waiting for an AI provider to be set up
   thinking: Thinking...
   title: Human Assistant
+  workingTooltip: Human Assistant — working on your request
 tokenUsage:
   agentDescription: Every model call this agent made, the guard checks included, counted in the tokens its provider reported. Shown to people who can edit the agent.
   chartTitle: Tokens over time

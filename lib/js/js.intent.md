@@ -27,11 +27,11 @@ here may import from `lib/vue` or any app.
 
 ## Map
 
-- `src/index.ts` — public surface: namespaced exports (`compose`, `system`, `automation`, `apiClients`, `eventbus`, `corredor`, `validator`, `shared`, `fmt`) plus `NoID`, `renderMarkdown`, `postEventStream` and the handle helpers.
+- `src/index.ts` — public surface: namespaced exports (`compose`, `system`, `automation`, `apiClients`, `eventbus`, `corredor`, `validator`, `shared`, `fmt`) plus `NoID`, `renderMarkdown`, `postEventStream`, `getEventStream` and the handle helpers.
 - `src/cast.ts` — casting helpers (`Apply`, `HumanID`, `ISO8601Date`, `NoID`); every resource class builds on these.
 - `src/handle.ts` — the one rule for a handle made from a name: `handleFrom` (accents dropped, lower snake case, a fallback in front of what is not a handle alone), `uniqueHandle` (`base`, `base_2`, … past the taken ones, without case) and `HANDLE_PATTERN`, the server's own (`server/pkg/handle`). Every handle or field name the UI suggests goes through it.
 - `src/guards.ts` — structural type guards (`IsOf`, `AreObjectsOf`, …).
-- `src/eventStream.ts` — `postEventStream`: a POST answered with server-sent events (agent runs), read with fetch because EventSource sends no body or Authorization header; takes base URL and credentials from a generated client's `api()`. `parseEvents` splits buffered text into events.
+- `src/eventStream.ts` — `postEventStream`: a POST answered with server-sent events (agent runs), read with fetch because EventSource sends no body or Authorization header; takes base URL and credentials from a generated client's `api()`. `getEventStream` reads a GET the same way (following a run already going). `parseEvents` splits buffered text into events.
 - `src/markdown.ts` — `renderMarkdown` (markdown-it) and `sanitizeHtml` (HTML as written), both through one DOMPurify purifier: chat surfaces (agent chat, chatbot inbox, embeddable widget), authored markdown (policies, privacy notices), rich-text values, notifications and prompts. Beyond DOMPurify's defaults it drops `<style>`, form controls (a checkbox stays, for task lists), any link target but `_blank` (which always carries `noopener noreferrer`) and inline `position`.
 - `src/api-clients/` — CODEGEN-OWNED (see below); each subsystem's axios client class.
 - `src/corredor/helpers/*.gen.ts` — CODEGEN-OWNED by the same chain: the scripting helper layer over those clients, named through an append-only lock.

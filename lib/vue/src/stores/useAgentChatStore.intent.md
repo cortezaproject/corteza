@@ -19,20 +19,34 @@ section navigation.
 
 ## State owned
 
-`availableAgents` (sorted, with auto-selected `activeAgentID`), per-agent
+`availableAgents` (sorted, with auto-selected `activeAgentID`;
+`updateAvailableAgent` puts a saved agent in place of the one offered), per-agent
 `conversations` tab lists + active tab index, per-agent `history` /
 `historyLoading` / `historyLoadedAt`, and `queuedPrompt`: a question asked
 somewhere else (the home page's Ask bar) waiting for the sidebar chat to send
 it; `takeQueuedPrompt` returns it and empties the queue.
 
+Runs: `running` (the person's runs in progress the server reports, by
+conversation ID, from `syncRunning` and the `agentRun` websocket messages
+`handleRealtime` takes), `unseenReply` (a run ended while the agent drawer was
+closed; `markSeen` clears it) and `anyRunning`. A conversation tab showing a
+run carries it as `run` while it goes. `attachRunning(agentID)` opens each of
+the agent's runs no tab here shows and `followRun` reads its stream from the
+start; `stopRun` asks the server to stop one, or, before it has a
+conversation, marks it to be stopped once it does. `refreshConversation`
+replaces a tab's messages with the stored ones.
+
 ## API surface consumed
 
-`$SystemAPI.aiConversationList/Delete` (message send is done by the sidebar
-component, not the store).
+`$SystemAPI.aiConversationList/Delete/Read/Running/Stop` and
+`aiConversationStreamEndpoint` (message send is done by the sidebar component,
+not the store).
 
 ## Consumers
 
-`CAgentSidebar` and its tab/history subcomponents.
+`CAgentSidebar` and its tab/history subcomponents, `CAgentSidebarButton`, and
+the webapp shell (`App.vue`), which hands it the websocket's `agentRun`
+messages and calls `syncRunning` on every (re)connect.
 
 ## Invariants
 
@@ -41,7 +55,11 @@ component, not the store).
 - Tab `id`s are monotonically increasing per agent (max+1) — used as keys.
 - `openConversationFromHistory` focuses an already-open tab for the same
   conversationID, and reuses a single empty fresh tab instead of stacking.
-- A conversation opened from history keeps each message's role, content and
-  the model's `thinking`; tool calls are not replayed into the view.
+- A conversation opened from history is `toChatMessages` of it: questions and
+  replies with their times, each reply with its steps and duration as
+  `activity` and its `thinking`.
+- A run started elsewhere is followed by one tab only: a conversation with a
+  `run` is not attached again, and while a run this tab started waits for its
+  conversation ID no run of that agent is attached.
 - `deleteConversation` soft-deletes server-side, then prunes both history and
   any open tabs for that conversationID.

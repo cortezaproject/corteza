@@ -1,0 +1,140 @@
+// A run as the chat shows it while it goes, and a stored conversation as the
+// chat shows it once it has ended.
+
+export type ChatStepStatus = 'running' | 'done' | 'failed' | 'waiting'
+
+// One tool call of a run.
+export interface ChatStep {
+  tool: string
+  title?: string
+  status: ChatStepStatus
+  callID?: string
+}
+
+// A run in progress: what it has done and written so far.
+export interface ChatRun {
+  // When it started, in ms since the epoch.
+  startedAt: number
+  steps: ChatStep[]
+  reasoning: string
+  // The reply as the model writes it.
+  text: string
+  // This tab is reading its stream.
+  following: boolean
+  // Stop was asked before the run had a conversation to stop.
+  stopAsked?: boolean
+}
+
+// What a finished reply did on the way: its steps and how long it took.
+export interface ChatActivity {
+  steps: ChatStep[]
+  durationMs?: number
+}
+
+export interface ChatMessage {
+  role: 'user' | 'agent' | string
+  content: string
+  thinking?: string
+  // ISO time the message was written; none on messages older than times.
+  createdAt?: string
+  activity?: ChatActivity
+}
+
+export function newRun(startedAt = Date.now()): ChatRun {
+  return { startedAt, steps: [], reasoning: '', text: '', following: true }
+}
+
+// applyRunEvent folds one server-sent event of a run into it. Text the model
+// wrote before calling a tool was thinking out loud, so it moves to the
+// reasoning once the call starts.
+export function applyRunEvent(run: ChatRun, event: string, data: any) {
+  switch (event) {
+    case 'delta': {
+      const text = data?.text || ''
+      if (data?.kind === 'reasoning') run.reasoning += text
+      else if (data?.kind === 'text') run.text += text
+      break
+    }
+    case 'tool': {
+      if (data?.phase === 'start') {
+        if (run.text.trim()) run.reasoning += (run.reasoning ? '\n\n' : '') + run.text.trim()
+        run.text = ''
+        run.steps.push({ tool: data.tool, title: data.title, status: 'running' })
+        break
+      }
+      const status: ChatStepStatus = data?.waiting ? 'waiting' : data?.error ? 'failed' : 'done'
+      const open = [...run.steps]
+        .reverse()
+        .find(s => s.tool === data?.tool && s.status === 'running')
+      if (open) open.status = status
+      else run.steps.push({ tool: data?.tool, title: data?.title, status })
+      break
+    }
+  }
+}
+
+// toChatMessages turns a stored conversation into the chat's messages: each
+// question, and each reply with the tool calls made since the question folded
+// into its activity. Context, tool and empty messages are not shown.
+export function toChatMessages(stored: any[]): ChatMessage[] {
+  const out: ChatMessage[] = []
+  let asked: string | undefined
+  let steps: ChatStep[] = []
+  let thinking = ''
+
+  for (const m of stored || []) {
+    const role = m.role === 'assistant' ? 'agent' : m.role
+    if (role === 'user') {
+      if (!m.content) continue
+      out.push({ role, content: m.content, createdAt: m.createdAt })
+      asked = m.createdAt
+      steps = []
+      thinking = ''
+      continue
+    }
+    if (role === 'tool') {
+      for (const r of m.toolResults || []) {
+        const step = r.error && steps.find(s => s.callID === r.callID)
+        if (step) step.status = 'failed'
+      }
+      continue
+    }
+    if (role !== 'agent') continue
+
+    if (m.thinking) thinking += (thinking ? '\n\n' : '') + m.thinking
+    for (const call of m.toolCalls || [])
+      steps.push({ tool: call.name, status: 'done', callID: call.callID })
+    if (!m.content) continue
+
+    // Text written alongside tool calls was the model thinking out loud, as
+    // it shows while the run goes; the reply is the text with none.
+    if (m.toolCalls?.length) {
+      thinking += (thinking ? '\n\n' : '') + m.content
+      continue
+    }
+
+    const msg: ChatMessage = { role, content: m.content, thinking, createdAt: m.createdAt }
+    const durationMs =
+      asked && m.createdAt ? new Date(m.createdAt).getTime() - new Date(asked).getTime() : undefined
+    if (steps.length || durationMs !== undefined) msg.activity = { steps, durationMs }
+    out.push(msg)
+    steps = []
+    thinking = ''
+    asked = undefined
+  }
+
+  return out
+}
+
+// stepLabel is what a step is called on screen.
+export function stepLabel(step: ChatStep, loadingTools: string): string {
+  if (step.tool === 'load_tools') return loadingTools
+  return step.title || String(step.tool || '').replace(/_/g, ' ')
+}
+
+// formatDuration says how long something took: "38s", "2m 05s".
+export function formatDuration(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000))
+  if (s < 60) return `${s}s`
+  return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
+}

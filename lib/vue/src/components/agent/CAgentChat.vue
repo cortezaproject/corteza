@@ -122,13 +122,15 @@
       ref="chatMessagesRef"
       :messages="filteredMessages"
       :executing="executing"
+      :run="activeRun"
+      :hide-reasoning="hideReasoning"
       :disabled="!agentStore.activeAgentID || !!setupNotice"
       :placeholder="setupNotice ? translations.setup.waiting : translations.placeholder"
       :thinking-label="translations.thinking"
       :labels="translations.run"
       stoppable
       @send="onSend"
-      @stop="turn.stop()"
+      @stop="onStop"
     >
       <template #empty>
         <!-- An agent that cannot run yet says what it lacks before anything is sent. -->
@@ -204,6 +206,7 @@ import CChatMessages from './CChatMessages.vue'
 import { sidebarAgents } from './sidebarAgents'
 import CConversationTabs from './CConversationTabs.vue'
 import type { AgentChatTranslations } from './translations'
+import { applyRunEvent, newRun, toChatMessages } from './chatRun'
 
 const props = defineProps({
   translations: {
@@ -311,11 +314,23 @@ onMounted(async () => {
   }
 
   mounted.value = true
+  if (!usingAllowlist.value) await agentStore.syncRunning()
 })
 
 // A question queued elsewhere starts its own conversation here, once the chat
 // is mounted and has an agent. Allowlist (block) chats never take one.
 const mounted = ref(false)
+// A run of the person's going on elsewhere (another tab, another device, or
+// this one before a reload) opens here and is followed. Allowlist (block)
+// chats show only their own.
+watch(
+  () => [mounted.value, agentStore.activeAgentID, Object.keys(agentStore.running).join()],
+  () => {
+    if (usingAllowlist.value || !mounted.value || !agentStore.activeAgentID) return
+    agentStore.attachRunning(agentStore.activeAgentID)
+  },
+)
+
 watch(
   () => [mounted.value, agentStore.queuedPrompt, agentStore.activeAgentID],
   () => {
@@ -348,6 +363,16 @@ const filteredMessages = computed(() => {
   return (activeConversation.value as any).messages.filter((m: any) => m.content || m.thinking)
 })
 
+// The run going on in the open conversation, if any.
+const activeRun = computed(() => (activeConversation.value as any)?.run || null)
+
+// The active agent's chat shows only the current step, not the reasoning.
+const hideReasoning = computed(
+  () =>
+    !!visibleAgents.value.find((a: any) => String(a.agentID) === String(agentStore.activeAgentID))
+      ?.meta?.hideReasoning,
+)
+
 function tabLabel(conv: any): string {
   const firstUser = (conv?.messages || []).find((m: any) => m.role === 'user' && m.content)
   if (!firstUser) return props.translations.newChat
@@ -364,11 +389,17 @@ const conversationTabs = computed(() =>
 
 // The conversation a run belongs to, fixed when the run starts: the person may
 // switch tab or agent while it streams, and its reply still lands where it was
-// asked.
+// asked. The run itself lives on the conversation, in the store, so the
+// drawer closing does not lose it.
 let runConversation: any = null
+
+// What the chat adds after the stored conversation when a run did not finish.
+let runNote = ''
 
 function startRun() {
   runConversation = activeConversation.value
+  runNote = ''
+  if (runConversation) runConversation.run = newRun()
 }
 
 // setupMessage is what a run that found no AI provider says instead of its
@@ -412,19 +443,25 @@ function addToRun(agentID: string, msg: any) {
 function streamRun(req: any, signal: AbortSignal) {
   let done: any
   let failed: any = null
+  let stopped = false
+  const conv = runConversation
   const { agentID, ...body } = req
   return postEventStream(
     $SystemAPI,
     $SystemAPI.agentExecStreamEndpoint({ agentID }),
     body,
     e => {
-      if (e.event === 'conversation' && runConversation && e.data?.conversationID)
-        runConversation.conversationID = e.data.conversationID
-      else if (e.event === 'done') done = e.data
+      if (e.event === 'conversation' && conv && e.data?.conversationID) {
+        conv.conversationID = e.data.conversationID
+        if (conv.run?.stopAsked) agentStore.stopRun(conv)
+      } else if (e.event === 'done') done = e.data
       else if (e.event === 'error') failed = e.data || {}
+      else if (e.event === 'stopped') stopped = true
+      else if (conv?.run) applyRunEvent(conv.run, e.event, e.data)
     },
     signal,
   ).then(() => {
+    if (stopped) throw Object.assign(new Error('stopped'), { stopped: true })
     if (failed) {
       throw Object.assign(new Error(failed.message || 'The run failed'), {
         code: failed.code,
@@ -453,26 +490,43 @@ const turn = useAgentTurn({
     else agentStore.setConversationID(agentID, res.conversationID)
   },
 
-  onSettled: () => {
+  // The stored conversation replaces what the run showed: every message with
+  // its time, and each reply with its steps.
+  onSettled: async () => {
+    const conv = runConversation
+    const note = runNote
     runConversation = null
+    if (!conv) return
+    conv.run = undefined
+    if (await agentStore.refreshConversation(conv)) {
+      if (note) conv.messages.push({ role: 'agent', content: note })
+    }
   },
 
   onStopped: (agentID: string) => {
-    addToRun(agentID, { role: 'agent', content: '_' + props.translations.run.stopped + '_' })
+    runNote = '_' + props.translations.run.stopped + '_'
+    addToRun(agentID, { role: 'agent', content: runNote })
   },
 
   onError: (err: any, agentID: string) => {
-    addToRun(agentID, {
-      role: 'agent',
-      content: setupMessage(err, agentID) || 'Error: ' + err.message,
-    })
+    runNote = setupMessage(err, agentID) || 'Error: ' + err.message
+    addToRun(agentID, { role: 'agent', content: runNote })
   },
 
   context: () => (props.contextProvider ? props.contextProvider() : undefined),
   deniedMessage: () => props.translations.approval.denied,
 })
 
-const executing = turn.executing
+// A run is going in the open conversation: this tab's, or one followed from
+// elsewhere.
+const executing = computed(() => !!activeRun.value)
+
+// Stop goes to the server, which owns the run; the stream then ends.
+function onStop() {
+  const conv = activeConversation.value as any
+  if (conv?.run) agentStore.stopRun(conv)
+  else turn.stop()
+}
 const chatMessagesRef = ref<InstanceType<typeof CChatMessages> | null>(null)
 const historyPopover = ref<any>(null)
 
@@ -556,7 +610,11 @@ async function onApprove(forChat: boolean) {
 async function onSend(input: string) {
   if (!agentStore.activeAgentID) return
 
-  agentStore.addMessage(agentStore.activeAgentID, { role: 'user', content: input })
+  agentStore.addMessage(agentStore.activeAgentID, {
+    role: 'user',
+    content: input,
+    createdAt: new Date().toISOString(),
+  })
   startRun()
   await turn.send(input)
 }
@@ -571,11 +629,7 @@ defineExpose({
     if (!conv?.conversationID) return
     try {
       const fresh = await $SystemAPI.aiConversationRead({ aiConversationID: conv.conversationID })
-      conv.messages = (fresh.messages || []).map((m: any) => ({
-        role: m.role === 'assistant' ? 'agent' : m.role,
-        content: m.content || '',
-        thinking: m.thinking || '',
-      }))
+      conv.messages = toChatMessages(fresh.messages || [])
     } catch {
       // silent
     }

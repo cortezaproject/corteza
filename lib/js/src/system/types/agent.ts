@@ -8,6 +8,8 @@ interface AgentMeta {
   /** Preset icon class and palette hue of the agent's tile; empty takes its kind's. */
   icon?: string
   color?: string
+  /** Its chat shows only the run's current step, not its reasoning. */
+  hideReasoning?: boolean
 }
 
 interface AgentBehaviorKnowledgeBase {

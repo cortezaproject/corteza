@@ -20,14 +20,34 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 ## Map
 
 - `CAgentChat.vue` — the full chat: agent picker, tabs, messages, composer, history.
-- `CAgentSidebar.vue` / `CAgentSidebarButton.vue` — right-sidebar host + topbar toggle.
+- `CAgentSidebar.vue` / `CAgentSidebarButton.vue` — right-sidebar host + topbar
+  toggle. The toggle spins a ring while any of the person's runs is going (on
+  this screen or another) and shows a dot for a reply that ended while the
+  drawer was closed, until the drawer opens.
 - `CChatMessages.vue` / `CChatComposer.vue` — message list and input; composer is
-  also reused by chatbot/ (inbox reply box). An agent message may carry
-  `thinking` (a collapsed block); links to this app's screens open in place.
-  Its markdown is styled at chat size (`chat-md`) over the shared rich-text
-  styles, which are sized for documents.
-  While a run is in flight the list shows the thinking bubble and nothing of
-  the run itself: no tool calls, no text as it is written.
+  also reused by chatbot/ (inbox reply box). Links to this app's screens open
+  in place. Its markdown is styled at chat size (`chat-md`) over the shared
+  rich-text styles, which are sized for documents.
+  A `run` prop shows the run going on as it happens: an activity block with
+  "Working · m:ss", each step (running, done, failed, waiting) and the
+  reasoning, and under it the reply as it is written. With `hideReasoning` the
+  block is one line instead: the current step and the time. A chat that passes
+  no run shows the thinking bubble while `executing`.
+  A finished reply folds its `activity` (steps and duration) and `thinking`
+  into a closed block ("Worked for 38s · 3 steps"); with `hideReasoning` it has
+  none. Every message with a `createdAt` shows its time under the bubble, the
+  full timestamp as its tooltip, a reply adding how long it took; a day line
+  ("Today", "Yesterday", a date) comes before the first timed message and
+  wherever the day changes.
+- `chatRun.ts` — a run as the chat shows it (`newRun`, `applyRunEvent` folding
+  the stream's events; text written before a tool call moves to the
+  reasoning) and `toChatMessages`: a stored conversation as chat messages,
+  each reply carrying the tool calls since its question (a call whose result
+  carries an error has failed) and the time since it. Text stored alongside
+  tool calls is reasoning, as it is while the run goes; the reply is the text
+  with none. Context and tool messages are not shown; messages stored before
+  times have none. A question sent here carries the time it was sent until
+  the stored one replaces it.
 - `CConversationTabs.vue` — multi-conversation tab strip.
 - `translations.ts` — `AgentChatTranslations` contract + `makeAgentChatTranslations(t, prefix)`.
 - `sidebarAgents.ts` — which agents the drawer offers: switched on, and listing one of the person's roles; a shipped agent (`meta.system`) listing none is for everyone signed in. With one agent the header shows its name instead of a picker.
@@ -43,11 +63,20 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   how the page block attaches record/page IDs without UI changes).
 - APIs arrive via inject (`$SystemAPI`, `$Auth`), never imports.
 - CAgentChat runs a turn through `agentExecStream` when the injected client
-  has it, for Stop and the conversation's ID as soon as it exists; the reply
-  is added whole, when the run ends, to the conversation the run started in
-  (switching tab or agent mid-run does not move it). Without the route it
-  runs whole turns.
-  The `run` translations (reasoning, stop, stopped) label this. A run that
+  has it. The run is kept on its conversation in the store (`run`), so closing
+  the drawer or switching tab or agent does not lose it, and its events land in
+  the conversation it started in. When it ends, the stored conversation
+  replaces what it showed (times, steps); a stopped or failed run adds its
+  note after it. Stop asks the server (`aiConversationStop`), which owns the
+  run: closing the drawer, the tab or the browser leaves it going. Without the
+  route it runs whole turns.
+  On mount, and whenever the store hears of one, the sidebar chat opens the
+  active agent's runs going on elsewhere (another tab or device, or before a
+  reload) in their own tabs and follows them from their start. A chat with
+  `allowedAgentIDs` (a page block) does not. The active agent's
+  `meta.hideReasoning` hides reasoning in the list.
+  The `run` translations (reasoning, stop, stopped, working, workedFor, steps,
+  loadingTools, stepFailed, stepWaiting, today, yesterday) label this. A run that
   found no AI provider to use (none set up, or several and none chosen) shows
   a `setup` message instead of its error: a step and a link for someone the
   server says can fix it, "ask an administrator" for everyone else. The same

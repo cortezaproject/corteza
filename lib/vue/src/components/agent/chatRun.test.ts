@@ -1,0 +1,75 @@
+import { describe, it, expect } from 'vitest'
+import { applyRunEvent, formatDuration, newRun, toChatMessages } from './chatRun'
+
+describe('applyRunEvent', () => {
+  it('builds steps, reasoning and the reply from the stream', () => {
+    const run = newRun(0)
+    applyRunEvent(run, 'delta', { kind: 'reasoning', text: 'Look it up.' })
+    applyRunEvent(run, 'delta', { kind: 'text', text: 'Let me check.' })
+    applyRunEvent(run, 'tool', { phase: 'start', tool: 'a_tool', title: 'A tool' })
+    applyRunEvent(run, 'tool', { phase: 'end', tool: 'a_tool', error: 'boom' })
+    applyRunEvent(run, 'tool', { phase: 'end', tool: 'b_tool', waiting: true })
+    applyRunEvent(run, 'delta', { kind: 'flush' })
+    applyRunEvent(run, 'delta', { kind: 'text', text: 'Done.' })
+
+    expect(run.steps).toEqual([
+      { tool: 'a_tool', title: 'A tool', status: 'failed' },
+      { tool: 'b_tool', title: undefined, status: 'waiting' },
+    ])
+    // Text written before a tool call was the model thinking out loud.
+    expect(run.reasoning).toBe('Look it up.\n\nLet me check.')
+    expect(run.text).toBe('Done.')
+  })
+})
+
+describe('toChatMessages', () => {
+  it('folds each reply’s tool calls and time into it, and leaves old messages without times', () => {
+    const msgs = toChatMessages([
+      { role: 'user', content: 'old question' },
+      { role: 'assistant', content: 'old answer' },
+      { role: 'context', content: 'now' },
+      { role: 'user', content: 'new question', createdAt: '2026-11-06T10:00:00Z' },
+      { role: 'assistant', content: '', toolCalls: [{ callID: '1', name: 'x' }] },
+      { role: 'tool', toolResults: [{ callID: '1', error: 'nope' }] },
+      { role: 'assistant', content: 'answer', createdAt: '2026-11-06T10:01:05Z' },
+    ])
+
+    expect(msgs.map(m => m.content)).toEqual([
+      'old question',
+      'old answer',
+      'new question',
+      'answer',
+    ])
+    expect(msgs[1].activity).toBeUndefined()
+    expect(msgs[3].activity).toEqual({
+      steps: [{ tool: 'x', status: 'failed', callID: '1' }],
+      durationMs: 65000,
+    })
+  })
+
+  // Text that comes with tool calls is thinking out loud, not the reply: the
+  // reply after it keeps the question's time.
+  it('folds text written alongside tool calls into the reasoning', () => {
+    const msgs = toChatMessages([
+      { role: 'user', content: 'q', createdAt: '2026-11-06T10:00:00Z' },
+      {
+        role: 'assistant',
+        content: 'Let me look.',
+        toolCalls: [{ callID: '1', name: 'x' }],
+        createdAt: '2026-11-06T10:00:01Z',
+      },
+      { role: 'assistant', content: 'answer', createdAt: '2026-11-06T10:00:45Z' },
+    ])
+
+    expect(msgs.map(m => m.content)).toEqual(['q', 'answer'])
+    expect(msgs[1].thinking).toBe('Let me look.')
+    expect(msgs[1].activity?.durationMs).toBe(45000)
+  })
+})
+
+describe('formatDuration', () => {
+  it('says seconds, then minutes and seconds', () => {
+    expect(formatDuration(38000)).toBe('38s')
+    expect(formatDuration(125000)).toBe('2m 05s')
+  })
+})

@@ -138,6 +138,7 @@ import {
   providePermissions,
   useAgentRouteContextProvider,
   agentScreen,
+  useAgentChatStore,
   useApplicationsStore,
   useNotificationsStore,
   usePresenceStore,
@@ -192,6 +193,7 @@ const $eventBus = inject('$eventBus', null)
 const applicationsStore = useApplicationsStore()
 const notificationsStore = useNotificationsStore()
 const presenceStore = usePresenceStore()
+const agentChatStore = useAgentChatStore()
 // The configured app icon for the OS colour scheme: it is drawn on the
 // browser tab and in desktop notifications, not inside the app.
 const iconUrl = useBrandLogo('icon', { scheme: useOsColorScheme() })
@@ -399,7 +401,11 @@ onMounted(async () => {
     auth: $Auth,
     // Every (re)connect is a new server session, so what this tab has open
     // is declared again right after the credentials.
-    onOpen: () => presenceStore.connect((type, value) => realtimeClient.send(type, value)),
+    onOpen: () => {
+      presenceStore.connect((type, value) => realtimeClient.send(type, value))
+      // Runs that started or ended while the socket was down.
+      agentChatStore.syncRunning()
+    },
     onMessage: ({ data }) => {
       const msg = JSON.parse(data)
       // Re-broadcast every realtime message so active sections can react to
@@ -413,6 +419,8 @@ onMounted(async () => {
       }
       // Who has what open: the presence store keeps it for the screens.
       if (presenceStore.handleRealtime(msg)) return
+      // The person's assistant runs starting and ending, on any screen.
+      if (agentChatStore.handleRealtime(msg)) return
       switch (msg['@type']) {
         case 'workflowSessionPrompt':
           workflowPromptsStore.newPrompt(msg['@value'], currentWebapp.value)
