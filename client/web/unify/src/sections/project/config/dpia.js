@@ -36,6 +36,8 @@ export const blankDpia = () => ({
   result: '',
   resources: [],
   classification: dpiaClassification(),
+  icon: '',
+  color: '',
   createdAt: '',
   updatedAt: '',
 })
@@ -49,6 +51,8 @@ export const dpiaFromApi = raw => ({
   result: raw.result || '',
   resources: strings(raw.meta?.resources),
   classification: dpiaClassification(raw.meta?.classification),
+  icon: raw.meta?.icon || '',
+  color: raw.meta?.color || '',
   createdAt: raw.createdAt || '',
   updatedAt: raw.updatedAt || '',
 })
@@ -61,6 +65,8 @@ export const dpiaPayload = d => ({
   basis: d.basis,
   resources: [...d.resources],
   classification: dpiaClassification(d.classification),
+  icon: d.icon || '',
+  color: d.color || '',
 })
 
 // What a save compares: the payload, with the resources in a stable order.

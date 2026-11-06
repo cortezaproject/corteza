@@ -21,6 +21,8 @@ const raw = {
   resourceRef: 'corteza::system:chatbot/9',
   ownerID: '3',
   meta: {
+    icon: 'pi pi-shield',
+    color: 'teal',
     terms: ['legal advice', 'you should sue'],
     revealTerm: true,
     source: 'file',
@@ -58,6 +60,8 @@ describe('runtime enforcement records', () => {
       source: 'file',
       fileName: 'advice.csv',
       notes: '',
+      icon: 'pi pi-shield',
+      color: 'teal',
     })
   })
 

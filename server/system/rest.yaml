@@ -5330,6 +5330,8 @@ endpoints:
                 name: riskClass,
                 title: 'EU AI Act risk class (prohibited|high|limited|minimal)',
               }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: read
         method: GET
@@ -5395,6 +5397,8 @@ endpoints:
                 title: 'EU AI Act risk class (prohibited|high|limited|minimal)',
               }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: delete
         method: DELETE
@@ -5555,6 +5559,8 @@ endpoints:
                 genHook: true,
               }
             - { type: string, name: kind, title: 'Scenario kind (harm|benefit)', genHook: true }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: read
         method: GET
@@ -5647,6 +5653,8 @@ endpoints:
               }
             - { type: string, name: kind, title: 'Scenario kind (harm|benefit)', genHook: true }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: delete
         method: DELETE
@@ -5742,6 +5750,8 @@ endpoints:
               }
             - { type: string, name: fileName, title: Attached PDF file name, genHook: true }
             - { type: string, name: fileSize, title: Attached PDF file size, genHook: true }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: read
         method: GET
@@ -5790,6 +5800,8 @@ endpoints:
             - { type: string, name: fileName, title: Attached PDF file name, genHook: true }
             - { type: string, name: fileSize, title: Attached PDF file size, genHook: true }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: delete
         method: DELETE
@@ -5897,6 +5909,8 @@ endpoints:
                 title: Countries the data goes to,
                 genHook: true,
               }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: read
         method: GET
@@ -5964,6 +5978,8 @@ endpoints:
                 genHook: true,
               }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: delete
         method: DELETE
@@ -6351,6 +6367,8 @@ endpoints:
                 parser: 'types.ParseProjectDpiaClassification',
                 genHook: true,
               }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: read
         method: GET
@@ -6394,6 +6412,8 @@ endpoints:
                 genHook: true,
               }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: delete
         method: DELETE
@@ -6634,6 +6654,8 @@ endpoints:
             - { type: string, name: source, title: 'How the terms were entered (text|file)', genHook: true }
             - { type: string, name: fileName, title: The attached list the terms were read from, genHook: true }
             - { type: string, name: notes, title: Why this enforcement, genHook: true }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: read
         method: GET
@@ -6680,6 +6702,8 @@ endpoints:
             - { type: string, name: fileName, title: The attached list the terms were read from, genHook: true }
             - { type: string, name: notes, title: Why this enforcement, genHook: true }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: delete
         method: DELETE
@@ -6772,6 +6796,8 @@ endpoints:
                 title: What the rule files in Manage each time it fires,
                 genHook: true,
               }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: read
         method: GET
@@ -6815,6 +6841,8 @@ endpoints:
                 genHook: true,
               }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+            - { type: string, name: icon, title: Preset icon of its tile, genHook: true }
+            - { type: string, name: color, title: Palette colour of its tile, genHook: true }
 
       - name: delete
         method: DELETE

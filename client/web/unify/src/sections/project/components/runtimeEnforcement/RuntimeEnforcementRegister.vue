@@ -148,8 +148,8 @@
         :key="e.id"
         :title="e.title || $t(`${T}.untitled`)"
         :subtitle="targetLine(e)"
-        :icon="ENFORCEMENT.icon"
-        :hue="ENFORCEMENT.hue"
+        :icon="ownOver(e, ENFORCEMENT).icon"
+        :hue="ownOver(e, ENFORCEMENT).hue"
         clickable
         :data-test-id="`rte-card-${e.id}`"
         @click="open(e.id)"
@@ -233,8 +233,8 @@
     <PanelHeader
       :title="draft.title || $t(`${T}.untitled`)"
       :subtitle="headLine"
-      :icon="ENFORCEMENT.icon"
-      :tint="ENFORCEMENT.hue"
+      :icon="ownOver(draft, ENFORCEMENT).icon"
+      :tint="ownOver(draft, ENFORCEMENT).hue"
       :back-label="$t(`${T}.back`)"
       :delete-label="$t(`${T}.delete`)"
       :deletable="!!draft.id"
@@ -281,6 +281,14 @@
             />
             <template #description>{{ $t(`${T}.fields.titleHint`) }}</template>
           </CFormGroup>
+          <ItemTileInput
+            :icon="draft.icon"
+            :color="draft.color"
+            :disabled="!editable"
+            test-id="rte"
+            @update:icon="draft.icon = $event || ''"
+            @update:color="draft.color = $event || ''"
+          />
 
           <CFormGroup input-id="rte-system" :label="$t(`${T}.fields.aiSystem`)">
             <CInputSelect
@@ -647,6 +655,8 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import { ownOver } from '@/utils/itemNav'
 import {
   components,
   hue,

@@ -313,6 +313,8 @@ export const scenarioFromApi = raw => {
     rights: m.rights || [],
     harmVectors: m.harmVectors || [],
     harmVectorsDescription: m.harmVectorsDescription || '',
+    icon: m.icon || '',
+    color: m.color || '',
     createdAt: raw.createdAt || null,
     updatedAt: raw.updatedAt || null,
   }
@@ -334,5 +336,7 @@ export const scenarioPayload = s => ({
   rights: [...s.rights],
   harmVectors: [...s.harmVectors],
   harmVectorsDescription: s.harmVectorsDescription,
+  icon: s.icon || '',
+  color: s.color || '',
   ...(s.updatedAt ? { updatedAt: s.updatedAt } : {}),
 })

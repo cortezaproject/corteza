@@ -95,6 +95,8 @@ func (ctrl *ProjectAiSystem) beforeCreate(ctx context.Context, res *types.Projec
 	res.Meta.Classification = r.Classification
 	res.Meta.Oversight = r.Oversight
 	res.Meta.Transparency = r.Transparency
+	res.Meta.Icon = r.Icon
+	res.Meta.Color = r.Color
 	return nil
 }
 
@@ -111,6 +113,8 @@ func (ctrl *ProjectAiSystem) beforeUpdate(ctx context.Context, res *types.Projec
 	res.Meta.Classification = r.Classification
 	res.Meta.Oversight = r.Oversight
 	res.Meta.Transparency = r.Transparency
+	res.Meta.Icon = r.Icon
+	res.Meta.Color = r.Color
 	return nil
 }
 

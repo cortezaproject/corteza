@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	pkgErrors "github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"slices"
 	"strconv"
 	"strings"
@@ -412,6 +413,9 @@ func policyInProject(ctx context.Context, projectID, id uint64) (*sysTypes.Proje
 
 // applyPolicyArgs lays the arguments the caller sent over p.
 func applyPolicyArgs(p *sysTypes.ProjectPolicy, args map[string]any) (err error) {
+	if err = iconargs.Apply(args, &p.Meta.Icon, &p.Meta.Color); err != nil {
+		return err
+	}
 	if err = setName(args, "title", &p.Title); err != nil {
 		return
 	}
@@ -650,6 +654,9 @@ func sensitiveDataInProject(ctx context.Context, projectID, id uint64) (*sysType
 }
 
 func applySensitiveDataArgs(d *sysTypes.ProjectSensitiveData, args map[string]any) (err error) {
+	if err = iconargs.Apply(args, &d.Meta.Icon, &d.Meta.Color); err != nil {
+		return err
+	}
 	if err = setName(args, "name", &d.Name); err != nil {
 		return
 	}
@@ -878,6 +885,9 @@ func dpiaInProject(ctx context.Context, projectID, id uint64) (*sysTypes.Project
 // applyDpiaArgs overlays the arguments sent; the screening answers are laid
 // over a copy of the stored ones, so an answer not sent keeps its value.
 func applyDpiaArgs(d *sysTypes.ProjectDpia, args map[string]any) (err error) {
+	if err = iconargs.Apply(args, &d.Meta.Icon, &d.Meta.Color); err != nil {
+		return err
+	}
 	if err = setName(args, "name", &d.Name); err != nil {
 		return
 	}
@@ -1477,6 +1487,9 @@ func runtimeEnforcementInProject(ctx context.Context, projectID, id uint64) (*sy
 }
 
 func applyRuntimeEnforcementArgs(r *sysTypes.ProjectRuntimeEnforcement, args map[string]any) (err error) {
+	if err = iconargs.Apply(args, &r.Meta.Icon, &r.Meta.Color); err != nil {
+		return err
+	}
 	if err = setName(args, "title", &r.Title); err != nil {
 		return
 	}
@@ -1756,6 +1769,9 @@ func riskScenarioInProject(ctx context.Context, projectID, id uint64) (*sysTypes
 }
 
 func applyRiskScenarioArgs(s *sysTypes.ProjectFriaScenario, args map[string]any) (err error) {
+	if err = iconargs.Apply(args, &s.Meta.Icon, &s.Meta.Color); err != nil {
+		return err
+	}
 	if err = setName(args, "title", &s.Title); err != nil {
 		return
 	}
@@ -3131,6 +3147,9 @@ func monitoringRuleInProject(ctx context.Context, projectID, id uint64) (*sysTyp
 }
 
 func applyMonitoringRuleArgs(r *sysTypes.ProjectMonitoringRule, args map[string]any) (err error) {
+	if err = iconargs.Apply(args, &r.Meta.Icon, &r.Meta.Color); err != nil {
+		return err
+	}
 	if err = setName(args, "name", &r.Name); err != nil {
 		return
 	}

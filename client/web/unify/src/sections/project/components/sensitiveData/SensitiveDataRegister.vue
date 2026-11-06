@@ -44,8 +44,8 @@
           <template #body="{ data: e }">
             <CEntityLabel
               size="sm"
-              :icon="categoryIcon(e.category)"
-              :hue="ROW_HUE"
+              :icon="ownOver(e, { icon: categoryIcon(e.category), hue: ROW_HUE }).icon"
+              :hue="ownOver(e, { icon: categoryIcon(e.category), hue: ROW_HUE }).hue"
               :title="e.name || $t('project.console.sensitiveData.untitled')"
               :subtitle="label('categories', e.category)"
               :data-test-id="`sdr-row-${e.id}`"
@@ -126,8 +126,8 @@
         :key="e.id"
         :title="e.name || $t('project.console.sensitiveData.untitled')"
         :subtitle="label('categories', e.category)"
-        :icon="categoryIcon(e.category)"
-        hue="teal"
+        :icon="ownOver(e, { icon: categoryIcon(e.category), hue: 'teal' }).icon"
+        :hue="ownOver(e, { icon: categoryIcon(e.category), hue: 'teal' }).hue"
         :meta="footLine(e)"
         clickable
         :data-test-id="`sdr-card-${e.id}`"
@@ -176,8 +176,8 @@
     <PanelHeader
       :title="draft.name || $t('project.console.sensitiveData.untitled')"
       :subtitle="recordSubtitle"
-      :icon="categoryIcon(draft.category)"
-      tint="teal"
+      :icon="ownOver(draft, { icon: categoryIcon(draft.category), hue: 'teal' }).icon"
+      :tint="ownOver(draft, { icon: categoryIcon(draft.category), hue: 'teal' }).hue"
       :back-label="$t('project.console.sensitiveData.back')"
       :delete-label="$t('project.console.sensitiveData.delete')"
       :editable="editable"
@@ -233,6 +233,14 @@
               data-test-id="sdr-name"
             />
           </CFormGroup>
+          <ItemTileInput
+            :icon="draft.icon"
+            :color="draft.color"
+            :disabled="!editable"
+            test-id="sdr"
+            @update:icon="draft.icon = $event || ''"
+            @update:color="draft.color = $event || ''"
+          />
           <CFormGroup
             input-id="sdr-description"
             :label="$t('project.console.sensitiveData.fields.description')"
@@ -557,6 +565,8 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import { ownOver } from '@/utils/itemNav'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'

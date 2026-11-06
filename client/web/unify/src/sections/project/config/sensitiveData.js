@@ -160,6 +160,8 @@ export const sensitiveDataFromApi = raw => {
     controls: m.controls || [],
     recipients: m.recipients || [],
     countries: m.countries || [],
+    icon: m.icon || '',
+    color: m.color || '',
     createdAt: raw.createdAt || null,
     updatedAt: raw.updatedAt || null,
     updatedBy: id(raw.updatedBy) || id(raw.createdBy),
@@ -185,6 +187,8 @@ export const sensitiveDataPayload = e => ({
   controls: [...e.controls],
   recipients: [...e.recipients],
   countries: [...e.countries],
+  icon: e.icon || '',
+  color: e.color || '',
   ...(e.updatedAt ? { updatedAt: e.updatedAt } : {}),
 })
 

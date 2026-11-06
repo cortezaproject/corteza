@@ -37,8 +37,8 @@
           <template #body="{ data: p }">
             <CEntityLabel
               size="sm"
-              :icon="policyKindIcon(p.kind)"
-              :hue="kindHue(p)"
+              :icon="policyTile(p).icon"
+              :hue="policyTile(p).hue"
               :title="p.title || $t('project.console.policies.untitled')"
               :subtitle="categoryLine(p)"
               :data-test-id="`policy-row-${p.id}`"
@@ -81,8 +81,8 @@
         :key="p.id"
         :title="p.title || $t('project.console.policies.untitled')"
         :subtitle="categoryLine(p)"
-        :icon="policyKindIcon(p.kind)"
-        :hue="kindHue(p)"
+        :icon="policyTile(p).icon"
+        :hue="policyTile(p).hue"
         :meta="updatedLine(p)"
         clickable
         :data-test-id="`policy-card-${p.id}`"
@@ -112,8 +112,8 @@
     <PanelHeader
       :title="draft.title || $t('project.console.policies.untitled')"
       :subtitle="categoryLine(draft)"
-      :icon="policyKindIcon(draft.kind)"
-      :tint="kindHue(draft)"
+      :icon="policyTile(draft).icon"
+      :tint="policyTile(draft).hue"
       :back-label="$t('project.console.policies.back')"
       :delete-label="$t('project.console.policies.delete')"
       :deletable="!!draft.id"
@@ -199,6 +199,14 @@
                 data-test-id="policy-title"
               />
             </CFormGroup>
+            <ItemTileInput
+              :icon="draft.icon"
+              :color="draft.color"
+              :disabled="!editable"
+              test-id="policy"
+              @update:icon="draft.icon = $event || ''"
+              @update:color="draft.color = $event || ''"
+            />
             <CFormGroup
               input-id="policy-category"
               :label="$t('project.console.policies.fields.category')"
@@ -299,6 +307,8 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import { ownOver } from '@/utils/itemNav'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
@@ -420,6 +430,9 @@ const versionName = label => {
 }
 
 const kindHue = p => (p.kind === 'pdf' ? 'red' : 'blue')
+
+// A policy's tile: its own icon and colour over its kind's.
+const policyTile = p => ownOver(p, { icon: policyKindIcon(p.kind), hue: kindHue(p) })
 
 const categoryLine = p =>
   [

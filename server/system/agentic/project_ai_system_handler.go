@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"reflect"
 	"slices"
 	"strings"
@@ -243,6 +244,9 @@ func aiSystemInProject(ctx context.Context, projectID, id uint64) (*sysTypes.Pro
 // and the oversight and transparency texts are laid over copies of the stored
 // ones, so what is not sent keeps its value.
 func applyAiSystemArgs(a *sysTypes.ProjectAiSystem, args map[string]any) (err error) {
+	if err = iconargs.Apply(args, &a.Meta.Icon, &a.Meta.Color); err != nil {
+		return err
+	}
 	if err = setName(args, "name", &a.Meta.Short); err != nil {
 		return
 	}

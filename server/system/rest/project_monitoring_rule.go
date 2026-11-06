@@ -96,6 +96,8 @@ func (ctrl *ProjectMonitoringRule) beforeCreate(ctx context.Context, res *types.
 	res.Meta = types.ProjectMonitoringRuleMeta{
 		WindowN: r.WindowN, WindowUnit: r.WindowUnit, Count: r.Count, Steps: r.Steps, Notes: r.Notes,
 		Actions: r.Actions,
+		Icon:    r.Icon,
+		Color:   r.Color,
 	}
 	return nil
 }
@@ -106,6 +108,8 @@ func (ctrl *ProjectMonitoringRule) beforeUpdate(ctx context.Context, res *types.
 	res.Meta = types.ProjectMonitoringRuleMeta{
 		WindowN: r.WindowN, WindowUnit: r.WindowUnit, Count: r.Count, Steps: r.Steps, Notes: r.Notes,
 		Actions: r.Actions,
+		Icon:    r.Icon,
+		Color:   r.Color,
 	}
 	return nil
 }

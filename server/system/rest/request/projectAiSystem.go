@@ -137,6 +137,16 @@ type (
 		//
 		// EU AI Act risk class (prohibited|high|limited|minimal)
 		RiskClass string
+
+		// Icon POST parameter
+		//
+		// Preset icon of its tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette colour of its tile
+		Color string
 	}
 
 	ProjectAiSystemRead struct {
@@ -211,6 +221,16 @@ type (
 		//
 		// Last update timestamp
 		UpdatedAt *time.Time
+
+		// Icon POST parameter
+		//
+		// Preset icon of its tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette colour of its tile
+		Color string
 	}
 
 	ProjectAiSystemDelete struct {
@@ -432,6 +452,8 @@ func (r ProjectAiSystemCreate) Auditable() map[string]interface{} {
 		"oversight":        r.Oversight,
 		"transparency":     r.Transparency,
 		"riskClass":        r.RiskClass,
+		"icon":             r.Icon,
+		"color":            r.Color,
 	}
 }
 
@@ -483,6 +505,16 @@ func (r ProjectAiSystemCreate) GetTransparency() *types.ProjectAiSystemTranspare
 // Auditable returns all auditable/loggable parameters
 func (r ProjectAiSystemCreate) GetRiskClass() string {
 	return r.RiskClass
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemCreate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemCreate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -583,6 +615,20 @@ func (r *ProjectAiSystemCreate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -666,6 +712,20 @@ func (r *ProjectAiSystemCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["riskClass"]; ok && len(val) > 0 {
 			r.RiskClass, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -754,6 +814,8 @@ func (r ProjectAiSystemUpdate) Auditable() map[string]interface{} {
 		"transparency":      r.Transparency,
 		"riskClass":         r.RiskClass,
 		"updatedAt":         r.UpdatedAt,
+		"icon":              r.Icon,
+		"color":             r.Color,
 	}
 }
 
@@ -815,6 +877,16 @@ func (r ProjectAiSystemUpdate) GetRiskClass() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectAiSystemUpdate) GetUpdatedAt() *time.Time {
 	return r.UpdatedAt
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemUpdate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemUpdate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -922,6 +994,20 @@ func (r *ProjectAiSystemUpdate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -1012,6 +1098,20 @@ func (r *ProjectAiSystemUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["updatedAt"]; ok && len(val) > 0 {
 			r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
 			if err != nil {
 				return err
 			}

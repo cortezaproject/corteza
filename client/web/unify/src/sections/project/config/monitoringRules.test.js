@@ -41,6 +41,8 @@ const raw = {
   riskScenarioID: '31',
   ownerID: '0',
   meta: {
+    icon: 'pi pi-shield',
+    color: 'teal',
     windowN: 2,
     windowUnit: 'hours',
     steps: [
@@ -93,6 +95,8 @@ describe('monitoring rule records', () => {
       ],
       notes: 'Someone works around the blacklist.',
       actions: [],
+      icon: 'pi pi-shield',
+      color: 'teal',
     })
   })
 

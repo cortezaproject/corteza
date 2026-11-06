@@ -84,6 +84,8 @@ func (ctrl *ProjectDpia) beforeCreate(ctx context.Context, res *types.ProjectDpi
 		Subjects:       r.Subjects,
 		Resources:      r.Resources,
 		Classification: r.Classification,
+		Icon:           r.Icon,
+		Color:          r.Color,
 	}
 	return nil
 }
@@ -96,6 +98,8 @@ func (ctrl *ProjectDpia) beforeUpdate(ctx context.Context, res *types.ProjectDpi
 		Subjects:       r.Subjects,
 		Resources:      r.Resources,
 		Classification: r.Classification,
+		Icon:           r.Icon,
+		Color:          r.Color,
 	}
 	return nil
 }

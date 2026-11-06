@@ -92,6 +92,8 @@ export const aiSystemFromApi = raw => ({
   classification: raw.meta?.classification || {},
   oversight: raw.meta?.oversight || {},
   transparency: raw.meta?.transparency || {},
+  icon: raw.meta?.icon || '',
+  color: raw.meta?.color || '',
   entries: (raw.entries || []).map(e => e.resourceRef),
   createdAt: raw.createdAt || '',
   updatedAt: raw.updatedAt || '',
@@ -108,6 +110,8 @@ export const aiSystemPayload = s => ({
   intendedPurpose: s.intendedPurpose,
   expectedEndUsers: s.expectedEndUsers,
   riskClass: s.riskClass,
+  icon: s.icon || '',
+  color: s.color || '',
   ...(Object.values(s.classification || {}).some(v => (Array.isArray(v) ? v.length : v))
     ? { classification: s.classification }
     : {}),

@@ -64,3 +64,10 @@ export function cardTile({ icon, color, kind, active = true }) {
     hue: !active ? 'gray' : isHue(color) ? color : own.hue,
   }
 }
+
+// An item's own icon and colour over the tile its register draws otherwise,
+// which says something of its own (its kind, its category); either one the
+// item did not pick stays as the register draws it.
+export function ownOver({ icon, color } = {}, fallback) {
+  return { icon: icon || fallback.icon, hue: isHue(color) ? color : fallback.hue }
+}

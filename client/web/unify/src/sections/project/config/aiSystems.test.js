@@ -23,6 +23,8 @@ const row = {
   handle: 'reply',
   riskClass: 'limited',
   meta: {
+    icon: 'pi pi-shield',
+    color: 'teal',
     short: 'Ticket reply assistant',
     description: 'd',
     intendedPurpose: 'Drafts replies for an agent to review.',
@@ -52,6 +54,8 @@ describe('AI system records', () => {
       intendedPurpose: 'Drafts replies for an agent to review.',
       expectedEndUsers: 'Support agents',
       riskClass: 'limited',
+      icon: 'pi pi-shield',
+      color: 'teal',
     })
   })
 

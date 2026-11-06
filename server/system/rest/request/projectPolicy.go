@@ -162,6 +162,16 @@ type (
 		//
 		// Attached PDF file size
 		FileSize string
+
+		// Icon POST parameter
+		//
+		// Preset icon of its tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette colour of its tile
+		Color string
 	}
 
 	ProjectPolicyRead struct {
@@ -251,6 +261,16 @@ type (
 		//
 		// Last update timestamp
 		UpdatedAt *time.Time
+
+		// Icon POST parameter
+		//
+		// Preset icon of its tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette colour of its tile
+		Color string
 	}
 
 	ProjectPolicyDelete struct {
@@ -465,6 +485,8 @@ func (r ProjectPolicyCreate) Auditable() map[string]interface{} {
 		"history":    r.History,
 		"fileName":   r.FileName,
 		"fileSize":   r.FileSize,
+		"icon":       r.Icon,
+		"color":      r.Color,
 	}
 }
 
@@ -531,6 +553,16 @@ func (r ProjectPolicyCreate) GetFileName() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectPolicyCreate) GetFileSize() string {
 	return r.FileSize
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectPolicyCreate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectPolicyCreate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -619,6 +651,20 @@ func (r *ProjectPolicyCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["fileSize"]; ok && len(val) > 0 {
 				r.FileSize, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -716,6 +762,20 @@ func (r *ProjectPolicyCreate) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{
@@ -803,6 +863,8 @@ func (r ProjectPolicyUpdate) Auditable() map[string]interface{} {
 		"fileName":        r.FileName,
 		"fileSize":        r.FileSize,
 		"updatedAt":       r.UpdatedAt,
+		"icon":            r.Icon,
+		"color":           r.Color,
 	}
 }
 
@@ -879,6 +941,16 @@ func (r ProjectPolicyUpdate) GetFileSize() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectPolicyUpdate) GetUpdatedAt() *time.Time {
 	return r.UpdatedAt
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectPolicyUpdate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectPolicyUpdate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -974,6 +1046,20 @@ func (r *ProjectPolicyUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["updatedAt"]; ok && len(val) > 0 {
 				r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -1074,6 +1160,20 @@ func (r *ProjectPolicyUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["updatedAt"]; ok && len(val) > 0 {
 			r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
 			if err != nil {
 				return err
 			}

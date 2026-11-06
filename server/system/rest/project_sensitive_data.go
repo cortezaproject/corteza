@@ -93,6 +93,8 @@ func (ctrl *ProjectSensitiveData) beforeCreate(ctx context.Context, res *types.P
 		Controls:    r.Controls,
 		Recipients:  r.Recipients,
 		Countries:   r.Countries,
+		Icon:        r.Icon,
+		Color:       r.Color,
 	}
 	return nil
 }
@@ -113,6 +115,8 @@ func (ctrl *ProjectSensitiveData) beforeUpdate(ctx context.Context, res *types.P
 		Controls:    r.Controls,
 		Recipients:  r.Recipients,
 		Countries:   r.Countries,
+		Icon:        r.Icon,
+		Color:       r.Color,
 	}
 	return nil
 }

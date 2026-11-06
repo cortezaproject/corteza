@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -78,6 +79,8 @@ func aiSystemArgs() []mcp.ToolOption {
 	return []mcp.ToolOption{
 		mcp.WithString("handle", mcp.Description("Optional short identifier, unique in the project.")),
 		mcp.WithString("description", mcp.Description("What the system does, in a sentence or two.")),
+		mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+		mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 		mcp.WithString("intendedPurpose", mcp.Description("What the system is for, who uses it, and what decisions it informs or makes. Markdown, shown formatted.")),
 		mcp.WithString("expectedEndUsers", mcp.Description("The groups the system acts on or is used by, e.g. \"Patients, clinic staff\". Vulnerable groups named here carry through to the risk scenarios.")),
 		mcp.WithString("entries", mcp.Description(aiSystemEntriesDoc+listArgNote)),

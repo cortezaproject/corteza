@@ -60,6 +60,8 @@ export const policyFromApi = raw => {
     })),
     fileName: m.fileName || '',
     fileSize: m.fileSize || '',
+    icon: m.icon || '',
+    color: m.color || '',
     createdAt: raw.createdAt || null,
     updatedAt: raw.updatedAt || null,
     createdBy: id(raw.createdBy),
@@ -89,7 +91,16 @@ export const bumpVersion = v => {
 }
 
 // The fields a person edits on a policy: what an autosave compares.
-export const POLICY_CONTENT = ['title', 'category', 'status', 'appVersion', 'ownerID', 'body']
+export const POLICY_CONTENT = [
+  'title',
+  'category',
+  'status',
+  'appVersion',
+  'ownerID',
+  'body',
+  'icon',
+  'color',
+]
 
 // What an autosave compares, or null while the policy has no title.
 export const policySnapshot = p =>
@@ -124,6 +135,8 @@ export const policyPayload = p => ({
   history: p.history.map(h => ({ ...h, by: h.by || '0' })),
   fileName: p.fileName,
   fileSize: p.fileSize,
+  icon: p.icon || '',
+  color: p.color || '',
   ...(p.updatedAt ? { updatedAt: p.updatedAt } : {}),
 })
 

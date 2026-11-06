@@ -143,8 +143,8 @@
         :key="r.id"
         :title="r.name || $t(`${T}.untitled`)"
         :subtitle="scenarioName(r.riskScenarioID)"
-        :icon="RULE.icon"
-        :hue="RULE.hue"
+        :icon="ownOver(r, RULE).icon"
+        :hue="ownOver(r, RULE).hue"
         clickable
         :data-test-id="`mr-card-${r.id}`"
         @click="open(r.id)"
@@ -198,6 +198,7 @@
 </template>
 
 <script setup>
+import { ownOver } from '@/utils/itemNav'
 import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

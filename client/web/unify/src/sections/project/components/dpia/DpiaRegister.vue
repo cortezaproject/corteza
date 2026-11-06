@@ -107,8 +107,8 @@
         :key="d.id"
         :title="d.name || $t('project.console.dpia.untitled')"
         :subtitle="componentsLine(d)"
-        :icon="DPIA.icon"
-        :hue="DPIA.hue"
+        :icon="ownOver(d, DPIA).icon"
+        :hue="ownOver(d, DPIA).hue"
         :meta="subjectsLine(d)"
         clickable
         :data-test-id="`dpia-card-${d.id}`"
@@ -163,8 +163,8 @@
     <PanelHeader
       :title="draft.name || $t('project.console.dpia.untitled')"
       :subtitle="$t('project.console.dpia.subtitle')"
-      :icon="DPIA.icon"
-      :tint="DPIA.hue"
+      :icon="ownOver(draft, DPIA).icon"
+      :tint="ownOver(draft, DPIA).hue"
       :back-label="$t('project.console.dpia.back')"
       :delete-label="$t('project.console.dpia.delete')"
       :deletable="!!draft.id"
@@ -197,6 +197,14 @@
                 data-test-id="dpia-name"
               />
             </CFormGroup>
+            <ItemTileInput
+              :icon="draft.icon"
+              :color="draft.color"
+              :disabled="!editable"
+              test-id="dpia"
+              @update:icon="draft.icon = $event || ''"
+              @update:color="draft.color = $event || ''"
+            />
             <CFormGroup input-id="dpia-purpose" :label="$t('project.console.dpia.fields.purpose')">
               <MarkdownTextarea
                 id="dpia-purpose"
@@ -275,6 +283,8 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import { ownOver } from '@/utils/itemNav'
 import {
   components,
   resourceKind,

@@ -95,8 +95,8 @@
         :key="s.id"
         :title="s.name || $t('project.console.aiSystems.untitled')"
         :subtitle="componentsLine(s)"
-        :icon="AI_SYSTEM.icon"
-        :hue="AI_SYSTEM.hue"
+        :icon="ownOver(s, AI_SYSTEM).icon"
+        :hue="ownOver(s, AI_SYSTEM).hue"
         :meta="governanceLine(s)"
         clickable
         :data-test-id="`ais-card-${s.id}`"
@@ -172,8 +172,8 @@
     <PanelHeader
       :title="draft.name || $t('project.console.aiSystems.untitled')"
       :subtitle="$t('project.console.aiSystems.subtitle')"
-      :icon="AI_SYSTEM.icon"
-      :tint="AI_SYSTEM.hue"
+      :icon="ownOver(draft, AI_SYSTEM).icon"
+      :tint="ownOver(draft, AI_SYSTEM).hue"
       :back-label="$t('project.console.aiSystems.back')"
       :delete-label="$t('project.console.aiSystems.delete')"
       :deletable="!!draft.id"
@@ -214,6 +214,14 @@
                 data-test-id="ais-name"
               />
             </CFormGroup>
+            <ItemTileInput
+              :icon="draft.icon"
+              :color="draft.color"
+              :disabled="!editable"
+              test-id="ais"
+              @update:icon="draft.icon = $event || ''"
+              @update:color="draft.color = $event || ''"
+            />
             <CFormGroup
               input-id="ais-purpose"
               :label="$t('project.console.aiSystems.fields.purpose')"
@@ -406,6 +414,8 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import { ownOver } from '@/utils/itemNav'
 import {
   components,
   hue,

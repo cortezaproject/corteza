@@ -117,6 +117,16 @@ type (
 		//
 		// Answers to the GDPR Art. 35 screening questions
 		Classification *types.ProjectDpiaClassification
+
+		// Icon POST parameter
+		//
+		// Preset icon of its tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette colour of its tile
+		Color string
 	}
 
 	ProjectDpiaRead struct {
@@ -176,6 +186,16 @@ type (
 		//
 		// Last update timestamp
 		UpdatedAt *time.Time
+
+		// Icon POST parameter
+		//
+		// Preset icon of its tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette colour of its tile
+		Color string
 	}
 
 	ProjectDpiaDelete struct {
@@ -348,6 +368,8 @@ func (r ProjectDpiaCreate) Auditable() map[string]interface{} {
 		"basis":          r.Basis,
 		"resources":      r.Resources,
 		"classification": r.Classification,
+		"icon":           r.Icon,
+		"color":          r.Color,
 	}
 }
 
@@ -384,6 +406,16 @@ func (r ProjectDpiaCreate) GetResources() []string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectDpiaCreate) GetClassification() *types.ProjectDpiaClassification {
 	return r.Classification
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectDpiaCreate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectDpiaCreate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -446,6 +478,20 @@ func (r *ProjectDpiaCreate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -498,6 +544,20 @@ func (r *ProjectDpiaCreate) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["classification"]; ok {
 			r.Classification, err = types.ParseProjectDpiaClassification(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -583,6 +643,8 @@ func (r ProjectDpiaUpdate) Auditable() map[string]interface{} {
 		"resources":      r.Resources,
 		"classification": r.Classification,
 		"updatedAt":      r.UpdatedAt,
+		"icon":           r.Icon,
+		"color":          r.Color,
 	}
 }
 
@@ -629,6 +691,16 @@ func (r ProjectDpiaUpdate) GetClassification() *types.ProjectDpiaClassification 
 // Auditable returns all auditable/loggable parameters
 func (r ProjectDpiaUpdate) GetUpdatedAt() *time.Time {
 	return r.UpdatedAt
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectDpiaUpdate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectDpiaUpdate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -698,6 +770,20 @@ func (r *ProjectDpiaUpdate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -757,6 +843,20 @@ func (r *ProjectDpiaUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["updatedAt"]; ok && len(val) > 0 {
 			r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
 			if err != nil {
 				return err
 			}

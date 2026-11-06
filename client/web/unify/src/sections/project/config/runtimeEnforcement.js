@@ -58,6 +58,8 @@ export const enforcementFromApi = raw => ({
   source: raw.meta?.source === 'file' ? 'file' : 'text',
   fileName: raw.meta?.fileName || '',
   notes: raw.meta?.notes || '',
+  icon: raw.meta?.icon || '',
+  color: raw.meta?.color || '',
   fires: Number(raw.fires) || 0,
   createdAt: raw.createdAt || '',
   updatedAt: raw.updatedAt || '',
@@ -79,6 +81,8 @@ export const enforcementPayload = e => ({
   source: e.source,
   fileName: e.source === 'file' ? e.fileName : '',
   notes: e.notes,
+  icon: e.icon || '',
+  color: e.color || '',
 })
 
 export const enforcementSnapshot = e => JSON.stringify(enforcementPayload(e))

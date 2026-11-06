@@ -47,6 +47,8 @@ describe('dpiaFromApi', () => {
         crit: ['3', '8'],
         exempt: '',
       },
+      icon: '',
+      color: '',
       createdAt: '2026-10-01T10:00:00Z',
       updatedAt: '2026-10-02T10:00:00Z',
     })
@@ -74,6 +76,8 @@ describe('dpiaPayload', () => {
         crit: ['3', '8'],
         exempt: '',
       },
+      icon: '',
+      color: '',
     })
   })
 

@@ -94,6 +94,8 @@ func (ctrl *ProjectFriaScenario) beforeCreate(ctx context.Context, res *types.Pr
 		HarmVectorsDescription: r.HarmVectorsDescription,
 		Framework:              r.Framework,
 		Kind:                   r.Kind,
+		Icon:                   r.Icon,
+		Color:                  r.Color,
 	}
 	return nil
 }
@@ -116,6 +118,8 @@ func (ctrl *ProjectFriaScenario) beforeUpdate(ctx context.Context, res *types.Pr
 		HarmVectorsDescription: r.HarmVectorsDescription,
 		Framework:              r.Framework,
 		Kind:                   r.Kind,
+		Icon:                   r.Icon,
+		Color:                  r.Color,
 	}
 	return nil
 }

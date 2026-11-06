@@ -87,6 +87,8 @@ export const ruleFromApi = raw => {
     })),
     notes: m.notes || '',
     actions: (Array.isArray(m.actions) ? m.actions : []).map(actionFromApi),
+    icon: m.icon || '',
+    color: m.color || '',
     fires: Number(raw.fires) || 0,
     createdAt: raw.createdAt || '',
     updatedAt: raw.updatedAt || '',
@@ -114,6 +116,8 @@ export const rulePayload = r => {
     })),
     notes: r.notes,
     actions: r.actions.map(actionPayload),
+    icon: r.icon || '',
+    color: r.color || '',
   }
 }
 

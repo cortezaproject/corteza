@@ -86,6 +86,8 @@ func (ctrl *ProjectPolicy) beforeCreate(ctx context.Context, res *types.ProjectP
 		History:    r.History,
 		FileName:   r.FileName,
 		FileSize:   r.FileSize,
+		Icon:       r.Icon,
+		Color:      r.Color,
 	}
 	return nil
 }
@@ -99,6 +101,8 @@ func (ctrl *ProjectPolicy) beforeUpdate(ctx context.Context, res *types.ProjectP
 		History:    r.History,
 		FileName:   r.FileName,
 		FileSize:   r.FileSize,
+		Icon:       r.Icon,
+		Color:      r.Color,
 	}
 	return nil
 }

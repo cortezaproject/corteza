@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardTile, itemNavGroups, itemRow, itemTile } from './itemNav'
+import { cardTile, itemNavGroups, itemRow, itemTile, ownOver } from './itemNav'
 
 const KIND = 'pi pi-sparkles'
 
@@ -100,5 +100,21 @@ describe('cardTile', () => {
       kind: 'automation:ng-automation',
     })
     expect(tile.image).toBe('https://x/y.png')
+  })
+})
+
+describe('ownOver', () => {
+  const fallback = { icon: 'pi pi-file', hue: 'gray' }
+  it('takes what the item picked and keeps the rest as the register draws it', () => {
+    expect(ownOver({ icon: 'pi pi-shield', color: 'teal' }, fallback)).toEqual({
+      icon: 'pi pi-shield',
+      hue: 'teal',
+    })
+    expect(ownOver({ icon: 'pi pi-shield' }, fallback)).toEqual({
+      icon: 'pi pi-shield',
+      hue: 'gray',
+    })
+    expect(ownOver({ color: 'not-a-hue' }, fallback)).toEqual(fallback)
+    expect(ownOver(undefined, fallback)).toEqual(fallback)
   })
 })

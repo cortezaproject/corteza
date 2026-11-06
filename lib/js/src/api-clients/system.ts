@@ -13280,6 +13280,8 @@ export default class System {
       oversight,
       transparency,
       riskClass,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -13301,6 +13303,8 @@ export default class System {
       oversight,
       transparency,
       riskClass,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -13385,6 +13389,8 @@ export default class System {
       transparency,
       riskClass,
       updatedAt,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -13411,6 +13417,8 @@ export default class System {
       transparency,
       riskClass,
       updatedAt,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -13656,6 +13664,8 @@ export default class System {
       harmVectorsDescription,
       framework,
       kind,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -13682,6 +13692,8 @@ export default class System {
       harmVectorsDescription,
       framework,
       kind,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -13771,6 +13783,8 @@ export default class System {
       framework,
       kind,
       updatedAt,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -13802,6 +13816,8 @@ export default class System {
       framework,
       kind,
       updatedAt,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -13952,6 +13968,8 @@ export default class System {
       history,
       fileName,
       fileSize,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -13976,6 +13994,8 @@ export default class System {
       history,
       fileName,
       fileSize,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -14063,6 +14083,8 @@ export default class System {
       fileName,
       fileSize,
       updatedAt,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -14092,6 +14114,8 @@ export default class System {
       fileName,
       fileSize,
       updatedAt,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -14247,6 +14271,8 @@ export default class System {
       controls,
       recipients,
       countries,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -14276,6 +14302,8 @@ export default class System {
       controls,
       recipients,
       countries,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -14368,6 +14396,8 @@ export default class System {
       recipients,
       countries,
       updatedAt,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -14402,6 +14432,8 @@ export default class System {
       recipients,
       countries,
       updatedAt,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -15430,7 +15462,8 @@ export default class System {
 
   // Create DPIA process
   async projectDpiaCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, name, purpose, subjects, basis, resources, classification } = (a as KV) || {}
+    const { projectID, name, purpose, subjects, basis, resources, classification, icon, color } =
+      (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -15448,6 +15481,8 @@ export default class System {
       basis,
       resources,
       classification,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -15529,6 +15564,8 @@ export default class System {
       resources,
       classification,
       updatedAt,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -15552,6 +15589,8 @@ export default class System {
       resources,
       classification,
       updatedAt,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -16024,6 +16063,8 @@ export default class System {
       source,
       fileName,
       notes,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -16050,6 +16091,8 @@ export default class System {
       source,
       fileName,
       notes,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -16139,6 +16182,8 @@ export default class System {
       fileName,
       notes,
       updatedAt,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -16170,6 +16215,8 @@ export default class System {
       fileName,
       notes,
       updatedAt,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -16358,6 +16405,8 @@ export default class System {
       steps,
       notes,
       actions,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -16381,6 +16430,8 @@ export default class System {
       steps,
       notes,
       actions,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -16467,6 +16518,8 @@ export default class System {
       notes,
       actions,
       updatedAt,
+      icon,
+      color,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -16495,6 +16548,8 @@ export default class System {
       notes,
       actions,
       updatedAt,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)

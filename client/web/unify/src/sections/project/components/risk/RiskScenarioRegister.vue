@@ -138,8 +138,8 @@
           <template #body="{ data: s }">
             <CEntityLabel
               size="sm"
-              :icon="scenarioKindIcon(s.kind)"
-              :hue="scenarioKindHue(s.kind)"
+              :icon="scenarioTile(s).icon"
+              :hue="scenarioTile(s).hue"
               :title="s.title || $t('project.console.risk.untitled')"
               :subtitle="metaLine(s)"
               :data-test-id="`risk-row-${s.id}`"
@@ -206,8 +206,8 @@
         v-for="s in shown"
         :key="s.id"
         :title="s.title || $t('project.console.risk.untitled')"
-        :icon="scenarioKindIcon(s.kind)"
-        :hue="scenarioKindHue(s.kind)"
+        :icon="scenarioTile(s).icon"
+        :hue="scenarioTile(s).hue"
         :meta="updatedLine(s)"
         clickable
         :data-test-id="`risk-card-${s.id}`"
@@ -249,8 +249,8 @@
     <PanelHeader
       :title="draft.title || $t('project.console.risk.untitled')"
       :subtitle="`${$t(`project.console.risk.kinds.${draft.kind}`)} · ${framework.name}`"
-      :icon="scenarioKindIcon(draft.kind)"
-      :tint="scenarioKindHue(draft.kind)"
+      :icon="scenarioTile(draft).icon"
+      :tint="scenarioTile(draft).hue"
       :back-label="$t('project.console.risk.back')"
       :delete-label="$t('project.console.risk.delete')"
       :editable="editable"
@@ -295,6 +295,14 @@
             data-test-id="risk-title"
           />
         </CFormGroup>
+        <ItemTileInput
+          :icon="draft.icon"
+          :color="draft.color"
+          :disabled="!editable"
+          test-id="risk"
+          @update:icon="draft.icon = $event || ''"
+          @update:color="draft.color = $event || ''"
+        />
         <CFormGroup
           input-id="risk-description"
           :label="$t('project.console.risk.fields.description')"
@@ -561,6 +569,8 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import { ownOver } from '@/utils/itemNav'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
@@ -616,6 +626,10 @@ import RiskFrameworkPanel from './RiskFrameworkPanel.vue'
 // scenario picks its triggers, parties, groups, values and vectors from that
 // framework's options. Under Policies and Risk an explainer stands in for the
 // section's lead.
+// A scenario's tile: its own icon and colour over its kind's.
+const scenarioTile = s =>
+  ownOver(s, { icon: scenarioKindIcon(s.kind), hue: scenarioKindHue(s.kind) })
+
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },

@@ -12,8 +12,8 @@
     <PanelHeader
       :title="draft.name || $t(`${T}.untitled`)"
       :subtitle="headLine"
-      :icon="RULE.icon"
-      :tint="RULE.hue"
+      :icon="ownOver(draft, RULE).icon"
+      :tint="ownOver(draft, RULE).hue"
       :back-label="$t(`${T}.back`)"
       :delete-label="$t(`${T}.delete`)"
       :deletable="!!draft.id"
@@ -74,6 +74,14 @@
               data-test-id="mr-name"
             />
           </CFormGroup>
+          <ItemTileInput
+            :icon="draft.icon"
+            :color="draft.color"
+            :disabled="!editable"
+            test-id="mr"
+            @update:icon="draft.icon = $event || ''"
+            @update:color="draft.color = $event || ''"
+          />
 
           <CFormGroup input-id="mr-scenario" :label="$t(`${T}.fields.scenario`)">
             <CInputSelect
@@ -258,6 +266,8 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import { ownOver } from '@/utils/itemNav'
 import {
   components,
   hue,

@@ -7079,6 +7079,9 @@ paths:
                                 classification:
                                     type: object
                                     description: Answers to the EU AI Act classification questions
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 description:
                                     type: string
                                     description: Description
@@ -7088,6 +7091,9 @@ paths:
                                 handle:
                                     type: string
                                     description: Handle
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 intendedPurpose:
                                     type: string
                                     description: Intended purpose of the AI system
@@ -7201,6 +7207,9 @@ paths:
                                 classification:
                                     type: object
                                     description: Answers to the EU AI Act classification questions
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 description:
                                     type: string
                                     description: Description
@@ -7210,6 +7219,9 @@ paths:
                                 handle:
                                     type: string
                                     description: Handle
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 intendedPurpose:
                                     type: string
                                     description: Intended purpose of the AI system
@@ -7888,6 +7900,12 @@ paths:
                                 classification:
                                     type: object
                                     description: Answers to the GDPR Art. 35 screening questions
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 name:
                                     type: string
                                     description: Name of the processing operation
@@ -8003,6 +8021,12 @@ paths:
                                 classification:
                                     type: object
                                     description: Answers to the GDPR Art. 35 screening questions
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 name:
                                     type: string
                                     description: Name of the processing operation
@@ -8627,6 +8651,9 @@ paths:
                                     type: string
                                     format: uint64
                                     description: AI system this scenario assesses
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 description:
                                     type: string
                                     description: Harm description
@@ -8641,6 +8668,9 @@ paths:
                                 harmVectorsDescription:
                                     type: string
                                     description: AI harm vector description
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 impactedParties:
                                     type: array
                                     items:
@@ -8775,6 +8805,9 @@ paths:
                                     type: string
                                     format: uint64
                                     description: AI system this scenario assesses
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 description:
                                     type: string
                                     description: Harm description
@@ -8789,6 +8822,9 @@ paths:
                                 harmVectorsDescription:
                                     type: string
                                     description: AI harm vector description
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 impactedParties:
                                     type: array
                                     items:
@@ -9683,9 +9719,15 @@ paths:
                                         type: object
                                         description: types.ProjectMonitoringRuleAction
                                     description: What the rule files in Manage each time it fires
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 count:
                                     type: integer
                                     description: Occurrences needed inside the period
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 name:
                                     type: string
                                     description: What the rule would tell you
@@ -9819,9 +9861,15 @@ paths:
                                         type: object
                                         description: types.ProjectMonitoringRuleAction
                                     description: What the rule files in Manage each time it fires
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 count:
                                     type: integer
                                     description: Occurrences needed inside the period
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 name:
                                     type: string
                                     description: What the rule would tell you
@@ -10106,6 +10154,9 @@ paths:
                                     items:
                                         type: string
                                     description: Policy clauses
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 fileName:
                                     type: string
                                     description: Attached PDF file name
@@ -10118,6 +10169,9 @@ paths:
                                         type: object
                                         description: types.ProjectPolicyHistoryEntry
                                     description: Version history
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 kind:
                                     type: string
                                     description: Kind (text|pdf); text when empty
@@ -10243,6 +10297,9 @@ paths:
                                     items:
                                         type: string
                                     description: Policy clauses
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 fileName:
                                     type: string
                                     description: Attached PDF file name
@@ -10255,6 +10312,9 @@ paths:
                                         type: object
                                         description: types.ProjectPolicyHistoryEntry
                                     description: Version history
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 kind:
                                     type: string
                                     description: Kind (text|pdf)
@@ -12140,9 +12200,15 @@ paths:
                                     type: string
                                     format: uint64
                                     description: AI system the checked agent belongs to
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 fileName:
                                     type: string
                                     description: The attached list the terms were read from
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 matching:
                                     type: string
                                     description: Matching (stem|exact)
@@ -12282,9 +12348,15 @@ paths:
                                     type: string
                                     format: uint64
                                     description: AI system the checked agent belongs to
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 fileName:
                                     type: string
                                     description: The attached list the terms were read from
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 matching:
                                     type: string
                                     description: Matching (stem|exact)
@@ -12449,6 +12521,9 @@ paths:
                                 category:
                                     type: string
                                     description: Category (personal|special-category|financial|credentials|derived|commercial)
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 controls:
                                     type: array
                                     items:
@@ -12465,6 +12540,9 @@ paths:
                                 description:
                                     type: string
                                     description: Description
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 level:
                                     type: string
                                     description: Level (public|internal|confidential|restricted)
@@ -12608,6 +12686,9 @@ paths:
                                 category:
                                     type: string
                                     description: Category (personal|special-category|financial|credentials|derived|commercial)
+                                color:
+                                    type: string
+                                    description: Palette colour of its tile
                                 controls:
                                     type: array
                                     items:
@@ -12624,6 +12705,9 @@ paths:
                                 description:
                                     type: string
                                     description: Description
+                                icon:
+                                    type: string
+                                    description: Preset icon of its tile
                                 level:
                                     type: string
                                     description: Level (public|internal|confidential|restricted)

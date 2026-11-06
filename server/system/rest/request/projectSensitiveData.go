@@ -187,6 +187,16 @@ type (
 		//
 		// Countries the data goes to
 		Countries []string
+
+		// Icon POST parameter
+		//
+		// Preset icon of its tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette colour of its tile
+		Color string
 	}
 
 	ProjectSensitiveDataRead struct {
@@ -301,6 +311,16 @@ type (
 		//
 		// Last update timestamp
 		UpdatedAt *time.Time
+
+		// Icon POST parameter
+		//
+		// Preset icon of its tile
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette colour of its tile
+		Color string
 	}
 
 	ProjectSensitiveDataDelete struct {
@@ -520,6 +540,8 @@ func (r ProjectSensitiveDataCreate) Auditable() map[string]interface{} {
 		"controls":    r.Controls,
 		"recipients":  r.Recipients,
 		"countries":   r.Countries,
+		"icon":        r.Icon,
+		"color":       r.Color,
 	}
 }
 
@@ -611,6 +633,16 @@ func (r ProjectSensitiveDataCreate) GetRecipients() []string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectSensitiveDataCreate) GetCountries() []string {
 	return r.Countries
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSensitiveDataCreate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSensitiveDataCreate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -718,6 +750,19 @@ func (r *ProjectSensitiveDataCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -846,6 +891,20 @@ func (r *ProjectSensitiveDataCreate) Fill(req *http.Request) (err error) {
 		//        return err
 		//    }
 		//}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{
@@ -938,6 +997,8 @@ func (r ProjectSensitiveDataUpdate) Auditable() map[string]interface{} {
 		"recipients":             r.Recipients,
 		"countries":              r.Countries,
 		"updatedAt":              r.UpdatedAt,
+		"icon":                   r.Icon,
+		"color":                  r.Color,
 	}
 }
 
@@ -1039,6 +1100,16 @@ func (r ProjectSensitiveDataUpdate) GetCountries() []string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectSensitiveDataUpdate) GetUpdatedAt() *time.Time {
 	return r.UpdatedAt
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSensitiveDataUpdate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSensitiveDataUpdate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -1148,6 +1219,20 @@ func (r *ProjectSensitiveDataUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["updatedAt"]; ok && len(val) > 0 {
 				r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -1283,6 +1368,20 @@ func (r *ProjectSensitiveDataUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["updatedAt"]; ok && len(val) > 0 {
 			r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
 			if err != nil {
 				return err
 			}
