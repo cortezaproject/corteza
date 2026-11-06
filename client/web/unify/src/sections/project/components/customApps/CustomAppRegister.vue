@@ -71,8 +71,8 @@
       <CCard
         v-for="c in rows"
         :key="c.applicationID"
-        :icon="ICON"
-        :hue="c.facts.enabled ? APP.hue : 'gray'"
+        :icon="c.tile.icon"
+        :hue="c.tile.hue"
         clickable
         :data-test-id="`ca-card-${c.applicationID}`"
         @click="open(c.applicationID)"
@@ -139,7 +139,8 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
-import { components, resourceKind } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
+import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -172,8 +173,6 @@ const props = defineProps({
 
 defineOptions({ inheritAttrs: false })
 
-const APP = resourceKind('system:application')
-const ICON = APP.icon
 const BASE = 'project.console.customApps'
 
 const { CCard, CCardGrid, CEmptyState, CLabelList, CPill } = components
@@ -199,6 +198,12 @@ const all = computed(() =>
   sortCustomApps(apps.value).map(a => ({
     applicationID: String(a.applicationID),
     facts: customAppFacts(a, modules.value),
+    tile: cardTile({
+      icon: a.meta?.icon,
+      color: a.meta?.color,
+      kind: 'system:application',
+      active: !!a.enabled,
+    }),
   })),
 )
 

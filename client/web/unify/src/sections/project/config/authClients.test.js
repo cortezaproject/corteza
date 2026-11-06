@@ -122,6 +122,23 @@ describe('authClientPayload', () => {
   })
 })
 
+describe('the tile', () => {
+  it('reads a picked tile, sees it changed, and sends it in the meta', () => {
+    const c = toAuthClient({ ...raw, meta: { ...raw.meta, icon: 'pi pi-globe', color: 'teal' } })
+    expect([c.icon, c.color]).toEqual(['pi pi-globe', 'teal'])
+    const form = toForm(c)
+    expect(formChanged(form, toForm(c))).toBe(false)
+    form.color = ''
+    expect(formChanged(form, toForm(c))).toBe(true)
+    const sent = JSON.parse(JSON.stringify(authClientPayload(form, { client: c })))
+    expect(sent.meta).toEqual({
+      name: 'Intake form',
+      description: 'The public intake form',
+      icon: 'pi pi-globe',
+    })
+  })
+})
+
 describe('actingUsers', () => {
   it('lists end-users and members once, by name', () => {
     const got = actingUsers(

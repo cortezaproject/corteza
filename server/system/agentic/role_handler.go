@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strings"
 	"time"
@@ -193,6 +194,9 @@ func (h *roleHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		Handle:    toolkit.Str(args, "handle"),
 		Meta:      &sysTypes.RoleMeta{Description: toolkit.Str(args, "description")},
 	}
+	if err = iconargs.Apply(args, &r.Meta.Icon, &r.Meta.Color); err != nil {
+		return nil, err
+	}
 	if r.Labels, err = labelargs.Apply(ctx, args, r.ProjectID, r); err != nil {
 		return nil, err
 	}
@@ -241,6 +245,12 @@ func (h *roleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp
 			upd.Meta = &sysTypes.RoleMeta{}
 		}
 		upd.Meta.Description = s
+	}
+	if upd.Meta == nil {
+		upd.Meta = &sysTypes.RoleMeta{}
+	}
+	if err = iconargs.Apply(args, &upd.Meta.Icon, &upd.Meta.Color); err != nil {
+		return nil, err
 	}
 	if upd.Labels, err = labelargs.Apply(ctx, args, upd.ProjectID, upd); err != nil {
 		return nil, err

@@ -1,5 +1,6 @@
 <template>
   <Teleport to="#topbar-title" defer>
+    <TopbarTile v-bind="topbarTile" />
     <span>{{ pageTitle }}</span>
   </Teleport>
 
@@ -57,6 +58,13 @@
                 :disabled="!canEdit"
               />
             </CFormGroup>
+            <ItemTileInput
+              :icon="application.meta.icon"
+              :color="application.meta.color"
+              :disabled="!canEdit"
+              @update:icon="application.meta.icon = $event || undefined"
+              @update:color="application.meta.color = $event || undefined"
+            />
 
             <CFormGroup
               :label="$t('general.resourceLabels.field.label')"
@@ -256,6 +264,9 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import TopbarTile from '@/components/TopbarTile.vue'
+import { itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -270,6 +281,7 @@ import {
   useRBACStore,
   useSaveConflict,
   usePresence,
+  resourceKind,
 } from '@planetcrust/human-vue'
 import { appIconMap } from '@/utils/appIcons'
 import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
@@ -302,6 +314,16 @@ const saving = ref(false)
 const deleting = ref(false)
 const restoring = ref(false)
 const application = ref(null)
+
+// The application's own tile before its name in the topbar; none until it picks an icon.
+const topbarTile = computed(() =>
+  itemTopbarTile({
+    icon: application.value?.meta?.icon,
+    color: application.value?.meta?.color,
+    kindIcon: '',
+    hue: resourceKind('system:application').hue,
+  }),
+)
 const { capture, markSaved } = useDraftGuard({
   draft: application,
   busy: () => saving.value || deleting.value,

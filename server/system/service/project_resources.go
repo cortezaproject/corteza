@@ -152,6 +152,8 @@ func (svc *project) projectAiProviders(ctx context.Context, p *types.Project) (t
 			Provider:    lp.Provider,
 			Model:       lp.Config.Model,
 			Description: lp.Meta.Description,
+			Icon:        lp.Meta.Icon,
+			Color:       lp.Meta.Color,
 			Permitted:   permitted[id],
 			Default:     id == dflt,
 			Agents:      used[id],

@@ -270,3 +270,18 @@ func TestSourceGetDeclaresItsRangeArguments(t *testing.T) {
 		assert.Containsf(t, get.InputSchema.Properties, arg, "system_application_source_get must declare %q", arg)
 	}
 }
+
+func TestApplyApplicationTile(t *testing.T) {
+	app := &sysTypes.Application{}
+	require.NoError(t, applyApplicationTile(app, map[string]any{"icon": "pi pi-box", "color": "teal"}))
+	require.Equal(t, "pi pi-box", app.Meta.Icon)
+	require.Equal(t, "teal", app.Meta.Color)
+
+	app.Meta.Description = "kept"
+	require.NoError(t, applyApplicationTile(app, map[string]any{"icon": ""}))
+	require.Empty(t, app.Meta.Icon)
+	require.Equal(t, "teal", app.Meta.Color)
+	require.Equal(t, "kept", app.Meta.Description)
+
+	require.Error(t, applyApplicationTile(app, map[string]any{"color": "not-a-hue"}))
+}

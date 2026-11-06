@@ -16,6 +16,8 @@ type (
 		Provider    string `json:"provider"`
 		Model       string `json:"model,omitempty"`
 		Description string `json:"description,omitempty"`
+		Icon        string `json:"icon,omitempty"`
+		Color       string `json:"color,omitempty"`
 		Permitted   bool   `json:"permitted"`
 		Default     bool   `json:"default"`
 		Agents      int    `json:"agents"`

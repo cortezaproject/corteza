@@ -39,6 +39,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   useNamespaceStore: () => namespaceStore,
   useHistoryBack: () => goBack,
   useBrandLogo: () => ref(''),
+  ITEM_ICONS: [],
   useDraftGuard: () => ({ capture: vi.fn(), reset: vi.fn(), markSaved: vi.fn() }),
   // A pass-through conflict: the save runs with no stamp and never opens.
   useSaveConflict: ({ save }) => ({

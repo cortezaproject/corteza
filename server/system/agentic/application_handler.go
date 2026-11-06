@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
@@ -153,6 +154,9 @@ func (h *applicationHandler) create(ctx context.Context, req mcp.CallToolRequest
 			app.Unify.Kind = sysService.ApplicationKindCustom
 		}
 	}
+	if err = applyApplicationTile(app, args); err != nil {
+		return nil, err
+	}
 	if app.Labels, err = labelargs.Apply(ctx, args, app.ProjectID, app); err != nil {
 		return nil, err
 	}
@@ -219,6 +223,9 @@ func (h *applicationHandler) update(ctx context.Context, req mcp.CallToolRequest
 
 	if customApplicationNeedsURL(app) {
 		app.Unify.Url = sysService.CustomApplicationPath(app.ID)
+	}
+	if err = applyApplicationTile(app, args); err != nil {
+		return nil, err
 	}
 	if app.Labels, err = labelargs.Apply(ctx, args, app.ProjectID, app); err != nil {
 		return nil, err
@@ -908,4 +915,13 @@ func quoteAll(ss []string) []string {
 		out[i] = strconv.Quote(s)
 	}
 	return out
+}
+
+// applyApplicationTile sets the application's tile from a tool's `icon` and
+// `color` arguments; one not given is left as it is.
+func applyApplicationTile(app *sysTypes.Application, args map[string]any) error {
+	if app.Meta == nil {
+		app.Meta = &sysTypes.ApplicationMeta{}
+	}
+	return iconargs.Apply(args, &app.Meta.Icon, &app.Meta.Color)
 }

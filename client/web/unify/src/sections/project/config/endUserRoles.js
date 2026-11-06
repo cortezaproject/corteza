@@ -17,6 +17,8 @@ export const toEndUserRole = (raw, userIDs = []) => ({
   name: endUserRoleName(raw),
   handle: raw.handle || '',
   description: String(raw.meta?.description || '').trim(),
+  icon: raw.meta?.icon || '',
+  color: raw.meta?.color || '',
   meta: raw.meta || {},
   labels: raw.labels,
   updatedAt: raw.updatedAt,
@@ -42,20 +44,37 @@ export const nextEndUserRoleNumber = (roles, nameOf) => {
   return n
 }
 
-export const newEndUserRolePayload = ({ projectID, name, description = '', labels }) => ({
+// A role's tile in its meta: its preset icon and colour, absent when unpicked.
+const tileMeta = (icon, color) => ({ icon: icon || undefined, color: color || undefined })
+
+export const newEndUserRolePayload = ({
+  projectID,
+  name,
+  description = '',
+  icon = '',
+  color = '',
+  labels,
+}) => ({
   projectID: String(projectID),
   name: String(name).trim(),
-  meta: { description: String(description).trim() },
+  meta: { description: String(description).trim(), ...tileMeta(icon, color) },
   ...(labels ? { labels: { ...labels } } : {}),
 })
 
-// An existing role with a new name, description and, when given, labels; the
-// rest of its meta and its handle are sent back as they are.
-export const updatedEndUserRolePayload = (role, { name, description = '', labels }) => ({
+// An existing role with a new name, description, tile and, when given,
+// labels; the rest of its meta and its handle are sent back as they are.
+export const updatedEndUserRolePayload = (
+  role,
+  { name, description = '', icon = '', color = '', labels },
+) => ({
   roleID: role.roleID,
   name: String(name).trim(),
   handle: role.handle,
-  meta: { ...(role.meta || {}), description: String(description).trim() },
+  meta: {
+    ...(role.meta || {}),
+    description: String(description).trim(),
+    ...tileMeta(icon, color),
+  },
   labels: labels ? { ...labels } : role.labels,
   updatedAt: role.updatedAt,
 })

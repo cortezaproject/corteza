@@ -8,7 +8,12 @@
     data-test-id="item-tile"
     data-item-tile="image"
   >
-    <img :src="tile.image" alt="" class="w-full h-full object-contain p-0.5" />
+    <img
+      :src="tile.image"
+      alt=""
+      class="w-full h-full object-contain p-0.5"
+      @error="failed = tile.image"
+    />
   </CIconTile>
   <CIconTile
     v-else-if="tile"
@@ -23,7 +28,7 @@
 
 <script setup>
 import { components, isHue, resourceKind } from '@planetcrust/human-vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { itemTile } from '@/utils/itemNav'
 
 // The tile before a resource's name in a list: its own icon in its own colour,
@@ -38,8 +43,12 @@ const props = defineProps({
   image: { type: String, default: '' },
 })
 
+// An image that would not load; the tile falls back to its kind's icon.
+const failed = ref('')
+
 const tile = computed(() => {
-  if (props.image) return { image: props.image }
+  if (props.image && props.image !== failed.value) return { image: props.image }
+  if (props.image) return { icon: resourceKind(props.kind)?.icon || '' }
   const own = itemTile(props.icon, '')
   if (own.image) return { image: own.image }
   return own.icon ? { icon: own.icon } : null

@@ -32,7 +32,15 @@
         >
           <!-- List and tile variants -->
           <template v-if="variant !== 'grid'">
+            <CIconTile
+              v-if="app.meta?.icon"
+              :icon="ownTile(app.meta, 'system:application').icon"
+              :hue="ownTile(app.meta, 'system:application').hue"
+              :class="variant === 'tile' ? '!w-11 !h-11' : '!w-16 !h-16 !text-2xl'"
+              data-test-id="app-tile-icon"
+            />
             <img
+              v-else
               :src="getAppLogoUrl(app)"
               @error="onAppLogoError"
               :alt="app.unify?.name || app.name"
@@ -80,7 +88,16 @@
               ]"
             >
               <template #header>
+                <div v-if="app.meta?.icon" class="h-40 grid place-items-center">
+                  <CIconTile
+                    :icon="ownTile(app.meta, 'system:application').icon"
+                    :hue="ownTile(app.meta, 'system:application').hue"
+                    class="!w-24 !h-24 !text-4xl !rounded-2xl"
+                    data-test-id="app-tile-icon"
+                  />
+                </div>
                 <img
+                  v-else
                   :src="getAppLogoUrl(app)"
                   @error="onAppLogoError"
                   :alt="app.unify?.name || app.name"
@@ -150,6 +167,8 @@ import { useRBACStore } from '../../composables/useRBAC'
 import { useInternalLink } from '../../composables/useInternalLink'
 import { useApplicationsStore } from '../../stores/useApplicationsStore'
 import { appIconFallback, resolveAppLogoUrl } from '../../utils/appIcons'
+import { ownTile } from '../../utils/itemIcons'
+import CIconTile from '../card/CIconTile.vue'
 import { resolveAppUrl } from '../../utils/appUrl'
 
 const $appIconMap = inject('$appIconMap', {})

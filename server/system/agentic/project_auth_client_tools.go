@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -95,6 +96,8 @@ func (h *projectHandler) registerAuthClients() {
 			mcp.WithBoolean("trusted", mcp.Description("A trusted client skips the consent screen a person is otherwise shown when authorizing it. Set it only for clients the project itself owns.")),
 			mcp.WithString("validFrom", mcp.Description("Client cannot be used before this time. RFC3339, e.g. 2026-08-03T09:00:00Z. Omit for no lower bound.")),
 			mcp.WithString("expiresAt", mcp.Description("Client cannot be used after this time. RFC3339. Omit for a credential that never expires on its own.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -129,6 +132,8 @@ func (h *projectHandler) registerAuthClients() {
 			mcp.WithString("scope", mcp.Description("Space-separated OAuth2 scopes the client may request, e.g. \"profile api\". Empty clears it.")),
 			mcp.WithString("validFrom", mcp.Description("Client is unusable before this time. RFC3339, e.g. 2026-08-03T09:00:00Z. Empty removes the restriction.")),
 			mcp.WithString("expiresAt", mcp.Description("Client is unusable after this time. RFC3339. Empty removes the expiry.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),

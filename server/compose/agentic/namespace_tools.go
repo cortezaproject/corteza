@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -51,6 +52,8 @@ func (h *namespaceHandler) register() {
 			mcp.WithString("name", mcp.Required(), mcp.Description("Display name for the namespace")),
 			mcp.WithString("slug", mcp.Required(), mcp.Description("URL-friendly identifier (lowercase letters, digits, and underscores only). Use snake_case: a hyphen is the subtraction operator wherever an identifier is parsed, so underscores keep the slug safe to reuse in filters and expressions.")),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the namespace is enabled (default: true)")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -72,6 +75,8 @@ func (h *namespaceHandler) register() {
 			mcp.WithString("name", mcp.Description("New display name")),
 			mcp.WithString("slug", mcp.Description("New URL-friendly identifier. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed.")),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the namespace should be enabled")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),

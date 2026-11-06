@@ -44,23 +44,34 @@
       >
         <Column :header="$t(`${BASE}.columns.client`)">
           <template #body="{ data: c }">
-            <div class="min-w-0" :data-test-id="c.shared ? 'ac-row-shared' : `ac-row-${c.id}`">
-              <div class="text-item-title inline-flex flex-wrap items-center gap-1.5">
-                <span class="whitespace-normal break-words">{{ c.name }}</span>
-                <CLabelList
-                  v-if="c.labels"
-                  :labels="c.labels"
-                  :projectID="String(project.projectID)"
-                  small
-                />
+            <div
+              class="flex items-center gap-3"
+              :data-test-id="c.shared ? 'ac-row-shared' : `ac-row-${c.id}`"
+            >
+              <ItemTile
+                v-if="!c.shared"
+                :icon="c.icon"
+                :color="c.color"
+                kind="system:auth-client"
+              />
+              <div class="min-w-0">
+                <div class="text-item-title inline-flex flex-wrap items-center gap-1.5">
+                  <span class="whitespace-normal break-words">{{ c.name }}</span>
+                  <CLabelList
+                    v-if="c.labels"
+                    :labels="c.labels"
+                    :projectID="String(project.projectID)"
+                    small
+                  />
+                </div>
+                <div class="text-caption whitespace-normal break-words">{{ c.subtitle }}</div>
               </div>
-              <div class="text-caption whitespace-normal break-words">{{ c.subtitle }}</div>
             </div>
           </template>
         </Column>
         <Column :header="$t(`${BASE}.columns.grant`)">
           <template #body="{ data: c }">
-            <CTypeChip :icon="c.icon" :label="c.grantLabel" />
+            <CTypeChip :icon="c.grantIcon" :label="c.grantLabel" />
           </template>
         </Column>
         <Column :header="$t(`${BASE}.columns.status`)">
@@ -100,8 +111,8 @@
       <CCard
         v-for="c in rows"
         :key="c.id"
-        :icon="c.icon"
-        :hue="c.shared ? 'slate' : 'indigo'"
+        :icon="c.tile.icon"
+        :hue="c.tile.hue"
         :clickable="!c.shared"
         :data-test-id="c.shared ? 'ac-shared' : `ac-card-${c.id}`"
         @click="!c.shared && open(c.id)"
@@ -129,7 +140,7 @@
         </template>
         <span v-if="c.description" class="whitespace-normal break-words">{{ c.description }}</span>
         <template #chips>
-          <CTypeChip :icon="c.icon" :label="c.grantLabel" />
+          <CTypeChip :icon="c.grantIcon" :label="c.grantLabel" />
         </template>
         <template #footer>
           <span class="flex-1 min-w-0 whitespace-normal break-words" data-test-id="ac-card-where">
@@ -172,7 +183,14 @@
 </template>
 
 <script setup>
-import { components, useConfirmDelete, useHeldLoading, useRBACStore } from '@planetcrust/human-vue'
+import {
+  components,
+  isHue,
+  useConfirmDelete,
+  useHeldLoading,
+  useRBACStore,
+} from '@planetcrust/human-vue'
+import ItemTile from '@/components/ItemTile.vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { actingUsers, authClientPayload, clientStatus } from '../../config/authClients'
@@ -256,13 +274,21 @@ const whereOf = c => {
   return t(`${BASE}.redirectsTo`, { uri: c.redirectURIs[0] }, c.redirectURIs.length)
 }
 
+// A client's tile: its own icon and colour, else its grant's icon in indigo;
+// gray while it is switched off.
+const clientTile = c => ({
+  icon: c.icon || ICONS[c.grant] || 'pi pi-key',
+  hue: !c.enabled ? 'gray' : isHue(c.color) ? c.color : 'indigo',
+})
+
 const SHARED = computed(() => ({
   id: 'shared',
   shared: true,
   name: t(`${BASE}.shared.name`),
   subtitle: t(`${BASE}.shared.subtitle`),
   description: t(`${BASE}.shared.description`),
-  icon: 'pi pi-globe',
+  grantIcon: 'pi pi-globe',
+  tile: { icon: 'pi pi-globe', hue: 'slate' },
   grantLabel: grantLabel('authorization_code'),
   status: 'shared',
   statusLabel: t(`${BASE}.shared.status`),
@@ -279,7 +305,8 @@ const rows = computed(() => [
       return {
         ...c,
         subtitle: c.handle,
-        icon: ICONS[c.grant] || 'pi pi-key',
+        grantIcon: ICONS[c.grant] || 'pi pi-key',
+        tile: clientTile(c),
         grantLabel: grantLabel(c.grant),
         status,
         statusLabel: t(`${BASE}.status.${status}`),

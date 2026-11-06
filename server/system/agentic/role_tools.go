@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -80,6 +81,8 @@ func (h *roleHandler) register() {
 			mcp.WithString("name", mcp.Required(), mcp.Description("Human-readable name, e.g. \"Support agents\". Must be unique.")),
 			mcp.WithString("handle", mcp.Description("Stable identifier, e.g. \"support-agents\". Letters, digits, dash and underscore, at least 2 characters. Must be unique.")),
 			mcp.WithString("description", mcp.Description("What the role is for; say what it grants, since nothing else records that. Markdown, shown formatted.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			roleKeywords,
@@ -107,6 +110,8 @@ func (h *roleHandler) register() {
 			mcp.WithString("name", mcp.Description("New name. Empty clears it. Must stay unique.")),
 			mcp.WithString("handle", mcp.Description("New handle. Empty clears it, which leaves the role referenceable only by ID or name. Must stay unique.")),
 			mcp.WithString("description", mcp.Description("New description. Markdown, shown formatted. Empty clears it. Other role metadata, including any context expression, is left untouched.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			roleKeywords,

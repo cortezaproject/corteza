@@ -62,11 +62,11 @@
 
       <template #body-name="{ data }">
         <div class="flex items-center gap-3">
-          <img
-            :src="resolveAppLogoUrl(data, $SystemAPI.baseURL, appIconMap)"
-            alt=""
-            @error="onLogoError"
-            class="w-7 h-7 rounded-md object-contain shrink-0"
+          <ItemTile
+            :icon="data.meta?.icon"
+            :color="data.meta?.color"
+            :image="data.meta?.icon ? '' : resolveAppLogoUrl(data, $SystemAPI.baseURL, appIconMap)"
+            kind="system:application"
           />
           <div class="flex flex-col min-w-0">
             <div class="flex flex-wrap items-center gap-2">
@@ -143,10 +143,10 @@
 </template>
 
 <script setup>
+import ItemTile from '@/components/ItemTile.vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  appIconFallback,
   changedAtText,
   changedAtField,
   components,
@@ -171,7 +171,6 @@ const {
 } = components
 
 const { t } = useI18n()
-const onLogoError = appIconFallback(appIconMap)
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
 const rbac = useRBACStore()

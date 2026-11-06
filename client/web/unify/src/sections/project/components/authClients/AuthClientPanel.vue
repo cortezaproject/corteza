@@ -3,8 +3,8 @@
     <PanelHeader
       :title="client ? client.name : $t(`${F}.newTitle`)"
       :subtitle="client?.handle || ''"
-      icon="pi pi-key"
-      tint="indigo"
+      :icon="form.icon || 'pi pi-key'"
+      :tint="isHue(form.color) ? form.color : 'indigo'"
       :back-label="$t(`${BASE}.back`)"
       back-test-id="ac-back"
       :delete-label="$t(`${BASE}.delete`)"
@@ -50,6 +50,14 @@
             data-test-id="ac-name"
           />
         </CFormGroup>
+        <ItemTileInput
+          :icon="form.icon"
+          :color="form.color"
+          :disabled="!editable"
+          test-id="ac"
+          @update:icon="form.icon = $event || ''"
+          @update:color="form.color = $event || ''"
+        />
         <CFormGroup
           input-id="ac-handle"
           :label="$t(`${F}.handle`)"
@@ -251,7 +259,8 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, isHue } from '@planetcrust/human-vue'
+import ItemTileInput from '@/components/ItemTileInput.vue'
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formChanged, formProblems, GRANTS, toForm } from '../../config/authClients'

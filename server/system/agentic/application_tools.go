@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -74,6 +75,8 @@ func (h *applicationHandler) register() {
 					`server sets it to app/<applicationID>), "sourceMaxSize" (a custom application's source cap in `+
 					`KB; 0 or absent means 4096, i.e. 4 MB). Example: `+
 					`{"name":"Reports","listed":true,"url":"/compose/ns/reports"}`)),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -103,6 +106,8 @@ func (h *applicationHandler) register() {
 					`system_application_create, "kind" included. Only the keys present are touched, so `+
 					`{"listed":false} hides the application from the selector and leaves the URL, icon and `+
 					`logo alone.`)),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),

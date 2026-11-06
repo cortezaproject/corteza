@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 	"strings"
@@ -133,6 +134,9 @@ func (h *authClientHandler) create(ctx context.Context, req mcp.CallToolRequest)
 			Description: toolkit.Str(args, "description"),
 		},
 	}
+	if err = iconargs.Apply(args, &client.Meta.Icon, &client.Meta.Color); err != nil {
+		return nil, err
+	}
 
 	if _, ok := args["enabled"]; ok {
 		client.Enabled = toolkit.Bool(args, "enabled")
@@ -220,6 +224,12 @@ func (h *authClientHandler) update(ctx context.Context, req mcp.CallToolRequest)
 			client.Meta = &sysTypes.AuthClientMeta{}
 		}
 		client.Meta.Description, _ = v.(string)
+	}
+	if client.Meta == nil {
+		client.Meta = &sysTypes.AuthClientMeta{}
+	}
+	if err = iconargs.Apply(args, &client.Meta.Icon, &client.Meta.Color); err != nil {
+		return nil, err
 	}
 
 	if v, ok := args["validFrom"]; ok {

@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/filter"
@@ -136,7 +137,7 @@ func applyLlmProviderArgs(p *sysTypes.LlmProvider, args map[string]any) error {
 	if v, ok := toolkit.OptBool(args, "default"); ok {
 		p.Config.Default = v
 	}
-	return nil
+	return iconargs.Apply(args, &p.Meta.Icon, &p.Meta.Color)
 }
 
 func (h *llmProviderHandler) list(ctx context.Context, args map[string]any) (*mcp.CallToolResult, error) {

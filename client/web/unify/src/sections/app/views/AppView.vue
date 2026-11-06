@@ -1,5 +1,6 @@
 <template>
   <Teleport to="#topbar-title" defer>
+    <TopbarTile v-if="application" v-bind="topbarTile" />
     <span>{{ appTitle || application?.name || $t('app.title') }}</span>
   </Teleport>
 
@@ -33,12 +34,19 @@
 </template>
 
 <script setup>
-import { components, useApplicationsStore } from '@planetcrust/human-vue'
-import { inject, ref, watch } from 'vue'
+import {
+  components,
+  ownTile,
+  resolveAppLogoUrl,
+  useApplicationsStore,
+} from '@planetcrust/human-vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import PrivacyNoticeGate from '@/components/PrivacyNoticeGate.vue'
 import CustomAppFrame from '../components/CustomAppFrame.vue'
+import TopbarTile from '@/components/TopbarTile.vue'
+import { appIconMap } from '@/utils/appIcons'
 
 const { CLoadingState, CNotice } = components
 
@@ -52,6 +60,17 @@ const applicationsStore = useApplicationsStore()
 const loading = ref(true)
 const problem = ref('')
 const application = ref(null)
+
+// The app's tile before its name: its own icon, else its logo.
+const topbarTile = computed(() => {
+  const meta = application.value?.meta
+  if (meta?.icon) return { ...ownTile(meta, 'system:application'), image: '' }
+  return {
+    icon: '',
+    hue: 'gray',
+    image: resolveAppLogoUrl(application.value, $SystemAPI.baseURL, appIconMap),
+  }
+})
 const source = ref('')
 const sourceMeta = ref({})
 // What the app says it shows, over the application's name.

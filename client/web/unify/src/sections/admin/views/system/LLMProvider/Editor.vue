@@ -1,5 +1,6 @@
 <template>
   <Teleport to="#topbar-title" defer>
+    <TopbarTile v-bind="topbarTile" />
     <span>{{ pageTitle }}</span>
   </Teleport>
 
@@ -90,6 +91,13 @@
                 :disabled="!canEdit"
               />
             </CFormGroup>
+            <ItemTileInput
+              :icon="llmProvider.meta.icon"
+              :color="llmProvider.meta.color"
+              :disabled="!canEdit"
+              @update:icon="llmProvider.meta.icon = $event || undefined"
+              @update:color="llmProvider.meta.color = $event || undefined"
+            />
 
             <Divider class="md:col-span-2" />
 
@@ -222,13 +230,16 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import TopbarTile from '@/components/TopbarTile.vue'
+import { itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import TokenUsage from '@/components/tokenUsage/TokenUsage.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
-import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import { components, resourceKind, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import { PROVIDER_URLS, providerOptions as kindOptions, useProviderKind } from './providerKind'
 
 const {
@@ -259,6 +270,16 @@ const deleting = ref(false)
 const savingApiKey = ref(false)
 const apiKeyDialog = ref(false)
 const llmProvider = ref(null)
+
+// The llmProvider's own tile before its name in the topbar; none until it picks an icon.
+const topbarTile = computed(() =>
+  itemTopbarTile({
+    icon: llmProvider.value?.meta?.icon,
+    color: llmProvider.value?.meta?.color,
+    kindIcon: '',
+    hue: resourceKind('system:llm-provider').hue,
+  }),
+)
 // The provider as the server last returned it; the key dialog saves against
 // this, never the form's unsaved edits.
 const stored = ref(null)

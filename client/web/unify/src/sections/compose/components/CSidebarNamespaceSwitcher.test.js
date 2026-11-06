@@ -30,6 +30,7 @@ vi.mock('@planetcrust/human-vue', async () => ({
   useBrandLogo: () => ({ value: '' }),
   isHue: () => false,
   resourceKind: () => ({ icon: 'pi pi-box', hue: 'indigo' }),
+  ITEM_ICONS: (await import('@planetcrust/human-vue/src/utils/itemIcons')).ITEM_ICONS,
 }))
 
 import CSidebarNamespaceSwitcher from './CSidebarNamespaceSwitcher.vue'

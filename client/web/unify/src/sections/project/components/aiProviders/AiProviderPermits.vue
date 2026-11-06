@@ -62,7 +62,12 @@
             :data-test-id="`ap-row-${aiProviderID(p)}`"
             @update:model-value="toggle(p, $event)"
           >
-            <span data-test-id="ap-name">{{ p.missing ? $t(`${BASE}.missingName`) : p.name }}</span>
+            <span class="inline-flex items-center gap-2">
+              <ItemTile :icon="p.icon" :color="p.color" kind="system:llm-provider" />
+              <span data-test-id="ap-name">
+                {{ p.missing ? $t(`${BASE}.missingName`) : p.name }}
+              </span>
+            </span>
             <template v-if="noteOf(p)" #note>
               <span
                 class="text-xs whitespace-normal break-words"
@@ -115,6 +120,7 @@
 </template>
 
 <script setup>
+import ItemTile from '@/components/ItemTile.vue'
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

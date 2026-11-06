@@ -39,7 +39,12 @@
       >
         <Column :header="$t(`${BASE}.columns.role`)">
           <template #body="{ data: r }">
-            <CEntityLabel size="sm" :icon="ICON" :hue="HUE" :data-test-id="`eur-row-${r.roleID}`">
+            <CEntityLabel
+              size="sm"
+              :icon="tileOf(r).icon"
+              :hue="tileOf(r).hue"
+              :data-test-id="`eur-row-${r.roleID}`"
+            >
               <template #title>
                 <span class="inline-flex flex-wrap items-center gap-1.5">
                   <span data-test-id="eur-row-name">{{ r.name }}</span>
@@ -104,8 +109,8 @@
       <CCard
         v-for="r in shown"
         :key="r.roleID"
-        :icon="ICON"
-        hue="purple"
+        :icon="tileOf(r).icon"
+        :hue="tileOf(r).hue"
         clickable
         :data-test-id="`eur-card-${r.roleID}`"
         @click="openRole(r)"
@@ -145,8 +150,8 @@
     <PanelHeader
       :title="formRole ? formRole.name : $t(`${BASE}.form.newTitle`)"
       :subtitle="formRole ? descriptionOrCount(formRole) : ''"
-      :icon="ICON"
-      tint="purple"
+      :icon="formTile.icon"
+      :tint="formTile.hue"
       :back-label="$t(`${BASE}.back`)"
       back-test-id="eur-back"
       :delete-label="$t(`${BASE}.delete`)"
@@ -190,6 +195,14 @@
             data-test-id="eur-panel-description"
           />
         </CFormGroup>
+        <ItemTileInput
+          :icon="form.icon"
+          :color="form.color"
+          :disabled="!formWritable"
+          test-id="eur-panel"
+          @update:icon="form.icon = $event || ''"
+          @update:color="form.color = $event || ''"
+        />
         <CFormGroup
           :label="$t('general.resourceLabels.field.label')"
           :description="$t('general.resourceLabels.field.help')"
@@ -228,7 +241,9 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, resourceKind, useConfirmDelete, useHeldLoading } from '@planetcrust/human-vue'
+import { components, useConfirmDelete, useHeldLoading } from '@planetcrust/human-vue'
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import { cardTile } from '@/utils/itemNav'
 import { isEqual } from 'lodash-es'
 import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -260,8 +275,8 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.endUserRoles'
-const ICON = resourceKind('system:role').icon
-const HUE = resourceKind('system:role').hue
+// A role's tile: its own icon and colour, else the role kind's.
+const tileOf = r => cardTile({ icon: r.icon, color: r.color, kind: 'system:role' })
 
 const {
   CCard,
@@ -352,7 +367,17 @@ const formRole = computed(() =>
 
 // Name, description and labels as edited, kept until Save; going back drops
 // them.
-const form = reactive({ name: '', description: '', labels: {}, saving: false })
+const form = reactive({
+  name: '',
+  description: '',
+  icon: '',
+  color: '',
+  labels: {},
+  saving: false,
+})
+
+// The open role's tile as picked so far.
+const formTile = computed(() => tileOf(form))
 const savedAt = ref(null)
 
 const nameOfNew = n => t(`${BASE}.newName`, { n })
@@ -365,6 +390,8 @@ watch(
     Object.assign(form, {
       name: r ? r.name : nameOfNew(nextEndUserRoleNumber(roles.value, nameOfNew)),
       description: r ? r.description || '' : '',
+      icon: r?.icon || '',
+      color: r?.color || '',
       labels: { ...(r?.labels || {}) },
       saving: false,
     })
@@ -379,6 +406,8 @@ const formDirty = computed(() =>
   formRole.value
     ? form.name !== formRole.value.name ||
       form.description !== (formRole.value.description || '') ||
+      form.icon !== (formRole.value.icon || '') ||
+      form.color !== (formRole.value.color || '') ||
       !isEqual(form.labels, formRole.value.labels || {})
     : openId.value === 'new',
 )
@@ -395,7 +424,13 @@ const openRole = r => open(r.roleID)
 const submit = async () => {
   if (!form.name.trim() || form.saving || !formDirty.value) return
   form.saving = true
-  const values = { name: form.name, description: form.description, labels: form.labels }
+  const values = {
+    name: form.name,
+    description: form.description,
+    icon: form.icon,
+    color: form.color,
+    labels: form.labels,
+  }
   const existing = formRole.value
   try {
     if (existing) {

@@ -61,37 +61,40 @@
       </template>
 
       <template #body-name="{ data }">
-        <div class="flex flex-col">
-          <div class="flex flex-wrap items-center gap-2">
-            <span>{{ data.meta?.name || data.handle || '-' }}</span>
-            <CPill v-if="!data.enabled" tone="amber" variant="outline" icon="pi pi-ban">
-              {{ $t('general.label.disabled') }}
-            </CPill>
-            <CPill
-              v-if="data.isDefault"
-              v-tooltip.bottom="$t('system.authclients.list.defaultHint')"
-              tone="blue"
-              variant="outline"
-              icon="pi pi-desktop"
+        <div class="flex items-center gap-3">
+          <ItemTile :icon="data.meta?.icon" :color="data.meta?.color" kind="system:auth-client" />
+          <div class="flex flex-col">
+            <div class="flex flex-wrap items-center gap-2">
+              <span>{{ data.meta?.name || data.handle || '-' }}</span>
+              <CPill v-if="!data.enabled" tone="amber" variant="outline" icon="pi pi-ban">
+                {{ $t('general.label.disabled') }}
+              </CPill>
+              <CPill
+                v-if="data.isDefault"
+                v-tooltip.bottom="$t('system.authclients.list.defaultHint')"
+                tone="blue"
+                variant="outline"
+                icon="pi pi-desktop"
+              >
+                {{ $t('system.authclients.list.default') }}
+              </CPill>
+              <CPill
+                v-if="data.trusted"
+                v-tooltip.bottom="$t('system.authclients.list.trustedHint')"
+                tone="emerald"
+                variant="outline"
+                icon="pi pi-verified"
+              >
+                {{ $t('system.authclients.list.trusted') }}
+              </CPill>
+            </div>
+            <span
+              v-if="data.meta?.description"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
             >
-              {{ $t('system.authclients.list.default') }}
-            </CPill>
-            <CPill
-              v-if="data.trusted"
-              v-tooltip.bottom="$t('system.authclients.list.trustedHint')"
-              tone="emerald"
-              variant="outline"
-              icon="pi pi-verified"
-            >
-              {{ $t('system.authclients.list.trusted') }}
-            </CPill>
+              <CMarkdownLine :source="data.meta.description" />
+            </span>
           </div>
-          <span
-            v-if="data.meta?.description"
-            class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
-          >
-            <CMarkdownLine :source="data.meta.description" />
-          </span>
         </div>
       </template>
 
@@ -139,6 +142,7 @@
 </template>
 
 <script setup>
+import ItemTile from '@/components/ItemTile.vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {

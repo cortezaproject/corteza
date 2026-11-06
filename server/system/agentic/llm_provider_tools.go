@@ -2,6 +2,7 @@ package agentic
 
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -76,6 +77,8 @@ func (h *llmProviderHandler) register() {
 			mcp.WithString("promptURL", mcp.Description("Base URL of the vendor's API, e.g. \"https://api.mistral.ai/v1\".")),
 			mcp.WithString("timeout", mcp.Description("How long the provider may stay silent before a call fails: a number with a unit, e.g. \"90s\" or \"5m\". Empty means 10 minutes. A value without a unit is rejected.")),
 			mcp.WithBoolean("default", mcp.Description("Make this the provider a new agent naming none is given. At most one provider is the default; setting it clears the others. A guard provider cannot be the default.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

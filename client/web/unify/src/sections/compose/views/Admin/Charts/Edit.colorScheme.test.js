@@ -80,6 +80,9 @@ vi.mock('@planetcrust/human-vue', () => ({
     busy: ref(false),
   }),
   usePresence: () => ({ others: ref([]), count: ref(0) }),
+  resourceKind: () => ({ icon: 'pi pi-chart-bar', hue: 'teal' }),
+  isHue: () => false,
+  ITEM_ICONS: [],
   components: {
     CInputSelect: { name: 'CInputSelect', template: '<div />' },
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },

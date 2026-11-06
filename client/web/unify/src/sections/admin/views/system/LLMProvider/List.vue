@@ -51,14 +51,17 @@
       </template>
 
       <template #body-short="{ data }">
-        <div class="flex flex-col">
-          <span>{{ data.meta?.short || data.handle || '-' }}</span>
-          <span
-            v-if="data.meta?.description"
-            class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
-          >
-            <CMarkdownLine :source="data.meta.description" />
-          </span>
+        <div class="flex items-center gap-3">
+          <ItemTile :icon="data.meta?.icon" :color="data.meta?.color" kind="system:llm-provider" />
+          <div class="flex flex-col">
+            <span>{{ data.meta?.short || data.handle || '-' }}</span>
+            <span
+              v-if="data.meta?.description"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
+            >
+              <CMarkdownLine :source="data.meta.description" />
+            </span>
+          </div>
         </div>
       </template>
 
@@ -109,6 +112,7 @@
 </template>
 
 <script setup>
+import ItemTile from '@/components/ItemTile.vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {

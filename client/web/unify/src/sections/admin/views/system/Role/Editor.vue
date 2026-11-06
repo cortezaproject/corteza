@@ -1,5 +1,6 @@
 <template>
   <Teleport to="#topbar-title" defer>
+    <TopbarTile v-bind="topbarTile" />
     <span>{{ pageTitle }}</span>
   </Teleport>
 
@@ -106,6 +107,13 @@
                 :disabled="!canEdit || role.isClosed"
               />
             </CFormGroup>
+            <ItemTileInput
+              :icon="role.meta.icon"
+              :color="role.meta.color"
+              :disabled="!canEdit || role.isClosed"
+              @update:icon="role.meta.icon = $event || undefined"
+              @update:color="role.meta.color = $event || undefined"
+            />
 
             <CFormGroup
               :label="$t('general.resourceLabels.field.label')"
@@ -247,6 +255,9 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import TopbarTile from '@/components/TopbarTile.vue'
+import { itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -261,6 +272,7 @@ import {
   useSaveConflict,
   usePresence,
   buildRoleScope,
+  resourceKind,
 } from '@planetcrust/human-vue'
 import RoleMembers from '@/sections/admin/components/Role/RoleMembers.vue'
 import RolePermissionClone from '@/sections/admin/components/Role/RolePermissionClone.vue'
@@ -296,6 +308,16 @@ const saving = ref(false)
 const deleting = ref(false)
 const restoring = ref(false)
 const role = ref(null)
+
+// The role's own tile before its name in the topbar; none until it picks an icon.
+const topbarTile = computed(() =>
+  itemTopbarTile({
+    icon: role.value?.meta?.icon,
+    color: role.value?.meta?.color,
+    kindIcon: '',
+    hue: resourceKind('system:role').hue,
+  }),
+)
 
 // What the Assistant sees of the role being edited.
 useAgentScreen(() => {

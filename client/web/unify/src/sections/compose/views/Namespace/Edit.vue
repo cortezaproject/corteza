@@ -1,5 +1,11 @@
 <template>
   <Teleport to="#topbar-title" defer>
+    <NamespaceTile
+      v-if="isEdit && namespace"
+      :namespace="namespace"
+      class="mr-1"
+      data-title-exclude
+    />
     <span>{{ pageTitle }}</span>
   </Teleport>
 
@@ -146,6 +152,12 @@
                 :rows="3"
               />
             </CFormGroup>
+            <ItemTileInput
+              :icon="namespace.meta.icon"
+              :color="namespace.meta.color"
+              @update:icon="namespace.meta.icon = $event || undefined"
+              @update:color="namespace.meta.color = $event || undefined"
+            />
 
             <Divider />
 
@@ -198,6 +210,8 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import NamespaceTile from '@/sections/compose/components/NamespaceTile.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { useNamespaceStore } from '@planetcrust/human-vue'
 import { compose } from '@planetcrust/human-js'

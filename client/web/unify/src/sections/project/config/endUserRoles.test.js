@@ -31,6 +31,8 @@ describe('end-user roles', () => {
       name: 'End user',
       handle: 'proj_5_end_user',
       description: 'People who use the app',
+      icon: '',
+      color: '',
       meta: raw().meta,
       labels: { a: '1' },
       updatedAt: '2026-10-01T11:00:00Z',
@@ -78,6 +80,24 @@ describe('end-user roles', () => {
       labels: { a: '1' },
       updatedAt: '2026-10-01T11:00:00Z',
     })
+  })
+
+  it('keeps a picked tile in the meta and drops a cleared one', () => {
+    expect(
+      newEndUserRolePayload({ projectID: 5, name: 'A', icon: 'pi pi-users', color: 'rose' }).meta,
+    ).toEqual({ description: '', icon: 'pi pi-users', color: 'rose' })
+
+    const role = toEndUserRole(
+      raw({ meta: { description: '', icon: 'pi pi-users', color: 'rose' } }),
+    )
+    expect(role.icon).toBe('pi pi-users')
+    expect(role.color).toBe('rose')
+    const sent = JSON.parse(
+      JSON.stringify(
+        updatedEndUserRolePayload(role, { name: 'A', icon: 'pi pi-users', color: '' }),
+      ),
+    )
+    expect(sent.meta).toEqual({ description: '', icon: 'pi pi-users' })
   })
 
   it('sends the labels picked in place of the stored ones', () => {

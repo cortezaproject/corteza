@@ -3,6 +3,7 @@ package agentic
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -75,6 +76,8 @@ func (h *chartHandler) register() {
 			mcp.WithString("handle", mcp.Description("URL-friendly identifier. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed.")),
 			mcp.WithString("config", mcp.Required(), mcp.Description(chartConfigDoc)),
 			mcp.WithString("description", mcp.Description("A note stored with the chart as meta.description: what it shows and any caveat a reader should know, e.g. \"Open deals only; amounts in EUR\". Markdown, shown formatted.")),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			chartKeywords,
@@ -99,6 +102,8 @@ func (h *chartHandler) register() {
 			mcp.WithString("handle", mcp.Description("New handle")),
 			mcp.WithString("description", mcp.Description("New note, stored with the chart as meta.description: what it shows and any caveat a reader should know. Markdown, shown formatted. An empty string clears it.")),
 			mcp.WithString("config", mcp.Description(chartConfigDoc)),
+			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
+			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			chartKeywords,

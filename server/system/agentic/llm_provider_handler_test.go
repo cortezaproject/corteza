@@ -57,3 +57,17 @@ func TestApplyLlmProviderArgsSetsEveryField(t *testing.T) {
 	require.Equal(t, "mistral", p.Provider, "the kind is not on the tool")
 	require.Equal(t, uint64(42), p.CredentialID, "the key is not on the tool")
 }
+
+func TestApplyLlmProviderArgsSetsTheTile(t *testing.T) {
+	p := storedProvider()
+
+	require.NoError(t, applyLlmProviderArgs(p, map[string]any{"icon": "pi pi-sparkles", "color": "violet"}))
+	require.Equal(t, "pi pi-sparkles", p.Meta.Icon)
+	require.Equal(t, "violet", p.Meta.Color)
+
+	require.NoError(t, applyLlmProviderArgs(p, map[string]any{"color": ""}))
+	require.Equal(t, "pi pi-sparkles", p.Meta.Icon, "an icon not given stays")
+	require.Empty(t, p.Meta.Color)
+
+	require.Error(t, applyLlmProviderArgs(p, map[string]any{"icon": "pi pi-not-a-preset"}))
+}

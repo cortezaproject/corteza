@@ -11,8 +11,8 @@
     <img :src="image" alt="" class="w-full h-full object-contain" />
   </CIconTile>
   <CIconTile
-    v-else-if="namespace?.meta?.icon"
-    :icon="namespace.meta.icon"
+    v-else-if="icon"
+    :icon="icon"
     :hue="hue"
     :size="size"
     data-test-id="namespace-tile"
@@ -35,7 +35,7 @@
 <script setup>
 import { components, isHue, resourceKind, useBrandLogo } from '@planetcrust/human-vue'
 import { computed } from 'vue'
-import { namespaceInitials } from '../utils/namespaceTile'
+import { namespaceIcon, namespaceInitials } from '../utils/namespaceTile'
 
 // A namespace's tile wherever it is named: its logo when it shows one, else
 // the icon and colour it picked, else its initials.
@@ -58,6 +58,8 @@ const hue = computed(() => {
   const color = props.namespace?.meta?.color
   return isHue(color) ? color : resourceKind('compose:namespace')?.hue || 'gray'
 })
+
+const icon = computed(() => namespaceIcon(props.namespace))
 
 const initials = computed(() => namespaceInitials(props.namespace))
 </script>

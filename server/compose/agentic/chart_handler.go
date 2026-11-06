@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"slices"
 	"strconv"
@@ -132,6 +133,9 @@ func (h *chartHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mc
 	if d := toolkit.Str(args, "description"); d != "" {
 		c.Meta = &cmpTypes.ChartMeta{Description: d}
 	}
+	if err = applyChartTile(c, args); err != nil {
+		return nil, err
+	}
 	if c.Labels, err = applyLabels(ctx, args, nsID, c); err != nil {
 		return nil, err
 	}
@@ -193,6 +197,9 @@ func (h *chartHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mc
 		}
 		meta.Description = v
 		c.Meta = &meta
+	}
+	if err = applyChartTile(c, args); err != nil {
+		return nil, err
 	}
 
 	// Config deliberately replaces wholesale rather than merging: a report set
@@ -742,4 +749,21 @@ func quoted(vv []string) []string {
 		out[i] = strconv.Quote(v)
 	}
 	return out
+}
+
+// applyChartTile sets the chart's tile from a tool's `icon` and `color`
+// arguments; one not given is left as it is, and a chart given neither keeps
+// the meta it has.
+func applyChartTile(c *cmpTypes.Chart, args map[string]any) error {
+	meta := cmpTypes.ChartMeta{}
+	if c.Meta != nil {
+		meta = *c.Meta
+	}
+	if err := iconargs.Apply(args, &meta.Icon, &meta.Color); err != nil {
+		return err
+	}
+	if c.Meta != nil || meta.Icon != "" || meta.Color != "" {
+		c.Meta = &meta
+	}
+	return nil
 }

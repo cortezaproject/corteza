@@ -7,8 +7,8 @@
     <PanelHeader
       :title="app.name || $t(`${BASE}.untitled`)"
       :subtitle="markdownLine(app.meta.description) || $t(`${BASE}.kind`)"
-      :icon="ICON"
-      :tint="app.enabled ? APP.hue : 'gray'"
+      :icon="tile.icon"
+      :tint="tile.hue"
       :back-label="$t(`${BASE}.back`)"
       :delete-label="$t(`${BASE}.delete`)"
       :deletable="canDelete"
@@ -52,6 +52,15 @@
               data-test-id="ca-description"
             />
           </CFormGroup>
+          <ItemTileInput
+            :icon="app.meta.icon"
+            :color="app.meta.color"
+            :disabled="!canUpdate"
+            test-id="ca"
+            class="md:col-span-2"
+            @update:icon="app.meta.icon = $event || undefined"
+            @update:color="app.meta.color = $event || undefined"
+          />
           <CFormGroup
             :label="$t('general.resourceLabels.field.label')"
             :description="$t('general.resourceLabels.field.help')"
@@ -86,7 +95,9 @@
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { cloneDeep, isEqual } from 'lodash-es'
 import { markdownLine, system } from '@planetcrust/human-js'
-import { components, resourceKind, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, useConfirmDelete } from '@planetcrust/human-vue'
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
@@ -111,8 +122,16 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'saved', 'deleted'])
 
-const APP = resourceKind('system:application')
-const ICON = APP.icon
+// The app's tile: its own icon and colour, else the application kind's; gray
+// while it is disabled.
+const tile = computed(() =>
+  cardTile({
+    icon: app.value?.meta?.icon,
+    color: app.value?.meta?.color,
+    kind: 'system:application',
+    active: !!app.value?.enabled,
+  }),
+)
 const BASE = 'project.console.customApps.editor'
 
 const { CInputLabel, CInputToggleCard, CLoadingState, CPanel } = components
@@ -155,6 +174,8 @@ const fields = () => ({
   name: app.value?.name,
   enabled: app.value?.enabled,
   description: app.value?.meta?.description || '',
+  icon: app.value?.meta?.icon || '',
+  color: app.value?.meta?.color || '',
   labels: { ...(app.value?.labels || {}) },
 })
 

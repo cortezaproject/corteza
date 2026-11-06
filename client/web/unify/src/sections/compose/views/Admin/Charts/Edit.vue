@@ -1,5 +1,6 @@
 <template>
   <Teleport to="#topbar-title" defer>
+    <TopbarTile v-bind="topbarTile" />
     <span>{{ isEdit ? chart?.name || $t('chart.edit.title') : $t('chart.edit.title') }}</span>
   </Teleport>
 
@@ -89,6 +90,12 @@
                     class="w-full"
                   />
                 </CFormGroup>
+                <ItemTileInput
+                  :icon="chart.meta.icon"
+                  :color="chart.meta.color"
+                  @update:icon="chart.meta.icon = $event || undefined"
+                  @update:color="chart.meta.color = $event || undefined"
+                />
 
                 <CFormGroup
                   :label="$t('general.resourceLabels.field.label')"
@@ -369,6 +376,9 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
+import TopbarTile from '@/components/TopbarTile.vue'
+import { itemTopbarTile } from '@/utils/itemNav'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { ref, computed, watch, inject, provide, toRaw, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -381,6 +391,7 @@ import {
   useRBACStore,
   useSaveConflict,
   usePresence,
+  resourceKind,
 } from '@planetcrust/human-vue'
 import { chartConstructor } from '../../../lib/charts'
 import { customChartIssues, newCustomConfig } from '../../../lib/custom-chart'
@@ -435,6 +446,16 @@ const props = defineProps({
 
 // State
 const chart = ref(null)
+
+// The chart's own tile before its name in the topbar; none until it picks an icon.
+const topbarTile = computed(() =>
+  itemTopbarTile({
+    icon: chart.value?.meta?.icon,
+    color: chart.value?.meta?.color,
+    kindIcon: '',
+    hue: resourceKind('compose:chart').hue,
+  }),
+)
 const { capture, markSaved } = useDraftGuard({
   draft: chart,
   busy: () => processingSave.value || processingDelete.value || processingClone.value,

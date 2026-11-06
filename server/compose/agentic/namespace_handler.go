@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strconv"
 
@@ -141,6 +142,9 @@ func (h *namespaceHandler) create(ctx context.Context, req mcp.CallToolRequest) 
 		Enabled:        parseBoolArg(args["enabled"], true),
 		CreatedByAgent: a.GetAgentIDFromContext(ctx),
 	}
+	if err = iconargs.Apply(args, &ns.Meta.Icon, &ns.Meta.Color); err != nil {
+		return nil, err
+	}
 	if ns.Labels, err = labelargs.Apply(ctx, args, 0, ns); err != nil {
 		return nil, err
 	}
@@ -184,6 +188,9 @@ func (h *namespaceHandler) update(ctx context.Context, req mcp.CallToolRequest) 
 	}
 	if v, ok := args["enabled"]; ok {
 		ns.Enabled = parseBoolArg(v, ns.Enabled)
+	}
+	if err = iconargs.Apply(args, &ns.Meta.Icon, &ns.Meta.Color); err != nil {
+		return nil, err
 	}
 	if ns.Labels, err = labelargs.Apply(ctx, args, ns.ProjectID, ns); err != nil {
 		return nil, err

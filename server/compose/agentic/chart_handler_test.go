@@ -5,6 +5,10 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	cmpTypes "github.com/crusttech/human/server/compose/types"
 )
 
 // TestChartConfigCasesContract is one half of a cross-language contract; the
@@ -170,4 +174,22 @@ func TestParseChartConfigNormalizesWhatItCan(t *testing.T) {
 	if got := r.Dimensions[1]["modifier"]; got != chartNoGrouping {
 		t.Errorf("defaulted modifier: got %v, want %q", got, chartNoGrouping)
 	}
+}
+
+func TestApplyChartTile(t *testing.T) {
+	c := &cmpTypes.Chart{}
+	require.NoError(t, applyChartTile(c, map[string]any{}))
+	require.Nil(t, c.Meta, "a chart given no tile keeps no meta")
+
+	require.NoError(t, applyChartTile(c, map[string]any{"icon": "pi pi-chart-bar", "color": "teal"}))
+	require.Equal(t, "pi pi-chart-bar", c.Meta.Icon)
+	require.Equal(t, "teal", c.Meta.Color)
+
+	c.Meta.Description = "kept"
+	require.NoError(t, applyChartTile(c, map[string]any{"color": ""}))
+	require.Equal(t, "pi pi-chart-bar", c.Meta.Icon)
+	require.Empty(t, c.Meta.Color)
+	require.Equal(t, "kept", c.Meta.Description)
+
+	require.Error(t, applyChartTile(c, map[string]any{"icon": "pi pi-nope"}))
 }
