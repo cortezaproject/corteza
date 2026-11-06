@@ -1,127 +1,128 @@
 applications:
   - name: Home
     (envoy): { skipIf: '!missing' }
+    meta:
+      icon: pi pi-home
+      color: blue
     enabled: true
     weight: 1
     unify:
       listed: false
-      icon: applications/default-app.png
-      logo: applications/default-app.png
       url: home/
 
   - name: Projects
     (envoy): { skipIf: '!missing' }
     meta:
+      icon: pi pi-folder
+      color: blue
       description: Build and govern your applications, with versions, policies and risks
     enabled: true
     weight: 2
     unify:
       listed: true
-      icon: applications/projects.png
-      logo: applications/projects.png
       url: project/
       group: build
 
   - name: Service Desk
     (envoy): { skipIf: '!missing' }
     meta:
+      icon: pi pi-ticket
+      color: amber
       description: Requests, incidents and approvals across your projects
     enabled: true
     weight: 2
     unify:
       listed: true
-      icon: applications/projects.png
-      logo: applications/projects.png
       url: desk/
       group: run
 
   - name: Agentic
     (envoy): { skipIf: '!missing' }
     meta:
+      icon: pi pi-sparkles
+      color: violet
       description: AI agents and the tools they use
     enabled: true
     weight: 3
     unify:
       listed: true
-      icon: applications/agentic.png
-      logo: applications/agentic.png
       url: agentic/
       group: build
 
   - name: Chatbot
     (envoy): { skipIf: '!missing' }
     meta:
+      icon: pi pi-comments
+      color: violet
       description: Chatbots for your users and customers
     enabled: true
     weight: 4
     unify:
       listed: true
-      icon: applications/agentic.png
-      logo: applications/agentic.png
       url: chatbot/
       group: build
 
   - name: Automation (TAQ)
     (envoy): { skipIf: '!missing' }
     meta:
+      icon: pi pi-bolt
+      color: orange
       description: Trigger Action Query automation
     enabled: true
     weight: 4
     unify:
       listed: true
-      icon: applications/taq.png
-      logo: applications/taq.png
       url: taq/
       group: build
 
   - name: Namespaces
     (envoy): { skipIf: '!missing' }
     meta:
+      icon: pi pi-box
+      color: indigo
       description: Data modules, pages and records
     enabled: true
     weight: 5
     unify:
       listed: true
-      icon: applications/namespaces.png
-      logo: applications/namespaces.png
       url: compose/
       group: build
 
   - name: Admin Area
     (envoy): { skipIf: '!missing' }
     meta:
+      icon: pi pi-cog
+      color: slate
       description: Users, roles and instance settings
     enabled: true
     weight: 6
     unify:
       listed: true
-      icon: applications/admin-area.png
-      logo: applications/admin-area.png
       url: admin/
       group: administer
 
   - name: Automation (Workflows)
     (envoy): { skipIf: '!missing' }
     meta:
+      icon: pi pi-sitemap
+      color: orange
       description: Visual workflows
     enabled: false
     weight: 7
     unify:
       listed: false
-      icon: applications/workflows.png
-      logo: applications/workflows.png
       url: workflow/
       group: build
 
   - name: One
     (envoy): { skipIf: '!missing' }
     meta:
+      icon: pi pi-th-large
+      color: teal
       description: All your applications in one place
     enabled: false
     weight: 8
     unify:
       listed: false
-      icon: applications/default-app.png
-      logo: applications/default-app.png
       url: one/
       group: run

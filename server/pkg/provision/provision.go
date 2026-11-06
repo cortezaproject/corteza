@@ -50,6 +50,7 @@ func Run(ctx context.Context, log *zap.Logger, s store.Storer, provisionOpt opti
 		func() error { return setDefaultUserGroupRefs(ctx, log.Named("user-group.references"), s, authOpt) },
 		func() error { return contextRoleTypes(ctx, log.Named("roles.context"), s, provisionOpt.Path) },
 		func() error { return labelCatalogue(ctx, log.Named("labels.catalogue"), s) },
+		func() error { return appIcons(ctx, log.Named("applications.icons"), s) },
 	}
 
 	for _, fn := range ffn {
