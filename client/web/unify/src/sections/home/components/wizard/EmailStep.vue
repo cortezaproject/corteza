@@ -5,7 +5,7 @@
     <CNotice v-if="done" tone="positive">{{ $t('home.wizard.email.done') }}</CNotice>
 
     <template v-else>
-      <SmtpServerFields v-model="server" />
+      <SmtpServerFields v-model="server" fold-tls />
 
       <CNotice v-if="problems.length" tone="attention">
         <ul class="m-0 flex flex-col gap-1 pl-4">

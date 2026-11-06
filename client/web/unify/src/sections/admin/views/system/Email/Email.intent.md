@@ -7,7 +7,8 @@ depends-on:
   - client/web/unify/src/sections/admin/routes.js
 touched-by:
   - client/web/unify/src/sections/home/components/wizard/EmailStep.vue
-tests: []
+tests:
+  - client/web/unify/src/sections/admin/views/system/Email/SmtpServerFields.test.js
 ---
 
 # Email
@@ -30,7 +31,9 @@ relying on it for invites, resets, and notifications.
 
 - `Index.vue` — the one SMTP settings screen (route target, own sidecar).
 - `SmtpServerFields.vue` — one server's fields, edited in place on the object
-  given; the home page's setup wizard uses them too.
+  given; the home page's setup wizard uses them too, with `fold-tls`, which
+  puts the TLS server name and the invalid-certificates toggle behind
+  "More options", open from the start when either holds a value.
 - `smtp.js` — `checkSmtpServer`: runs the configuration checker on a server's
   current values and returns its problems as text, none when it works.
 - `trimServer.js` — trims a server's text fields and turns it into the

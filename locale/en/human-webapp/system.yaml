@@ -903,6 +903,7 @@ email:
       host:
         description: Server name and port. Ports are usually 25 (insecure), 465 or 587 (secure).
         label: Server
+      moreOptions: More options (TLS server name, invalid certificates)
       password:
         description: Optional, authentication credentials for your email server.
         label: Password

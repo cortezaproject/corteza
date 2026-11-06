@@ -891,8 +891,13 @@
       "doc": "client/web/unify/src/sections/admin/views/system/Email/Email.intent.md",
       "t": "2026-11-06"
     },
+    "client/web/unify/src/sections/admin/views/system/Email/SmtpServerFields.test.js": {
+      "h": "4dc0f69c4ef5",
+      "doc": "client/web/unify/src/sections/admin/views/system/Email/Email.intent.md",
+      "t": "2026-11-06"
+    },
     "client/web/unify/src/sections/admin/views/system/Email/SmtpServerFields.vue": {
-      "h": "8fd4e452e19e",
+      "h": "e8e0b14341dc",
       "doc": "client/web/unify/src/sections/admin/views/system/Email/Email.intent.md",
       "t": "2026-11-06"
     },
@@ -2382,7 +2387,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/wizard/EmailStep.vue": {
-      "h": "fee171d0fec6",
+      "h": "fbf93bfa9417",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },

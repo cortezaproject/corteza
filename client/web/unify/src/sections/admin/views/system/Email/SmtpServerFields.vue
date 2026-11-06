@@ -40,10 +40,21 @@
       <InputText v-model="model.from" type="email" class="w-full" />
     </CFormGroup>
 
-    <Divider />
+    <Divider v-if="!foldTls" />
 
-    <!-- TLS -->
-    <CFormSection :columns="2">
+    <!-- TLS, behind "More options" where the form is folded -->
+    <button
+      v-if="foldTls"
+      type="button"
+      class="flex w-fit items-center gap-2 border-0 bg-transparent p-0 text-sm text-muted-color hover:text-color cursor-pointer"
+      :aria-expanded="tlsOpen ? 'true' : 'false'"
+      data-test-id="smtp-more-options"
+      @click="tlsOpen = !tlsOpen"
+    >
+      <span :class="tlsOpen ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-hidden="true" />
+      {{ $t('system.email.editor.server.moreOptions') }}
+    </button>
+    <CFormSection v-if="!foldTls || tlsOpen" :columns="2">
       <CFormGroup
         :label="$t('system.email.editor.server.tlsServerName.label')"
         :description="$t('system.email.editor.server.tlsServerName.description')"
@@ -60,7 +71,14 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+
 // The outgoing mail server's fields, edited in place on the object given: the
-// Email settings screen and the home page's setup wizard both use them.
+// Email settings screen and the home page's setup wizard both use them. With
+// foldTls the TLS fields sit behind "More options", open from the start when
+// either already holds a value.
 const model = defineModel({ type: Object, required: true })
+defineProps({ foldTls: { type: Boolean, default: false } })
+
+const tlsOpen = ref(!!(model.value.tlsServerName || model.value.tlsInsecure))
 </script>

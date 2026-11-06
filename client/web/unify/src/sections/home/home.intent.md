@@ -71,7 +71,7 @@ the instance up for someone who can, a once-only welcome for everyone else.
   place and asks Home to read the instance facts again.
   - `AiProviderStep` — creates an active provider, made the default, from the
     kinds and URLs of `admin/views/system/LLMProvider/providerKind.js`.
-  - `EmailStep` — `SmtpServerFields` and `checkSmtpServer` from
+  - `EmailStep` — `SmtpServerFields` (TLS folded) and `checkSmtpServer` from
     `admin/views/system/Email/`; saving writes `smtp.servers` as one server.
   - `SignupStep` — invite only writes `auth.internal.signup.enabled: false`;
     keeping sign-up open writes nothing and records the decision
