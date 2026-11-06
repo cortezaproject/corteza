@@ -114,8 +114,6 @@ var (
 			},
 			"service_or_component":     nil,
 			"environment":              {"production", "staging", "development"},
-			"impact":                   {"widespread", "multiple_users", "single_user", "no_user_impact"},
-			"urgency":                  {"high", "medium", "low"},
 			"severity":                 {"critical_serious", "major", "minor", "cosmetic"},
 			"detection_method":         {"monitoring_rule", "user_report", "agent", "manual_review", "third_party"},
 			"detected_at":              nil,

@@ -120,3 +120,47 @@ func TestDeskSettings_Update(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []types.DeskSettingChange{{Field: "sla.escalateTo", Old: "", New: named.EscalateTo}}, entry.Changes)
 }
+
+// The impact × urgency table: every cell a priority, each changed cell
+// logged, and new requests prioritised by it while open ones keep theirs.
+func TestDeskSettings_PriorityTable(t *testing.T) {
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+	ctx := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID()))
+
+	defer func(cur *types.AppSettings) { CurrentSettings = cur }(CurrentSettings)
+	CurrentSettings = &types.AppSettings{}
+	desk := &deskSettings{store: s, settings: &deskSettingsStore{current: CurrentSettings}, ac: deskSettingsAC(true), current: func() *types.AppSettings { return CurrentSettings }}
+	requests := &projectRequest{store: s, ac: &requestAC{edit: true}}
+
+	open, err := requests.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "open", Meta: types.ProjectRequestMeta{Impact: "medium", Urgency: "medium"}})
+	require.NoError(t, err)
+	require.Equal(t, "medium", open.Priority, "P3 under the default table")
+
+	bad := types.PriorityMatrix{{1, 2, 3}, {2, 5, 4}, {3, 4, 4}}
+	_, err = desk.Update(ctx, DeskSettingsUpdate{SLA: types.DeskSLASettings{Matrix: &bad}, Reason: "x"})
+	require.ErrorContains(t, err, "a priority from P1 to P4")
+
+	steeper := types.DefaultPriorityMatrix
+	steeper[1][1] = 2
+	entry, err := desk.Update(ctx, DeskSettingsUpdate{SLA: types.DeskSLASettings{Matrix: &steeper}, Reason: "Medium × medium is urgent for us"})
+	require.NoError(t, err)
+	require.Equal(t, []types.DeskSettingChange{{Field: "sla.matrix.medium.medium", Old: "3", New: "2"}}, entry.Changes)
+
+	after, err := requests.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "after", Meta: types.ProjectRequestMeta{Impact: "medium", Urgency: "medium"}})
+	require.NoError(t, err)
+	require.Equal(t, "high", after.Priority, "a new request takes the new cell")
+
+	upd := *open
+	upd.Title = "open, renamed"
+	kept, err := requests.Update(ctx, &upd)
+	require.NoError(t, err)
+	require.Equal(t, "medium", kept.Priority, "an open request keeps its priority")
+
+	upd = *kept
+	upd.Meta.Urgency = "high"
+	moved, err := requests.Update(ctx, &upd)
+	require.NoError(t, err)
+	require.Equal(t, "high", moved.Priority, "until it is reclassified")
+	require.Equal(t, 30, moved.Meta.RespondMins, "and its targets follow")
+}

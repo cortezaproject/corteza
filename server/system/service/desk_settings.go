@@ -158,6 +158,9 @@ func checkDeskSLA(s types.DeskSLASettings) error {
 	if s.WarnPct != 0 && (s.WarnPct < 1 || s.WarnPct > 99) {
 		return errors.InvalidData("the warning share is a percentage from 1 to 99")
 	}
+	if s.Matrix != nil && !s.Matrix.Valid() {
+		return errors.InvalidData("every impact × urgency cell is a priority from P1 to P4")
+	}
 	return nil
 }
 
@@ -190,6 +193,12 @@ func deskChanges(oldSLA types.DeskSLASettings, oldQ map[string]types.DeskQueueSe
 	add("sla.pauseCustomer", fmt.Sprint(oldSLA.Pauses("waiting_customer")), fmt.Sprint(newSLA.Pauses("waiting_customer")))
 	add("sla.pauseThirdParty", fmt.Sprint(oldSLA.Pauses("waiting_third_party")), fmt.Sprint(newSLA.Pauses("waiting_third_party")))
 	add("sla.escalateTo", oldSLA.EscalateTo, newSLA.EscalateTo)
+	om, nm := oldSLA.Table(), newSLA.Table()
+	for i, impact := range types.ProjectRequestLevels {
+		for u, urgency := range types.ProjectRequestLevels {
+			add("sla.matrix."+impact+"."+urgency, fmt.Sprint(om[i][u]), fmt.Sprint(nm[i][u]))
+		}
+	}
 
 	keys := map[string]bool{}
 	for q := range oldQ {

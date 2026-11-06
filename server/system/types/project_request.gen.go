@@ -56,6 +56,8 @@ type (
 	ProjectRequestMeta struct {
 		Tags         []string          `json:"tags,omitempty"`
 		Fields       map[string]string `json:"fields,omitempty"`
+		Impact       string            `json:"impact,omitempty"`
+		Urgency      string            `json:"urgency,omitempty"`
 		Resolution   string            `json:"resolution,omitempty"`
 		ActionID     string            `json:"actionID,omitempty"`
 		Repeats      int               `json:"repeats,omitempty"`
@@ -305,6 +307,14 @@ func (r ProjectRequestMeta) Diff(cmp *ProjectRequestMeta) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.Fields, cmp.Fields) {
 		out = append(out, &revisions.Change{Key: "fields", Old: []any{cmp.Fields}, New: []any{r.Fields}})
+	}
+
+	if r.Impact != cmp.Impact {
+		out = append(out, &revisions.Change{Key: "impact", Old: []any{cmp.Impact}, New: []any{r.Impact}})
+	}
+
+	if r.Urgency != cmp.Urgency {
+		out = append(out, &revisions.Change{Key: "urgency", Old: []any{cmp.Urgency}, New: []any{r.Urgency}})
 	}
 
 	if r.Resolution != cmp.Resolution {

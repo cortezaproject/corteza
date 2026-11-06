@@ -80,8 +80,8 @@ func TestProjectRequest_FiledByARule(t *testing.T) {
 	rule := &types.ProjectMonitoringRule{
 		ID: nextID(), ProjectID: rev.ID, Name: "Bulk ticket deletion", RiskScenarioID: scn.ID,
 		Meta: types.ProjectMonitoringRuleMeta{Actions: []types.ProjectMonitoringRuleAction{{
-			ID: "a1", Type: types.ProjectRequestIncident, Title: "Tickets deleted in bulk", Priority: "high",
-			Fields:        map[string]string{"impact": "multiple_users", "product_area": "dropped"},
+			ID: "a1", Type: types.ProjectRequestIncident, Title: "Tickets deleted in bulk", Impact: "medium", Urgency: "high",
+			Fields:        map[string]string{"severity": "major", "product_area": "dropped"},
 			AssigneeID:    id(ana),
 			NotifyUserIDs: []string{id(ana), id(stranger)},
 			NotifyRoles:   []string{"builder", "governance-owner", "organisation-owner"},
@@ -108,7 +108,8 @@ func TestProjectRequest_FiledByARule(t *testing.T) {
 		[]string{first.Title, first.Status, first.Priority, first.Source})
 	require.Equal(t, "ai_behaviour", first.Queue, "routed to AI behaviour")
 	require.Equal(t, []uint64{scn.ID, sys.ID}, []uint64{first.RiskScenarioID, first.AiSystemID}, "the rule's scenario and its system")
-	require.Equal(t, map[string]string{"impact": "multiple_users"}, first.Meta.Fields, "a field the type lost is dropped")
+	require.Equal(t, []string{"medium", "high"}, []string{first.Meta.Impact, first.Meta.Urgency})
+	require.Equal(t, map[string]string{"severity": "major"}, first.Meta.Fields, "a field the type lost is dropped")
 	require.Equal(t, ana, first.AssigneeID)
 	require.Zero(t, first.CreatedBy, "nobody raised it")
 

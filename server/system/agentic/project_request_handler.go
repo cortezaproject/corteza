@@ -37,6 +37,8 @@ type requestDetail struct {
 	Title          string `json:"title"`
 	Description    string `json:"description,omitempty"`
 	Status         string `json:"status"`
+	Impact         string `json:"impact"`
+	Urgency        string `json:"urgency"`
 	Priority       string `json:"priority"`
 	Queue          string `json:"queue"`
 	Source         string `json:"source"`
@@ -95,6 +97,8 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 		Title:          r.Title,
 		Description:    r.Description,
 		Status:         r.Status,
+		Impact:         r.Meta.Impact,
+		Urgency:        r.Meta.Urgency,
 		Priority:       r.Priority,
 		Queue:          r.Queue,
 		Source:         r.Source,
@@ -318,6 +322,12 @@ func applyRequestArgs(r *sysTypes.ProjectRequest, args map[string]any) (err erro
 	setText(args, "description", &r.Description)
 	setText(args, "resolution", &r.Meta.Resolution)
 	if err = setRequestEnum(args, "status", sysTypes.ProjectRequestStatuses, &r.Status); err != nil {
+		return
+	}
+	if err = setRequestEnum(args, "impact", sysTypes.ProjectRequestLevels, &r.Meta.Impact); err != nil {
+		return
+	}
+	if err = setRequestEnum(args, "urgency", sysTypes.ProjectRequestLevels, &r.Meta.Urgency); err != nil {
 		return
 	}
 	if err = setRequestEnum(args, "priority", sysTypes.ProjectRequestPriorities, &r.Priority); err != nil {

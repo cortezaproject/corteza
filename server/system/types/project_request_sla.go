@@ -370,3 +370,11 @@ func later(t *time.Time, d time.Duration) *time.Time {
 func sameTime(a, b *time.Time) bool {
 	return (a == nil) == (b == nil) && (a == nil || a.Equal(*b))
 }
+
+// Table is the desk's impact × urgency table, its default when unset.
+func (s DeskSLASettings) Table() PriorityMatrix {
+	if s.Matrix != nil && s.Matrix.Valid() {
+		return *s.Matrix
+	}
+	return DefaultPriorityMatrix
+}

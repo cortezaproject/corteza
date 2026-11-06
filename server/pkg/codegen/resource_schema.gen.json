@@ -1405,6 +1405,8 @@
   "type": "string",
   "title": "string",
   "description": "string",
+  "impact": "string",
+  "urgency": "string",
   "priority": "string",
   "fields": "map[string]string",
   "tags": "string",
@@ -1541,6 +1543,8 @@
   "meta": {
   "tags": "string",
   "fields": "map[string]string",
+  "impact": "string",
+  "urgency": "string",
   "resolution": "string",
   "actionID": "string",
   "repeats": "int",

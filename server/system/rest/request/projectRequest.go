@@ -163,9 +163,19 @@ type (
 		// Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)
 		Status string
 
+		// Impact POST parameter
+		//
+		// Impact (high|medium|low); with urgency it sets the priority through the desk's impact × urgency table
+		Impact string
+
+		// Urgency POST parameter
+		//
+		// Urgency (high|medium|low); with impact it sets the priority through the desk's impact × urgency table
+		Urgency string
+
 		// Priority POST parameter
 		//
-		// Priority (critical|high|medium|low)
+		// Priority (critical|high|medium|low); sent without impact and urgency, the request gets the pair that gives it
 		Priority string
 
 		// Queue POST parameter
@@ -257,9 +267,19 @@ type (
 		// Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)
 		Status string
 
+		// Impact POST parameter
+		//
+		// Impact (high|medium|low); kept when left empty
+		Impact string
+
+		// Urgency POST parameter
+		//
+		// Urgency (high|medium|low); kept when left empty
+		Urgency string
+
 		// Priority POST parameter
 		//
-		// Priority (critical|high|medium|low)
+		// Priority (critical|high|medium|low); a new impact or urgency sets it, a new priority alone sets the pair that gives it
 		Priority string
 
 		// Queue POST parameter
@@ -733,6 +753,8 @@ func (r ProjectRequestCreate) Auditable() map[string]interface{} {
 		"title":          r.Title,
 		"description":    r.Description,
 		"status":         r.Status,
+		"impact":         r.Impact,
+		"urgency":        r.Urgency,
 		"priority":       r.Priority,
 		"queue":          r.Queue,
 		"source":         r.Source,
@@ -775,6 +797,16 @@ func (r ProjectRequestCreate) GetDescription() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestCreate) GetStatus() string {
 	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetImpact() string {
+	return r.Impact
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetUrgency() string {
+	return r.Urgency
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -883,6 +915,20 @@ func (r *ProjectRequestCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["status"]; ok && len(val) > 0 {
 				r.Status, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["impact"]; ok && len(val) > 0 {
+				r.Impact, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["urgency"]; ok && len(val) > 0 {
+				r.Urgency, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -1002,6 +1048,20 @@ func (r *ProjectRequestCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["status"]; ok && len(val) > 0 {
 			r.Status, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["impact"]; ok && len(val) > 0 {
+			r.Impact, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["urgency"]; ok && len(val) > 0 {
+			r.Urgency, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -1165,6 +1225,8 @@ func (r ProjectRequestUpdate) Auditable() map[string]interface{} {
 		"title":          r.Title,
 		"description":    r.Description,
 		"status":         r.Status,
+		"impact":         r.Impact,
+		"urgency":        r.Urgency,
 		"priority":       r.Priority,
 		"queue":          r.Queue,
 		"source":         r.Source,
@@ -1202,6 +1264,16 @@ func (r ProjectRequestUpdate) GetDescription() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestUpdate) GetStatus() string {
 	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetImpact() string {
+	return r.Impact
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetUrgency() string {
+	return r.Urgency
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -1296,6 +1368,20 @@ func (r *ProjectRequestUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["status"]; ok && len(val) > 0 {
 				r.Status, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["impact"]; ok && len(val) > 0 {
+				r.Impact, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["urgency"]; ok && len(val) > 0 {
+				r.Urgency, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -1401,6 +1487,20 @@ func (r *ProjectRequestUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["status"]; ok && len(val) > 0 {
 			r.Status, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["impact"]; ok && len(val) > 0 {
+			r.Impact, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["urgency"]; ok && len(val) > 0 {
+			r.Urgency, err = val[0], nil
 			if err != nil {
 				return err
 			}

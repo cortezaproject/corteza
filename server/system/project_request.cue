@@ -10,8 +10,13 @@ _project_requestDefs: {
 		// Provider-neutral labels.
 		{name: "Tags", slice: true, type: "string", json: "tags,omitempty"},
 		// The fields its type adds to the envelope, by their canonical key
-		// ("incident_category", "impact", …).
+		// ("incident_category", "severity", …).
 		{name: "Fields", goType: "map[string]string", json: "fields,omitempty"},
+		// How many it affects and how soon it must be dealt with (high,
+		// medium or low); its priority comes from the two through the desk's
+		// impact × urgency table. An approval has neither.
+		{name: "Impact", type: "string", json: "impact,omitempty"},
+		{name: "Urgency", type: "string", json: "urgency,omitempty"},
 		// What was done and why it fixes it; required to resolve.
 		{name: "Resolution", type: "string", json: "resolution,omitempty"},
 		// The monitoring rule action that filed it.

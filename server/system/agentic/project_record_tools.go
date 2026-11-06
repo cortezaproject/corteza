@@ -880,11 +880,11 @@ const (
 		"matches nothing until the step names another; the rule's attention says which step. scope says in words what the step catches."
 
 	monitoringRuleActionsDoc = "What the rule files in Manage each time it fires, one request per action and firing, at most 20: " +
-		"[{\"type\":\"incident\",\"title\":\"Bulk ticket deletion\",\"priority\":\"high\",\"fields\":{\"impact\":\"multiple_users\"}," +
+		"[{\"type\":\"incident\",\"title\":\"Bulk ticket deletion\",\"impact\":\"medium\",\"urgency\":\"high\",\"fields\":{\"severity\":\"major\"}," +
 		"\"tags\":[\"ai-behaviour\"],\"dueN\":3,\"dueUnit\":\"days\",\"assigneeID\":\"123\",\"notifyUserIDs\":[\"123\"],\"notifyRoles\":[\"governance-owner\"]," +
 		"\"notifyBy\":[\"app\",\"email\"],\"message\":\"Check who deleted them.\",\"everyFiring\":false}]. " +
 		"type is a request type (incident, feature_request, privacy_request, task, review, issue_backlog); fields are that type's canonical " +
-		"fields, as system_project_request_create takes them; priority is critical, high, medium (default) or low. tags (at most 20) are " +
+		"fields, as system_project_request_create takes them; impact and urgency are high, medium (default) or low, and the request's priority is what they give through the Service Desk's impact × urgency table when it is filed; an action that names only a priority (critical, high, medium or low) is given the impact and urgency that give it. tags (at most 20) are " +
 		"the request's; dueN with dueUnit (hours, days or weeks) sets its due date that long after filing, dueN 0 or omitted for none. " +
 		"The request is filed on the rule's version with the rule's risk scenario and that scenario's AI system, assigned to assigneeID " +
 		"while they are a member, and every member named or holding a named project role (project-owner, builder, governance-owner, " +

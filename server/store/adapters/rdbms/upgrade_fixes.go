@@ -123,6 +123,7 @@ var (
 		fix_2026_11_03_addSlaWarnAtOnProjectRequests,
 		fix_2026_11_05_addIconAndColorOnChatbots,
 		fix_2026_11_06_addTitleOnAiConversations,
+		fix_2026_11_06_classifyProjectRequests,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -2812,4 +2813,104 @@ func rolesOnEveryVersion(vv []*roleVersion) []*roleVersion {
 		changed = append(changed, v)
 	}
 	return changed
+}
+
+// fix_2026_11_06_classifyProjectRequests gives every request, and every
+// monitoring rule action, its impact and urgency: an incident's own impact
+// and urgency fields, which leave its fields, or the pair its priority stands
+// for. Priorities stay as they are. Rows already classified are left alone.
+func fix_2026_11_06_classifyProjectRequests(ctx context.Context, s *Store) error {
+	for _, t := range []struct {
+		table    string
+		cols     string
+		classify func(meta map[string]any, priority string) bool
+	}{
+		{"project_requests", "id, meta, priority", classifyMeta},
+		{"project_monitoring_rules", "id, meta, ''", classifyRuleMeta},
+	} {
+		if _, err := s.DataDefiner.TableLookup(ctx, t.table); err != nil {
+			if errors.IsNotFound(err) {
+				continue
+			}
+			return err
+		}
+
+		rows, err := s.DB.QueryContext(ctx, "SELECT "+t.cols+" FROM "+t.table)
+		if err != nil {
+			return err
+		}
+		changed := map[uint64]map[string]any{}
+		for rows.Next() {
+			var (
+				id            uint64
+				raw, priority sql.NullString
+				meta          = map[string]any{}
+			)
+			if err = rows.Scan(&id, &raw, &priority); err != nil {
+				rows.Close()
+				return err
+			}
+			if raw.Valid && raw.String != "" {
+				_ = json.Unmarshal([]byte(raw.String), &meta)
+			}
+			if t.classify(meta, priority.String) {
+				changed[id] = meta
+			}
+		}
+		rows.Close()
+		if err = rows.Err(); err != nil {
+			return err
+		}
+
+		query := s.DB.Rebind("UPDATE " + t.table + " SET meta = ? WHERE id = ?")
+		if strings.HasPrefix(s.DB.DriverName(), "postgres") {
+			query = "UPDATE " + t.table + " SET meta = $1::jsonb WHERE id = $2"
+		}
+		for id, meta := range changed {
+			packed, err := json.Marshal(meta)
+			if err != nil {
+				return err
+			}
+			if _, err = s.DB.ExecContext(ctx, query, string(packed), id); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// classifyRuleMeta classifies each action of a rule's meta that has no impact
+// and urgency, from its own fields and priority; false when none changed.
+func classifyRuleMeta(meta map[string]any, _ string) bool {
+	actions, _ := meta["actions"].([]any)
+	changed := false
+	for _, a := range actions {
+		if act, ok := a.(map[string]any); ok {
+			p, _ := act["priority"].(string)
+			changed = classifyMeta(act, p) || changed
+		}
+	}
+	return changed
+}
+
+// classifyMeta gives a request's meta, or a rule action, an impact and
+// urgency from its fields and priority when it has none, moving them out of
+// its fields; false when it already had them.
+func classifyMeta(m map[string]any, priority string) bool {
+	if imp, _ := m["impact"].(string); imp != "" {
+		return false
+	}
+	fields := map[string]string{}
+	raw, _ := m["fields"].(map[string]any)
+	for k, v := range raw {
+		if str, ok := v.(string); ok {
+			fields[k] = str
+		}
+	}
+	m["impact"], m["urgency"] = systemType.LegacyClass(fields, priority)
+	if raw != nil {
+		delete(raw, "impact")
+		delete(raw, "urgency")
+	}
+	return true
 }

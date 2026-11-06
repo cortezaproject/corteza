@@ -31,6 +31,11 @@ _project_monitoring_ruleDefs: {
 		{name: "Type", type: "string", json: "type"},
 		{name: "Title", type: "string", json: "title,omitempty"},
 		{name: "Description", type: "string", json: "description,omitempty"},
+		// The impact and urgency it files at; the priority they give
+		// through the desk's table when it was saved, worked out again when it
+		// files. An approval has neither.
+		{name: "Impact", type: "string", json: "impact,omitempty"},
+		{name: "Urgency", type: "string", json: "urgency,omitempty"},
 		{name: "Priority", type: "string", json: "priority,omitempty"},
 		// The type's canonical fields, by key.
 		{name: "Fields", goType: "map[string]string", json: "fields,omitempty"},

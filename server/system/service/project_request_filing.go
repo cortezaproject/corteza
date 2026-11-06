@@ -145,9 +145,6 @@ func (svc *projectRequest) fileFromRule(ctx context.Context, r *types.ProjectMon
 			}
 		}
 
-		if new.Priority == "" {
-			new.Priority = "medium"
-		}
 		if new.RiskScenarioID, new.AiSystemID, err = svc.ruleScenario(ctx, p, r.RiskScenarioID); err != nil {
 			return err
 		}
@@ -169,6 +166,7 @@ func (svc *projectRequest) fileFromRule(ctx context.Context, r *types.ProjectMon
 				new.Meta.Fields[k] = v
 			}
 		}
+		new.Meta.Impact, new.Meta.Urgency = act.Impact, act.Urgency
 		new.Meta.Tags = slices.Clone(act.Tags)
 		new.Meta.ActionID = act.ID
 		if due := monitoringActionDue(act); due > 0 {
@@ -177,6 +175,7 @@ func (svc *projectRequest) fileFromRule(ctx context.Context, r *types.ProjectMon
 		}
 
 		normalizeProjectRequest(new)
+		new.Classify(nil, slaSettings().Table())
 		if new.Title == "" {
 			new.Title = r.Name
 		}

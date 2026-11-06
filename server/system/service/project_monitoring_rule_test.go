@@ -682,8 +682,11 @@ func TestProjectMonitoringRule_Actions(t *testing.T) {
 	}
 	require.NotEqual(t, got[0].ID, got[1].ID)
 	require.NotEqual(t, got[1].ID, got[2].ID)
-	require.Equal(t, []string{"Tickets deleted", "Look", "medium"}, []string{got[0].Title, got[0].Message, got[0].Priority})
-	require.Equal(t, map[string]string{"impact": "widespread"}, got[0].Fields)
+	require.Equal(t, []string{"Tickets deleted", "Look"}, []string{got[0].Title, got[0].Message})
+	require.Equal(t, []string{"high", "medium", "high"}, []string{got[0].Impact, got[0].Urgency, got[0].Priority},
+		"an incident's impact field is the action's impact, urgency medium when unsaid, and the priority what they give")
+	require.Empty(t, got[0].Fields)
+	require.Equal(t, []string{"medium", "medium", "medium"}, []string{got[2].Impact, got[2].Urgency, got[2].Priority}, "medium when nothing is said")
 	require.Equal(t, id(member), got[0].AssigneeID)
 	require.Equal(t, []string{id(member)}, []string(got[0].NotifyUserIDs))
 	require.Equal(t, []string{"builder"}, []string(got[0].NotifyRoles))

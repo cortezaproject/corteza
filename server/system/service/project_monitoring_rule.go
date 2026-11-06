@@ -289,9 +289,8 @@ func normalizeMonitoringActions(r, existing *types.ProjectMonitoringRule) {
 		act.Description = strings.TrimSpace(act.Description)
 		act.Message = strings.TrimSpace(act.Message)
 		act.Priority = strings.TrimSpace(act.Priority)
-		if act.Priority == "" {
-			act.Priority = "medium"
-		}
+		act.Impact = strings.TrimSpace(act.Impact)
+		act.Urgency = strings.TrimSpace(act.Urgency)
 
 		fields := map[string]string{}
 		for k, v := range act.Fields {
@@ -300,6 +299,7 @@ func normalizeMonitoringActions(r, existing *types.ProjectMonitoringRule) {
 			}
 		}
 		act.Fields = fields
+		act.Classify(slaSettings().Table())
 
 		var tags []string
 		for _, t := range act.Tags {
@@ -461,7 +461,8 @@ func (svc *projectMonitoringRule) checkActions(ctx context.Context, p *types.Pro
 
 	for _, act := range r.Meta.Actions {
 		if _, ok := types.ProjectRequestTypes[act.Type]; !ok || act.Title == "" ||
-			!slices.Contains(types.ProjectRequestPriorities, act.Priority) {
+			!slices.Contains(types.ProjectRequestPriorities, act.Priority) ||
+			!types.IsLevel(act.Impact) || !types.IsLevel(act.Urgency) {
 			return ProjectMonitoringRuleErrInvalidAction()
 		}
 		allowed := types.ProjectRequestFields[act.Type]

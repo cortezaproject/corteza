@@ -6966,7 +6966,9 @@ endpoints:
             - { type: string, name: title, title: One line a service desk could read at a glance }
             - { type: string, name: description, title: What happened or what is being asked for }
             - { type: string, name: status, title: 'Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)' }
-            - { type: string, name: priority, title: 'Priority (critical|high|medium|low)' }
+            - { type: string, name: impact, title: 'Impact (high|medium|low); with urgency it sets the priority through the desk''s impact × urgency table' }
+            - { type: string, name: urgency, title: 'Urgency (high|medium|low); with impact it sets the priority through the desk''s impact × urgency table' }
+            - { type: string, name: priority, title: 'Priority (critical|high|medium|low); sent without impact and urgency, the request gets the pair that gives it' }
             - { type: string, name: queue, title: 'Service Desk queue, one of its type''s (first_line|ai_behaviour|problems for an incident, …); routed when left empty on create' }
             - { type: string, name: source, title: 'Channel or source (portal|api|email|monitoring|automation|agent|import)' }
             - { type: uint64, name: assigneeID, title: Assignee (user ID of a project member) }
@@ -7004,7 +7006,9 @@ endpoints:
             - { type: string, name: title, title: One line a service desk could read at a glance }
             - { type: string, name: description, title: What happened or what is being asked for }
             - { type: string, name: status, title: 'Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)' }
-            - { type: string, name: priority, title: 'Priority (critical|high|medium|low)' }
+            - { type: string, name: impact, title: 'Impact (high|medium|low); kept when left empty' }
+            - { type: string, name: urgency, title: 'Urgency (high|medium|low); kept when left empty' }
+            - { type: string, name: priority, title: 'Priority (critical|high|medium|low); a new impact or urgency sets it, a new priority alone sets the pair that gives it' }
             - { type: string, name: queue, title: 'Service Desk queue, one of its type''s (first_line|ai_behaviour|problems for an incident, …); kept when left empty' }
             - { type: string, name: source, title: 'Channel or source (portal|api|email|monitoring|automation|agent|import)' }
             - { type: uint64, name: assigneeID, title: Assignee (user ID of a project member) }

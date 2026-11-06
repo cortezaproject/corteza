@@ -50,6 +50,8 @@ type (
 		Type           string            `json:"type"`
 		Title          string            `json:"title,omitempty"`
 		Description    string            `json:"description,omitempty"`
+		Impact         string            `json:"impact,omitempty"`
+		Urgency        string            `json:"urgency,omitempty"`
 		Priority       string            `json:"priority,omitempty"`
 		Fields         map[string]string `json:"fields,omitempty"`
 		Tags           []string          `json:"tags,omitempty"`
@@ -273,6 +275,14 @@ func (r ProjectMonitoringRuleAction) Diff(cmp *ProjectMonitoringRuleAction) []*r
 
 	if r.Description != cmp.Description {
 		out = append(out, &revisions.Change{Key: "description", Old: []any{cmp.Description}, New: []any{r.Description}})
+	}
+
+	if r.Impact != cmp.Impact {
+		out = append(out, &revisions.Change{Key: "impact", Old: []any{cmp.Impact}, New: []any{r.Impact}})
+	}
+
+	if r.Urgency != cmp.Urgency {
+		out = append(out, &revisions.Change{Key: "urgency", Old: []any{cmp.Urgency}, New: []any{r.Urgency}})
 	}
 
 	if r.Priority != cmp.Priority {

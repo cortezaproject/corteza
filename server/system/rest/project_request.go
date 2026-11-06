@@ -127,7 +127,7 @@ func (ctrl *ProjectRequest) Create(ctx context.Context, r *request.ProjectReques
 		AiSystemID:     r.AiSystemID,
 		DueAt:          r.DueAt,
 		ParentID:       r.ParentID,
-		Meta:           types.ProjectRequestMeta{Tags: r.Tags, Fields: r.Fields, Resolution: r.Resolution},
+		Meta:           types.ProjectRequestMeta{Impact: r.Impact, Urgency: r.Urgency, Tags: r.Tags, Fields: r.Fields, Resolution: r.Resolution},
 	})
 	if err != nil {
 		return nil, err
@@ -160,7 +160,7 @@ func (ctrl *ProjectRequest) Update(ctx context.Context, r *request.ProjectReques
 		RiskScenarioID: r.RiskScenarioID,
 		AiSystemID:     r.AiSystemID,
 		DueAt:          r.DueAt,
-		Meta:           types.ProjectRequestMeta{Tags: r.Tags, Fields: r.Fields, Resolution: r.Resolution},
+		Meta:           types.ProjectRequestMeta{Impact: r.Impact, Urgency: r.Urgency, Tags: r.Tags, Fields: r.Fields, Resolution: r.Resolution},
 		UpdatedAt:      r.UpdatedAt,
 	})
 	if err != nil {

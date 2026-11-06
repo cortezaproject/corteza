@@ -35,7 +35,15 @@ type (
 
 		// The user told when a clock passes its deadline.
 		EscalateTo string `json:"escalateTo"`
+
+		// The priority each impact and urgency give; unset is the default.
+		Matrix *PriorityMatrix `json:"matrix,omitempty"`
 	}
+
+	// PriorityMatrix is an impact × urgency table: the row is the impact,
+	// the column the urgency (high, medium, low), each cell a priority from
+	// 1 (critical) to 4 (low).
+	PriorityMatrix [3][3]int
 
 	// DeskChange is one save of the Service Desk settings: who made it, when,
 	// what it changed and why.

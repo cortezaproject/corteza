@@ -58,8 +58,8 @@ func TestProjectRequest_Timeline(t *testing.T) {
 	}
 	require.NoError(t, save(ana, func(r *types.ProjectRequest) { r.AssigneeID, r.Status = ben, "in_progress" }))
 	require.NoError(t, save(ben, func(r *types.ProjectRequest) {
-		r.Priority = "high"
-		r.Meta.Fields = map[string]string{"impact": "widespread"}
+		r.Meta.Impact = "high"
+		r.Meta.Fields = map[string]string{"severity": "major"}
 	}))
 	require.Error(t, save(ben, func(r *types.ProjectRequest) { r.Status = "resolved" }), "no resolution note")
 	_, err = svc.FindByID(as(ben), r.ID)
@@ -94,7 +94,7 @@ func TestProjectRequest_Timeline(t *testing.T) {
 		return out
 	}
 	require.Equal(t, id(ben), edited.ActorID)
-	require.Equal(t, map[string][]any{"priority": {"medium", "high"}, "meta.fields.impact": {"widespread"}}, changed(edited))
+	require.Equal(t, map[string][]any{"priority": {"medium", "high"}, "meta.impact": {"medium", "high"}, "meta.fields.severity": {"major"}}, changed(edited))
 	require.Equal(t, id(ana), taken.ActorID)
 	tc := changed(taken)
 	require.Equal(t, []any{"new", "in_progress"}, tc["status"])

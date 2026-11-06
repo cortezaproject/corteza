@@ -58,6 +58,13 @@ const requestMessageBodyDoc = "The message: plain text, or HTML (<p>, <strong>, 
 	"with <span data-type=\"mention\" data-id=\"<userID>\">@Name</span>, using a user ID from the request's " +
 	"people.eligible in system_project_request_lookup."
 
+const (
+	requestImpactDoc  = "How many it affects: high, medium or low. With urgency it sets the priority, through the Service Desk's impact × urgency table."
+	requestUrgencyDoc = "How soon it must be dealt with: high, medium or low. With impact it sets the priority, through the Service Desk's impact × urgency table."
+	// requestPriorityDoc says a priority is read from impact and urgency.
+	requestPriorityDoc = "critical, high, medium or low. Comes from impact and urgency; send it instead of them and the request is given the impact and urgency that give it. Medium impact and urgency when none is sent."
+)
+
 func requestFieldsDoc() string {
 	types := make([]string, 0, len(sysTypes.ProjectRequestFields))
 	for t := range sysTypes.ProjectRequestFields {
@@ -66,7 +73,7 @@ func requestFieldsDoc() string {
 	sort.Strings(types)
 
 	var b strings.Builder
-	b.WriteString("The request type's own fields, as a JSON object of text values, e.g. {\"impact\":\"widespread\"}.")
+	b.WriteString("The request type's own fields, as a JSON object of text values, e.g. {\"severity\":\"major\"}.")
 	for _, t := range types {
 		fields := sysTypes.ProjectRequestFields[t]
 		keys := make([]string, 0, len(fields))
@@ -140,7 +147,9 @@ func (h *projectHandler) registerRequestTools() {
 			mcp.WithString("title", mcp.Required(), mcp.Description("What happened or is asked for, in a line.")),
 			mcp.WithString("description", mcp.Description("The whole account. Markdown, shown formatted.")),
 			mcp.WithString("status", mcp.Description(requestStatusDoc+" Default new.")),
-			mcp.WithString("priority", mcp.Description("critical, high, medium (default) or low.")),
+			mcp.WithString("impact", mcp.Description(requestImpactDoc)),
+			mcp.WithString("urgency", mcp.Description(requestUrgencyDoc)),
+			mcp.WithString("priority", mcp.Description(requestPriorityDoc)),
 			mcp.WithString("source", mcp.Description("Where it came from: portal (default), api, email, monitoring, automation, agent or import.")),
 			mcp.WithString("queue", mcp.Description("The Service Desk queue it is worked in. "+requestQueueDoc+" Omit to route it: an incident a rule opened to ai_behaviour, any other to first_line; a privacy request, review or backlog item by the kind its fields name.")),
 			mcp.WithString("assigneeID", mcp.Description(requestAssigneeDoc)),
@@ -160,7 +169,7 @@ func (h *projectHandler) registerRequestTools() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_request_update",
 			mcp.WithDescription(
-				"Work a request of a project's Manage stage: move its status, assign it, reprioritise it, fill its fields "+
+				"Work a request of a project's Manage stage: move its status, assign it, reclassify it, fill its fields "+
 					"or resolve it with a resolution. Its type, the version it was raised on and its number stay as raised."+
 					mergeNote+" A field sent empty in 'fields' is removed; fields not sent keep their value. Resolving an "+
 					"incident answered serious_incident_art73 yes opens its draft EU AI Act Art. 73 report in Comply "+
@@ -171,7 +180,9 @@ func (h *projectHandler) registerRequestTools() {
 			mcp.WithString("title", mcp.Description("New title. Cannot be emptied.")),
 			mcp.WithString("description", mcp.Description("The whole account. Markdown, shown formatted. Empty clears it.")),
 			mcp.WithString("status", mcp.Description(requestStatusDoc+" Moving it back to an open status clears when it was resolved.")),
-			mcp.WithString("priority", mcp.Description("critical, high, medium or low.")),
+			mcp.WithString("impact", mcp.Description(requestImpactDoc)),
+			mcp.WithString("urgency", mcp.Description(requestUrgencyDoc)),
+			mcp.WithString("priority", mcp.Description(requestPriorityDoc)),
 			mcp.WithString("source", mcp.Description("portal, api, email, monitoring, automation, agent or import.")),
 			mcp.WithString("queue", mcp.Description("Move it to another Service Desk queue of its type. "+requestQueueDoc)),
 			mcp.WithString("assigneeID", mcp.Description(requestAssigneeDoc)),

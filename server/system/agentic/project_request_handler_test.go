@@ -89,7 +89,7 @@ func withRequestFakes(t *testing.T) fakeRequests {
 			&sysTypes.ProjectRequest{
 				ID: 500, ProjectID: draftProjectID, RevisionID: activeProjectID, Type: sysTypes.ProjectRequestIncident, RefNo: 3,
 				Title: "Bulk deletion", Status: "new", Priority: "high", Source: "monitoring", RuleID: 81,
-				Meta:      sysTypes.ProjectRequestMeta{Tags: []string{"tickets"}, Fields: map[string]string{"impact": "widespread", "urgency": "high"}},
+				Meta:      sysTypes.ProjectRequestMeta{Tags: []string{"tickets"}, Impact: "high", Urgency: "high", Fields: map[string]string{"detection_method": "agent", "environment": "production"}},
 				CreatedAt: time.Date(2026, 10, 22, 9, 0, 0, 0, time.UTC),
 			},
 			&sysTypes.ProjectRequest{ID: 501, ProjectID: otherProjectID, RevisionID: otherProjectID, Type: sysTypes.ProjectRequestTask, RefNo: 1, Title: "Elsewhere"},
@@ -134,8 +134,8 @@ func TestProjectRequestCreateOnAPublishedVersion(t *testing.T) {
 	reg := projectTools(t)
 
 	out, err := reg.call(t, "system_project_request_create", map[string]any{
-		"projectID": pid(activeProjectID), "type": "Incident", "title": "Override rate", "priority": "High",
-		"fields": map[string]any{"impact": "Multiple users", "severity": "Critical/Serious", "service_or_component": "Replies"},
+		"projectID": pid(activeProjectID), "type": "Incident", "title": "Override rate", "impact": "Medium", "urgency": "High",
+		"fields": map[string]any{"severity": "Critical/Serious", "service_or_component": "Replies"},
 		"tags":   []any{"replies"},
 	})
 	require.NoError(t, err)
@@ -143,18 +143,20 @@ func TestProjectRequestCreateOnAPublishedVersion(t *testing.T) {
 	got := fakes.created[0]
 	assert.Equal(t, activeProjectID, got.ProjectID, "raised on the version named")
 	assert.Equal(t, sysTypes.ProjectRequestIncident, got.Type)
-	assert.Equal(t, "high", got.Priority)
-	assert.Equal(t, map[string]string{"impact": "multiple_users", "severity": "critical_serious", "service_or_component": "Replies"}, got.Meta.Fields)
+	assert.Equal(t, []string{"medium", "high"}, []string{got.Meta.Impact, got.Meta.Urgency})
+	assert.Equal(t, map[string]string{"severity": "critical_serious", "service_or_component": "Replies"}, got.Meta.Fields)
 	assert.Equal(t, []string{"replies"}, got.Meta.Tags)
 	assert.Contains(t, out["url"], "/desk/incidents?project=2&panel=", "a live request opens in the Service Desk")
 
 	for name, args := range map[string]map[string]any{
-		"an unknown type":            {"type": "bug"},
-		"a field of no such type":    {"type": "incident", "fields": `{"product_area":"Pages"}`},
-		"a field value not allowed":  {"type": "incident", "fields": `{"impact":"huge"}`},
-		"a field on a type of none":  {"type": "task", "fields": `{"impact":"widespread"}`},
-		"an unknown status":          {"type": "incident", "status": "open"},
-		"a due date that is no date": {"type": "incident", "dueAt": "tomorrow"},
+		"an unknown type":             {"type": "bug"},
+		"a field of no such type":     {"type": "incident", "fields": `{"product_area":"Pages"}`},
+		"a field value not allowed":   {"type": "incident", "fields": `{"severity":"huge"}`},
+		"a field on a type of none":   {"type": "task", "fields": `{"severity":"major"}`},
+		"an impact that is no level":  {"type": "incident", "impact": "huge"},
+		"an urgency that is no level": {"type": "incident", "urgency": "now"},
+		"an unknown status":           {"type": "incident", "status": "open"},
+		"a due date that is no date":  {"type": "incident", "dueAt": "tomorrow"},
 	} {
 		args["projectID"], args["title"] = pid(activeProjectID), "X"
 		_, err = reg.call(t, "system_project_request_create", args)
@@ -171,13 +173,14 @@ func TestProjectRequestUpdateMerges(t *testing.T) {
 
 	out, err := reg.call(t, "system_project_request_update", map[string]any{
 		"projectID": pid(activeProjectID), "requestID": pid(500), "status": "Waiting on customer",
-		"fields": `{"urgency":"","severity":"Minor"}`,
+		"urgency": "Low", "fields": `{"environment":"","severity":"Minor"}`,
 	})
 	require.NoError(t, err)
 	require.Len(t, fakes.updated, 1)
 	got := fakes.updated[0]
 	assert.Equal(t, "waiting_customer", got.Status)
-	assert.Equal(t, map[string]string{"impact": "widespread", "severity": "minor"}, got.Meta.Fields)
+	assert.Equal(t, map[string]string{"detection_method": "agent", "severity": "minor"}, got.Meta.Fields)
+	assert.Equal(t, []string{"high", "low"}, []string{got.Meta.Impact, got.Meta.Urgency}, "the urgency sent, the impact kept")
 	assert.Equal(t, "Bulk deletion", got.Title)
 	assert.Equal(t, []string{"tickets"}, got.Meta.Tags)
 	assert.Equal(t, "INC-0003", out["ref"])

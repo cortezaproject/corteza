@@ -206,11 +206,9 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 		}
 
 		normalizeProjectRequest(new)
+		new.Classify(nil, slaSettings().Table())
 		if new.Status == "" {
 			new.Status = types.ProjectRequestStatusNew
-		}
-		if new.Priority == "" {
-			new.Priority = "medium"
 		}
 		if new.Source == "" {
 			new.Source = "portal"
@@ -301,6 +299,7 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 			upd.Queue = res.Queue
 		}
 		normalizeProjectRequest(upd)
+		upd.Classify(res, slaSettings().Table())
 		if err = svc.check(ctx, p, upd); err != nil {
 			return err
 		}
@@ -408,7 +407,8 @@ func (svc *projectRequest) check(ctx context.Context, p *types.Project, r *types
 	}
 	if !slices.Contains(types.ProjectRequestStatuses, r.Status) ||
 		!slices.Contains(types.ProjectRequestPriorities, r.Priority) ||
-		!slices.Contains(types.ProjectRequestSources, r.Source) {
+		!slices.Contains(types.ProjectRequestSources, r.Source) ||
+		!types.IsLevel(r.Meta.Impact) || !types.IsLevel(r.Meta.Urgency) {
 		return ProjectRequestErrInvalidValue()
 	}
 	if r.Queue != "" && !slices.Contains(types.ProjectRequestQueues[r.Type], r.Queue) {

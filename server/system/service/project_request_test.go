@@ -154,7 +154,7 @@ func TestProjectRequest_TypeFields(t *testing.T) {
 		fields map[string]string
 	}{
 		{"a category it does not allow", types.ProjectRequestFeature, map[string]string{"category": "banana"}},
-		{"an incident's field on a feature", types.ProjectRequestFeature, map[string]string{"impact": "widespread"}},
+		{"an incident's field on a feature", types.ProjectRequestFeature, map[string]string{"environment": "production"}},
 		{"a feature's field on a task", types.ProjectRequestTask, map[string]string{"product_area": "pages"}},
 		{"a task type it does not allow", types.ProjectRequestTask, map[string]string{"task_type": "nap"}},
 		{"a privacy request type it does not allow", types.ProjectRequestPrivacy, map[string]string{"privacy_request_type": "gossip"}},
@@ -176,10 +176,10 @@ func TestProjectRequest_Resolving(t *testing.T) {
 
 	r, err := svc.Create(ctx, &types.ProjectRequest{
 		ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "Override rate",
-		Meta: types.ProjectRequestMeta{Fields: map[string]string{"impact": "widespread", "detected_at": " "}},
+		Meta: types.ProjectRequestMeta{Fields: map[string]string{"severity": "major", "detected_at": " "}},
 	})
 	require.NoError(t, err)
-	require.Equal(t, map[string]string{"impact": "widespread"}, r.Meta.Fields, "empty fields are dropped")
+	require.Equal(t, map[string]string{"severity": "major"}, r.Meta.Fields, "empty fields are dropped")
 
 	upd := *r
 	upd.Type, upd.RevisionID, upd.RefNo = types.ProjectRequestTask, nextID(), 99
