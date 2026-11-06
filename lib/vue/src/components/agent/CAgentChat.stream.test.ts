@@ -4,6 +4,11 @@ import { createPinia, setActivePinia } from 'pinia'
 import CAgentChat from './CAgentChat.vue'
 import { makeAgentChatTranslations } from './translations'
 
+// The real one asks through PrimeVue's confirm dialog; here it confirms at once.
+vi.mock('../../composables/useConfirmDelete', () => ({
+  useConfirmDelete: () => ({ confirmDelete: (o: { onConfirm: () => void }) => o.onConfirm() }),
+}))
+
 beforeAll(() => {
   // @ts-expect-error assigning a stub over a property jsdom does not define
   window.matchMedia = (q: string) => ({
@@ -57,8 +62,6 @@ function mountChat(agentExec = vi.fn(), extra: Record<string, any> = {}, keepPin
     props: { translations, allowedAgentIDs: ['1'], defaultAgentID: '1', autoResume: false },
     global: {
       provide: { $SystemAPI: api },
-      // The real one asks through PrimeVue's confirm dialog; here it confirms at once.
-      stubs: { CInputDelete: { template: '<slot :trigger="() => $emit(\'confirm\')" />' } },
     },
   })
 }

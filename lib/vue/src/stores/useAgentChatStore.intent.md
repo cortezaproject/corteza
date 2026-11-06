@@ -59,7 +59,8 @@ messages and calls `syncRunning` on every (re)connect.
   conversationID, and reuses a single empty fresh tab instead of stacking.
 - A conversation opened from history is `toChatMessages` of it: questions and
   replies with their times, each reply with its steps and duration as
-  `activity` and its `thinking`.
+  `activity` and its `thinking`. It carries the stored `title`, which
+  `refreshConversation` brings in once the server has written one.
 - A run started elsewhere is followed by one tab only: a conversation with a
   `run` is not attached again, and while a run this tab started waits for its
   conversation ID no run of that agent is attached.

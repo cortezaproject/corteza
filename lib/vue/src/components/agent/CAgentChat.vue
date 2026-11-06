@@ -1,63 +1,43 @@
 <template>
   <div ref="rootEl" class="relative flex flex-col min-h-0 flex-1">
-    <!-- Header -->
+    <!-- Header: the open conversation, and the agent it is with -->
     <div class="flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0">
       <Button
-        v-if="agentStore.activeAgentID && visibleAgents.length > 0"
-        ref="listButton"
+        v-if="agentStore.activeAgentID && visibleAgents.length > 0 && !listShown"
         icon="pi pi-bars"
         severity="secondary"
         variant="text"
         rounded
         size="small"
         class="!w-8 !h-8 shrink-0"
-        :class="listOpen ? '!bg-emphasis' : ''"
         :aria-label="translations.list.show"
-        :aria-expanded="listOpen"
+        :aria-expanded="false"
         v-tooltip.bottom="{ value: translations.list.show, showDelay: 500 }"
         data-testid="agent-list-toggle"
         @click="toggleList"
       />
       <i class="pi pi-sparkles text-primary text-sm shrink-0" />
-      <div class="flex-1 min-w-0">
-        <!-- One agent needs no picker: its name is the header. -->
+      <div class="flex-1 min-w-0" data-testid="agent-chat-title">
         <span
-          v-if="visibleAgents.length === 1"
+          v-if="visibleAgents.length === 0"
           class="font-semibold text-base text-color whitespace-normal break-words block"
         >
-          {{ visibleAgents[0].meta?.short || visibleAgents[0].handle }}
-        </span>
-        <Select
-          v-else-if="visibleAgents.length > 1"
-          v-model="agentStore.activeAgentID"
-          :options="visibleAgents"
-          optionLabel="meta.short"
-          optionValue="agentID"
-          size="small"
-          class="!border-0 !shadow-none !bg-transparent"
-          label-class="!whitespace-normal break-words"
-        >
-          <template #value="slotProps">
-            <span v-if="slotProps.value" class="font-semibold text-base text-color">
-              {{
-                visibleAgents.find(a => a.agentID === slotProps.value)?.meta?.short ||
-                visibleAgents.find(a => a.agentID === slotProps.value)?.handle
-              }}
-            </span>
-          </template>
-          <template #option="slotProps">
-            <span>{{ slotProps.option.meta?.short || slotProps.option.handle }}</span>
-          </template>
-        </Select>
-        <span v-else class="font-semibold text-base text-color whitespace-normal break-words block">
           {{ translations.noAgents }}
         </span>
+        <template v-else>
+          <span class="text-item-title block">
+            {{ chatTitle }}
+          </span>
+          <span class="text-caption block" data-testid="agent-chat-agent">
+            {{ activeAgentLabel }}
+          </span>
+        </template>
       </div>
       <slot name="actions" />
     </div>
 
-    <!-- The person's conversations with this agent. In the drawer the list
-         opens beside it, over the page; in a page block, over the chat. -->
+    <!-- The person's conversations. In the drawer the list stays beside it,
+         over the page; in a page block it slides over the chat. -->
     <Teleport to="body" :disabled="listPlacement !== 'beside'">
       <Transition
         enter-active-class="transition duration-150 ease-out"
@@ -70,7 +50,7 @@
         "
       >
         <div
-          v-if="listOpen"
+          v-if="listShown"
           ref="listPanel"
           :class="
             listPlacement === 'beside'
@@ -84,6 +64,10 @@
             :items="listItems"
             :labels="listLabels"
             :loading="historyLoading"
+            :agents="agentChoices"
+            :collapse-icon="
+              listPlacement === 'beside' ? 'pi pi-chevron-right' : 'pi pi-chevron-left'
+            "
             @select="onPickItem"
             @new="onNewChat"
             @delete="onDeleteItem"
@@ -514,26 +498,65 @@ function onStop() {
 }
 const chatMessagesRef = ref<InstanceType<typeof CChatMessages> | null>(null)
 
-const historyEntries = computed(() => {
-  if (!agentStore.activeAgentID) return []
-  return agentStore.getHistory(agentStore.activeAgentID)
-})
+// Every offered agent's stored conversations, each with its agent.
+const agentIDs = computed(() => visibleAgents.value.map((a: any) => String(a.agentID)))
 
-const historyLoading = computed(() => {
-  if (!agentStore.activeAgentID) return false
-  return agentStore.isHistoryLoading(agentStore.activeAgentID)
-})
+const historyEntries = computed(() =>
+  agentIDs.value.flatMap(agentID =>
+    (agentStore.getHistory(agentID) || []).map((conv: any) => ({ agentID, conv })),
+  ),
+)
+
+const historyLoading = computed(() => agentIDs.value.some(id => agentStore.isHistoryLoading(id)))
+
+function loadAllHistory() {
+  return Promise.all(agentIDs.value.map(id => agentStore.loadHistory(id)))
+}
 
 watch(activeConversationIndex, () => {
   nextTick(() => chatMessagesRef.value?.scrollToBottom())
 })
 
+function agentLabel(agentID: string): string {
+  const agent = visibleAgents.value.find((a: any) => String(a.agentID) === String(agentID))
+  return agent?.meta?.short || agent?.handle || ''
+}
+
+const activeAgentLabel = computed(() => agentLabel(agentStore.activeAgentID))
+
+// The agents a new chat may be with.
+const agentChoices = computed(() =>
+  visibleAgents.value.map((a: any) => ({ id: String(a.agentID), label: agentLabel(a.agentID) })),
+)
+
+// A conversation's name: its title, else its first question, whole.
+function conversationName(conv: any): string {
+  return conv?.title || firstQuestion(conv?.messages)
+}
+
+const chatTitle = computed(
+  () => conversationName(activeConversation.value) || props.translations.newChat,
+)
+
 // --- The conversation list ---
 
 const rootEl = ref<HTMLElement | null>(null)
-const listButton = ref<any>(null)
 const listPanel = ref<HTMLElement | null>(null)
-const listOpen = ref(false)
+
+// Beside the drawer the list needs this much window; with less it starts
+// folded and opens over the page.
+const ROOM_BESIDE = 1100
+
+function roomBeside(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth >= ROOM_BESIDE
+}
+
+// Open with the drawer when there is room beside it; a page block's starts folded.
+const listOpen = ref(props.listPlacement === 'beside' && roomBeside())
+
+// The drawer slides in; the list waits for it to settle before measuring.
+const besideReady = ref(props.listPlacement !== 'beside')
+const listShown = computed(() => listOpen.value && besideReady.value)
 
 // Where the list sits beside the drawer: against its left edge, as tall as it.
 const besideRect = ref({ top: 0, left: 0, height: 0 })
@@ -547,9 +570,12 @@ const besideStyle = computed(() => ({
   width: `${LIST_WIDTH}px`,
 }))
 
+function besideHost(): HTMLElement | null {
+  return (rootEl.value?.closest('.right-sidebar') as HTMLElement) || rootEl.value
+}
+
 function measureBeside() {
-  const host = (rootEl.value?.closest('.right-sidebar') as HTMLElement) || rootEl.value
-  const r = host?.getBoundingClientRect()
+  const r = besideHost()?.getBoundingClientRect()
   if (r) besideRect.value = { top: r.top, left: r.left, height: r.height }
 }
 
@@ -564,54 +590,76 @@ const listLabels = computed(() => ({
   newReply: props.translations.list.newReply,
   delete: props.translations.history.deleteTooltip,
   deleteConfirm: props.translations.list.deleteConfirm,
+  moreActions: props.translations.list.moreActions,
 }))
 
-// Every conversation with the active agent: the stored ones, and any open
+// Every conversation with the offered agents: the stored ones, and any open
 // here that is not stored yet. The open one is marked, and so is one working
-// or with a reply not seen.
+// or with a reply not seen. With several agents each names its agent.
 const listItems = computed(() => {
   const active = activeConversation.value as any
+  const several = agentIDs.value.length > 1
   const items: any[] = []
+  const item = (agentID: string, fields: any) => ({
+    agentID,
+    agentLabel: several ? agentLabel(agentID) : undefined,
+    ...fields,
+  })
 
-  // Asked, but not stored yet: a run waiting for its conversation's ID.
-  for (const conv of conversations.value as any[]) {
-    if (conv.conversationID || !conv.messages?.length) continue
-    items.push({
-      key: `open:${conv.id}`,
-      label: firstQuestion(conv.messages) || props.translations.newChat,
-      time: conv.messages?.[0]?.createdAt,
-      active: conv === active,
-      running: !!conv.run,
-    })
-  }
+  for (const agentID of agentIDs.value) {
+    const open = (agentStore.getAllConversations(agentID) || []) as any[]
+    const stored = (agentStore.getHistory(agentID) || []) as any[]
 
-  for (const conv of historyEntries.value as any[]) {
-    const id = String(conv.aiConversationID)
-    const open = (conversations.value as any[]).find(c => String(c.conversationID || '') === id)
-    items.push({
-      key: `stored:${id}`,
-      conversationID: id,
-      label: firstQuestion(conv.messages) || props.translations.history.untitled,
-      time: conv.updatedAt || conv.createdAt,
-      active: !!active && String(active.conversationID || '') === id,
-      running: !!agentStore.running[id] || !!open?.run,
-      unseen: !!agentStore.unseen[id],
-    })
-  }
+    // Asked, but not stored yet: a run waiting for its conversation's ID.
+    for (const conv of open) {
+      if (conv.conversationID || !conv.messages?.length) continue
+      items.push(
+        item(agentID, {
+          key: `open:${agentID}:${conv.id}`,
+          label: firstQuestion(conv.messages) || props.translations.newChat,
+          time: conv.messages?.[0]?.createdAt,
+          active: conv === active,
+          running: !!conv.run,
+        }),
+      )
+    }
 
-  // Open and stored, but not in the history read last (started since).
-  for (const conv of conversations.value as any[]) {
-    const id = conv.conversationID ? String(conv.conversationID) : ''
-    if (!id || historyEntries.value.some((h: any) => String(h.aiConversationID) === id)) continue
-    items.push({
-      key: `stored:${id}`,
-      conversationID: id,
-      label: firstQuestion(conv.messages) || props.translations.history.untitled,
-      time: conv.messages?.[conv.messages.length - 1]?.createdAt,
-      active: conv === active,
-      running: !!conv.run || !!agentStore.running[id],
-      unseen: !!agentStore.unseen[id],
-    })
+    for (const conv of stored) {
+      const id = String(conv.aiConversationID)
+      const tab = open.find(c => String(c.conversationID || '') === id)
+      const question = firstQuestion(conv.messages)
+      items.push(
+        item(agentID, {
+          key: `stored:${id}`,
+          conversationID: id,
+          label: tab?.title || conv.title || question || props.translations.history.untitled,
+          question,
+          time: conv.updatedAt || conv.createdAt,
+          active: !!active && String(active.conversationID || '') === id,
+          running: !!agentStore.running[id] || !!tab?.run,
+          unseen: !!agentStore.unseen[id],
+        }),
+      )
+    }
+
+    // Open and stored, but not in the history read last (started since).
+    for (const conv of open) {
+      const id = conv.conversationID ? String(conv.conversationID) : ''
+      if (!id || stored.some((h: any) => String(h.aiConversationID) === id)) continue
+      const question = firstQuestion(conv.messages)
+      items.push(
+        item(agentID, {
+          key: `stored:${id}`,
+          conversationID: id,
+          label: conversationName(conv) || props.translations.history.untitled,
+          question,
+          time: conv.messages?.[conv.messages.length - 1]?.createdAt,
+          active: conv === active,
+          running: !!conv.run || !!agentStore.running[id],
+          unseen: !!agentStore.unseen[id],
+        }),
+      )
+    }
   }
 
   return items
@@ -625,46 +673,52 @@ async function toggleList() {
   if (props.listPlacement === 'beside') measureBeside()
   listOpen.value = true
   // Read again on each open: other screens may have added conversations.
-  if (agentStore.activeAgentID) await agentStore.loadHistory(agentStore.activeAgentID)
+  await loadAllHistory()
 }
 
-function closeList() {
-  listOpen.value = false
+// The list in a page block covers the chat, so it closes once used; beside
+// the drawer it stays.
+function closeOver() {
+  if (props.listPlacement === 'over') listOpen.value = false
 }
 
 function onPickItem(item: any) {
-  const agentID = agentStore.activeAgentID
+  const agentID = item.agentID || agentStore.activeAgentID
   if (!agentID) return
-  const convs = conversations.value as any[]
+  if (String(agentStore.activeAgentID) !== String(agentID)) agentStore.setActiveAgentID(agentID)
+  const convs = (agentStore.getAllConversations(agentID) || []) as any[]
   const idx = item.conversationID
     ? convs.findIndex(c => String(c.conversationID || '') === item.conversationID)
-    : convs.findIndex(c => `open:${c.id}` === item.key)
+    : convs.findIndex(c => `open:${agentID}:${c.id}` === item.key)
 
   if (idx >= 0) agentStore.setActiveConversationIndex(agentID, idx)
   else {
-    const stored = historyEntries.value.find(
+    const stored = (agentStore.getHistory(agentID) || []).find(
       (h: any) => String(h.aiConversationID) === item.conversationID,
     )
     if (stored) agentStore.openConversationFromHistory(agentID, stored)
   }
   if (item.conversationID) agentStore.markConversationSeen(item.conversationID)
-  closeList()
+  closeOver()
 }
 
-// A new chat reuses an empty one already open rather than stacking another.
-function onNewChat() {
-  const agentID = agentStore.activeAgentID
+// A new chat, with the agent chosen for it; it reuses an empty one already
+// open rather than stacking another.
+function onNewChat(chosen?: string) {
+  const agentID = chosen || agentStore.activeAgentID
   if (!agentID) return
-  const convs = conversations.value as any[]
+  if (String(agentStore.activeAgentID) !== String(agentID)) agentStore.setActiveAgentID(agentID)
+  const convs = (agentStore.getAllConversations(agentID) || []) as any[]
   const empty = convs.findIndex(c => !c.conversationID && !c.messages?.length && !c.run)
   if (empty >= 0) agentStore.setActiveConversationIndex(agentID, empty)
   else agentStore.startNewConversation(agentID)
-  closeList()
+  closeOver()
 }
 
 async function onDeleteItem(item: any) {
-  if (!agentStore.activeAgentID || !item.conversationID) return
-  await agentStore.deleteConversation(agentStore.activeAgentID, item.conversationID)
+  const agentID = item.agentID || agentStore.activeAgentID
+  if (!agentID || !item.conversationID) return
+  await agentStore.deleteConversation(agentID, item.conversationID)
 }
 
 // The open conversation's reply has been seen.
@@ -675,32 +729,61 @@ watch(
   },
 )
 
-// Escape, or a press anywhere but the list and its button, closes the list.
+// Over a page block's chat, Escape or a press outside the list closes it.
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && listOpen.value) closeList()
+  if (e.key === 'Escape' && listOpen.value) closeOver()
 }
 function onPointerDown(e: PointerEvent) {
-  if (!listOpen.value) return
-  const target = e.target as Node
-  const button = listButton.value?.$el as HTMLElement | undefined
-  if (listPanel.value?.contains(target) || button?.contains(target)) return
-  // A confirm dialog the list opened is part of it.
-  if ((target as HTMLElement)?.closest?.('.p-confirmdialog, .p-dialog-mask')) return
-  closeList()
+  if (!listOpen.value || props.listPlacement !== 'over') return
+  const target = e.target as HTMLElement
+  if (listPanel.value?.contains(target)) return
+  if (target?.closest?.('[data-testid="agent-list-toggle"]')) return
+  // A confirm dialog or menu the list opened is part of it.
+  if (target?.closest?.('.p-confirmdialog, .p-dialog-mask, .p-menu')) return
+  closeOver()
 }
+
+// Beside the drawer: follow its size, and fold when the window gets too
+// narrow for both.
+let hostObserver: ResizeObserver | null = null
+let settleTimer: ReturnType<typeof setTimeout> | null = null
 function onResize() {
-  if (listOpen.value && props.listPlacement === 'beside') measureBeside()
+  if (props.listPlacement !== 'beside') return
+  if (listOpen.value && !roomBeside()) listOpen.value = false
+  measureBeside()
 }
+
 onMounted(() => {
   document.addEventListener('keydown', onKeydown)
   document.addEventListener('pointerdown', onPointerDown, true)
   window.addEventListener('resize', onResize)
+  if (props.listPlacement !== 'beside') return
+  if (typeof ResizeObserver !== 'undefined') {
+    hostObserver = new ResizeObserver(() => measureBeside())
+    const host = besideHost()
+    if (host) hostObserver.observe(host)
+  }
+  settleTimer = setTimeout(() => {
+    measureBeside()
+    besideReady.value = true
+  }, 320)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
   document.removeEventListener('pointerdown', onPointerDown, true)
   window.removeEventListener('resize', onResize)
+  hostObserver?.disconnect()
+  if (settleTimer) clearTimeout(settleTimer)
 })
+
+// The list open from the start needs every agent's conversations.
+watch(
+  () => [listOpen.value, agentIDs.value.join()],
+  ([open]) => {
+    if (open && agentIDs.value.length) loadAllHistory()
+  },
+  { immediate: true },
+)
 
 async function maybeResumeLatest(agentID: string) {
   await agentStore.loadHistory(agentID)

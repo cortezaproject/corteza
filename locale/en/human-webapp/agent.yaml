@@ -369,9 +369,10 @@ sidebar:
     loading: Loading…
     untitled: New conversation
   list:
-    close: Close the conversation list
+    close: Hide the conversation list
     deleteConfirm: Delete this conversation? It is removed from your list on every screen.
     earlier: Earlier
+    moreActions: More actions for this conversation
     newReply: New reply
     show: Conversations
   newChat: New Chat

@@ -192,6 +192,7 @@ export const useAgentChatStore = defineStore('agentChat', () => {
     ) {
       last.conversationID = cid
       last.messages = messages
+      last.title = conv.title || ''
       activeConversationIndex.value[agentID] = current.length - 1
       return
     }
@@ -201,6 +202,7 @@ export const useAgentChatStore = defineStore('agentChat', () => {
       id: maxId + 1,
       messages,
       conversationID: cid,
+      title: conv.title || '',
     })
     activeConversationIndex.value[agentID] = current.length - 1
   }
@@ -340,6 +342,7 @@ export const useAgentChatStore = defineStore('agentChat', () => {
     try {
       const fresh = await $SystemAPI.aiConversationRead({ aiConversationID: conv.conversationID })
       conv.messages = toChatMessages(fresh?.messages || [])
+      conv.title = fresh?.title || conv.title || ''
       return true
     } catch {
       return false

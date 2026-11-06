@@ -19,12 +19,16 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 
 ## Map
 
-- `CAgentChat.vue` — the full chat: agent picker, the conversation list behind
-  its ☰ button, messages, composer.
-- `CConversationList.vue` — the person's conversations with the agent, grouped
-  Today / Yesterday / Earlier, newest first: each row its whole first question
-  (wrapped) and time, a spinner and "Working" while its run goes, a dot for a
-  reply nobody has seen, and a delete that asks first; New chat on top.
+- `CAgentChat.vue` — the full chat: a header naming the open conversation
+  (its title, else its first question, else "New chat") over its agent's
+  name, with no agent picker; the conversation list; messages; composer.
+- `CConversationList.vue` — the person's conversations with every agent the
+  chat offers, grouped Today / Yesterday / Earlier, newest first: each row its
+  title (its whole first question, wrapped, until it has one; the question on
+  hover), its agent when there are several, a spinner while its run goes and a
+  dot for a reply nobody has seen. A ⋯ that shows on hover holds Delete, which
+  asks first. New chat on top asks which agent when there are several; a
+  chevron beside it folds the list.
 - `CAgentSidebar.vue` / `CAgentSidebarButton.vue` — right-sidebar host + topbar
   toggle. The toggle spins a ring while any of the person's runs is going (on
   this screen or another) and shows a dot for a reply that ended while the
@@ -60,7 +64,7 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   the stored one replaces it.
 - `CConversationTabs.vue` — multi-conversation tab strip, for the agent editor's chat column.
 - `translations.ts` — `AgentChatTranslations` contract + `makeAgentChatTranslations(t, prefix)`.
-- `sidebarAgents.ts` — which agents the drawer offers: switched on, and listing one of the person's roles; a shipped agent (`meta.system`) listing none is for everyone signed in. With one agent the header shows its name instead of a picker.
+- `sidebarAgents.ts` — which agents the drawer offers: switched on, and listing one of the person's roles; a shipped agent (`meta.system`) listing none is for everyone signed in. The agent is chosen at New chat, never switched in the header.
 
 ## Contracts consumers rely on
 
@@ -71,10 +75,12 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   via API and bypass sidebar roles), `defaultAgentID`, `autoResume`, and
   `contextProvider` (callable whose result is sent as `context` on agentExec —
   how the page block attaches record/page IDs without UI changes), and
-  `listPlacement`: `beside` (the drawer) opens the conversation list as a
-  panel left of the drawer, over the page; `over` (the default, the page
-  block) slides it over the chat's own left side. Picking a conversation,
-  Escape or a click outside closes it.
+  `listPlacement`: `beside` (the drawer) shows the conversation list as a
+  panel left of the drawer, over the page, open from the start when the
+  window is at least 1100px wide and staying open on a pick; its › folds it
+  and ☰ in the header brings it back. `over` (the default, the page block)
+  starts folded and slides the list over the chat's own left side; a pick,
+  Escape or a click outside closes it again.
 - APIs arrive via inject (`$SystemAPI`, `$Auth`), never imports.
 - CAgentChat runs a turn through `agentExecStream` when the injected client
   has it. The run is kept on its conversation in the store (`run`), so closing

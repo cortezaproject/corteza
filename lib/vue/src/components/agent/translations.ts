@@ -27,6 +27,7 @@ export interface AgentChatTranslations {
     earlier: string
     newReply: string
     deleteConfirm: string
+    moreActions: string
   }
   history: {
     button: string
@@ -94,6 +95,7 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       earlier: k('list.earlier'),
       newReply: k('list.newReply'),
       deleteConfirm: k('list.deleteConfirm'),
+      moreActions: k('list.moreActions'),
     },
     history: {
       button: k('history.button'),

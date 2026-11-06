@@ -1,0 +1,173 @@
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import CAgentChat from './CAgentChat.vue'
+import { makeAgentChatTranslations } from './translations'
+
+// The real one asks through PrimeVue's confirm dialog; here it confirms at once.
+vi.mock('../../composables/useConfirmDelete', () => ({
+  useConfirmDelete: () => ({ confirmDelete: (o: { onConfirm: () => void }) => o.onConfirm() }),
+}))
+
+const translations = makeAgentChatTranslations((k: string) => `x.${k}`, '')
+
+const today = new Date().toISOString()
+const assistant = { agentID: '1', handle: 'assistant', meta: { system: true, short: 'Assistant' } }
+const analyst = { agentID: '2', handle: 'analyst', meta: { system: true, short: 'Analyst' } }
+
+const stored = (id: string, question: string, title = '') => ({
+  aiConversationID: id,
+  title,
+  updatedAt: today,
+  messages: [
+    { role: 'user', content: question },
+    { role: 'assistant', content: 'An answer.' },
+  ],
+})
+
+// The drawer's chat: agents offered by the sidebar, the list beside it.
+function mountDrawer(opts: { agents?: any[]; history?: Record<string, any[]>; extra?: any } = {}) {
+  setActivePinia(createPinia())
+  const history = opts.history || {}
+  const api = {
+    agentList: async () => ({ set: opts.agents || [assistant] }),
+    aiConversationList: async ({ agentID }: { agentID: string }) => ({
+      set: history[agentID] || [],
+    }),
+    aiConversationRunning: async () => ({ set: [] }),
+    aiConversationRead: async ({ aiConversationID }: { aiConversationID: string }) =>
+      Object.values(history)
+        .flat()
+        .find((c: any) => c.aiConversationID === aiConversationID),
+    aiConversationDelete: vi.fn(async () => ({})),
+    ...opts.extra,
+  }
+  const w = mount(CAgentChat, {
+    props: { translations, listPlacement: 'beside' },
+    global: { provide: { $SystemAPI: api } },
+    attachTo: document.body,
+  })
+  return { w, api }
+}
+
+const panel = () => document.body.querySelector('[data-testid="agent-list-panel"]')
+const rows = () => [...document.body.querySelectorAll('[data-testid="agent-list-item"]')]
+const row = (text: string) => rows().find(r => r.textContent?.includes(text)) as HTMLElement
+
+// The drawer slides in before the list beside it shows.
+async function settle() {
+  await flushPromises()
+  vi.advanceTimersByTime(400)
+  await flushPromises()
+}
+
+describe('CAgentChat conversation list beside the drawer', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.innerWidth = 1440
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    window.innerWidth = 1024
+  })
+
+  // The list opens with the drawer and stays open while conversations are
+  // picked; its chevron folds it and ☰ brings it back.
+  it('opens with the drawer and stays open on a pick', async () => {
+    const { w } = mountDrawer({ history: { '1': [stored('7', 'Which page am I on?')] } })
+    await settle()
+
+    expect(panel()).not.toBeNull()
+    expect(w.find('[data-testid="agent-list-toggle"]').exists()).toBe(false)
+
+    row('Which page am I on?').click()
+    await flushPromises()
+    expect(panel()).not.toBeNull()
+    expect(w.find('[data-testid="agent-chat-title"]').text()).toContain('Which page am I on?')
+    ;(document.body.querySelector('[data-testid="agent-list-collapse"]') as HTMLElement).click()
+    await flushPromises()
+    vi.advanceTimersByTime(200)
+    await flushPromises()
+    expect(panel()).toBeNull()
+    expect(w.find('[data-testid="agent-list-toggle"]').exists()).toBe(true)
+    const chevron = '[data-testid="agent-list-collapse"] .pi-chevron-right'
+    await w.find('[data-testid="agent-list-toggle"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector(chevron)).not.toBeNull()
+  })
+
+  // Without room beside the drawer, the list starts folded.
+  it('starts folded in a narrow window', async () => {
+    window.innerWidth = 900
+    const { w } = mountDrawer({ history: { '1': [stored('7', 'a')] } })
+    await settle()
+    expect(panel()).toBeNull()
+    expect(w.find('[data-testid="agent-list-toggle"]').exists()).toBe(true)
+  })
+
+  // A row is named by the conversation's title, its question on hover; no
+  // time and no trash icon. Delete is in the row's ⋯ menu and asks first.
+  it('names rows by their title and deletes from the row menu', async () => {
+    const question = 'Build me a tracker for the coasters in the park, with ride logs'
+    const { w, api } = mountDrawer({ history: { '1': [stored('7', question, 'Coaster tracker')] } })
+    await settle()
+
+    const r = row('Coaster tracker')
+    expect(r.textContent).not.toContain(question)
+    expect(r.getAttribute('title')).toBe(question)
+    expect(r.textContent).not.toMatch(/\d:\d\d/)
+    expect(r.querySelector('.pi-trash')).toBeNull()
+    ;(r.querySelector('[data-testid="agent-list-actions"]') as HTMLElement).click()
+    await flushPromises()
+    const list = w.findComponent({ name: 'CConversationList' }).vm as any
+    const [del] = list.$.setupState.rowMenuItems
+    expect(del.label).toBe('x.history.deleteTooltip')
+    del.command()
+    await flushPromises()
+    expect(api.aiConversationDelete).toHaveBeenCalledWith({ aiConversationID: '7' })
+    expect(rows()).toHaveLength(0)
+  })
+
+  // The header names the open conversation over its agent, with no picker.
+  it('shows the title over the agent, with no agent picker', async () => {
+    const { w } = mountDrawer({ history: { '1': [stored('7', 'q', 'Coaster tracker')] } })
+    await settle()
+    expect(w.find('[data-testid="agent-chat-title"]').text()).toContain('x.newChat')
+    expect(w.find('[data-testid="agent-chat-agent"]').text()).toBe('Assistant')
+
+    row('Coaster tracker').click()
+    await flushPromises()
+    expect(w.find('[data-testid="agent-chat-title"]').text()).toContain('Coaster tracker')
+    expect(w.findComponent({ name: 'Select' }).exists()).toBe(false)
+  })
+
+  // With several agents the list holds all their conversations, each naming
+  // its agent; picking one switches to its agent, and New chat asks which.
+  it('lists every agent and chooses the agent at New chat', async () => {
+    const { w } = mountDrawer({
+      agents: [assistant, analyst],
+      history: { '1': [stored('7', 'For the assistant')], '2': [stored('8', 'For the analyst')] },
+    })
+    await settle()
+    const ctx = (w.vm as any).$.setupState
+
+    expect(row('For the assistant').textContent).toContain('Assistant')
+    expect(row('For the analyst').textContent).toContain('Analyst')
+
+    // The analyst sorts first, so it starts active.
+    expect(ctx.agentStore.activeAgentID).toBe('2')
+    row('For the assistant').click()
+    await flushPromises()
+    expect(ctx.agentStore.activeAgentID).toBe('1')
+    expect(w.find('[data-testid="agent-chat-agent"]').text()).toBe('Assistant')
+    expect(ctx.agentStore.getConversation('1').conversationID).toBe('7')
+
+    const list = w.findComponent({ name: 'CConversationList' }).vm as any
+    const choices = list.$.setupState.agentMenuItems
+    expect(choices.map((i: any) => i.label).sort()).toEqual(['Analyst', 'Assistant'])
+    choices.find((i: any) => i.label === 'Analyst').command()
+    await flushPromises()
+    expect(ctx.agentStore.activeAgentID).toBe('2')
+    expect(ctx.agentStore.getConversation('2').messages).toEqual([])
+  })
+})

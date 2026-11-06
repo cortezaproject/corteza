@@ -29,7 +29,6 @@
   "count-pill": {},
   "two-column-grid": {},
   "select": {
-    "components/agent/CAgentChat.vue": 1,
     "components/field/editors/CFieldRecordEditor.vue": 1,
     "components/field/editors/CFieldSelectEditor.vue": 2,
     "components/input/CInputAgent.vue": 1,

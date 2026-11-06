@@ -8,16 +8,20 @@
         outlined
         size="small"
         class="flex-1"
+        :aria-haspopup="agents.length > 1"
         data-testid="agent-list-new"
-        @click="emit('new')"
+        @click="onNew"
       />
       <Button
-        icon="pi pi-times"
+        :icon="collapseIcon"
         severity="secondary"
         variant="text"
         rounded
         size="small"
+        class="shrink-0"
         :aria-label="labels.close"
+        v-tooltip.bottom="{ value: labels.close, showDelay: 500 }"
+        data-testid="agent-list-collapse"
         @click="emit('close')"
       />
     </div>
@@ -37,6 +41,7 @@
           :key="item.key"
           class="group mx-1.5 flex items-start gap-2 rounded-border px-2 py-1.5 cursor-pointer"
           :class="item.active ? 'bg-highlight' : 'hover:bg-emphasis'"
+          :title="item.question && item.question !== item.label ? item.question : undefined"
           data-testid="agent-list-item"
           role="button"
           tabindex="0"
@@ -58,49 +63,56 @@
           />
           <div class="flex-1 min-w-0">
             <div class="text-sm whitespace-normal break-words">{{ item.label }}</div>
-            <div v-if="item.time || item.running" class="text-xs text-muted-color">
-              {{ item.time ? shortTime(item.time) : '' }}
-              <template v-if="item.running">
-                {{ item.time ? ' · ' : '' }}{{ labels.working }}
-              </template>
+            <div v-if="item.agentLabel" class="text-caption">
+              {{ item.agentLabel }}
             </div>
           </div>
-          <CInputDelete
+          <Button
             v-if="item.conversationID"
-            :message="labels.deleteConfirm"
-            @confirm="emit('delete', item)"
-          >
-            <template #default="{ trigger }">
-              <Button
-                icon="pi pi-trash"
-                severity="secondary"
-                variant="text"
-                rounded
-                size="small"
-                class="!w-7 !h-7 shrink-0 opacity-60 group-hover:opacity-100 focus-visible:opacity-100"
-                :aria-label="labels.delete"
-                data-testid="agent-list-delete"
-                @click.stop="trigger"
-              />
-            </template>
-          </CInputDelete>
+            icon="pi pi-ellipsis-h"
+            severity="secondary"
+            variant="text"
+            rounded
+            size="small"
+            class="!w-6 !h-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            :class="menuItem?.key === item.key ? '!opacity-100' : ''"
+            :aria-label="labels.moreActions"
+            aria-haspopup="true"
+            data-testid="agent-list-actions"
+            @click.stop="openRowMenu($event, item)"
+          />
         </div>
       </template>
     </div>
+
+    <Menu
+      ref="rowMenu"
+      :model="rowMenuItems"
+      popup
+      data-testid="agent-list-row-menu"
+      @hide="menuItem = null"
+    />
+    <Menu ref="agentMenu" :model="agentMenuItems" popup data-testid="agent-list-agent-menu" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import Menu from 'primevue/menu'
 import CLoadingState from '../CLoadingState.vue'
-import CInputDelete from '../input/CInputDelete.vue'
+import { useConfirmDelete } from '../../composables/useConfirmDelete'
 
-// One of the person's conversations with an agent, as the list shows it.
+// One of the person's conversations, as the list shows it.
 export interface ConversationListItem {
   key: string
-  // Its whole first question, or the new-chat name.
+  // Its title, or its first question until it has one.
   label: string
-  // ISO time it last changed.
+  // Its whole first question, shown on hover when the label is a title.
+  question?: string
+  // The agent it is with, when the list holds several agents' conversations.
+  agentLabel?: string
+  agentID?: string
+  // ISO time it last changed; it decides the day it is listed under.
   time?: string
   conversationID?: string
   active?: boolean
@@ -119,6 +131,7 @@ export interface ConversationListLabels {
   newReply: string
   delete: string
   deleteConfirm: string
+  moreActions: string
 }
 
 const props = defineProps({
@@ -134,14 +147,26 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // The agents a new chat may be with; with several, New chat asks which.
+  agents: {
+    type: Array as () => { id: string; label: string }[],
+    default: () => [],
+  },
+  // The icon that folds the list away, pointing where it goes.
+  collapseIcon: {
+    type: String,
+    default: 'pi pi-chevron-right',
+  },
 })
 
 const emit = defineEmits<{
   (_e: 'select', _item: ConversationListItem): void
   (_e: 'delete', _item: ConversationListItem): void
-  (_e: 'new'): void
+  (_e: 'new', _agentID?: string): void
   (_e: 'close'): void
 }>()
+
+const { confirmDelete } = useConfirmDelete()
 
 function dayOf(iso?: string): 'today' | 'yesterday' | 'earlier' {
   if (!iso) return 'today'
@@ -166,9 +191,40 @@ const groups = computed(() => {
     .filter(g => g.items.length > 0)
 })
 
-function shortTime(iso: string): string {
-  const d = new Date(iso)
-  if (dayOf(iso) === 'earlier') return d.toLocaleDateString([], { day: 'numeric', month: 'short' })
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+// A row's menu: one menu, filled for the row it was opened on.
+const rowMenu = ref<any>(null)
+const menuItem = ref<ConversationListItem | null>(null)
+
+function openRowMenu(event: Event, item: ConversationListItem) {
+  menuItem.value = item
+  rowMenu.value?.toggle(event)
+}
+
+const rowMenuItems = computed(() => {
+  const item = menuItem.value
+  if (!item) return []
+  return [
+    {
+      label: props.labels.delete,
+      icon: 'pi pi-trash',
+      class: 'text-red-600',
+      command: () =>
+        confirmDelete({
+          message: props.labels.deleteConfirm,
+          onConfirm: () => emit('delete', item),
+        }),
+    },
+  ]
+})
+
+// New chat: straight away with one agent, after choosing with several.
+const agentMenu = ref<any>(null)
+const agentMenuItems = computed(() =>
+  props.agents.map(a => ({ label: a.label, command: () => emit('new', a.id) })),
+)
+
+function onNew(event: Event) {
+  if (props.agents.length > 1) agentMenu.value?.toggle(event)
+  else emit('new', props.agents[0]?.id)
 }
 </script>
