@@ -49,12 +49,12 @@
           data-test-id="home-top"
         >
           <!-- While setup is the page, a greeting over it -->
-          <div v-if="setupOnly" class="mb-2 flex flex-col items-center gap-2 text-center">
+          <div v-if="setupOnly" class="mb-4 flex flex-col items-center gap-3 text-center">
             <img
               v-if="logoUrl"
               :src="logoUrl"
               alt=""
-              class="mb-1 h-[30px] w-auto"
+              class="mb-4 h-[38px] w-auto"
               data-test-id="home-logo"
             />
             <h1 class="m-0 text-3xl font-semibold text-color" data-test-id="home-greeting">
@@ -119,7 +119,7 @@
               v-if="logoUrl"
               :src="logoUrl"
               alt=""
-              class="mb-2 h-[30px] w-auto"
+              class="mb-5 h-[38px] w-auto"
               data-test-id="home-logo"
             />
             <h1 class="m-0 text-3xl font-semibold text-color" data-test-id="home-greeting">
