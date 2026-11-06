@@ -34,7 +34,10 @@
         visible
         :steps="steps"
         :instance="instance"
+        :starters="starters"
+        :describe="describe"
         @close="closeGuide"
+        @start="startFromGuide"
         @refresh="loadSetup"
         @keep-signup-open="save('signupDecidedAt')"
       />
@@ -323,6 +326,11 @@ const dismissWelcome = () => save('welcomeDismissedAt')
 function setupNotNow() {
   sessionStorage.setItem(HIDDEN_KEY, '1')
   setupHiddenThisSession.value = true
+}
+
+function startFromGuide(starter) {
+  closeGuide()
+  start(starter)
 }
 
 function start(starter) {

@@ -107,6 +107,46 @@ describe('WelcomeWizard', () => {
     await byTest(w, 'home-wizard-later').trigger('click')
     expect(w.emitted('close')).toHaveLength(1)
   })
+
+  const mountWizard = props =>
+    mount(WelcomeWizard, {
+      props: { visible: true, instance: {}, ...props },
+      global: { ...global(), stubs: { ...global().stubs, TeamStep: true, SignupStep: true } },
+    })
+  const starters = [{ kind: 'ask' }]
+  const allDone = steps.map(s => ({ ...s, done: true }))
+
+  it('ends on the places-to-go page once the last open step is saved', async () => {
+    const w = mountWizard({ steps, starters })
+    await byTest(w, 'home-wizard-nav-team').trigger('click')
+    expect(byTest(w, 'home-wizard-done').exists()).toBe(false)
+
+    await w.setProps({ steps: allDone })
+    expect(byTest(w, 'home-wizard-done').exists()).toBe(true)
+    expect(w.find('[aria-current="step"]').exists()).toBe(false)
+    expect(byTest(w, 'home-wizard-later').exists()).toBe(false)
+    expect(byTest(w, 'home-wizard-finish').exists()).toBe(false)
+
+    await byTest(w, 'home-welcome-starter').trigger('click')
+    expect(w.emitted('start')).toEqual([[starters[0]]])
+
+    await byTest(w, 'home-wizard-nav-project').trigger('click')
+    expect(byTest(w, 'home-wizard-step-project').exists()).toBe(true)
+    await byTest(w, 'home-wizard-nav-team').trigger('click')
+    await byTest(w, 'home-wizard-finish').trigger('click')
+    expect(byTest(w, 'home-wizard-done').exists()).toBe(true)
+    await byTest(w, 'home-wizard-close').trigger('click')
+    expect(w.emitted('close')).toHaveLength(1)
+  })
+
+  it('closes on Finish while a step is open, and offers no Finish later on the last page', async () => {
+    const w = mountWizard({ steps })
+    await byTest(w, 'home-wizard-nav-team').trigger('click')
+    expect(byTest(w, 'home-wizard-later').exists()).toBe(false)
+    await byTest(w, 'home-wizard-finish').trigger('click')
+    expect(w.emitted('close')).toHaveLength(1)
+    expect(byTest(w, 'home-wizard-done').exists()).toBe(false)
+  })
 })
 
 describe('TeamStep', () => {

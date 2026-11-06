@@ -64,11 +64,15 @@ the instance up for someone who can, a once-only welcome for everyone else.
   any moment an update leaves out (`keepOnboarding` in
   `server/system/service/user.go`), so the topbar's theme or the app list's
   home pick, which send the session's meta, never reopen anything.
-- `components/` — `SetupChecklist`, `NeedsSetupBanner`, `WelcomeCard`.
-- `components/wizard/` — the setup guide: `WelcomeWizard` is a dialog that
-  walks a welcome page and then each step the person may do, with Back, Skip
-  (Next once a step is done) and Finish later; each step does its work in
-  place and asks Home to read the instance facts again.
+- `components/` — `SetupChecklist`, `NeedsSetupBanner`, `WelcomeCard`, and
+  `StarterButtons` (the welcome's places to go, also the guide's last page).
+- `components/wizard/` — the setup guide: `WelcomeWizard` is a dialog of one
+  fixed height that walks a welcome page and then each step the person may
+  do, with Back, Skip (Next once a step is done) and Finish later (not on the
+  last step); each step does its work in place and asks Home to read the
+  instance facts again. When the last open step is saved, or Finish is
+  pressed with nothing open, it ends on "You're set up" with the starters and
+  only Close; Finish with a step still open closes it.
   - `AiProviderStep` — creates an active provider, made the default, from the
     kinds and URLs of `admin/views/system/LLMProvider/providerKind.js`.
   - `EmailStep` — `SmtpServerFields` (TLS folded) and `checkSmtpServer` from

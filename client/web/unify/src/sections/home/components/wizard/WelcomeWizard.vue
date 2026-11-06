@@ -15,10 +15,10 @@
           <button
             type="button"
             class="flex w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-sm text-color cursor-pointer hover:bg-emphasis"
-            :class="{ 'bg-emphasis font-semibold text-primary': i === index }"
-            :aria-current="i === index ? 'step' : undefined"
+            :class="{ 'bg-emphasis font-semibold text-primary': shown(i) }"
+            :aria-current="shown(i) ? 'step' : undefined"
             :data-test-id="`home-wizard-nav-${page.key}`"
-            @click="index = i"
+            @click="go(i)"
           >
             <span
               class="grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs font-semibold"
@@ -34,6 +34,21 @@
       </ol>
 
       <section
+        v-if="finished"
+        class="flex min-h-0 flex-col gap-4 md:overflow-y-auto md:pr-1"
+        data-test-id="home-wizard-done"
+      >
+        <i
+          class="pi pi-check-circle text-3xl text-green-700 dark:text-green-400"
+          aria-hidden="true"
+        />
+        <h3 class="m-0 text-lg font-semibold text-color">{{ $t('home.wizard.done.title') }}</h3>
+        <p class="m-0 text-body">{{ $t('home.wizard.done.lead') }}</p>
+        <StarterButtons :starters="starters" :describe="describe" @start="$emit('start', $event)" />
+      </section>
+
+      <section
+        v-else
         class="flex min-h-0 flex-col gap-4 md:overflow-y-auto md:pr-1"
         :data-test-id="`home-wizard-step-${current.key}`"
       >
@@ -75,8 +90,17 @@
     </div>
 
     <template #footer>
-      <div class="flex w-full flex-wrap items-center gap-2">
+      <div v-if="finished" class="flex w-full justify-end">
         <Button
+          :label="$t('home.wizard.close')"
+          size="small"
+          data-test-id="home-wizard-close"
+          @click="$emit('close')"
+        />
+      </div>
+      <div v-else class="flex w-full flex-wrap items-center gap-2">
+        <Button
+          v-if="index < pages.length - 1"
           :label="$t('home.wizard.finishLater')"
           severity="secondary"
           variant="text"
@@ -105,7 +129,7 @@
           :label="$t('home.wizard.finish')"
           size="small"
           data-test-id="home-wizard-finish"
-          @click="$emit('close')"
+          @click="finish"
         />
       </div>
     </template>
@@ -114,32 +138,53 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AiProviderStep from './AiProviderStep.vue'
 import EmailStep from './EmailStep.vue'
 import ProjectStep from './ProjectStep.vue'
 import SignupStep from './SignupStep.vue'
 import TeamStep from './TeamStep.vue'
+import StarterButtons from '../StarterButtons.vue'
 
 const { CDialog } = components
 
 // The first-run walk through the setup steps the person may do (band.js), each
 // with its form in place; any step can be skipped, and whatever is left stays
-// on the home page as the checklist.
+// on the home page as the checklist. With every step done it ends on a page of
+// places to go (the welcome's starters).
 const props = defineProps({
   visible: { type: Boolean, default: false },
   steps: { type: Array, required: true },
   instance: { type: Object, required: true },
+  starters: { type: Array, default: () => [] },
+  // (app) => the line describing an application
+  describe: { type: Function, default: () => '' },
 })
 
-const emit = defineEmits(['close', 'refresh', 'keep-signup-open'])
+const emit = defineEmits(['close', 'refresh', 'keep-signup-open', 'start'])
 
 const { t } = useI18n()
 const index = ref(0)
 
 const pages = computed(() => [{ key: 'welcome', done: false }, ...props.steps])
 const current = computed(() => pages.value[Math.min(index.value, pages.value.length - 1)])
+
+// The last page: shown once the last open step is saved, or on Finish with
+// nothing left open; any step in the rail leads back from it.
+const allDone = computed(() => props.steps.length > 0 && props.steps.every(s => s.done))
+const finished = ref(false)
+watch(allDone, (now, was) => now && !was && (finished.value = true))
+
+const shown = i => !finished.value && i === index.value
+function go(i) {
+  finished.value = false
+  index.value = i
+}
+function finish() {
+  if (allDone.value) finished.value = true
+  else emit('close')
+}
 
 const pageTitle = key =>
   key === 'welcome' ? t('home.wizard.welcome.title') : t(`home.setup.steps.${key}.title`)

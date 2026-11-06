@@ -2376,8 +2376,13 @@
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
+    "client/web/unify/src/sections/home/components/StarterButtons.vue": {
+      "h": "cccc25299f3f",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
     "client/web/unify/src/sections/home/components/WelcomeCard.vue": {
-      "h": "d0ce92e3a41e",
+      "h": "33b9d1279f42",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
@@ -2407,12 +2412,12 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/wizard/WelcomeWizard.test.js": {
-      "h": "df82e2d1c732",
+      "h": "3182f6690a63",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/wizard/WelcomeWizard.vue": {
-      "h": "10a9d6dedb3b",
+      "h": "388d2eaa3bda",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
@@ -2437,7 +2442,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "a57afe9d2dbf",
+      "h": "f4a43c31abdd",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-06"
     },

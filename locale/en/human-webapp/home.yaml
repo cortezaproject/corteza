@@ -94,6 +94,10 @@ wizard:
     lead: Pick the AI service this instance uses and paste its API key. It becomes the default provider; you can add more under Administration › LLM providers.
     notActive: 'The provider was saved but is not active yet: {reason}. Check the key under Administration › LLM providers.'
   back: Back
+  close: Close
+  done:
+    lead: Human is ready for your team. Everything you set up here can be changed later in Administration. Here are good places to start.
+    title: You're set up
   email:
     check: Check the connection
     checked: The mail server answered. Save it to start sending email.
