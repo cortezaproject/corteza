@@ -10,8 +10,11 @@ touched-by:
   - client/web/unify/src/sections/index.js
 tests:
   - client/web/unify/e2e/sections/home/home-app.spec.ts
+  - client/web/unify/e2e/sections/home/home-setup.spec.ts
+  - client/web/unify/src/sections/home/band.test.js
   - client/web/unify/src/sections/home/builtinApps.test.js
   - client/web/unify/src/sections/home/composables/useOnboarding.test.js
+  - client/web/unify/src/sections/home/components/wizard/WelcomeWizard.test.js
 ---
 
 # Home section
@@ -62,6 +65,21 @@ the instance up for someone who can, a once-only welcome for everyone else.
   `server/system/service/user.go`), so the topbar's theme or the app list's
   home pick, which send the session's meta, never reopen anything.
 - `components/` — `SetupChecklist`, `NeedsSetupBanner`, `WelcomeCard`.
+- `components/wizard/` — the setup guide: `WelcomeWizard` is a dialog that
+  walks a welcome page and then each step the person may do, with Back, Skip
+  (Next once a step is done) and Finish later; each step does its work in
+  place and asks Home to read the instance facts again.
+  - `AiProviderStep` — creates an active provider, made the default, from the
+    kinds and URLs of `admin/views/system/LLMProvider/providerKind.js`.
+  - `EmailStep` — `SmtpServerFields` and `checkSmtpServer` from
+    `admin/views/system/Email/`; saving writes `smtp.servers` as one server.
+  - `SignupStep` — invite only writes `auth.internal.signup.enabled: false`;
+    keeping sign-up open writes nothing and records the decision
+    (`signupDecidedAt`).
+  - `TeamStep` — per person `userCreate`, then the chosen role
+    (`roleMemberAdd`), then `userSendInvite` when email is set up; the roles
+    offered leave out system, bypass, context, project and archived ones.
+  - `ProjectStep` — creates a draft project and links to it.
 
 ## Data touched
 
@@ -74,5 +92,7 @@ the instance up for someone who can, a once-only welcome for everyone else.
 
 - The Ask bar never runs the assistant inline: it queues the question and
   opens the sidebar, whose chat sends it (`lib/vue/src/components/agent`).
+- The wizard writes only through the admin APIs its steps' permissions already
+  gate; it holds no rule of its own about what a setting means.
 - A group, heading included, shows only when it lists something; a search that
   hides every application says so once, below the groups.

@@ -33,7 +33,8 @@ notifications.
   the picker opens the template shown in the template editor.
 - Test button runs the SMTP configuration checker against the values
   currently in the form (not the saved ones) and reports success or
-  per-field warnings.
+  per-field warnings. The server's fields are `SmtpServerFields.vue` and the
+  check is `smtp.js`'s `checkSmtpServer`.
 
 ## Routes
 

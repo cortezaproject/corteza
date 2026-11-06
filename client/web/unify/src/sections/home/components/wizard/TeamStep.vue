@@ -1,0 +1,153 @@
+<template>
+  <div class="flex flex-col gap-4">
+    <p class="m-0 text-body">{{ $t('home.wizard.team.lead') }}</p>
+    <CNotice v-if="!emailReady" tone="attention">{{ $t('home.wizard.team.noEmail') }}</CNotice>
+
+    <div class="flex flex-col gap-2">
+      <div
+        v-for="(person, i) in people"
+        :key="person.id"
+        class="grid items-start gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto]"
+        data-test-id="home-wizard-team-row"
+      >
+        <InputText
+          v-model="person.name"
+          :placeholder="$t('home.wizard.team.name')"
+          :aria-label="$t('home.wizard.team.name')"
+          :disabled="!!person.result"
+        />
+        <InputText
+          v-model="person.email"
+          type="email"
+          :placeholder="$t('home.wizard.team.email')"
+          :aria-label="$t('home.wizard.team.email')"
+          :disabled="!!person.result"
+        />
+        <Button
+          v-if="!person.result && people.length > 1"
+          icon="pi pi-times"
+          severity="secondary"
+          variant="text"
+          :aria-label="$t('home.wizard.team.remove')"
+          @click="people.splice(i, 1)"
+        />
+        <span
+          v-if="person.result"
+          class="md:col-span-3 text-description whitespace-normal break-words"
+          :class="{ 'text-red-600': person.result.error }"
+        >
+          {{ person.result.text }}
+        </span>
+      </div>
+      <div>
+        <Button
+          :label="$t('home.wizard.team.add')"
+          icon="pi pi-plus"
+          severity="secondary"
+          variant="text"
+          size="small"
+          @click="addRow"
+        />
+      </div>
+    </div>
+
+    <CFormGroup
+      v-if="roles.length"
+      :label="$t('home.wizard.team.role')"
+      input-id="wizard-team-role"
+    >
+      <CInputSelect
+        v-model="roleID"
+        input-id="wizard-team-role"
+        :options="roles"
+        option-label="label"
+        option-value="value"
+        :placeholder="$t('home.wizard.team.noRole')"
+        show-clear
+      />
+    </CFormGroup>
+
+    <div>
+      <Button
+        :label="emailReady ? $t('home.wizard.team.invite') : $t('home.wizard.team.create')"
+        :loading="saving"
+        :disabled="!pending.length"
+        data-test-id="home-wizard-team-invite"
+        @click="invite"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { components } from '@planetcrust/human-vue'
+import { computed, inject, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { CInputSelect, CNotice } = components
+
+// Creates an account for each person, gives them the chosen role, and emails
+// them an invitation when outgoing email works.
+const props = defineProps({ emailReady: { type: Boolean, default: false } })
+const emit = defineEmits(['saved'])
+
+const { t } = useI18n()
+const $SystemAPI = inject('$SystemAPI')
+
+let nextID = 1
+const row = () => ({ id: nextID++, name: '', email: '', result: null })
+const people = ref([row()])
+const addRow = () => people.value.push(row())
+
+const roles = ref([])
+const roleID = ref(null)
+const saving = ref(false)
+
+const looksLikeEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
+const pending = computed(() => people.value.filter(p => !p.result && looksLikeEmail(p.email)))
+
+// Roles a person can be given here: none of the system, bypass, context or
+// project ones, the same set the user editor offers.
+onMounted(async () => {
+  try {
+    const { set = [] } = await $SystemAPI.roleList({ limit: 200 })
+    roles.value = set
+      .filter(r => !r.isSystem && !r.isBypass && !r.archivedAt)
+      .filter(r => !(r.meta?.context?.expr || r.meta?.context?.resourceTypes?.length > 0))
+      .filter(r => !(r.handle || '').startsWith('proj_'))
+      .map(r => ({ value: r.roleID, label: r.name || r.handle }))
+  } catch {
+    roles.value = []
+  }
+})
+
+async function invite() {
+  saving.value = true
+  let created = 0
+  for (const person of pending.value) {
+    try {
+      const user = await $SystemAPI.userCreate({
+        email: person.email.trim(),
+        name: person.name.trim() || undefined,
+      })
+      created++
+      if (roleID.value) {
+        await $SystemAPI.roleMemberAdd({ roleID: roleID.value, userID: user.userID })
+      }
+      if (props.emailReady) {
+        await $SystemAPI.userSendInvite({ userID: user.userID })
+        person.result = { text: t('home.wizard.team.invited', { email: user.email }) }
+      } else {
+        person.result = { text: t('home.wizard.team.created', { email: user.email }) }
+      }
+    } catch (e) {
+      person.result = {
+        error: true,
+        text: t('home.wizard.team.failed', { email: person.email, reason: e?.message || e }),
+      }
+    }
+  }
+  saving.value = false
+  if (created) emit('saved')
+}
+</script>

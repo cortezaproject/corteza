@@ -28,69 +28,7 @@
           :title="$t('system.email.editor.server.title')"
           :description="$t('system.email.editor.server.description')"
         >
-          <div class="flex flex-col gap-4">
-            <!-- Host : Port -->
-            <CFormGroup
-              :label="$t('system.email.editor.server.host.label')"
-              :description="$t('system.email.editor.server.host.description')"
-            >
-              <InputGroup>
-                <InputText v-model="server.host" placeholder="host.domain.tld" class="flex-1" />
-                <InputGroupAddon>:</InputGroupAddon>
-                <InputNumber v-model="server.port" :use-grouping="false" class="w-24" />
-              </InputGroup>
-            </CFormGroup>
-
-            <Divider />
-
-            <!-- User / Password -->
-            <CFormSection :columns="2">
-              <CFormGroup
-                :label="$t('system.email.editor.server.user.label')"
-                :description="$t('system.email.editor.server.user.description')"
-              >
-                <InputText v-model="server.user" autocomplete="off" class="w-full" />
-              </CFormGroup>
-              <CFormGroup
-                :label="$t('system.email.editor.server.password.label')"
-                :description="$t('system.email.editor.server.password.description')"
-              >
-                <InputText
-                  v-model="server.pass"
-                  type="password"
-                  autocomplete="off"
-                  class="w-full"
-                />
-              </CFormGroup>
-            </CFormSection>
-
-            <Divider />
-
-            <!-- From address -->
-            <CFormGroup
-              :label="$t('system.email.editor.server.from.label')"
-              :description="$t('system.email.editor.server.from.description')"
-            >
-              <InputText v-model="server.from" type="email" class="w-full" />
-            </CFormGroup>
-
-            <Divider />
-
-            <!-- TLS -->
-            <CFormSection :columns="2">
-              <CFormGroup
-                :label="$t('system.email.editor.server.tlsServerName.label')"
-                :description="$t('system.email.editor.server.tlsServerName.description')"
-              >
-                <InputText v-model="server.tlsServerName" class="w-full" />
-              </CFormGroup>
-              <CInputToggleCard
-                v-model="server.tlsInsecure"
-                :label="$t('system.email.editor.server.tlsInsecure.label')"
-                :description="$t('system.email.editor.server.tlsInsecure.description')"
-              />
-            </CFormSection>
-          </div>
+          <SmtpServerFields v-model="server" />
         </CEditorSection>
 
         <CEditorSection
@@ -179,6 +117,8 @@
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
+import SmtpServerFields from './SmtpServerFields.vue'
+import { checkSmtpServer } from './smtp'
 import { serverFromSetting, serverToSetting, trimServer } from './trimServer'
 
 const { CInputSelect } = components
@@ -300,26 +240,11 @@ async function handleSave() {
 async function handleTestSmtp() {
   testing.value = true
   try {
-    const trimmed = trimServer(server)
-    const response = await $SystemAPI.smtpConfigurationCheckerCheck({
-      host: trimmed.host,
-      port: parseInt(trimmed.port),
-      recipients: [trimmed.from],
-      username: trimmed.user,
-      password: trimmed.pass,
-      tlsInsecure: trimmed.tlsInsecure,
-      tlsServerName: trimmed.tlsServerName,
-    })
-
-    if (Object.values(response).every(resp => resp === '')) {
+    const problems = await checkSmtpServer($SystemAPI, server)
+    if (!problems.length) {
       $toast.toastSuccess(t('notification.settings.system.smtpCheck.success'))
     }
-
-    Object.keys(response).forEach(key => {
-      if (response[key]) {
-        $toast.toastWarning(`${key}: ${response[key]}`)
-      }
-    })
+    problems.forEach(p => $toast.toastWarning(p))
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.system.smtpCheck.error'))(e)
   } finally {

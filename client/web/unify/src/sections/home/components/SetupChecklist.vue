@@ -18,7 +18,16 @@
           {{ $t('home.setup.progress', { done: doneCount, total: steps.length }) }}
         </span>
       </div>
-      <div>
+      <div class="flex flex-wrap gap-x-4 gap-y-1">
+        <Button
+          v-if="guide"
+          :label="$t('home.setup.openGuide')"
+          variant="link"
+          size="small"
+          class="!p-0"
+          data-test-id="home-setup-open-guide"
+          @click="$emit('open-guide')"
+        />
         <Button
           :label="$t('home.setup.hide')"
           variant="link"
@@ -74,9 +83,11 @@ const props = defineProps({
   steps: { type: Array, required: true },
   // The person has not been through setup before: greet them.
   firstTime: { type: Boolean, default: false },
+  // The setup guide (the welcome wizard) can be opened from here.
+  guide: { type: Boolean, default: false },
 })
 
-defineEmits(['go', 'hide'])
+defineEmits(['go', 'hide', 'open-guide'])
 
 const doneCount = computed(() => props.steps.filter(s => s.done).length)
 const progress = computed(() =>

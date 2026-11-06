@@ -229,6 +229,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
 import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import { PROVIDER_URLS, providerOptions as kindOptions, useProviderKind } from './providerKind'
 
 const {
   CEditorSection,
@@ -290,21 +291,8 @@ const pageTitle = computed(() =>
     : t('system.llmProviders.editor.title.create'),
 )
 
-const providerDefaultURLs = {
-  mistral: 'https://api.mistral.ai/v1',
-  anthropic: 'https://api.anthropic.com',
-  openai: 'https://api.openai.com/v1',
-}
-
-const providerOptions = computed(() => [
-  { label: 'Mistral', value: 'mistral' },
-  { label: 'Anthropic', value: 'anthropic' },
-  { label: 'OpenAI', value: 'openai' },
-  { label: t('system.llmProviders.editor.info.providerOther'), value: 'other' },
-])
-
-// Only an OpenAI-compatible server of your own may need no key.
-const keyOptional = computed(() => llmProvider.value?.provider === 'other')
+const providerOptions = computed(() => kindOptions(t))
+const { keyOptional } = useProviderKind(llmProvider)
 
 const statusTags = {
   active: { tone: 'positive', icon: 'pi pi-check-circle' },
@@ -350,7 +338,7 @@ async function loadLlmProvider() {
     llmProvider.value = new system.LlmProvider({
       status: 'active',
       provider: defaultProvider,
-      config: { promptURL: providerDefaultURLs[defaultProvider] || '' },
+      config: { promptURL: PROVIDER_URLS[defaultProvider] || '' },
     })
     capture()
     return
@@ -500,37 +488,6 @@ async function handleUpdateApiKey() {
     savingApiKey.value = false
   }
 }
-
-// Both watchers answer the person's edits, never a load: a record swapped in
-// is taken as stored, so an existing provider opens clean and keeps its kind.
-
-// Prefill prompt URL when provider changes
-watch(
-  () => [llmProvider.value, llmProvider.value?.provider],
-  ([record, newProvider], [prevRecord] = []) => {
-    if (!record || record !== prevRecord || !newProvider) return
-    const currentURL = llmProvider.value.config?.promptURL || ''
-    const defaultURLs = Object.values(providerDefaultURLs)
-    // Only prefill if empty or is another provider's default
-    if (!currentURL || defaultURLs.includes(currentURL)) {
-      if (!llmProvider.value.config) llmProvider.value.config = {}
-      llmProvider.value.config.promptURL = providerDefaultURLs[newProvider] || ''
-    }
-  },
-)
-
-// Switch provider when a known provider's default URL is typed; any other URL
-// leaves the kind as chosen, since a proxy or regional endpoint speaks its API
-watch(
-  () => [llmProvider.value, llmProvider.value?.config?.promptURL],
-  ([record, newURL], [prevRecord] = []) => {
-    if (!record || record !== prevRecord || !newURL) return
-    const matchedProvider = Object.entries(providerDefaultURLs).find(([, url]) => url === newURL)
-    if (matchedProvider) {
-      llmProvider.value.provider = matchedProvider[0]
-    }
-  },
-)
 
 onMounted(() => loadLlmProvider())
 watch(

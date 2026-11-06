@@ -216,6 +216,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-06"
     },
+    "client/web/unify/e2e/sections/home/home-setup.spec.ts": {
+      "h": "4e5cff70ce94",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-06"
+    },
     "client/web/unify/e2e/sections/project/_members.ts": {
       "h": "2723a090f4d3",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -877,9 +882,19 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/admin/views/system/Email/Index.vue": {
-      "h": "d5fd8870edad",
+      "h": "f9f609dc979a",
       "doc": "client/web/unify/src/sections/admin/views/system/Email/Index.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/admin/views/system/Email/smtp.js": {
+      "h": "45b8291584fb",
+      "doc": "client/web/unify/src/sections/admin/views/system/Email/Email.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/admin/views/system/Email/SmtpServerFields.vue": {
+      "h": "8fd4e452e19e",
+      "doc": "client/web/unify/src/sections/admin/views/system/Email/Email.intent.md",
+      "t": "2026-11-06"
     },
     "client/web/unify/src/sections/admin/views/system/Email/trimServer.js": {
       "h": "ede245b6da21",
@@ -902,14 +917,24 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.vue": {
-      "h": "7dbf0f61ba14",
+      "h": "34654fe2d78b",
       "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.intent.md",
-      "t": "2026-11-03"
+      "t": "2026-11-06"
     },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/List.vue": {
       "h": "11cc10734056",
       "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/List.intent.md",
       "t": "2026-10-23"
+    },
+    "client/web/unify/src/sections/admin/views/system/LLMProvider/providerKind.js": {
+      "h": "f3fd4a690380",
+      "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/LLMProvider.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/admin/views/system/LLMProvider/providerKind.test.js": {
+      "h": "2114a12a2a67",
+      "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/LLMProvider.intent.md",
+      "t": "2026-11-06"
     },
     "client/web/unify/src/sections/admin/views/system/Queue/Editor.vue": {
       "h": "94607376fd30",
@@ -2342,12 +2367,47 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/SetupChecklist.vue": {
-      "h": "eb7107789357",
+      "h": "19db0ab8fa38",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/WelcomeCard.vue": {
       "h": "d0ce92e3a41e",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/components/wizard/AiProviderStep.vue": {
+      "h": "1bfe8459761a",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/components/wizard/EmailStep.vue": {
+      "h": "fee171d0fec6",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/components/wizard/ProjectStep.vue": {
+      "h": "8e707cd95296",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/components/wizard/SignupStep.vue": {
+      "h": "e6c92daa05bc",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/components/wizard/TeamStep.vue": {
+      "h": "bc49816f70b3",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/components/wizard/WelcomeWizard.test.js": {
+      "h": "df82e2d1c732",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/components/wizard/WelcomeWizard.vue": {
+      "h": "eceee2470561",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
@@ -2372,7 +2432,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "8ddfab2477e1",
+      "h": "97c8bdfbd615",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-06"
     },

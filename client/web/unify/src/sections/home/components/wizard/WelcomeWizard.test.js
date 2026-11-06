@@ -1,0 +1,212 @@
+import { describe, it, expect, vi } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+
+vi.mock('@planetcrust/human-vue', () => ({
+  components: {
+    CDialog: {
+      name: 'CDialog',
+      props: ['visible', 'title', 'size'],
+      emits: ['update:visible'],
+      template: '<div><slot /><slot name="footer" /></div>',
+    },
+    CNotice: { name: 'CNotice', props: ['tone'], template: '<div class="notice"><slot /></div>' },
+    CInputSelect: { name: 'CInputSelect', props: ['options'], template: '<div />' },
+    CInputChoices: {
+      name: 'CInputChoices',
+      props: ['modelValue', 'options'],
+      emits: ['update:modelValue'],
+      template:
+        '<div><button v-for="o in options" :key="o.value" :data-test-id="o.testId" @click="$emit(\'update:modelValue\', o.value)">{{ o.label }}</button></div>',
+    },
+  },
+}))
+
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: (k, p) => (p ? `${k}:${JSON.stringify(p)}` : k) }),
+}))
+
+import WelcomeWizard from './WelcomeWizard.vue'
+import TeamStep from './TeamStep.vue'
+import SignupStep from './SignupStep.vue'
+
+const Button = {
+  name: 'Button',
+  props: ['label', 'disabled', 'loading'],
+  emits: ['click'],
+  template: '<button :disabled="disabled" @click="$emit(\'click\')">{{ label }}</button>',
+}
+const InputText = {
+  props: ['modelValue'],
+  emits: ['update:modelValue'],
+  template:
+    '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+}
+
+const global = (provide = {}) => ({
+  provide: { $SystemAPI: {}, ...provide },
+  stubs: {
+    Button,
+    InputText,
+    CFormGroup: { template: '<div><slot /></div>' },
+    AiProviderStep: { name: 'AiProviderStep', emits: ['saved'], template: '<div class="ai" />' },
+    EmailStep: { name: 'EmailStep', template: '<div />' },
+    ProjectStep: { name: 'ProjectStep', template: '<div />' },
+  },
+  mocks: { $t: k => k },
+})
+
+const byTest = (w, id) => w.find(`[data-test-id="${id}"]`)
+
+describe('WelcomeWizard', () => {
+  const steps = [
+    { key: 'aiProvider', essential: true, done: false },
+    { key: 'project', essential: false, done: true },
+    { key: 'team', essential: false, done: false },
+  ]
+
+  it('walks Welcome then each permitted step, offering Skip on an open step and Next on a done one', async () => {
+    const w = mount(WelcomeWizard, {
+      props: { visible: true, steps, instance: {} },
+      global: { ...global(), stubs: { ...global().stubs, TeamStep: true, SignupStep: true } },
+    })
+    const nav = w
+      .findAll('[data-test-id^="home-wizard-nav-"]')
+      .map(n => n.attributes('data-test-id'))
+    expect(nav).toEqual([
+      'home-wizard-nav-welcome',
+      'home-wizard-nav-aiProvider',
+      'home-wizard-nav-project',
+      'home-wizard-nav-team',
+    ])
+
+    expect(byTest(w, 'home-wizard-next').text()).toBe('home.wizard.start')
+    await byTest(w, 'home-wizard-next').trigger('click')
+    expect(byTest(w, 'home-wizard-step-aiProvider').exists()).toBe(true)
+    expect(byTest(w, 'home-wizard-next').text()).toBe('home.wizard.skip')
+
+    await byTest(w, 'home-wizard-next').trigger('click')
+    expect(byTest(w, 'home-wizard-step-project').exists()).toBe(true)
+    expect(byTest(w, 'home-wizard-next').text()).toBe('home.wizard.next')
+
+    await byTest(w, 'home-wizard-next').trigger('click')
+    expect(byTest(w, 'home-wizard-step-team').exists()).toBe(true)
+    expect(byTest(w, 'home-wizard-next').exists()).toBe(false)
+    await byTest(w, 'home-wizard-finish').trigger('click')
+    expect(w.emitted('close')).toHaveLength(1)
+  })
+
+  it('asks Home to read the instance again when a step saves, and closes on Finish later', async () => {
+    const w = mount(WelcomeWizard, {
+      props: { visible: true, steps, instance: {} },
+      global: { ...global(), stubs: { ...global().stubs, TeamStep: true, SignupStep: true } },
+    })
+    await byTest(w, 'home-wizard-nav-aiProvider').trigger('click')
+    w.findComponent({ name: 'AiProviderStep' }).vm.$emit('saved')
+    expect(w.emitted('refresh')).toHaveLength(1)
+
+    await byTest(w, 'home-wizard-later').trigger('click')
+    expect(w.emitted('close')).toHaveLength(1)
+  })
+})
+
+describe('TeamStep', () => {
+  const roles = [
+    { roleID: 'SA', handle: 'super-admin', name: 'Super admin', isSystem: true, isBypass: true },
+    { roleID: 'AU', handle: 'authenticated', name: 'Authenticated', isSystem: true },
+    { roleID: 'OW', handle: 'owner', name: 'Owner', meta: { context: { resourceTypes: ['x'] } } },
+    { roleID: 'PJ', handle: 'proj_123_editor', name: 'Project editor' },
+    { roleID: 'AR', handle: 'old', name: 'Old', archivedAt: '2026-01-01' },
+    { roleID: 'DV', handle: 'developer', name: 'Developer' },
+  ]
+
+  function api() {
+    return {
+      roleList: vi.fn(async () => ({ set: roles })),
+      userCreate: vi.fn(async ({ email }) => ({ userID: 'U-' + email, email })),
+      roleMemberAdd: vi.fn(async () => ({})),
+      userSendInvite: vi.fn(async () => ({})),
+    }
+  }
+
+  function mountTeam(props, $SystemAPI) {
+    return mount(TeamStep, {
+      props,
+      global: {
+        ...global({ $SystemAPI }),
+        stubs: {
+          ...global().stubs,
+          CInputSelect: { name: 'CInputSelect', props: ['options'], template: '<div />' },
+        },
+      },
+    })
+  }
+
+  it('offers only roles a person can be given: no system, bypass, context, project or archived ones', async () => {
+    const w = mountTeam({ emailReady: true }, api())
+    await flushPromises()
+    expect(w.findComponent({ name: 'CInputSelect' }).props('options')).toEqual([
+      { value: 'DV', label: 'Developer' },
+    ])
+  })
+
+  it('creates the account, adds the role and sends the invitation when email works', async () => {
+    const a = api()
+    const w = mountTeam({ emailReady: true }, a)
+    await flushPromises()
+    await w.findAll('input')[1].setValue('ana@example.com')
+    w.vm.$.setupState.roleID = 'DV'
+    await byTest(w, 'home-wizard-team-invite').trigger('click')
+    await flushPromises()
+
+    expect(a.userCreate).toHaveBeenCalledWith({ email: 'ana@example.com', name: undefined })
+    expect(a.roleMemberAdd).toHaveBeenCalledWith({ roleID: 'DV', userID: 'U-ana@example.com' })
+    expect(a.userSendInvite).toHaveBeenCalledWith({ userID: 'U-ana@example.com' })
+    expect(w.emitted('saved')).toHaveLength(1)
+  })
+
+  it('creates the account without an invitation while email is not set up', async () => {
+    const a = api()
+    const w = mountTeam({ emailReady: false }, a)
+    await flushPromises()
+    await w.findAll('input')[1].setValue('bo@example.com')
+    await byTest(w, 'home-wizard-team-invite').trigger('click')
+    await flushPromises()
+
+    expect(a.userCreate).toHaveBeenCalledTimes(1)
+    expect(a.roleMemberAdd).not.toHaveBeenCalled()
+    expect(a.userSendInvite).not.toHaveBeenCalled()
+    expect(w.text()).toContain('home.wizard.team.created')
+  })
+})
+
+describe('SignupStep', () => {
+  it('turns the sign-up form off when only invited people may sign in', async () => {
+    const settingsUpdate = vi.fn(async () => ({}))
+    const w = mount(SignupStep, {
+      props: { open: true },
+      global: global({ $SystemAPI: { settingsUpdate } }),
+    })
+    await byTest(w, 'home-wizard-signup-inviteOnly').trigger('click')
+    await byTest(w, 'home-wizard-signup-save').trigger('click')
+    await flushPromises()
+
+    expect(settingsUpdate).toHaveBeenCalledWith({
+      values: [{ name: 'auth.internal.signup.enabled', value: false }],
+    })
+    expect(w.emitted('keep-open')).toBeUndefined()
+    expect(w.emitted('saved')).toHaveLength(1)
+  })
+
+  it('records the decision without writing the setting when sign-up stays open', async () => {
+    const settingsUpdate = vi.fn(async () => ({}))
+    const w = mount(SignupStep, {
+      props: { open: true },
+      global: global({ $SystemAPI: { settingsUpdate } }),
+    })
+    await byTest(w, 'home-wizard-signup-save').trigger('click')
+    await flushPromises()
+
+    expect(settingsUpdate).not.toHaveBeenCalled()
+    expect(w.emitted('keep-open')).toHaveLength(1)
+  })
+})

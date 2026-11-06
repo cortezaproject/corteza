@@ -50,6 +50,7 @@ setup:
   hide: Hide this checklist
   lead: These steps are still open. They tick themselves as you go.
   open: Not done yet
+  openGuide: Open the setup guide
   progress: '{done} of {total} done'
   steps:
     aiProvider:
@@ -86,3 +87,61 @@ welcome:
     attention: '{count} things need you'
     attentionHint: Notifications waiting for you
   title: Welcome to Human
+wizard:
+  aiProvider:
+    connect: Connect the provider
+    done: An AI provider is connected. The assistant, agents and chatbots can answer now.
+    lead: Pick the AI service this instance uses and paste its API key. It becomes the default provider; you can add more under Administration › LLM providers.
+    notActive: 'The provider was saved but is not active yet: {reason}. Check the key under Administration › LLM providers.'
+  back: Back
+  email:
+    check: Check the connection
+    checked: The mail server answered. Save it to start sending email.
+    done: Outgoing email is set up. You can change it under Administration › Email.
+    lead: Human sends invitations, password resets and email confirmations through your mail server. Enter its SMTP details.
+    save: Save the mail server
+  finish: Finish
+  finishLater: Finish later
+  next: Next
+  project:
+    create: Create the project
+    created: '{name} is created as a draft.'
+    description: Description
+    done: You already have a project. You can create more from Projects.
+    lead: A project holds one application with its data, policies and risks. Give it a name; everything else can be filled in later.
+    name: Project name
+    open: Open the project
+  signup:
+    anyone:
+      hint: People create their own account from the sign-in page, no invitation needed.
+      label: Anyone who reaches this address
+      saved: Anyone who reaches this address can sign up.
+    inviteOnly:
+      hint: Only people an administrator adds or invites can sign in. The sign-up form is turned off.
+      label: Only people I invite
+      saved: Only people you invite can sign in.
+    lead: Decide whether people can create their own accounts, or only the people you add. You can change this under Administration › Settings.
+    save: Save this choice
+  skip: Skip this step
+  start: Get started
+  stepOf: Step {step} of {total}
+  stepsLabel: Setup steps
+  team:
+    add: Add another person
+    create: Create the accounts
+    created: An account for {email} is created. Send the invitation from Administration › Users once email is set up.
+    email: Email address
+    failed: 'The account for {email} could not be created: {reason}'
+    invite: Create the accounts and send invitations
+    invited: '{email} is invited by email.'
+    lead: Add the people who will build and use your applications. Each gets an account and, when email works, an invitation to set a password.
+    name: Name (optional)
+    noEmail: Outgoing email is not set up yet, so accounts are created without an invitation. Set up email first to invite people by email.
+    noRole: No role
+    remove: Remove this person
+    role: Give them a role
+  title: Set up Human
+  welcome:
+    later: Every step can be skipped. Whatever you skip stays on your home page as a checklist.
+    lead: A few steps get this instance ready for your team. Here is what is ahead.
+    title: Welcome

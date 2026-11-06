@@ -24,8 +24,19 @@
         v-if="band === 'wizard' || band === 'checklist'"
         :steps="steps"
         :first-time="!onboarding.wizardClosedAt"
+        guide
         @go="goToStep"
         @hide="hideChecklist"
+        @open-guide="guideOpen = true"
+      />
+      <WelcomeWizard
+        v-if="guideOpen"
+        visible
+        :steps="steps"
+        :instance="instance"
+        @close="closeGuide"
+        @refresh="loadSetup"
+        @keep-signup-open="save('signupDecidedAt')"
       />
       <NeedsSetupBanner
         v-else-if="band === 'needsSetup'"
@@ -145,6 +156,7 @@ import { useOnboarding } from '../composables/useOnboarding'
 import NeedsSetupBanner from '../components/NeedsSetupBanner.vue'
 import SetupChecklist from '../components/SetupChecklist.vue'
 import WelcomeCard from '../components/WelcomeCard.vue'
+import WelcomeWizard from '../components/wizard/WelcomeWizard.vue'
 
 const { CInputSearch, CAppList, CNotice, CNotificationsDigest } = components
 
@@ -292,6 +304,17 @@ async function save(...fields) {
   } catch (error) {
     $toast?.toastErrorHandler?.(t('home.saveError'))(error)
   }
+}
+
+// The setup guide opens by itself the first time the band is the wizard, and
+// from the checklist after that; it stays open until closed, whatever a step
+// does to the band meanwhile.
+const guideOpen = ref(false)
+watch(band, b => b === 'wizard' && (guideOpen.value = true), { immediate: true })
+
+function closeGuide() {
+  guideOpen.value = false
+  if (!onboarding.value.wizardClosedAt) save('wizardClosedAt', 'welcomeDismissedAt')
 }
 
 const hideChecklist = () => save('checklistHiddenAt', 'wizardClosedAt', 'welcomeDismissedAt')

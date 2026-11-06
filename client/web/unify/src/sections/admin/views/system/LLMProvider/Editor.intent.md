@@ -44,6 +44,7 @@ response timeout, and the API key — the credential AI features depend on.
   switches the provider; any other URL leaves the kind as chosen, since a
   proxy or regional endpoint speaks its vendor's API. Both react to edits
   only, never to loading a record: a stored provider opens as stored and clean.
+  The kinds, their URLs and both syncs are `providerKind.js`'s.
   Validation reads the kind from the record, since the watcher changes it
   without the form hearing of it.
 - "Response timeout" (`config.timeout`): how long the provider may send

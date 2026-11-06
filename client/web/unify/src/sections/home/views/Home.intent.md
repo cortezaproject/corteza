@@ -29,6 +29,10 @@ for, and what needs their attention.
   closed), the needs-setup banner, or the welcome card. A step's action opens
   its admin screen; hiding the checklist also closes the wizard and the
   welcome.
+- The setup guide (`components/wizard/WelcomeWizard`) opens by itself when the
+  band is `wizard`, and from the checklist's "Open the setup guide" after
+  that; it stays open until closed, whatever its steps do to the band. The
+  first close records the wizard and the welcome as closed.
 - Ask bar: a question, typed or one of the suggestions, is queued for the
   assistant and the assistant sidebar opens. Suggesting a new project needs
   `project.create`.

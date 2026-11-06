@@ -1,0 +1,84 @@
+import type { Page, Route } from '@playwright/test'
+import { byTestId, expect, test } from '../../fixtures'
+
+// The first-run setup guide on Home: with an AI provider and outgoing email
+// missing and the guide never closed, it opens by itself over the checklist,
+// walks the steps the administrator may do, and closing it leaves the
+// checklist with a way back in (contract: sections/home/home.intent.md).
+// The instance facts and the administrator's own record are answered from the
+// real responses with the setup undone, and saves of that record are answered
+// without reaching the server, so the run neither depends on nor changes the
+// instance.
+
+const json = (route: Route, body: unknown) =>
+  route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+
+async function freshSetup(page: Page) {
+  const saved: any[] = []
+
+  await page.route(/\/api\/system\/llm-providers\/(\?.*)?$/, route =>
+    route.request().method() === 'GET'
+      ? json(route, { response: { filter: {}, set: [] } })
+      : route.continue(),
+  )
+
+  await page.route(/\/api\/system\/settings\/(\?.*)?$/, async route => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const res = await route.fetch()
+    const body = await res.json()
+    const set = Array.isArray(body.response) ? body.response : body.response?.set || []
+    const kept = set.filter((s: any) => s.name !== 'smtp.servers')
+    await json(route, {
+      ...body,
+      response: Array.isArray(body.response) ? kept : { ...body.response, set: kept },
+    })
+  })
+
+  await page.route(/\/api\/system\/users\/\d+$/, async route => {
+    const method = route.request().method()
+    if (method === 'PUT') {
+      const user = route.request().postDataJSON()
+      saved.push(user)
+      return json(route, { response: user })
+    }
+    if (method !== 'GET') return route.continue()
+    const res = await route.fetch()
+    const body = await res.json()
+    if (body.response?.meta) delete body.response.meta.onboarding
+    await json(route, body)
+  })
+
+  return saved
+}
+
+test('the setup guide opens for an administrator with essential steps open', async ({ page }) => {
+  const saved = await freshSetup(page)
+
+  await page.goto('/?stay=1')
+
+  const firstStep = byTestId(page, 'home-wizard-nav-welcome')
+  await expect(firstStep).toBeVisible({ timeout: 30000 })
+  for (const key of ['aiProvider', 'email', 'signup', 'team', 'project'])
+    await expect(byTestId(page, `home-wizard-nav-${key}`)).toBeVisible()
+
+  // Welcome, then the first open step, which offers Skip.
+  await byTestId(page, 'home-wizard-next').click()
+  await expect(byTestId(page, 'home-wizard-step-aiProvider')).toBeVisible()
+  await expect(byTestId(page, 'home-wizard-next')).toHaveText(/Skip/)
+
+  // The email step carries the same fields as Administration › Email.
+  await byTestId(page, 'home-wizard-nav-email').click()
+  await expect(byTestId(page, 'home-wizard-step-email')).toBeVisible()
+  await expect(byTestId(page, 'home-wizard-email-save')).toBeDisabled()
+
+  // Finishing later records the guide as closed and leaves the checklist.
+  await byTestId(page, 'home-wizard-later').click()
+  await expect(firstStep).toBeHidden()
+  await expect.poll(() => saved.at(-1)?.meta?.onboarding?.wizardClosedAt).toBeTruthy()
+  await expect(byTestId(page, 'home-setup-checklist')).toBeVisible()
+  await expect(byTestId(page, 'home-setup-step-email')).toBeVisible()
+
+  // The checklist opens the guide again.
+  await byTestId(page, 'home-setup-open-guide').click()
+  await expect(firstStep).toBeVisible()
+})

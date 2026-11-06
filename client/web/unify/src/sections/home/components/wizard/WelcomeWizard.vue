@@ -1,0 +1,157 @@
+<template>
+  <CDialog
+    :visible="visible"
+    :title="$t('home.wizard.title')"
+    size="lg"
+    data-test-id="home-wizard"
+    @update:visible="v => !v && $emit('close')"
+  >
+    <div class="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <ol class="m-0 flex list-none flex-col gap-1 p-0" :aria-label="$t('home.wizard.stepsLabel')">
+        <li v-for="(page, i) in pages" :key="page.key">
+          <button
+            type="button"
+            class="flex w-full items-center gap-2 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-color cursor-pointer hover:bg-emphasis"
+            :class="{ 'bg-emphasis font-semibold text-primary': i === index }"
+            :aria-current="i === index ? 'step' : undefined"
+            :data-test-id="`home-wizard-nav-${page.key}`"
+            @click="index = i"
+          >
+            <span
+              class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[0.6rem]"
+              :class="page.done ? 'border-green-600 bg-green-600 text-white' : 'border-surface'"
+            >
+              <i v-if="page.key === 'welcome'" class="pi pi-home" />
+              <i v-else-if="page.done" class="pi pi-check" />
+              <template v-else>{{ i }}</template>
+            </span>
+            <span class="whitespace-normal break-words">{{ pageTitle(page.key) }}</span>
+          </button>
+        </li>
+      </ol>
+
+      <section
+        class="flex min-h-[22rem] flex-col gap-4"
+        :data-test-id="`home-wizard-step-${current.key}`"
+      >
+        <span class="text-caption">
+          {{ $t('home.wizard.stepOf', { step: index + 1, total: pages.length }) }}
+        </span>
+        <h3 class="m-0 text-lg font-semibold text-color">{{ pageTitle(current.key) }}</h3>
+
+        <div v-if="current.key === 'welcome'" class="flex flex-col gap-3">
+          <p class="m-0 text-body">{{ $t('home.wizard.welcome.lead') }}</p>
+          <ul class="m-0 flex list-disc flex-col gap-1 pl-5">
+            <li v-for="s in steps" :key="s.key" class="text-body">
+              {{ $t(`home.setup.steps.${s.key}.title`) }}
+            </li>
+          </ul>
+          <p class="m-0 text-description">{{ $t('home.wizard.welcome.later') }}</p>
+        </div>
+
+        <AiProviderStep
+          v-else-if="current.key === 'aiProvider'"
+          :done="current.done"
+          @saved="saved"
+        />
+        <EmailStep v-else-if="current.key === 'email'" :done="current.done" @saved="saved" />
+        <SignupStep
+          v-else-if="current.key === 'signup'"
+          :done="current.done"
+          :open="instance.signupOpen"
+          @saved="saved"
+          @keep-open="$emit('keep-signup-open')"
+        />
+        <TeamStep
+          v-else-if="current.key === 'team'"
+          :email-ready="!!instance.smtp"
+          @saved="saved"
+        />
+        <ProjectStep v-else-if="current.key === 'project'" :done="current.done" @saved="saved" />
+      </section>
+    </div>
+
+    <template #footer>
+      <div class="flex w-full flex-wrap items-center gap-2">
+        <Button
+          :label="$t('home.wizard.finishLater')"
+          severity="secondary"
+          variant="text"
+          size="small"
+          data-test-id="home-wizard-later"
+          @click="$emit('close')"
+        />
+        <span class="flex-1" />
+        <Button
+          v-if="index > 0"
+          :label="$t('home.wizard.back')"
+          severity="secondary"
+          size="small"
+          outlined
+          @click="index--"
+        />
+        <Button
+          v-if="index < pages.length - 1"
+          :label="nextLabel"
+          size="small"
+          data-test-id="home-wizard-next"
+          @click="index++"
+        />
+        <Button
+          v-else
+          :label="$t('home.wizard.finish')"
+          size="small"
+          data-test-id="home-wizard-finish"
+          @click="$emit('close')"
+        />
+      </div>
+    </template>
+  </CDialog>
+</template>
+
+<script setup>
+import { components } from '@planetcrust/human-vue'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AiProviderStep from './AiProviderStep.vue'
+import EmailStep from './EmailStep.vue'
+import ProjectStep from './ProjectStep.vue'
+import SignupStep from './SignupStep.vue'
+import TeamStep from './TeamStep.vue'
+
+const { CDialog } = components
+
+// The first-run walk through the setup steps the person may do (band.js), each
+// with its form in place; any step can be skipped, and whatever is left stays
+// on the home page as the checklist.
+const props = defineProps({
+  visible: { type: Boolean, default: false },
+  steps: { type: Array, required: true },
+  instance: { type: Object, required: true },
+})
+
+const emit = defineEmits(['close', 'refresh', 'keep-signup-open'])
+
+const { t } = useI18n()
+const index = ref(0)
+
+const pages = computed(() => [{ key: 'welcome', done: false }, ...props.steps])
+const current = computed(() => pages.value[Math.min(index.value, pages.value.length - 1)])
+
+const pageTitle = key =>
+  key === 'welcome' ? t('home.wizard.welcome.title') : t(`home.setup.steps.${key}.title`)
+
+const nextLabel = computed(() =>
+  current.value.key === 'welcome'
+    ? t('home.wizard.start')
+    : current.value.done
+      ? t('home.wizard.next')
+      : t('home.wizard.skip'),
+)
+
+// A step that saved has changed the instance: read it again, so its tick and
+// the checklist behind the dialog follow.
+function saved() {
+  emit('refresh')
+}
+</script>

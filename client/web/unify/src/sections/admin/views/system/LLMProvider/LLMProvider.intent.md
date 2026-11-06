@@ -6,8 +6,10 @@ owner: fe
 depends-on:
   - client/web/unify/src/sections/admin/routes.js
   - lib/js
-touched-by: []
-tests: []
+touched-by:
+  - client/web/unify/src/sections/home/components/wizard/AiProviderStep.vue
+tests:
+  - client/web/unify/src/sections/admin/views/system/LLMProvider/providerKind.test.js
 ---
 
 # LLMProvider
@@ -25,6 +27,10 @@ connection config, status, and the API key.
 
 - `List.vue` — unpaginated provider list with status (see sidecar).
 - `Editor.vue` — provider form + write-only API-key dialog (see sidecar).
+- `providerKind.js` — the provider kinds with their prompt URLs, which kinds
+  may go without a key, and `useProviderKind`: picking a kind fills its URL
+  and a typed URL that matches a kind picks it. The home page's setup wizard
+  uses the same.
 
 ## When changing this
 
