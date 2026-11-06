@@ -26,7 +26,7 @@ The generated `Record` model (`compose/model/models.gen.go`, from `record.cue`) 
 
 ### Schema changes need an upgrade fix
 
-`createTablesFromModels` (`store/adapters/rdbms/upgrade.go`) creates absent tables and never diffs existing ones, so a new attribute fails boot on an existing database with `pq: column "<x>" does not exist`. Add an `addColumn` entry to `fixesPre`/`fixesPost` in `upgrade_fixes.go` and prove it on a cloned worktree DB. Indexes are only ever added: a renamed or dropped index needs a hand-written fix too. `TableLookup(...).Indexes` is always empty; Postgres `IndexLookup` works.
+`createTablesFromModels` (`store/adapters/rdbms/upgrade.go`) creates absent tables and never diffs existing ones, so a new attribute fails boot on an existing database with `pq: column "<x>" does not exist`. Add an `addColumn` entry to `fixesPre`/`fixesPost` in `upgrade_fixes.go` and prove it on a cloned worktree DB. A fix that reads the table through the store (`SearchProjectRequests`, …) selects every model column, so the new `addColumn` goes ahead of it in the list, or an older database fails that fix. Indexes are only ever added: a renamed or dropped index needs a hand-written fix too. `TableLookup(...).Indexes` is always empty; Postgres `IndexLookup` works.
 
 ### A new `byNilState` filter hides rows from every search
 
