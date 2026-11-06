@@ -403,6 +403,9 @@ export const blankRequest = (type, revisionID = '') => ({
   fields: {},
   resolution: '',
   canUpdate: true,
+  // Filed by a rule, an agent, the API or an automation and not yet
+  // confirmed by a person; one raised on the desk is classified as raised.
+  untriaged: false,
   createdAt: '',
   updatedAt: '',
   createdBy: '',
@@ -444,6 +447,7 @@ export const requestFromApi = raw => ({
   fields: { ...(raw.meta?.fields || {}) },
   resolution: raw.meta?.resolution || '',
   canUpdate: !!raw.canUpdate,
+  untriaged: !!raw.untriaged,
   createdAt: raw.createdAt || '',
   updatedAt: raw.updatedAt || '',
   createdBy: id(raw.createdBy),
@@ -476,7 +480,19 @@ export const requestPayload = r => ({
   tags: [...r.tags],
   fields: filledFields(r.fields),
   resolution: r.resolution,
+  triaged: !r.untriaged,
 })
+
+// What a person changes to triage a request: how it is classified, where it
+// is worked, who works it and how far it has got.
+const TRIAGING = ['impact', 'urgency', 'queue', 'assigneeID', 'status']
+
+// Whether saving draft over saved takes it out of Triage: a raise or a
+// confirm, or a change to how it is classified, routed or worked.
+export const triages = (draft, saved) =>
+  !draft.untriaged ||
+  !saved ||
+  TRIAGING.some(k => String(draft[k] || '') !== String(saved[k] || ''))
 
 export const requestSnapshot = r => JSON.stringify(requestPayload(r))
 

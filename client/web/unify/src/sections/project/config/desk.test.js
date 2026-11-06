@@ -61,3 +61,13 @@ describe('the About to breach view', () => {
     expect(deskTabs(false, true)).toEqual(['open', 'unassigned'])
   })
 })
+
+describe('the Triage view', () => {
+  it("lists everybody's open requests awaiting triage", () => {
+    expect(personQuery('triage', '7')).toEqual({})
+    expect(viewQuery('triage')).toEqual({
+      untriaged: true,
+      status: ['new', 'assigned', 'in_progress', 'waiting_customer', 'waiting_third_party'],
+    })
+  })
+})

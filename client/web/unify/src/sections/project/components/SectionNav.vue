@@ -200,6 +200,7 @@
               <CCount
                 v-if="counts[section.key] != null"
                 :value="counts[section.key]"
+                :tone="section.countTone"
                 :data-test-id="`section-count-${section.key}`"
               />
             </button>

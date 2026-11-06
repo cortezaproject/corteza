@@ -99,6 +99,15 @@ describe('timelineLines', () => {
     ])
   })
 
+  it('says when a save confirmed it at triage, before what else it changed', () => {
+    expect(
+      partsOf([
+        saved(change('untriaged', 'true', 'false')),
+        saved(change('untriaged', 'true', 'false'), change('meta.urgency', 'medium', 'high')),
+      ]),
+    ).toEqual([[{ key: 'triaged' }], [{ key: 'triaged' }, { key: 'urgency', level: 'high' }]])
+  })
+
   it('leaves out a save that changed nothing a line names', () => {
     expect(partsOf([saved(change('resolvedAt', '2026-10-26T10:00:00Z'))])).toEqual([])
     expect(partsOf([{ event: 'deleted' }])).toEqual([])

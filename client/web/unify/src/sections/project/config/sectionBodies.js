@@ -31,6 +31,7 @@ const requests = section => {
 export const DESK_BODIES = {
   my: requests('my'),
   watching: requests('watching'),
+  triage: requests('triage'),
   nearBreach: requests('nearBreach'),
   major: requests('major'),
   board: requests('board'),
@@ -161,6 +162,7 @@ const VIEWS = {
   manage: [
     'my',
     'watching',
+    'triage',
     'nearBreach',
     'major',
     'approvals',
@@ -202,7 +204,15 @@ const CHAIN_WIDE = {
   build: ['users', 'clients'],
   govern: ['privacyNotice'],
   comply: ['euAiAct', 'iso42001', 'gdpr', 'uk'],
-  manage: ['my', 'watching', 'nearBreach', 'major', 'board', ...Object.keys(SECTION_TYPES)],
+  manage: [
+    'my',
+    'watching',
+    'triage',
+    'nearBreach',
+    'major',
+    'board',
+    ...Object.keys(SECTION_TYPES),
+  ],
 }
 
 export const sectionIsChainWide = (stage, section) => !!CHAIN_WIDE[stage]?.includes(section)

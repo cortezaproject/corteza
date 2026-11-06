@@ -352,6 +352,85 @@ test.describe.serial('the Service Desk', () => {
     await expect(page).toHaveURL(new RegExp(`${live[0]}`))
   })
 
+  test('Triage lists what was filed outside the desk until a person confirms or reclassifies it', async ({
+    browser,
+    page,
+  }) => {
+    const context = await contextAs(browser, OWNER, PASSWORD)
+    const owner = await openApi(context)
+    const raise = async (title: string, triaged = false) =>
+      String(
+        (
+          await owner.system('projectRequestCreate', {
+            projectID: projects[0],
+            type: 'incident',
+            title: `${title} ${STAMP}`,
+            ...(triaged ? { triaged: true } : {}),
+          })
+        ).requestID,
+      )
+    const [filed, reclassified, bulk] = [
+      await raise('Filed Alpha'),
+      await raise('Reclassified Alpha'),
+      await raise('Bulk Alpha'),
+    ]
+    const byHand = await raise('By hand Alpha', true)
+    const waiting = async () =>
+      (
+        (
+          await owner.system('projectRequestList', {
+            projectID: projects[0],
+            untriaged: true,
+            limit: 100,
+          })
+        ).set || []
+      ).map((r: any) => String(r.requestID))
+    expect(await waiting()).toEqual(expect.arrayContaining([filed, reclassified, bulk]))
+    expect(await waiting()).not.toContain(byHand)
+
+    await signIn(page.context(), OWNER, PASSWORD)
+    const triage = `/desk/triage?project=${projects[0]}`
+    await open(page, triage, `requests-card-${filed}`)
+    await expect(byTestId(page, `requests-card-untriaged-${filed}`)).toHaveText('Awaiting triage')
+    await expect(byTestId(page, `requests-card-${byHand}`)).toHaveCount(0)
+    await expect(byTestId(page, 'section-count-triage')).toHaveAttribute('data-tone', 'purple')
+    await shot(page, 'service-desk-triage')
+
+    // Confirmed as filed on the ticket, it leaves Triage and says so.
+    await byTestId(page, `requests-card-${filed}`).click()
+    await expect(byTestId(page, 'request-triage')).toBeVisible()
+    await expect(byTestId(page, 'request-triage-facts')).toContainText('First line')
+    await shot(page, 'service-desk-triage-ticket')
+    await byTestId(page, 'request-triage-confirm').click()
+    await expect(byTestId(page, 'request-triage')).toHaveCount(0)
+    await expect(byTestId(page, 'request-timeline')).toContainText('Confirmed at triage')
+
+    // A person's new urgency takes another out with the save.
+    await page.goto(`${triage}&panel=${reclassified}`)
+    await expect(byTestId(page, 'request-triage')).toBeVisible()
+    await byTestId(page, 'request-urgency').click()
+    await page.locator('.p-select-option', { hasText: 'High' }).click()
+    await byTestId(page, 'panel-save').click()
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    await expect(byTestId(page, 'request-triage')).toHaveCount(0)
+    await expect(byTestId(page, 'request-timeline')).toContainText('Confirmed at triage')
+
+    // The rest are confirmed together from the list.
+    await page.goto(triage)
+    await byTestId(page, 'view-list').click()
+    await expect(byTestId(page, `requests-untriaged-${bulk}`)).toBeVisible()
+    await byTestId(page, `requests-select-${bulk}`).click()
+    await byTestId(page, 'requests-bulk-triage').click()
+    await expect(byTestId(page, `requests-row-${bulk}`)).toHaveCount(0)
+    for (const id of [filed, reclassified])
+      await expect(byTestId(page, `requests-row-${id}`)).toHaveCount(0)
+    await byTestId(page, 'view-cards').click()
+
+    const after = await waiting()
+    for (const id of [filed, reclassified, bulk]) expect(after).not.toContain(id)
+    await context.close()
+  })
+
   test('Gate approvals spans the projects and offers the draft among every version', async ({
     page,
   }) => {

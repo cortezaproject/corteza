@@ -214,7 +214,12 @@ describe('SectionNav', () => {
     expect(built.find('.opacity-50').exists()).toBe(false)
 
     const desk = mountNav({ stage: DESK, current: 'my' })
-    expect(desk.find('[data-test-id="section-unbuilt-triage"]').exists()).toBe(true)
-    expect(desk.find('[data-test-id="section-unbuilt-my"]').exists()).toBe(false)
+    expect(desk.find('[data-test-id^="section-unbuilt-"]').exists()).toBe(false)
+  })
+
+  it('counts what awaits triage in the view’s hue, every other view neutrally', () => {
+    const desk = mountNav({ stage: DESK, current: 'my', counts: { triage: 3, my: 2 } })
+    expect(desk.get('[data-test-id="section-count-triage"]').attributes('data-tone')).toBe('purple')
+    expect(desk.get('[data-test-id="section-count-my"]').attributes('data-tone')).toBe('neutral')
   })
 })

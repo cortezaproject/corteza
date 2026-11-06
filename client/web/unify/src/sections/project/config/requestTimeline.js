@@ -29,6 +29,12 @@ const updateParts = changes => {
   const parts = []
   const told = new Set(SILENT)
 
+  // Taken out of Triage, as filed or with what else the save changed.
+  if (by.untriaged) {
+    told.add('untriaged')
+    if (by.untriaged.new === 'false') parts.push({ key: 'triaged' })
+  }
+
   const status = by.status
   const assignee = by.assigneeID
   if (status) {

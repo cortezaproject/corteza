@@ -92,13 +92,14 @@ test.describe.serial('the service desk', () => {
     await removeProject(api, projectID, userIDs)
   })
 
-  test('Major incidents is a list, and unbuilt views open their placeholder', async ({ page }) => {
+  test('Triage and Major incidents are lists, and no view is a placeholder', async ({ page }) => {
     await signIn(page.context(), OWNER, PASSWORD)
-    await open(page, `/projects/${projectID}/manage/triage`, 'section-placeholder')
-    await expect(byTestId(page, 'section-placeholder')).toContainText('Triage')
+    await open(page, `/projects/${projectID}/manage/triage`, 'requests-register')
+    await expect(byTestId(page, 'section-placeholder')).toHaveCount(0)
 
     for (const key of ['triage', 'nearBreach', 'major', 'board']) {
       await expect(byTestId(page, `section-${key}`)).toBeVisible()
+      await expect(byTestId(page, `section-unbuilt-${key}`)).toHaveCount(0)
     }
     // Gate approvals and the Service overview are the Service Desk's alone.
     await expect(byTestId(page, 'section-approvals')).toHaveCount(0)
@@ -106,9 +107,7 @@ test.describe.serial('the service desk', () => {
     await byTestId(page, 'section-major').click()
     await expect(byTestId(page, 'requests-register')).toBeVisible()
     await expect(byTestId(page, 'section-placeholder')).toHaveCount(0)
-    await byTestId(page, 'section-triage').click()
-    await expect(byTestId(page, 'section-placeholder')).toContainText('Triage')
-    await shot(page, 'manage-desk-placeholder')
+    await shot(page, 'manage-desk-views')
   })
 
   test('each category raises and counts its own type', async ({ page, api }) => {

@@ -203,6 +203,7 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
       status: 'assigned',
       priority: 'high',
       source: 'monitoring',
+      untriaged: true,
       revisionID: projectID,
       riskScenarioID: scenarioID,
       aiSystemID,

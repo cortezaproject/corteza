@@ -13,6 +13,7 @@ import {
   requestSnapshot,
   SECTION_TYPES,
   STATUSES,
+  triages,
 } from './requests'
 
 const row = {
@@ -116,6 +117,37 @@ describe('requestPayload', () => {
     const a = { ...requestFromApi(row), fields: { impact: 'widespread', severity: 'major' } }
     const b = { ...requestFromApi(row), fields: { severity: 'major', impact: 'widespread' } }
     expect(requestSnapshot(a)).toBe(requestSnapshot(b))
+  })
+})
+
+describe('triage', () => {
+  it('reads whether a request awaits it', () => {
+    expect(requestFromApi({ ...row, untriaged: true }).untriaged).toBe(true)
+    expect(requestFromApi(row).untriaged).toBe(false)
+    expect(blankRequest('incident', '9').untriaged).toBe(false)
+  })
+
+  it('says a raise is classified as raised, and a confirm takes it out', () => {
+    expect(requestPayload(blankRequest('incident', '9')).triaged).toBe(true)
+    const waiting = requestFromApi({ ...row, untriaged: true })
+    expect(requestPayload(waiting).triaged).toBe(false)
+    expect(requestPayload({ ...waiting, untriaged: false }).triaged).toBe(true)
+  })
+
+  it('takes one out when a person changes how it is classified, routed or worked', () => {
+    const saved = requestFromApi({ ...row, untriaged: true, meta: { ...row.meta, impact: 'high' } })
+    expect(triages(saved, saved)).toBe(false)
+    expect(triages({ ...saved, title: 'Renamed', tags: ['x'] }, saved)).toBe(false)
+    for (const [k, v] of Object.entries({
+      impact: 'low',
+      urgency: 'high',
+      queue: 'problems',
+      assigneeID: '13',
+      status: 'in_progress',
+    }))
+      expect(triages({ ...saved, [k]: v }, saved), k).toBe(true)
+    expect(triages({ ...saved, untriaged: false }, saved)).toBe(true)
+    expect(triages(blankRequest('incident', '9'), null)).toBe(true)
   })
 })
 

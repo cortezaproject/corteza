@@ -195,6 +195,52 @@
           </ul>
         </section>
 
+        <section
+          v-if="awaitsTriage"
+          class="rounded-xl border p-4 flex flex-col gap-3"
+          :class="[TRIAGE.border, TRIAGE.bg]"
+          data-test-id="request-triage"
+        >
+          <span class="flex items-center gap-2" :class="[LABEL, TRIAGE.text]">
+            <i class="pi pi-sparkles" aria-hidden="true" />
+            {{ $t(`${T}.triage.title`) }}
+          </span>
+          <dl
+            class="grid gap-x-4 gap-y-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))]"
+            data-test-id="request-triage-facts"
+          >
+            <div class="flex flex-col gap-1 min-w-0">
+              <dt :class="LABEL">{{ $t(`${T}.triage.priority`) }}</dt>
+              <dd>
+                <CPill :tone="PRIORITY_TONE[request.priority]">
+                  {{ $t(`${T}.priorities.${request.priority}`) }}
+                </CPill>
+              </dd>
+            </div>
+            <div class="flex flex-col gap-1 min-w-0">
+              <dt :class="LABEL">{{ $t(`${T}.triage.queue`) }}</dt>
+              <dd class="text-item-title whitespace-normal break-words">{{ filedQueue }}</dd>
+            </div>
+            <div class="flex flex-col gap-1 min-w-0">
+              <dt :class="LABEL">{{ $t(`${T}.triage.assignee`) }}</dt>
+              <dd class="text-item-title whitespace-normal break-words">
+                {{ request.assigneeID ? memberName(request.assigneeID) : $t(`${T}.unassigned`) }}
+              </dd>
+            </div>
+          </dl>
+          <p class="text-description m-0" data-test-id="request-triage-note">{{ triageNote }}</p>
+          <Button
+            v-if="editable"
+            :label="$t(`${T}.triage.confirm`)"
+            icon="pi pi-check"
+            size="small"
+            class="self-start"
+            :loading="saveStatus === 'saving'"
+            data-test-id="request-triage-confirm"
+            @click="confirmTriage"
+          />
+        </section>
+
         <section :class="CARD" data-test-id="request-provenance">
           <div class="flex flex-wrap items-start gap-2">
             <div class="flex-1 min-w-48 flex flex-col gap-1">
@@ -624,6 +670,7 @@ import {
   requestSnapshot,
   SOURCES,
   STATUS_TONE,
+  triages,
   typeSection,
 } from '../../config/requests'
 import { STATUS_TONE as REPORT_TONE, regimeByKey, submissionFromApi } from '../../config/comply'
@@ -677,6 +724,7 @@ const PRIVACY = 'privacy_request'
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 const CURRENT = hue('blue')
+const TRIAGE = hue('purple')
 
 // The steps bar; a request waiting on somebody stands on In progress.
 const STEPS = ['new', 'assigned', 'in_progress', 'resolved', 'closed']
@@ -746,7 +794,11 @@ const reset = () => {
 }
 
 async function write(r, opts = {}) {
-  const body = { projectID: projectID.value, ...requestPayload(r) }
+  const body = {
+    projectID: projectID.value,
+    ...requestPayload(r),
+    triaged: triages(r, props.request),
+  }
   const stamp = r.updatedAt || r.createdAt
   if (r.id && stamp && !opts.overwrite) body.updatedAt = stamp
   const raw = r.id
@@ -976,7 +1028,7 @@ watch(
 
 const provenanceKey = computed(() => {
   const d = draft.value
-  if (!d.ruleID) return 'byHand'
+  if (!d.ruleID) return props.request?.untriaged ? 'outsideDesk' : 'byHand'
   if (ruleMissing.value) return 'ruleGone'
   return d.firingID ? 'byRule' : 'byRuleByHand'
 })
@@ -1137,6 +1189,32 @@ const fromLine = computed(() =>
 )
 
 const memberName = id => props.members.find(m => m.id === id)?.name || id
+
+// A saved request still awaiting triage shows how it was filed, to confirm
+// as it is or to change.
+const awaitsTriage = computed(
+  () => !!props.request?.untriaged && !!draft.value?.id && !isResolved(props.request.status),
+)
+const filedQueue = computed(
+  () =>
+    queueOptions.value.find(q => q.value === props.request?.queue)?.label ||
+    props.request?.queue ||
+    '—',
+)
+const triageNote = computed(() => {
+  const r = props.request
+  const how =
+    r.ruleID && rule.value
+      ? t(`${T}.triage.byRule`, {
+          name: rule.value.name || t('project.console.monitoringRules.untitled'),
+        })
+      : t(`${T}.triage.byOther`, { name: memberName(r.createdBy) })
+  return `${how} ${t(`${T}.triage.hint`)}`
+})
+function confirmTriage() {
+  draft.value.untriaged = false
+  saving.save()
+}
 
 const categoryIcon = computed(
   () => stageByKey('manage').sections.find(s => s.key === typeSection(draft.value.type))?.icon,

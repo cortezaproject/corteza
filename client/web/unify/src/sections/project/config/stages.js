@@ -138,7 +138,8 @@ const category = (key, icon, hue) => withSubs(section(key, icon, hue, 'categorie
 const MANAGE_SECTIONS = [
   deskView('my', 'pi-inbox', 'slate'),
   deskView('watching', 'pi-eye', 'teal'),
-  unbuilt(deskView('triage', 'pi-sparkles', 'purple')),
+  // What awaits triage is a state, so its count is in the view's hue.
+  { ...deskView('triage', 'pi-sparkles', 'purple'), countTone: 'purple' },
   deskView('nearBreach', 'pi-stopwatch', 'amber'),
   deskView('major', 'pi-megaphone', 'red'),
   deskView('board', 'pi-objects-column', 'blue'),

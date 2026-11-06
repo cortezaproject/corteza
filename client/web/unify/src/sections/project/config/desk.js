@@ -33,7 +33,7 @@ export const deskQuery = ({ projectID, type, priority, queue, person = {} }) => 
 })
 
 // The work views that list everybody's open work rather than one person's.
-export const TEAM_VIEWS = ['board', 'nearBreach']
+export const TEAM_VIEWS = ['board', 'nearBreach', 'triage']
 
 // Whose requests a work view lists for userID: those they watch in Watching,
 // those they work, as assignee or collaborator, in My work; a team view
@@ -44,9 +44,13 @@ export const personQuery = (section, userID) => {
 }
 
 // What a view adds to the desk list's API filter: About to breach lists the
-// open requests whose running clock is near its breach or past it.
+// open requests whose running clock is near its breach or past it, Triage
+// the open ones awaiting triage.
 export const viewQuery = section =>
-  section === 'nearBreach' ? { slaHot: true, status: OPEN_STATUSES } : {}
+  ({
+    nearBreach: { slaHot: true, status: OPEN_STATUSES },
+    triage: { untriaged: true, status: OPEN_STATUSES },
+  })[section] || {}
 
 // Each queue of a category with several, as its count's key
 // ('incidents.firstLine') and the list filter that counts it.

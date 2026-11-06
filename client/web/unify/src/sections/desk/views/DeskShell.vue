@@ -347,6 +347,7 @@ async function loadCounts() {
     ['my', personQuery('my', store.currentUserID)],
     ['watching', personQuery('watching', store.currentUserID)],
     ['major', filterQuery(sectionFilter('major'))],
+    ['triage', viewQuery('triage')],
     ['nearBreach', viewQuery('nearBreach')],
     ...Object.entries(SECTION_TYPES).map(([key, type]) => [key, { type }]),
     ...queueCounts(),

@@ -17,7 +17,7 @@ import {
 } from '../config/endUsers'
 import { ownerRoleBase, ownerRolePayload } from '../config/permissions'
 import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
-import { deskQuery, personQuery, queueCounts, sectionFilter } from '../config/desk'
+import { deskQuery, personQuery, queueCounts, sectionFilter, viewQuery } from '../config/desk'
 import { OPEN_STATUSES, SECTION_TYPES } from '../config/requests'
 import { slaWarnShare } from '../config/sla'
 
@@ -723,6 +723,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     const views = [
       ['my', personQuery('my', currentUserID.value)],
       ['watching', personQuery('watching', currentUserID.value)],
+      ['triage', viewQuery('triage')],
       ['major', deskQuery({ projectID: id, ...sectionFilter('major') })],
       ...Object.entries(SECTION_TYPES).map(([key, type]) => [key, { type }]),
       ...queueCounts(),

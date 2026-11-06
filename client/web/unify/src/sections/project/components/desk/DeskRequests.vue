@@ -145,6 +145,15 @@
         </span>
         <span class="flex-1" />
         <Button
+          v-if="isTriageView"
+          :label="$t(`${D}.bulk.confirmTriage`)"
+          icon="pi pi-check"
+          size="small"
+          :loading="confirming"
+          data-test-id="requests-bulk-triage"
+          @click="confirmTriage"
+        />
+        <Button
           :label="$t(`${D}.bulk.assignToMe`)"
           icon="pi pi-user"
           size="small"
@@ -214,7 +223,16 @@
         </Column>
         <Column :header="$t(`${T}.columns.status`)">
           <template #body="{ data: r }">
-            <CPill :tone="STATUS_TONE[r.status]">{{ statusLabel(r.status) }}</CPill>
+            <span class="flex flex-wrap gap-1">
+              <CPill :tone="STATUS_TONE[r.status]">{{ statusLabel(r.status) }}</CPill>
+              <CPill
+                v-if="awaitsTriage(r)"
+                tone="purple"
+                :data-test-id="`requests-untriaged-${r.id}`"
+              >
+                {{ $t(`${D}.awaitingTriage`) }}
+              </CPill>
+            </span>
           </template>
         </Column>
         <Column :header="$t(`${T}.columns.sla`)">
@@ -285,6 +303,13 @@
         <template #chips>
           <CPill :tone="STATUS_TONE[r.status]" :data-test-id="`requests-status-${r.id}`">
             {{ statusLabel(r.status) }}
+          </CPill>
+          <CPill
+            v-if="awaitsTriage(r)"
+            tone="purple"
+            :data-test-id="`requests-card-untriaged-${r.id}`"
+          >
+            {{ $t(`${D}.awaitingTriage`) }}
           </CPill>
         </template>
         <template #meta>{{ whoLine(r) }} · {{ openedLine(r) }}</template>
@@ -409,6 +434,8 @@ const isWorkView = computed(() => !props.type)
 const isBoard = computed(() => props.section === 'board')
 const isTeamView = computed(() => TEAM_VIEWS.includes(props.section))
 const isHotView = computed(() => props.section === 'nearBreach')
+const isTriageView = computed(() => props.section === 'triage')
+const awaitsTriage = r => r.untriaged && isOpen(r)
 const now = useMinuteNow()
 const pickedType = ref('')
 const raiseType = computed(() => props.type || pickedType.value || 'incident')
@@ -572,7 +599,8 @@ const inView = r =>
   (!props.priority || r.priority === props.priority) &&
   (!queue.value || r.queue === queue.value) &&
   (!isBoard.value || isOpen(r)) &&
-  (!isHotView.value || isHot(r, now.value, store.deskWarn))
+  (!isHotView.value || isHot(r, now.value, store.deskWarn)) &&
+  (!isTriageView.value || awaitsTriage(r))
 const listed = computed(() => items.value.filter(inView))
 
 const byId = id => items.value.find(r => r.id === String(id)) || null
@@ -623,11 +651,13 @@ const onSaved = (saved, created) => {
 const query = ref('')
 const tab = ref('open')
 const tabs = computed(() =>
-  deskTabs(isWorkView.value && !isTeamView.value, isHotView.value).map(key => ({
-    key,
-    label: t(`${T}.tabs.${key}`),
-    count: listed.value.filter(r => inTab(key, r)).length,
-  })),
+  deskTabs(isWorkView.value && !isTeamView.value, isHotView.value || isTriageView.value).map(
+    key => ({
+      key,
+      label: t(`${T}.tabs.${key}`),
+      count: listed.value.filter(r => inTab(key, r)).length,
+    }),
+  ),
 )
 // The Filter popover: where a request's running clock stands.
 const SLA_STATES = ['near', 'breached', 'paused']
@@ -659,6 +689,7 @@ const emptyText = computed(() => {
   if (tab.value === 'unassigned') return t(`${D}.emptyUnassigned`)
   if (props.section === 'watching') return t(`${D}.emptyWatching`)
   if (isHotView.value) return t(`${D}.emptyNearBreach`)
+  if (isTriageView.value) return t(`${D}.emptyTriage`)
   if (isWorkView.value) return t(`${D}.emptyMine`)
   const kinds = t(`project.console.sections.${props.section}`).toLowerCase()
   return t(isDesk.value ? `${D}.empty` : `${T}.empty`, { kinds })
@@ -707,6 +738,7 @@ async function assignToMe() {
     const { set = [] } = await $SystemAPI.projectRequestAssign({
       projectID: isDesk.value ? live.value.id : projectID.value,
       requestID: [...selected.value],
+      triaged: true,
     })
     for (const raw of set || []) onSaved(requestFromApi(raw), false)
     selected.value = []
@@ -714,6 +746,24 @@ async function assignToMe() {
     $toast?.toastErrorHandler(t(`${D}.bulk.assignFailed`))(err)
   } finally {
     assigning.value = false
+  }
+}
+
+// Triage confirms the selected requests as they are filed.
+const confirming = ref(false)
+async function confirmTriage() {
+  confirming.value = true
+  try {
+    const { set = [] } = await $SystemAPI.projectRequestTriage({
+      projectID: isDesk.value ? live.value.id : projectID.value,
+      requestID: [...selected.value],
+    })
+    for (const raw of set || []) onSaved(requestFromApi(raw), false)
+    selected.value = []
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${D}.bulk.triageFailed`))(err)
+  } finally {
+    confirming.value = false
   }
 }
 

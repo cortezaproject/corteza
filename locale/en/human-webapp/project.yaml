@@ -2350,6 +2350,8 @@ console:
     emptyMine: Nothing open here is assigned to you or has you as a collaborator.
     emptyWatching: You are not watching anything open here. Open a request and choose Watch to follow it.
     emptyNearBreach: Nothing open here has used 75% of its service level target or gone past it.
+    emptyTriage: Nothing is waiting for triage. Every request filed by a rule, an agent, the API or an automation has been confirmed or classified.
+    awaitingTriage: Awaiting triage
     overview:
       notAllowed: Only those who can change the desk settings see the service overview.
       failed: The service overview could not be loaded.
@@ -2381,6 +2383,8 @@ console:
       selectAll: Select every request you can change on this page
       select: 'Select {ref}'
       assignFailed: The selected requests could not be assigned
+      confirmTriage: Confirm as filed
+      triageFailed: The selected requests could not be confirmed
     board:
       nothing: Nothing open
       moveFailed: The request could not be moved
@@ -2489,6 +2493,7 @@ console:
       assigned: 'Assigned to {name}'
       unassigned: Unassigned
       priority: 'Priority set to {priority}'
+      triaged: Confirmed at triage
       impact: 'Impact set to {level}'
       urgency: 'Urgency set to {level}'
       now: 'now {priority}'
@@ -2580,6 +2585,15 @@ console:
     classification:
       title: Prioritisation
       hint: From impact and urgency, through the desk's impact × urgency table.
+    triage:
+      title: Awaiting triage
+      priority: Priority
+      queue: Queue
+      assignee: Assigned to
+      byRule: 'Filed by the monitoring rule “{name}” as shown, and not yet confirmed by a person.'
+      byOther: Raised by {name} through an agent, the API or an automation, and not yet confirmed by a person.
+      hint: Confirm it as filed, or change its impact, urgency, queue or assignee, take it or start work and save; either takes it out of Triage.
+      confirm: Confirm as filed
     sources:
       portal: Portal
       api: API
@@ -2681,6 +2695,7 @@ console:
       openRule: Open the rule
       siblingsNone: Nothing else was filed alongside this request.
       byHand: Raised by hand · no rule behind it. Link the risk scenario and AI system it belongs to, or leave it unassociated.
+      outsideDesk: Raised outside the desk · no rule behind it. Link the risk scenario and AI system it belongs to, or leave it unassociated.
     record:
       title: The record
       allFields: 'All canonical fields ({count} more)'
@@ -7262,7 +7277,7 @@ console:
     residualRisk: What remains after the controls in this project are applied and their limits are taken into account, calculated per harm scenario and for the system as a whole.
     my: Everything you work, as its assignee or a collaborator, across the categories you can see, the nearest service level first.
     watching: Requests you follow but do not work on. When one changes status, is reassigned or is resolved, you get a notification.
-    triage: New requests waiting to be classified. Each arrives with a recommendation from the triage advisor, which you accept or override by classifying it yourself.
+    triage: Requests filed by a monitoring rule, an agent, the API or an automation, waiting for a person to confirm them as filed or to classify them. A request someone raises on the desk is classified as it is raised.
     nearBreach: Every open request you can see whose first response or resolution has used 75% or more of its target, or gone past it, the most urgent first. Paused requests are left out until their clock runs again.
     major: Incidents at Critical priority. One raised here starts at Critical.
     board: Every open request, by who is working it, its status or its priority. Drag one to another column to hand it to another member of its project, or to change its status. Priority comes from impact and urgency, changed on the request.
