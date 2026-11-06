@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { projectColor, projectIcon } from '@/sections/project/config/projects'
 
 // What an event-log entry names by ID — its actor and invoker, agent, auth
 // client, project and the resource it acted on — read once each and kept for
@@ -87,6 +88,8 @@ export const namedIn = e => ({
 
 export function useNames(apis) {
   const cache = ref(Object.fromEntries(Object.keys(KINDS).map(k => [k, new Map()])))
+  // A read project's tag: its name, version, icon and colour.
+  const projects = ref(new Map())
   const asked = new Set()
 
   async function resolve(entries) {
@@ -105,18 +108,27 @@ export function useNames(apis) {
     if (!wanted.length) return
 
     const read = await Promise.all(
-      wanted.map(([kind, id]) =>
-        KINDS[kind](apis, id)
-          .then(nameOf)
-          .catch(() => null),
-      ),
+      wanted.map(([kind, id]) => KINDS[kind](apis, id).catch(() => null)),
     )
 
     const next = Object.fromEntries(Object.entries(cache.value).map(([k, m]) => [k, new Map(m)]))
-    read.forEach((name, i) => {
-      if (name) next[wanted[i][0]].set(wanted[i][1], name)
+    const nextProjects = new Map(projects.value)
+    read.forEach((r, i) => {
+      const [kind, id] = wanted[i]
+      const name = r && nameOf(r)
+      if (!name) return
+      next[kind].set(id, name)
+      if (kind === 'project') {
+        nextProjects.set(id, {
+          name,
+          version: `v${(Number(r.revision) || 0) + 1}`,
+          icon: projectIcon(r),
+          hue: projectColor(r),
+        })
+      }
     })
     cache.value = next
+    projects.value = nextProjects
   }
 
   // name is what the page calls kind/id: its name once read, else the ID.
@@ -132,5 +144,10 @@ export function useNames(apis) {
     return (target && cache.value.resource.get(target)) || ''
   }
 
-  return { resolve, name, resourceName }
+  // project is the tag of a read project, null until read.
+  function project(id) {
+    return (given(id) && projects.value.get(id)) || null
+  }
+
+  return { resolve, name, resourceName, project }
 }

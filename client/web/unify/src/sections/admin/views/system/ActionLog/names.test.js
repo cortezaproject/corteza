@@ -45,4 +45,24 @@ describe('namedByParent', () => {
     expect(namedByParent('corteza::compose:module-field/1/2/3')).toBe(true)
     expect(namedByParent('corteza::system:role/5')).toBe(false)
   })
+
+  it('keeps the tag of a read project: name, version, icon and colour', async () => {
+    const projectRead = vi.fn(async () => ({
+      name: 'Talent Screening',
+      revision: 1,
+      meta: { icon: 'pi pi-briefcase', color: 'violet' },
+    }))
+    const names = useNames({ system: { projectRead }, compose: {}, automation: {} })
+
+    await names.resolve([{ projectID: '7' }])
+
+    expect(names.project('7')).toEqual({
+      name: 'Talent Screening',
+      version: 'v2',
+      icon: 'pi pi-briefcase',
+      hue: 'violet',
+    })
+    expect(names.name('project', '7')).toBe('Talent Screening')
+    expect(names.project('8')).toBeNull()
+  })
 })

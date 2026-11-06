@@ -89,33 +89,28 @@
             data-test-id="event-tile"
           />
           <div class="flex flex-col min-w-0">
-            <div class="flex flex-wrap items-baseline gap-x-1.5">
-              <span
-                :class="[
-                  'font-medium cursor-pointer hover:underline',
-                  isEventFiltered(data) ? 'text-primary' : '',
-                ]"
-                @click.stop="drillEvent(data)"
-              >
-                {{ describeEvent(data.resource, data.action) }}
-              </span>
-              <template v-if="names.resourceName(data.resource)">
-                <span class="text-muted-color">·</span>
-                <span
-                  class="whitespace-normal [overflow-wrap:anywhere]"
-                  :class="linkClass(filter.resource === data.resource)"
-                  data-test-id="event-resource"
-                  @click.stop="drill('resource', data.resource)"
-                >
-                  {{ names.resourceName(data.resource) }}
-                </span>
-              </template>
-            </div>
             <span
-              v-if="telling(data.description)"
+              :class="[
+                'self-start font-medium cursor-pointer hover:underline whitespace-normal [overflow-wrap:anywhere]',
+                isEventFiltered(data) ? 'text-primary' : '',
+              ]"
+              @click.stop="drillEvent(data)"
+            >
+              {{ describeEvent(data.resource, data.action) }}
+            </span>
+            <span
+              v-if="subject(data) || detail(data)"
               class="text-description whitespace-normal [overflow-wrap:anywhere]"
             >
-              {{ data.description }}
+              <span
+                v-if="subject(data)"
+                :class="linkClass(filter.resource === data.resource)"
+                data-test-id="event-resource"
+                @click.stop="drill('resource', data.resource)"
+              >
+                {{ subject(data) }}
+              </span>
+              {{ subject(data) && detail(data) ? `· ${detail(data)}` : detail(data) }}
             </span>
           </div>
         </div>
@@ -157,14 +152,20 @@
       </template>
 
       <template #body-project="{ data }">
-        <span
+        <button
           v-if="given(data.projectID)"
-          class="whitespace-normal [overflow-wrap:anywhere]"
-          :class="linkClass(filter.projectID === data.projectID)"
+          type="button"
+          class="max-w-full text-left cursor-pointer rounded-md [&_span]:[overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          :class="{ 'ring-1 ring-primary': filter.projectID === data.projectID }"
+          data-test-id="event-project"
           @click.stop="drill('projectID', data.projectID)"
         >
-          {{ names.name('project', data.projectID) }}
-        </span>
+          <CEntityTag
+            v-bind="
+              names.project(data.projectID) || { name: names.name('project', data.projectID) }
+            "
+          />
+        </button>
       </template>
 
       <template v-if="items.length && more" #footer>
@@ -290,11 +291,13 @@ import {
   resourceTypeLabel,
 } from './vocab'
 import { namedByParent, useNames } from './names'
+import { detailOf, subjectOf } from './row'
 import { PAGE_SIZE, RANGES, buildParams } from './params'
 import EntryDetails from './EntryDetails.vue'
 import ChainTree from '@/components/eventChain/ChainTree.vue'
 
 const {
+  CEntityTag,
   CIconTile,
   CInputDateTime,
   CInputSelect,
@@ -358,6 +361,10 @@ const rangeOptions = RANGES.map(r => ({
 }))
 
 const severityLabel = s => t('system.actionlog.list.severity.' + (SEVERITY_MAP[s]?.label ?? 'info'))
+
+// The second line of an event's row: what it acted on, then what its description adds.
+const subject = e => subjectOf(e, names.resourceName(e.resource))
+const detail = e => detailOf(e, subject(e))
 
 // An event's tile: a failure or a warning by its severity, anything else by its resource's kind.
 const eventTile = e => {
@@ -494,7 +501,6 @@ const hasVia = e => given(e.agentID) || given(e.authClientID)
 
 // A description that only repeats the event with its resource's ID ("updated
 // 5187…") adds nothing the row does not say; the panel keeps it.
-const telling = d => !!d && !/^[a-z]+ \d+$/i.test(d.trim())
 
 // Sequence token: discard responses from filter changes that have been superseded.
 let loadSeq = 0
