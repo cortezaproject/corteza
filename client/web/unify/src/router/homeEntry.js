@@ -4,7 +4,9 @@
 // launcher: the user's own pick (`meta.homeApplicationID`) or else the one the
 // instance marks `unify.home`. Only the first navigation of a page load counts,
 // so the home button, a denied bounce and any other in-app trip to `/` still
-// show the launcher.
+// show the launcher. It redirects at most once per page load, so a home
+// application whose link comes back to `/` — Home itself, or a path no route
+// serves — leaves the user on Home.
 //
 // A home application the user cannot open leaves them on the launcher, told
 // so. Collaborators are passed in so the rule runs without a router or store.
@@ -24,8 +26,11 @@ export function resolveHome({ ownID, apps, openable }) {
 }
 
 export function makeHomeEntryGuard({ useApplications, ownHomeID, openable, hrefOf, leave }) {
+  let redirected = false
+
   return async (to, from) => {
-    if (from !== START_LOCATION || to.name !== 'home' || Object.keys(to.query).length) return true
+    if (redirected || from !== START_LOCATION || to.name !== 'home' || Object.keys(to.query).length)
+      return true
 
     const applications = useApplications()
     await applications.ready()
@@ -40,7 +45,10 @@ export function makeHomeEntryGuard({ useApplications, ownHomeID, openable, hrefO
     if (!app) return true
 
     const { href, local } = hrefOf(app)
-    if (local) return href
+    if (local) {
+      redirected = true
+      return href
+    }
 
     leave(href)
     return false

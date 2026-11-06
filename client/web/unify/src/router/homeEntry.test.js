@@ -1,4 +1,4 @@
-import { START_LOCATION } from 'vue-router'
+import { START_LOCATION, createMemoryHistory, createRouter } from 'vue-router'
 import { describe, expect, it, vi } from 'vitest'
 import { makeHomeEntryGuard, resolveHome } from './homeEntry'
 
@@ -86,5 +86,52 @@ describe('makeHomeEntryGuard', () => {
     const { guard, leave } = guardWith({ ownID: '4' })
     expect(await guard(home(), START_LOCATION)).toBe(false)
     expect(leave).toHaveBeenCalledWith('https://www.google.com')
+  })
+})
+
+describe('makeHomeEntryGuard on a real router', () => {
+  // The shell's own shape: Home at `/`, anything unknown redirected back to it.
+  function routerWith(url) {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', name: 'home', component: {} },
+        { path: '/taq', name: 'taq', component: {} },
+        { path: '/:pathMatch(.*)*', redirect: '/' },
+      ],
+    })
+    const apps = [{ applicationID: '1', name: 'App', enabled: true, unify: { url, home: true } }]
+    let calls = 0
+    router.beforeEach(
+      makeHomeEntryGuard({
+        useApplications: () => {
+          if (++calls > 10) throw new Error('home entry redirect loop')
+          return { ready: async () => {}, apps }
+        },
+        ownHomeID: () => '',
+        openable: () => true,
+        hrefOf: app => ({ href: '/' + app.unify.url, local: true }),
+        leave: () => {},
+      }),
+    )
+    return router
+  }
+
+  it('opens Home when Home is the home application', async () => {
+    const router = routerWith('home/')
+    await router.push('/')
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+
+  it('opens Home when the home application links to a path no route serves', async () => {
+    const router = routerWith('gone/')
+    await router.push('/')
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+
+  it('opens any other home application', async () => {
+    const router = routerWith('taq/')
+    await router.push('/')
+    expect(router.currentRoute.value.path).toBe('/taq/')
   })
 })
