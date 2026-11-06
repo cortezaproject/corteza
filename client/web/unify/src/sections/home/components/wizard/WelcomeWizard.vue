@@ -75,7 +75,6 @@
           :done="current.done"
           :open="instance.signupOpen"
           @saved="saved"
-          @keep-open="$emit('keep-signup-open')"
         />
         <TeamStep
           v-else-if="current.key === 'team'"
@@ -168,7 +167,7 @@ const props = defineProps({
   describe: { type: Function, default: () => '' },
 })
 
-const emit = defineEmits(['close', 'refresh', 'keep-signup-open', 'start'])
+const emit = defineEmits(['close', 'refresh', 'start'])
 
 const { t } = useI18n()
 const pages = computed(() => [{ key: 'welcome', done: false }, ...props.steps])

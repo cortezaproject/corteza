@@ -255,11 +255,10 @@ describe('SignupStep', () => {
     expect(settingsUpdate).toHaveBeenCalledWith({
       values: [{ name: 'auth.internal.signup.enabled', value: false }],
     })
-    expect(w.emitted('keep-open')).toBeUndefined()
     expect(w.emitted('saved')).toHaveLength(1)
   })
 
-  it('records the decision without writing the setting when sign-up stays open', async () => {
+  it('records keeping sign-up open for the instance', async () => {
     const settingsUpdate = vi.fn(async () => ({}))
     const w = mount(SignupStep, {
       props: { open: true },
@@ -268,7 +267,9 @@ describe('SignupStep', () => {
     await byTest(w, 'home-wizard-signup-save').trigger('click')
     await flushPromises()
 
-    expect(settingsUpdate).not.toHaveBeenCalled()
-    expect(w.emitted('keep-open')).toHaveLength(1)
+    expect(settingsUpdate).toHaveBeenCalledWith({
+      values: [{ name: 'auth.internal.signup.decided', value: true }],
+    })
+    expect(w.emitted('saved')).toHaveLength(1)
   })
 })

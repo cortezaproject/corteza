@@ -178,9 +178,6 @@ type UserOnboarding struct {
 	WelcomeDismissedAt *time.Time `json:"welcomeDismissedAt,omitempty"`
 	WizardClosedAt     *time.Time `json:"wizardClosedAt,omitempty"`
 	ChecklistHiddenAt  *time.Time `json:"checklistHiddenAt,omitempty"`
-
-	// The user chose who may sign up, keeping sign-up open
-	SignupDecidedAt *time.Time `json:"signupDecidedAt,omitempty"`
 }
 
 func (meta *UserMeta) Scan(src any) error           { return sql.ParseJSON(src, meta) }

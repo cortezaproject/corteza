@@ -28,12 +28,14 @@ import { useI18n } from 'vue-i18n'
 const { CInputChoices, CNotice } = components
 
 // Who may create an account on this instance: anyone who reaches it, or only
-// people an administrator invites (auth.internal.signup.enabled).
+// people an administrator invites (auth.internal.signup.enabled). Keeping it
+// open is recorded for the instance (auth.internal.signup.decided), so no
+// other administrator is asked again.
 const props = defineProps({
   done: { type: Boolean, default: false },
   open: { type: Boolean, default: true },
 })
-const emit = defineEmits(['saved', 'keep-open'])
+const emit = defineEmits(['saved'])
 
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
@@ -59,12 +61,10 @@ async function save() {
   error.value = ''
   try {
     const open = picked.value === 'anyone'
-    if (open !== props.open) {
-      await $SystemAPI.settingsUpdate({
-        values: [{ name: 'auth.internal.signup.enabled', value: open }],
-      })
-    }
-    if (open) emit('keep-open')
+    const values = []
+    if (open !== props.open) values.push({ name: 'auth.internal.signup.enabled', value: open })
+    if (open) values.push({ name: 'auth.internal.signup.decided', value: true })
+    if (values.length) await $SystemAPI.settingsUpdate({ values })
     emit('saved')
   } catch (e) {
     error.value = e?.message || String(e)

@@ -40,7 +40,6 @@
         @close="closeGuide"
         @start="startFromGuide"
         @refresh="loadSetup"
-        @keep-signup-open="save('signupDecidedAt')"
       />
       <SetupReminder
         v-else-if="band === 'needsSetup'"

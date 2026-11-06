@@ -39,13 +39,11 @@ describe('setupSteps', () => {
     ])
   })
 
-  it('counts open sign-up as decided once the person chose to keep it', () => {
-    const steps = setupSteps({
-      can: all,
-      instance: { ...ready, signupOpen: true },
-      onboarding: { signupDecidedAt: '2026-11-06' },
-    })
-    expect(steps.find(s => s.key === 'signup').done).toBe(true)
+  it('counts open sign-up as decided once an administrator chose to keep it', () => {
+    const signup = instance =>
+      setupSteps({ can: all, instance: { ...ready, ...instance } }).find(s => s.key === 'signup')
+    expect(signup({ signupOpen: true }).done).toBe(false)
+    expect(signup({ signupOpen: true, signupDecided: true }).done).toBe(true)
   })
 
   it('leaves out a step whose fact could not be read', () => {

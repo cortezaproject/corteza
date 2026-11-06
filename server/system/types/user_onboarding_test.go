@@ -16,7 +16,7 @@ func TestUserMetaOnboarding(t *testing.T) {
 	require.NotContains(t, string(raw), "onboarding")
 
 	at := time.Date(2026, 11, 6, 9, 0, 0, 0, time.UTC)
-	in := UserMeta{Onboarding: &UserOnboarding{WizardClosedAt: &at, SignupDecidedAt: &at}}
+	in := UserMeta{Onboarding: &UserOnboarding{WizardClosedAt: &at, ChecklistHiddenAt: &at}}
 	v, err := in.Value()
 	require.NoError(t, err)
 
@@ -24,7 +24,6 @@ func TestUserMetaOnboarding(t *testing.T) {
 	require.NoError(t, out.Scan(v))
 	require.NotNil(t, out.Onboarding)
 	require.True(t, out.Onboarding.WizardClosedAt.Equal(at))
-	require.True(t, out.Onboarding.SignupDecidedAt.Equal(at))
+	require.True(t, out.Onboarding.ChecklistHiddenAt.Equal(at))
 	require.Nil(t, out.Onboarding.WelcomeDismissedAt)
-	require.Nil(t, out.Onboarding.ChecklistHiddenAt)
 }

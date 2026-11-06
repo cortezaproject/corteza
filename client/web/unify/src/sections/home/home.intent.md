@@ -56,11 +56,12 @@ the instance up for someone who can, a once-only welcome for everyone else.
     Human when an assistant agent is available.
 - `composables/useInstanceSetup.js` — the instance facts, each read only with
   its step's permission: an LLM provider exists, `smtp.servers` has a host,
-  `auth.internal.signup.enabled` (never stored reads as closed), more than one
+  `auth.internal.signup.enabled` (never stored reads as closed) and
+  `auth.internal.signup.decided` (an administrator chose to keep it open; the
+  sign-up step is done for every administrator once it is set), more than one
   user, a project exists.
 - `composables/useOnboarding.js` — `user.meta.onboarding`: when the person
-  dismissed the welcome, closed the wizard, hid the checklist and decided to
-  keep sign-up open. The session's user does not carry it, so it is read from
+  dismissed the welcome, closed the wizard and hid the checklist. The session's user does not carry it, so it is read from
   the person's own user record and the band waits for it; each close saves
   the user (a self-update) and is undone if the save fails. The server keeps
   any moment an update leaves out (`keepOnboarding` in
@@ -82,8 +83,7 @@ the instance up for someone who can, a once-only welcome for everyone else.
   - `EmailStep` — `SmtpServerFields` (TLS folded) and `checkSmtpServer` from
     `admin/views/system/Email/`; saving writes `smtp.servers` as one server.
   - `SignupStep` — invite only writes `auth.internal.signup.enabled: false`;
-    keeping sign-up open writes nothing and records the decision
-    (`signupDecidedAt`).
+    keeping sign-up open writes `auth.internal.signup.decided: true`.
   - `TeamStep` — per person `userCreate`, then the chosen role
     (`roleMemberAdd`), then `userSendInvite` when email is set up; the roles
     offered leave out system, bypass, context, project and archived ones.

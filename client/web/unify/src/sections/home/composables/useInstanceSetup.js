@@ -27,6 +27,8 @@ export function useInstanceSetup({ $SystemAPI, can }) {
           instance.smtp = !!value('smtp.servers')?.[0]?.host
           // Never stored reads as the server's default, which is closed.
           instance.signupOpen = value('auth.internal.signup.enabled') === true
+          // An administrator chose to keep sign-up open.
+          instance.signupDecided = value('auth.internal.signup.decided') === true
         }),
       )
     }

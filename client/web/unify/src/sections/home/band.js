@@ -17,7 +17,7 @@ export const SETUP_STEPS = [
 const DONE = {
   aiProvider: i => i.aiProviders > 0,
   email: i => !!i.smtp,
-  signup: (i, o) => i.signupOpen === false || !!o.signupDecidedAt,
+  signup: i => i.signupOpen === false || !!i.signupDecided,
   team: i => i.users > 1,
   project: i => i.projects > 0,
 }
