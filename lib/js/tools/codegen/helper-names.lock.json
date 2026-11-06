@@ -437,7 +437,8 @@
       "user sendInvite": "userSendInvite",
       "aiConversation running": "aiConversationRunning",
       "aiConversation stream": "aiConversationStream",
-      "aiConversation stop": "aiConversationStop"
+      "aiConversation stop": "aiConversationStop",
+      "projectRequest triage": "projectRequestTriage"
     },
     "compose": {
       "namespace list": "findNamespaces",

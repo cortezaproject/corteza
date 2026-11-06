@@ -6944,6 +6944,7 @@ endpoints:
             - { type: uint64, name: workerID, title: 'Only those this user works: as assignee or collaborator' }
             - { type: uint64, name: watcherID, title: Only those this user watches }
             - { type: bool, name: slaHot, title: 'Only those whose running service level clock is at 75% of its target or past it' }
+            - { type: bool, name: untriaged, title: 'Only those awaiting triage: filed by a rule, an agent, the API or an automation and not yet confirmed' }
             - { type: uint64, name: ruleID, title: Only those a monitoring rule opened }
             - { type: uint64, name: firingID, title: Only those one firing opened }
             - { type: uint64, name: parentID, title: Only the backlog items of this request }
@@ -6979,11 +6980,12 @@ endpoints:
             - {
                 type: 'map[string]string',
                 name: fields,
-                title: 'The fields its type adds, by canonical key (incident_category, impact, …)',
+                title: 'The fields its type adds, by canonical key (incident_category, severity, …)',
                 parser: types.ParseProjectRequestFields,
               }
             - { type: string, name: resolution, title: What was done and why it fixes it; required to resolve }
             - { type: uint64, name: parentID, title: 'For a backlog item: the request of the same project it belongs to' }
+            - { type: bool, name: triaged, title: 'The caller classified it as it raised it; without this it waits in Triage' }
 
       - name: read
         method: GET
@@ -7019,10 +7021,11 @@ endpoints:
             - {
                 type: 'map[string]string',
                 name: fields,
-                title: 'The fields its type adds, by canonical key (incident_category, impact, …)',
+                title: 'The fields its type adds, by canonical key (incident_category, severity, …)',
                 parser: types.ParseProjectRequestFields,
               }
             - { type: string, name: resolution, title: What was done and why it fixes it; required to resolve }
+            - { type: bool, name: triaged, title: 'Takes it out of Triage: the caller has confirmed or reclassified it. Never puts one back' }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
 
       - name: delete
@@ -7044,6 +7047,17 @@ endpoints:
           post:
             - { type: '[]string', name: requestID, required: true, title: Requests to assign }
             - { type: uint64, name: assigneeID, title: 'The project member to assign (default: the caller)' }
+            - { type: bool, name: triaged, title: 'Also confirm each one awaiting triage' }
+
+      - name: triage
+        method: POST
+        title: 'Confirm several requests awaiting triage at once, as they are filed, all or none'
+        path: '/triage'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: '[]string', name: requestID, required: true, title: Requests to confirm }
 
       - name: timeline
         method: GET
@@ -7268,6 +7282,7 @@ endpoints:
             - { type: uint64, name: workerID, title: 'Only those this user works: as assignee or collaborator' }
             - { type: uint64, name: watcherID, title: Only those this user watches }
             - { type: bool, name: slaHot, title: 'Only those whose running service level clock is at 75% of its target or past it' }
+            - { type: bool, name: untriaged, title: 'Only those awaiting triage: filed by a rule, an agent, the API or an automation and not yet confirmed' }
             - { type: uint, name: limit, title: Limit }
             - { type: bool, name: incTotal, title: Include total count }
             - { type: string, name: pageCursor, title: Page cursor }

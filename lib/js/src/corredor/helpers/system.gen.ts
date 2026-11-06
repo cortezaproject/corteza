@@ -2990,6 +2990,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectRequestAssign(args, extra)
   }
 
+  // Confirm several requests awaiting triage at once, as they are filed, all or none
+  async projectRequestTriage(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectRequestTriage(args, extra)
+  }
+
   // What happened to the request, newest first: raised, saved (with what changed), carried over
   async projectRequestTimeline(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)

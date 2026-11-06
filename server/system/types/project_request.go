@@ -38,6 +38,8 @@ type (
 		// Only those whose running clock has reached its warning share or its
 		// deadline, at the time of the search.
 		SLAHot bool `json:"slaHot,omitempty"`
+		// Only those awaiting triage.
+		Untriaged bool `json:"untriaged,omitempty"`
 
 		// Only those resolved at or after this time.
 		ResolvedAfter *time.Time `json:"resolvedAfter,omitempty"`

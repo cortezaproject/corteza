@@ -97,9 +97,9 @@ func TestProjectRequest_Assign(t *testing.T) {
 		"another chain's":       {[]uint64{fresh.ID, other.ID}, 0, "request not found"},
 		"one the caller cannot": {[]uint64{fresh.ID, denied.ID}, 0, "not allowed to update this request"},
 		"a non-member assignee": {[]uint64{fresh.ID}, stranger, "the assignee must be a member of this project"},
-		"none":                  {[]uint64{0}, 0, "pick at least one request to assign"},
+		"none":                  {[]uint64{0}, 0, "pick at least one request"},
 	} {
-		_, err := svc.Assign(as, rev.ID, c.ids, c.assignee)
+		_, err := svc.Assign(as, rev.ID, c.ids, c.assignee, false)
 		requireErrMessage(t, err, c.msg)
 		require.Equal(t, "new", stored(fresh.ID).Status, name)
 		require.Zero(t, stored(fresh.ID).AssigneeID, name)
@@ -108,10 +108,10 @@ func TestProjectRequest_Assign(t *testing.T) {
 	for i := range many {
 		many[i] = nextID()
 	}
-	_, err = svc.Assign(as, rev.ID, many, 0)
-	requireErrMessage(t, err, "assign at most 100 requests at once")
+	_, err = svc.Assign(as, rev.ID, many, 0, false)
+	requireErrMessage(t, err, "change at most 100 requests at once")
 
-	set, err := svc.Assign(as, root.ID, []uint64{fresh.ID, working.ID, mine.ID, fresh.ID}, 0)
+	set, err := svc.Assign(as, root.ID, []uint64{fresh.ID, working.ID, mine.ID, fresh.ID}, 0, false)
 	require.NoError(t, err)
 	require.Len(t, set, 3, "each once")
 	require.Equal(t, []uint64{me, me, me}, []uint64{stored(fresh.ID).AssigneeID, stored(working.ID).AssigneeID, stored(mine.ID).AssigneeID}, "the caller, by any version of the chain")
@@ -119,7 +119,79 @@ func TestProjectRequest_Assign(t *testing.T) {
 	require.Equal(t, "in_progress", stored(working.ID).Status, "one being worked stays so")
 	require.Equal(t, []int{1, 1, 0}, []int{updates(fresh.ID), updates(working.ID), updates(mine.ID)}, "logged where it changed")
 
-	_, err = svc.Assign(as, rev.ID, []uint64{working.ID}, ben)
+	_, err = svc.Assign(as, rev.ID, []uint64{working.ID}, ben, false)
 	require.NoError(t, err)
 	require.Equal(t, ben, stored(working.ID).AssigneeID, "a named member")
+}
+
+// A request awaits triage when its caller does not say it classified it, and
+// leaves it only on a save that says so, a bulk confirm or an assignment
+// that confirms; nothing puts it back. Listing can keep to those awaiting it.
+func TestProjectRequest_Triage(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	root, rev := seedRevisionChain(t, s)
+	log := actionlog.NewService(s, zap.NewNop(), zap.NewNop(), actionlog.MakeProductionPolicy())
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true}, actionlog: log}
+
+	me := &types.User{ID: nextID(), CreatedAt: time.Now(), Handle: "triager", Email: "triager@example.test"}
+	require.NoError(t, store.CreateUser(ctx, s, me))
+	require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{ID: nextID(), ProjectID: root.ID, UserID: me.ID, Role: types.ProjectMemberRoleBuilder, CreatedAt: time.Now()}))
+	as := a.SetIdentityToContext(ctx, a.Authenticated(me.ID))
+
+	raise := func(untriaged bool) *types.ProjectRequest {
+		r, err := svc.Create(as, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", Untriaged: untriaged})
+		require.NoError(t, err)
+		return r
+	}
+	stored := func(id uint64) *types.ProjectRequest {
+		r, err := store.LookupProjectRequestByID(ctx, s, id)
+		require.NoError(t, err)
+		return r
+	}
+	waiting := func() []uint64 {
+		set, _, err := svc.Search(as, types.ProjectRequestFilter{ProjectID: root.ID, Untriaged: true})
+		require.NoError(t, err)
+		ids := []uint64{}
+		for _, r := range set {
+			ids = append(ids, r.ID)
+		}
+		return ids
+	}
+
+	byHand, edited, confirmed, bulk, assigned := raise(false), raise(true), raise(true), raise(true), raise(true)
+	require.False(t, stored(byHand.ID).Untriaged, "one its caller classified")
+	require.ElementsMatch(t, []uint64{edited.ID, confirmed.ID, bulk.ID, assigned.ID}, waiting())
+
+	upd := stored(edited.ID)
+	upd.Meta.Impact = "high"
+	_, err := svc.Update(as, upd)
+	require.NoError(t, err)
+	require.True(t, stored(edited.ID).Untriaged, "a save that does not say so leaves it waiting")
+
+	upd = stored(confirmed.ID)
+	upd.Untriaged = false
+	_, err = svc.Update(as, upd)
+	require.NoError(t, err)
+	require.False(t, stored(confirmed.ID).Untriaged, "a save that says so confirms it")
+
+	upd = stored(byHand.ID)
+	upd.Untriaged = true
+	_, err = svc.Update(as, upd)
+	require.NoError(t, err)
+	require.False(t, stored(byHand.ID).Untriaged, "nothing puts one back")
+
+	_, err = svc.Assign(as, rev.ID, []uint64{assigned.ID}, 0, true)
+	require.NoError(t, err)
+	require.False(t, stored(assigned.ID).Untriaged, "an assignment that confirms")
+	require.Equal(t, me.ID, stored(assigned.ID).AssigneeID)
+
+	set, err := svc.Triage(as, rev.ID, []uint64{bulk.ID, byHand.ID})
+	require.NoError(t, err)
+	require.Len(t, set, 2)
+	require.False(t, stored(bulk.ID).Untriaged, "confirmed in bulk")
+	require.Equal(t, []uint64{edited.ID}, waiting())
+
+	_, err = svc.Triage(as, rev.ID, nil)
+	requireErrMessage(t, err, "pick at least one request")
 }

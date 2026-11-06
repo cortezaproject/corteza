@@ -16849,6 +16849,7 @@ export default class System {
       workerID,
       watcherID,
       slaHot,
+      untriaged,
       ruleID,
       firingID,
       parentID,
@@ -16879,6 +16880,7 @@ export default class System {
       workerID,
       watcherID,
       slaHot,
+      untriaged,
       ruleID,
       firingID,
       parentID,
@@ -16936,6 +16938,7 @@ export default class System {
       fields,
       resolution,
       parentID,
+      triaged,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -16969,6 +16972,7 @@ export default class System {
       fields,
       resolution,
       parentID,
+      triaged,
     }
     return this.api()
       .request(cfg)
@@ -17058,6 +17062,7 @@ export default class System {
       tags,
       fields,
       resolution,
+      triaged,
       updatedAt,
     } = (a as KV) || {}
     if (!projectID) {
@@ -17090,6 +17095,7 @@ export default class System {
       tags,
       fields,
       resolution,
+      triaged,
       updatedAt,
     }
     return this.api()
@@ -17162,7 +17168,7 @@ export default class System {
 
   // Assign several requests at once, all or none; a new one becomes assigned
   async projectRequestAssign(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, requestID, assigneeID } = (a as KV) || {}
+    const { projectID, requestID, assigneeID, triaged } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -17179,6 +17185,7 @@ export default class System {
     cfg.data = {
       requestID,
       assigneeID,
+      triaged,
     }
     return this.api()
       .request(cfg)
@@ -17203,6 +17210,50 @@ export default class System {
   projectRequestAssignEndpoint(a: KV): string {
     const { projectID } = a || {}
     return `/projects/${projectID}/requests/assign`
+  }
+
+  // Confirm several requests awaiting triage at once, as they are filed, all or none
+  async projectRequestTriage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectRequestTriageEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      requestID,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestTriageCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestTriage(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestTriageEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/requests/triage`
   }
 
   // What happened to the request, newest first: raised, saved (with what changed), carried over
@@ -18025,6 +18076,7 @@ export default class System {
       workerID,
       watcherID,
       slaHot,
+      untriaged,
       limit,
       incTotal,
       pageCursor,
@@ -18047,6 +18099,7 @@ export default class System {
       workerID,
       watcherID,
       slaHot,
+      untriaged,
       limit,
       incTotal,
       pageCursor,

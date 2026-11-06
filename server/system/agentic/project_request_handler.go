@@ -33,6 +33,7 @@ type requestDetail struct {
 	RevisionID     string `json:"revisionID"`
 	LastRevisionID string `json:"lastRevisionID"`
 	Test           bool   `json:"test,omitempty"`
+	Untriaged      bool   `json:"untriaged,omitempty"`
 	Type           string `json:"type"`
 	Title          string `json:"title"`
 	Description    string `json:"description,omitempty"`
@@ -71,6 +72,7 @@ type requestItem struct {
 	RequestID  string    `json:"requestID"`
 	Ref        string    `json:"ref"`
 	Test       bool      `json:"test,omitempty"`
+	Untriaged  bool      `json:"untriaged,omitempty"`
 	Type       string    `json:"type"`
 	Title      string    `json:"title"`
 	Status     string    `json:"status"`
@@ -93,6 +95,7 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 		RevisionID:     idStr(r.RevisionID),
 		LastRevisionID: idStr(r.LastVersion()),
 		Test:           r.Test,
+		Untriaged:      r.Untriaged,
 		Type:           r.Type,
 		Title:          r.Title,
 		Description:    r.Description,
@@ -124,6 +127,7 @@ func newRequestItem(r *sysTypes.ProjectRequest) requestItem {
 		RequestID:  idStr(r.ID),
 		Ref:        r.Ref(),
 		Test:       r.Test,
+		Untriaged:  r.Untriaged,
 		Type:       r.Type,
 		Title:      r.Title,
 		Status:     r.Status,
@@ -199,6 +203,7 @@ func (h *projectHandler) requestLookup(ctx context.Context, req mcp.CallToolRequ
 	if f.AssigneeID, err = toolkit.ID(args, "assigneeID"); err != nil {
 		return nil, err
 	}
+	f.Untriaged = toolkit.Bool(args, "untriaged")
 	if f.Paging, err = paging(args); err != nil {
 		return nil, err
 	}
@@ -228,7 +233,7 @@ func (h *projectHandler) requestCreate(ctx context.Context, req mcp.CallToolRequ
 		return nil, err
 	}
 
-	r := &sysTypes.ProjectRequest{ProjectID: projectID}
+	r := &sysTypes.ProjectRequest{ProjectID: projectID, Untriaged: true}
 	if err = setRequestEnum(args, "type", slices.Sorted(maps.Keys(sysTypes.ProjectRequestTypes)), &r.Type); err != nil {
 		return nil, err
 	}
@@ -259,6 +264,9 @@ func (h *projectHandler) requestUpdate(ctx context.Context, req mcp.CallToolRequ
 	r = r.Clone()
 	if err = applyRequestArgs(r, args); err != nil {
 		return nil, err
+	}
+	if toolkit.Bool(args, "triaged") {
+		r.Untriaged = false
 	}
 
 	if r.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
@@ -293,7 +301,7 @@ func (h *projectHandler) requestAssign(ctx context.Context, req mcp.CallToolRequ
 		return nil, err
 	}
 
-	set, err := requestService().Assign(ctx, projectID, ids, assignee)
+	set, err := requestService().Assign(ctx, projectID, ids, assignee, false)
 	if err != nil {
 		return nil, toolkit.Errf("request assign", err)
 	}

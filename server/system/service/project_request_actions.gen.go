@@ -1326,7 +1326,7 @@ func ProjectRequestErrNoneToAssign(mm ...*projectRequestActionProps) *errors.Err
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("pick at least one request to assign", nil),
+		p.Format("pick at least one request", nil),
 
 		errors.Meta("type", "noneToAssign"),
 		errors.Meta("resource", "system:project-request"),
@@ -1359,7 +1359,7 @@ func ProjectRequestErrTooManyToAssign(mm ...*projectRequestActionProps) *errors.
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("assign at most 100 requests at once", nil),
+		p.Format("change at most 100 requests at once", nil),
 
 		errors.Meta("type", "tooManyToAssign"),
 		errors.Meta("resource", "system:project-request"),

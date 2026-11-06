@@ -46,7 +46,8 @@ type (
 		RootOf(ctx context.Context, projectID uint64) uint64
 		VersionTagger(ctx context.Context, rootID uint64) func(*types.ProjectRequest) ([]uint64, bool)
 		Timeline(ctx context.Context, id uint64) (*service.RequestTimeline, error)
-		Assign(ctx context.Context, projectID uint64, ids []uint64, assigneeID uint64) (types.ProjectRequestSet, error)
+		Assign(ctx context.Context, projectID uint64, ids []uint64, assigneeID uint64, triaged bool) (types.ProjectRequestSet, error)
+		Triage(ctx context.Context, projectID uint64, ids []uint64) (types.ProjectRequestSet, error)
 		People(ctx context.Context, id uint64) (*service.RequestPeople, error)
 		AddPerson(ctx context.Context, id, userID uint64, kind string) (*service.RequestPeople, error)
 		RemovePerson(ctx context.Context, id, userID uint64) (*service.RequestPeople, error)
@@ -83,6 +84,7 @@ func (ctrl *ProjectRequest) List(ctx context.Context, r *request.ProjectRequestL
 			WorkerID:   r.WorkerID,
 			WatcherID:  r.WatcherID,
 			SLAHot:     r.SlaHot,
+			Untriaged:  r.Untriaged,
 			RuleID:     r.RuleID,
 			FiringID:   r.FiringID,
 			ParentID:   r.ParentID,
@@ -127,6 +129,7 @@ func (ctrl *ProjectRequest) Create(ctx context.Context, r *request.ProjectReques
 		AiSystemID:     r.AiSystemID,
 		DueAt:          r.DueAt,
 		ParentID:       r.ParentID,
+		Untriaged:      !r.Triaged,
 		Meta:           types.ProjectRequestMeta{Impact: r.Impact, Urgency: r.Urgency, Tags: r.Tags, Fields: r.Fields, Resolution: r.Resolution},
 	})
 	if err != nil {
@@ -160,6 +163,7 @@ func (ctrl *ProjectRequest) Update(ctx context.Context, r *request.ProjectReques
 		RiskScenarioID: r.RiskScenarioID,
 		AiSystemID:     r.AiSystemID,
 		DueAt:          r.DueAt,
+		Untriaged:      !r.Triaged,
 		Meta:           types.ProjectRequestMeta{Impact: r.Impact, Urgency: r.Urgency, Tags: r.Tags, Fields: r.Fields, Resolution: r.Resolution},
 		UpdatedAt:      r.UpdatedAt,
 	})
@@ -226,25 +230,50 @@ func (ctrl *ProjectRequest) EditMessage(ctx context.Context, r *request.ProjectR
 }
 
 func (ctrl *ProjectRequest) Assign(ctx context.Context, r *request.ProjectRequestAssign) (interface{}, error) {
-	ids := make([]uint64, 0, len(r.RequestID))
-	for _, s := range r.RequestID {
+	ids, err := requestIDs(r.RequestID)
+	if err != nil {
+		return nil, err
+	}
+	set, err := ctrl.projectRequest.Assign(ctx, r.ProjectID, ids, r.AssigneeID, r.Triaged)
+	if err != nil {
+		return nil, err
+	}
+	return ctrl.setPayload(ctx, r.ProjectID, set), nil
+}
+
+func (ctrl *ProjectRequest) Triage(ctx context.Context, r *request.ProjectRequestTriage) (interface{}, error) {
+	ids, err := requestIDs(r.RequestID)
+	if err != nil {
+		return nil, err
+	}
+	set, err := ctrl.projectRequest.Triage(ctx, r.ProjectID, ids)
+	if err != nil {
+		return nil, err
+	}
+	return ctrl.setPayload(ctx, r.ProjectID, set), nil
+}
+
+// requestIDs is a list of request IDs as numbers.
+func requestIDs(ss []string) ([]uint64, error) {
+	ids := make([]uint64, 0, len(ss))
+	for _, s := range ss {
 		id, err := strconv.ParseUint(s, 10, 64)
 		if err != nil {
 			return nil, service.ProjectRequestErrInvalidID()
 		}
 		ids = append(ids, id)
 	}
+	return ids, nil
+}
 
-	set, err := ctrl.projectRequest.Assign(ctx, r.ProjectID, ids, r.AssigneeID)
-	if err != nil {
-		return nil, err
-	}
+// setPayload is set as a list, each request tagged with its versions.
+func (ctrl *ProjectRequest) setPayload(ctx context.Context, projectID uint64, set types.ProjectRequestSet) *projectRequestSetPayload {
 	out := &projectRequestSetPayload{Set: make([]*projectRequestPayload, len(set))}
-	tag := ctrl.projectRequest.VersionTagger(ctx, ctrl.projectRequest.RootOf(ctx, r.ProjectID))
+	tag := ctrl.projectRequest.VersionTagger(ctx, ctrl.projectRequest.RootOf(ctx, projectID))
 	for i, res := range set {
 		out.Set[i] = ctrl.payloadWith(ctx, res, tag)
 	}
-	return out, nil
+	return out
 }
 
 // load reads a request of the chain projectID belongs to.

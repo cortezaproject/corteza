@@ -42,7 +42,7 @@ func (fakeRequests) Timeline(_ context.Context, id uint64) (*sysService.RequestT
 	}, nil
 }
 
-func (f fakeRequests) Assign(_ context.Context, projectID uint64, ids []uint64, assigneeID uint64) (sysTypes.ProjectRequestSet, error) {
+func (f fakeRequests) Assign(_ context.Context, projectID uint64, ids []uint64, assigneeID uint64, _ bool) (sysTypes.ProjectRequestSet, error) {
 	*f.assigned = append(*f.assigned, projectID, assigneeID)
 	*f.assigned = append(*f.assigned, ids...)
 	r, err := f.FindByID(context.Background(), 500)
@@ -88,7 +88,7 @@ func withRequestFakes(t *testing.T) fakeRequests {
 			func(r *sysTypes.ProjectRequest) uint64 { return r.ID }, func(r *sysTypes.ProjectRequest, id uint64) { r.ID = id },
 			&sysTypes.ProjectRequest{
 				ID: 500, ProjectID: draftProjectID, RevisionID: activeProjectID, Type: sysTypes.ProjectRequestIncident, RefNo: 3,
-				Title: "Bulk deletion", Status: "new", Priority: "high", Source: "monitoring", RuleID: 81,
+				Title: "Bulk deletion", Status: "new", Priority: "high", Source: "monitoring", RuleID: 81, Untriaged: true,
 				Meta:      sysTypes.ProjectRequestMeta{Tags: []string{"tickets"}, Impact: "high", Urgency: "high", Fields: map[string]string{"detection_method": "agent", "environment": "production"}},
 				CreatedAt: time.Date(2026, 10, 22, 9, 0, 0, 0, time.UTC),
 			},
@@ -146,6 +146,7 @@ func TestProjectRequestCreateOnAPublishedVersion(t *testing.T) {
 	assert.Equal(t, []string{"medium", "high"}, []string{got.Meta.Impact, got.Meta.Urgency})
 	assert.Equal(t, map[string]string{"severity": "critical_serious", "service_or_component": "Replies"}, got.Meta.Fields)
 	assert.Equal(t, []string{"replies"}, got.Meta.Tags)
+	assert.True(t, got.Untriaged, "an agent's request waits in Triage")
 	assert.Contains(t, out["url"], "/desk/incidents?project=2&panel=", "a live request opens in the Service Desk")
 
 	for name, args := range map[string]map[string]any{
@@ -185,13 +186,18 @@ func TestProjectRequestUpdateMerges(t *testing.T) {
 	assert.Equal(t, []string{"tickets"}, got.Meta.Tags)
 	assert.Equal(t, "INC-0003", out["ref"])
 	assert.Equal(t, "81", out["ruleID"])
+	assert.True(t, got.Untriaged, "a change leaves it in Triage")
+
+	_, err = reg.call(t, "system_project_request_update", map[string]any{"projectID": pid(activeProjectID), "requestID": pid(500), "triaged": true})
+	require.NoError(t, err)
+	assert.False(t, fakes.updated[1].Untriaged, "confirmed when it says so")
 
 	_, err = reg.call(t, "system_project_request_update", map[string]any{"projectID": pid(activeProjectID), "requestID": pid(500), "title": " "})
 	require.Error(t, err, "the title cannot be emptied")
 
 	_, err = reg.call(t, "system_project_request_update", map[string]any{"projectID": pid(draftProjectID), "requestID": pid(501), "status": "closed"})
 	require.ErrorContains(t, err, "request 501 belongs to project 3")
-	assert.Len(t, fakes.updated, 1)
+	assert.Len(t, fakes.updated, 2)
 }
 
 // A list follows the filters, "open" standing for every status before
@@ -208,10 +214,16 @@ func TestProjectRequestLookup(t *testing.T) {
 	assert.Equal(t, sysTypes.ProjectRequestOpenStatuses, fakes.searched.Status)
 	assert.Equal(t, activeProjectID, fakes.searched.RevisionID)
 	assert.Equal(t, "createdAt", fakes.searched.Sort[0].Column)
+	assert.False(t, fakes.searched.Untriaged)
+
+	_, err = reg.call(t, "system_project_request_lookup", map[string]any{"projectID": pid(activeProjectID), "untriaged": true})
+	require.NoError(t, err)
+	assert.True(t, fakes.searched.Untriaged, "only those awaiting triage")
 
 	out, err := reg.call(t, "system_project_request_lookup", map[string]any{"projectID": pid(activeProjectID), "requestID": pid(500)})
 	require.NoError(t, err)
 	assert.Equal(t, "Bulk deletion", out["title"])
+	assert.Equal(t, true, out["untriaged"])
 	assert.Equal(t, pid(activeProjectID), out["revisionID"])
 	assert.Equal(t, map[string]any{
 		"entries": []any{map[string]any{"actionID": "9", "at": "2026-10-22T09:00:00Z", "event": "created", "actorID": "7"}},

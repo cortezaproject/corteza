@@ -72,6 +72,7 @@ func (ctrl *ProjectRequestDesk) List(ctx context.Context, r *request.ProjectRequ
 			WorkerID:   r.WorkerID,
 			WatcherID:  r.WatcherID,
 			SLAHot:     r.SlaHot,
+			Untriaged:  r.Untriaged,
 		}
 	)
 

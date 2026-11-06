@@ -6670,6 +6670,12 @@ paths:
                   description: Only those whose running service level clock is at 75% of its target or past it
                   schema:
                     type: boolean
+                - name: untriaged
+                  in: query
+                  required: false
+                  description: 'Only those awaiting triage: filed by a rule, an agent, the API or an automation and not yet confirmed'
+                  schema:
+                    type: boolean
                 - name: limit
                   in: query
                   required: false
@@ -11066,6 +11072,12 @@ paths:
                   description: Only those whose running service level clock is at 75% of its target or past it
                   schema:
                     type: boolean
+                - name: untriaged
+                  in: query
+                  required: false
+                  description: 'Only those awaiting triage: filed by a rule, an agent, the API or an automation and not yet confirmed'
+                  schema:
+                    type: boolean
                 - name: ruleID
                   in: query
                   required: false
@@ -11165,7 +11177,7 @@ paths:
                                     description: Fulfilment target
                                 fields:
                                     type: object
-                                    description: The fields its type adds, by canonical key (incident_category, impact, …)
+                                    description: The fields its type adds, by canonical key (incident_category, severity, …)
                                 impact:
                                     type: string
                                     description: Impact (high|medium|low); with urgency it sets the priority through the desk's impact × urgency table
@@ -11204,6 +11216,9 @@ paths:
                                 title:
                                     type: string
                                     description: One line a service desk could read at a glance
+                                triaged:
+                                    type: boolean
+                                    description: The caller classified it as it raised it; without this it waits in Triage
                                 type:
                                     type: string
                                     description: Request type (incident|feature_request|privacy_request|task|review|issue_backlog)
@@ -11324,7 +11339,7 @@ paths:
                                     description: Fulfilment target
                                 fields:
                                     type: object
-                                    description: The fields its type adds, by canonical key (incident_category, impact, …)
+                                    description: The fields its type adds, by canonical key (incident_category, severity, …)
                                 impact:
                                     type: string
                                     description: Impact (high|medium|low); kept when left empty
@@ -11355,6 +11370,9 @@ paths:
                                 title:
                                     type: string
                                     description: One line a service desk could read at a glance
+                                triaged:
+                                    type: boolean
+                                    description: 'Takes it out of Triage: the caller has confirmed or reclassified it. Never puts one back'
                                 updatedAt:
                                     type: string
                                     format: date-time
@@ -11664,6 +11682,45 @@ paths:
                                     items:
                                         type: string
                                     description: Requests to assign
+                                triaged:
+                                    type: boolean
+                                    description: Also confirm each one awaiting triage
+                            required:
+                                - requestID
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/requests/triage:
+        post:
+            operationId: projectRequest.triage
+            summary: Confirm several requests awaiting triage at once, as they are filed, all or none
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                requestID:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Requests to confirm
                             required:
                                 - requestID
             responses:

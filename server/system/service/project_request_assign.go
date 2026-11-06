@@ -12,12 +12,59 @@ import (
 const requestAssignMax = 100
 
 // Assign gives the requests of the chain projectID belongs to one assignee,
-// the caller when assigneeID is 0, and moves a New one to Assigned. Either
-// every request is assigned or none is: each must be the chain's, editable by
-// the caller and not archived, and the assignee a member. One already the
-// assignee's and past New is left as it is. Each request it changed is logged
-// as an update of its own.
-func (svc *projectRequest) Assign(ctx context.Context, projectID uint64, IDs []uint64, assigneeID uint64) (types.ProjectRequestSet, error) {
+// the caller when assigneeID is 0, and moves a New one to Assigned; triaged
+// also confirms each one awaiting triage. Either every request is assigned or
+// none is: each must be the chain's, editable by the caller and not archived,
+// and the assignee a member. One already the assignee's, past New and with
+// nothing to confirm is left as it is. Each request it changed is logged as
+// an update of its own.
+func (svc *projectRequest) Assign(ctx context.Context, projectID uint64, IDs []uint64, assigneeID uint64, triaged bool) (types.ProjectRequestSet, error) {
+	return svc.bulkUpdate(ctx, projectID, IDs, func(p *types.Project) (func(*types.ProjectRequest) bool, error) {
+		if assigneeID == 0 {
+			assigneeID = a.GetIdentityFromContext(ctx).Identity()
+		}
+		if ok, err := isProjectMember(ctx, svc.store, p, assigneeID); err != nil {
+			return nil, err
+		} else if !ok || assigneeID == 0 {
+			return nil, ProjectRequestErrAssigneeNotMember()
+		}
+		return func(r *types.ProjectRequest) bool {
+			if r.AssigneeID == assigneeID && r.Status != types.ProjectRequestStatusNew && !(triaged && r.Untriaged) {
+				return false
+			}
+			r.AssigneeID = assigneeID
+			if r.Status == types.ProjectRequestStatusNew {
+				r.Status = types.ProjectRequestStatusAssigned
+			}
+			if triaged {
+				r.Untriaged = false
+			}
+			return true
+		}, nil
+	})
+}
+
+// Triage confirms the requests of the chain projectID belongs to that await
+// triage, as they are filed; one already triaged is left as it is. Either
+// every request is confirmed or none is, as with Assign.
+func (svc *projectRequest) Triage(ctx context.Context, projectID uint64, IDs []uint64) (types.ProjectRequestSet, error) {
+	return svc.bulkUpdate(ctx, projectID, IDs, func(*types.Project) (func(*types.ProjectRequest) bool, error) {
+		return func(r *types.ProjectRequest) bool {
+			if !r.Untriaged {
+				return false
+			}
+			r.Untriaged = false
+			return true
+		}, nil
+	})
+}
+
+// bulkUpdate changes up to requestAssignMax requests of the chain projectID
+// belongs to in one transaction: each must be the chain's, editable by the
+// caller and not archived. prepare checks what the change needs of the chain
+// and returns the change, which reports whether it changed a request. Each
+// request changed is logged as an update of its own.
+func (svc *projectRequest) bulkUpdate(ctx context.Context, projectID uint64, IDs []uint64, prepare func(*types.Project) (func(*types.ProjectRequest) bool, error)) (types.ProjectRequestSet, error) {
 	var (
 		aProps = &projectRequestActionProps{}
 		set    types.ProjectRequestSet
@@ -34,9 +81,6 @@ func (svc *projectRequest) Assign(ctx context.Context, projectID uint64, IDs []u
 		}
 		if len(IDs) > requestAssignMax {
 			return ProjectRequestErrTooManyToAssign()
-		}
-		if assigneeID == 0 {
-			assigneeID = a.GetIdentityFromContext(ctx).Identity()
 		}
 
 		root := rootProjectID(ctx, svc.store, projectID)
@@ -67,25 +111,21 @@ func (svc *projectRequest) Assign(ctx context.Context, projectID uint64, IDs []u
 		if err != nil {
 			return err
 		}
-		if ok, err := isProjectMember(ctx, svc.store, p, assigneeID); err != nil {
+		change, err := prepare(p)
+		if err != nil {
 			return err
-		} else if !ok || assigneeID == 0 {
-			return ProjectRequestErrAssigneeNotMember()
 		}
 
 		var changed types.ProjectRequestSet
 		for _, r := range set {
-			if r.AssigneeID == assigneeID && r.Status != types.ProjectRequestStatusNew {
+			old := r.Clone()
+			if !change(r) {
 				continue
 			}
-			olds = append(olds, r.Clone())
-			r.AssigneeID = assigneeID
-			if r.Status == types.ProjectRequestStatusNew {
-				r.Status = types.ProjectRequestStatusAssigned
-			}
+			olds = append(olds, old)
 			r.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 			r.UpdatedAt = now()
-			r.ApplySLA(olds[len(olds)-1], *r.UpdatedAt, slaSettings())
+			r.ApplySLA(old, *r.UpdatedAt, slaSettings())
 			changed = append(changed, r)
 		}
 

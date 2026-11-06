@@ -86,6 +86,12 @@ project_request: {
 				goType: "bool"
 				dal: {type: "Boolean", default: false}
 			}
+			// Filed by a rule, an agent, the API or an automation and not yet
+			// confirmed or reclassified by a person; listed in Triage.
+			untriaged: {
+				goType: "bool"
+				dal: {type: "Boolean", default: false}
+			}
 			// incident | feature_request | privacy_request | task | review | issue_backlog
 			type: {
 				goType:   "string"

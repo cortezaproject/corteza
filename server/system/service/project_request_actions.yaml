@@ -184,11 +184,11 @@ errors:
     severity: warning
 
   - error: noneToAssign
-    message: "pick at least one request to assign"
+    message: "pick at least one request"
     severity: warning
 
   - error: tooManyToAssign
-    message: "assign at most 100 requests at once"
+    message: "change at most 100 requests at once"
     severity: warning
 
   - error: invalidPersonKind

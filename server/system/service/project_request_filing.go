@@ -107,6 +107,7 @@ func (svc *projectRequest) fileFromRule(ctx context.Context, r *types.ProjectMon
 		Status:      types.ProjectRequestStatusNew,
 		Priority:    act.Priority,
 		Source:      "monitoring",
+		Untriaged:   true,
 		RuleID:      r.ID,
 		FiringID:    firingID,
 	}

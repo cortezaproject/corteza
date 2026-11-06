@@ -120,6 +120,8 @@ var (
 		fix_2026_10_28_addQueueOnProjectRequests,
 		fix_2026_10_29_addParentOnProjectRequests,
 		fix_2026_11_03_addServiceLevelOnProjectRequests,
+		// Before any fix that reads requests through the model.
+		fix_2026_11_06_addUntriagedOnProjectRequests,
 		fix_2026_11_03_addSlaWarnAtOnProjectRequests,
 		fix_2026_11_05_addIconAndColorOnChatbots,
 		fix_2026_11_06_addTitleOnAiConversations,
@@ -808,6 +810,12 @@ func fix_2026_11_03_addSlaWarnAtOnProjectRequests(ctx context.Context, s *Store)
 		}
 	}
 	return nil
+}
+
+// A request awaits triage when a rule, an agent, the API or an automation
+// filed it; every request there before is left out of Triage.
+func fix_2026_11_06_addUntriagedOnProjectRequests(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.ProjectRequest.Ident, systemModel.ProjectRequest.Attributes.FindByIdent("Untriaged"))
 }
 
 // A held match keeps the action it matched as it was logged; rows held before

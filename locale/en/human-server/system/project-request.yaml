@@ -15,7 +15,7 @@ errors:
   missingRegulatoryAnswer: Answer the regulatory question first — whether an incident is a serious incident under EU AI Act Art. 73, or whether a breach must be notified to the supervisory authority under GDPR Art. 33.
   missingResolution: Resolving or closing a request needs a resolution note.
   missingTitle: A request needs a title.
-  noneToAssign: Pick at least one request to assign.
+  noneToAssign: Pick at least one request.
   notAllowedToCreate: You don't have permission to raise requests in this section.
   notAllowedToDelete: You don't have permission to delete this request.
   notAllowedToRead: You don't have permission to view this request.
@@ -30,4 +30,4 @@ errors:
   revisionNotInProject: The version must be one of this project's own.
   riskScenarioNotInProject: The risk scenario must be one of this version's own.
   staleData: Someone else changed this request after you opened it. Refresh to see the latest version.
-  tooManyToAssign: Assign at most 100 requests at once.
+  tooManyToAssign: Change at most 100 requests at once.

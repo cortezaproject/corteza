@@ -1519,6 +1519,7 @@
   "revisionID": "uint64",
   "lastRevisionID": "uint64",
   "test": "bool",
+  "untriaged": "bool",
   "type": "string",
   "refNo": "int",
   "title": "string",

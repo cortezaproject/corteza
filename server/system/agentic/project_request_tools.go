@@ -125,6 +125,7 @@ func (h *projectHandler) registerRequestTools() {
 				"Naming the draft lists its test requests; every other list leaves test requests out.")),
 			mcp.WithString("queue", mcp.Description("List filter: the Service Desk queue. "+requestQueueDoc)),
 			mcp.WithString("assigneeID", mcp.Description("List filter: only those this user works, as a string.")),
+			mcp.WithBoolean("untriaged", mcp.Description("List filter: only those awaiting triage (untriaged), the Service Desk's Triage view.")),
 			mcp.WithString("query", mcp.Description("List filter: matches the title.")),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
@@ -140,7 +141,8 @@ func (h *projectHandler) registerRequestTools() {
 			mcp.WithDescription(
 				"Raise a request in a project's Manage stage, on the version projectID names: an incident, feature "+
 					"request, privacy request, task, review or backlog item. It is numbered within the project and its "+
-					"type, and starts new unless a status is sent."+requestEditNote,
+					"type, and starts new unless a status is sent. It waits in the Service Desk's Triage view (untriaged) "+
+					"until a person confirms or reclassifies it."+requestEditNote,
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
 			mcp.WithString("type", mcp.Required(), mcp.Description(requestTypeDoc)),
@@ -192,6 +194,9 @@ func (h *projectHandler) registerRequestTools() {
 			mcp.WithString("tags", mcp.Description("Free labels, up to 20."+listArgNote)),
 			mcp.WithString("fields", mcp.Description(requestFieldsDoc())),
 			mcp.WithString("resolution", mcp.Description("How it was resolved. Markdown, shown formatted. Empty clears it.")),
+			mcp.WithBoolean("triaged", mcp.Description("true takes it out of Triage, confirming its classification. "+
+				"Send it only when the person you work for has confirmed or decided its classification; "+
+				"other changes leave it awaiting triage, and nothing puts one back.")),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			toolkit.WithUpdatedAt(),

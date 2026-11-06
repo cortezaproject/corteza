@@ -43,7 +43,7 @@ type (
 		DeleteByID(ctx context.Context, id uint64) error
 		RootOf(ctx context.Context, projectID uint64) uint64
 		Timeline(ctx context.Context, id uint64) (*RequestTimeline, error)
-		Assign(ctx context.Context, projectID uint64, ids []uint64, assigneeID uint64) (types.ProjectRequestSet, error)
+		Assign(ctx context.Context, projectID uint64, ids []uint64, assigneeID uint64, triaged bool) (types.ProjectRequestSet, error)
 		People(ctx context.Context, id uint64) (*RequestPeople, error)
 		AddPerson(ctx context.Context, id, userID uint64, kind string) (*RequestPeople, error)
 		RemovePerson(ctx context.Context, id, userID uint64) (*RequestPeople, error)
@@ -331,6 +331,8 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		res.RiskScenarioID = upd.RiskScenarioID
 		res.AiSystemID = upd.AiSystemID
 		res.DueAt = upd.DueAt
+		// A save leaves triage only by saying so; it never returns to it.
+		res.Untriaged = res.Untriaged && upd.Untriaged
 		// The action that filed it, its repeat firings and whether it blocks
 		// its parent are the rule's.
 		upd.Meta.ActionID, upd.Meta.Repeats, upd.Meta.LastFiredAt = res.Meta.ActionID, res.Meta.Repeats, res.Meta.LastFiredAt

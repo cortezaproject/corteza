@@ -5734,6 +5734,14 @@ var ProjectRequest = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Untriaged",
+			Type: &dal.TypeBoolean{HasDefault: true,
+				DefaultValue: false,
+			},
+			Store: &dal.CodecAlias{Ident: "untriaged"},
+		},
+
+		&dal.Attribute{
 			Ident: "Type", Sortable: true,
 			Type:  &dal.TypeText{Length: 32},
 			Store: &dal.CodecAlias{Ident: "type"},

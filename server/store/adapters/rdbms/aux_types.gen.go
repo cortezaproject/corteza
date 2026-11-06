@@ -1121,6 +1121,7 @@ type (
 		RevisionID     uint64                        `db:"revision_id"`
 		LastRevisionID uint64                        `db:"last_revision_id"`
 		Test           bool                          `db:"test"`
+		Untriaged      bool                          `db:"untriaged"`
 		Type           string                        `db:"type"`
 		RefNo          int                           `db:"ref_no"`
 		Title          string                        `db:"title"`
@@ -5452,6 +5453,7 @@ func (aux *auxProjectRequest) encode(res *systemType.ProjectRequest) (_ error) {
 	aux.RevisionID = res.RevisionID
 	aux.LastRevisionID = res.LastRevisionID
 	aux.Test = res.Test
+	aux.Untriaged = res.Untriaged
 	aux.Type = res.Type
 	aux.RefNo = res.RefNo
 	aux.Title = res.Title
@@ -5494,6 +5496,7 @@ func (aux auxProjectRequest) decode() (res *systemType.ProjectRequest, _ error) 
 	res.RevisionID = aux.RevisionID
 	res.LastRevisionID = aux.LastRevisionID
 	res.Test = aux.Test
+	res.Untriaged = aux.Untriaged
 	res.Type = aux.Type
 	res.RefNo = aux.RefNo
 	res.Title = aux.Title
@@ -5536,6 +5539,7 @@ func (aux *auxProjectRequest) scan(row scanner) error {
 		&aux.RevisionID,
 		&aux.LastRevisionID,
 		&aux.Test,
+		&aux.Untriaged,
 		&aux.Type,
 		&aux.RefNo,
 		&aux.Title,

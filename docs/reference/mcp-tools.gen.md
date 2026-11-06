@@ -3422,7 +3422,7 @@ Assign several requests of a project's Manage stage to one member at once — th
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Raise a request in a project's Manage stage, on the version projectID names: an incident, feature request, privacy request, task, review or backlog item. It is numbered within the project and its type, and starts new unless a status is sent. Allowed to whoever may edit the request type's Manage section by the project's live version. Publishing a version carries the open live requests of the outgoing live one over to it and deletes its own test requests; a live request no longer tagged with the live version is archived and refuses changes.
+Raise a request in a project's Manage stage, on the version projectID names: an incident, feature request, privacy request, task, review or backlog item. It is numbered within the project and its type, and starts new unless a status is sent. It waits in the Service Desk's Triage view (untriaged) until a person confirms or reclassifies it. Allowed to whoever may edit the request type's Manage section by the project's live version. Publishing a version carries the open live requests of the outgoing live one over to it and deletes its own test requests; a live request no longer tagged with the live version is archived and refuses changes.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -3462,6 +3462,7 @@ Look up the requests worked in a project's Manage stage: incidents, feature requ
 | `revisionID` | string |  | List filter: only those raised on this version, as a string. |
 | `status` | string |  | List filter: open (every status before resolved), or one status: new, assigned, in_progress, waiting_customer, waiting_third_party, resolved or closed. Resolved and closed need a resolution. |
 | `type` | string |  | List filter: incident, feature_request, privacy_request, task, review or issue_backlog; each is numbered on its own (INC-0001, FR-0001, PRV-0001, TSK-0001, REV-0001, BLG-0001) and shown in its own Manage section. |
+| `untriaged` | boolean |  | List filter: only those awaiting triage (untriaged), the Service Desk's Triage view. |
 | `versionID` | string |  | List filter: only those tagged with this version, raised on it or carried over to it when it was published, as a string. Naming the draft lists its test requests; every other list leaves test requests out. |
 
 ### `system_project_request_message_create` {#system_project_request_message_create}
@@ -3538,6 +3539,7 @@ Work a request of a project's Manage stage: move its status, assign it, reclassi
 | `status` | string |  | new, assigned, in_progress, waiting_customer, waiting_third_party, resolved or closed. Resolved and closed need a resolution. Moving it back to an open status clears when it was resolved. |
 | `tags` | string |  | Free labels, up to 20. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `title` | string |  | New title. Cannot be emptied. |
+| `triaged` | boolean |  | true takes it out of Triage, confirming its classification. Send it only when the person you work for has confirmed or decided its classification; other changes leave it awaiting triage, and nothing puts one back. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `urgency` | string |  | How soon it must be dealt with: high, medium or low. With impact it sets the priority, through the Service Desk's impact × urgency table. |
 

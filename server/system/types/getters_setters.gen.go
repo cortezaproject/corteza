@@ -3310,6 +3310,8 @@ func (r *ProjectRequest) GetValue(name string, pos uint) (any, error) {
 		return r.Title, nil
 	case "type", "Type":
 		return r.Type, nil
+	case "untriaged", "Untriaged":
+		return r.Untriaged, nil
 	case "updatedAt", "UpdatedAt":
 		return r.UpdatedAt, nil
 	case "updatedBy", "UpdatedBy":
@@ -3387,6 +3389,8 @@ func (r *ProjectRequest) SetValue(name string, pos uint, value any) (err error) 
 		return cast2.String(value, &r.Title)
 	case "type", "Type":
 		return cast2.String(value, &r.Type)
+	case "untriaged", "Untriaged":
+		return cast2.Bool(value, &r.Untriaged)
 	case "updatedAt", "UpdatedAt":
 		return cast2.TimePtr(value, &r.UpdatedAt)
 	case "updatedBy", "UpdatedBy":

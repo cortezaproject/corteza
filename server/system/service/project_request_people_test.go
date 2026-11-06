@@ -185,7 +185,7 @@ func TestProjectRequest_PeopleNotices(t *testing.T) {
 	require.Equal(t, []uint64{root, root, root}, notes.runs, "sent as the project's own run")
 	require.ElementsMatch(t, []uint64{assignee, bob, carol}, recipients(), "never the editor, nor who stopped reading it")
 
-	_, err = svc.Assign(ctx, root, []uint64{r.ID}, bob)
+	_, err = svc.Assign(ctx, root, []uint64{r.ID}, bob, false)
 	require.NoError(t, err)
 	require.ElementsMatch(t, []uint64{bob, carol}, recipients(), "the new assignee and who is still on it")
 

@@ -90,6 +90,11 @@ type (
 		// Only those whose running service level clock is at 75% of its target or past it
 		SlaHot bool
 
+		// Untriaged GET parameter
+		//
+		// Only those awaiting triage: filed by a rule, an agent, the API or an automation and not yet confirmed
+		Untriaged bool
+
 		// Limit GET parameter
 		//
 		// Limit
@@ -154,6 +159,7 @@ func (r ProjectRequestDeskList) Auditable() map[string]interface{} {
 		"workerID":   r.WorkerID,
 		"watcherID":  r.WatcherID,
 		"slaHot":     r.SlaHot,
+		"untriaged":  r.Untriaged,
 		"limit":      r.Limit,
 		"incTotal":   r.IncTotal,
 		"pageCursor": r.PageCursor,
@@ -214,6 +220,11 @@ func (r ProjectRequestDeskList) GetWatcherID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskList) GetSlaHot() bool {
 	return r.SlaHot
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskList) GetUntriaged() bool {
+	return r.Untriaged
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -315,6 +326,12 @@ func (r *ProjectRequestDeskList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["slaHot"]; ok && len(val) > 0 {
 			r.SlaHot, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["untriaged"]; ok && len(val) > 0 {
+			r.Untriaged, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}
