@@ -5,7 +5,7 @@
       :class="current ? 'bg-highlight' : 'hover:bg-emphasis'"
     >
       <component
-        :is="item.to ? RouterLink : 'button'"
+        :is="item.to ? RouterLink : NativeButton"
         v-bind="item.to ? { to: item.to } : { type: 'button' }"
         class="flex-1 min-w-0 flex items-center gap-2 min-h-10 py-1.5 px-2 text-left"
         :aria-current="current ? 'page' : undefined"
@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, h, type FunctionalComponent } from 'vue'
 import { RouterLink } from 'vue-router'
 import CLabelList from '../label/CLabelList.vue'
 import type { GroupedNavItem } from './CGroupedNav.vue'
@@ -114,6 +114,11 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ select: [item: GroupedNavItem]; toggle: [key: string] }>()
+
+// A plain <button>: `:is="'button'"` resolves to a registered Button component
+// first, PrimeVue's where the app registers it.
+const NativeButton: FunctionalComponent = (_, { attrs, slots }) =>
+  h('button', attrs, slots.default?.())
 
 const current = computed(() => props.item.key === props.currentKey)
 const tint = computed(() => props.item.hue || props.hue)

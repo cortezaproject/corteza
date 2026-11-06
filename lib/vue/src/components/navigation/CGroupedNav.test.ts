@@ -50,6 +50,22 @@ describe('CGroupedNav', () => {
     expect(label.some(c => /^font-/.test(c))).toBe(false)
   })
 
+  it('draws a row without a link as a plain button, whatever Button the app registers', async () => {
+    const w = mount(CGroupedNav, {
+      props: { groups },
+      global: {
+        plugins: [router],
+        components: { Button: { template: '<div class="p-button"><slot /></div>' } },
+      },
+    })
+    const row = w.find('[data-nav-item="special"]')
+    expect(row.element.tagName).toBe('BUTTON')
+    expect(row.classes()).not.toContain('p-button')
+    expect(row.attributes('type')).toBe('button')
+    await row.trigger('click')
+    expect(w.emitted('select')?.[0]?.[0]).toMatchObject({ key: 'special' })
+  })
+
   it("marks the current row in the theme's primary, with a solid tile", () => {
     const w = render('roles')
     const row = w.find('[data-nav-item="roles"]')
