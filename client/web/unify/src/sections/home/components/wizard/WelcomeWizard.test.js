@@ -139,6 +139,12 @@ describe('WelcomeWizard', () => {
     expect(w.emitted('close')).toHaveLength(1)
   })
 
+  it('opens on the step it is given instead of the welcome page', () => {
+    const w = mountWizard({ steps, startStep: 'team' })
+    expect(byTest(w, 'home-wizard-step-team').exists()).toBe(true)
+    expect(byTest(mountWizard({ steps }), 'home-wizard-step-welcome').exists()).toBe(true)
+  })
+
   it('closes on Finish while a step is open, and offers no Finish later on the last page', async () => {
     const w = mountWizard({ steps })
     await byTest(w, 'home-wizard-nav-team').trigger('click')

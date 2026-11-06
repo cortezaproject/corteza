@@ -157,6 +157,8 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   steps: { type: Array, required: true },
   instance: { type: Object, required: true },
+  // the step to open on instead of the welcome page
+  startStep: { type: String, default: '' },
   starters: { type: Array, default: () => [] },
   // (app) => the line describing an application
   describe: { type: Function, default: () => '' },
@@ -165,9 +167,13 @@ const props = defineProps({
 const emit = defineEmits(['close', 'refresh', 'keep-signup-open', 'start'])
 
 const { t } = useI18n()
-const index = ref(0)
-
 const pages = computed(() => [{ key: 'welcome', done: false }, ...props.steps])
+const index = ref(
+  Math.max(
+    0,
+    pages.value.findIndex(p => p.key === props.startStep),
+  ),
+)
 const current = computed(() => pages.value[Math.min(index.value, pages.value.length - 1)])
 
 // The last page: shown once the last open step is saved, or on Finish with

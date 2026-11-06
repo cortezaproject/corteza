@@ -37,14 +37,17 @@ greeting:
   eveningUnnamed: Good evening
   morning: Good morning, {name}
   morningUnnamed: Good morning
-needsSetup:
-  notNow: Not now
-  steps:
-    aiProvider: No AI provider is connected, so the assistant and agents cannot answer.
-    email: Outgoing email is not set up, so invitations and password resets are not sent.
-    signup: Anyone who reaches this address can create an account, and nobody has decided whether that is wanted.
-  title: This instance needs your attention
 saveError: Your choice could not be saved
+setupReminder:
+  continue: Continue setup
+  notNow: Hide until the next visit
+  open: 'Still open: {list}.'
+  progress: '{done} of {total} setup steps done'
+  steps:
+    aiProvider: an AI provider
+    email: outgoing email
+    signup: who can sign up
+  title: Setup is not finished
 setup:
   done: Done
   hide: Hide this checklist

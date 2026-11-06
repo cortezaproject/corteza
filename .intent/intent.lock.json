@@ -2366,13 +2366,18 @@
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
-    "client/web/unify/src/sections/home/components/NeedsSetupBanner.vue": {
-      "h": "ea4636fb5f68",
+    "client/web/unify/src/sections/home/components/SetupChecklist.vue": {
+      "h": "19db0ab8fa38",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
-    "client/web/unify/src/sections/home/components/SetupChecklist.vue": {
-      "h": "19db0ab8fa38",
+    "client/web/unify/src/sections/home/components/SetupReminder.test.js": {
+      "h": "7e78a28f43cd",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/components/SetupReminder.vue": {
+      "h": "095a7c276748",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
@@ -2412,12 +2417,12 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/wizard/WelcomeWizard.test.js": {
-      "h": "3182f6690a63",
+      "h": "b9443c4ae67d",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/wizard/WelcomeWizard.vue": {
-      "h": "388d2eaa3bda",
+      "h": "db9d034592ef",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
@@ -2442,7 +2447,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "f4a43c31abdd",
+      "h": "9fd3ed9d8d8d",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-06"
     },

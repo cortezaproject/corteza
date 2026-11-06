@@ -14,6 +14,7 @@ tests:
   - client/web/unify/src/sections/home/band.test.js
   - client/web/unify/src/sections/home/builtinApps.test.js
   - client/web/unify/src/sections/home/composables/useOnboarding.test.js
+  - client/web/unify/src/sections/home/components/SetupReminder.test.js
   - client/web/unify/src/sections/home/components/wizard/WelcomeWizard.test.js
 ---
 
@@ -64,7 +65,9 @@ the instance up for someone who can, a once-only welcome for everyone else.
   any moment an update leaves out (`keepOnboarding` in
   `server/system/service/user.go`), so the topbar's theme or the app list's
   home pick, which send the session's meta, never reopen anything.
-- `components/` — `SetupChecklist`, `NeedsSetupBanner`, `WelcomeCard`, and
+- `components/` — `SetupChecklist`, `SetupReminder` (one row: progress over
+  every step, the essential ones still open, and "Continue setup"),
+  `WelcomeCard`, and
   `StarterButtons` (the welcome's places to go, also the guide's last page).
 - `components/wizard/` — the setup guide: `WelcomeWizard` is a dialog of one
   fixed height that walks a welcome page and then each step the person may

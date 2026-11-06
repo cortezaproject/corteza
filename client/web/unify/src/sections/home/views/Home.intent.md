@@ -26,9 +26,10 @@ for, and what needs their attention.
   under the greeting.
 - The band (`band.js`), once permissions, applications and the instance facts
   are loaded: the setup checklist (headed as a welcome until the wizard is
-  closed), the needs-setup banner, or the welcome card. A step's action opens
-  its admin screen; hiding the checklist also closes the wizard and the
-  welcome.
+  closed), the setup reminder, or the welcome card. A checklist step's
+  action opens its admin screen; hiding the checklist also closes the wizard
+  and the welcome. The reminder's "Continue setup" opens the guide on the
+  first step still open; its close puts it off for the browser session.
 - The setup guide (`components/wizard/WelcomeWizard`) opens by itself when the
   band is `wizard`, and from the checklist's "Open the setup guide" after
   that; it stays open until closed, whatever its steps do to the band. The

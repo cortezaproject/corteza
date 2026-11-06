@@ -34,6 +34,7 @@
         visible
         :steps="steps"
         :instance="instance"
+        :start-step="guideStep"
         :starters="starters"
         :describe="describe"
         @close="closeGuide"
@@ -41,10 +42,10 @@
         @refresh="loadSetup"
         @keep-signup-open="save('signupDecidedAt')"
       />
-      <NeedsSetupBanner
+      <SetupReminder
         v-else-if="band === 'needsSetup'"
-        :steps="openEssential"
-        @go="goToStep"
+        :steps="steps"
+        @continue="continueSetup"
         @not-now="setupNotNow"
       />
       <WelcomeCard
@@ -156,8 +157,8 @@ import { GROUPS, appDescription, appGroup } from '../builtinApps'
 import { homeBand, setupSteps, welcomeStarters } from '../band'
 import { useInstanceSetup } from '../composables/useInstanceSetup'
 import { useOnboarding } from '../composables/useOnboarding'
-import NeedsSetupBanner from '../components/NeedsSetupBanner.vue'
 import SetupChecklist from '../components/SetupChecklist.vue'
+import SetupReminder from '../components/SetupReminder.vue'
 import WelcomeCard from '../components/WelcomeCard.vue'
 import WelcomeWizard from '../components/wizard/WelcomeWizard.vue'
 
@@ -265,7 +266,6 @@ watch(
 
 const openable = app => app.enabled && ($appReachable ? $appReachable(app) : true)
 const steps = computed(() => setupSteps({ can, instance, onboarding: onboarding.value }))
-const openEssential = computed(() => steps.value.filter(s => s.essential && !s.done))
 
 const HIDDEN_KEY = 'home.setupNotNow'
 const setupHiddenThisSession = ref(sessionStorage.getItem(HIDDEN_KEY) === '1')
@@ -313,10 +313,18 @@ async function save(...fields) {
 // from the checklist after that; it stays open until closed, whatever a step
 // does to the band meanwhile.
 const guideOpen = ref(false)
+const guideStep = ref('')
 watch(band, b => b === 'wizard' && (guideOpen.value = true), { immediate: true })
+
+// From the setup reminder: the guide opens on the first step still open.
+function continueSetup() {
+  guideStep.value = steps.value.find(s => !s.done)?.key || ''
+  guideOpen.value = true
+}
 
 function closeGuide() {
   guideOpen.value = false
+  guideStep.value = ''
   if (!onboarding.value.wizardClosedAt) save('wizardClosedAt', 'welcomeDismissedAt')
 }
 
