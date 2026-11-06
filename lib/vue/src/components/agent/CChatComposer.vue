@@ -1,40 +1,53 @@
 <template>
-  <div class="p-3 border-t border-surface flex gap-2 items-end shrink-0 bg-surface">
-    <Textarea
-      ref="taRef"
-      v-model="text"
-      :placeholder="placeholder"
-      :disabled="disabled"
-      class="flex-1 resize-none"
-      :class="scrollable ? '!overflow-y-auto' : '!overflow-y-hidden'"
-      :style="{ maxHeight: `calc(${maxRows} * 1.5rem + 1rem)` }"
-      rows="1"
-      autoResize
-      @input="updateScrollable"
-      @keydown.enter.exact.prevent="submit"
-    />
-    <Button
-      v-if="stoppable && loading"
-      icon="pi pi-stop-circle"
-      severity="secondary"
-      :aria-label="stopLabel"
-      v-tooltip.top="stopLabel"
-      @click="emit('stop')"
-    />
-    <Button
-      v-else
-      icon="pi pi-send"
-      :disabled="disabled || !text.trim()"
-      :loading="loading"
-      @click="submit"
-    />
+  <div class="px-3 pb-3 pt-1 shrink-0">
+    <!-- One rounded box, as on Home: the text without a border of its own,
+         the send (or Stop) button in its bottom-right corner. -->
+    <div
+      class="flex flex-col gap-1.5 rounded-2xl border border-surface bg-[var(--p-content-background)] px-3.5 pt-3 pb-2.5 shadow-sm transition-colors focus-within:border-primary"
+      data-testid="chat-composer-box"
+    >
+      <Textarea
+        ref="taRef"
+        v-model="text"
+        :placeholder="placeholder"
+        :disabled="disabled"
+        class="w-full resize-none !border-0 !bg-transparent !p-0 !shadow-none"
+        :class="scrollable ? '!overflow-y-auto' : '!overflow-y-hidden'"
+        :style="{ maxHeight: `calc(${maxRows} * 1.5rem)` }"
+        rows="1"
+        autoResize
+        @input="updateScrollable"
+        @keydown.enter.exact.prevent="submit"
+      />
+      <div class="flex justify-end">
+        <Button
+          v-if="stoppable && loading"
+          icon="pi pi-stop-circle"
+          severity="secondary"
+          size="small"
+          :aria-label="stopLabel"
+          v-tooltip.top="stopLabel"
+          data-testid="chat-composer-stop"
+          @click="emit('stop')"
+        />
+        <Button
+          v-else
+          icon="pi pi-send"
+          size="small"
+          :disabled="disabled || !text.trim()"
+          :loading="loading"
+          data-testid="chat-composer-send"
+          @click="submit"
+        />
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, nextTick, watch } from 'vue'
 
-// Shared chat composer. Auto-growing textarea: grows with typed lines up to
+// Shared chat composer, drawn as Home's Ask box. Auto-growing textarea: grows with typed lines up to
 // `maxRows`, then scrolls internally. Enter sends, Shift+Enter inserts a newline.
 const props = defineProps({
   placeholder: {

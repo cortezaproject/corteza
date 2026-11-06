@@ -34,7 +34,10 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   this screen or another) and shows a dot for a reply that ended while the
   drawer was closed, until the drawer opens.
 - `CChatMessages.vue` / `CChatComposer.vue` — message list and input; composer is
-  also reused by chatbot/ (inbox reply box). Links to this app's screens open
+  also reused by chatbot/ (inbox reply box). The composer is drawn as Home's
+  Ask box wherever it is used: one rounded box holding the borderless text
+  (one line, growing to six) and the send or Stop button in its bottom-right
+  corner. Links to this app's screens open
   in place. Its markdown is styled at chat size (`chat-md`) over the shared
   rich-text styles, which are sized for documents.
   A `run` prop shows the run going on as it happens: an activity block folded

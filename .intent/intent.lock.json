@@ -4201,10 +4201,15 @@
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
-    "lib/vue/src/components/agent/CChatComposer.vue": {
-      "h": "79617a3d06f7",
+    "lib/vue/src/components/agent/CChatComposer.test.ts": {
+      "h": "6f286ac2eef2",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-11-06"
+    },
+    "lib/vue/src/components/agent/CChatComposer.vue": {
+      "h": "a06e28034de4",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CChatMessages.test.ts": {
       "h": "981f34b5d3ec",
