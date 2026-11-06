@@ -58,3 +58,18 @@ describe('CInputUser accessible name', () => {
     })
   }
 })
+
+// An empty picker with no placeholder still holds a line, so the input keeps
+// its height.
+describe('CInputUser empty', () => {
+  it('shows a no-break space when nothing is picked and nothing is placeheld', async () => {
+    const w = mount(CInputUser, {
+      global: { plugins: [createPinia()], provide: { $SystemAPI: api } },
+    })
+    await flushPromises()
+
+    const label = w.find('[data-pc-section="label"]')
+    expect(label.exists()).toBe(true)
+    expect(label.element.textContent).toContain('\u00a0')
+  })
+})

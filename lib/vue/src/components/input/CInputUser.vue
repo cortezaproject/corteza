@@ -77,7 +77,7 @@
   >
     <template v-if="showAvatar" #value="{ value, placeholder }">
       <!-- One line tall and top-aligned, so the avatar overflows into the padding
-           rather than growing the input -->
+           rather than growing the input; empty, a no-break space keeps the line -->
       <CUserAvatar
         v-if="value"
         :user="pickedUser(value)"
@@ -85,7 +85,7 @@
         with-name
         class="align-top h-[1lh]"
       />
-      <span v-else>{{ placeholder }}</span>
+      <span v-else>{{ placeholder || '\u00a0' }}</span>
     </template>
     <template v-if="$slots.option" #option="slotProps">
       <slot name="option" v-bind="slotProps" />
