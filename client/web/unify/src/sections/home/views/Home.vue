@@ -124,13 +124,12 @@
                 </span>
               </template>
               <template #item="{ item, props }">
-                <a v-bind="props.action" class="flex items-center gap-3">
-                  <span
-                    class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-xs"
-                    :class="item.tile"
-                  >
-                    <i :class="item.icon" aria-hidden="true" />
-                  </span>
+                <a v-bind="props.action" class="flex items-start gap-2.5">
+                  <i
+                    :class="[item.icon, item.iconColor]"
+                    class="mt-1 w-4 shrink-0 text-center text-xs"
+                    aria-hidden="true"
+                  />
                   <span class="text-body">{{ item.label }}</span>
                 </a>
               </template>
@@ -290,7 +289,7 @@ const moreItems = computed(() =>
       .map(p => ({
         label: presetText(p),
         icon: presetIcon(p),
-        tile: presetHues(p).tint,
+        iconColor: presetHues(p).text,
         command: () => ask(presetText(p)),
       })),
   }))

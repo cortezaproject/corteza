@@ -57,7 +57,7 @@ the instance up for someone who can, a once-only welcome for everyone else.
     Human when an assistant agent is available.
 - `askPresets.js` — the Ask bar's presets in groups (get around, build,
   automate, set up Human), each naming the resource kind it is about (its
-  icon in the menu, from `resourceKind`, on a soft tile, as the sidebar's rows, in the hue of the admin
+  icon in the menu, from `resourceKind`, and on its chip, the glyph in the hue of the admin
   sidebar group that kind sits under, `CONCERN_HUES`, else the kind's own) and
   kept to whoever can act on it: building ones to `project.create`,
   automating ones to `ng-automation.create` or `workflow.create`, the
