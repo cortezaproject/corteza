@@ -90,3 +90,4 @@ card:
   updated: Updated {date}
   actions: Actions for this namespace
   disabled: Disabled
+  noDescription: No description yet

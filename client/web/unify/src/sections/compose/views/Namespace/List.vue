@@ -94,35 +94,20 @@
             @click="openNamespace(namespace)"
           >
             <template #title>
-              <span class="inline-flex flex-wrap items-center gap-2">
-                {{ namespace.name }}
+              <span class="inline-flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+                <span class="min-w-0 [overflow-wrap:anywhere]">{{ namespace.name }}</span>
                 <CLabelList :labels="namespace.labels" :projectID="namespace.projectID" />
               </span>
             </template>
-            <template v-if="namespace.meta?.subtitle" #subtitle>
+            <template v-if="captionOf(namespace)" #subtitle>
               <span class="whitespace-normal break-words" data-test-id="namespace-card-subtitle">
-                {{ namespace.meta.subtitle }}
+                {{ captionOf(namespace) }}
               </span>
             </template>
             <template v-if="!namespace.enabled" #aside>
               <CPill tone="amber" icon="pi pi-ban" data-test-id="namespace-card-disabled">
                 {{ $t('namespace.card.disabled') }}
               </CPill>
-            </template>
-            <template #footer>
-              <span class="flex-1 min-w-0 flex">
-                <CPill
-                  v-if="projectOf(namespace)"
-                  variant="outline"
-                  :icon="projectKind.icon"
-                  data-test-id="namespace-card-project"
-                >
-                  {{ projectOf(namespace) }}
-                </CPill>
-              </span>
-              <span class="shrink-0 ml-2 text-right" data-test-id="namespace-card-updated">
-                {{ $t('namespace.card.updated', { date: updatedAgo(namespace) }) }}
-              </span>
             </template>
             <template #icon>
               <Avatar
@@ -133,30 +118,35 @@
                 :class="{ 'text-muted-color bg-emphasis': !namespace.meta.logoEnabled }"
               />
             </template>
-            <template v-if="getActionsMenuItems(namespace).length" #buttons>
-              <Button
-                v-if="namespace.canUpdateNamespace"
-                :label="$t('general.label.edit')"
-                icon="pi pi-pencil"
-                size="small"
-                severity="secondary"
-                variant="outlined"
-                data-test-id="namespace-card-edit"
-                @click="goToEdit(namespace)"
+            <CMarkdownLine v-if="namespace.meta.description" :source="namespace.meta.description" />
+            <span v-else class="text-muted-color" data-test-id="namespace-card-no-description">
+              {{ $t('namespace.card.noDescription') }}
+            </span>
+            <template v-if="projectOf(namespace)" #chips>
+              <CEntityTag
+                :name="projectOf(namespace).name"
+                :detail="projectOf(namespace).version"
+                :icon="projectOf(namespace).icon"
+                :hue="projectOf(namespace).hue"
+                data-test-id="namespace-card-project"
               />
+            </template>
+            <template #meta>
+              <span data-test-id="namespace-card-updated">
+                {{ $t('namespace.card.updated', { date: updatedAgo(namespace) }) }}
+              </span>
+            </template>
+            <template v-if="getActionsMenuItems(namespace).length" #actions>
               <Button
                 v-tooltip.bottom="$t('namespace.card.actions')"
                 icon="pi pi-ellipsis-v"
                 size="small"
                 severity="secondary"
-                variant="outlined"
+                text
                 :aria-label="$t('namespace.card.actions')"
                 data-test-id="namespace-card-menu"
                 @click="showCardMenu($event, namespace)"
               />
-            </template>
-            <template v-if="namespace.meta.description">
-              <CMarkdownLine :source="namespace.meta.description" />
             </template>
           </CCard>
         </CCardGrid>
@@ -269,6 +259,15 @@
             >
               {{ data.meta.subtitle }}
             </span>
+            <CEntityTag
+              v-if="projectOf(data)"
+              class="self-start mt-1"
+              :name="projectOf(data).name"
+              :detail="projectOf(data).version"
+              :icon="projectOf(data).icon"
+              :hue="projectOf(data).hue"
+              data-test-id="namespace-row-project"
+            />
           </div>
         </div>
       </template>
@@ -327,12 +326,12 @@ import {
   changedAtField,
   components,
   labelKeys,
-  resourceKind,
   useConfirmDelete,
   usePermissions,
   useRBACStore,
   useResourceList,
 } from '@planetcrust/human-vue'
+import { projectColor, projectIcon } from '@/sections/project/config/projects'
 import { relativeTime } from '@/sections/project/utils/time'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -340,6 +339,7 @@ import { useRouter } from 'vue-router'
 const {
   CCard,
   CCardGrid,
+  CEntityTag,
   CInputSearch,
   CLabelFilter,
   CLabelList,
@@ -361,7 +361,6 @@ const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')
 
 const mainLogo = useBrandLogo('main')
-const projectKind = resourceKind('system:project')
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
 const namespaceStore = useNamespaceStore()
@@ -447,13 +446,16 @@ const updatedAgo = namespace =>
 const openNamespace = namespace =>
   router.push({ name: 'pages', params: { slug: namespace.slug || namespace.namespaceID } })
 
-// The name and version of every project version, by ID, read in one call;
-// held for the session (projectLabels) so a later visit shows them at once
-// and refreshes them behind the cards.
+// The name, version, icon and colour of every project version, by ID, read in
+// one call; held for the session (projectLabels) so a later visit shows them at
+// once and refreshes them behind the cards.
 const projectNames = ref(projectLabels.byID)
 const projectsReady = ref(projectLabels.loaded)
 
-const projectOf = namespace => projectNames.value[String(namespace.projectID || '')] || ''
+const projectOf = namespace => projectNames.value[String(namespace.projectID || '')] || null
+
+// The line under a card's title: the namespace's subtitle, else its slug.
+const captionOf = namespace => namespace.meta?.subtitle || namespace.slug || ''
 
 $SystemAPI
   .projectList({ limit: 1000 })
@@ -461,7 +463,14 @@ $SystemAPI
     const byID = {}
     for (const p of set || []) {
       const name = p?.meta?.short || p?.handle || ''
-      if (name) byID[String(p.projectID)] = `${name} · v${(Number(p.revision) || 0) + 1}`
+      if (name) {
+        byID[String(p.projectID)] = {
+          name,
+          version: `v${(Number(p.revision) || 0) + 1}`,
+          icon: projectIcon(p),
+          hue: projectColor(p),
+        }
+      }
     }
     projectLabels.byID = byID
     projectNames.value = byID
@@ -484,13 +493,13 @@ function showCardMenu(event, namespace) {
 
 function getInitials(ns) {
   let base = ns?.name || ns?.slug || ''
-  if (base.length <= 3) return base
+  if (base.length <= 3) return base.toUpperCase()
   const initials = base
     .split(/\s+/)
     .map(w => w[0])
     .filter(c => /[a-zA-Z]/.test(c))
     .join('')
-  return initials.slice(0, 3) || base.slice(0, 3)
+  return (initials.slice(0, 3) || base.slice(0, 3)).toUpperCase()
 }
 
 // List mode
