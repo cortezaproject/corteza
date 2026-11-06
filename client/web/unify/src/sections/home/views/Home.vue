@@ -87,7 +87,7 @@
 
       <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section class="home-panel flex flex-col gap-4 p-4" data-test-id="home-apps">
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap items-start gap-3">
             <h2 class="m-0 flex-1 text-base font-semibold text-color">
               {{ $t('home.apps.title') }}
             </h2>
