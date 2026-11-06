@@ -1,6 +1,6 @@
 <template>
   <span
-    class="inline-flex items-center gap-1.5 max-w-full rounded-md border border-surface bg-surface py-0.5 pl-0.5 pr-2 text-xs font-medium text-color"
+    class="inline-flex items-center gap-2 max-w-full rounded-lg border border-surface bg-surface py-1 pl-1 pr-2.5 text-xs font-medium text-color"
     data-entity-tag
   >
     <CIconTile :icon="icon" :hue="hue" :tile="tile" size="xs" />
