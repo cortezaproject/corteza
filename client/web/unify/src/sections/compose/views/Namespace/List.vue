@@ -89,7 +89,7 @@
             v-show="isNamespaceVisible(namespace)"
             :key="namespace.namespaceID"
             :title="namespace.name"
-            clickable
+            :clickable="namespace.enabled"
             :data-test-id="`namespace-card-${namespace.namespaceID}`"
             @click="openNamespace(namespace)"
           >
@@ -97,14 +97,6 @@
               <span class="inline-flex flex-wrap items-center gap-2 min-w-0 max-w-full">
                 <span class="min-w-0 [overflow-wrap:anywhere]">{{ namespace.name }}</span>
                 <CLabelList :labels="namespace.labels" :projectID="namespace.projectID" />
-                <CPill
-                  v-if="!namespace.enabled"
-                  tone="amber"
-                  icon="pi pi-ban"
-                  data-test-id="namespace-card-disabled"
-                >
-                  {{ $t('namespace.card.disabled') }}
-                </CPill>
               </span>
             </template>
             <template v-if="captionOf(namespace)" #subtitle>
@@ -129,6 +121,11 @@
               <span data-test-id="namespace-card-updated">
                 {{ $t('namespace.card.updated', { date: updatedAgo(namespace) }) }}
               </span>
+            </template>
+            <template v-if="!namespace.enabled" #footer-end>
+              <CPill tone="amber" icon="pi pi-ban" data-test-id="namespace-card-disabled">
+                {{ $t('namespace.card.disabled') }}
+              </CPill>
             </template>
             <template v-if="getActionsMenuItems(namespace).length" #menu>
               <Button
