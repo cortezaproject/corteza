@@ -291,6 +291,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { appDescription } from '../builtinApps'
+import { greetingName } from '../greeting'
 import { ASK_GROUPS, askPresets, pickSuggestions, presetHue } from '../askPresets'
 import { homeBand, setupSteps, welcomeStarters } from '../band'
 import { useInstanceSetup } from '../composables/useInstanceSetup'
@@ -313,16 +314,12 @@ const agentStore = useAgentChatStore()
 const logoUrl = useBrandLogo('main')
 
 const now = new Date()
-const firstName = computed(() => {
-  const user = $Auth?.user || {}
-  const name = (user.name || user.handle || user.email || '').trim()
-  return name.split(/\s+/)[0] || ''
-})
+const fullName = computed(() => greetingName($Auth?.user))
 const greeting = computed(() => {
   const hour = now.getHours()
   const part = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
-  return firstName.value
-    ? t(`home.greeting.${part}`, { name: firstName.value })
+  return fullName.value
+    ? t(`home.greeting.${part}`, { name: fullName.value })
     : t(`home.greeting.${part}Unnamed`)
 })
 const today = computed(() =>
