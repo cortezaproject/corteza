@@ -63,6 +63,16 @@ taken; click it for each step and the agent's reasoning. Each reply's ⋯ menu
 copies it, as written or as plain text. On the last reply, **Ask again** sends
 the same question again below it.
 
+A turn that does not finish says why where its reply would be, and stays in
+the conversation on every screen. **Stop** leaves a short "Stopped before
+finishing." line. Anything else is a card saying what happened (the agent ran
+out of time or budget, the provider could not use its model, rejected its key,
+was busy, or the conversation grew too long for the model), with **Try again**,
+or **New chat** when the conversation itself is the problem. Someone who may
+edit the agent also gets a link to the setting that fixes it. **Details**
+shows the provider's own message. In the list, ⚠ marks a conversation whose
+last turn did not finish.
+
 ## The agent editor
 
 The editor lists its sections down the left in three groups: **Build**
