@@ -281,3 +281,7 @@ Two files with one basename (`calendar/page-block.ts` and `geometry/page-block.t
 ## Playwright hides scrollbars, so layout checks miss what they take up
 
 Chromium under Playwright (`uiverify.mjs`, e2e, any `chromium.launch()`) runs with `--hide-scrollbars`: a scroller's `offsetWidth - clientWidth` is 0, and a column inside a scrolling area measures as wide as one outside it. A browser with classic scrollbars takes 15–17 px off the inner one, so edges that line up in every check sit a scrollbar apart on screen. To measure with them, launch with `chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })`.
+
+## `uiverify.mjs` steps only fill or click
+
+Any `action` but `fill` is a click: a `waitFor` or `press` step clicks its selector, so a step meant to wait on a toggle opens it before the screenshot. Each step also waits for `networkidle` (up to 15 s), which a live stream holds open. The browser context has no clipboard permission, so `navigator.clipboard.writeText` rejects and a "Copied" confirmation never shows; check copy in a unit test, or run a copy of the script with `permissions: ['clipboard-read', 'clipboard-write']` on `newContext`.
