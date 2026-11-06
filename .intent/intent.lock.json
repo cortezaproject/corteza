@@ -212,12 +212,12 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/home/home-app.spec.ts": {
-      "h": "028d79f771a2",
+      "h": "de47e8abe05e",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/e2e/sections/home/home-setup.spec.ts": {
-      "h": "6cc9e332f1b3",
+      "h": "bc2c5567ab2b",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-06"
     },
@@ -2367,12 +2367,12 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/builtinApps.js": {
-      "h": "97467a3ee601",
+      "h": "89c243d1ff12",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/builtinApps.test.js": {
-      "h": "a423053ccb7a",
+      "h": "1c47a1a94b8f",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
@@ -2457,12 +2457,17 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/index.js": {
-      "h": "dd1398d659c4",
+      "h": "c86af40ea598",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/sidebar/HomeSidebar.vue": {
+      "h": "608b8f6b7f43",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "ffa72e9b761f",
+      "h": "92f27a065212",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-06"
     },
@@ -5437,17 +5442,17 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/navigation/CGroupedNav.test.ts": {
-      "h": "a31c80483df1",
+      "h": "d5be0e6ab86c",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-11-06"
     },
     "lib/vue/src/components/navigation/CGroupedNav.vue": {
-      "h": "718718b926e8",
+      "h": "39b7e4d373d0",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-11-06"
     },
     "lib/vue/src/components/navigation/CGroupedNavRow.vue": {
-      "h": "3ae05bb562b0",
+      "h": "5f2819c1a320",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-11-06"
     },
@@ -6087,7 +6092,7 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "4774d732cf8a",
+      "h": "7cbed8006982",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-11-06"
     },

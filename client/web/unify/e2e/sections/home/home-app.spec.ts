@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
 import { appReady, expect, test } from '../../fixtures'
 
-// The user's own home application: picked from a tile's menu, badged on its
-// tile, opened on entry at `/` and by the topbar's home button without a
+// The user's own home application: picked from a tile's menu in the app
+// selector, badged on its tile, opened on entry at `/` and by the topbar's home button without a
 // reload; with none picked, the landing stays at `/` under the app topbar
 // (contract: sections/home/home.intent.md).
 
@@ -40,10 +40,17 @@ test('own home application opens on entry', async ({ page }) => {
   test.setTimeout(120000)
   await setupClosed(page)
 
-  const appsColumn = page.locator('[data-test-id="home-apps"]')
-  const tile = appsColumn.locator('[data-drag-item]', { hasText: 'Automation (TAQ)' })
+  const row = page.locator('[data-test-id="home-sidebar"] [data-nav-item]', {
+    hasText: 'Automation (TAQ)',
+  })
+  const tile = page.locator('.right-sidebar [data-drag-item]', { hasText: 'Automation (TAQ)' })
+  const openSelector = async () => {
+    if (!(await tile.isVisible())) await page.locator('[data-test-id="app-selector"]').click()
+    await expect(tile).toBeVisible({ timeout: 20000 })
+  }
 
   const pick = async (label: RegExp) => {
+    await openSelector()
     await tile.hover()
     await tile.getByRole('button', { name: 'Application options' }).click()
     const saved = page.waitForResponse(
@@ -56,7 +63,7 @@ test('own home application opens on entry', async ({ page }) => {
 
   // A query keeps the entry redirect out of the way, whatever an earlier run left.
   await page.goto('/?stay=1')
-  await expect(tile).toBeVisible({ timeout: 20000 })
+  await expect(row).toBeVisible({ timeout: 20000 })
   await pick(/Set as Home/)
   await expect(tile.locator('[data-test-id="app-tile-home"]')).toBeVisible()
 
@@ -73,12 +80,12 @@ test('own home application opens on entry', async ({ page }) => {
     expect(await page.evaluate(() => (window as any).__noReload)).toBe(true)
   } finally {
     await routeTo(page, '/?stay=1').catch(() => page.goto('/?stay=1'))
-    await expect(tile).toBeVisible({ timeout: 20000 })
+    await expect(row).toBeVisible({ timeout: 20000 })
     await pick(/Remove as Home/)
   }
 
   await page.goto('/')
-  await expect(tile).toBeVisible({ timeout: 20000 })
+  await expect(row).toBeVisible({ timeout: 20000 })
   await expect(page).toHaveURL(/\/$/)
   await expect(page.locator('header')).toBeVisible()
 })

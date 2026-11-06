@@ -1,5 +1,7 @@
-// Home section — the `/` landing: a greeting, the Ask bar, the apps by group
-// and what needs the user. No left sidebar.
+import HomeSidebar from './sidebar/HomeSidebar.vue'
+
+// Home section — the `/` landing: the apps by group in the left sidebar, the
+// assistant in the middle, setup and what needs the user beside it.
 export default {
   id: 'home',
   // No gate: home is where a user with no applications lands, so it stays
@@ -14,10 +16,13 @@ export default {
       meta: { section: 'home' },
     },
   ],
-  sidebar: null,
+  sidebar: HomeSidebar,
+  sidebarExpandedByDefault: true,
   topbar: {
-    // Home lists the apps itself, and the home button would open this page.
-    hideAppSelector: true,
+    // The home button would open this page, and the page is the assistant.
+    // The app selector stays: its menu picks a home application and orders
+    // the list.
     hideHomeButton: true,
+    hideAgentSidebar: true,
   },
 }

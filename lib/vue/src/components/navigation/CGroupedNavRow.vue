@@ -2,15 +2,18 @@
   <div class="flex flex-col" :data-nav-depth="depth">
     <div
       class="flex items-center rounded-lg transition-colors"
-      :class="current ? 'bg-highlight' : 'hover:bg-emphasis'"
+      :class="current ? 'bg-highlight' : item.disabled ? 'opacity-50' : 'hover:bg-emphasis'"
     >
       <component
-        :is="item.to ? RouterLink : NativeButton"
-        v-bind="item.to ? { to: item.to } : { type: 'button' }"
+        :is="item.to && !item.disabled ? RouterLink : NativeButton"
+        v-bind="
+          item.to && !item.disabled ? { to: item.to } : { type: 'button', disabled: item.disabled }
+        "
         class="flex-1 min-w-0 flex items-center gap-2 min-h-10 py-1.5 px-2 text-left"
+        :class="{ 'cursor-not-allowed': item.disabled }"
         :aria-current="current ? 'page' : undefined"
         :data-nav-item="item.key"
-        @click="emit('select', item)"
+        @click="!item.disabled && emit('select', item)"
       >
         <span
           v-if="item.icon || item.image"
@@ -90,7 +93,8 @@ import { hue, tile } from '../../utils/hues'
 // is the item's image, else its icon; an item with neither has no tile.
 // Nested rows match, indented on a rail from their parent's tile. A row with
 // rows under it ends in a chevron that folds them without following the
-// row's link.
+// row's link. A disabled row is greyed and inert: shown, but neither a link
+// nor a button that selects.
 defineOptions({ name: 'CGroupedNavRow' })
 
 const props = withDefaults(

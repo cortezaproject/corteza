@@ -102,4 +102,19 @@ test('the setup guide opens for an administrator with essential steps open', asy
   await expect(byTestId(page, 'home-ask-suggestion')).toHaveCount(2)
   await byTestId(page, 'home-ask-more').click()
   await expect(page.getByRole('menuitem', { name: 'Help me set up outgoing email' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // Asking turns the page into the conversation and back; the run itself is
+  // refused here, so no model is called and nothing is stored.
+  await page.route(/\/api\/system\/agents\/\d+\/exec/, route =>
+    route.fulfill({ status: 503, json: { error: { message: 'stubbed' } } }),
+  )
+  const input = page.locator('#home-ask-input')
+  await input.fill('Hello from the home page')
+  await input.press('Enter')
+  await expect(page).toHaveURL(/chat=1/)
+  await expect(byTestId(page, 'home-chat')).toContainText('Hello from the home page')
+  await byTestId(page, 'home-chat-close').click()
+  await expect(page).not.toHaveURL(/chat=1/)
+  await expect(byTestId(page, 'home-ask')).toBeVisible()
 })

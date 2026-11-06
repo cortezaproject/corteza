@@ -40,6 +40,7 @@ export { useRBACStore } from './composables/useRBAC'
 export { useApplicationsStore } from './stores/useApplicationsStore'
 export { useNotificationsStore } from './stores/useNotificationsStore'
 export { useOpenNotification } from './composables/useOpenNotification'
+export { useInternalLink } from './composables/useInternalLink'
 export { usePresenceStore } from './stores/usePresenceStore'
 export type { PresenceSender, LiveChange, TypingPerson } from './stores/usePresenceStore'
 export { useAgentChatStore } from './stores/useAgentChatStore'
@@ -166,6 +167,7 @@ export {
   makeAgentChatTranslations,
 } from './components'
 export type { AgentChatTranslations } from './components/agent/translations'
+export { sidebarAgents } from './components/agent/sidebarAgents'
 
 // Expression inputs: scope building for CInputExpression / CExpressionHint,
 // both registered globally by PrimeVueComponentsPlugin.

@@ -18,7 +18,7 @@ apps:
   homeUnavailable: Your home page application {app} could not be opened, so the application list is shown instead. It may be switched off, deleted, or no longer available to you.
   homeUnavailableUnnamed: Your home page application could not be opened, so the application list is shown instead. It may be switched off, deleted, or no longer available to you.
   noResults: No applications found
-  title: Your apps
+  search: Search apps
 ask:
   groups:
     around: Get around
@@ -43,6 +43,8 @@ attention:
   empty: Nothing needs you right now. Updates on your work show up here.
   seeAll: See all
   title: Needs your attention
+chat:
+  close: Back to the home page
 greeting:
   afternoon: Good afternoon, {name}
   afternoonUnnamed: Good afternoon
@@ -50,6 +52,9 @@ greeting:
   eveningUnnamed: Good evening
   morning: Good morning, {name}
   morningUnnamed: Good morning
+recent:
+  title: Recent conversations
+  untitled: New conversation
 saveError: Your choice could not be saved
 setupReminder:
   continue: Continue setup

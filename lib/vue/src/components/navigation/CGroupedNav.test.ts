@@ -66,6 +66,34 @@ describe('CGroupedNav', () => {
     expect(w.emitted('select')?.[0]?.[0]).toMatchObject({ key: 'special' })
   })
 
+  it('greys a disabled row and keeps it from linking or selecting', async () => {
+    const w = mount(CGroupedNav, {
+      props: {
+        groups: [
+          {
+            key: 'apps',
+            items: [
+              {
+                key: 'off',
+                label: 'Off',
+                icon: 'pi pi-box',
+                to: { name: 'users' },
+                disabled: true,
+              },
+            ],
+          },
+        ],
+      },
+      global: { plugins: [router] },
+    })
+    const row = w.find('[data-nav-item="off"]')
+    expect(row.element.tagName).toBe('BUTTON')
+    expect(row.attributes('disabled')).toBeDefined()
+    expect(row.element.parentElement!.className).toContain('opacity-50')
+    await row.trigger('click')
+    expect(w.emitted('select')).toBeUndefined()
+  })
+
   it("marks the current row in the theme's primary, with a solid tile", () => {
     const w = render('roles')
     const row = w.find('[data-nav-item="roles"]')

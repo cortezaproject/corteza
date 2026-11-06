@@ -3,7 +3,8 @@ kind: folder
 covers: recursive
 owner: fe
 depends-on:
-  - lib/vue/src/components/navigation/CAppList.vue
+  - lib/vue/src/components/agent/CAgentChat.vue
+  - lib/vue/src/components/navigation/CGroupedNav.vue
   - lib/vue/src/components/notifications/CNotificationsDigest.vue
   - lib/vue/src/stores/useAgentChatStore.ts
 touched-by:
@@ -24,23 +25,31 @@ tests:
 
 ## Intention
 
-The landing page of the unified app at `/`, the same page for everyone: a
-greeting, an Ask bar for the assistant, the applications the person can see,
-grouped, and the notifications that need them. Under the greeting one band
-changes with who the person is and where they and the instance stand: setting
-the instance up for someone who can, a once-only welcome for everyone else.
+The landing page of the unified app at `/`, the same page for everyone: the
+applications the person can see, grouped, in the left sidebar; the assistant
+in the middle under a greeting, where a conversation goes on once asked; the
+notifications that need them on the right. Across the top one band changes
+with who the person is and where they and the instance stand: setting the
+instance up for someone who can, a once-only welcome for everyone else.
 
 ## Map
 
 - `index.js` — section registration: single `home` route at `/`, no gate (a
-  user with no applications lands here), no sidebar. The topbar hides the app
-  selector and the home button, which this page makes redundant; the assistant
-  and notifications buttons stay.
+  user with no applications lands here), the apps sidebar open by default.
+  The topbar hides the home button and the assistant button, which this page
+  makes redundant; the app selector (whose tile menu picks the person's home
+  application and orders the list) and notifications stay.
+- `sidebar/HomeSidebar.vue` — the applications in a `CGroupedNav` under the
+  home page groups, with a search; one that cannot be opened is greyed. An
+  application this app hosts is a link in place, any other a page load.
 - `views/Home.vue` — the page (see `views/Home.intent.md`).
 - `builtinApps.js` — the home page groups (`build`, `run`, `administer`) and,
   for a built-in application provisioned without them, its group and the
   shipped one-line description, keyed by its URL. A value on the application
   always wins; any other application without a group sits under build.
+  `appTile`: the sidebar icon — the application's own icon and colour, else a
+  built-in's resource kind in its sidebar concern's hue (automation orange,
+  AI violet, data indigo) or the kind's own, else the application kind's.
 - `band.js` — the band rule, pure and tested (`band.test.js`):
   - Setup steps (AI provider, email, sign-up, team, first project), each shown
     only to someone holding its permission (`llm-provider.create`,
@@ -103,16 +112,17 @@ the instance up for someone who can, a once-only welcome for everyone else.
 
 ## Data touched
 
-- `useApplicationsStore` through `CAppList`; `useNotificationsStore` (loads
-  unread notifications when the store holds none yet); `useAgentChatStore`
-  (`queuePrompt`) and `useRightSidebarStore` (opens `agent` or
-  `notifications`).
+- `useApplicationsStore` (the sidebar); `useNotificationsStore` (loads unread
+  notifications when the store holds none yet); `useAgentChatStore` (the
+  agents when it holds none, each agent's history, `queuePrompt`, opening a
+  past conversation) and `useRightSidebarStore` (opens `notifications`).
 
 ## When changing this
 
-- The Ask bar never runs the assistant inline: it queues the question and
-  opens the sidebar, whose chat sends it (`lib/vue/src/components/agent`).
+- The Ask box never runs the assistant itself: it queues the question and
+  opens the page's conversation, whose `CAgentChat` sends it
+  (`lib/vue/src/components/agent`).
 - The wizard writes only through the admin APIs its steps' permissions already
   gate; it holds no rule of its own about what a setting means.
-- A group, heading included, shows only when it lists something; a search that
-  hides every application says so once, below the groups.
+- A sidebar group, heading included, shows only when it lists something; a
+  search that hides every application says so once.

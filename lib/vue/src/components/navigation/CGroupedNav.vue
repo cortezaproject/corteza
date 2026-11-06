@@ -92,6 +92,8 @@ export interface GroupedNavItem {
   to?: RouteLocationRaw
   labels?: LabelSet
   projectID?: string | number | null
+  /** Greyed and inert: listed, but it cannot be opened. */
+  disabled?: boolean
   /** Text the search matches besides the label, a handle say. */
   search?: string
   children?: GroupedNavItem[]

@@ -1,178 +1,201 @@
 <template>
-  <div class="h-full overflow-y-auto">
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 md:px-8">
-      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 class="m-0 text-2xl font-semibold text-color" data-test-id="home-greeting">
-          {{ greeting }}
-        </h1>
-        <span class="text-muted-color">{{ today }}</span>
+  <!-- The conversation, once a question is asked or a recent one opened -->
+  <div v-if="chatting" class="flex h-full flex-col px-4 py-4 md:px-8" data-test-id="home-chat">
+    <div class="home-panel mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden">
+      <CAgentChat
+        :translations="chatTranslations"
+        list-placement="over"
+        :auto-resume="resumeOnOpen"
+      >
+        <template #actions>
+          <Button
+            v-tooltip.bottom="{ value: $t('home.chat.close'), showDelay: 500 }"
+            icon="pi pi-times"
+            severity="secondary"
+            variant="text"
+            rounded
+            size="small"
+            :aria-label="$t('home.chat.close')"
+            data-test-id="home-chat-close"
+            @click="closeChat"
+          />
+        </template>
+      </CAgentChat>
+    </div>
+  </div>
+
+  <div v-else class="h-full overflow-y-auto">
+    <div
+      class="mx-auto grid w-full max-w-7xl items-start gap-5 px-4 py-6 md:px-8 xl:grid-cols-[minmax(0,1fr)_22rem]"
+    >
+      <!-- Notices and the setup or welcome card, across the page -->
+      <div v-if="hasTop" class="flex min-w-0 flex-col gap-4 xl:col-span-2" data-test-id="home-top">
+        <CNotice v-if="deniedSection" tone="attention">
+          {{ $t('home.apps.denied', { app: deniedSection }) }}
+        </CNotice>
+
+        <CNotice v-if="homeUnavailable !== undefined" tone="attention">
+          {{
+            homeUnavailable
+              ? $t('home.apps.homeUnavailable', { app: homeUnavailable })
+              : $t('home.apps.homeUnavailableUnnamed')
+          }}
+        </CNotice>
+
+        <SetupChecklist
+          v-if="band === 'wizard' || band === 'checklist'"
+          :steps="steps"
+          :first-time="!onboarding.wizardClosedAt"
+          guide
+          @go="openGuideAt"
+          @hide="hideChecklist"
+          @open-guide="guideOpen = true"
+        />
+        <WelcomeWizard
+          v-if="guideOpen"
+          visible
+          :steps="steps"
+          :instance="instance"
+          :start-step="guideStep"
+          :starters="starters"
+          :describe="describe"
+          @close="closeGuide"
+          @start="startFromGuide"
+          @refresh="loadSetup"
+        />
+        <SetupReminder
+          v-else-if="band === 'needsSetup'"
+          :steps="steps"
+          @continue="continueSetup"
+          @not-now="setupNotNow"
+        />
+        <WelcomeCard
+          v-else-if="band === 'welcome' || band === 'welcomeNoAccess'"
+          :no-access="band === 'welcomeNoAccess'"
+          :starters="starters"
+          :describe="describe"
+          @start="start"
+          @dismiss="dismissWelcome"
+        />
       </div>
 
-      <CNotice v-if="deniedSection" tone="attention">
-        {{ $t('home.apps.denied', { app: deniedSection }) }}
-      </CNotice>
-
-      <CNotice v-if="homeUnavailable !== undefined" tone="attention">
-        {{
-          homeUnavailable
-            ? $t('home.apps.homeUnavailable', { app: homeUnavailable })
-            : $t('home.apps.homeUnavailableUnnamed')
-        }}
-      </CNotice>
-
-      <SetupChecklist
-        v-if="band === 'wizard' || band === 'checklist'"
-        :steps="steps"
-        :first-time="!onboarding.wizardClosedAt"
-        guide
-        @go="openGuideAt"
-        @hide="hideChecklist"
-        @open-guide="guideOpen = true"
-      />
-      <WelcomeWizard
-        v-if="guideOpen"
-        visible
-        :steps="steps"
-        :instance="instance"
-        :start-step="guideStep"
-        :starters="starters"
-        :describe="describe"
-        @close="closeGuide"
-        @start="startFromGuide"
-        @refresh="loadSetup"
-      />
-      <SetupReminder
-        v-else-if="band === 'needsSetup'"
-        :steps="steps"
-        @continue="continueSetup"
-        @not-now="setupNotNow"
-      />
-      <WelcomeCard
-        v-else-if="band === 'welcome' || band === 'welcomeNoAccess'"
-        :no-access="band === 'welcomeNoAccess'"
-        :starters="starters"
-        :describe="describe"
-        @start="start"
-        @dismiss="dismissWelcome"
-      />
-
-      <form
-        class="home-panel flex flex-col gap-2 p-3"
-        data-test-id="home-ask"
-        @submit.prevent="ask()"
-      >
-        <div class="flex items-center gap-2">
-          <i class="pi pi-sparkles px-1 text-primary" aria-hidden="true" />
-          <InputText
-            id="home-ask-input"
-            v-model="question"
-            :placeholder="$t('home.ask.placeholder')"
-            :aria-label="$t('home.ask.placeholder')"
-            class="flex-1 !border-0 !shadow-none !bg-transparent"
-            autocomplete="off"
-          />
-          <Button
-            type="submit"
-            icon="pi pi-send"
-            :label="$t('home.ask.submit')"
-            :disabled="!question.trim()"
-          />
+      <div class="mx-auto flex w-full max-w-3xl flex-col gap-4" :class="{ 'xl:pt-[8vh]': !hasTop }">
+        <div class="flex flex-col items-center gap-1 text-center">
+          <h1 class="m-0 text-3xl font-semibold text-color" data-test-id="home-greeting">
+            {{ greeting }}
+          </h1>
+          <span class="text-muted-color">{{ today }}</span>
         </div>
-        <div class="flex items-center gap-2">
-          <Button
-            v-for="preset in suggestions"
-            :key="preset.key"
-            :label="presetText(preset)"
-            severity="secondary"
-            variant="outlined"
-            size="small"
-            rounded
-            class="min-w-0 !whitespace-normal !text-left"
-            data-test-id="home-ask-suggestion"
-            @click="ask(presetText(preset))"
-          >
-            <i
-              :class="[presetIcon(preset), presetHues(preset).text]"
-              class="text-xs"
-              aria-hidden="true"
+
+        <form
+          class="home-panel home-composer flex flex-col gap-2 p-4"
+          data-test-id="home-ask"
+          @submit.prevent="ask()"
+        >
+          <div class="flex items-start gap-2">
+            <Textarea
+              id="home-ask-input"
+              v-model="question"
+              auto-resize
+              rows="3"
+              :placeholder="$t('home.ask.placeholder')"
+              :aria-label="$t('home.ask.placeholder')"
+              class="min-w-0 flex-1 resize-none !border-0 !bg-transparent !p-0 !shadow-none"
+              @keydown.enter.exact.prevent="ask()"
             />
-            <span>{{ presetText(preset) }}</span>
-          </Button>
-          <template v-if="presets.length > suggestions.length">
             <Button
-              icon="pi pi-ellipsis-h"
+              type="submit"
+              icon="pi pi-send"
+              :label="$t('home.ask.submit')"
+              :disabled="!question.trim()"
+            />
+          </div>
+          <div class="flex min-w-0 items-center gap-2" data-test-id="home-ask-suggestions">
+            <Button
+              v-for="preset in suggestions"
+              :key="preset.key"
+              :label="presetText(preset)"
               severity="secondary"
               variant="outlined"
               size="small"
               rounded
-              :aria-label="$t('home.ask.more')"
-              aria-haspopup="true"
-              aria-controls="home-ask-more"
-              data-test-id="home-ask-more"
-              @click="moreMenu.toggle($event)"
-            />
-            <Menu
-              id="home-ask-more"
-              ref="moreMenu"
-              :model="moreItems"
-              popup
-              class="w-96 max-w-[90vw]"
+              class="min-w-0 !whitespace-normal !text-left"
+              data-test-id="home-ask-suggestion"
+              @click="ask(presetText(preset))"
             >
-              <template #submenulabel="{ item }">
-                <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
-                  {{ item.label }}
-                </span>
-              </template>
-              <template #item="{ item, props }">
-                <a v-bind="props.action" class="flex items-start gap-2.5">
-                  <i
-                    :class="[item.icon, item.iconColor]"
-                    class="mt-1 w-4 shrink-0 text-center text-xs"
-                    aria-hidden="true"
-                  />
-                  <span class="text-body">{{ item.label }}</span>
-                </a>
-              </template>
-            </Menu>
-          </template>
-        </div>
-      </form>
-
-      <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section class="home-panel flex flex-col gap-4 p-4" data-test-id="home-apps">
-          <div class="flex flex-wrap items-start gap-3">
-            <h2 class="m-0 flex-1 text-base font-semibold text-color">
-              {{ $t('home.apps.title') }}
-            </h2>
-            <CInputSearch v-model="appsQuery" size="small" class="w-64 max-w-full" />
+              <i
+                :class="[presetIcon(preset), presetHues(preset).text]"
+                class="text-xs"
+                aria-hidden="true"
+              />
+              <span>{{ presetText(preset) }}</span>
+            </Button>
+            <template v-if="presets.length > suggestions.length">
+              <Button
+                icon="pi pi-ellipsis-h"
+                severity="secondary"
+                variant="outlined"
+                size="small"
+                rounded
+                :aria-label="$t('home.ask.more')"
+                aria-haspopup="true"
+                aria-controls="home-ask-more"
+                data-test-id="home-ask-more"
+                @click="moreMenu.toggle($event)"
+              />
+              <Menu
+                id="home-ask-more"
+                ref="moreMenu"
+                :model="moreItems"
+                popup
+                class="w-96 max-w-[90vw]"
+              >
+                <template #submenulabel="{ item }">
+                  <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
+                    {{ item.label }}
+                  </span>
+                </template>
+                <template #item="{ item, props }">
+                  <a v-bind="props.action" class="flex items-start gap-2.5">
+                    <i
+                      :class="[item.icon, item.iconColor]"
+                      class="mt-1 w-4 shrink-0 text-center text-xs"
+                      aria-hidden="true"
+                    />
+                    <span class="text-body">{{ item.label }}</span>
+                  </a>
+                </template>
+              </Menu>
+            </template>
           </div>
+        </form>
 
-          <div
-            v-for="group in GROUPS"
-            v-show="counts[group]"
-            :key="group"
-            class="flex flex-col gap-2"
-            :data-test-id="`home-apps-${group}`"
+        <section
+          v-if="recent.length"
+          class="home-panel flex flex-col gap-0.5 p-2"
+          data-test-id="home-recent"
+        >
+          <h2 class="m-0 px-2 py-1 text-base font-semibold text-color">
+            {{ $t('home.recent.title') }}
+          </h2>
+          <button
+            v-for="item in recent"
+            :key="item.key"
+            type="button"
+            class="flex cursor-pointer items-center gap-3 rounded-lg border-0 bg-transparent px-2 py-2 text-left hover:bg-emphasis"
+            data-test-id="home-recent-item"
+            @click="openRecent(item)"
           >
-            <h3 class="m-0 text-xs font-semibold uppercase tracking-wide text-muted-color">
-              {{ $t(`home.apps.groups.${group}`) }}
-            </h3>
-            <CAppList
-              variant="tile"
-              :group="group"
-              :group-of="appGroup"
-              :describe="describe"
-              :query="appsQuery"
-              :labels="appListLabels"
-              @visible-count="count => (counts[group] = count)"
-            />
-          </div>
-
-          <p v-if="noAppsVisible" class="m-0 text-sm text-muted-color">
-            {{ appsQuery ? $t('home.apps.noResults') : $t('home.apps.empty') }}
-          </p>
+            <i class="pi pi-comment text-sm text-muted-color" aria-hidden="true" />
+            <span class="min-w-0 flex-1 whitespace-normal break-words text-body">
+              {{ item.label }}
+            </span>
+            <span class="shrink-0 text-caption">{{ item.when }}</span>
+          </button>
         </section>
+      </div>
 
+      <aside class="flex min-w-0 flex-col gap-5" data-test-id="home-rail">
         <section class="home-panel">
           <CNotificationsDigest
             :notifications="notifications.notifications"
@@ -183,15 +206,18 @@
             @open="openNotification"
           />
         </section>
-      </div>
+      </aside>
     </div>
   </div>
 </template>
 
 <script setup>
 import {
+  CAgentChat,
   CONCERN_HUES,
   components,
+  makeAgentChatTranslations,
+  sidebarAgents,
   resolveAppUrl,
   hue,
   resourceKind,
@@ -202,10 +228,10 @@ import {
   useRBACStore,
   useRightSidebarStore,
 } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { GROUPS, appDescription, appGroup } from '../builtinApps'
+import { appDescription } from '../builtinApps'
 import { ASK_GROUPS, askPresets, pickSuggestions, presetHue } from '../askPresets'
 import { homeBand, setupSteps, welcomeStarters } from '../band'
 import { useInstanceSetup } from '../composables/useInstanceSetup'
@@ -215,7 +241,7 @@ import SetupReminder from '../components/SetupReminder.vue'
 import WelcomeCard from '../components/WelcomeCard.vue'
 import WelcomeWizard from '../components/wizard/WelcomeWizard.vue'
 
-const { CInputSearch, CAppList, CNotice, CNotificationsDigest } = components
+const { CNotice, CNotificationsDigest } = components
 
 const { t, locale } = useI18n()
 const $Auth = inject('$Auth')
@@ -253,8 +279,24 @@ const homeUnavailable = computed(() =>
 )
 
 // ── Ask ──────────────────────────────────────────────────────
-// A question opens the assistant sidebar, which sends it as a new conversation.
+// A question turns the page into the conversation (`?chat=1`), whose chat
+// sends it as a new conversation; the drawer shares the same conversations.
 const question = ref('')
+const router = useRouter()
+const chatTranslations = computed(() => makeAgentChatTranslations(t, 'agent.sidebar.'))
+const chatting = computed(() => route.query.chat === '1')
+// A page loaded on the conversation picks up the latest one; one opened from
+// here already holds what it shows.
+const resumeOnOpen = ref(chatting.value)
+
+function openChat() {
+  resumeOnOpen.value = false
+  if (!chatting.value) router.push({ query: { ...route.query, chat: '1' } })
+}
+function closeChat() {
+  const { chat: _chat, ...rest } = route.query
+  router.push({ query: rest })
+}
 
 // Presets this person can act on (askPresets.js): two on the box, picked in
 // an order drawn once per visit, and all of them in the menu beside.
@@ -301,14 +343,66 @@ function ask(text = question.value) {
   const prompt = (text || '').trim()
   if (!prompt) return
   agentStore.queuePrompt(prompt)
-  rightSidebar.open('agent')
+  openChat()
   question.value = ''
 }
 
-// ── Apps ─────────────────────────────────────────────────────
-const appsQuery = ref('')
-const counts = reactive(Object.fromEntries(GROUPS.map(g => [g, 0])))
-const noAppsVisible = computed(() => GROUPS.every(g => !counts[g]))
+// ── Recent conversations ─────────────────────────────────────
+// The person's newest conversations across the agents the drawer offers.
+// With the topbar's assistant button gone from Home, the page reads those
+// agents itself.
+async function loadAgents() {
+  if (agentStore.availableAgents.length) return
+  try {
+    const res = await $SystemAPI.agentList({ limit: 0 })
+    agentStore.setAvailableAgents(sidebarAgents(res?.set || [], $Auth?.user?.roles || []))
+  } catch {
+    // no agents: the Ask box still queues, and the chat says none is available
+  }
+}
+
+const agentIDs = computed(() => agentStore.availableAgents.map(a => String(a.agentID)))
+watch(
+  () => agentIDs.value.join(),
+  () => agentIDs.value.forEach(id => agentStore.loadHistory(id).catch(() => {})),
+  { immediate: true },
+)
+
+const firstQuestion = conv =>
+  String((conv.messages || []).find(m => m.role === 'user' && m.content)?.content || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+function when(at) {
+  const d = new Date(at)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toDateString() === now.toDateString()
+    ? d.toLocaleTimeString(locale.value, { hour: 'numeric', minute: '2-digit' })
+    : d.toLocaleDateString(locale.value, { day: 'numeric', month: 'short' })
+}
+
+const recent = computed(() =>
+  agentIDs.value
+    .flatMap(agentID =>
+      agentStore.getHistory(agentID).map(conv => ({
+        key: String(conv.aiConversationID),
+        agentID,
+        conv,
+        label: conv.title || firstQuestion(conv) || t('home.recent.untitled'),
+        at: conv.updatedAt || conv.createdAt,
+      })),
+    )
+    .sort((a, b) => new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime())
+    .slice(0, 5)
+    .map(item => ({ ...item, when: when(item.at) })),
+)
+
+function openRecent(item) {
+  agentStore.setActiveAgentID(item.agentID)
+  agentStore.openConversationFromHistory(item.agentID, item.conv)
+  openChat()
+}
+
 const describe = app => appDescription(app, t)
 
 // ── Needs your attention ─────────────────────────────────────
@@ -318,6 +412,7 @@ const notifications = useNotificationsStore()
 const openInApp = useOpenNotification()
 
 onMounted(async () => {
+  loadAgents()
   if (notifications.notifications.length) return
   try {
     await notifications.fetchNotifications({ unreadOnly: true })
@@ -341,7 +436,6 @@ async function openNotification(n) {
 const $SystemAPI = inject('$SystemAPI')
 const $appReachable = inject('$appReachable', null)
 const $toast = inject('$toast', null)
-const router = useRouter()
 const applications = useApplicationsStore()
 const { onboarding, loaded: onboardingLoaded, load: loadOnboarding, mark } = useOnboarding()
 const can = op => rbac.can('system/', op)
@@ -368,6 +462,15 @@ const band = computed(() => {
     setupHiddenThisSession: setupHiddenThisSession.value,
   })
 })
+
+// Something heads the page: a notice, or a setup or welcome card.
+const hasTop = computed(
+  () =>
+    !!deniedSection.value ||
+    homeUnavailable.value !== undefined ||
+    guideOpen.value ||
+    band.value !== 'none',
+)
 
 const starters = computed(() =>
   welcomeStarters({
@@ -432,19 +535,6 @@ function start(starter) {
   if (href.startsWith('/')) router.push(href)
   else window.location.assign(href)
 }
-
-const appListLabels = computed(() => ({
-  tileMenu: t('navigation.appList.tileMenu'),
-  setHome: t('navigation.appList.setHome'),
-  clearHome: t('navigation.appList.clearHome'),
-  homeSet: t('navigation.appList.homeSet', { app: '{app}' }),
-  homeSetTitle: t('navigation.appList.homeSetTitle'),
-  homeClearedTitle: t('navigation.appList.homeClearedTitle'),
-  homeErrorTitle: t('navigation.appList.homeErrorTitle'),
-  homeCleared: t('navigation.appList.homeCleared', { app: '{app}' }),
-  homeOwn: t('navigation.appList.homeOwn'),
-  homeGlobal: t('navigation.appList.homeGlobal'),
-}))
 </script>
 
 <style scoped>
@@ -453,6 +543,11 @@ const appListLabels = computed(() => ({
   border: 1px solid var(--p-content-border-color);
   border-radius: var(--p-border-radius-xl);
   box-shadow: var(--p-overlay-popover-shadow);
+}
+
+/* The Ask box reads as the page's centre: rounder than the panels around it. */
+.home-composer {
+  border-radius: 1rem;
 }
 
 /* The band's cards (setup, welcome) are the page's one tinted panel. */
