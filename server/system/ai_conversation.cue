@@ -69,6 +69,12 @@ ai_conversation: {
 				dal: { type: "Text" }
 				json: "systemPrompt,omitempty"
 			}
+			// A few words naming the conversation, written after its first turn.
+			title: {
+				goType: "string"
+				dal: { type: "Text", length: 200 }
+				json: "title,omitempty"
+			}
 			tokenCount: {
 				goType: "int"
 				storeIdent: "token_count"

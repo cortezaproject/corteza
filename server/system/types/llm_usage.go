@@ -11,6 +11,7 @@ const (
 	LlmUsageKindTurn       = "turn"
 	LlmUsageKindCompaction = "compaction"
 	LlmUsageKindGuard      = "guard"
+	LlmUsageKindTitle      = "title"
 )
 
 // The columns token sums can be grouped by.

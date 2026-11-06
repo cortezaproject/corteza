@@ -49,7 +49,7 @@ llm_usage: {
 				goType: "string"
 				dal: {type: "Text", length: 256}
 			}
-			// What the call was for: "turn", "compaction" or "guard".
+			// What the call was for: "turn", "compaction", "guard" or "title".
 			kind: {
 				goType: "string"
 				dal: {type: "Text", length: 32}

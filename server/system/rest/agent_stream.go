@@ -79,6 +79,7 @@ func (ctrl *Agent) ExecStream(w http.ResponseWriter, r *http.Request) {
 				ConversationID: conversationID,
 				ExecContext:    body.Context,
 				ApprovedTools:  body.ApprovedTools,
+				Titled:         true,
 				OnDelta:        func(d runtime.Delta) { live.Publish("delta", d) },
 				OnTool:         func(e runtime.ToolEvent) { live.Publish("tool", e) },
 				OnConversation: func(id uint64) {

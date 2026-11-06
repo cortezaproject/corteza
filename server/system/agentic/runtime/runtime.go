@@ -61,6 +61,10 @@ type (
 		// refused rather than stalling a run nothing will ever come back to.
 		Unattended bool `json:"-"`
 
+		// Titled asks for a title for a conversation that has none once its
+		// first reply is written: someone is chatting in the webapp.
+		Titled bool `json:"-"`
+
 		// ChatbotID is the chatbot whose session started the run; the
 		// enforcements that check that chatbot check the run.
 		ChatbotID uint64 `json:"-"`

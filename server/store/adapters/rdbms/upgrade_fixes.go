@@ -122,6 +122,7 @@ var (
 		fix_2026_11_03_addServiceLevelOnProjectRequests,
 		fix_2026_11_03_addSlaWarnAtOnProjectRequests,
 		fix_2026_11_05_addIconAndColorOnChatbots,
+		fix_2026_11_06_addTitleOnAiConversations,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -701,6 +702,16 @@ func fix_2026_10_27_addSystemPromptOnAiConversations(ctx context.Context, s *Sto
 			Ident: "SystemPrompt",
 			Type:  &dal.TypeText{HasDefault: true, DefaultValue: ""},
 			Store: &dal.CodecAlias{Ident: "system_prompt"},
+		},
+	)
+}
+
+// A conversation's title; existing conversations have none.
+func fix_2026_11_06_addTitleOnAiConversations(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.AiConversation.Ident,
+		&dal.Attribute{
+			Ident: "title",
+			Type:  &dal.TypeText{Length: 200, HasDefault: true, DefaultValue: ""},
 		},
 	)
 }

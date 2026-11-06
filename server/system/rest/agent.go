@@ -155,6 +155,7 @@ func (ctrl *Agent) Exec(ctx context.Context, r *request.AgentExec) (interface{},
 		ConversationID: r.ConversationID,
 		ExecContext:    r.Context,
 		ApprovedTools:  r.ApprovedTools,
+		Titled:         true,
 	})
 }
 

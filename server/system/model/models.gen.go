@@ -232,6 +232,12 @@ var AiConversation = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Title",
+			Type:  &dal.TypeText{Length: 200},
+			Store: &dal.CodecAlias{Ident: "title"},
+		},
+
+		&dal.Attribute{
 			Ident: "TokenCount",
 			Type:  &dal.TypeNumber{Precision: -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"}},
 			Store: &dal.CodecAlias{Ident: "token_count"},

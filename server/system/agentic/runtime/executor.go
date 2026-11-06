@@ -254,6 +254,9 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	// context is already cancelled, so the save does not use it.
 	conversation.TokenCount = usage.ContextWindow
 	conversation.SystemPrompt = compiledPrompt
+	if req.Titled && runErr == nil && execResult != nil && execResult.Pending == nil {
+		r.writeTitle(ctx, conversation, execResult.FinalResponse, config)
+	}
 	stampNew(conversation.Messages, fresh, time.Now())
 	if _, err := r.conversationStore.Update(context.WithoutCancel(ctx), conversation); err != nil && runErr == nil {
 		return nil, fmt.Errorf("failed to save conversation: %w", err)

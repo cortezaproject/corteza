@@ -78,6 +78,7 @@ type (
 		AgentID      uint64                            `db:"agentID"`
 		Messages     systemType.AiConversationMessages `db:"messages"`
 		SystemPrompt string                            `db:"systemPrompt"`
+		Title        string                            `db:"title"`
 		TokenCount   int                               `db:"tokenCount"`
 		CreatedAt    time.Time                         `db:"created_at"`
 		UpdatedAt    *time.Time                        `db:"updated_at"`
@@ -1640,6 +1641,7 @@ func (aux *auxAiConversation) encode(res *systemType.AiConversation) (_ error) {
 	aux.AgentID = res.AgentID
 	aux.Messages = res.Messages
 	aux.SystemPrompt = res.SystemPrompt
+	aux.Title = res.Title
 	aux.TokenCount = res.TokenCount
 	aux.CreatedAt = res.CreatedAt
 	aux.UpdatedAt = res.UpdatedAt
@@ -1661,6 +1663,7 @@ func (aux auxAiConversation) decode() (res *systemType.AiConversation, _ error) 
 	res.AgentID = aux.AgentID
 	res.Messages = aux.Messages
 	res.SystemPrompt = aux.SystemPrompt
+	res.Title = aux.Title
 	res.TokenCount = aux.TokenCount
 	res.CreatedAt = aux.CreatedAt
 	res.UpdatedAt = aux.UpdatedAt
@@ -1682,6 +1685,7 @@ func (aux *auxAiConversation) scan(row scanner) error {
 		&aux.AgentID,
 		&aux.Messages,
 		&aux.SystemPrompt,
+		&aux.Title,
 		&aux.TokenCount,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,

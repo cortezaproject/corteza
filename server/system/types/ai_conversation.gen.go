@@ -23,6 +23,7 @@ type (
 		AgentID      uint64                 `json:"agentID,string"`
 		Messages     AiConversationMessages `json:"messages"`
 		SystemPrompt string                 `json:"systemPrompt,omitempty"`
+		Title        string                 `json:"title,omitempty"`
 		TokenCount   int                    `json:"tokenCount"`
 		CreatedAt    time.Time              `json:"createdAt,omitempty"`
 		UpdatedAt    *time.Time             `json:"updatedAt,omitempty"`
@@ -104,6 +105,10 @@ func (r AiConversation) Diff(cmp *AiConversation) []*revisions.Change {
 
 	if r.SystemPrompt != cmp.SystemPrompt {
 		out = append(out, &revisions.Change{Key: "systemPrompt", Old: []any{cmp.SystemPrompt}, New: []any{r.SystemPrompt}})
+	}
+
+	if r.Title != cmp.Title {
+		out = append(out, &revisions.Change{Key: "title", Old: []any{cmp.Title}, New: []any{r.Title}})
 	}
 
 	if r.TokenCount != cmp.TokenCount {

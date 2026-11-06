@@ -119,6 +119,7 @@ func (svc *aiConversation) Update(ctx context.Context, upd *types.AiConversation
 		}
 		res.AgentID = upd.AgentID
 		res.SystemPrompt = upd.SystemPrompt
+		res.Title = upd.Title
 		res.TokenCount = upd.TokenCount
 		res.UpdatedBy = upd.UpdatedBy
 		res.UpdatedAt = now()
