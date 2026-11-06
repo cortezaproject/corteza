@@ -104,108 +104,7 @@
             {{ formatDay(g.at, locale) }}
           </h4>
           <ol class="m-0 p-0 list-none">
-            <li
-              v-for="e in g.entries"
-              :key="e.actionID"
-              class="flex items-start gap-3 px-4 py-3 border-b border-surface last:border-b-0"
-              :data-test-id="`event-log-entry-${e.actionID}`"
-              :data-area="e.area"
-              :data-kind="typeOf(e.resource)"
-              :data-action="e.action"
-              :data-failed="e.error ? 'true' : undefined"
-            >
-              <CIconTile
-                :icon="e.error ? 'pi pi-times' : areaIcon(e)"
-                :hue="e.error ? 'red' : 'blue'"
-                tile="soft"
-                size="sm"
-              />
-              <div class="flex-1 min-w-0 flex flex-col gap-1.5">
-                <div class="flex items-center gap-x-2 gap-y-1 flex-wrap text-body">
-                  <span class="whitespace-normal break-words">
-                    <span class="font-semibold text-color" data-test-id="event-log-object">
-                      {{ words(e).object }}
-                    </span>
-                    {{ words(e).done }}
-                  </span>
-                  <span
-                    class="inline-flex items-center gap-1.5 text-muted-color"
-                    data-test-id="event-log-by"
-                  >
-                    {{ $t(`${E}.by`) }}
-                    <CUserAvatar
-                      v-if="Number(e.actorID)"
-                      :userID="String(e.actorID)"
-                      :name="who(e)"
-                      size="sm"
-                      tooltip=""
-                    />
-                    <span class="whitespace-normal break-words">{{ who(e) }}</span>
-                  </span>
-                  <CPill v-if="e.error" tone="negative" data-test-id="event-log-failed-pill">
-                    {{ $t(`${E}.failed`) }}
-                  </CPill>
-                  <Button
-                    :icon="open[e.actionID] ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
-                    severity="secondary"
-                    size="small"
-                    text
-                    rounded
-                    class="!w-6 !h-6"
-                    :aria-label="$t(`${E}.showDetails`)"
-                    :aria-expanded="!!open[e.actionID]"
-                    :data-test-id="`event-log-toggle-${e.actionID}`"
-                    @click="open[e.actionID] = !open[e.actionID]"
-                  />
-                </div>
-                <ul
-                  v-if="open[e.actionID] && lines(e).length"
-                  class="m-0 p-0 list-none flex flex-col gap-0.5"
-                  :data-test-id="`event-log-changes-${e.actionID}`"
-                >
-                  <li
-                    v-for="d in lines(e)"
-                    :key="d.key"
-                    class="flex items-center gap-2.5 flex-wrap font-mono text-[11.5px]"
-                  >
-                    <template v-if="d.field">
-                      <span>
-                        {{ $t(`project.console.changeLog.field.${d.field}`, { name: d.key }) }}
-                      </span>
-                    </template>
-                    <template v-else>
-                      <span class="text-color whitespace-normal break-words">{{ d.key }}</span>
-                      <template v-if="d.long">
-                        <span class="text-muted-color">{{ $t(`${E}.changed`) }}</span>
-                      </template>
-                      <template v-else>
-                        <span class="text-red-700 dark:text-red-300 line-through">
-                          {{ d.before || '∅' }}
-                        </span>
-                        <span class="text-muted-color" aria-hidden="true">→</span>
-                        <span class="text-green-700 dark:text-green-300">{{ d.after || '∅' }}</span>
-                      </template>
-                    </template>
-                  </li>
-                </ul>
-                <ChainTree
-                  v-if="open[e.actionID]"
-                  class="mt-1"
-                  :data-test-id="`event-log-chain-${e.actionID}`"
-                  :focusID="String(e.actionID)"
-                  :load="() => store.loadEventChain(props.project, e.actionID)"
-                  :label="chainLabel"
-                  :detail="chainDetail"
-                />
-                <div class="text-caption whitespace-normal break-words">
-                  <span v-tooltip.top="formatDate(e.timestamp, locale)">
-                    {{ relativeTime(e.timestamp, locale) }}
-                  </span>
-                  · {{ areaLabel(e) }}
-                  <template v-if="e.error">· {{ e.error }}</template>
-                </div>
-              </div>
-            </li>
+            <EventLogEntry v-for="e in g.entries" :key="e.actionID" :entry="e" :project="project" />
           </ol>
         </section>
       </div>
@@ -227,29 +126,17 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import ChainTree from '@/components/eventChain/ChainTree.vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoleText } from '../../composables/useRoleText'
-import { deltaLines, isProjectAction, nameOf, typeOf } from '../../config/changelog'
-import {
-  OUTCOMES,
-  RANGES,
-  areaParts,
-  chartBins,
-  chartTop,
-  dayGroups,
-  described,
-  eventQuery,
-  phraseOf,
-  slaWords,
-} from '../../config/eventLog'
+import { useEventWords } from '../../composables/useEventWords'
+import { OUTCOMES, RANGES, chartBins, chartTop, dayGroups, eventQuery } from '../../config/eventLog'
 import { textMatches } from '../../config/registerFilters'
-import { STAGES, stageByKey } from '../../config/stages'
+import { STAGES } from '../../config/stages'
 import { useConsoleStore, versionLabel as labelOf } from '../../stores/console'
-import { formatDate, formatDay, relativeTime } from '../../utils/time'
+import { formatDay } from '../../utils/time'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
+import EventLogEntry from './EventLogEntry.vue'
 
 // Event log: everything recorded against this version — configuration and
 // operations, failures included, reads left out — with its totals and a bar
@@ -262,13 +149,12 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const E = 'project.console.eventLog'
-const C = 'project.console.changeLog'
 const PAGE = 50
 
-const { CEmptyState, CIconTile, CLoadingState, CPanel, CPill, CUserAvatar } = components
-const { t, te, locale } = useI18n()
+const { CEmptyState, CLoadingState, CPanel } = components
+const { t, locale } = useI18n()
 const store = useConsoleStore()
-const { stageName, sectionName } = useRoleText()
+const { userName, who, areaLabel, words } = useEventWords()
 
 const entries = ref([])
 const counts = ref(null)
@@ -276,7 +162,6 @@ const loading = ref(true)
 const loadingMore = ref(false)
 const failed = ref(false)
 const more = ref(false)
-const open = reactive({})
 // Everyone the counts have named so far, so picking one keeps the others.
 const actors = ref([])
 
@@ -326,64 +211,6 @@ const loadMore = async () => {
 
 onMounted(load)
 watch(filter, load, { deep: true })
-
-const userName = id =>
-  Number(id) ? store.userById(String(id))?.name || String(id) : t(`${E}.system`)
-const who = e => userName(e.actorID)
-
-const areaLabel = e => {
-  const [stage, section] = areaParts(e)
-  if (!stage) return t(`${E}.noArea`)
-  return section ? `${stageName(stage)} › ${sectionName(section)}` : stageName(stage)
-}
-
-const areaIcon = e => {
-  const [stage, section] = areaParts(e)
-  const s = stageByKey(stage)
-  return s?.sections.find(x => x.key === section)?.icon || s?.icon || 'pi pi-circle'
-}
-
-// What happened, the thing first: the project's own actions by name, a known
-// action as the kind and name of what it was on and what was done to it,
-// anything else as the log wrote it. Who did it follows.
-const kindOf = e => {
-  const type = typeOf(e.resource).replace(':', '.')
-  for (const key of [`${E}.types.${type}`, `${C}.types.${type}`]) if (te(key)) return t(key)
-  return ''
-}
-
-const capital = text => text.charAt(0).toUpperCase() + text.slice(1)
-
-const words = e => {
-  if (isProjectAction(e)) {
-    const key = `${C}.project.${e.action}`
-    return { object: te(key) ? t(key) : capital(described(e) || e.action), done: '' }
-  }
-  const phrase = phraseOf(e)
-  if (phrase) return { object: t(`${E}.${phrase}`), done: '' }
-  const sla = slaWords(e)
-  if (sla) {
-    const names = sla.userIDs.map(userName).join(', ')
-    return {
-      object: capital(sla.request || kindOf(e)),
-      done: t(`${E}.sla.${sla.key}`, { clock: t(`${E}.sla.clocks.${sla.clock}`), names }),
-    }
-  }
-  const doneKey = `${E}.done.${e.action}`
-  const kind = kindOf(e)
-  if (!te(doneKey) || !kind) return { object: capital(described(e) || e.action), done: '' }
-  const name = nameOf(e)
-  return {
-    object: capital(name ? t(`${E}.object`, { kind, name }) : kind),
-    done: t(doneKey),
-  }
-}
-
-const lines = e => deltaLines(e)
-
-// A chain entry in the feed's own words; the one that started it says who.
-const chainLabel = e => `${words(e).object} ${words(e).done}`.trim()
-const chainDetail = e => (Number(e.parentActionID) ? '' : who(e))
 
 const groups = computed(() => dayGroups(shown.value))
 

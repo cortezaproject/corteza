@@ -139,6 +139,37 @@ func TestChangelogListsConfigurationChanges(t *testing.T) {
 	require.Equal(t, []uint64{11, 10, 8, 7, 2, 1}, ids(stranger))
 }
 
+// TestChangelogPlacesEachChange: every entry says where the console shows it,
+// as the event log does — a report under its regime, a policy under Policies,
+// the gates under Setup.
+func TestChangelogPlacesEachChange(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	log := &memoryActionlog{}
+	svc.actionlog = log
+	p := seedRevisionProject(t, s, "changelog-areas")
+
+	for i, r := range [][2]string{
+		{"corteza::system:project-policy/2", "update"},
+		{"corteza::system:project-submission/3", "create"},
+		{"corteza::system:project/1", "updateGates"},
+	} {
+		log.actions = append(log.actions, &actionlog.Action{
+			ID: uint64(i + 1), ResourceRevisionID: p.ID, Resource: r[0], Action: r[1],
+			Description: r[1] + " " + r[0],
+		})
+	}
+
+	all, err := svc.Changelog(asUser(nextID()), p.ID, 0, 0)
+	require.NoError(t, err)
+	areas := map[uint64]string{}
+	for _, e := range all {
+		areas[e.ID] = e.Area
+	}
+	require.Equal(t, "context.policies", areas[1])
+	require.True(t, strings.HasPrefix(areas[2], "comply."), "a report is under Comply, not %q", areas[2])
+	require.Equal(t, "setup.gates", areas[3])
+}
+
 // Two members added in a row are two entries, each naming its member, and the
 // namespace copied when a draft is branched is not an entry of its own.
 func TestChangelogKeepsDistinctMembersAndSkipsBranching(t *testing.T) {

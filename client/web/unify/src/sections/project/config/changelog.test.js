@@ -1,31 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { areaKey, deltaLines, memberOf, nameOf, passes, typeOf } from './changelog'
+import { deltaLines, memberOf, nameOf, passes, typeOf } from './changelog'
 
 const entry = over => ({
   resource: 'corteza::system:project-policy/12',
   action: 'create',
   description: 'created Acceptable use',
   actorID: '7',
+  area: 'context.policies',
   ...over,
 })
 
 describe('change log entries', () => {
-  it('places each change in its console section', () => {
+  it('reads the resource type without its prefix and IDs', () => {
     expect(typeOf(entry().resource)).toBe('system:project-policy')
-    expect(areaKey(entry())).toBe('context.policies')
-    expect(areaKey(entry({ resource: 'corteza::compose:module/1/2' }))).toBe('build.dataLayer')
-    expect(
-      areaKey(entry({ resource: 'corteza::system:project/1', action: 'signGateRequest' })),
-    ).toBe('setup.gates')
-    expect(
-      areaKey(entry({ resource: 'corteza::system:project/1', action: 'publishPrivacyNotice' })),
-    ).toBe('context.privacyNotice')
-    expect(
-      areaKey(entry({ resource: 'corteza::system:project/1', action: 'recordPrivacyAcceptance' })),
-    ).toBe('build.users')
-    expect(areaKey(entry({ resource: 'corteza::system:project/1', action: 'update' }))).toBe(
-      'setup',
-    )
+    expect(typeOf('compose:module/1/2')).toBe('compose:module')
   })
 
   it('reads the name after the verb, never a bare ID or generated handle', () => {

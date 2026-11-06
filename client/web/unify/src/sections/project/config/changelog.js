@@ -1,5 +1,5 @@
-// A version's change log: where each recorded change belongs in the console,
-// what it is called, and its before → after lines. Entries are the server's:
+// A version's change log: what each recorded change is called and its
+// before → after lines; where it belongs comes from the server (`area`). Entries are the server's:
 // resource ("corteza::system:project-policy/12"), action, description (the
 // action log's own line), delta ([{ key, old: [..], new: [..] }]).
 
@@ -9,58 +9,7 @@ export const typeOf = resource =>
     .replace(/^corteza::/, '')
     .split('/')[0]
 
-// Section of each resource type, as [stage, section].
-const AREA = {
-  'system:project-policy': ['context', 'policies'],
-  'system:project-sensitive-data': ['context', 'sensitiveData'],
-  'system:project-knowledge-register': ['govern', 'knowledgeBases'],
-  'system:project-fria-scenario': ['context', 'riskScenarios'],
-  'system:project-risk-framework': ['context', 'riskScenarios'],
-  'compose:module': ['build', 'dataLayer'],
-  'compose:module-field': ['build', 'dataLayer'],
-  'compose:page': ['build', 'pages'],
-  'compose:page-layout': ['build', 'pages'],
-  'compose:chart': ['build', 'pages'],
-  'compose:namespace': ['build', ''],
-  'system:agent': ['build', 'agents'],
-  'system:knowledge-base': ['build', 'agents'],
-  'system:chatbot': ['build', 'chatbots'],
-  'automation:ng-automation': ['build', 'automations'],
-  'automation:workflow': ['build', 'automations'],
-  'automation:trigger': ['build', 'automations'],
-  'system:role': ['build', 'roles'],
-  'system:application': ['build', 'customApp'],
-  'system:user': ['build', 'users'],
-}
-
-// The project's own actions, by the section they act in.
-const PROJECT_AREA = {
-  updateGates: ['setup', 'gates'],
-  raiseGateRequest: ['setup', 'gates'],
-  editGateRequest: ['setup', 'gates'],
-  signGateRequest: ['setup', 'gates'],
-  sendBackGateRequest: ['setup', 'gates'],
-  addMember: ['setup', 'members'],
-  removeMember: ['setup', 'members'],
-  updateRole: ['setup', 'members'],
-  resetRole: ['setup', 'members'],
-  setConnections: ['setup', 'connections'],
-  savePrivacyNotice: ['context', 'privacyNotice'],
-  publishPrivacyNotice: ['context', 'privacyNotice'],
-  recordPrivacyAcceptance: ['build', 'users'],
-  createEndUser: ['build', 'users'],
-  publish: ['publish', 'publish'],
-  createRevision: ['publish', 'publish'],
-}
-
 export const isProjectAction = entry => typeOf(entry.resource) === 'system:project'
-
-export const areaOf = entry =>
-  isProjectAction(entry)
-    ? PROJECT_AREA[entry.action] || ['setup', '']
-    : AREA[typeOf(entry.resource)] || ['build', '']
-
-export const areaKey = entry => areaOf(entry).filter(Boolean).join('.')
 
 // The name the action log gave the resource: its description after the verb,
 // and after the "failed: " a failed action's description starts with. Empty
@@ -163,7 +112,7 @@ export const memberOf = entry => {
   }
 }
 
-// Filters: by section and by who made the change.
+// Filters: by where the server placed the change and by who made it.
 export const passes = (entry, filter) =>
-  (!filter.area || areaKey(entry) === filter.area) &&
+  (!filter.area || entry.area === filter.area) &&
   (!filter.actor || String(entry.actorID) === String(filter.actor))

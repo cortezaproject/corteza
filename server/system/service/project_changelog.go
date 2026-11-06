@@ -22,6 +22,9 @@ type ProjectChangelogEntry struct {
 	Action      string              `json:"action"`
 	Description string              `json:"description"`
 	Delta       []*revisions.Change `json:"delta,omitempty"`
+	// Area is where the console shows what the change was on, as the event
+	// log places it: "<stage>" or "<stage>.<section>", empty when no section does.
+	Area string `json:"area"`
 }
 
 const (
@@ -96,6 +99,16 @@ func readsChange(ctx context.Context, projectID uint64, a *actionlog.Action) boo
 	return !ok || ReadsProjectSection(ctx, projectID, areas...)
 }
 
+// changeArea is where the console shows a's change, as the event log places it.
+func changeArea(a *actionlog.Action) string {
+	kind, _, _ := strings.Cut(a.Resource, "/")
+	if !strings.HasPrefix(kind, "corteza::") {
+		kind = "corteza::" + kind
+	}
+	areas, _ := eventSections(kind, a.Action)
+	return eventArea(kind, areas)
+}
+
 // repeats reports whether a is the entry just kept again: the same action on
 // the same resource with the same change, recorded within seconds of it. Some
 // writes record themselves twice.
@@ -162,6 +175,7 @@ func (svc *project) Changelog(ctx context.Context, projectID, beforeActionID uin
 				Action:      a.Action,
 				Description: a.Description,
 				Delta:       a.Delta,
+				Area:        changeArea(a),
 			})
 			if uint(len(out)) == limit {
 				break

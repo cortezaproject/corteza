@@ -59,6 +59,14 @@ test.describe.serial('the event log', () => {
     await baseExpect(
       api.system('projectRaiseGateRequest', { projectID, gate: 'nope', note: 'e2e' }),
     ).rejects.toThrow()
+
+    // A colour picked for the project, for the change log to word.
+    await api.system('projectUpdate', {
+      projectID,
+      handle: project.handle,
+      config: project.config,
+      meta: { ...project.meta, color: 'purple' },
+    })
   })
 
   test.afterAll(async ({ api }: { api: Api }) => {
@@ -109,6 +117,25 @@ test.describe.serial('the event log', () => {
     const focus = chain.locator('[data-test-id="chain-entry"]').filter({ hasText: 'This event' })
     await expect(focus).toHaveCount(1)
     await expect(focus).toContainText('Record created')
+  })
+
+  // The change log shows the same rows: the module under Build › Data Layer,
+  // the project's colour under Setup, each by its author with an avatar, the
+  // changed key in words behind the chevron.
+  test('the change log shows its changes in the event log rows', async ({ page }) => {
+    await open(page, `/projects/${projectID}/changelog/changelog`, 'changelog-list')
+
+    const module = page.locator('[data-kind="compose:module"][data-action="create"]')
+    await expect(module).toHaveAttribute('data-area', 'build.dataLayer')
+    await expect(
+      module.locator('[data-test-id="changelog-by"] [data-avatar-part="person"]'),
+    ).toBeVisible()
+
+    const colour = page.locator('[data-kind="system:project"][data-action="update"]').first()
+    await expect(colour).toHaveAttribute('data-area', 'setup')
+    await colour.locator('[data-test-id^="changelog-toggle-"]').click()
+    await expect(colour.locator('[data-test-id^="changelog-changes-"]')).toContainText('Colour')
+    await shot(page, 'changelog-rows')
   })
 
   test('the Service Desk asks for a project, then shows its log', async ({ page }) => {

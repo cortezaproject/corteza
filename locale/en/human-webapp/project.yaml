@@ -65,10 +65,19 @@ console:
     empty: Nothing has been recorded against this version yet.
     noMatch: No changes match these filters.
     more: Show older changes
-    entry: '{verb} {kind} "{name}"'
-    entryNoName: '{verb} a {kind}'
-    delta: '"{key}": {before} → {after}'
-    changed: '"{key}" changed'
+    # A changed key in words, by its name with dots as underscores.
+    keys:
+      name: Name
+      handle: Handle
+      title: Title
+      description: Description
+      status: Status
+      meta_color: Colour
+      meta_icon: Icon
+      meta_description: Description
+      meta_logo: Logo
+      messageCount: Messages
+      tokenCount: Tokens
     field:
       added: 'Field "{name}" added'
       removed: 'Field "{name}" removed'
@@ -77,17 +86,6 @@ console:
       anyArea: Any section
       actor: Changed by
       anyone: Anyone
-    verbs:
-      create: Created
-      update: Changed
-      delete: Deleted
-      undelete: Restored
-      archive: Archived
-      unarchive: Unarchived
-      publish: Published
-      memberAdd: Added a member to
-      memberRemove: Removed a member from
-      regenerateKey: Regenerated the widget key of
     types:
       system:
         project-policy: policy
