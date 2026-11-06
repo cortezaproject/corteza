@@ -52,9 +52,6 @@
         class="flex min-h-0 flex-col gap-4 md:overflow-y-auto md:pr-1"
         :data-test-id="`home-wizard-step-${current.key}`"
       >
-        <span class="text-caption">
-          {{ $t('home.wizard.stepOf', { step: index + 1, total: pages.length }) }}
-        </span>
         <h3 class="m-0 text-lg font-semibold text-color">{{ pageTitle(current.key) }}</h3>
 
         <div v-if="current.key === 'welcome'" class="flex flex-col gap-3">
@@ -109,6 +106,13 @@
           @click="$emit('close')"
         />
         <span class="flex-1" />
+        <span
+          v-if="index > 0"
+          class="shrink-0 text-xs text-muted-color"
+          data-test-id="home-wizard-step-count"
+        >
+          {{ $t('home.wizard.stepOf', { step: index, total: steps.length }) }}
+        </span>
         <Button
           v-if="index > 0"
           :label="$t('home.wizard.back')"

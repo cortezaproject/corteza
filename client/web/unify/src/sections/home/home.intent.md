@@ -73,7 +73,7 @@ the instance up for someone who can, a once-only welcome for everyone else.
 - `components/wizard/` — the setup guide: `WelcomeWizard` is a dialog of one
   fixed height that walks a welcome page and then each step the person may
   do, with Back, Skip (Next once a step is done) and Finish later (not on the
-  last step); each step does its work in place and asks Home to read the
+  last step), and in the footer "Step N of M" over the setup steps alone; each step does its work in place and asks Home to read the
   instance facts again. When the last open step is saved, or Finish is
   pressed with nothing open, it ends on "You're set up" with the starters and
   only Close; Finish with a step still open closes it.

@@ -2422,12 +2422,12 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/wizard/WelcomeWizard.test.js": {
-      "h": "b9443c4ae67d",
+      "h": "c5850e0abe5c",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/wizard/WelcomeWizard.vue": {
-      "h": "db9d034592ef",
+      "h": "0c2def43848c",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },

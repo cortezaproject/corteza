@@ -139,6 +139,22 @@ describe('WelcomeWizard', () => {
     expect(w.emitted('close')).toHaveLength(1)
   })
 
+  it('counts the setup steps in the footer, and not on the welcome page', async () => {
+    const w = mount(WelcomeWizard, {
+      props: { visible: true, instance: {}, steps },
+      global: {
+        ...global(),
+        stubs: { ...global().stubs, TeamStep: true, SignupStep: true },
+        mocks: { $t: (k, p) => (p ? `${k}:${JSON.stringify(p)}` : k) },
+      },
+    })
+    expect(byTest(w, 'home-wizard-step-count').exists()).toBe(false)
+    await byTest(w, 'home-wizard-nav-project').trigger('click')
+    expect(byTest(w, 'home-wizard-step-count').text()).toBe(
+      'home.wizard.stepOf:{"step":2,"total":3}',
+    )
+  })
+
   it('opens on the step it is given instead of the welcome page', () => {
     const w = mountWizard({ steps, startStep: 'team' })
     expect(byTest(w, 'home-wizard-step-team').exists()).toBe(true)
