@@ -74,17 +74,34 @@
                 @click="onContentClick"
               />
             </div>
-            <!-- When it was written; a reply adds how long it took -->
             <div
-              v-if="msg.createdAt"
-              class="px-1 text-xs text-muted-color"
-              :title="fullTime(msg.createdAt)"
-              data-test-id="chat-time"
+              v-if="msg.createdAt || isReply(msg)"
+              class="flex items-center gap-1 px-1 text-xs text-muted-color"
             >
-              {{ shortTime(msg.createdAt) }}
-              <template v-if="msg.activity?.durationMs !== undefined">
-                · {{ formatDuration(msg.activity.durationMs) }}
-              </template>
+              <!-- When it was written; a reply adds how long it took -->
+              <span v-if="msg.createdAt" :title="fullTime(msg.createdAt)" data-test-id="chat-time">
+                {{ shortTime(msg.createdAt) }}
+                <template v-if="msg.activity?.durationMs !== undefined">
+                  · {{ formatDuration(msg.activity.durationMs) }}
+                </template>
+              </span>
+              <!-- Copy, and asking again -->
+              <Button
+                v-if="isReply(msg) && msg.content"
+                icon="pi pi-ellipsis-h"
+                severity="secondary"
+                variant="text"
+                rounded
+                size="small"
+                class="!w-6 !h-6"
+                :aria-label="runLabels.moreActions"
+                aria-haspopup="true"
+                data-test-id="chat-reply-menu"
+                @click="openReplyMenu($event, index)"
+              />
+              <span v-if="copiedIndex === index" role="status" data-test-id="chat-copied">
+                {{ runLabels.copied }}
+              </span>
             </div>
           </div>
         </template>
@@ -169,6 +186,8 @@
       </div>
     </div>
 
+    <Menu ref="replyMenu" :model="replyMenuItems" popup data-test-id="chat-reply-actions" />
+
     <!-- Anything that needs answering before the next message: an approval
          prompt, typically. Above the composer because it is a decision to
          make, not a turn that happened. -->
@@ -192,6 +211,7 @@
 import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { renderMarkdown } from '@planetcrust/human-js'
+import Menu from 'primevue/menu'
 import CChatComposer from './CChatComposer.vue'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
 import {
@@ -226,6 +246,11 @@ export interface ChatRunLabels {
   stepWaiting?: string
   today?: string
   yesterday?: string
+  copy?: string
+  copyPlain?: string
+  askAgain?: string
+  copied?: string
+  moreActions?: string
 }
 
 const defaultLabels: Required<ChatRunLabels> = {
@@ -239,6 +264,11 @@ const defaultLabels: Required<ChatRunLabels> = {
   stepWaiting: 'waiting for your approval',
   today: 'Today',
   yesterday: 'Yesterday',
+  copy: 'Copy',
+  copyPlain: 'Copy as plain text',
+  askAgain: 'Ask again',
+  copied: 'Copied',
+  moreActions: 'More actions',
 }
 
 const props = defineProps({
@@ -293,6 +323,11 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // Offers Ask again on the last reply, sent as `retry` with its question.
+  retryable: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const runLabels = computed<Required<ChatRunLabels>>(() => ({ ...defaultLabels, ...props.labels }))
@@ -300,6 +335,7 @@ const runLabels = computed<Required<ChatRunLabels>>(() => ({ ...defaultLabels, .
 const emit = defineEmits<{
   (_e: 'send', _input: string): void
   (_e: 'stop'): void
+  (_e: 'retry', _question: string): void
   (_e: 'trace-select', _traceIndex: number, _type: 'prompt' | 'response'): void
 }>()
 
@@ -337,6 +373,77 @@ function onBubbleClick(msg: ChatMessage) {
   if (msg.traceIndex === undefined) return
   const type = msg.role === 'user' ? 'prompt' : 'response'
   emit('trace-select', msg.traceIndex, type)
+}
+
+function isReply(msg: ChatMessage): boolean {
+  return msg.role === 'agent' || msg.role === 'assistant'
+}
+
+// The reply menu: one menu, filled for the reply it was opened on.
+const replyMenu = ref<any>(null)
+const menuIndex = ref(-1)
+const copiedIndex = ref(-1)
+let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
+function openReplyMenu(event: Event, index: number) {
+  menuIndex.value = index
+  replyMenu.value?.toggle(event)
+}
+
+// The question a reply answers: the last of yours before it.
+function questionBefore(index: number): string {
+  for (let i = index - 1; i >= 0; i--) {
+    const m = visibleMessages.value[i]
+    if (m.role === 'user') return m.content
+  }
+  return ''
+}
+
+const replyMenuItems = computed(() => {
+  const index = menuIndex.value
+  const msg = visibleMessages.value[index]
+  if (!msg) return []
+  const items: any[] = [
+    { label: runLabels.value.copy, icon: 'pi pi-copy', command: () => copy(index, msg.content) },
+    {
+      label: runLabels.value.copyPlain,
+      icon: 'pi pi-align-left',
+      command: () => copy(index, plainText(msg.content)),
+    },
+  ]
+  const question = questionBefore(index)
+  const last = index === visibleMessages.value.length - 1
+  if (props.retryable && last && question && !props.executing && !props.run) {
+    items.push({
+      label: runLabels.value.askAgain,
+      icon: 'pi pi-refresh',
+      command: () => emit('retry', question),
+    })
+  }
+  return items
+})
+
+async function copy(index: number, text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    return
+  }
+  copiedIndex.value = index
+  if (copiedTimer) clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => (copiedIndex.value = -1), 2000)
+}
+
+// A reply's text without its Markdown: paragraphs and list items on lines of
+// their own, list items marked with a bullet.
+function plainText(markdown: string): string {
+  const html = renderMarkdown(markdown)
+    .replace(/<li[^>]*>/gi, '$&• ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|li|h[1-6]|pre|blockquote|tr|div)>/gi, '$&\n')
+  const el = document.createElement('div')
+  el.innerHTML = html
+  return (el.textContent || '').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 function submit(input: string) {
@@ -395,6 +502,7 @@ watch(
 )
 onBeforeUnmount(() => {
   if (ticker) clearInterval(ticker)
+  if (copiedTimer) clearTimeout(copiedTimer)
 })
 
 // How long the run has been going, as m:ss.

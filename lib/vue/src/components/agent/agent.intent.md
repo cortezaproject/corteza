@@ -45,6 +45,10 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   full timestamp as its tooltip, a reply adding how long it took; a day line
   ("Today", "Yesterday", a date) comes before the first timed message and
   wherever the day changes.
+  Every reply has a ⋯ menu: Copy (its Markdown as written) and Copy as plain
+  text, with "Copied" beside the time for two seconds. With `retryable`, the
+  last reply's menu adds Ask again while nothing runs, which emits `retry`
+  with the question it answered; the chat sends that as a new turn below it.
 - `chatRun.ts` — a run as the chat shows it (`newRun`, `applyRunEvent` folding
   the stream's events; text written before a tool call moves to the
   reasoning) and `toChatMessages`: a stored conversation as chat messages,

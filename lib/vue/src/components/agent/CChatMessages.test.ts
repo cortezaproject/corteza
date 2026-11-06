@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CChatMessages from './CChatMessages.vue'
 import { applyRunEvent, newRun } from './chatRun'
@@ -51,5 +51,68 @@ describe('CChatMessages', () => {
     expect(w.find('[data-test-id="chat-activity-toggle"]').attributes('aria-expanded')).toBe(
       'false',
     )
+  })
+
+  // Each reply has a menu: Copy, Copy as plain text, and on the last reply of
+  // a chat that allows it, Ask again with the question it answered.
+  describe('reply menu', () => {
+    const MenuStub = { template: '<div />', methods: { toggle() {} } }
+    const messages = [
+      { role: 'user', content: 'first?' },
+      { role: 'assistant', content: 'One **bold** answer.\n\n- a\n- b' },
+      { role: 'user', content: 'second?' },
+      { role: 'assistant', content: 'Second answer.' },
+    ]
+    const mountReplies = (props: any = {}) =>
+      mount(CChatMessages, {
+        props: { messages, retryable: true, ...props },
+        global: { stubs: { CChatComposer: true, Menu: MenuStub } },
+      })
+    const itemsFor = async (w: any, reply: number) => {
+      await w.findAll('[data-test-id="chat-reply-menu"]')[reply].trigger('click')
+      return (w.vm as any).$.setupState.replyMenuItems as any[]
+    }
+
+    it('has Copy on every reply and Ask again on the last only', async () => {
+      const w = mountReplies()
+      expect(w.findAll('[data-test-id="chat-reply-menu"]')).toHaveLength(2)
+      expect((await itemsFor(w, 0)).map(i => i.label)).toEqual(['Copy', 'Copy as plain text'])
+      expect((await itemsFor(w, 1)).map(i => i.label)).toEqual([
+        'Copy',
+        'Copy as plain text',
+        'Ask again',
+      ])
+    })
+
+    it('has no Ask again while running or where the chat does not allow it', async () => {
+      expect(
+        (await itemsFor(mountReplies({ executing: true }), 1)).map(i => i.label),
+      ).not.toContain('Ask again')
+      expect(
+        (await itemsFor(mountReplies({ retryable: false }), 1)).map(i => i.label),
+      ).not.toContain('Ask again')
+    })
+
+    it('asks the question the reply answered again', async () => {
+      const w = mountReplies()
+      ;(await itemsFor(w, 1))[2].command()
+      expect(w.emitted('retry')).toEqual([['second?']])
+    })
+
+    it('copies the Markdown, or the text without it', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      Object.assign(navigator, { clipboard: { writeText } })
+      const w = mountReplies()
+      const items = await itemsFor(w, 0)
+      await items[0].command()
+      expect(writeText).toHaveBeenLastCalledWith('One **bold** answer.\n\n- a\n- b')
+      await items[1].command()
+      const plain = writeText.mock.calls[1][0]
+      expect(plain).toContain('One bold answer.')
+      expect(plain).toContain('• a')
+      expect(plain).not.toMatch(/[*<]/)
+      await w.vm.$nextTick()
+      expect(w.find('[data-test-id="chat-copied"]').text()).toBe('Copied')
+    })
   })
 })

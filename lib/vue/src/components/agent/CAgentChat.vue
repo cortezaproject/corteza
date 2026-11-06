@@ -114,8 +114,10 @@
       :placeholder="setupNotice ? translations.setup.waiting : translations.placeholder"
       :thinking-label="translations.thinking"
       :labels="translations.run"
+      retryable
       stoppable
       @send="onSend"
+      @retry="onSend"
       @stop="onStop"
     >
       <template #empty>

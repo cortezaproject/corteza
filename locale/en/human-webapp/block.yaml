@@ -37,7 +37,12 @@ agentChat:
   noAgents: No agent configured
   placeholder: Message...
   run:
+    askAgain: Ask again
+    copied: Copied
+    copy: Copy
+    copyPlain: Copy as plain text
     loadingTools: Finding the tools for this
+    moreActions: More actions for this reply
     oneStep: 1 step
     reasoning: Thinking
     stepFailed: did not work

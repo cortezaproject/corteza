@@ -23,7 +23,7 @@ chosen. All three are embedded only by `views/Editor.vue`.
 
 ## Map
 
-- `AiChat.vue` — chat UI over `CChatMessages`; runs the turn through `useAgentTurn` (lib/vue), appends user/agent messages and a trace entry per exchange, renders the approval gate, and can embed an `AiTrace` side panel with two-way selection between messages and trace cards.
+- `AiChat.vue` — chat UI over `CChatMessages`; runs the turn through `useAgentTurn` (lib/vue), appends user/agent messages and a trace entry per exchange, renders the approval gate, sends a reply's Ask again as a new turn (not in a read-only chat), and can embed an `AiTrace` side panel with two-way selection between messages and trace cards.
 - `AiTrace.vue` — read-only trace inspector: injected context (rendered markdown), per-exchange cards of decisions (tool call vs response) with payloads and token usage; exposes `selectExternal`/`highlightLatest` and emits `select`.
 - `AgentToolDialog.vue` — the tool picker: every tool the server offers, grouped by subject, each row carrying its permission and optional per-tool note and namespace/module narrowing. Takes `tools`/`grants`/`namespaces`/`modules`, emits `apply` with the whole grant list. The footer states what Apply would grant, counted through `summaryOf` so it can never disagree with the readout behind it.
 

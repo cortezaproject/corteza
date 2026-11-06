@@ -473,3 +473,31 @@ describe('CAgentChat conversation list', () => {
     expect(row('b').find('[data-testid="agent-list-unseen"]').exists()).toBe(true)
   })
 })
+
+describe('CAgentChat ask again', () => {
+  // Ask again sends the question as a new turn; the reply it got stays above.
+  it('sends the question again below the old reply', async () => {
+    const s = controlledStream()
+    const w = mountChat()
+    await flushPromises()
+    const vm = w.vm as any
+    const store = vm.$.setupState.agentStore
+    store.setActiveAgentID('1')
+    store.addMessage('1', { role: 'user', content: 'how many leads?' })
+    store.addMessage('1', { role: 'agent', content: 'Error: the model timed out.' })
+    await flushPromises()
+
+    w.findComponent({ name: 'CChatMessages' }).vm.$emit('retry', 'how many leads?')
+    await flushPromises()
+
+    const conv = store.conversations['1'][0]
+    expect(conv.messages.map((m: any) => m.content)).toEqual([
+      'how many leads?',
+      'Error: the model timed out.',
+      'how many leads?',
+    ])
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+    s.end()
+    await flushPromises()
+  })
+})

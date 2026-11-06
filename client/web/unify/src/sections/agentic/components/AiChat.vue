@@ -13,7 +13,9 @@
         :thinking-label="$t('agent.editor.chat.thinking')"
         :selected-trace-index="selectedTraceIndex"
         :selected-trace-type="selectedTraceType"
+        :retryable="!readonly && !isCreate"
         @send="sendChatMessage"
+        @retry="sendChatMessage"
         @trace-select="selectTrace"
       >
         <!-- What the agent stopped to ask about. It sits above the composer

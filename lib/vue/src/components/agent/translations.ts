@@ -49,6 +49,11 @@ export interface AgentChatTranslations {
     stepWaiting: string
     today: string
     yesterday: string
+    copy: string
+    copyPlain: string
+    askAgain: string
+    copied: string
+    moreActions: string
   }
   // What a run that found no AI provider to use says, to someone who can set
   // one up and to someone who cannot.
@@ -109,6 +114,11 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       stepWaiting: k('run.stepWaiting'),
       today: k('run.today'),
       yesterday: k('run.yesterday'),
+      copy: k('run.copy'),
+      copyPlain: k('run.copyPlain'),
+      askAgain: k('run.askAgain'),
+      copied: k('run.copied'),
+      moreActions: k('run.moreActions'),
     },
     setup: {
       noProvider: k('setup.noProvider'),
