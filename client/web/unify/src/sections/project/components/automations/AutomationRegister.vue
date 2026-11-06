@@ -82,7 +82,7 @@
           <template #body="{ data: a }">
             <CEntityLabel
               size="sm"
-              :hue="hueOf(a)"
+              :hue="a.tile.hue"
               :subtitle="excerptOf(a)"
               :data-test-id="`au-row-${a.id}`"
             >
@@ -90,12 +90,20 @@
                 <CMarkdownLine :source="a.facts.description" />
               </template>
               <template #icon>
-                <i
+                <span
                   v-tooltip.top="$t(`${BASE}.types.${a.kind}`)"
-                  :class="ADAPTERS[a.kind].icon"
+                  class="w-full h-full grid place-items-center"
                   :aria-label="$t(`${BASE}.types.${a.kind}`)"
                   :data-test-id="`au-row-icon-${a.kind}`"
-                />
+                >
+                  <img
+                    v-if="a.tile.image"
+                    :src="a.tile.image"
+                    alt=""
+                    class="w-full h-full object-contain p-1 bg-white"
+                  />
+                  <i v-else :class="a.tile.icon" />
+                </span>
               </template>
               <template #title>
                 <span class="inline-flex flex-wrap items-center gap-1.5">
@@ -165,19 +173,27 @@
       <CCard
         v-for="a in rows"
         :key="a.id"
-        :icon="ADAPTERS[a.kind].icon"
-        :hue="a.facts.enabled ? ADAPTERS[a.kind].hue : 'gray'"
+        :icon="a.tile.icon"
+        :hue="a.tile.hue"
         :clickable="editorOpen[a.kind]"
         :data-test-id="`au-card-${a.id}`"
         @click="openEditor(a)"
       >
         <template #icon>
-          <i
+          <span
             v-tooltip.top="$t(`${BASE}.types.${a.kind}`)"
-            :class="ADAPTERS[a.kind].icon"
+            class="w-full h-full grid place-items-center"
             :aria-label="$t(`${BASE}.types.${a.kind}`)"
             :data-test-id="`au-card-type-${a.kind}`"
-          />
+          >
+            <img
+              v-if="a.tile.image"
+              :src="a.tile.image"
+              alt=""
+              class="w-full h-full object-contain p-1 bg-white"
+            />
+            <i v-else :class="a.tile.icon" />
+          </span>
         </template>
         <template #title>
           <span class="inline-flex flex-wrap items-center gap-1.5">
@@ -233,6 +249,7 @@
 </template>
 
 <script setup>
+import { cardTile } from '@/utils/itemNav'
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { NoID } from '@planetcrust/human-js'
@@ -305,6 +322,7 @@ const KINDS = ['taq', 'workflow']
 const ADAPTERS = {
   taq: {
     keys: BASE,
+    kind: 'automation:ng-automation',
     ...resourceKind('automation:ng-automation'),
     idKey: 'automationID',
     async list(projectID) {
@@ -319,6 +337,7 @@ const ADAPTERS = {
   },
   workflow: {
     keys: `${BASE}.workflows`,
+    kind: 'automation:workflow',
     ...resourceKind('automation:workflow'),
     idKey: 'workflowID',
     async list(projectID) {
@@ -363,6 +382,12 @@ const all = computed(() =>
       kind,
       rawID: String(x[ADAPTERS[kind].idKey]),
       facts: ADAPTERS[kind].facts(x, { triggers: triggers.value, modules: modules.value }),
+      tile: cardTile({
+        icon: x.meta?.icon,
+        color: x.meta?.color,
+        kind: ADAPTERS[kind].kind,
+        active: kind === 'taq' ? x.enabled !== false : !!x.enabled,
+      }),
     })),
   ),
 )
@@ -423,8 +448,6 @@ const countsLabel = computed(() => {
     ' · ',
   )
 })
-
-const hueOf = r => (r.facts.enabled ? ADAPTERS[r.kind].hue : 'gray')
 
 const nameOf = r => r.facts.name || t(own(r.kind, 'untitled'))
 

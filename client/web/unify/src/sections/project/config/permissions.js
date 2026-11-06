@@ -26,6 +26,7 @@ import { sortAutomations, sortWorkflows, taqName, workflowName } from './automat
 import { chatbotName, sortChatbots } from './chatbots'
 import { customAppName, sortCustomApps } from './customApps'
 import { sortModules } from './dataLayer'
+import { cardTile } from '@/utils/itemNav'
 import { buildTree, flattenTree, isRecordPage } from './pages'
 
 export const RES = {
@@ -225,7 +226,7 @@ export const buildPermissionGroups = ({
       key: `agent:${a.agentID}`,
       kind: 'agent',
       name: agentName(a) || String(a.agentID),
-      ...resourceKind('system:agent'),
+      ...cardTile({ icon: a.meta?.icon, color: a.meta?.color, kind: 'system:agent' }),
       state: a.status === 'active' ? '' : 'inactive',
       depth: 0,
       verbs: agentVerbs(String(a.agentID)),
@@ -234,7 +235,7 @@ export const buildPermissionGroups = ({
       key: `chatbot:${c.chatbotID}`,
       kind: 'chatbot',
       name: chatbotName(c) || String(c.chatbotID),
-      ...resourceKind('system:chatbot'),
+      ...cardTile({ icon: c.icon, color: c.color, kind: 'system:chatbot' }),
       state: c.enabled ? '' : 'disabled',
       depth: 0,
       verbs: chatbotVerbs(String(c.chatbotID)),
@@ -244,7 +245,7 @@ export const buildPermissionGroups = ({
         key: `taq:${a.automationID}`,
         kind: 'taq',
         name: taqName(a) || String(a.automationID),
-        ...resourceKind('automation:ng-automation'),
+        ...cardTile({ icon: a.meta?.icon, color: a.meta?.color, kind: 'automation:ng-automation' }),
         state: a.enabled === false ? 'disabled' : '',
         depth: 0,
         verbs: taqVerbs(String(a.automationID)),
@@ -253,7 +254,7 @@ export const buildPermissionGroups = ({
         key: `workflow:${w.workflowID}`,
         kind: 'workflow',
         name: workflowName(w) || String(w.workflowID),
-        ...resourceKind('automation:workflow'),
+        ...cardTile({ icon: w.meta?.icon, color: w.meta?.color, kind: 'automation:workflow' }),
         state: w.enabled ? '' : 'disabled',
         depth: 0,
         verbs: workflowVerbs(String(w.workflowID)),

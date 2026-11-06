@@ -49,11 +49,14 @@
           <template #body="{ data: a }">
             <CEntityLabel
               size="sm"
-              :icon="ICON"
-              :hue="hueOf(a.facts)"
+              :icon="a.tile.icon"
+              :hue="a.tile.hue"
               :subtitle="$t('project.console.agents.noDescription')"
               :data-test-id="`ag-row-${a.agentID}`"
             >
+              <template v-if="a.tile.image" #icon>
+                <img :src="a.tile.image" alt="" class="w-full h-full object-contain p-1 bg-white" />
+              </template>
               <template #title>
                 <span class="inline-flex flex-wrap items-center gap-1.5">
                   {{ a.facts.name }}
@@ -127,13 +130,16 @@
       <CCard
         v-for="a in rows"
         :key="a.agentID"
-        :icon="ICON"
-        :hue="a.facts.active ? AGENT.hue : 'gray'"
+        :icon="a.tile.icon"
+        :hue="a.tile.hue"
         :subtitle="$t('project.console.agents.agent')"
         clickable
         :data-test-id="`ag-card-${a.agentID}`"
         @click="openEditor(a)"
       >
+        <template v-if="a.tile.image" #icon>
+          <img :src="a.tile.image" alt="" class="w-full h-full object-contain p-1 bg-white" />
+        </template>
         <template #title>
           <span class="inline-flex flex-wrap items-center gap-1.5">
             <span data-test-id="ag-card-name">{{ a.facts.name }}</span>
@@ -191,9 +197,10 @@
 </template>
 
 <script setup>
+import { cardTile } from '@/utils/itemNav'
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, resourceKind, useHeldLoading } from '@planetcrust/human-vue'
+import { components, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -228,8 +235,6 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const FLOW = '3.4'
-const AGENT = resourceKind('system:agent')
-const ICON = AGENT.icon
 
 const {
   CCard,
@@ -262,6 +267,12 @@ const all = computed(() =>
   agents.value.map(a => ({
     agentID: String(a.agentID),
     facts: agentFacts(a, providers.value),
+    tile: cardTile({
+      icon: a.meta?.icon,
+      color: a.meta?.color,
+      kind: 'system:agent',
+      active: a.status === 'active',
+    }),
   })),
 )
 
@@ -307,8 +318,6 @@ const countsLabel = computed(() => {
     t('project.console.agents.activeCount', { count: active }),
   ].join(' · ')
 })
-
-const hueOf = facts => (facts.active ? AGENT.hue : 'gray')
 
 // One state: inactive, active, or active but not yet invocable and why.
 const statusOf = facts => {

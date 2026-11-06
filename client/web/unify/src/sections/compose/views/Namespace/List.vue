@@ -110,13 +110,7 @@
               </CPill>
             </template>
             <template #icon>
-              <Avatar
-                :label="namespace.meta.logoEnabled ? null : getInitials(namespace)"
-                :image="namespace.meta.logoEnabled ? namespace.meta.logo || mainLogo : null"
-                :pt="{ image: { class: 'object-contain' } }"
-                class="w-10 h-10 text-sm font-bold"
-                :class="{ 'text-muted-color bg-emphasis': !namespace.meta.logoEnabled }"
-              />
+              <NamespaceTile :namespace="namespace" />
             </template>
             <CMarkdownLine v-if="namespace.meta.description" :source="namespace.meta.description" />
             <span v-else class="text-muted-color" data-test-id="namespace-card-no-description">
@@ -240,13 +234,7 @@
 
       <template #body-name="{ data }">
         <div class="flex items-center gap-2">
-          <Avatar
-            :label="data.meta?.logoEnabled ? null : getInitials(data)"
-            :image="data.meta?.logoEnabled ? data.meta?.logo || mainLogo : null"
-            :pt="{ image: { class: 'object-contain' } }"
-            :class="{ 'text-muted-color bg-emphasis': !data.meta?.logoEnabled }"
-            class="font-bold shrink-0 mr-1 !w-10 !h-10 !text-sm"
-          />
+          <NamespaceTile :namespace="data" class="mr-1" />
           <div class="flex flex-col min-w-0">
             <span class="flex flex-wrap items-center gap-2">
               <span class="text-sm whitespace-normal break-words">{{ data.name || '—' }}</span>
@@ -320,7 +308,8 @@ const projectLabels = { byID: {}, loaded: false }
 
 <script setup>
 import NamespaceImporter from '@/sections/compose/components/Namespaces/NamespaceImporter.vue'
-import { useBrandLogo, useNamespaceStore } from '@planetcrust/human-vue'
+import NamespaceTile from '@/sections/compose/components/NamespaceTile.vue'
+import { useNamespaceStore } from '@planetcrust/human-vue'
 import {
   changedAtText,
   changedAtField,
@@ -360,7 +349,6 @@ const $ComposeAPI = inject('$ComposeAPI')
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')
 
-const mainLogo = useBrandLogo('main')
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
 const namespaceStore = useNamespaceStore()
@@ -489,17 +477,6 @@ const cardMenuItems = ref([])
 function showCardMenu(event, namespace) {
   cardMenuItems.value = getActionsMenuItems(namespace)
   cardMenuRef.value?.show(event, event.currentTarget)
-}
-
-function getInitials(ns) {
-  let base = ns?.name || ns?.slug || ''
-  if (base.length <= 3) return base.toUpperCase()
-  const initials = base
-    .split(/\s+/)
-    .map(w => w[0])
-    .filter(c => /[a-zA-Z]/.test(c))
-    .join('')
-  return (initials.slice(0, 3) || base.slice(0, 3)).toUpperCase()
 }
 
 // List mode

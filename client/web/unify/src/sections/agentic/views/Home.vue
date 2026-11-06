@@ -54,22 +54,25 @@
       </template>
 
       <template #body-name="{ data }">
-        <div class="flex flex-col">
-          <span class="flex items-center gap-2 flex-wrap">
-            {{ data.meta?.short || '-' }}
-            <CTypeChip
-              v-if="data.meta?.system"
-              icon="pi pi-box"
-              :label="$t('agent.list.builtIn')"
-            />
-            <CLabelList :labels="data.labels" :projectID="data.projectID" />
-          </span>
-          <span
-            v-if="data.meta?.description"
-            class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
-          >
-            <CMarkdownLine :source="data.meta.description" />
-          </span>
+        <div class="flex items-center gap-3">
+          <ItemTile :icon="data.meta?.icon" :color="data.meta?.color" kind="system:agent" />
+          <div class="flex flex-col">
+            <span class="flex items-center gap-2 flex-wrap">
+              {{ data.meta?.short || '-' }}
+              <CTypeChip
+                v-if="data.meta?.system"
+                icon="pi pi-box"
+                :label="$t('agent.list.builtIn')"
+              />
+              <CLabelList :labels="data.labels" :projectID="data.projectID" />
+            </span>
+            <span
+              v-if="data.meta?.description"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
+            >
+              <CMarkdownLine :source="data.meta.description" />
+            </span>
+          </div>
         </div>
       </template>
 
@@ -113,6 +116,7 @@
 </template>
 
 <script setup>
+import ItemTile from '@/components/ItemTile.vue'
 import {
   changedAtText,
   changedAtField,

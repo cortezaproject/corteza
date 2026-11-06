@@ -87,6 +87,19 @@ describe('what each row shows besides its cells', () => {
     expect(find(rows, 'field:20:21').fieldKind).toBe('DateTime')
   })
 
+  it('gives an agent, chatbot, TAQ or workflow its own icon and colour', () => {
+    const rows = shown({
+      agents: [{ agentID: '40', status: 'active', meta: { icon: 'pi pi-bolt', color: 'rose' } }],
+      chatbots: [{ chatbotID: '50', enabled: true, icon: 'pi pi-inbox', color: 'teal' }],
+      taqs: [{ automationID: '60', meta: { icon: { type: 'name', value: 'bell' } } }],
+      workflows: [{ workflowID: '70', enabled: true, meta: { icon: 'pi pi-truck' } }],
+    })
+    expect(find(rows, 'agent:40')).toMatchObject({ icon: 'pi pi-bolt', hue: 'rose' })
+    expect(find(rows, 'chatbot:50')).toMatchObject({ icon: 'pi pi-inbox', hue: 'teal' })
+    expect(find(rows, 'taq:60')).toMatchObject({ icon: 'pi pi-bell', hue: 'orange' })
+    expect(find(rows, 'workflow:70')).toMatchObject({ icon: 'pi pi-truck', hue: 'teal' })
+  })
+
   it('gives every other resource its register icon and hue', () => {
     const rows = shown({
       agents: [{ agentID: '40', status: 'active' }],

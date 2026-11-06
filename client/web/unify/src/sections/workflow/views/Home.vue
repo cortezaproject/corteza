@@ -64,35 +64,38 @@
       </template>
 
       <template #body-name="{ data }">
-        <div class="flex flex-col gap-1">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span>{{ data.meta?.name || data.handle || '-' }}</span>
-            <CTypeChip v-if="data.meta?.subWorkflow" :label="$t('general.subworkflow')" />
-            <CLabelList :labels="data.labels" :projectID="data.projectID" />
-          </div>
-          <span
-            v-if="data.meta?.description"
-            class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
-          >
-            <CMarkdownLine :source="data.meta.description" />
-          </span>
-          <div
-            v-for="group in getWorkflowLabels(data)"
-            :key="'group-' + group.namespaceID"
-            class="flex items-center flex-wrap gap-1"
-          >
-            <CTypeChip
-              v-tooltip.top="$t('general.filter.namespace.label')"
-              resource="compose:namespace"
-              :label="group.namespaceName"
-            />
-            <CTypeChip
-              v-for="mod in group.modules"
-              :key="mod.id"
-              v-tooltip.top="$t('general.filter.module.label')"
-              resource="compose:module"
-              :label="mod.name"
-            />
+        <div class="flex items-center gap-3">
+          <ItemTile :icon="data.meta?.icon" :color="data.meta?.color" kind="automation:workflow" />
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span>{{ data.meta?.name || data.handle || '-' }}</span>
+              <CTypeChip v-if="data.meta?.subWorkflow" :label="$t('general.subworkflow')" />
+              <CLabelList :labels="data.labels" :projectID="data.projectID" />
+            </div>
+            <span
+              v-if="data.meta?.description"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
+            >
+              <CMarkdownLine :source="data.meta.description" />
+            </span>
+            <div
+              v-for="group in getWorkflowLabels(data)"
+              :key="'group-' + group.namespaceID"
+              class="flex items-center flex-wrap gap-1"
+            >
+              <CTypeChip
+                v-tooltip.top="$t('general.filter.namespace.label')"
+                resource="compose:namespace"
+                :label="group.namespaceName"
+              />
+              <CTypeChip
+                v-for="mod in group.modules"
+                :key="mod.id"
+                v-tooltip.top="$t('general.filter.module.label')"
+                resource="compose:module"
+                :label="mod.name"
+              />
+            </div>
           </div>
         </div>
       </template>
@@ -155,6 +158,7 @@
 </template>
 
 <script setup>
+import ItemTile from '@/components/ItemTile.vue'
 import {
   changedAtText,
   changedAtField,

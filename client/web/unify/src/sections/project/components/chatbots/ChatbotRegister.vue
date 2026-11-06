@@ -49,11 +49,14 @@
           <template #body="{ data: c }">
             <CEntityLabel
               size="sm"
-              :icon="ICON"
-              :hue="hueOf(c.facts)"
+              :icon="c.tile.icon"
+              :hue="c.tile.hue"
               :subtitle="excerptOf(c.facts)"
               :data-test-id="`cb-row-${c.chatbotID}`"
             >
+              <template v-if="c.tile.image" #icon>
+                <img :src="c.tile.image" alt="" class="w-full h-full object-contain p-1 bg-white" />
+              </template>
               <template #title>
                 <span class="inline-flex flex-wrap items-center gap-1.5">
                   {{ c.facts.name }}
@@ -123,12 +126,15 @@
       <CCard
         v-for="c in rows"
         :key="c.chatbotID"
-        :icon="ICON"
-        :hue="c.facts.enabled ? CHATBOT.hue : 'gray'"
+        :icon="c.tile.icon"
+        :hue="c.tile.hue"
         clickable
         :data-test-id="`cb-card-${c.chatbotID}`"
         @click="openEditor(c)"
       >
+        <template v-if="c.tile.image" #icon>
+          <img :src="c.tile.image" alt="" class="w-full h-full object-contain p-1 bg-white" />
+        </template>
         <template #title>
           <span class="inline-flex flex-wrap items-center gap-1.5">
             <span data-test-id="cb-card-name">{{ c.facts.name }}</span>
@@ -190,9 +196,10 @@
 </template>
 
 <script setup>
+import { cardTile } from '@/utils/itemNav'
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, resourceKind, useHeldLoading } from '@planetcrust/human-vue'
+import { components, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -228,8 +235,6 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const FLOW = '3.5'
-const CHATBOT = resourceKind('system:chatbot')
-const ICON = CHATBOT.icon
 const BASE = 'project.console.chatbots'
 
 const {
@@ -261,6 +266,7 @@ const all = computed(() =>
   chatbots.value.map(c => ({
     chatbotID: String(c.chatbotID),
     facts: chatbotFacts(c, agents.value),
+    tile: cardTile({ icon: c.icon, color: c.color, kind: 'system:chatbot', active: !!c.enabled }),
   })),
 )
 
@@ -307,8 +313,6 @@ const countsLabel = computed(() => {
     ' · ',
   )
 })
-
-const hueOf = facts => (facts.enabled ? CHATBOT.hue : 'gray')
 
 const kindOf = facts =>
   facts.steps

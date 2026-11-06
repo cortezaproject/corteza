@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { itemNavGroups, itemRow, itemTile } from './itemNav'
+import { cardTile, itemNavGroups, itemRow, itemTile } from './itemNav'
 
 const KIND = 'pi pi-sparkles'
 
@@ -68,5 +68,37 @@ describe('itemNavGroups', () => {
     expect(first.label).toBeUndefined()
     expect(second).toMatchObject({ label: 'Agents', hue: 'violet', count: 3 })
     expect(second.items.map(i => i.label)).toEqual(['a', 'b', 'C'])
+  })
+})
+
+describe('cardTile', () => {
+  it('draws its own icon and colour', () => {
+    expect(cardTile({ icon: 'pi pi-bolt', color: 'rose', kind: 'system:agent' })).toEqual({
+      image: '',
+      icon: 'pi pi-bolt',
+      hue: 'rose',
+    })
+  })
+
+  it("falls back to its kind's icon and hue", () => {
+    expect(cardTile({ kind: 'system:chatbot' })).toEqual({
+      image: '',
+      icon: 'pi pi-comments',
+      hue: 'red',
+    })
+  })
+
+  it('turns gray while inactive, keeping its own icon', () => {
+    expect(
+      cardTile({ icon: 'pi pi-bolt', color: 'rose', kind: 'system:agent', active: false }),
+    ).toEqual({ image: '', icon: 'pi pi-bolt', hue: 'gray' })
+  })
+
+  it("draws a TAQ's logo over its kind's icon", () => {
+    const tile = cardTile({
+      icon: { type: 'url', value: 'https://x/y.png' },
+      kind: 'automation:ng-automation',
+    })
+    expect(tile.image).toBe('https://x/y.png')
   })
 })

@@ -24,8 +24,12 @@ vi.mock('@planetcrust/human-vue', async () => ({
   components: {
     CInputSelect: (await import('@planetcrust/human-vue/src/components/input/CInputSelect.vue'))
       .default,
+    CIconTile: (await import('@planetcrust/human-vue/src/components/card/CIconTile.vue')).default,
   },
   useNamespaceStore: () => namespaceStore,
+  useBrandLogo: () => ({ value: '' }),
+  isHue: () => false,
+  resourceKind: () => ({ icon: 'pi pi-box', hue: 'indigo' }),
 }))
 
 import CSidebarNamespaceSwitcher from './CSidebarNamespaceSwitcher.vue'
@@ -67,8 +71,14 @@ const mountSwitcher = () =>
     },
   })
 
-const optionLabels = () =>
-  [...document.body.querySelectorAll('[role="option"]')].map(li => li.textContent.trim())
+// An element's text without the namespace tile's initials before the name.
+const nameIn = el => {
+  const copy = el.cloneNode(true)
+  copy.querySelectorAll('[data-test-id="namespace-tile"]').forEach(t => t.remove())
+  return copy.textContent.trim()
+}
+
+const optionLabels = () => [...document.body.querySelectorAll('[role="option"]')].map(nameIn)
 
 const open = async () => {
   await wrapper.find('[role="combobox"]').trigger('click')
@@ -105,6 +115,20 @@ describe('CSidebarNamespaceSwitcher search', () => {
     await open()
 
     await search('sales')
-    expect(wrapper.find('[data-pc-section="label"]').text()).toBe('Alpha CRM')
+    expect(nameIn(wrapper.find('[data-pc-section="label"]').element)).toBe('Alpha CRM')
+  })
+})
+
+describe('CSidebarNamespaceSwitcher tiles', () => {
+  it("draws each namespace's tile before its name, in the field and the menu", async () => {
+    wrapper = mountSwitcher()
+    expect(wrapper.find('[data-pc-section="label"] [data-test-id="namespace-tile"]').text()).toBe(
+      'AC',
+    )
+    await open()
+    const tiles = [
+      ...document.body.querySelectorAll('[role="option"] [data-test-id="namespace-tile"]'),
+    ]
+    expect(tiles.map(t => t.textContent.trim())).toEqual(['AC', 'BS', 'G'])
   })
 })

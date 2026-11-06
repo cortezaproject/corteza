@@ -55,31 +55,38 @@
       </template>
 
       <template #body-name="{ data }">
-        <div class="flex flex-col">
-          <div class="flex flex-wrap items-center gap-2">
-            <span>{{ data.meta?.short || $t('list.untitled') }}</span>
-            <CPill
-              v-if="issuesOf(data).length"
-              v-tooltip.bottom="
-                issuesOf(data)
-                  .map(i => i.message)
-                  .join('\n')
-              "
-              tone="negative"
-              variant="outline"
-              icon="pi pi-exclamation-triangle"
-              data-test-id="taq-list-issues"
+        <div class="flex items-center gap-3">
+          <ItemTile
+            :icon="data.meta?.icon"
+            :color="data.meta?.color"
+            kind="automation:ng-automation"
+          />
+          <div class="flex flex-col">
+            <div class="flex flex-wrap items-center gap-2">
+              <span>{{ data.meta?.short || $t('list.untitled') }}</span>
+              <CPill
+                v-if="issuesOf(data).length"
+                v-tooltip.bottom="
+                  issuesOf(data)
+                    .map(i => i.message)
+                    .join('\n')
+                "
+                tone="negative"
+                variant="outline"
+                icon="pi pi-exclamation-triangle"
+                data-test-id="taq-list-issues"
+              >
+                {{ $t('automation.taq.list.issues', issuesOf(data).length) }}
+              </CPill>
+              <CLabelList :labels="data.labels" :projectID="data.projectID" />
+            </div>
+            <span
+              v-if="data.meta?.description"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
             >
-              {{ $t('automation.taq.list.issues', issuesOf(data).length) }}
-            </CPill>
-            <CLabelList :labels="data.labels" :projectID="data.projectID" />
+              <CMarkdownLine :source="data.meta.description" />
+            </span>
           </div>
-          <span
-            v-if="data.meta?.description"
-            class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
-          >
-            <CMarkdownLine :source="data.meta.description" />
-          </span>
         </div>
       </template>
 
@@ -125,6 +132,7 @@
 </template>
 
 <script setup>
+import ItemTile from '@/components/ItemTile.vue'
 import {
   changedAtText,
   changedAtField,

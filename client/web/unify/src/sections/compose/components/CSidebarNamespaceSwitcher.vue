@@ -19,10 +19,14 @@
         @update:model-value="handleNamespaceChange"
       >
         <template #value="{ value, placeholder }">
-          {{ value?.name || placeholder }}
+          <span class="flex items-center gap-2 min-w-0">
+            <NamespaceTile v-if="value" :namespace="value" size="xs" />
+            <span class="whitespace-normal break-words">{{ value?.name || placeholder }}</span>
+          </span>
         </template>
         <template #option="{ option }">
           <div class="flex items-center gap-2">
+            <NamespaceTile :namespace="option" size="xs" />
             <span>{{ option.name }}</span>
           </div>
         </template>
@@ -59,6 +63,7 @@
 import { components, useNamespaceStore } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import NamespaceTile from './NamespaceTile.vue'
 
 const { CInputSelect } = components
 

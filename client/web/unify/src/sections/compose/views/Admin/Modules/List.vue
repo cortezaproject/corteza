@@ -78,18 +78,21 @@
       </template>
 
       <template #body-name="{ data }">
-        <div class="flex flex-col">
-          <div class="flex flex-wrap items-center gap-2">
-            <span>{{ data.name }}</span>
-            <CPill v-if="isFederated(data)" tone="info">{{ $t('module.federated') }}</CPill>
-            <CLabelList :labels="data.labels" :projectID="namespace?.projectID" />
+        <div class="flex items-center gap-3">
+          <ItemTile :icon="data.meta?.icon" :color="data.meta?.color" kind="compose:module" />
+          <div class="flex flex-col">
+            <div class="flex flex-wrap items-center gap-2">
+              <span>{{ data.name }}</span>
+              <CPill v-if="isFederated(data)" tone="info">{{ $t('module.federated') }}</CPill>
+              <CLabelList :labels="data.labels" :projectID="namespace?.projectID" />
+            </div>
+            <span
+              v-if="data.meta?.description"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
+            >
+              <CMarkdownLine :source="data.meta.description" />
+            </span>
           </div>
-          <span
-            v-if="data.meta?.description"
-            class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
-          >
-            <CMarkdownLine :source="data.meta.description" />
-          </span>
         </div>
       </template>
 
@@ -133,6 +136,7 @@
 </template>
 
 <script setup>
+import ItemTile from '@/components/ItemTile.vue'
 import {
   changedAtText,
   changedAtField,

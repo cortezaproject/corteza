@@ -1,4 +1,4 @@
-import { isHue } from '@planetcrust/human-vue'
+import { isHue, resourceKind } from '@planetcrust/human-vue'
 import { brandIconUrl } from '@planetcrust/human-js/src/automation/types/icon'
 
 // The navigation of a section that lists one kind of item: the section's own
@@ -52,4 +52,15 @@ export function itemRow({ key, label, search, icon, color, kindIcon, labels, pro
 // hue when it has no colour of its own.
 export function itemTopbarTile({ icon, color, kindIcon, hue }) {
   return { image: '', ...itemTile(icon, kindIcon), hue: isHue(color) ? color : hue }
+}
+
+// An item's tile on a register card or row: its own icon and colour, else its
+// kind's; gray while it is inactive.
+export function cardTile({ icon, color, kind, active = true }) {
+  const own = resourceKind(kind)
+  return {
+    image: '',
+    ...itemTile(icon, own.icon),
+    hue: !active ? 'gray' : isHue(color) ? color : own.hue,
+  }
 }
