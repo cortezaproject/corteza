@@ -8,6 +8,14 @@ const VIEWS = [
 ]
 
 describe('CSegmented', () => {
+  it('is as wide as its options unless fluid', () => {
+    const w = mount(CSegmented, { props: { options: VIEWS } })
+    expect(w.classes()).toContain('w-fit')
+    const f = mount(CSegmented, { props: { options: VIEWS, fluid: true } })
+    expect(f.classes()).toContain('w-full')
+    expect(f.classes()).not.toContain('w-fit')
+  })
+
   it('emits the picked value, and nothing when the chosen one is clicked again', async () => {
     const w = mount(CSegmented, { props: { modelValue: 'cards', options: VIEWS } })
     await w.get('[data-test-id="segment-cards"]').trigger('click')

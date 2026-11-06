@@ -2,7 +2,7 @@
   <div
     role="radiogroup"
     class="bg-emphasis border border-surface rounded-lg p-0.5 gap-0.5"
-    :class="fluid ? 'flex w-full' : 'inline-flex'"
+    :class="fluid ? 'flex w-full' : 'inline-flex w-fit'"
     data-segmented
     @keydown="onKeydown"
   >
@@ -49,7 +49,8 @@ import { computed } from 'vue'
 // and optionValue, each with an optional icon, count and disabled. Picking
 // never clears the value. An option valued '' or null is tested as
 // `<testId>-all`. Disabled, it shows the choice and takes no clicks. Fluid, it
-// fills its container's width and wraps long labels.
+// fills its container's width and wraps long labels; otherwise it is as wide
+// as its options, even in a column that stretches its children.
 defineOptions({ name: 'CSegmented' })
 
 type Option = Record<string, unknown>
