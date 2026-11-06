@@ -2366,8 +2366,13 @@
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
+    "client/web/unify/src/sections/home/components/SetupChecklist.test.js": {
+      "h": "8dd8e6683ac0",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
     "client/web/unify/src/sections/home/components/SetupChecklist.vue": {
-      "h": "19db0ab8fa38",
+      "h": "b0502d61e7b5",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },

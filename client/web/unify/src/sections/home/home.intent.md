@@ -14,6 +14,7 @@ tests:
   - client/web/unify/src/sections/home/band.test.js
   - client/web/unify/src/sections/home/builtinApps.test.js
   - client/web/unify/src/sections/home/composables/useOnboarding.test.js
+  - client/web/unify/src/sections/home/components/SetupChecklist.test.js
   - client/web/unify/src/sections/home/components/SetupReminder.test.js
   - client/web/unify/src/sections/home/components/wizard/WelcomeWizard.test.js
 ---

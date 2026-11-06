@@ -51,6 +51,10 @@ setupReminder:
 setup:
   done: Done
   hide: Hide this checklist
+  hideConfirm:
+    accept: Hide for good
+    message: The checklist will not come back on your home page. While an essential step is still open, a short reminder stays on Home and can open the setup guide.
+    title: Hide the setup checklist for good?
   lead: These steps are still open. They tick themselves as you go.
   open: Not done yet
   openGuide: Open the setup guide

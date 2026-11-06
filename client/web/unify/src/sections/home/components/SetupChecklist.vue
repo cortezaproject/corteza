@@ -1,8 +1,19 @@
 <template>
   <section
-    class="home-band flex flex-col gap-4 p-5 md:flex-row md:gap-8"
+    class="home-band relative flex flex-col gap-4 p-5 pr-12 md:flex-row md:gap-8"
     data-test-id="home-setup-checklist"
   >
+    <Button
+      icon="pi pi-times"
+      variant="text"
+      severity="secondary"
+      size="small"
+      rounded
+      class="!absolute right-2 top-2"
+      :aria-label="$t('home.setup.hide')"
+      data-test-id="home-setup-hide"
+      @click="confirmHide"
+    />
     <div class="flex flex-col gap-2 md:w-2/5">
       <h2 class="m-0 text-xl font-semibold text-color">
         {{ firstTime ? $t('home.setup.welcomeTitle') : $t('home.setup.title') }}
@@ -18,23 +29,14 @@
           {{ $t('home.setup.progress', { done: doneCount, total: steps.length }) }}
         </span>
       </div>
-      <div class="flex flex-wrap gap-x-4 gap-y-1">
+      <div v-if="guide">
         <Button
-          v-if="guide"
           :label="$t('home.setup.openGuide')"
           variant="link"
           size="small"
           class="!p-0"
           data-test-id="home-setup-open-guide"
           @click="$emit('open-guide')"
-        />
-        <Button
-          :label="$t('home.setup.hide')"
-          variant="link"
-          size="small"
-          class="!p-0"
-          data-test-id="home-setup-hide"
-          @click="$emit('hide')"
         />
       </div>
     </div>
@@ -48,12 +50,16 @@
         :data-test-id="`home-setup-step-${step.key}`"
       >
         <span
-          class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
-          :class="step.done ? 'border-green-600 bg-green-600 text-white' : 'border-surface'"
+          class="grid h-6 w-6 shrink-0 place-items-center rounded-full border"
+          :class="
+            step.done
+              ? 'border-transparent bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300'
+              : 'border-surface'
+          "
           :aria-label="step.done ? $t('home.setup.done') : $t('home.setup.open')"
           role="img"
         >
-          <i v-if="step.done" class="pi pi-check text-[0.6rem]" />
+          <i v-if="step.done" class="pi pi-check text-xs" />
         </span>
         <div class="min-w-0 flex-1">
           <div class="text-item-title" :class="{ 'text-muted-color line-through': step.done }">
@@ -76,7 +82,9 @@
 </template>
 
 <script setup>
+import { useConfirmDelete } from '@planetcrust/human-vue'
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 // The instance's setup steps the person may do, ticked from live state.
 const props = defineProps({
@@ -87,7 +95,20 @@ const props = defineProps({
   guide: { type: Boolean, default: false },
 })
 
-defineEmits(['go', 'hide', 'open-guide'])
+const emit = defineEmits(['go', 'hide', 'open-guide'])
+
+const { t } = useI18n()
+const { confirmDelete } = useConfirmDelete()
+
+// Hiding is for good, so it is confirmed first.
+function confirmHide() {
+  confirmDelete({
+    header: t('home.setup.hideConfirm.title'),
+    message: t('home.setup.hideConfirm.message'),
+    acceptProps: { label: t('home.setup.hideConfirm.accept') },
+    onConfirm: () => emit('hide'),
+  })
+}
 
 const doneCount = computed(() => props.steps.filter(s => s.done).length)
 const progress = computed(() =>
