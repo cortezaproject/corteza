@@ -21,7 +21,9 @@
           </div>
           <div
             v-if="!hideSearch || $slots.filter"
-            class="flex-1 flex items-center justify-end gap-2"
+            class="flex items-center justify-end gap-2"
+            :class="hideSearch ? 'shrink-0' : 'flex-1'"
+            data-toolbar-part="actions"
           >
             <div class="flex min-w-0">
               <slot v-if="$slots.filter" name="filter" />
