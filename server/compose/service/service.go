@@ -371,10 +371,16 @@ func isStale(new *time.Time, updatedAt *time.Time, createdAt time.Time) bool {
 	}
 
 	if updatedAt != nil {
-		return !new.Equal(*updatedAt)
+		return !sameMilli(*new, *updatedAt)
 	}
 
-	return !new.Equal(createdAt)
+	return !sameMilli(*new, createdAt)
+}
+
+// sameMilli compares two stamps to the millisecond: a stored time carries
+// microseconds, the stamp a browser echoes back only milliseconds.
+func sameMilli(a, b time.Time) bool {
+	return a.Truncate(time.Millisecond).Equal(b.Truncate(time.Millisecond))
 }
 
 // trim1st removes 1st param and returns only error

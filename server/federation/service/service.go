@@ -7,6 +7,7 @@ import (
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/label"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/store"
@@ -14,7 +15,6 @@ import (
 	"github.com/crusttech/human/server/system/types"
 	"go.uber.org/zap"
 	"time"
-	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 )
 
 type (
@@ -64,9 +64,15 @@ func isStale(new *time.Time, updatedAt *time.Time, createdAt time.Time) bool {
 		return false
 	}
 	if updatedAt != nil {
-		return !new.Equal(*updatedAt)
+		return !sameMilli(*new, *updatedAt)
 	}
-	return !new.Equal(createdAt)
+	return !sameMilli(*new, createdAt)
+}
+
+// sameMilli compares two stamps to the millisecond: a stored time carries
+// microseconds, the stamp a browser echoes back only milliseconds.
+func sameMilli(a, b time.Time) bool {
+	return a.Truncate(time.Millisecond).Equal(b.Truncate(time.Millisecond))
 }
 
 func Initialize(_ context.Context, log *zap.Logger, s store.Storer, c Config) (err error) {
