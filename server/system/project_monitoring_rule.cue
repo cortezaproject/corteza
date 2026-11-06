@@ -18,6 +18,9 @@ _project_monitoring_ruleDefs: {
 		{name: "Notes", type: "string", json: "notes,omitempty"},
 		// What the rule files in Manage each time it fires.
 		{name: "Actions", slice: true, type: _project_monitoring_ruleDefs.ProjectMonitoringRuleAction, json: "actions,omitempty"},
+		// The preset icon and palette colour of its tile wherever it is shown.
+		{name: "Icon", type: "string", json: "icon,omitempty"},
+		{name: "Color", type: "string", json: "color,omitempty"},
 	]}
 	// A Manage request the rule files when it fires: the template it is
 	// filed from, who it is assigned to and who is told.

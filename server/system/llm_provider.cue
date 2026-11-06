@@ -8,6 +8,9 @@ _llm_providerDefs: {
 			LLMProviderMeta: { name: "LLMProviderMeta", fields: [
 				{ name: "Short", type: "string", json: "short" },
 				{ name: "Description", type: "string", json: "description" },
+				// The preset icon and palette colour of its tile wherever it is shown.
+				{ name: "Icon", type: "string", json: "icon,omitempty" },
+				{ name: "Color", type: "string", json: "color,omitempty" },
 			]}
 			LLMProviderConfig: { name: "LLMProviderConfig", fields: [
 				{ name: "PromptURL", type: "string", json: "promptURL" },

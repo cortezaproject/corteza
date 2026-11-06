@@ -18,6 +18,9 @@ _project_runtime_enforcementDefs: {
 		// The attached list the terms were read from.
 		{name: "FileName", type: "string", json: "fileName,omitempty"},
 		{name: "Notes", type: "string", json: "notes,omitempty"},
+		// The preset icon and palette colour of its tile wherever it is shown.
+		{name: "Icon", type: "string", json: "icon,omitempty"},
+		{name: "Color", type: "string", json: "color,omitempty"},
 	]}
 }
 

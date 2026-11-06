@@ -7,6 +7,9 @@ import (
 _chartDefs: {
 	ChartMeta: {name: "ChartMeta", fields: [
 		{name: "Description", type: "string", json: "description,omitempty"},
+		// The preset icon and palette colour of its tile wherever it is shown.
+		{name: "Icon", type: "string", json: "icon,omitempty"},
+		{name: "Color", type: "string", json: "color,omitempty"},
 	]}
 	ChartConfig: {name: "ChartConfig", fields: [
 				{name: "Reports", goType:   "[]*ChartConfigReport", json:   "reports,omitempty"},

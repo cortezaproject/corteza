@@ -8,6 +8,9 @@ _auth_clientDefs: {
 			AuthClientMeta: { name: "AuthClientMeta", fields: [
 				{ name: "Name", type: "string", json: "name" },
 				{ name: "Description", type: "string", json: "description" },
+				// The preset icon and palette colour of its tile wherever it is shown.
+				{ name: "Icon", type: "string", json: "icon,omitempty" },
+				{ name: "Color", type: "string", json: "color,omitempty" },
 			]}
 			AuthClientSecurity: { name: "AuthClientSecurity", fields: [
 				{ name: "ImpersonateUser", type: "uint64", json: "impersonateUser,string,omitempty" },

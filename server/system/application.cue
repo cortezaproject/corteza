@@ -7,6 +7,9 @@ import (
 _applicationDefs: {
 			ApplicationMeta: { name: "ApplicationMeta", fields: [
 				{ name: "Description", type: "string", json: "description,omitempty" },
+				// The preset icon and palette colour of its tile wherever it is shown.
+				{ name: "Icon", type: "string", json: "icon,omitempty" },
+				{ name: "Color", type: "string", json: "color,omitempty" },
 			]}
 			ApplicationUnify: { name: "ApplicationUnify", fields: [
 				{ name: "Name", type: "string", json: "name,omitempty" },

@@ -47,6 +47,8 @@ type (
 		Controls    []string                       `json:"controls,omitempty"`
 		Recipients  []string                       `json:"recipients,omitempty"`
 		Countries   []string                       `json:"countries,omitempty"`
+		Icon        string                         `json:"icon,omitempty"`
+		Color       string                         `json:"color,omitempty"`
 	}
 
 	ProjectSensitiveDataLocation struct {
@@ -234,6 +236,14 @@ func (r ProjectSensitiveDataMeta) Diff(cmp *ProjectSensitiveDataMeta) []*revisio
 
 	if !reflect.DeepEqual(r.Countries, cmp.Countries) {
 		out = append(out, &revisions.Change{Key: "countries", Old: []any{cmp.Countries}, New: []any{r.Countries}})
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

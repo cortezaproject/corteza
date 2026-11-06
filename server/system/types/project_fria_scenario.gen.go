@@ -44,6 +44,8 @@ type (
 		HarmVectorsDescription string   `json:"harmVectorsDescription,omitempty"`
 		Framework              string   `json:"framework,omitempty"`
 		Kind                   string   `json:"kind,omitempty"`
+		Icon                   string   `json:"icon,omitempty"`
+		Color                  string   `json:"color,omitempty"`
 	}
 )
 
@@ -202,6 +204,14 @@ func (r ProjectFriaScenarioMeta) Diff(cmp *ProjectFriaScenarioMeta) []*revisions
 
 	if r.Kind != cmp.Kind {
 		out = append(out, &revisions.Change{Key: "kind", Old: []any{cmp.Kind}, New: []any{r.Kind}})
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

@@ -11,6 +11,9 @@ interface PartialApplication extends Partial<
 
 interface Meta {
   description: string
+  /** Preset icon and palette colour of its tile; empty takes its kind's. */
+  icon?: string
+  color?: string
 }
 
 interface Unify {

@@ -8,6 +8,9 @@ _roleDefs: {
 	RoleMeta: {name: "RoleMeta", fields: [
 				{name: "Description", type: "string", json:             "description,omitempty"},
 				{name: "Context", type:     _roleDefs.RoleContext, ptr: true, json: "context,omitempty"},
+				// The preset icon and palette colour of its tile wherever it is shown.
+				{name: "Icon", type: "string", json: "icon,omitempty"},
+				{name: "Color", type: "string", json: "color,omitempty"},
 	]}
 	RoleContext: {name: "RoleContext", fields: [
 				{name: "Resource", type: "string", slice: true, json: "resourceTypes,omitempty", yaml: "resourceType"},

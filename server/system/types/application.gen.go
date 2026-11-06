@@ -40,6 +40,8 @@ type (
 
 	ApplicationMeta struct {
 		Description string `json:"description,omitempty"`
+		Icon        string `json:"icon,omitempty"`
+		Color       string `json:"color,omitempty"`
 	}
 
 	ApplicationUnify struct {
@@ -222,6 +224,14 @@ func (r ApplicationMeta) Diff(cmp *ApplicationMeta) []*revisions.Change {
 	}
 	if r.Description != cmp.Description {
 		out = append(out, &revisions.Change{Key: "description", Old: []any{cmp.Description}, New: []any{r.Description}})
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

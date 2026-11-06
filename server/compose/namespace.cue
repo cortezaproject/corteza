@@ -14,6 +14,8 @@ _namespaceDefs: {
 				{ name: "HideSidebar", type: "bool", json: "hideSidebar" },
 				{ name: "Subtitle", type: "string", json: "subtitle,omitempty" },
 				{ name: "Description", type: "string", json: "description,omitempty" },
+				// The preset icon and palette colour of its tile wherever it is shown.
+				{ name: "Color", type: "string", json: "color,omitempty" },
 			]}
 		}
 

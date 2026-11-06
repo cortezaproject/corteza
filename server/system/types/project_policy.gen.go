@@ -42,6 +42,8 @@ type (
 		History    []ProjectPolicyHistoryEntry `json:"history,omitempty"`
 		FileName   string                      `json:"fileName,omitempty"`
 		FileSize   string                      `json:"fileSize,omitempty"`
+		Icon       string                      `json:"icon,omitempty"`
+		Color      string                      `json:"color,omitempty"`
 	}
 
 	ProjectPolicyHistoryEntry struct {
@@ -187,6 +189,14 @@ func (r ProjectPolicyMeta) Diff(cmp *ProjectPolicyMeta) []*revisions.Change {
 
 	if r.FileSize != cmp.FileSize {
 		out = append(out, &revisions.Change{Key: "fileSize", Old: []any{cmp.FileSize}, New: []any{r.FileSize}})
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

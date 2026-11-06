@@ -43,6 +43,9 @@ _project_fria_scenarioDefs: {
 		// it records a harm or a benefit (harm | benefit)
 		{name: "Framework", type: "string", json: "framework,omitempty"},
 		{name: "Kind", type: "string", json: "kind,omitempty"},
+		// The preset icon and palette colour of its tile wherever it is shown.
+		{name: "Icon", type: "string", json: "icon,omitempty"},
+		{name: "Color", type: "string", json: "color,omitempty"},
 	]}
 }
 

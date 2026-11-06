@@ -5,9 +5,11 @@ interface Meta {
   subtitle: string
   description: string
   hideSidebar: boolean
-  // Temporary icon & logo URLs
-  // @todo rework this when we rework attachment management
+  // Preset icon and palette colour of its tile; a logo it shows wins over them.
   icon: string
+  color?: string
+  // Temporary logo URL
+  // @todo rework this when we rework attachment management
   logo: string
   logoEnabled: boolean
 }

@@ -41,6 +41,8 @@ type (
 		Steps      []ProjectMonitoringRuleStep   `json:"steps,omitempty"`
 		Notes      string                        `json:"notes,omitempty"`
 		Actions    []ProjectMonitoringRuleAction `json:"actions,omitempty"`
+		Icon       string                        `json:"icon,omitempty"`
+		Color      string                        `json:"color,omitempty"`
 	}
 
 	ProjectMonitoringRuleAction struct {
@@ -204,6 +206,14 @@ func (r ProjectMonitoringRuleMeta) Diff(cmp *ProjectMonitoringRuleMeta) []*revis
 
 	if !reflect.DeepEqual(r.Actions, cmp.Actions) {
 		out = append(out, &revisions.Change{Key: "actions", Old: []any{cmp.Actions}, New: []any{r.Actions}})
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

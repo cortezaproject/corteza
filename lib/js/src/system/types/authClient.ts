@@ -13,6 +13,9 @@ interface PartialAuthClient extends Partial<
 interface AuthClientMeta {
   name: string
   description: string
+  /** Preset icon and palette colour of its tile; empty takes its kind's. */
+  icon?: string
+  color?: string
 }
 
 interface DefSecurity {

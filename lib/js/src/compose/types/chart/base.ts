@@ -16,6 +16,9 @@ export type PartialChart = Partial<BaseChart>
 
 export interface ChartMeta {
   description?: string
+  /** Preset icon and palette colour of its tile; empty takes its kind's. */
+  icon?: string
+  color?: string
 }
 
 // The default dataset post processing function to use.

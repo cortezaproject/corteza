@@ -36,6 +36,8 @@ type (
 		Classification   *ProjectAiSystemClassification `json:"classification,omitempty"`
 		Oversight        *ProjectAiSystemOversight      `json:"oversight,omitempty"`
 		Transparency     *ProjectAiSystemTransparency   `json:"transparency,omitempty"`
+		Icon             string                         `json:"icon,omitempty"`
+		Color            string                         `json:"color,omitempty"`
 	}
 
 	ProjectAiSystemClassification struct {
@@ -202,6 +204,14 @@ func (r ProjectAiSystemMeta) Diff(cmp *ProjectAiSystemMeta) []*revisions.Change 
 			c.Key = "transparency." + c.Key
 			out = append(out, c)
 		}
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

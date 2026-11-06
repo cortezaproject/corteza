@@ -35,6 +35,8 @@ type (
 	RoleMeta struct {
 		Description string       `json:"description,omitempty"`
 		Context     *RoleContext `json:"context,omitempty"`
+		Icon        string       `json:"icon,omitempty"`
+		Color       string       `json:"color,omitempty"`
 	}
 
 	RoleContext struct {
@@ -154,6 +156,14 @@ func (r RoleMeta) Diff(cmp *RoleMeta) []*revisions.Change {
 			c.Key = "context." + c.Key
 			out = append(out, c)
 		}
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

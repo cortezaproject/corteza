@@ -19,6 +19,9 @@ _project_sensitive_dataDefs: {
 		{name: "Controls", slice: true, type: "string", json: "controls,omitempty"},
 		{name: "Recipients", slice: true, type: "string", json: "recipients,omitempty"},
 		{name: "Countries", slice: true, type: "string", json: "countries,omitempty"},
+		// The preset icon and palette colour of its tile wherever it is shown.
+		{name: "Icon", type: "string", json: "icon,omitempty"},
+		{name: "Color", type: "string", json: "color,omitempty"},
 	]}
 
 	// One place the data is held.

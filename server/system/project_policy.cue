@@ -15,6 +15,9 @@ _project_policyDefs: {
 		// Attachment details of a pdf-kind policy.
 		{name: "FileName", type: "string", json: "fileName,omitempty"},
 		{name: "FileSize", type: "string", json: "fileSize,omitempty"},
+		// The preset icon and palette colour of its tile wherever it is shown.
+		{name: "Icon", type: "string", json: "icon,omitempty"},
+		{name: "Color", type: "string", json: "color,omitempty"},
 	]}
 
 	// One published version of a policy.

@@ -12,6 +12,9 @@ interface PartialLlmProvider extends Partial<
 interface LlmProviderMeta {
   short: string
   description: string
+  /** Preset icon and palette colour of its tile; empty takes its kind's. */
+  icon?: string
+  color?: string
 }
 
 interface LlmProviderConfig {

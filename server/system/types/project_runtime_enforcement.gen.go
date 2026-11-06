@@ -44,6 +44,8 @@ type (
 		Source     string   `json:"source,omitempty"`
 		FileName   string   `json:"fileName,omitempty"`
 		Notes      string   `json:"notes,omitempty"`
+		Icon       string   `json:"icon,omitempty"`
+		Color      string   `json:"color,omitempty"`
 	}
 )
 
@@ -182,6 +184,14 @@ func (r ProjectRuntimeEnforcementMeta) Diff(cmp *ProjectRuntimeEnforcementMeta) 
 
 	if r.Notes != cmp.Notes {
 		out = append(out, &revisions.Change{Key: "notes", Old: []any{cmp.Notes}, New: []any{r.Notes}})
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

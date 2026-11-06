@@ -13,6 +13,9 @@ interface PartialRole extends Partial<
 interface Meta {
   description: string
   context: MetaContext
+  /** Preset icon and palette colour of its tile; empty takes its kind's. */
+  icon?: string
+  color?: string
 }
 
 interface MetaContext {

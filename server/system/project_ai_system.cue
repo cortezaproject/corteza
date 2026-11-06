@@ -25,6 +25,9 @@ _project_ai_systemDefs: {
 				// What deployers (Art. 13) and the people interacting with the
 				// system (Art. 50) are told, one prose answer per point.
 				{name: "Transparency", type: _project_ai_systemDefs.ProjectAiSystemTransparency, ptr: true, json: "transparency,omitempty"},
+				// The preset icon and palette colour of its tile wherever it is shown.
+				{ name: "Icon", type: "string", json: "icon,omitempty" },
+				{ name: "Color", type: "string", json: "color,omitempty" },
 			]}
 			// One answer per classification step, by the step's key. A step
 			// left unanswered is empty; a multi-choice step holds every option

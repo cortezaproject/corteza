@@ -17,6 +17,9 @@ _project_dpiaDefs: {
 		// The answers to the GDPR Art. 35 screening questions; the result is
 		// worked out from them.
 		{name: "Classification", type: _project_dpiaDefs.ProjectDpiaClassification, ptr: true, json: "classification,omitempty"},
+		// The preset icon and palette colour of its tile wherever it is shown.
+		{name: "Icon", type: "string", json: "icon,omitempty"},
+		{name: "Color", type: "string", json: "color,omitempty"},
 	]}
 	// One answer per screening step, by the step's key. A step left
 	// unanswered is empty; a multi-choice step holds every option picked,

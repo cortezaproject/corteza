@@ -37,6 +37,8 @@ type (
 		Subjects       string                     `json:"subjects"`
 		Resources      []string                   `json:"resources"`
 		Classification *ProjectDpiaClassification `json:"classification,omitempty"`
+		Icon           string                     `json:"icon,omitempty"`
+		Color          string                     `json:"color,omitempty"`
 	}
 
 	ProjectDpiaClassification struct {
@@ -164,6 +166,14 @@ func (r ProjectDpiaMeta) Diff(cmp *ProjectDpiaMeta) []*revisions.Change {
 			c.Key = "classification." + c.Key
 			out = append(out, c)
 		}
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out
