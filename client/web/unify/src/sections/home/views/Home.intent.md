@@ -16,7 +16,8 @@ tests:
 
 The page a signed-in person starts from: the assistant in the middle, with
 who they are greeted as and their recent conversations; setting the instance
-up, or a welcome, across the top; what needs their attention beside it. Every
+up, or a welcome, above it; what needs their attention in a column on the
+right. Every
 application they can see is in the section's left sidebar
 (`sidebar/HomeSidebar.vue`).
 
@@ -25,8 +26,8 @@ application they can see is in the section's left sidebar
 - Greeting by time of day with the person's first name (name, else handle,
   else email), and today's date in the UI locale.
 - The router's `denied` and `homeUnavailable` query values each show a notice
-  across the top of the page.
-- The band (`band.js`), across the top under any notice, once permissions,
+  at the top of the middle column.
+- The band (`band.js`), at the top of the middle column under any notice, once permissions,
   applications and the instance facts are loaded: the setup checklist (headed as a welcome until the wizard is
   closed), the setup reminder, or the welcome card. A checklist step's
   action opens the setup guide on that step; the checklist's ✕ hides it once the
@@ -45,15 +46,16 @@ application they can see is in the section's left sidebar
   drawn at random each visit from the presets the person can act on
   (`askPresets.js`); the ⋯ chip opens every one of those presets in groups.
 - Asking, typed or a suggestion, queues the question and turns the page into
-  the conversation (`?chat=1`): `CAgentChat` in the middle, its list over the
-  chat, which sends the queued question as a new conversation. Its ✕, or the
+  the conversation (`?chat=1`): the box slides down to the foot of the page
+  while the rest fades (at once under reduced motion), then `CAgentChat` fades
+  in across the page's full width, its list over the chat, which sends the queued question as a new conversation. Its ✕, or the
   browser's Back, returns to the page; a page loaded on `?chat=1` opens the
   latest conversation. The drawer and this chat share the same conversations.
 - Recent conversations, under the Ask box: the five newest across the agents
   the drawer offers (`sidebarAgents`, read here since the topbar's assistant
   button is not on Home), each opening in the middle.
-- Needs your attention, on the right from 1280 px and under the Ask box below
-  it: `CNotificationsDigest` over the shared notifications store; opening one
+- Needs your attention, its own column on the right from the top from
+  1280 px, under everything below it: `CNotificationsDigest` over the shared notifications store; opening one
   marks it read and opens what it points at; See all opens the notifications
   sidebar.
 

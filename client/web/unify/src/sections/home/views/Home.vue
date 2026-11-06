@@ -1,7 +1,11 @@
 <template>
   <!-- The conversation, once a question is asked or a recent one opened -->
-  <div v-if="chatting" class="flex h-full flex-col px-4 py-4 md:px-8" data-test-id="home-chat">
-    <div class="home-panel mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden">
+  <div
+    v-if="chatting"
+    class="home-chat-in flex h-full flex-col px-4 py-4 md:px-8"
+    data-test-id="home-chat"
+  >
+    <div class="home-panel flex min-h-0 w-full flex-1 flex-col overflow-hidden">
       <CAgentChat
         :translations="chatTranslations"
         list-placement="over"
@@ -24,178 +28,185 @@
     </div>
   </div>
 
-  <div v-else class="h-full overflow-y-auto">
+  <div v-else ref="pageEl" class="h-full overflow-y-auto" :class="{ 'home-leaving': leaving }">
     <div
       class="mx-auto grid w-full max-w-7xl items-start gap-5 px-4 py-6 md:px-8 xl:grid-cols-[minmax(0,1fr)_22rem]"
     >
-      <!-- Notices and the setup or welcome card, across the page -->
-      <div v-if="hasTop" class="flex min-w-0 flex-col gap-4 xl:col-span-2" data-test-id="home-top">
-        <CNotice v-if="deniedSection" tone="attention">
-          {{ $t('home.apps.denied', { app: deniedSection }) }}
-        </CNotice>
+      <div class="flex min-w-0 flex-col gap-5">
+        <!-- Notices and the setup or welcome card, over the Ask box -->
+        <div v-if="hasTop" class="home-fade flex min-w-0 flex-col gap-4" data-test-id="home-top">
+          <CNotice v-if="deniedSection" tone="attention">
+            {{ $t('home.apps.denied', { app: deniedSection }) }}
+          </CNotice>
 
-        <CNotice v-if="homeUnavailable !== undefined" tone="attention">
-          {{
-            homeUnavailable
-              ? $t('home.apps.homeUnavailable', { app: homeUnavailable })
-              : $t('home.apps.homeUnavailableUnnamed')
-          }}
-        </CNotice>
+          <CNotice v-if="homeUnavailable !== undefined" tone="attention">
+            {{
+              homeUnavailable
+                ? $t('home.apps.homeUnavailable', { app: homeUnavailable })
+                : $t('home.apps.homeUnavailableUnnamed')
+            }}
+          </CNotice>
 
-        <SetupChecklist
-          v-if="band === 'wizard' || band === 'checklist'"
-          :steps="steps"
-          :first-time="!onboarding.wizardClosedAt"
-          guide
-          @go="openGuideAt"
-          @hide="hideChecklist"
-          @open-guide="guideOpen = true"
-        />
-        <WelcomeWizard
-          v-if="guideOpen"
-          visible
-          :steps="steps"
-          :instance="instance"
-          :start-step="guideStep"
-          :starters="starters"
-          :describe="describe"
-          @close="closeGuide"
-          @start="startFromGuide"
-          @refresh="loadSetup"
-        />
-        <SetupReminder
-          v-else-if="band === 'needsSetup'"
-          :steps="steps"
-          @continue="continueSetup"
-          @not-now="setupNotNow"
-        />
-        <WelcomeCard
-          v-else-if="band === 'welcome' || band === 'welcomeNoAccess'"
-          :no-access="band === 'welcomeNoAccess'"
-          :starters="starters"
-          :describe="describe"
-          @start="start"
-          @dismiss="dismissWelcome"
-        />
-      </div>
-
-      <div class="mx-auto flex w-full max-w-3xl flex-col gap-4" :class="{ 'xl:pt-[8vh]': !hasTop }">
-        <div class="flex flex-col items-center gap-1 text-center">
-          <h1 class="m-0 text-3xl font-semibold text-color" data-test-id="home-greeting">
-            {{ greeting }}
-          </h1>
-          <span class="text-muted-color">{{ today }}</span>
+          <SetupChecklist
+            v-if="band === 'wizard' || band === 'checklist'"
+            :steps="steps"
+            :first-time="!onboarding.wizardClosedAt"
+            guide
+            @go="openGuideAt"
+            @hide="hideChecklist"
+            @open-guide="guideOpen = true"
+          />
+          <WelcomeWizard
+            v-if="guideOpen"
+            visible
+            :steps="steps"
+            :instance="instance"
+            :start-step="guideStep"
+            :starters="starters"
+            :describe="describe"
+            @close="closeGuide"
+            @start="startFromGuide"
+            @refresh="loadSetup"
+          />
+          <SetupReminder
+            v-else-if="band === 'needsSetup'"
+            :steps="steps"
+            @continue="continueSetup"
+            @not-now="setupNotNow"
+          />
+          <WelcomeCard
+            v-else-if="band === 'welcome' || band === 'welcomeNoAccess'"
+            :no-access="band === 'welcomeNoAccess'"
+            :starters="starters"
+            :describe="describe"
+            @start="start"
+            @dismiss="dismissWelcome"
+          />
         </div>
 
-        <form
-          class="home-panel home-composer flex flex-col gap-2 p-4"
-          data-test-id="home-ask"
-          @submit.prevent="ask()"
+        <div
+          class="mx-auto flex w-full max-w-3xl flex-col gap-4"
+          :class="{ 'xl:pt-[8vh]': !hasTop }"
         >
-          <div class="flex items-start gap-2">
-            <Textarea
-              id="home-ask-input"
-              v-model="question"
-              auto-resize
-              rows="3"
-              :placeholder="$t('home.ask.placeholder')"
-              :aria-label="$t('home.ask.placeholder')"
-              class="min-w-0 flex-1 resize-none !border-0 !bg-transparent !p-0 !shadow-none"
-              @keydown.enter.exact.prevent="ask()"
-            />
-            <Button
-              type="submit"
-              icon="pi pi-send"
-              :label="$t('home.ask.submit')"
-              :disabled="!question.trim()"
-            />
+          <div class="home-fade flex flex-col items-center gap-1 text-center">
+            <h1 class="m-0 text-3xl font-semibold text-color" data-test-id="home-greeting">
+              {{ greeting }}
+            </h1>
+            <span class="text-muted-color">{{ today }}</span>
           </div>
-          <div class="flex min-w-0 items-center gap-2" data-test-id="home-ask-suggestions">
-            <Button
-              v-for="preset in suggestions"
-              :key="preset.key"
-              :label="presetText(preset)"
-              severity="secondary"
-              variant="outlined"
-              size="small"
-              rounded
-              class="min-w-0 !whitespace-normal !text-left"
-              data-test-id="home-ask-suggestion"
-              @click="ask(presetText(preset))"
-            >
-              <i
-                :class="[presetIcon(preset), presetHues(preset).text]"
-                class="text-xs"
-                aria-hidden="true"
+
+          <form
+            ref="composerEl"
+            class="home-panel home-composer flex flex-col gap-2 p-4"
+            :style="slide ? { transform: `translateY(${slide}px)` } : undefined"
+            data-test-id="home-ask"
+            @submit.prevent="ask()"
+          >
+            <div class="flex items-start gap-2">
+              <Textarea
+                id="home-ask-input"
+                v-model="question"
+                auto-resize
+                rows="3"
+                :placeholder="$t('home.ask.placeholder')"
+                :aria-label="$t('home.ask.placeholder')"
+                class="min-w-0 flex-1 resize-none !border-0 !bg-transparent !p-0 !shadow-none"
+                @keydown.enter.exact.prevent="ask()"
               />
-              <span>{{ presetText(preset) }}</span>
-            </Button>
-            <template v-if="presets.length > suggestions.length">
               <Button
-                icon="pi pi-ellipsis-h"
+                type="submit"
+                icon="pi pi-send"
+                :label="$t('home.ask.submit')"
+                :disabled="!question.trim()"
+              />
+            </div>
+            <div class="flex min-w-0 items-center gap-2" data-test-id="home-ask-suggestions">
+              <Button
+                v-for="preset in suggestions"
+                :key="preset.key"
+                :label="presetText(preset)"
                 severity="secondary"
                 variant="outlined"
                 size="small"
                 rounded
-                :aria-label="$t('home.ask.more')"
-                aria-haspopup="true"
-                aria-controls="home-ask-more"
-                data-test-id="home-ask-more"
-                @click="moreMenu.toggle($event)"
-              />
-              <Menu
-                id="home-ask-more"
-                ref="moreMenu"
-                :model="moreItems"
-                popup
-                class="w-96 max-w-[90vw]"
+                class="min-w-0 !whitespace-normal !text-left"
+                data-test-id="home-ask-suggestion"
+                @click="ask(presetText(preset))"
               >
-                <template #submenulabel="{ item }">
-                  <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
-                    {{ item.label }}
-                  </span>
-                </template>
-                <template #item="{ item, props }">
-                  <a v-bind="props.action" class="flex items-start gap-2.5">
-                    <i
-                      :class="[item.icon, item.iconColor]"
-                      class="mt-1 w-4 shrink-0 text-center text-xs"
-                      aria-hidden="true"
-                    />
-                    <span class="text-body">{{ item.label }}</span>
-                  </a>
-                </template>
-              </Menu>
-            </template>
-          </div>
-        </form>
+                <i
+                  :class="[presetIcon(preset), presetHues(preset).text]"
+                  class="text-xs"
+                  aria-hidden="true"
+                />
+                <span>{{ presetText(preset) }}</span>
+              </Button>
+              <template v-if="presets.length > suggestions.length">
+                <Button
+                  icon="pi pi-ellipsis-h"
+                  severity="secondary"
+                  variant="outlined"
+                  size="small"
+                  rounded
+                  :aria-label="$t('home.ask.more')"
+                  aria-haspopup="true"
+                  aria-controls="home-ask-more"
+                  data-test-id="home-ask-more"
+                  @click="moreMenu.toggle($event)"
+                />
+                <Menu
+                  id="home-ask-more"
+                  ref="moreMenu"
+                  :model="moreItems"
+                  popup
+                  class="w-96 max-w-[90vw]"
+                >
+                  <template #submenulabel="{ item }">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
+                      {{ item.label }}
+                    </span>
+                  </template>
+                  <template #item="{ item, props }">
+                    <a v-bind="props.action" class="flex items-start gap-2.5">
+                      <i
+                        :class="[item.icon, item.iconColor]"
+                        class="mt-1 w-4 shrink-0 text-center text-xs"
+                        aria-hidden="true"
+                      />
+                      <span class="text-body">{{ item.label }}</span>
+                    </a>
+                  </template>
+                </Menu>
+              </template>
+            </div>
+          </form>
 
-        <section
-          v-if="recent.length"
-          class="home-panel flex flex-col gap-0.5 p-2"
-          data-test-id="home-recent"
-        >
-          <h2 class="m-0 px-2 py-1 text-base font-semibold text-color">
-            {{ $t('home.recent.title') }}
-          </h2>
-          <button
-            v-for="item in recent"
-            :key="item.key"
-            type="button"
-            class="flex cursor-pointer items-center gap-3 rounded-lg border-0 bg-transparent px-2 py-2 text-left hover:bg-emphasis"
-            data-test-id="home-recent-item"
-            @click="openRecent(item)"
+          <section
+            v-if="recent.length"
+            class="home-fade home-panel flex flex-col gap-0.5 p-2"
+            data-test-id="home-recent"
           >
-            <i class="pi pi-comment text-sm text-muted-color" aria-hidden="true" />
-            <span class="min-w-0 flex-1 whitespace-normal break-words text-body">
-              {{ item.label }}
-            </span>
-            <span class="shrink-0 text-caption">{{ item.when }}</span>
-          </button>
-        </section>
+            <h2 class="m-0 px-2 py-1 text-base font-semibold text-color">
+              {{ $t('home.recent.title') }}
+            </h2>
+            <button
+              v-for="item in recent"
+              :key="item.key"
+              type="button"
+              class="flex cursor-pointer items-center gap-3 rounded-lg border-0 bg-transparent px-2 py-2 text-left hover:bg-emphasis"
+              data-test-id="home-recent-item"
+              @click="openRecent(item)"
+            >
+              <i class="pi pi-comment text-sm text-muted-color" aria-hidden="true" />
+              <span class="min-w-0 flex-1 whitespace-normal break-words text-body">
+                {{ item.label }}
+              </span>
+              <span class="shrink-0 text-caption">{{ item.when }}</span>
+            </button>
+          </section>
+        </div>
       </div>
 
-      <aside class="flex min-w-0 flex-col gap-5" data-test-id="home-rail">
+      <aside class="home-fade flex min-w-0 flex-col gap-5" data-test-id="home-rail">
         <section class="home-panel">
           <CNotificationsDigest
             :notifications="notifications.notifications"
@@ -339,12 +350,34 @@ const moreItems = computed(() =>
     .flatMap((g, i) => (i ? [{ separator: true }, g] : [g])),
 )
 
-function ask(text = question.value) {
+// Asking slides the box down to where the conversation's own box sits while
+// the rest of the page fades, then the conversation takes the page.
+const pageEl = ref()
+const composerEl = ref()
+const leaving = ref(false)
+const slide = ref(0)
+
+function slideDown() {
+  const page = pageEl.value
+  const box = composerEl.value
+  if (!page || !box || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  leaving.value = true
+  slide.value = Math.max(
+    0,
+    page.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom - 16,
+  )
+  return new Promise(resolve => setTimeout(resolve, 320))
+}
+
+async function ask(text = question.value) {
   const prompt = (text || '').trim()
-  if (!prompt) return
+  if (!prompt || leaving.value) return
   agentStore.queuePrompt(prompt)
+  await slideDown()
   openChat()
   question.value = ''
+  leaving.value = false
+  slide.value = 0
 }
 
 // ── Recent conversations ─────────────────────────────────────
@@ -548,6 +581,29 @@ function start(starter) {
 /* The Ask box reads as the page's centre: rounder than the panels around it. */
 .home-composer {
   border-radius: 1rem;
+  transition: transform 300ms ease-in-out;
+}
+
+.home-fade {
+  transition: opacity 200ms ease-out;
+}
+.home-leaving .home-fade {
+  opacity: 0;
+}
+
+.home-chat-in {
+  animation: home-chat-in 220ms ease-out;
+}
+@keyframes home-chat-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-chat-in {
+    animation: none;
+  }
 }
 
 /* The band's cards (setup, welcome) are the page's one tinted panel. */
