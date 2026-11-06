@@ -30,7 +30,8 @@
 
   <div v-else ref="pageEl" class="h-full overflow-y-auto" :class="{ 'home-leaving': leaving }">
     <div
-      class="mx-auto grid w-full max-w-7xl items-start gap-5 px-4 py-6 md:px-8 xl:grid-cols-[minmax(0,1fr)_22rem]"
+      class="mx-auto grid w-full items-start gap-5 px-4 py-6 md:px-8"
+      :class="setupOnly ? 'max-w-5xl xl:pt-[6vh]' : 'max-w-7xl xl:grid-cols-[minmax(0,1fr)_22rem]'"
     >
       <div class="flex min-w-0 flex-col gap-5">
         <!-- Notices and the setup or welcome card, over the Ask box -->
@@ -85,6 +86,7 @@
         </div>
 
         <div
+          v-if="showRest"
           class="mx-auto flex w-full max-w-3xl flex-col gap-4"
           :class="{ 'xl:pt-[8vh]': !hasTop }"
         >
@@ -206,7 +208,7 @@
         </div>
       </div>
 
-      <aside class="home-fade flex min-w-0 flex-col gap-5" data-test-id="home-rail">
+      <aside v-if="showRest" class="home-fade flex min-w-0 flex-col gap-5" data-test-id="home-rail">
         <section class="home-panel">
           <CNotificationsDigest
             :notifications="notifications.notifications"
@@ -495,6 +497,15 @@ const band = computed(() => {
     setupHiddenThisSession: setupHiddenThisSession.value,
   })
 })
+
+// While the setup checklist is up it is the page: the rest shows once setup is
+// finished or the checklist hidden, and not before the band is known, so it
+// never shows only to leave.
+const bandKnown = computed(
+  () => setupLoaded.value && onboardingLoaded.value && !applications.loading,
+)
+const setupOnly = computed(() => band.value === 'wizard' || band.value === 'checklist')
+const showRest = computed(() => bandKnown.value && !setupOnly.value)
 
 // Something heads the page: a notice, or a setup or welcome card.
 const hasTop = computed(

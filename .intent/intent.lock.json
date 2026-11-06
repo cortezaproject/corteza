@@ -217,7 +217,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/e2e/sections/home/home-setup.spec.ts": {
-      "h": "bc2c5567ab2b",
+      "h": "9d29f941c5da",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-06"
     },
@@ -2467,7 +2467,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "43ed031d7c55",
+      "h": "8dc5a7380d5f",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-06"
     },

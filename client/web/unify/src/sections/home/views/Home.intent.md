@@ -25,6 +25,11 @@ application they can see is in the section's left sidebar
 
 - Greeting by time of day with the person's first name (name, else handle,
   else email), and today's date in the UI locale.
+- While the setup checklist is up (band `wizard` or `checklist`) it is the
+  page, centred under any notice: no greeting, Ask box, recent conversations
+  or attention column until every step is done or the checklist is hidden.
+  Nothing besides the notices shows before the band is known, so the rest
+  never appears only to leave.
 - The router's `denied` and `homeUnavailable` query values each show a notice
   at the top of the middle column.
 - The band (`band.js`), at the top of the middle column under any notice, once permissions,

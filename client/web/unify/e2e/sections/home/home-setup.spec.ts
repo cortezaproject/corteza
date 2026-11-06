@@ -78,6 +78,10 @@ test('the setup guide opens for an administrator with essential steps open', asy
   await expect(byTestId(page, 'home-setup-checklist')).toBeVisible()
   await expect(byTestId(page, 'home-setup-step-email')).toBeVisible()
 
+  // Until setup is finished or the checklist hidden, the checklist is the page.
+  await expect(byTestId(page, 'home-ask')).toHaveCount(0)
+  await expect(byTestId(page, 'home-rail')).toHaveCount(0)
+
   // The checklist opens the guide again, and a step's action opens it there.
   await byTestId(page, 'home-setup-open-guide').click()
   await expect(byTestId(page, 'home-wizard-step-welcome')).toBeVisible()
@@ -92,13 +96,18 @@ test('the setup guide opens for an administrator with essential steps open', asy
   await byTestId(page, 'home-setup-hide').click()
   await page.getByRole('button', { name: 'Hide the checklist' }).click()
   await expect(byTestId(page, 'home-setup-reminder')).toBeVisible()
+  await expect(byTestId(page, 'home-ask')).toBeVisible()
+  await expect(byTestId(page, 'home-rail')).toBeVisible()
   await byTestId(page, 'home-setup-reminder-continue').click()
   await expect(byTestId(page, 'home-wizard-step-aiProvider')).toBeVisible()
   await byTestId(page, 'home-wizard-later').click()
   await expect(byTestId(page, 'home-setup-checklist')).toBeVisible()
+  await expect(byTestId(page, 'home-ask')).toHaveCount(0)
 
-  // The Ask box: two suggestions, and every preset in the menu beside them,
+  // Hidden again, the rest of the page is back. The Ask box: two suggestions, and every preset in the menu beside them,
   // the open email step's among them.
+  await byTestId(page, 'home-setup-hide').click()
+  await page.getByRole('button', { name: 'Hide the checklist' }).click()
   await expect(byTestId(page, 'home-ask-suggestion')).toHaveCount(2)
   await byTestId(page, 'home-ask-more').click()
   await expect(page.getByRole('menuitem', { name: 'Help me set up outgoing email' })).toBeVisible()

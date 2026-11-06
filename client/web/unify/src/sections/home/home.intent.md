@@ -28,7 +28,7 @@ tests:
 The landing page of the unified app at `/`, the same page for everyone: the
 applications the person can see, grouped, in the left sidebar; the assistant
 in the middle under a greeting, where a conversation goes on once asked; the
-notifications that need them on the right. Above the assistant one band changes
+notifications that need them on the right. While the setup checklist is up it is the whole page. Above the assistant one band changes
 with who the person is and where they and the instance stand: setting the
 instance up for someone who can, a once-only welcome for everyone else.
 
