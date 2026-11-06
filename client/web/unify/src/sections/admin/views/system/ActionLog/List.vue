@@ -79,42 +79,45 @@
       </template>
 
       <template #body-event="{ data }">
-        <div class="flex flex-col min-w-64 max-w-[40rem]" data-test-id="event-cell">
-          <div class="flex flex-wrap items-baseline gap-x-1.5">
-            <i
-              v-if="Number(data.severity) <= 3"
-              v-tooltip.top="severityLabel(data.severity)"
-              class="pi pi-times-circle text-red-500 self-center"
-            />
-            <i
-              v-else-if="Number(data.severity) === 4"
-              v-tooltip.top="severityLabel(data.severity)"
-              class="pi pi-exclamation-triangle text-orange-500 self-center"
-            />
-            <span
-              :class="[
-                'font-medium cursor-pointer hover:underline',
-                isEventFiltered(data) ? 'text-primary' : '',
-              ]"
-              @click.stop="drillEvent(data)"
-            >
-              {{ describeEvent(data.resource, data.action) }}
-            </span>
-            <template v-if="names.resourceName(data.resource)">
-              <span class="text-muted-color">·</span>
+        <div class="flex items-start gap-3 min-w-64 max-w-[40rem]" data-test-id="event-cell">
+          <CIconTile
+            v-bind="eventTile(data)"
+            v-tooltip.top="Number(data.severity) <= 4 ? severityLabel(data.severity) : undefined"
+            tile="soft"
+            size="sm"
+            class="mt-0.5"
+            data-test-id="event-tile"
+          />
+          <div class="flex flex-col min-w-0">
+            <div class="flex flex-wrap items-baseline gap-x-1.5">
               <span
-                class="whitespace-normal [overflow-wrap:anywhere]"
-                :class="linkClass(filter.resource === data.resource)"
-                data-test-id="event-resource"
-                @click.stop="drill('resource', data.resource)"
+                :class="[
+                  'font-medium cursor-pointer hover:underline',
+                  isEventFiltered(data) ? 'text-primary' : '',
+                ]"
+                @click.stop="drillEvent(data)"
               >
-                {{ names.resourceName(data.resource) }}
+                {{ describeEvent(data.resource, data.action) }}
               </span>
-            </template>
+              <template v-if="names.resourceName(data.resource)">
+                <span class="text-muted-color">·</span>
+                <span
+                  class="whitespace-normal [overflow-wrap:anywhere]"
+                  :class="linkClass(filter.resource === data.resource)"
+                  data-test-id="event-resource"
+                  @click.stop="drill('resource', data.resource)"
+                >
+                  {{ names.resourceName(data.resource) }}
+                </span>
+              </template>
+            </div>
+            <span
+              v-if="telling(data.description)"
+              class="text-description whitespace-normal [overflow-wrap:anywhere]"
+            >
+              {{ data.description }}
+            </span>
           </div>
-          <span v-if="telling(data.description)" class="text-description">
-            {{ data.description }}
-          </span>
         </div>
       </template>
 
@@ -272,7 +275,7 @@
 <script setup>
 import { inject, reactive, computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { components, filters } from '@planetcrust/human-vue'
+import { components, filters, resourceKind } from '@planetcrust/human-vue'
 import { describeEvent } from '@/sections/admin/components/Dashboard/eventLabel'
 import { formatDate, relativeTime } from '@/sections/project/utils/time'
 import {
@@ -292,6 +295,7 @@ import EntryDetails from './EntryDetails.vue'
 import ChainTree from '@/components/eventChain/ChainTree.vue'
 
 const {
+  CIconTile,
   CInputDateTime,
   CInputSelect,
   CInputUser,
@@ -354,6 +358,14 @@ const rangeOptions = RANGES.map(r => ({
 }))
 
 const severityLabel = s => t('system.actionlog.list.severity.' + (SEVERITY_MAP[s]?.label ?? 'info'))
+
+// An event's tile: a failure or a warning by its severity, anything else by its resource's kind.
+const eventTile = e => {
+  const severity = Number(e.severity)
+  if (severity <= 3) return { icon: 'pi pi-times', hue: 'red' }
+  if (severity === 4) return { icon: 'pi pi-exclamation-triangle', hue: 'orange' }
+  return resourceKind(e.resource) ?? { icon: 'pi pi-circle', hue: 'gray' }
+}
 
 // "At least as severe as", from the most severe down to Info.
 const severityOptions = [0, 3, 4, 5, 6].map(value => ({
