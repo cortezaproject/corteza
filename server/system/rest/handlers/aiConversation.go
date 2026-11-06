@@ -24,6 +24,9 @@ type (
 		Delete(context.Context, *request.AiConversationDelete) (interface{}, error)
 		Undelete(context.Context, *request.AiConversationUndelete) (interface{}, error)
 		Continue(context.Context, *request.AiConversationContinue) (interface{}, error)
+		Running(context.Context, *request.AiConversationRunning) (interface{}, error)
+		Stream(http.ResponseWriter, *http.Request)
+		Stop(context.Context, *request.AiConversationStop) (interface{}, error)
 	}
 
 	// HTTP API interface
@@ -33,6 +36,9 @@ type (
 		Delete   func(http.ResponseWriter, *http.Request)
 		Undelete func(http.ResponseWriter, *http.Request)
 		Continue func(http.ResponseWriter, *http.Request)
+		Running  func(http.ResponseWriter, *http.Request)
+		Stream   func(http.ResponseWriter, *http.Request)
+		Stop     func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -118,6 +124,39 @@ func NewAiConversation(h AiConversationAPI) *AiConversation {
 
 			api.Send(w, r, value)
 		},
+		Running: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewAiConversationRunning()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Running(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		Stream: h.Stream,
+		Stop: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewAiConversationStop()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Stop(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 	}
 }
 
@@ -129,5 +168,8 @@ func (h AiConversation) MountRoutes(r chi.Router, middlewares ...func(http.Handl
 		r.Delete("/ai-conversations/{aiConversationID}", h.Delete)
 		r.Post("/ai-conversations/{aiConversationID}/undelete", h.Undelete)
 		r.Post("/ai-conversations/{aiConversationID}/continue", h.Continue)
+		r.Get("/ai-conversations/running", h.Running)
+		r.Get("/ai-conversations/{aiConversationID}/stream", h.Stream)
+		r.Post("/ai-conversations/{aiConversationID}/stop", h.Stop)
 	})
 }

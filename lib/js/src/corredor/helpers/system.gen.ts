@@ -1859,6 +1859,25 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.aiConversationContinue(args, extra)
   }
 
+  // List the caller's agent runs that are still going
+  aiConversationRunning(extra: AxiosRequestConfig = {}): Promise<KV> {
+    return this.SystemAPI.aiConversationRunning(extra)
+  }
+
+  // Follow a running agent run as server-sent events, from its start
+  async aiConversationStream(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'aiConversationID')
+    args.aiConversationID = await this.resolveRef('aiConversation', args.aiConversationID, args)
+    return this.SystemAPI.aiConversationStream(args, extra)
+  }
+
+  // Stop the agent run going on in a conversation
+  async aiConversationStop(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'aiConversationID')
+    args.aiConversationID = await this.resolveRef('aiConversation', args.aiConversationID, args)
+    return this.SystemAPI.aiConversationStop(args, extra)
+  }
+
   // List chatbots
   // Mirrors SystemAPI.chatbotList.
   findChatbots(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<ListResponse<Chatbot[], KV>> {

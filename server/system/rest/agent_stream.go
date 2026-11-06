@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/system/agentic/runtime"
 	"github.com/crusttech/human/server/system/llm"
 	"github.com/crusttech/human/server/system/service"
@@ -30,9 +31,13 @@ type agentStreamRequest struct {
 const agentStreamKeepalive = 15 * time.Second
 
 // ExecStream runs an agent and streams the run back on the same response as
-// server-sent events: "delta" (text or reasoning as the model writes it),
-// "tool" (a call starting or ending), then "done" with the whole response the
-// plain exec route returns, or "error". Closing the connection stops the run.
+// server-sent events: "conversation" (its ID, as soon as it has one), "delta"
+// (text or reasoning as the model writes it), "tool" (a call starting or
+// ending), then "done" with the whole response the plain exec route returns,
+// "error", or "stopped". The run does not depend on the response: closing it
+// leaves the run going, other screens follow it through the conversation's
+// stream route, and only its stop route ends it. A conversation runs one run
+// at a time; asking for a second answers 409.
 // Marked raw: true in rest.yaml so codegen skips the api.Send envelope.
 func (ctrl *Agent) ExecStream(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -60,32 +65,86 @@ func (ctrl *Agent) ExecStream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-
-	out, ok := newEventStream(w)
-	if !ok {
+	if _, ok := w.(http.Flusher); !ok {
 		http.Error(w, "agent: streaming unsupported", http.StatusInternalServerError)
 		return
 	}
-	stop := out.keepalive(agentStreamKeepalive)
-	defer stop()
 
-	resp, err := service.DefaultAgenticRuntime.Run(ctx, &runtime.AgentRequest{
-		AgentID:        agentID,
-		Input:          body.Input,
-		ConversationID: conversationID,
-		ExecContext:    body.Context,
-		ApprovedTools:  body.ApprovedTools,
-		OnDelta:        func(d runtime.Delta) { out.send("delta", d) },
-		OnTool:         func(e runtime.ToolEvent) { out.send("tool", e) },
-		OnConversation: func(id uint64) {
-			out.send("conversation", map[string]string{"conversationID": strconv.FormatUint(id, 10)})
+	runs := service.DefaultAgentRuns
+	live, err := startRun(ctx, runs, auth.GetIdentityFromContext(ctx).Identity(), agentID, conversationID,
+		func(runCtx context.Context, live *runtime.LiveRun) (any, error) {
+			return service.DefaultAgenticRuntime.Run(runCtx, &runtime.AgentRequest{
+				AgentID:        agentID,
+				Input:          body.Input,
+				ConversationID: conversationID,
+				ExecContext:    body.Context,
+				ApprovedTools:  body.ApprovedTools,
+				OnDelta:        func(d runtime.Delta) { live.Publish("delta", d) },
+				OnTool:         func(e runtime.ToolEvent) { live.Publish("tool", e) },
+				OnConversation: func(id uint64) {
+					runs.Bind(live, id)
+					live.Publish("conversation", map[string]string{"conversationID": strconv.FormatUint(id, 10)})
+				},
+			})
 		},
-	})
+		func(runCtx context.Context, err error) any { return ctrl.streamError(runCtx, agent, err) },
+	)
 	if err != nil {
-		out.send("error", ctrl.streamError(ctx, agent, err))
+		http.Error(w, err.Error(), http.StatusConflict)
 		return
 	}
-	out.send("done", resp)
+
+	out, _ := newEventStream(w)
+	followRun(ctx, out, live)
+}
+
+// startRun registers a run and starts it on a context of its own: the request
+// that asked for it may go away, and only Stop ends it. Its last event is
+// "done" with exec's response, "stopped", or "error" with what failed says.
+func startRun(
+	ctx context.Context,
+	runs *runtime.LiveRuns,
+	userID, agentID, conversationID uint64,
+	exec func(context.Context, *runtime.LiveRun) (any, error),
+	failed func(context.Context, error) any,
+) (*runtime.LiveRun, error) {
+	runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	live, err := runs.Begin(userID, agentID, conversationID, cancel)
+	if err != nil {
+		cancel()
+		return nil, err
+	}
+
+	go func() {
+		defer cancel()
+		defer runs.Finish(live)
+		defer func() {
+			// No request is left to recover a panic for the server.
+			if p := recover(); p != nil {
+				live.Publish("error", map[string]any{"message": fmt.Sprintf("the run failed: %v", p)})
+			}
+		}()
+
+		resp, err := exec(runCtx, live)
+		switch {
+		case live.Stopped():
+			live.Publish("stopped", map[string]any{})
+		case err != nil:
+			live.Publish("error", failed(runCtx, err))
+		default:
+			live.Publish("done", resp)
+		}
+	}()
+
+	return live, nil
+}
+
+// followRun streams a run to one response, from its first event, until the run
+// ends or the response goes away.
+func followRun(ctx context.Context, out *eventStream, live *runtime.LiveRun) {
+	stop := out.keepalive(agentStreamKeepalive)
+	defer stop()
+	live.Follow(ctx, func(e runtime.LiveEvent) { out.send(e.Event, e.Data) })
 }
 
 // streamError is a failed run as the chat shows it. A run that found no

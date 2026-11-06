@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/crusttech/human/server/pkg/corredor"
 	"github.com/crusttech/human/server/pkg/projectaccess"
+	"strconv"
 	"time"
 
 	"github.com/bep/godartsass/v2"
@@ -170,6 +171,7 @@ var (
 	DefaultProjectRiskFramework      *projectRiskFramework
 	DefaultTenant                    *tenant
 	DefaultAgenticRuntime            AgenticRunner
+	DefaultAgentRuns                 *agenticRuntime.LiveRuns
 	DefaultMCPRegistry               *agenticMcp.Registry
 	DefaultLlmService                *llm.Service
 	DefaultApigwRoute                *apigwRoute
@@ -404,6 +406,19 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 		log.Error("failed to load skill library", zap.Error(err))
 	} else {
 		DefaultAgenticRuntime.SetSkillRegistry(skillReg)
+	}
+
+	// Each of a person's screens hears when one of their runs starts and ends.
+	DefaultAgentRuns = agenticRuntime.NewLiveRuns()
+	if ws != nil {
+		DefaultAgentRuns.OnChange = func(userID uint64, run agenticRuntime.LiveRunInfo, state string) {
+			_ = ws.Send("agentRun", map[string]any{
+				"conversationID": strconv.FormatUint(run.ConversationID, 10),
+				"agentID":        strconv.FormatUint(run.AgentID, 10),
+				"startedAt":      run.StartedAt,
+				"state":          state,
+			}, userID)
+		}
 	}
 
 	DefaultAgenticRuntime.SetRecorder(DefaultAgent)

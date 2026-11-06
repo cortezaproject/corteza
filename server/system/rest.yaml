@@ -4457,6 +4457,25 @@ endpoints:
             - { type: uint64, name: aiConversationID, required: true, title: AI Conversation ID }
           post:
             - { type: string, name: input, required: true, title: User input message }
+      - name: running
+        method: GET
+        title: List the caller's agent runs that are still going
+        path: '/running'
+      - name: stream
+        method: GET
+        title: Follow a running agent run as server-sent events, from its start
+        path: '/{aiConversationID}/stream'
+        raw: true
+        parameters:
+          path:
+            - { type: uint64, name: aiConversationID, required: true, title: AI Conversation ID }
+      - name: stop
+        method: POST
+        title: Stop the agent run going on in a conversation
+        path: '/{aiConversationID}/stop'
+        parameters:
+          path:
+            - { type: uint64, name: aiConversationID, required: true, title: AI Conversation ID }
 
   - title: Chatbots
     path: '/chatbots'

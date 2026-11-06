@@ -97,6 +97,23 @@ type (
 		// User input message
 		Input string
 	}
+
+	AiConversationRunning struct {
+	}
+
+	AiConversationStream struct {
+		// AiConversationID PATH parameter
+		//
+		// AI Conversation ID
+		AiConversationID uint64 `json:",string"`
+	}
+
+	AiConversationStop struct {
+		// AiConversationID PATH parameter
+		//
+		// AI Conversation ID
+		AiConversationID uint64 `json:",string"`
+	}
 )
 
 // NewAiConversationList request
@@ -366,6 +383,92 @@ func (r *AiConversationContinue) Fill(req *http.Request) (err error) {
 			}
 		}
 	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "aiConversationID")
+		r.AiConversationID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewAiConversationRunning request
+func NewAiConversationRunning() *AiConversationRunning {
+	return &AiConversationRunning{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationRunning) Auditable() map[string]interface{} {
+	return map[string]interface{}{}
+}
+
+// Fill processes request and fills internal variables
+func (r *AiConversationRunning) Fill(req *http.Request) (err error) {
+
+	return err
+}
+
+// NewAiConversationStream request
+func NewAiConversationStream() *AiConversationStream {
+	return &AiConversationStream{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationStream) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"aiConversationID": r.AiConversationID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationStream) GetAiConversationID() uint64 {
+	return r.AiConversationID
+}
+
+// Fill processes request and fills internal variables
+func (r *AiConversationStream) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "aiConversationID")
+		r.AiConversationID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewAiConversationStop request
+func NewAiConversationStop() *AiConversationStop {
+	return &AiConversationStop{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationStop) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"aiConversationID": r.AiConversationID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AiConversationStop) GetAiConversationID() uint64 {
+	return r.AiConversationID
+}
+
+// Fill processes request and fills internal variables
+func (r *AiConversationStop) Fill(req *http.Request) (err error) {
 
 	{
 		var val string

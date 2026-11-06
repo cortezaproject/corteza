@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/system/agentic/runtime"
 	"github.com/crusttech/human/server/system/llm"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/assert"
@@ -95,4 +96,88 @@ func TestStreamErrorNamesTheMissingSetup(t *testing.T) {
 	got = member.streamError(ctx, agent, wrapped(fmt.Errorf("rate limited")))
 	assert.NotContains(t, got, "code")
 	assert.Contains(t, got["message"], "rate limited")
+}
+
+// follow collects a run's events from its start until it ends.
+func follow(t *testing.T, live *runtime.LiveRun) []string {
+	t.Helper()
+	got := make(chan []string)
+	go func() {
+		var names []string
+		live.Follow(context.Background(), func(e runtime.LiveEvent) { names = append(names, e.Event) })
+		got <- names
+	}()
+	select {
+	case names := <-got:
+		return names
+	case <-time.After(2 * time.Second):
+		t.Fatal("the run never ended")
+		return nil
+	}
+}
+
+// A run keeps going when the request that started it goes away, and still
+// ends with its answer.
+func TestStartRun_OutlivesItsRequest(t *testing.T) {
+	runs := runtime.NewLiveRuns()
+	reqCtx, closeRequest := context.WithCancel(context.Background())
+	release := make(chan struct{})
+	var runErr error
+
+	live, err := startRun(reqCtx, runs, 1, 2, 7,
+		func(ctx context.Context, live *runtime.LiveRun) (any, error) {
+			live.Publish("delta", "working")
+			<-release
+			runErr = ctx.Err()
+			return map[string]any{"output": "done"}, nil
+		},
+		func(context.Context, error) any { return nil },
+	)
+	require.NoError(t, err)
+
+	closeRequest()
+	close(release)
+
+	assert.Equal(t, []string{"delta", "done"}, follow(t, live))
+	assert.NoError(t, runErr, "closing the request did not cancel the run")
+}
+
+// Stop ends a run, and its stream says so rather than reporting an error.
+func TestStartRun_StopEndsIt(t *testing.T) {
+	runs := runtime.NewLiveRuns()
+	started := make(chan struct{})
+	live, err := startRun(context.Background(), runs, 1, 2, 7,
+		func(ctx context.Context, _ *runtime.LiveRun) (any, error) {
+			close(started)
+			<-ctx.Done()
+			return nil, ctx.Err()
+		},
+		func(context.Context, error) any { return map[string]any{"message": "failed"} },
+	)
+	require.NoError(t, err)
+	<-started
+
+	require.True(t, runs.Stop(7, 1))
+	assert.Equal(t, []string{"stopped"}, follow(t, live))
+}
+
+// A second run on a conversation with one going is refused, and a run that
+// panics ends with an error instead of taking the server down.
+func TestStartRun_BusyAndPanicking(t *testing.T) {
+	runs := runtime.NewLiveRuns()
+	release := make(chan struct{})
+	first, err := startRun(context.Background(), runs, 1, 2, 7,
+		func(context.Context, *runtime.LiveRun) (any, error) { <-release; panic("boom") },
+		func(context.Context, error) any { return nil },
+	)
+	require.NoError(t, err)
+
+	_, err = startRun(context.Background(), runs, 1, 2, 7,
+		func(context.Context, *runtime.LiveRun) (any, error) { return nil, nil },
+		func(context.Context, error) any { return nil },
+	)
+	assert.ErrorIs(t, err, runtime.ErrConversationBusy)
+
+	close(release)
+	assert.Equal(t, []string{"error"}, follow(t, first))
 }

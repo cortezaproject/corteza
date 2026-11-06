@@ -810,6 +810,50 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/ai-conversations/{aiConversationID}/stop:
+        post:
+            operationId: aiConversation.stop
+            summary: Stop the agent run going on in a conversation
+            tags:
+                - AI Conversations
+            parameters:
+                - name: aiConversationID
+                  in: path
+                  required: true
+                  description: AI Conversation ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/ai-conversations/{aiConversationID}/stream:
+        get:
+            operationId: aiConversation.stream
+            summary: Follow a running agent run as server-sent events, from its start
+            tags:
+                - AI Conversations
+            parameters:
+                - name: aiConversationID
+                  in: path
+                  required: true
+                  description: AI Conversation ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/ai-conversations/{aiConversationID}/undelete:
         post:
             operationId: aiConversation.undelete
@@ -825,6 +869,19 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/ai-conversations/running:
+        get:
+            operationId: aiConversation.running
+            summary: List the caller's agent runs that are still going
+            tags:
+                - AI Conversations
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

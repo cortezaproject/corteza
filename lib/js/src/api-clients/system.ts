@@ -10673,6 +10673,116 @@ export default class System {
     return `/ai-conversations/${aiConversationID}/continue`
   }
 
+  // List the caller&#x27;s agent runs that are still going
+  async aiConversationRunning(extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.aiConversationRunningEndpoint(),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  aiConversationRunningCancellable(extra: AxiosRequestConfig = {}): {
+    response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>
+    cancel: () => void
+  } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.aiConversationRunning(options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  aiConversationRunningEndpoint(): string {
+    return '/ai-conversations/running'
+  }
+
+  // Follow a running agent run as server-sent events, from its start
+  async aiConversationStream(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { aiConversationID } = (a as KV) || {}
+    if (!aiConversationID) {
+      throw Error('field aiConversationID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.aiConversationStreamEndpoint({
+        aiConversationID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  aiConversationStreamCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.aiConversationStream(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  aiConversationStreamEndpoint(a: KV): string {
+    const { aiConversationID } = a || {}
+    return `/ai-conversations/${aiConversationID}/stream`
+  }
+
+  // Stop the agent run going on in a conversation
+  async aiConversationStop(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { aiConversationID } = (a as KV) || {}
+    if (!aiConversationID) {
+      throw Error('field aiConversationID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.aiConversationStopEndpoint({
+        aiConversationID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  aiConversationStopCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.aiConversationStop(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  aiConversationStopEndpoint(a: KV): string {
+    const { aiConversationID } = a || {}
+    return `/ai-conversations/${aiConversationID}/stop`
+  }
+
   // List chatbots
   async chatbotList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { query, projectID, handle, deleted, labels, limit, incTotal, pageCursor, sort } =

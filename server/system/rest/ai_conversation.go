@@ -2,6 +2,13 @@ package rest
 
 import (
 	"context"
+	"net/http"
+	"strconv"
+
+	"github.com/crusttech/human/server/pkg/api"
+	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/go-chi/chi/v5"
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/system/agentic/runtime"
@@ -98,4 +105,44 @@ func (ctrl *AiConversation) makeFilterPayload(_ context.Context, nn types.AiConv
 type aiConversationSetPayload struct {
 	Filter types.AiConversationFilter `json:"filter"`
 	Set    types.AiConversationSet    `json:"set"`
+}
+
+// Running lists the caller's runs that are still going, so a screen opened
+// elsewhere can show and follow them.
+func (ctrl *AiConversation) Running(ctx context.Context, _ *request.AiConversationRunning) (interface{}, error) {
+	return map[string]any{"set": service.DefaultAgentRuns.Running(auth.GetIdentityFromContext(ctx).Identity())}, nil
+}
+
+// Stream follows the caller's run in a conversation as server-sent events, from
+// its first event: the same stream exec-stream sends. 404 when no run of
+// theirs is going on there.
+func (ctrl *AiConversation) Stream(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id, err := strconv.ParseUint(chi.URLParam(r, "aiConversationID"), 10, 64)
+	if err != nil || id == 0 {
+		http.Error(w, "aiConversation: invalid aiConversationID", http.StatusBadRequest)
+		return
+	}
+
+	live := service.DefaultAgentRuns.Find(id, auth.GetIdentityFromContext(ctx).Identity())
+	if live == nil {
+		http.Error(w, "aiConversation: no run is going on in this conversation", http.StatusNotFound)
+		return
+	}
+
+	out, ok := newEventStream(w)
+	if !ok {
+		http.Error(w, "aiConversation: streaming unsupported", http.StatusInternalServerError)
+		return
+	}
+	followRun(ctx, out, live)
+}
+
+// Stop ends the caller's run in a conversation. What the run did before it is
+// kept; the answer it was writing is not.
+func (ctrl *AiConversation) Stop(ctx context.Context, r *request.AiConversationStop) (interface{}, error) {
+	if !service.DefaultAgentRuns.Stop(r.AiConversationID, auth.GetIdentityFromContext(ctx).Identity()) {
+		return nil, errors.NotFound("no run is going on in this conversation")
+	}
+	return api.OK(), nil
 }
