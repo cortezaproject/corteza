@@ -82,3 +82,7 @@ Field labels (`CFormGroup`, `dt`) are small uppercase; a card's title is `shared
 ## A Manage ticket link on a non-draft version opens a blank form
 
 Manage in the project console works the draft's requests only; on a live or archived version `DeskRequests` never loads its list (`benchClosed`), so `/projects/<id>/manage/<section>?panel=<requestID>` shows a new, read-only request instead of the ticket. Link a ticket from anywhere else to the Service Desk: `{ name: 'desk', params: { section: typeSection(type) }, query: { project: <root>, panel: <requestID> } }`, as Comply's linked records do.
+
+## Comply's PDF export specs need gotenberg, which nothing in `dev/` starts
+
+`server/.env` points the template renderer at `http://localhost:3124` (`TEMPLATE_RENDERER_GOTENBERG_ADDRESS`), but no script here runs the container. Without it the export tests time out waiting for a download: `comply-eu.spec.ts:166`, `comply-iso.spec.ts:80`, `comply-gdpr.spec.ts:81`. Check `curl -s localhost:3124/health` before reading those three as a regression.
