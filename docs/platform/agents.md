@@ -48,6 +48,21 @@ deleted. An admin can switch it off with **Status**, choose who sees it with
 pick the **LLM Provider**, **Model** and **Effort** it runs with — needed when
 there is more than one provider. To change what it does, create your own agent.
 
+### The Assistant drawer
+
+The drawer opens with your conversations listed beside it, with every agent
+offered to you, newest first under Today, Yesterday and Earlier. The chevron
+folds the list away, and ☰ brings it back; in a narrow window the list starts
+folded. After its first reply, a conversation gets a short title written by
+its agent's model, and the list and the drawer's header show that title. A
+row's ⋯ menu holds **Delete**. **New Chat** asks which agent to talk to when
+more than one is offered.
+
+While an agent works, one line shows the step it is on and how long it has
+taken; click it for each step and the agent's reasoning. Each reply's ⋯ menu
+copies it, as written or as plain text. On the last reply, **Ask again** sends
+the same question again below it.
+
 ## The agent editor
 
 The editor lists its sections down the left in three groups: **Build**
@@ -190,7 +205,8 @@ Once saved, an agent can be tested in the chat beside the editor.
   prompt the model was given under **Prompt**.
 - **History** lists past conversations; opening one continues it.
 - **Usage**, shown to people who can edit the agent, counts the tokens of every
-  model call the agent made, guard checks included, over 7 days to a year:
+  model call the agent made, guard checks and conversation titles included,
+  over 7 days to a year:
   input, cache reads, cache writes and output, per day, by model and by
   conversation. Tokens are counted as the provider reported them; Human shows
   no prices.
