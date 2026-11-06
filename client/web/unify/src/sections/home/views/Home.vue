@@ -90,7 +90,14 @@
             class="min-w-0 !whitespace-normal !text-left"
             data-test-id="home-ask-suggestion"
             @click="ask(presetText(preset))"
-          />
+          >
+            <i
+              :class="[presetIcon(preset), presetHues(preset).text]"
+              class="text-xs"
+              aria-hidden="true"
+            />
+            <span>{{ presetText(preset) }}</span>
+          </Button>
           <template v-if="presets.length > suggestions.length">
             <Button
               icon="pi pi-ellipsis-h"
@@ -270,6 +277,8 @@ const ranks = {}
 const rank = key => (ranks[key] ??= Math.random())
 const suggestions = computed(() => pickSuggestions(presets.value, rank, 2))
 const presetText = p => t(`home.ask.suggestions.${p.key}`)
+const presetIcon = p => resourceKind(p.kind)?.icon
+const presetHues = p => hue(presetHue(p, { concernHues: CONCERN_HUES, kindOf: resourceKind }))
 
 const moreMenu = ref()
 // Groups under a heading, a separator between each two.
@@ -280,8 +289,8 @@ const moreItems = computed(() =>
       .filter(p => p.group === group)
       .map(p => ({
         label: presetText(p),
-        icon: resourceKind(p.kind)?.icon,
-        tile: hue(presetHue(p, { concernHues: CONCERN_HUES, kindOf: resourceKind })).tint,
+        icon: presetIcon(p),
+        tile: presetHues(p).tint,
         command: () => ask(presetText(p)),
       })),
   }))
