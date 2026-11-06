@@ -81,6 +81,11 @@ test('the setup guide opens for an administrator with essential steps open', asy
   // Until setup is finished or the checklist hidden, the checklist is the page,
   // under a greeting and a line of welcome.
   await expect(byTestId(page, 'home-setup-lead')).toBeVisible()
+  // The instance's logo sits centred over the greeting.
+  const logo = await byTestId(page, 'home-logo').boundingBox()
+  const greeting = await byTestId(page, 'home-greeting').boundingBox()
+  expect(logo && greeting && logo.y + logo.height <= greeting.y).toBe(true)
+  expect(Math.abs(logo!.x + logo!.width / 2 - (greeting!.x + greeting!.width / 2))).toBeLessThan(2)
   await expect(byTestId(page, 'home-ask')).toHaveCount(0)
   await expect(byTestId(page, 'home-rail')).toHaveCount(0)
 

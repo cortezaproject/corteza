@@ -50,6 +50,13 @@
         >
           <!-- While setup is the page, a greeting over it -->
           <div v-if="setupOnly" class="mb-2 flex flex-col items-center gap-2 text-center">
+            <img
+              v-if="logoUrl"
+              :src="logoUrl"
+              alt=""
+              class="mb-1 h-[30px] w-auto"
+              data-test-id="home-logo"
+            />
             <h1 class="m-0 text-3xl font-semibold text-color" data-test-id="home-greeting">
               {{ greeting }}
             </h1>
@@ -108,6 +115,13 @@
 
         <div v-if="showRest" class="flex w-full flex-1 flex-col justify-center gap-4">
           <div class="home-fade flex flex-col items-center gap-1 text-center">
+            <img
+              v-if="logoUrl"
+              :src="logoUrl"
+              alt=""
+              class="mb-2 h-[30px] w-auto"
+              data-test-id="home-logo"
+            />
             <h1 class="m-0 text-3xl font-semibold text-color" data-test-id="home-greeting">
               {{ greeting }}
             </h1>
@@ -267,6 +281,7 @@ import {
   resourceKind,
   useAgentChatStore,
   useApplicationsStore,
+  useBrandLogo,
   useNotificationsStore,
   useOpenNotification,
   useRBACStore,
@@ -294,6 +309,9 @@ const rightSidebar = useRightSidebarStore()
 const agentStore = useAgentChatStore()
 
 // ── Greeting ─────────────────────────────────────────────────
+// The instance's own logo over the greeting, in the theme's variant; none when unset.
+const logoUrl = useBrandLogo('main')
+
 const now = new Date()
 const firstName = computed(() => {
   const user = $Auth?.user || {}
