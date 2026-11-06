@@ -2110,6 +2110,62 @@ console:
       files:
         draft: "This draft's rule files test requests when it fires, numbered TEST-INC-0001 and so on, to try the setup out in Manage. Publishing the draft deletes them; from then on the rule files live requests, worked in the Service Desk."
         archive: "This version is archived: its rule records its firings as evidence and files nothing."
+  compliance:
+    title: Compliance
+    modes:
+      service: Service desk
+      compliance: Compliance
+    groups:
+      regimes: Regimes
+      insights: Insights
+    sections:
+      overview: Overview
+      overviewPane: Compliance overview
+      deadlines: Deadlines
+      gaps: Evidence gaps
+    leads:
+      overview: "What {project} owes its regulators: its records under each regime, how much of each is sourced, and what is due."
+      overviewNone: "What a project owes its regulators: its records under each regime, how much of each is sourced, and what is due."
+      regime: "{count} record · {todo} needing attention. A record opens in Comply. | {count} records · {todo} needing attention. A record opens in Comply."
+      deadlines: Nothing is past its date. What is coming, soonest first.
+      deadlinesLate: "{count} record is past its date. Overdue first, then what is coming. | {count} records are past their date. Overdue first, then what is coming."
+      gaps: "Items {'@'}Human could not source from the project, the records with the most first. A person writes and accepts each one before the record can go out."
+    pick:
+      title: Pick a project
+      text: Compliance shows one project at a time. Pick the project in the top bar to see what it owes its regulators.
+    pending: Reading the project's records…
+    failed: This project's compliance records couldn't be loaded.
+    noRegimes:
+      title: No regime you can read
+      text: Your roles on this project read none of its Comply sections. Someone who grants roles on the project can give you read access to a regime.
+    openInComply: Open in Comply
+    openProject: Open {name} in Comply
+    empty:
+      regime: "Nothing has been generated under {name} for this project yet."
+      deadlines: No record in this project carries a deadline it still has to meet.
+      gaps: Every item on every record is answered by the project or by a person.
+    ring:
+      drafted: Drafted
+    overview:
+      regimes: Regimes
+      todo: To do
+      none: None
+      obligations: Obligations
+      stats:
+        records: Records
+        sourced: Items sourced
+        human: Need a human
+      sourcedHeading: Items sourced from the project
+      noItems: none
+      activity: Recent compliance activity
+      noActivity: Nothing has been generated for this project yet.
+      deadlines: Deadlines
+      allDeadlines: "See all {count}"
+    activity:
+      generated: "{who} generated"
+      marked: "Marked as {status}:"
+      someone: Someone
+      human: "{'@'}Human"
   desk:
     title: Service Desk
     empty: 'No open {kinds} in the projects you can see.'

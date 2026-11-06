@@ -22,3 +22,13 @@ export const useComplyWords = own => {
   }
   return { w, regime }
 }
+
+// useComplyWords for a page that shows several regimes: the regime's section
+// key comes with each message.
+export const useComplyWordsFor = () => {
+  const { t, te } = useI18n()
+  return (section, path, ...args) => {
+    const key = `${T}.regimes.${regimeOf(section).key}.${path}`
+    return t(te(key) ? key : `${T}.${path}`, ...args)
+  }
+}

@@ -17,64 +17,12 @@
         data-title-exclude
         data-test-id="desk-scope"
       >
-        <InputGroup :class="narrow ? 'flex-1 min-w-0' : 'w-auto'" data-test-id="desk-project-group">
-          <CInputSelect
-            :model-value="projectFilter || EVERY"
-            :options="projectOptions"
-            option-label="label"
-            option-value="value"
-            size="small"
-            :hide-search="false"
-            auto-filter-focus
-            reset-filter-on-hide
-            :filter-placeholder="$t(`${D}.filters.searchProjects`)"
-            :show-clear="!!projectFilter"
-            :class="narrow ? 'flex-1 min-w-0' : 'w-auto min-w-48 max-w-[22rem]'"
-            :aria-label="$t(`${D}.filters.project`)"
-            data-test-id="desk-project"
-            @update:model-value="setFilter({ project: unpicked($event) || '', version: '' })"
-          >
-            <template #option="{ option }">
-              <span class="flex items-center gap-2 min-w-0">
-                <CIconTile :icon="option.icon" :hue="option.hue" :tile="option.tile" size="xs" />
-                <span class="text-body">{{ option.label }}</span>
-              </span>
-            </template>
-            <template #value="{ value }">
-              <span v-if="optionOf(value)" class="flex items-center gap-2 min-w-0">
-                <CIconTile
-                  :icon="optionOf(value).icon"
-                  :hue="optionOf(value).hue"
-                  :tile="optionOf(value).tile"
-                  size="xs"
-                />
-                <span
-                  :ref="watchClip"
-                  v-tooltip.bottom="pickedClipped ? optionOf(value).label : null"
-                  class="text-body min-w-0 overflow-hidden whitespace-nowrap"
-                  :class="{ 'desk-project-fade': pickedClipped }"
-                  :data-clipped="pickedClipped || undefined"
-                  data-test-id="desk-project-label"
-                >
-                  {{ optionOf(value).label }}
-                </span>
-              </span>
-            </template>
-          </CInputSelect>
-          <Button
-            v-if="openTarget"
-            v-tooltip.bottom="openTarget.title"
-            as="router-link"
-            :to="openTarget.to"
-            size="small"
-            severity="secondary"
-            variant="outlined"
-            :aria-label="openTarget.title"
-            data-test-id="desk-open-project"
-          >
-            <i class="pi pi-external-link text-xs" />
-          </Button>
-        </InputGroup>
+        <DeskProjectPicker
+          :model-value="projectFilter"
+          :open-target="openTarget"
+          :narrow="narrow"
+          @update:model-value="setFilter({ project: $event, version: '' })"
+        />
         <DeskVersionPicker
           v-if="versionOptions.length > 1"
           :model-value="versionFilter || EVERY"
@@ -94,7 +42,11 @@
         @select="goSection"
         @select-sub="goSub"
         @select-queue="goQueue"
-      />
+      >
+        <template #lead>
+          <DeskModeToggle mode="service" />
+        </template>
+      </SectionNav>
 
       <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
         <PaneHeader
@@ -195,6 +147,8 @@ import {
 import { components, useRBACStore } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import DeskModeToggle from '../components/DeskModeToggle.vue'
+import DeskProjectPicker from '../components/DeskProjectPicker.vue'
 import DeskVersionPicker from '../components/DeskVersionPicker.vue'
 import PaneHeader from '../../project/components/PaneHeader.vue'
 import SectionNav from '../../project/components/SectionNav.vue'
@@ -208,13 +162,13 @@ import {
   sectionFilter,
   viewQuery,
 } from '../../project/config/desk'
-import { projectColor, projectIcon } from '../../project/config/projects'
 import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
 import { DESK, landingSection, paneLook, queueValue, subOf } from '../../project/config/stages'
+import { rememberDeskMode, rememberedDeskMode } from '../../project/config/compliance'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
 
-const { CEmptyState, CIconTile, CInputSelect, CSegmented } = components
+const { CEmptyState, CSegmented } = components
 
 const ApprovalsInbox = defineAsyncComponent(
   () => import('../../project/components/approvals/ApprovalsInbox.vue'),
@@ -266,56 +220,16 @@ const setFilter = ({ project = projectFilter.value, version = versionFilter.valu
 }
 
 onMounted(() => {
+  if (sectionKey.value) rememberDeskMode('service')
   if (!store.loaded) store.load().catch(() => {})
   store.loadDeskSettings().catch(() => {})
 })
 
-// Each project the viewer may see, by its chain's root, A–Z by name.
-const chains = computed(() =>
-  store.heads
-    .map(p => ({
-      root: store.rootOf(p),
-      id: String(p.projectID),
-      name: p.name || p.handle || '',
-      icon: projectIcon(p),
-      hue: projectColor(p),
-    }))
-    .sort((a, b) =>
-      a.name.localeCompare(b.name, locale.value, { sensitivity: 'base', numeric: true }),
-    ),
-)
-// Each project in its own icon and colour, as its console's top bar shows it.
-const projectOptions = computed(() => [
-  {
-    value: EVERY,
-    label: t(`${D}.filters.allProjects`),
-    icon: 'pi pi-folder',
-    hue: 'gray',
-    tile: 'soft',
-  },
-  ...chains.value.map(c => ({ value: c.root, label: c.name, icon: c.icon, hue: c.hue })),
-])
-const optionOf = value => projectOptions.value.find(o => o.value === value)
-// Whether the picked name is cut off by the picker's width: one line, its end
-// fading out and the whole name in a tooltip.
-const pickedClipped = ref(false)
-let clipObserver = null
-let clipEl = null
-const measureClip = () => {
-  pickedClipped.value = !!clipEl && clipEl.scrollWidth > clipEl.clientWidth + 1
-}
-const watchClip = el => {
-  if (el === clipEl) return
-  clipObserver?.disconnect()
-  clipEl = el || null
-  if (!clipEl) return (pickedClipped.value = false)
-  clipObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureClip)
-  clipObserver?.observe(clipEl)
-  measureClip()
-}
-onBeforeUnmount(() => clipObserver?.disconnect())
 // The project picked.
-const picked = computed(() => chains.value.find(c => c.root === projectFilter.value) || null)
+const picked = computed(() => {
+  const p = store.heads.find(h => store.rootOf(h) === projectFilter.value)
+  return p ? { root: projectFilter.value, name: p.name || p.handle || '' } : null
+})
 
 const versions = computed(() =>
   projectFilter.value ? store.versionsFor({ projectID: projectFilter.value }) : [],
@@ -558,21 +472,19 @@ const goSub = key =>
 const goQueue = (key, queue) =>
   router.push({ name: 'desk', params: { section: key }, query: { ...filtersFor(key), sub: queue } })
 
-// No section, or an unknown one: the first, keeping the filters and any
-// ticket the link opens.
+// No section: the Compliance dashboard when it was used last. An unknown
+// one, or none: the first, keeping the filters and any ticket the link opens.
 watch(
   section,
   s => {
     if (s) return
+    if (!sectionKey.value && !route.query.panel && rememberedDeskMode() === 'compliance') {
+      const { project } = route.query
+      return router.replace({ name: 'desk.compliance', query: project ? { project } : {} })
+    }
     const key = landingSection(DESK, sectionKey.value)
     if (key) router.replace({ name: 'desk', params: { section: key }, query: route.query })
   },
   { immediate: true },
 )
 </script>
-
-<style scoped>
-.desk-project-fade {
-  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-}
-</style>
