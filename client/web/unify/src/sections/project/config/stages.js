@@ -353,6 +353,9 @@ export const DESK = {
 
 const OUTSIDE = [PUBLISH, CHANGELOG]
 
+// Whether `stage` is a page of one section, shown without a section menu.
+export const soloStage = stage => stage?.sections?.length === 1
+
 export const stageByKey = key =>
   STAGES.find(s => s.key === key) || OUTSIDE.find(s => s.key === key) || null
 

@@ -50,6 +50,7 @@
 
     <div class="flex-1 min-h-0 flex flex-col lg:flex-row lg:gap-4 p-2 lg:p-4">
       <SectionNav
+        v-if="!solo"
         :stage="navStage"
         :current="sectionKey"
         :current-sub="subKey"
@@ -59,18 +60,24 @@
         @select-queue="goQueue"
       />
 
-      <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
+      <div
+        class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4"
+        :class="{ 'w-full max-w-[56rem] mx-auto': solo }"
+        data-test-id="section-pane"
+      >
         <!-- Drawn once the section's code is in, so its header, toolbar and body
              arrive in one frame -->
         <template v-if="bodyReady">
           <!-- The section's header card stays put; the body scrolls -->
           <PaneHeader
             v-if="section && !itemOpen && !restricted"
-            class="shrink-0 rounded-t-none lg:rounded-t-xl overflow-hidden"
+            class="shrink-0 overflow-hidden"
+            :class="solo ? 'rounded-xl' : 'rounded-t-none lg:rounded-t-xl'"
             :icon="look.icon"
             :tint="section.hue"
             :title="$t(look.labelKey)"
             :lead="paneLead?.text || headerLead"
+            :named="solo"
           >
             <template v-if="(showViews && !phone) || hasGraph" #actions>
               <Button
@@ -113,7 +120,10 @@
                   ? '[--c-card-gap:16px]'
                   : [
                       'border border-surface rounded-xl body-bg',
-                      { 'rounded-t-none lg:rounded-t-xl': !section || itemOpen || restricted },
+                      {
+                        'rounded-t-none lg:rounded-t-xl':
+                          !solo && (!section || itemOpen || restricted),
+                      },
                     ]
               "
               data-test-id="pane-body"
@@ -193,6 +203,7 @@ import {
   paneLook,
   readableStage,
   readsSectionOf,
+  soloStage,
   STAGES,
   stageByKey,
   subOf,
@@ -251,6 +262,8 @@ const navStages = computed(() =>
   STAGES.map(s => readableStage(s, reads)).filter(s => s.sections.length),
 )
 const navStage = computed(() => readableStage(stage.value, reads))
+// A page of one section has no menu and sits in a centred column.
+const solo = computed(() => soloStage(stage.value))
 // A section, or a whole stage, the roles hide: the pane says so in its place.
 const restricted = computed(() =>
   section.value

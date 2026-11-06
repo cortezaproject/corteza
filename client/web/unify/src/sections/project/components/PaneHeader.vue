@@ -1,12 +1,12 @@
 <template>
   <CPageHeader :description="lead" data-test-id="pane-header">
     <template #tile>
-      <span class="hidden lg:block shrink-0">
+      <span class="shrink-0" :class="named ? 'block' : 'hidden lg:block'">
         <CIconTile :icon="icon" :hue="tint" />
       </span>
     </template>
     <template #title>
-      <span class="sr-only lg:not-sr-only">{{ title }}</span>
+      <span :class="{ 'sr-only lg:not-sr-only': !named }">{{ title }}</span>
     </template>
     <template #actions>
       <div id="pane-count" class="pane-count flex items-center" data-test-id="pane-count" />
@@ -31,12 +31,15 @@ const { CIconTile, CPageHeader } = components
 // it, a register's toolbar among them, each drawing its own top border. The
 // shell passes the description; the section body fills the count (see
 // SectionLead). Below lg the section menu row above names the section, so the
-// tile and title step aside and the description takes the line.
+// tile and title step aside and the description takes the line, unless
+// `named` says there is no such row.
 defineProps({
   icon: { type: String, default: 'pi pi-circle' },
   tint: { type: String, default: 'gray' },
   title: { type: String, required: true },
   lead: { type: String, default: '' },
+  // Shows the tile and title at every size, on a page with no section menu.
+  named: { type: Boolean, default: false },
 })
 </script>
 

@@ -12,6 +12,7 @@ import {
   readableStage,
   readsSectionOf,
   sectionAreaOf,
+  soloStage,
   STAGES,
   stageByKey,
   stageIndex,
@@ -357,5 +358,17 @@ describe('paneLook', () => {
 
   it('keeps a work view as itself', () => {
     expect(paneLook(sectionOf('manage', 'my')).labelKey).toBe('project.console.sections.my')
+  })
+})
+
+// A page of one section goes without a section menu; every stage with a
+// sequence of sections keeps it.
+describe('soloStage', () => {
+  it('is Publish and the change log, and no stage of the sequence or the desk', () => {
+    expect(soloStage(PUBLISH)).toBe(true)
+    expect(soloStage(CHANGELOG)).toBe(true)
+    expect(STAGES.filter(soloStage)).toEqual([])
+    expect(soloStage(DESK)).toBe(false)
+    expect(soloStage(null)).toBe(false)
   })
 })

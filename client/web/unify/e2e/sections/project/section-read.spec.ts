@@ -159,6 +159,7 @@ test.describe.serial('a project section the role cannot read', () => {
       'aria-expanded',
       'true',
     )
+    await expect(byTestId(page, 'section-nav')).toHaveCount(0)
     await expect(byTestId(page, 'publish-gates-restricted')).toBeVisible()
     await shot(page, 'publish-gates-restricted')
   })
