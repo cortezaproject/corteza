@@ -136,6 +136,7 @@ func TestSources(t *testing.T) {
 		"submissions.eu_ai_act":  "2 submissions: 1 auto-drafted and 1 submitted",
 		"submissions.iso_42001":  "1 submission: 1 approved",
 		"submissions.gdpr":       "1 submission: 1 closed",
+		"submissions.uk":         "1 submission: 1 assured",
 		"privacyRequests":        "2 privacy requests, 1 resolved: PRV-0005 Access to my file and PRV-0006 Exported list",
 		"breaches":               "1 breach, 1 notifiable: PRV-0006 Exported list",
 		"members":                "2 members: Marta Kowalska (Governance owner) and Ana Novak (Builder)",
@@ -288,6 +289,7 @@ func fullFacts() *Facts {
 			{Regime: types.ComplyRegimeEuAiAct, Status: types.SubmissionSubmitted},
 			{Regime: types.ComplyRegimeIso42001, Status: types.SubmissionSubmitted},
 			{Regime: types.ComplyRegimeGdpr, Status: types.SubmissionAck},
+			{Regime: types.ComplyRegimeUk, Status: types.SubmissionAck},
 		},
 		Members:     []Named{{Kind: "Governance owner", Name: "Marta Kowalska"}, {Kind: "Builder", Name: "Ana Novak"}},
 		Resources:   []Named{{Kind: "claude-sonnet-5-5", Name: "Anthropic"}},
@@ -300,4 +302,36 @@ func fullFacts() *Facts {
 		Users:       40,
 		Activity:    Activity{Events: 412, From: &from, To: &to},
 	}
+}
+
+// TestUkAreasAnswerToANamedRegulator: every UK evidence area names one of the
+// regime's regulators, a principle and what brings a project in scope, and
+// every regulator has an area.
+func TestUkAreasAnswerToANamedRegulator(t *testing.T) {
+	r, ok := Lookup(types.ComplyRegimeUk)
+	require.True(t, ok)
+	require.Len(t, r.Obligations, 15)
+	require.Len(t, r.Regulators, 9)
+
+	owned := map[string]int{}
+	for _, o := range r.Obligations {
+		owned[o.Regulator]++
+		require.NotEmpty(t, o.Principle, o.Key)
+		require.NotEmpty(t, o.Trigger, o.Key)
+	}
+	for _, g := range r.Regulators {
+		require.NotZero(t, owned[g.Key], "%s answers no area", g.Key)
+		delete(owned, g.Key)
+	}
+	require.Empty(t, owned, "areas name a regulator the regime does not list")
+	require.Equal(t, 4, len(regulatorAreas(r, "ICO")))
+}
+
+func regulatorAreas(r *Regime, key string) (out []string) {
+	for _, o := range r.Obligations {
+		if o.Regulator == key {
+			out = append(out, o.Key)
+		}
+	}
+	return
 }

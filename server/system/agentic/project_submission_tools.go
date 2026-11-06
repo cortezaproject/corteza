@@ -22,8 +22,8 @@ const (
 	submissionProjectArgDoc = "ID of a version of the project, as a string, as system_project_lookup returns it. " +
 		"Submissions belong to the whole project; a new one reports on the version named here unless revisionID names another."
 
-	submissionRegimeDoc = "The regime: eu_ai_act (EU AI Act), iso_42001 (ISO/IEC 42001, numbered AIMS-0001) or gdpr " +
-		"(GDPR, numbered GDPR-0001). Default eu_ai_act."
+	submissionRegimeDoc = "The regime: eu_ai_act (EU AI Act), iso_42001 (ISO/IEC 42001, numbered AIMS-0001), gdpr " +
+		"(GDPR, numbered GDPR-0001) or uk (the United Kingdom's principles, numbered UK-0001). Default eu_ai_act."
 
 	submissionObligationDoc = "The obligation, by its catalogue key: annex4 (technical documentation), declaration, annex8 " +
 		"(EU database registration), art72 (post-market monitoring), art73 (serious incident), art20 (corrective action), " +
@@ -31,11 +31,12 @@ const (
 		"under eu_ai_act; iso_scope, iso_policy, iso_roles, iso_riskproc, iso_soa (Statement of Applicability), iso_impact, " +
 		"iso_objectives, iso_competence, iso_lifecycle, iso_data, iso_info, iso_supplier, iso_monitor, iso_audit, " +
 		"iso_mgmtreview or iso_nc under iso_42001; gdpr_ropa (record of processing), gdpr_dpia, gdpr_breach (Art. 33 breach " +
-		"record) and the rest of the gdpr_ keys under gdpr. system_project_submission_lookup with catalogue lists them with " +
-		"what each covers."
+		"record) and the rest of the gdpr_ keys under gdpr; uk_safety, uk_notice, uk_explain, uk_eqia, uk_owner, " +
+		"uk_redress and the rest of the uk_ evidence areas under uk, each naming the regulator it answers to. " +
+		"system_project_submission_lookup with catalogue lists them with what each covers."
 
-	submissionStatusDoc = "auto (auto-drafted), draft, review, submitted (approved under iso_42001, filed under gdpr), " +
-		"ack (acknowledged; audited under iso_42001, closed under gdpr) or overdue (past its due date " +
+	submissionStatusDoc = "auto (auto-drafted), draft, review, submitted (approved under iso_42001, filed under gdpr, " +
+		"evidenced under uk), ack (acknowledged; audited under iso_42001, closed under gdpr, assured under uk) or overdue (past its due date " +
 		"before anyone took it into review)."
 
 	submissionEditNote = " Allowed to whoever may edit the regime's Comply section (comply.euAiAct, comply.iso42001, comply.gdpr) by the " +

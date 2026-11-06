@@ -122,7 +122,7 @@ func TestProjectSubmission_Generate(t *testing.T) {
 		in  SubmissionGenerate
 		msg string
 	}{
-		{SubmissionGenerate{ProjectID: rev.ID, Regime: "uk", Obligation: "annex4"}, "the regime is not one this project can report under"},
+		{SubmissionGenerate{ProjectID: rev.ID, Regime: "ccpa", Obligation: "annex4"}, "the regime is not one this project can report under"},
 		{SubmissionGenerate{ProjectID: rev.ID, Regime: types.ComplyRegimeEuAiAct, Obligation: "annex9"}, "the obligation is not one of the regime's"},
 		{SubmissionGenerate{ProjectID: rev.ID, Regime: types.ComplyRegimeEuAiAct, Obligation: "annex4", AiSystemID: other.ID}, "the AI system must be one of the version's own"},
 		{SubmissionGenerate{ProjectID: rev.ID, RevisionID: seedProjectOutsideChain(t, s), Regime: types.ComplyRegimeEuAiAct, Obligation: "annex4"}, "the version must be one of this project's own"},
