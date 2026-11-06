@@ -75,6 +75,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 
 - **Two RBAC mechanisms**: `useRBACStore.can('system/', 'x.create')` answers component ops only; rows and editors gate on `can*` flags in the payload. A hand-written lib/js model that omits a flag the server ships hides the control from everyone.
 - **lib/js API clients require fields REST does not**: `namespaceCreate`/`moduleCreate` need `meta` (`{}` passes), `userCreate` `userGroupID` (`'0'` passes), `workflowCreate` `runAs` and `ownedBy`. Read the generated method's guard block.
+- **A guard's redirect is still the first navigation.** Until a navigation settles, `from` stays `START_LOCATION` through every redirect, the catch-all's to `/` included, so a guard keyed on "first load of `/`" that redirects to a path landing back on `/` loops forever and freezes the tab. Exercise such a guard on a real `createRouter` with the catch-all, not a mocked call.
 - **Section sidebars mount lazily** (a `Drawer` renders its body only when open), so data a view needs loads in the view.
 - **`#topbar-title`** is the page heading hook views `<Teleport>` into; its first text node is an empty Teleport anchor.
 - **Create, save, permissions and restore controls are swept by tests** (`sections/permission-controls.test.js`, `restore-controls.test.js`): a new control needs its gate, and restore is `general.label.restore` with `pi pi-replay`.
