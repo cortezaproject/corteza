@@ -18,9 +18,27 @@ const routeTo = async (page: Page, path: string) => {
   )
 }
 
+// The person reads as having closed the setup guide, whatever the database
+// holds, so the guide does not open over the tiles. Only the read is changed.
+const setupClosed = (page: Page) =>
+  page.route(/\/api\/system\/users\/\d+$/, async route => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const res = await route.fetch()
+    const body = await res.json()
+    const at = new Date().toISOString()
+    if (body.response?.meta)
+      body.response.meta.onboarding = {
+        wizardClosedAt: at,
+        welcomeDismissedAt: at,
+        checklistHiddenAt: at,
+      }
+    await route.fulfill({ response: res, json: body })
+  })
+
 test('own home application opens on entry', async ({ page }) => {
   // Three full page loads, each through the auth flow.
   test.setTimeout(120000)
+  await setupClosed(page)
 
   const appsColumn = page.locator('[data-test-id="home-apps"]')
   const tile = appsColumn.locator('[data-drag-item]', { hasText: 'Automation (TAQ)' })
