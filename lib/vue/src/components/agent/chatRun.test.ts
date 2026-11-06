@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyRunEvent, formatDuration, newRun, toChatMessages } from './chatRun'
+import { applyRunEvent, endsInFailure, formatDuration, newRun, toChatMessages } from './chatRun'
 
 describe('applyRunEvent', () => {
   it('builds steps, reasoning and the reply from the stream', () => {
@@ -71,5 +71,40 @@ describe('formatDuration', () => {
   it('says seconds, then minutes and seconds', () => {
     expect(formatDuration(38000)).toBe('38s')
     expect(formatDuration(125000)).toBe('2m 05s')
+  })
+})
+
+describe('notices', () => {
+  // A stored notice shows as what it is, with its code and details; the turn
+  // after it starts afresh.
+  it('keeps a stored notice with its code and details', () => {
+    const msgs = toChatMessages([
+      { role: 'user', content: 'go', createdAt: '2026-11-06T15:00:00Z' },
+      {
+        role: 'notice',
+        content: 'agent execution timed out',
+        code: 'timeout',
+        detail: { limit: '1s' },
+        createdAt: '2026-11-06T15:00:01Z',
+      },
+    ])
+    expect(msgs[1]).toEqual({
+      role: 'notice',
+      code: 'timeout',
+      detail: { limit: '1s' },
+      content: 'agent execution timed out',
+      createdAt: '2026-11-06T15:00:01Z',
+    })
+  })
+
+  // A conversation failed when its last turn ended in a notice other than a stop.
+  it('tells a failed conversation from a stopped or finished one', () => {
+    const asked = { role: 'user', content: 'go' }
+    expect(endsInFailure([asked, { role: 'notice', code: 'timeout' }])).toBe(true)
+    expect(endsInFailure([asked, { role: 'notice', code: 'stopped' }])).toBe(false)
+    expect(endsInFailure([asked, { role: 'assistant', content: 'done' }])).toBe(false)
+    expect(
+      endsInFailure([asked, { role: 'notice', code: 'failed' }, { role: 'context', content: 'x' }]),
+    ).toBe(true)
   })
 })

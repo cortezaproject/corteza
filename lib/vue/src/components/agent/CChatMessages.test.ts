@@ -115,4 +115,72 @@ describe('CChatMessages', () => {
       expect(w.find('[data-test-id="chat-copied"]').text()).toBe('Copied')
     })
   })
+
+  // A failed run is a card that says what happened and offers what helps:
+  // its fix in settings for someone allowed, another try, or a new chat.
+  describe('failure card', () => {
+    const failure = {
+      say: (code: string, detail: Record<string, string>) => `${code}:${JSON.stringify(detail)}`,
+      fix: (code: string) => (code === 'timeout' ? 'Change the time limit' : ''),
+      tryAgain: 'Try again',
+      newChat: 'New chat',
+      details: 'Details',
+    }
+    const mountFailure = (notice: any, props: any = {}) =>
+      mount(CChatMessages, {
+        props: {
+          messages: [
+            { role: 'user', content: 'how many leads?' },
+            { role: 'notice', ...notice },
+          ],
+          retryable: true,
+          failure,
+          ...props,
+        },
+        global: { stubs: { CChatComposer: true } },
+      })
+    const actions = (w: any) =>
+      w.findAll('[data-test-id^="chat-failure-"]').map((b: any) => b.attributes('data-test-id'))
+
+    it('says what happened, with the raw reason under Details', () => {
+      const w = mountFailure({
+        code: 'timeout',
+        detail: { limit: '1s' },
+        content: 'agent execution timed out',
+      })
+      const card = w.find('[data-test-id="chat-failure"]')
+      expect(card.text()).toContain('timeout:{"limit":"1s"}')
+      expect(card.find('details').text()).toContain('agent execution timed out')
+    })
+
+    it('asks again with the question it failed on', async () => {
+      const w = mountFailure({ code: 'provider_busy', content: 'slow down' })
+      expect(actions(w)).toEqual(['chat-failure-retry'])
+      await w.find('[data-test-id="chat-failure-retry"]').trigger('click')
+      expect(w.emitted('retry')).toEqual([['how many leads?']])
+    })
+
+    it('offers the fix only where there is a link for it', () => {
+      const notice = { code: 'timeout', content: 'x' }
+      expect(actions(mountFailure(notice))).toEqual(['chat-failure-retry'])
+      expect(actions(mountFailure(notice, { fixLinks: { timeout: '/agentic/1/edit' } }))).toEqual([
+        'chat-failure-fix',
+        'chat-failure-retry',
+      ])
+    })
+
+    it('offers a new chat when another try cannot help', async () => {
+      const w = mountFailure({ code: 'budget', content: 'x' })
+      expect(actions(w)).toEqual(['chat-failure-new'])
+      await w.find('[data-test-id="chat-failure-new"]').trigger('click')
+      expect(w.emitted('new-chat')).toHaveLength(1)
+      expect(actions(mountFailure({ code: 'model_unavailable', content: 'x' }))).toEqual([])
+    })
+
+    it('shows a stopped run as a quiet line', () => {
+      const w = mountFailure({ code: 'stopped', content: '' })
+      expect(w.find('[data-test-id="chat-failure"]').exists()).toBe(false)
+      expect(w.find('[data-test-id="chat-stopped"]').text()).toBe('Stopped before finishing.')
+    })
+  })
 })

@@ -16,7 +16,48 @@
             class="flex flex-col gap-1"
             :class="msg.role === 'user' ? 'items-end' : 'items-start'"
           >
+            <!-- A run that was stopped: a quiet line -->
             <div
+              v-if="msg.role === 'notice' && msg.code === 'stopped'"
+              class="flex items-center gap-1.5 px-1 text-sm text-muted-color"
+              data-test-id="chat-stopped"
+            >
+              <i class="pi pi-stop-circle text-xs" aria-hidden="true" />
+              {{ runLabels.stopped }}
+            </div>
+            <!-- A run that failed: what happened, and what to do next -->
+            <CNotice
+              v-else-if="msg.role === 'notice'"
+              tone="negative"
+              icon="pi pi-exclamation-triangle"
+              class="max-w-[92%]"
+              data-test-id="chat-failure"
+            >
+              <div class="flex flex-col gap-2">
+                <span>{{ failureLabels.say(msg.code || 'failed', msg.detail || {}) }}</span>
+                <div v-if="failureActions(msg, index).length" class="flex flex-wrap gap-2">
+                  <Button
+                    v-for="action in failureActions(msg, index)"
+                    :key="action.key"
+                    :label="action.label"
+                    :icon="action.icon"
+                    :severity="action.key === 'fix' ? undefined : 'secondary'"
+                    outlined
+                    size="small"
+                    :data-test-id="`chat-failure-${action.key}`"
+                    @click="action.run($event)"
+                  />
+                </div>
+                <details v-if="msg.content" class="text-xs text-muted-color">
+                  <summary class="cursor-pointer select-none">{{ failureLabels.details }}</summary>
+                  <div class="mt-1 whitespace-pre-wrap break-words font-mono">
+                    {{ msg.content }}
+                  </div>
+                </details>
+              </div>
+            </CNotice>
+            <div
+              v-else
               :ref="el => assignMsgRef(el, msg)"
               :class="[
                 'px-3.5 py-2.5 rounded-2xl text-sm leading-normal transition-all duration-200',
@@ -212,6 +253,7 @@ import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { renderMarkdown } from '@planetcrust/human-js'
 import Menu from 'primevue/menu'
+import CNotice from '../CNotice.vue'
 import CChatComposer from './CChatComposer.vue'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
 import {
@@ -233,6 +275,9 @@ interface ChatMessage {
   createdAt?: string
   // The steps a reply took and how long it took.
   activity?: ChatActivity
+  // A notice's kind ("timeout", "stopped", ...) and what its wording needs.
+  code?: string
+  detail?: Record<string, string>
 }
 
 export interface ChatRunLabels {
@@ -251,6 +296,24 @@ export interface ChatRunLabels {
   askAgain?: string
   copied?: string
   moreActions?: string
+  stopped?: string
+}
+
+// What a run that did not finish says, by its notice code, and what it offers.
+export interface ChatFailureLabels {
+  say: (code: string, detail: Record<string, string>) => string
+  fix: (code: string) => string
+  tryAgain: string
+  newChat: string
+  details: string
+}
+
+const defaultFailureLabels: ChatFailureLabels = {
+  say: () => 'Something went wrong and the agent stopped.',
+  fix: () => '',
+  tryAgain: 'Try again',
+  newChat: 'New chat',
+  details: 'Details',
 }
 
 const defaultLabels: Required<ChatRunLabels> = {
@@ -269,6 +332,7 @@ const defaultLabels: Required<ChatRunLabels> = {
   askAgain: 'Ask again',
   copied: 'Copied',
   moreActions: 'More actions',
+  stopped: 'Stopped before finishing.',
 }
 
 const props = defineProps({
@@ -328,6 +392,16 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  failure: {
+    type: Object as () => ChatFailureLabels,
+    default: () => ({}),
+  },
+  // Where each kind of failure can be fixed, by notice code; only for people
+  // allowed to fix it.
+  fixLinks: {
+    type: Object as () => Record<string, string>,
+    default: () => ({}),
+  },
 })
 
 const runLabels = computed<Required<ChatRunLabels>>(() => ({ ...defaultLabels, ...props.labels }))
@@ -336,6 +410,7 @@ const emit = defineEmits<{
   (_e: 'send', _input: string): void
   (_e: 'stop'): void
   (_e: 'retry', _question: string): void
+  (_e: 'new-chat'): void
   (_e: 'trace-select', _traceIndex: number, _type: 'prompt' | 'response'): void
 }>()
 
@@ -348,9 +423,63 @@ const chatPromptRefs = ref<Record<number, HTMLElement>>({})
 
 const visibleMessages = computed(() =>
   props.messages.filter(
-    m => ['user', 'agent', 'assistant'].includes(m.role) && (m.content || m.thinking),
+    m =>
+      m.role === 'notice' ||
+      (['user', 'agent', 'assistant'].includes(m.role) && (m.content || m.thinking)),
   ),
 )
+
+const failureLabels = computed<ChatFailureLabels>(() => ({
+  ...defaultFailureLabels,
+  ...props.failure,
+}))
+
+// A failure that asks for a new conversation rather than another try.
+const NEEDS_NEW_CHAT = ['budget', 'too_long']
+// A failure another try cannot get past.
+const NO_RETRY = ['guard_blocked', 'no_provider', 'provider_not_chosen', 'model_unavailable']
+
+// What a failure offers: its fix in settings, another try, or a new chat.
+function failureActions(msg: ChatMessage, index: number) {
+  const code = msg.code || 'failed'
+  const actions: { key: string; label: string; icon?: string; run: (e: Event) => void }[] = []
+  const fix = props.fixLinks[code] && failureLabels.value.fix(code)
+  if (fix) {
+    const href = props.fixLinks[code]
+    actions.push({ key: 'fix', label: fix, run: e => openLink(e, href) })
+  }
+  const last = index === visibleMessages.value.length - 1
+  const question = questionBefore(index)
+  if (NEEDS_NEW_CHAT.includes(code)) {
+    actions.push({
+      key: 'new',
+      label: failureLabels.value.newChat,
+      icon: 'pi pi-plus',
+      run: () => emit('new-chat'),
+    })
+  } else if (
+    props.retryable &&
+    last &&
+    question &&
+    !NO_RETRY.includes(code) &&
+    !props.executing &&
+    !props.run
+  ) {
+    actions.push({
+      key: 'retry',
+      label: failureLabels.value.tryAgain,
+      icon: 'pi pi-refresh',
+      run: () => emit('retry', question),
+    })
+  }
+  return actions
+}
+
+// A settings screen of this app: in place when the chat is inside the app.
+function openLink(_event: Event, href: string) {
+  if (router) router.push(href)
+  else window.location.assign(href)
+}
 
 // A link to a screen of this app opens it in place; anything else keeps the
 // browser's own behaviour.

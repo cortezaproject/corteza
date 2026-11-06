@@ -4167,7 +4167,7 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/agent/CAgentChat.list.test.ts": {
-      "h": "44a339b23a95",
+      "h": "defd5d17b60e",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
@@ -4182,12 +4182,12 @@
       "t": "2026-10-26"
     },
     "lib/vue/src/components/agent/CAgentChat.stream.test.ts": {
-      "h": "101aeced981c",
+      "h": "e94b6a80770c",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "12997f267018",
+      "h": "22bc610780a1",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
@@ -4207,17 +4207,17 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/CChatMessages.test.ts": {
-      "h": "596e57db0376",
+      "h": "981f34b5d3ec",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "de9a86034c5e",
+      "h": "8bbd606d4b61",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CConversationList.vue": {
-      "h": "38b3e3f747e4",
+      "h": "d032658cc1aa",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
@@ -4227,12 +4227,12 @@
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/chatRun.test.ts": {
-      "h": "96cc0ca6adb4",
+      "h": "89968f9f9aa0",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/chatRun.ts": {
-      "h": "269449462bdf",
+      "h": "33f04be91b0b",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
@@ -4252,7 +4252,7 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/translations.ts": {
-      "h": "6f9a3f52ae5d",
+      "h": "687cd58df33e",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },

@@ -20,6 +20,33 @@ agentChat:
     defaultAgentPlaceholder: First allowed agent
   description: Embed an agent conversation on the page. Context (record, namespace, page) is passed to the agent automatically.
   empty: How can I help you today?
+  failure:
+    budget: This conversation has used up its token budget.
+    details: Details
+    failed: Something went wrong and the agent stopped.
+    fix:
+      addProvider: Add a provider
+      budget: Change the budget
+      chooseProvider: Choose a provider
+      model: Choose a model
+      provider: Check the provider
+      timeLimit: Change the time limit
+    guardBlocked: 'A safety check stopped this message: {reason}.'
+    guardBlockedPlain: A safety check stopped this message.
+    modelUnavailable: The AI provider couldn't use this agent's model, {model}.
+    modelUnavailablePlain: The AI provider couldn't use this agent's model.
+    newChat: New chat
+    noProvider: This agent can't answer yet because no AI provider is set up.
+    providerBusy: The AI provider is busy right now. Try again in a minute.
+    providerFailed: The AI provider didn't answer.
+    providerKey: The AI provider refused Human's key.
+    providerNotChosen: This agent can't answer yet because it has no AI provider chosen.
+    timeout: The agent ran out of time (its limit is {limit}) before it finished.
+    timeoutPlain: The agent ran out of time before it finished.
+    tooLong: This conversation is too long for the model.
+    toolsFailed: The agent's tools couldn't be loaded.
+    tryAgain: Try again
+    withheld: The reply was held back because it would have revealed the agent's instructions.
   history:
     button: History
     deleteTooltip: Delete conversation
@@ -31,6 +58,7 @@ agentChat:
     close: Hide the conversation list
     deleteConfirm: Delete this conversation? It is removed from your list on every screen.
     earlier: Earlier
+    failed: The last turn did not finish
     moreActions: More actions for this conversation
     newReply: New reply
     show: Conversations

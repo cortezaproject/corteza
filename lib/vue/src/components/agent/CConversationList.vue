@@ -48,12 +48,18 @@
           @click="emit('select', item)"
           @keydown.enter.prevent="emit('select', item)"
         >
-          <!-- Working, or a reply nobody has seen -->
+          <!-- Working, failed, or a reply nobody has seen -->
           <i
             v-if="item.running"
             class="pi pi-spin pi-spinner text-xs mt-1 shrink-0 text-primary"
             :aria-label="labels.working"
             data-testid="agent-list-running"
+          />
+          <i
+            v-else-if="item.failed"
+            class="pi pi-exclamation-triangle text-xs mt-1 shrink-0 text-red-600"
+            :aria-label="labels.failed"
+            data-testid="agent-list-failed"
           />
           <span
             v-else-if="item.unseen"
@@ -117,6 +123,8 @@ export interface ConversationListItem {
   conversationID?: string
   active?: boolean
   running?: boolean
+  // Its last turn failed.
+  failed?: boolean
   unseen?: boolean
 }
 
@@ -129,6 +137,7 @@ export interface ConversationListLabels {
   earlier: string
   working: string
   newReply: string
+  failed: string
   delete: string
   deleteConfirm: string
   moreActions: string

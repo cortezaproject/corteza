@@ -38,6 +38,9 @@ export interface ChatMessage {
   // ISO time the message was written; none on messages older than times.
   createdAt?: string
   activity?: ChatActivity
+  // A notice's kind ("timeout", "stopped", ...) and what its wording needs.
+  code?: string
+  detail?: Record<string, string>
 }
 
 export function newRun(startedAt = Date.now()): ChatRun {
@@ -92,6 +95,13 @@ export function toChatMessages(stored: any[]): ChatMessage[] {
       thinking = ''
       continue
     }
+    if (role === 'notice') {
+      out.push(noticeMessage(m.code, m.detail, m.content, m.createdAt))
+      steps = []
+      thinking = ''
+      asked = undefined
+      continue
+    }
     if (role === 'tool') {
       for (const r of m.toolResults || []) {
         const step = r.error && steps.find(s => s.callID === r.callID)
@@ -124,6 +134,30 @@ export function toChatMessages(stored: any[]): ChatMessage[] {
   }
 
   return out
+}
+
+// noticeMessage is what the chat says about a run that did not finish: its
+// code, the details its wording needs, and the raw reason.
+export function noticeMessage(
+  code: string | undefined,
+  detail: Record<string, string> | undefined,
+  reason = '',
+  createdAt?: string,
+): ChatMessage {
+  return {
+    role: 'notice',
+    code: code || 'failed',
+    detail: detail || {},
+    content: reason,
+    createdAt,
+  }
+}
+
+// endsInFailure says a conversation's last turn failed rather than finished
+// or was stopped; stored or chat messages alike.
+export function endsInFailure(messages: any[]): boolean {
+  const last = [...(messages || [])].reverse().find(m => m.role !== 'context')
+  return last?.role === 'notice' && last.code !== 'stopped'
 }
 
 // stepLabel is what a step is called on screen.

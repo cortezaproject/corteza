@@ -28,6 +28,7 @@ export interface AgentChatTranslations {
     newReply: string
     deleteConfirm: string
     moreActions: string
+    failed: string
   }
   history: {
     button: string
@@ -35,6 +36,15 @@ export interface AgentChatTranslations {
     loading: string
     deleteTooltip: string
     untitled: string
+  }
+  // What a run that did not finish says, by its notice code, and what it
+  // offers to do next.
+  failure: {
+    say: (code: string, detail: Record<string, string>) => string
+    fix: (code: string) => string
+    tryAgain: string
+    newChat: string
+    details: string
   }
   // A run as it goes and once it has ended: its steps, reasoning and time,
   // and stopping it.
@@ -96,6 +106,7 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       newReply: k('list.newReply'),
       deleteConfirm: k('list.deleteConfirm'),
       moreActions: k('list.moreActions'),
+      failed: k('list.failed'),
     },
     history: {
       button: k('history.button'),
@@ -103,6 +114,13 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       loading: k('history.loading'),
       deleteTooltip: k('history.deleteTooltip'),
       untitled: k('history.untitled'),
+    },
+    failure: {
+      say: (code: string, detail: Record<string, string>) => failureText(k, code, detail),
+      fix: (code: string) => (FIXES[code] ? k(`failure.fix.${FIXES[code]}`) : ''),
+      tryAgain: k('failure.tryAgain'),
+      newChat: k('failure.newChat'),
+      details: k('failure.details'),
     },
     run: {
       reasoning: k('run.reasoning'),
@@ -130,4 +148,41 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       waiting: k('setup.waiting'),
     },
   }
+}
+
+// The settings a failure can be fixed in, by notice code.
+const FIXES: Record<string, string> = {
+  timeout: 'timeLimit',
+  budget: 'budget',
+  model_unavailable: 'model',
+  provider_key: 'provider',
+  no_provider: 'addProvider',
+  provider_not_chosen: 'chooseProvider',
+}
+
+// The sentences a failure is said in, by notice code; a detail the sentence
+// names but the notice lacks picks the variant without it.
+const SAYINGS: Record<string, [string, string?]> = {
+  timeout: ['timeout', 'limit'],
+  budget: ['budget'],
+  model_unavailable: ['modelUnavailable', 'model'],
+  provider_key: ['providerKey'],
+  provider_busy: ['providerBusy'],
+  too_long: ['tooLong'],
+  provider_failed: ['providerFailed'],
+  tools_failed: ['toolsFailed'],
+  guard_blocked: ['guardBlocked', 'reason'],
+  withheld: ['withheld'],
+  no_provider: ['noProvider'],
+  provider_not_chosen: ['providerNotChosen'],
+}
+
+function failureText(
+  k: (key: string, params?: Record<string, any>) => string,
+  code: string,
+  detail: Record<string, string>,
+): string {
+  const [key, param] = SAYINGS[code] || ['failed']
+  if (param && !detail?.[param]) return k(`failure.${key}Plain`)
+  return k(`failure.${key}`, detail)
 }

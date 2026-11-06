@@ -99,10 +99,13 @@
       :placeholder="setupNotice ? translations.setup.waiting : translations.placeholder"
       :thinking-label="translations.thinking"
       :labels="translations.run"
+      :failure="translations.failure"
+      :fix-links="fixLinks"
       retryable
       stoppable
       @send="onSend"
       @retry="onSend"
+      @new-chat="onNewChat()"
       @stop="onStop"
     >
       <template #empty>
@@ -178,7 +181,7 @@ import CChatMessages from './CChatMessages.vue'
 import { sidebarAgents } from './sidebarAgents'
 import CConversationList from './CConversationList.vue'
 import type { AgentChatTranslations } from './translations'
-import { applyRunEvent, newRun, toChatMessages } from './chatRun'
+import { applyRunEvent, endsInFailure, newRun, noticeMessage, toChatMessages } from './chatRun'
 
 const props = defineProps({
   translations: {
@@ -338,7 +341,9 @@ const activeConversationIndex = computed(() => {
 
 const filteredMessages = computed(() => {
   if (!activeConversation.value) return []
-  return (activeConversation.value as any).messages.filter((m: any) => m.content || m.thinking)
+  return (activeConversation.value as any).messages.filter(
+    (m: any) => m.role === 'notice' || m.content || m.thinking,
+  )
 })
 
 // The run going on in the open conversation, if any.
@@ -363,17 +368,18 @@ function firstQuestion(messages: any[]): string {
 // drawer closing does not lose it.
 let runConversation: any = null
 
-// What the chat adds after the stored conversation when a run did not finish.
-let runNote = ''
+// What the chat adds after the stored conversation when a run did not finish
+// and the server stored no notice of it.
+let runNote: any = null
 
 function startRun() {
   runConversation = activeConversation.value
-  runNote = ''
+  runNote = null
   if (runConversation) runConversation.run = newRun()
 }
 
-// setupMessage is what a run that found no AI provider says instead of its
-// error; '' for any other failure.
+// setupMessage is what an agent lacking an AI provider says before anything
+// is sent; '' for anything else.
 function setupMessage(err: any, agentID: string): string {
   const s = props.translations.setup
   switch (err?.code) {
@@ -392,6 +398,23 @@ const setupNotice = computed(() => {
     (a: any) => String(a.agentID) === String(agentStore.activeAgentID),
   )
   return agent?.setup ? setupMessage(agent.setup, agent.agentID) : ''
+})
+
+// Where a failure can be fixed, for someone who may edit the active agent.
+const fixLinks = computed<Record<string, string>>(() => {
+  const agent = visibleAgents.value.find(
+    (a: any) => String(a.agentID) === String(agentStore.activeAgentID),
+  )
+  if (!agent?.canUpdateAgent) return {}
+  const settings = `/agentic/${agent.agentID}/edit`
+  return {
+    timeout: settings,
+    budget: settings,
+    model_unavailable: settings,
+    provider_not_chosen: settings,
+    provider_key: '/admin/system/llm-providers',
+    no_provider: '/admin/system/llm-providers/new',
+  }
 })
 
 const router = inject(routerKey, undefined)
@@ -436,6 +459,7 @@ function streamRun(req: any, signal: AbortSignal) {
       throw Object.assign(new Error(failed.message || 'The run failed'), {
         code: failed.code,
         canFix: !!failed.canFix,
+        detail: failed.detail,
       })
     }
     if (!done) throw new Error('The run ended without an answer')
@@ -469,18 +493,19 @@ const turn = useAgentTurn({
     if (!conv) return
     conv.run = undefined
     if (await agentStore.refreshConversation(conv)) {
-      if (note) conv.messages.push({ role: 'agent', content: note })
+      const last = conv.messages[conv.messages.length - 1]
+      if (note && last?.role !== 'notice') conv.messages.push(note)
     }
   },
 
   onStopped: (agentID: string) => {
-    runNote = '_' + props.translations.run.stopped + '_'
-    addToRun(agentID, { role: 'agent', content: runNote })
+    runNote = noticeMessage('stopped', {}, '', new Date().toISOString())
+    addToRun(agentID, runNote)
   },
 
   onError: (err: any, agentID: string) => {
-    runNote = setupMessage(err, agentID) || 'Error: ' + err.message
-    addToRun(agentID, { role: 'agent', content: runNote })
+    runNote = noticeMessage(err?.code, err?.detail, err?.message, new Date().toISOString())
+    addToRun(agentID, runNote)
   },
 
   context: () => (props.contextProvider ? props.contextProvider() : undefined),
@@ -589,6 +614,7 @@ const listLabels = computed(() => ({
   earlier: props.translations.list.earlier,
   working: props.translations.run.working,
   newReply: props.translations.list.newReply,
+  failed: props.translations.list.failed,
   delete: props.translations.history.deleteTooltip,
   deleteConfirm: props.translations.list.deleteConfirm,
   moreActions: props.translations.list.moreActions,
@@ -621,6 +647,7 @@ const listItems = computed(() => {
           time: conv.messages?.[0]?.createdAt,
           active: conv === active,
           running: !!conv.run,
+          failed: endsInFailure(conv.messages),
         }),
       )
     }
@@ -638,6 +665,7 @@ const listItems = computed(() => {
           time: conv.updatedAt || conv.createdAt,
           active: !!active && String(active.conversationID || '') === id,
           running: !!agentStore.running[id] || !!tab?.run,
+          failed: endsInFailure(tab ? tab.messages : conv.messages),
           unseen: !!agentStore.unseen[id],
         }),
       )
@@ -657,6 +685,7 @@ const listItems = computed(() => {
           time: conv.messages?.[conv.messages.length - 1]?.createdAt,
           active: conv === active,
           running: !!conv.run || !!agentStore.running[id],
+          failed: endsInFailure(conv.messages),
           unseen: !!agentStore.unseen[id],
         }),
       )

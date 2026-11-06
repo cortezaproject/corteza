@@ -71,6 +71,11 @@ function agentMessages(vm: any) {
   return convs.flatMap((c: any) => c.messages || []).filter((m: any) => m.role === 'agent')
 }
 
+function notices(vm: any) {
+  const convs = vm.$.setupState.agentStore.conversations['1'] || []
+  return convs.flatMap((c: any) => c.messages || []).filter((m: any) => m.role === 'notice')
+}
+
 // A stream that sends what it is told to, when it is told to.
 function controlledStream() {
   const enc = new TextEncoder()
@@ -226,15 +231,24 @@ describe('CAgentChat streaming', () => {
     await running
     await flushPromises()
     expect(again.find('[data-test-id="chat-live"]').exists()).toBe(false)
-    expect(agentMessages(again.vm).map((m: any) => m.content)).toEqual(['_x.run.stopped_'])
+    expect(notices(again.vm).map((m: any) => m.code)).toEqual(['stopped'])
+    expect(again.find('[data-test-id="chat-stopped"]').text()).toBe('x.run.stopped')
   })
 
-  // A run that fails says so; nothing it had started to write is kept.
+  // A run that fails says what happened in words, with the raw reason under
+  // Details; nothing it had started to write is kept.
   it('shows a failed run', async () => {
     globalThis.fetch = vi.fn(async () =>
       streamOf([
         ['delta', { kind: 'text', text: 'Working on it.' }],
-        ['error', { message: 'provider unavailable' }],
+        [
+          'error',
+          {
+            message: 'agent execution timed out',
+            code: 'timeout',
+            detail: { limit: '1s' },
+          },
+        ],
       ]),
     ) as any
     const w = mountChat()
@@ -244,27 +258,20 @@ describe('CAgentChat streaming', () => {
     await vm.$.setupState.onSend('go')
     await flushPromises()
 
-    expect(agentMessages(vm).map((m: any) => m.content)).toEqual(['Error: provider unavailable'])
+    expect(agentMessages(vm)).toEqual([])
+    expect(notices(vm).map((m: any) => [m.code, m.detail])).toEqual([['timeout', { limit: '1s' }]])
+    const card = w.find('[data-test-id="chat-failure"]')
+    expect(card.text()).toContain('x.failure.timeout')
+    expect(card.find('details').text()).toContain('agent execution timed out')
+    expect(w.text()).not.toContain('Working on it.')
   })
 
-  // A run that found no AI provider says what is missing in plain words, and
-  // who can fix it: a setup step for someone allowed to, "ask an
-  // administrator" for everyone else.
+  // A run that found no AI provider says what is missing in plain words.
   it('explains a missing AI provider instead of showing the error', async () => {
     const cases: [unknown, string][] = [
-      [
-        { message: 'no LLM provider', code: 'no_provider', canFix: true },
-        'x.setup.noProviderAdmin',
-      ],
-      [{ message: 'no LLM provider', code: 'no_provider', canFix: false }, 'x.setup.noProvider'],
-      [
-        { message: 'several', code: 'provider_not_chosen', canFix: false },
-        'x.setup.chooseProvider',
-      ],
-      [
-        { message: 'several', code: 'provider_not_chosen', canFix: true },
-        'x.setup.chooseProviderAdmin',
-      ],
+      [{ message: 'no LLM provider', code: 'no_provider' }, 'x.failure.noProvider'],
+      [{ message: 'several', code: 'provider_not_chosen' }, 'x.failure.providerNotChosen'],
+      [{ message: 'provider unavailable' }, 'x.failure.failed'],
     ]
     for (const [error, shown] of cases) {
       globalThis.fetch = vi.fn(async () => streamOf([['error', error]])) as any
@@ -274,7 +281,7 @@ describe('CAgentChat streaming', () => {
       vm.$.setupState.agentStore.setActiveAgentID('1')
       await vm.$.setupState.onSend('hi')
       await flushPromises()
-      expect(agentMessages(vm).map((m: any) => m.content)).toEqual([shown])
+      expect(w.find('[data-test-id="chat-failure"] span').text()).toBe(shown)
     }
   })
 

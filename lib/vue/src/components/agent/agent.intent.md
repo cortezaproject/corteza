@@ -25,8 +25,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 - `CConversationList.vue` — the person's conversations with every agent the
   chat offers, grouped Today / Yesterday / Earlier, newest first: each row its
   title (its whole first question, wrapped, until it has one; the question on
-  hover), its agent when there are several, a spinner while its run goes and a
-  dot for a reply nobody has seen. A ⋯ that shows on hover holds Delete, which
+  hover), its agent when there are several, a spinner while its run goes, ⚠
+  when its last turn did not finish, and a dot for a reply nobody has seen. A ⋯ that shows on hover holds Delete, which
   asks first. New chat on top asks which agent when there are several; a
   chevron beside it folds the list.
 - `CAgentSidebar.vue` / `CAgentSidebarButton.vue` — right-sidebar host + topbar
@@ -53,14 +53,24 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   text, with "Copied" beside the time for two seconds. With `retryable`, the
   last reply's menu adds Ask again while nothing runs, which emits `retry`
   with the question it answered; the chat sends that as a new turn below it.
+  A `notice` message is a turn that did not finish: `stopped` is a quiet line
+  ("Stopped before finishing."); any other code is a card where the reply
+  would be, saying by its code what happened in the person's words (the
+  model, limit or budget named when the server stored it), with a link to
+  fix it from `fixLinks`, Try again on the last one (with `retryable`, while
+  nothing runs, emitting `retry`) unless retrying cannot help, New chat
+  (`new-chat`) for a conversation too long or over budget, and the server's
+  own text folded under Details. The `failure` translations word it.
 - `chatRun.ts` — a run as the chat shows it (`newRun`, `applyRunEvent` folding
   the stream's events; text written before a tool call moves to the
   reasoning) and `toChatMessages`: a stored conversation as chat messages,
   each reply carrying the tool calls since its question (a call whose result
   carries an error has failed) and the time since it. Text stored alongside
   tool calls is reasoning, as it is while the run goes; the reply is the text
-  with none. Context and tool messages are not shown; messages stored before
-  times have none. A question sent here carries the time it was sent until
+  with none. Context and tool messages are not shown; a stored `notice`
+  (`noticeMessage`: its `code` and `detail`) is; messages stored before
+  times have none. `endsInFailure` is a conversation whose last turn is a
+  notice other than `stopped`. A question sent here carries the time it was sent until
   the stored one replaces it.
 - `CConversationTabs.vue` — multi-conversation tab strip, for the agent editor's chat column.
 - `translations.ts` — `AgentChatTranslations` contract + `makeAgentChatTranslations(t, prefix)`.
@@ -86,22 +96,25 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   has it. The run is kept on its conversation in the store (`run`), so closing
   the drawer or switching tab or agent does not lose it, and its events land in
   the conversation it started in. When it ends, the stored conversation
-  replaces what it showed (times, steps); a stopped or failed run adds its
-  note after it. Stop asks the server (`aiConversationStop`), which owns the
-  run: closing the drawer, the tab or the browser leaves it going. Without the
-  route it runs whole turns.
+  replaces what it showed (times, steps). The server stores why a run
+  stopped or failed as a notice, so it shows on every screen and after a
+  reload; the chat adds the live note itself only when the stored
+  conversation ends without one. Someone who may edit the agent gets fix
+  links: the agent's settings for a timeout, budget, model or provider choice,
+  the providers for a key or a missing provider. Stop asks the server
+  (`aiConversationStop`), which owns the run: closing the drawer, the tab or
+  the browser leaves it going. Without the route it runs whole turns.
   On mount, and whenever the store hears of one, the sidebar chat opens the
   active agent's runs going on elsewhere (another tab or device, or before a
   reload) in their own tabs and follows them from their start. A chat with
   `allowedAgentIDs` (a page block) does not. The active agent's
   `meta.hideReasoning` hides reasoning in the list.
   The `run` translations (reasoning, stop, stopped, working, workedFor, steps,
-  loadingTools, stepFailed, stepWaiting, today, yesterday) label this. A run that
-  found no AI provider to use (none set up, or several and none chosen) shows
-  a `setup` message instead of its error: a step and a link for someone the
-  server says can fix it, "ask an administrator" for everyone else. The same
-  message shows before anything is sent when the server reports the active
-  agent's `setup` (an agent naming no provider carries one): it replaces the
+  loadingTools, stepFailed, stepWaiting, today, yesterday) label this. Before
+  anything is sent, an agent the server reports a `setup` for (no AI provider
+  set up, or several and none chosen) shows a `setup` message: a step and a
+  link for someone the server says can fix it, "ask an administrator" for
+  everyone else. It replaces the
   empty-chat text, and the composer is off with `setup.waiting` as its
   placeholder until the agent list is read again.
 - A question queued in `useAgentChatStore` (`queuePrompt`) is sent by the

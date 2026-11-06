@@ -170,4 +170,16 @@ describe('CAgentChat conversation list beside the drawer', () => {
     expect(ctx.agentStore.activeAgentID).toBe('2')
     expect(ctx.agentStore.getConversation('2').messages).toEqual([])
   })
+
+  // A conversation whose last turn failed shows ⚠ in its row.
+  it('marks a conversation whose last turn failed', async () => {
+    const failed = stored('7', 'A failing question')
+    failed.messages.push({ role: 'notice', content: 'timed out', code: 'timeout' } as any)
+    mountDrawer({ history: { '1': [failed, stored('8', 'A fine question')] } })
+    await settle()
+    expect(
+      row('A failing question').querySelector('[data-testid="agent-list-failed"]'),
+    ).not.toBeNull()
+    expect(row('A fine question').querySelector('[data-testid="agent-list-failed"]')).toBeNull()
+  })
 })
