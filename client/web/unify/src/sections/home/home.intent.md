@@ -57,7 +57,9 @@ the instance up for someone who can, a once-only welcome for everyone else.
     Human when an assistant agent is available.
 - `askPresets.js` — the Ask bar's presets in groups (get around, build,
   automate, set up Human), each naming the resource kind it is about (its
-  icon in the menu, from `resourceKind`) and kept to whoever holds its permission
+  icon in the menu, from `resourceKind`, on a tile in the hue of the admin
+  sidebar group that kind sits under, `CONCERN_HUES`, else the kind's own) and
+  kept to whoever holds its permission
   (`project.create`, `automation/` `workflow.create`) or, for a setup one,
   while that step is open; `pickSuggestions` takes three in an order drawn once
   per visit.

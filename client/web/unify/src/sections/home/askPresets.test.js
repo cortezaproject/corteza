@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { RESOURCE_KINDS } from '@planetcrust/human-vue'
-import { ASK_PRESETS, askPresets, pickSuggestions } from './askPresets'
+import { CONCERN_HUES, RESOURCE_KINDS, resourceKind } from '@planetcrust/human-vue'
+import { ASK_PRESETS, askPresets, pickSuggestions, presetHue } from './askPresets'
 
 const keys = list => list.map(p => p.key)
 const can = granted => (resource, op) => granted.includes(`${resource}${op}`)
@@ -32,6 +32,21 @@ describe('askPresets', () => {
 describe('ASK_PRESETS', () => {
   it('names a resource kind with an icon for every preset', () => {
     for (const p of ASK_PRESETS) expect(RESOURCE_KINDS[p.kind]?.icon, p.key).toBeTruthy()
+  })
+
+  it("paints a preset in its concern's hue, else its kind's own", () => {
+    const hueOf = key =>
+      presetHue(
+        ASK_PRESETS.find(p => p.key === key),
+        {
+          concernHues: CONCERN_HUES,
+          kindOf: resourceKind,
+        },
+      )
+    expect(hueOf('weeklySummary')).toBe('orange')
+    expect(RESOURCE_KINDS['automation:ng-automation'].icon).toBe('pi pi-bolt')
+    expect(hueOf('signupWho')).toBe(CONCERN_HUES.access)
+    expect(hueOf('newProject')).toBe(RESOURCE_KINDS['system:project'].hue)
   })
 })
 

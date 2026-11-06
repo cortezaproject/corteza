@@ -117,8 +117,13 @@
                 </span>
               </template>
               <template #item="{ item, props }">
-                <a v-bind="props.action" class="flex items-start gap-3">
-                  <i :class="item.icon" class="mt-0.5 text-muted-color" aria-hidden="true" />
+                <a v-bind="props.action" class="flex items-center gap-3">
+                  <span
+                    class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-xs"
+                    :class="item.tile"
+                  >
+                    <i :class="item.icon" aria-hidden="true" />
+                  </span>
                   <span class="text-body">{{ item.label }}</span>
                 </a>
               </template>
@@ -179,9 +184,11 @@
 
 <script setup>
 import {
+  CONCERN_HUES,
   components,
   resolveAppUrl,
   resourceKind,
+  tile,
   useAgentChatStore,
   useApplicationsStore,
   useNotificationsStore,
@@ -193,7 +200,7 @@ import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { GROUPS, appDescription, appGroup } from '../builtinApps'
-import { ASK_GROUPS, askPresets, pickSuggestions } from '../askPresets'
+import { ASK_GROUPS, askPresets, pickSuggestions, presetHue } from '../askPresets'
 import { homeBand, setupSteps, welcomeStarters } from '../band'
 import { useInstanceSetup } from '../composables/useInstanceSetup'
 import { useOnboarding } from '../composables/useOnboarding'
@@ -266,6 +273,7 @@ const moreItems = computed(() =>
       .map(p => ({
         label: presetText(p),
         icon: resourceKind(p.kind)?.icon,
+        tile: tile(presetHue(p, { concernHues: CONCERN_HUES, kindOf: resourceKind })),
         command: () => ask(presetText(p)),
       })),
   }))

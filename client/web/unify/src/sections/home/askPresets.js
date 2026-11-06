@@ -2,12 +2,14 @@
 // only to someone who can act on it, three of them on the box at random and
 // every one in the menu beside them.
 //
-// kind is the resource kind a preset is about (resourceKind), for its icon.
+// kind is the resource kind a preset is about (resourceKind), for its icon;
+// concern is the admin sidebar group that kind sits under, for its tile's
+// hue (CONCERN_HUES), and a kind outside that sidebar takes its own hue.
 // can: (resource, operation) => bool; openSteps: keys of the setup steps
 // (band.js) still open for this person.
 
 export const ASK_PRESETS = [
-  { key: 'whatCanIDo', kind: 'system:agent', group: 'around' },
+  { key: 'whatCanIDo', kind: 'system:agent', concern: 'ai', group: 'around' },
   { key: 'attention', kind: 'system:notification', group: 'around' },
   { key: 'changedThisWeek', kind: 'system:project', group: 'around' },
   { key: 'newProject', kind: 'system:project', group: 'build', can: ['system/', 'project.create'] },
@@ -15,18 +17,20 @@ export const ASK_PRESETS = [
   { key: 'requestsPage', kind: 'compose:page', group: 'build', can: ['system/', 'project.create'] },
   {
     key: 'weeklySummary',
-    kind: 'automation:workflow',
+    kind: 'automation:ng-automation',
+    concern: 'automation',
     group: 'automate',
     can: ['automation/', 'workflow.create'],
   },
   {
     key: 'notifyOwner',
-    kind: 'automation:workflow',
+    kind: 'automation:ng-automation',
+    concern: 'automation',
     group: 'automate',
     can: ['automation/', 'workflow.create'],
   },
-  { key: 'setupEmail', kind: 'console:email', group: 'setup', step: 'email' },
-  { key: 'signupWho', kind: 'system:user', group: 'setup', step: 'signup' },
+  { key: 'setupEmail', kind: 'console:email', concern: 'interface', group: 'setup', step: 'email' },
+  { key: 'signupWho', kind: 'system:user', concern: 'access', group: 'setup', step: 'signup' },
 ]
 
 export const ASK_GROUPS = ['around', 'build', 'automate', 'setup']
@@ -42,3 +46,7 @@ export function askPresets({ can, openSteps = [] }) {
 export function pickSuggestions(presets, rank, count = 3) {
   return [...presets].sort((a, b) => rank(a.key) - rank(b.key)).slice(0, count)
 }
+
+// The tile hue of a preset: its concern's, else its kind's own.
+export const presetHue = (p, { concernHues, kindOf }) =>
+  p.concern ? concernHues[p.concern] : kindOf(p.kind)?.hue
