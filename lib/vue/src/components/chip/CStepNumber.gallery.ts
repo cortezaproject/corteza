@@ -2,9 +2,9 @@ import { h } from 'vue'
 import type { GalleryEntry } from '../gallery'
 import CStepNumber from './CStepNumber.vue'
 
-const step = (n: number, state: string, title: string) =>
+const step = (n: number | undefined, state: string, title: string, icon?: string) =>
   h('div', { class: 'flex items-center gap-2 text-sm font-semibold' }, [
-    h(CStepNumber, { n, state }),
+    h(CStepNumber, { n, state, icon }),
     title,
   ])
 
@@ -21,6 +21,14 @@ export default {
           step(2, 'care', 'Bring the data across'),
           step(3, 'current', 'Classify the risk'),
           step(4, 'todo', 'Sign off'),
+        ]),
+    },
+    {
+      name: 'With an icon',
+      render: () =>
+        h('div', { class: 'flex flex-col gap-2' }, [
+          step(undefined, 'current', 'Welcome', 'pi pi-home'),
+          step(1, 'todo', 'Connect email'),
         ]),
     },
   ],

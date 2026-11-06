@@ -49,18 +49,12 @@
         :class="{ 'border-t border-surface': i > 0 }"
         :data-test-id="`home-setup-step-${step.key}`"
       >
-        <span
-          class="grid h-6 w-6 shrink-0 place-items-center rounded-full border"
-          :class="
-            step.done
-              ? 'border-transparent bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300'
-              : 'border-surface'
-          "
+        <CStepNumber
+          :n="i + 1"
+          :state="step.done ? 'done' : 'todo'"
           :aria-label="step.done ? $t('home.setup.done') : $t('home.setup.open')"
           role="img"
-        >
-          <i v-if="step.done" class="pi pi-check text-xs" />
-        </span>
+        />
         <div class="min-w-0 flex-1">
           <div class="text-item-title" :class="{ 'text-muted-color line-through': step.done }">
             {{ $t(`home.setup.steps.${step.key}.title`) }}
@@ -82,7 +76,7 @@
 </template>
 
 <script setup>
-import { useConfirmDelete } from '@planetcrust/human-vue'
+import { components, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -99,6 +93,7 @@ const emit = defineEmits(['go', 'hide', 'open-guide'])
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
+const { CStepNumber } = components
 
 // Hiding is for good, so it is confirmed first.
 function confirmHide() {

@@ -20,14 +20,11 @@
             :data-test-id="`home-wizard-nav-${page.key}`"
             @click="go(i)"
           >
-            <span
-              class="grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs font-semibold"
-              :class="marker(page, i)"
-            >
-              <i v-if="page.key === 'welcome'" class="pi pi-home text-[0.8125rem]" />
-              <i v-else-if="page.done" class="pi pi-check text-xs" />
-              <template v-else>{{ i }}</template>
-            </span>
+            <CStepNumber
+              :n="i"
+              :state="markerState(page, i)"
+              :icon="page.key === 'welcome' ? 'pi pi-home' : ''"
+            />
             <span class="whitespace-normal break-words pt-0.5">{{ pageTitle(page.key) }}</span>
           </button>
         </li>
@@ -150,7 +147,7 @@ import SignupStep from './SignupStep.vue'
 import TeamStep from './TeamStep.vue'
 import StarterButtons from '../StarterButtons.vue'
 
-const { CDialog } = components
+const { CDialog, CStepNumber } = components
 
 // The first-run walk through the setup steps the person may do (band.js), each
 // with its form in place; any step can be skipped, and whatever is left stays
@@ -198,14 +195,11 @@ function finish() {
 const pageTitle = key =>
   key === 'welcome' ? t('home.wizard.welcome.title') : t(`home.setup.steps.${key}.title`)
 
-// A page's marker: a green tint when done, a primary tint when it is the one
-// shown, a plain ring otherwise.
-const marker = (page, i) => {
-  if (page.done)
-    return 'border-transparent bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300'
-  if (i === index.value)
-    return 'border-transparent bg-primary-100 text-primary dark:bg-primary-900/50 dark:text-primary-300'
-  return 'border-surface bg-surface-0 text-muted-color dark:bg-surface-900'
+// A page's step state: done, the one shown, or still to do.
+const markerState = (page, i) => {
+  if (page.done) return 'done'
+  if (i === index.value) return 'current'
+  return 'todo'
 }
 
 const nextLabel = computed(() =>

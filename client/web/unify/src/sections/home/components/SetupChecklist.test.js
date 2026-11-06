@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 
 const asked = []
 vi.mock('@planetcrust/human-vue', () => ({
+  components: { CStepNumber: { props: ['n', 'state'], template: '<span />' } },
   useConfirmDelete: () => ({ confirmDelete: opts => asked.push(opts) }),
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
