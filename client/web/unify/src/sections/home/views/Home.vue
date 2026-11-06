@@ -104,7 +104,24 @@
               data-test-id="home-ask-more"
               @click="moreMenu.toggle($event)"
             />
-            <Menu id="home-ask-more" ref="moreMenu" :model="moreItems" popup />
+            <Menu
+              id="home-ask-more"
+              ref="moreMenu"
+              :model="moreItems"
+              popup
+              class="w-96 max-w-[90vw]"
+            >
+              <template #submenulabel="{ item }">
+                <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
+                  {{ item.label }}
+                </span>
+              </template>
+              <template #item="{ item, props }">
+                <a v-bind="props.action" class="block !px-3 !py-1">
+                  <span class="text-body leading-snug">{{ item.label }}</span>
+                </a>
+              </template>
+            </Menu>
           </template>
         </div>
       </form>
@@ -238,13 +255,16 @@ const suggestions = computed(() => pickSuggestions(presets.value, rank))
 const presetText = p => t(`home.ask.suggestions.${p.key}`)
 
 const moreMenu = ref()
+// Groups under a heading, a separator between each two.
 const moreItems = computed(() =>
   ASK_GROUPS.map(group => ({
     label: t(`home.ask.groups.${group}`),
     items: presets.value
       .filter(p => p.group === group)
       .map(p => ({ label: presetText(p), command: () => ask(presetText(p)) })),
-  })).filter(g => g.items.length),
+  }))
+    .filter(g => g.items.length)
+    .flatMap((g, i) => (i ? [{ separator: true }, g] : [g])),
 )
 
 function ask(text = question.value) {
