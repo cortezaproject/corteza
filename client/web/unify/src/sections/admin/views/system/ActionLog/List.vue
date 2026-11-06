@@ -26,19 +26,20 @@
     >
       <template #header>
         <div class="flex flex-wrap items-center gap-2">
-          <CInputSelect
+          <CSegmented
             v-model="filter.range"
             :options="rangeOptions"
             option-label="label"
             option-value="value"
-            size="small"
+            test-id="filter-range"
             :aria-label="$t('system.actionlog.list.range.label')"
             data-test-id="filter-range"
             @update:model-value="reload"
           />
-          <template v-if="filter.range === 'custom'">
+          <div v-if="filter.range === 'custom'" class="flex items-center gap-2">
             <CInputDateTime
               v-model="filter.from"
+              class="w-52"
               value-type="date"
               size="small"
               :placeholder="$t('system.actionlog.list.filter.from')"
@@ -47,12 +48,13 @@
             <span class="text-muted-color">–</span>
             <CInputDateTime
               v-model="filter.to"
+              class="w-52"
               value-type="date"
               size="small"
               :placeholder="$t('system.actionlog.list.filter.to')"
               @update:model-value="reload"
             />
-          </template>
+          </div>
         </div>
       </template>
 
@@ -305,6 +307,7 @@ const {
   CInputUser,
   CPanel,
   CResourceList,
+  CSegmented,
   CUserAvatar,
   CViewContainer,
 } = components
