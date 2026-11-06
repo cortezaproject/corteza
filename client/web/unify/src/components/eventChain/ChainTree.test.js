@@ -30,6 +30,7 @@ const mountTree = props =>
             en: {
               general: {
                 eventChain: {
+                  title: 'Cause and effect',
                   hidden: 'An event you cannot see | {count} events you cannot see',
                   hiddenWhy: 'Outside your view.',
                 },
@@ -44,6 +45,17 @@ const mountTree = props =>
   })
 
 describe('ChainTree', () => {
+  it('heads itself unless a panel around it carries the title', async () => {
+    const titled = mountTree()
+    await flushPromises()
+    expect(titled.text()).toContain('Cause and effect')
+
+    const bare = mountTree({ titled: false })
+    await flushPromises()
+    expect(bare.text()).not.toContain('Cause and effect')
+    expect(bare.findAll('[data-test-id="chain-entry"]')).toHaveLength(2)
+  })
+
   it('names a pickable event in a plain button, never the app-wide Button', async () => {
     const w = mountTree({ selectable: true })
     await flushPromises()

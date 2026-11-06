@@ -1,18 +1,67 @@
 <template>
-  <div class="flex flex-wrap gap-6 text-sm" data-test-id="event-details">
-    <section class="flex-1 min-w-64">
-      <p class="font-semibold mb-2">{{ $t('system.actionlog.list.details.who') }}</p>
-      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-sm" data-test-id="event-details">
+    <CPanel :title="$t('system.actionlog.list.details.who')">
+      <dl :class="FACTS">
         <template v-for="row in who" :key="row.key">
-          <dt class="text-muted-color whitespace-nowrap">{{ $t(row.label) }}</dt>
+          <dt class="text-muted-color">{{ $t(row.label) }}</dt>
           <dd class="whitespace-normal break-words" v-tooltip.top="row.id">{{ row.value }}</dd>
         </template>
       </dl>
+    </CPanel>
 
-      <p class="font-semibold mt-4 mb-2">{{ $t('system.actionlog.list.details.where') }}</p>
-      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
+    <CPanel :title="$t('system.actionlog.list.details.what')">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <CTypeChip :resource="entry.resource" :label="resourceTypeLabel(entry.resource)" />
+          <span class="font-medium">{{ actionLabel(entry.action) }}</span>
+          <CPill :tone="pillTone(severity.severity)" variant="outline">
+            {{ $t('system.actionlog.list.severity.' + severity.label) }}
+          </CPill>
+        </div>
+        <p class="whitespace-normal break-words">{{ entry.description }}</p>
+        <p v-if="entry.error" class="whitespace-normal break-words text-red-500 mt-1">
+          {{ entry.error }}
+        </p>
+        <p class="text-muted-color font-mono text-xs mt-1 break-all">{{ entry.resource }}</p>
+
+        <template v-if="changes.length">
+          <p class="font-semibold mt-4 mb-2">{{ $t('system.actionlog.list.details.changes') }}</p>
+          <ul class="flex flex-col gap-1" data-test-id="event-changes">
+            <li v-for="c in changes" :key="c.key" class="whitespace-normal break-words">
+              <span class="font-mono text-xs">{{ c.key }}</span>
+              <template v-if="c.field === 'added'">
+                — {{ $t('system.actionlog.list.details.fieldAdded') }}
+              </template>
+              <template v-else-if="c.field === 'removed'">
+                — {{ $t('system.actionlog.list.details.fieldRemoved') }}
+              </template>
+              <template v-else-if="!c.long">
+                :
+                <span class="text-muted-color line-through">{{ c.before || '∅' }}</span>
+                →
+                <span>{{ c.after || '∅' }}</span>
+              </template>
+              <template v-else>— {{ $t('system.actionlog.list.details.longValue') }}</template>
+            </li>
+          </ul>
+        </template>
+
+        <details v-if="entry.oldState" class="mt-4">
+          <summary class="cursor-pointer font-semibold">
+            {{ $t('system.actionlog.list.details.oldState') }}
+          </summary>
+          <pre
+            class="mt-2 p-2 rounded bg-surface-100 dark:bg-surface-800 text-xs overflow-auto max-h-80"
+            >{{ oldState }}</pre
+          >
+        </details>
+      </div>
+    </CPanel>
+
+    <CPanel :title="$t('system.actionlog.list.details.where')">
+      <dl :class="FACTS">
         <template v-for="row in where" :key="row.key">
-          <dt class="text-muted-color whitespace-nowrap">{{ $t(row.label) }}</dt>
+          <dt class="text-muted-color">{{ $t(row.label) }}</dt>
           <dd class="whitespace-normal break-words font-mono text-xs" v-if="row.mono">
             {{ row.value }}
           </dd>
@@ -21,65 +70,16 @@
           </dd>
         </template>
       </dl>
-    </section>
+    </CPanel>
 
-    <section class="flex-1 min-w-64">
-      <p class="font-semibold mb-2">{{ $t('system.actionlog.list.details.what') }}</p>
-      <div class="flex flex-wrap items-center gap-2 mb-2">
-        <CTypeChip :resource="entry.resource" :label="resourceTypeLabel(entry.resource)" />
-        <span class="font-medium">{{ actionLabel(entry.action) }}</span>
-        <CPill :tone="pillTone(severity.severity)" variant="outline">
-          {{ $t('system.actionlog.list.severity.' + severity.label) }}
-        </CPill>
-      </div>
-      <p class="whitespace-normal break-words">{{ entry.description }}</p>
-      <p v-if="entry.error" class="whitespace-normal break-words text-red-500 mt-1">
-        {{ entry.error }}
-      </p>
-      <p class="text-muted-color font-mono text-xs mt-1 break-all">{{ entry.resource }}</p>
-
-      <template v-if="changes.length">
-        <p class="font-semibold mt-4 mb-2">{{ $t('system.actionlog.list.details.changes') }}</p>
-        <ul class="flex flex-col gap-1" data-test-id="event-changes">
-          <li v-for="c in changes" :key="c.key" class="whitespace-normal break-words">
-            <span class="font-mono text-xs">{{ c.key }}</span>
-            <template v-if="c.field === 'added'">
-              — {{ $t('system.actionlog.list.details.fieldAdded') }}
-            </template>
-            <template v-else-if="c.field === 'removed'">
-              — {{ $t('system.actionlog.list.details.fieldRemoved') }}
-            </template>
-            <template v-else-if="!c.long">
-              :
-              <span class="text-muted-color line-through">{{ c.before || '∅' }}</span>
-              →
-              <span>{{ c.after || '∅' }}</span>
-            </template>
-            <template v-else>— {{ $t('system.actionlog.list.details.longValue') }}</template>
-          </li>
-        </ul>
-      </template>
-
-      <details v-if="entry.oldState" class="mt-4">
-        <summary class="cursor-pointer font-semibold">
-          {{ $t('system.actionlog.list.details.oldState') }}
-        </summary>
-        <pre
-          class="mt-2 p-2 rounded bg-surface-100 dark:bg-surface-800 text-xs overflow-auto max-h-80"
-          >{{ oldState }}</pre
-        >
-      </details>
-
-      <template v-if="meta.length">
-        <p class="font-semibold mt-4 mb-2">{{ $t('system.actionlog.list.details.meta') }}</p>
-        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 font-mono text-xs">
-          <template v-for="[key, val] in meta" :key="key">
-            <dt class="text-muted-color whitespace-nowrap">{{ key }}</dt>
-            <dd class="whitespace-normal break-all">{{ val }}</dd>
-          </template>
-        </dl>
-      </template>
-    </section>
+    <CPanel v-if="meta.length" :title="$t('system.actionlog.list.details.meta')">
+      <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-0.5 font-mono text-xs">
+        <template v-for="[key, val] in meta" :key="key">
+          <dt class="text-muted-color whitespace-nowrap">{{ key }}</dt>
+          <dd class="whitespace-normal break-all">{{ val }}</dd>
+        </template>
+      </dl>
+    </CPanel>
   </div>
 </template>
 
@@ -90,7 +90,7 @@ import { pillTone } from '@/sections/admin/components/pillTone'
 import { deltaLines } from '@/sections/project/config/changelog'
 import { SEVERITY_MAP, actionLabel, originLabel, resourceTypeLabel } from './vocab'
 
-const { CPill, CTypeChip } = components
+const { CPanel, CPill, CTypeChip } = components
 const { locFullDateTime } = filters
 
 const props = defineProps({
@@ -98,6 +98,9 @@ const props = defineProps({
   // name(kind, id) from useNames
   name: { type: Function, required: true },
 })
+
+// A fact list: one label column wide enough for the longest label, shared by every card.
+const FACTS = 'grid grid-cols-[8rem_minmax(0,1fr)] gap-x-4 gap-y-0.5'
 
 // Meta keys the panel words itself.
 const SHOWN_META = ['actorRoleIDs', 'impersonatorID']

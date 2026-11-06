@@ -178,22 +178,24 @@
 
       <template #expansion="{ data }">
         <div
-          class="sticky left-0 flex flex-col gap-6 p-4"
+          class="sticky left-0 flex flex-col gap-4 p-4"
           :ref="measureCell"
           :style="{ width: panelWidth ? `${panelWidth - cellPadding}px` : undefined }"
         >
           <EntryDetails :entry="selected[data.actionID] || data" :name="names.name" />
-          <Divider class="!my-0" />
-          <ChainTree
-            :focusID="data.actionID"
-            :load="() => loadChain(data)"
-            :label="e => describeEvent(e.resource, e.action)"
-            :detail="chainDetail"
-            :limit="CHAIN_LIMIT"
-            selectable
-            :selectedID="(selected[data.actionID] || data).actionID"
-            @select="e => (selected[data.actionID] = e)"
-          />
+          <CPanel :title="$t('general.eventChain.title')">
+            <ChainTree
+              :titled="false"
+              :focusID="data.actionID"
+              :load="() => loadChain(data)"
+              :label="e => describeEvent(e.resource, e.action)"
+              :detail="chainDetail"
+              :limit="CHAIN_LIMIT"
+              selectable
+              :selectedID="(selected[data.actionID] || data).actionID"
+              @select="e => (selected[data.actionID] = e)"
+            />
+          </CPanel>
         </div>
       </template>
     </CResourceList>
@@ -289,8 +291,15 @@ import { PAGE_SIZE, RANGES, buildParams } from './params'
 import EntryDetails from './EntryDetails.vue'
 import ChainTree from '@/components/eventChain/ChainTree.vue'
 
-const { CInputDateTime, CInputSelect, CInputUser, CResourceList, CUserAvatar, CViewContainer } =
-  components
+const {
+  CInputDateTime,
+  CInputSelect,
+  CInputUser,
+  CPanel,
+  CResourceList,
+  CUserAvatar,
+  CViewContainer,
+} = components
 const { locFullDateTime } = filters
 
 const { t, locale } = useI18n()

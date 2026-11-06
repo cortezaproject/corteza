@@ -1,6 +1,6 @@
 <template>
   <section class="text-sm" data-test-id="event-chain">
-    <p class="font-semibold mb-1">{{ $t('general.eventChain.title') }}</p>
+    <p v-if="titled" class="font-semibold mb-1">{{ $t('general.eventChain.title') }}</p>
 
     <p v-if="loading" class="text-muted-color">
       {{ $t('general.eventChain.loading') }}
@@ -159,6 +159,8 @@ const props = defineProps({
   selectedID: { type: String, default: '' },
   // the most entries one load returns
   limit: { type: Number, default: 1000 },
+  // whether the timeline heads itself; off when a panel around it carries the title
+  titled: { type: Boolean, default: true },
 })
 
 defineEmits(['select'])
