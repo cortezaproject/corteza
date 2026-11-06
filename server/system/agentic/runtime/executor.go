@@ -254,8 +254,13 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	// context is already cancelled, so the save does not use it.
 	conversation.TokenCount = usage.ContextWindow
 	conversation.SystemPrompt = compiledPrompt
-	if req.Titled && runErr == nil && execResult != nil && execResult.Pending == nil {
+	if req.Webapp && runErr == nil && execResult != nil && execResult.Pending == nil {
 		r.writeTitle(ctx, conversation, execResult.FinalResponse, config)
+	}
+	// A run that did not finish says why, in the conversation, for every
+	// screen that opens it.
+	if req.Webapp && runErr != nil {
+		conversation.Messages = append(conversation.Messages, noticeMessage(runErr, time.Now()))
 	}
 	stampNew(conversation.Messages, fresh, time.Now())
 	if _, err := r.conversationStore.Update(context.WithoutCancel(ctx), conversation); err != nil && runErr == nil {
@@ -533,7 +538,7 @@ func (r *runtime) runExecutionLoop(
 
 	for i := 0; i < maxIterations; i++ {
 		if ctx.Err() != nil {
-			runErr = errTimeout()
+			runErr = ctxErr(ctx, limits.Timeout)
 			break
 		}
 
@@ -571,9 +576,9 @@ func (r *runtime) runExecutionLoop(
 			llmSpan.Error = llmErr
 			r.emitSpan(llmSpan)
 			if ctx.Err() != nil {
-				runErr = errTimeout()
+				runErr = ctxErr(ctx, limits.Timeout)
 			} else {
-				runErr = errLLM(llmErr)
+				runErr = errLLM(llmErr, config.Model)
 			}
 			break
 		}
@@ -590,7 +595,7 @@ func (r *runtime) runExecutionLoop(
 		hooks.answered(llmResp)
 
 		if limits.Budget > 0 && usage.ContextWindow > limits.Budget {
-			runErr = errLimitExceeded(fmt.Sprintf("conversation token budget of %d exceeded", limits.Budget))
+			runErr = errBudgetExceeded(limits.Budget)
 			break
 		}
 
@@ -657,7 +662,7 @@ func (r *runtime) runExecutionLoop(
 			}
 
 			if ctx.Err() != nil {
-				runErr = errTimeout()
+				runErr = ctxErr(ctx, limits.Timeout)
 				break
 			}
 
@@ -779,7 +784,7 @@ func (r *runtime) runExecutionLoop(
 		hooks.flush()
 		hooks.enforce.dropNote(conversation)
 		if llmErr != nil {
-			return &executionResult{InitialTokens: initialTokenCount, Usage: usage, ExecutedTools: executedTools, Decisions: decisions}, errLLM(llmErr)
+			return &executionResult{InitialTokens: initialTokenCount, Usage: usage, ExecutedTools: executedTools, Decisions: decisions}, errLLM(llmErr, config.Model)
 		} else {
 			r.recordCall(ctx, conversation, types.LlmUsageKindTurn, llmResp)
 			usage.accumulate(llmResp.Usage)

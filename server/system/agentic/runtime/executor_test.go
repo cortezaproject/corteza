@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/cli"
@@ -230,8 +231,9 @@ func TestRun_TokenLimitExceeded(t *testing.T) {
 }
 
 func TestRun_Timeout(t *testing.T) {
-	ctx, cancel := context.WithCancel(testCtx())
-	cancel() // immediately cancelled
+	ctx, cancel := context.WithTimeout(testCtx(), time.Nanosecond)
+	defer cancel()
+	<-ctx.Done() // its time already ran out
 
 	rt := newRuntime(
 		&mockRegistry{agent: activeAgent()},

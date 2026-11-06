@@ -79,6 +79,27 @@ const (
 
 // sinceSummary is the part of a conversation a model is sent: everything from
 // its latest summary on, the summary standing in for what came before.
+// roleNotice marks what the chat says about a run that did not finish; it is
+// for the people reading, never sent to a model.
+const roleNotice = "notice"
+
+func withoutNotices(history []sysTypes.AiConversationMessage) []sysTypes.AiConversationMessage {
+	out := make([]sysTypes.AiConversationMessage, 0, len(history))
+	for _, m := range history {
+		if m.Role != roleNotice {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// setupError is a run that cannot start because no provider can serve it;
+// its code names which.
+type setupError struct{ code, msg string }
+
+func (e setupError) Error() string      { return e.msg }
+func (e setupError) NoticeCode() string { return e.code }
+
 func sinceSummary(history []sysTypes.AiConversationMessage) []sysTypes.AiConversationMessage {
 	for i := len(history) - 1; i >= 0; i-- {
 		if history[i].Role == roleSummary {

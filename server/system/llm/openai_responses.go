@@ -68,7 +68,7 @@ func responsesRequest(c call) map[string]any {
 // reasoning included; any other is rebuilt from its text and tool calls.
 func responsesInput(c call) []any {
 	var items []any
-	for _, m := range c.history {
+	for _, m := range withoutNotices(c.history) {
 		switch m.Role {
 		case roleAssistant:
 			if m.Native != nil && m.Native.API == APIOpenAIResponses && m.Native.Model == c.model {

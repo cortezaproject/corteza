@@ -1,6 +1,12 @@
 package runtime
 
-import "github.com/crusttech/human/server/pkg/errors"
+import (
+	"context"
+	stderrors "errors"
+	"fmt"
+
+	"github.com/crusttech/human/server/pkg/errors"
+)
 
 func errAgentNotFound(id uint64) error {
 	return errors.New(errors.KindNotFound, "agent not found",
@@ -29,10 +35,10 @@ func errConversationNotFound(id uint64) error {
 	)
 }
 
-
-func errLLM(err error) error {
+func errLLM(err error, model string) error {
 	return errors.New(errors.KindExternal, "LLM request failed: "+err.Error(),
 		errors.Meta("code", "llm_error"),
+		errors.Meta("model", model),
 		errors.Wrap(err),
 	)
 }
@@ -44,21 +50,39 @@ func errMCP(err error) error {
 	)
 }
 
-func errLimitExceeded(reason string) error {
-	return errors.New(errors.KindInvalidData, "limit exceeded: "+reason,
+func errBudgetExceeded(budget int) error {
+	return errors.New(errors.KindInvalidData, fmt.Sprintf("limit exceeded: conversation token budget of %d exceeded", budget),
 		errors.Meta("code", "limit_exceeded"),
+		errors.Meta("budget", budget),
 	)
 }
 
-func errTimeout() error {
+func errTimeout(limit string) error {
 	return errors.New(errors.KindExternal, "agent execution timed out",
 		errors.Meta("code", "timeout"),
+		errors.Meta("limit", limit),
 	)
+}
+
+func errStopped() error {
+	return errors.New(errors.KindExternal, "agent execution was stopped",
+		errors.Meta("code", "stopped"),
+	)
+}
+
+// ctxErr is why a run's context ended: the person stopped it, or its time
+// limit ran out.
+func ctxErr(ctx context.Context, limit string) error {
+	if stderrors.Is(ctx.Err(), context.Canceled) {
+		return errStopped()
+	}
+	return errTimeout(limit)
 }
 
 func errGuardBlocked(reason string) error {
 	return errors.New(errors.KindInvalidData, "input blocked by guard: "+reason,
 		errors.Meta("code", "guard_blocked"),
+		errors.Meta("reason", reason),
 	)
 }
 

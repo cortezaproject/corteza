@@ -485,8 +485,8 @@ func (svc *Service) resolveProvider(ctx context.Context, providerID uint64) (*sy
 // cannot start: the instance has no active one to choose, or it has, and the
 // agent names none of them.
 var (
-	ErrNoProvider        = fmt.Errorf("no LLM provider is configured; add one before running an agent")
-	ErrProviderNotChosen = fmt.Errorf("this agent names no LLM provider")
+	ErrNoProvider        error = setupError{"no_provider", "no LLM provider is configured; add one before running an agent"}
+	ErrProviderNotChosen error = setupError{"provider_not_chosen", "this agent names no LLM provider"}
 )
 
 // ChatProviders lists the active providers agents can run on: every active

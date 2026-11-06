@@ -16,6 +16,9 @@ _ai_conversationDefs: {
 		{ name: "Thinking", type: "string", json: "thinking,omitempty" },
 		// When the message was written; messages saved before it existed have none.
 		{ name: "CreatedAt", type: "time.Time", ptr: true, json: "createdAt,omitempty" },
+		// A notice's kind ("timeout", "stopped", ...) and what its wording needs.
+		{ name: "Code", type: "string", json: "code,omitempty" },
+		{ name: "Detail", goType: "map[string]string", json: "detail,omitempty" },
 	]}
 	AiConversationNative: { name: "AiConversationNative", fields: [
 		{ name: "API", type: "string", json: "api" },

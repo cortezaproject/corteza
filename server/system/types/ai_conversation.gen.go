@@ -42,6 +42,8 @@ type (
 		Native      *AiConversationNative      `json:"native,omitempty"`
 		Thinking    string                     `json:"thinking,omitempty"`
 		CreatedAt   *time.Time                 `json:"createdAt,omitempty"`
+		Code        string                     `json:"code,omitempty"`
+		Detail      map[string]string          `json:"detail,omitempty"`
 	}
 
 	AiConversationNative struct {
@@ -167,6 +169,13 @@ func (r AiConversationMessage) Clone() *AiConversationMessage {
 		dup.CreatedAt = &v
 	}
 
+	if r.Detail != nil {
+		dup.Detail = make(map[string]string, len(r.Detail))
+		for k, v := range r.Detail {
+			dup.Detail[k] = v
+		}
+	}
+
 	return &dup
 }
 
@@ -210,6 +219,14 @@ func (r AiConversationMessage) Diff(cmp *AiConversationMessage) []*revisions.Cha
 
 	if !reflect.DeepEqual(r.CreatedAt, cmp.CreatedAt) {
 		out = append(out, &revisions.Change{Key: "createdAt", Old: []any{cmp.CreatedAt}, New: []any{r.CreatedAt}})
+	}
+
+	if r.Code != cmp.Code {
+		out = append(out, &revisions.Change{Key: "code", Old: []any{cmp.Code}, New: []any{r.Code}})
+	}
+
+	if !reflect.DeepEqual(r.Detail, cmp.Detail) {
+		out = append(out, &revisions.Change{Key: "detail", Old: []any{cmp.Detail}, New: []any{r.Detail}})
 	}
 
 	return out

@@ -174,7 +174,23 @@ func (b *watchedBody) Close() error {
 
 // providerError extracts the message an API put in an error body; the shapes
 // differ by provider, so each known place is tried.
+// ProviderError is a provider's refusal of a request: its HTTP status and
+// what it said.
+type ProviderError struct {
+	Status  int
+	Message string
+}
+
+func (e *ProviderError) Error() string { return e.Message }
+
+// HTTPStatus is the status the provider answered with.
+func (e *ProviderError) HTTPStatus() int { return e.Status }
+
 func providerError(status int, body []byte) error {
+	return &ProviderError{Status: status, Message: providerMessage(status, body).Error()}
+}
+
+func providerMessage(status int, body []byte) error {
 	var e struct {
 		Error   json.RawMessage `json:"error"`
 		Message string          `json:"message"`

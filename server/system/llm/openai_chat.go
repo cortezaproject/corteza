@@ -68,7 +68,7 @@ func chatMessages(c call) []any {
 		}
 	}
 
-	for _, m := range c.history {
+	for _, m := range withoutNotices(c.history) {
 		switch m.Role {
 		case roleAssistant:
 			if strings.TrimSpace(m.Content) == "" && len(m.ToolCalls) == 0 {

@@ -79,7 +79,7 @@ func (ctrl *Agent) ExecStream(w http.ResponseWriter, r *http.Request) {
 				ConversationID: conversationID,
 				ExecContext:    body.Context,
 				ApprovedTools:  body.ApprovedTools,
-				Titled:         true,
+				Webapp:         true,
 				OnDelta:        func(d runtime.Delta) { live.Publish("delta", d) },
 				OnTool:         func(e runtime.ToolEvent) { live.Publish("tool", e) },
 				OnConversation: func(id uint64) {
@@ -148,17 +148,18 @@ func followRun(ctx context.Context, out *eventStream, live *runtime.LiveRun) {
 	live.Follow(ctx, func(e runtime.LiveEvent) { out.send(e.Event, e.Data) })
 }
 
-// streamError is a failed run as the chat shows it. A run that found no
-// provider to use carries a code, and whether the person asking can set one
-// up: add a provider, or choose this agent's.
+// streamError is a failed run as the chat shows it: the notice code and its
+// details, and whether the person asking can fix it in settings — add a
+// provider, or change this agent.
 func (ctrl *Agent) streamError(ctx context.Context, agent *types.Agent, err error) map[string]any {
-	out := map[string]any{"message": err.Error()}
-	switch {
-	case errors.Is(err, llm.ErrNoProvider):
-		out["code"] = "no_provider"
+	code, detail := runtime.Notice(err)
+	out := map[string]any{"message": err.Error(), "code": code}
+	if len(detail) > 0 {
+		out["detail"] = detail
+	}
+	if errors.Is(err, llm.ErrNoProvider) {
 		out["canFix"] = ctrl.ac.CanCreateLlmProvider(ctx)
-	case errors.Is(err, llm.ErrProviderNotChosen):
-		out["code"] = "provider_not_chosen"
+	} else {
 		out["canFix"] = ctrl.ac.CanUpdateAgent(ctx, agent)
 	}
 	return out

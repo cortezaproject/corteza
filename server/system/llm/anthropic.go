@@ -151,7 +151,7 @@ func anthropicMessages(c call) []any {
 		}
 	}
 
-	for _, m := range c.history {
+	for _, m := range withoutNotices(c.history) {
 		switch m.Role {
 		case roleAssistant:
 			if m.Native != nil && m.Native.API == APIAnthropicMessages {

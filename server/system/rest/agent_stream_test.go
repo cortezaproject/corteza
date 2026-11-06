@@ -94,7 +94,7 @@ func TestStreamErrorNamesTheMissingSetup(t *testing.T) {
 	assert.Equal(t, false, got["canFix"])
 
 	got = member.streamError(ctx, agent, wrapped(fmt.Errorf("rate limited")))
-	assert.NotContains(t, got, "code")
+	assert.Equal(t, "failed", got["code"])
 	assert.Contains(t, got["message"], "rate limited")
 }
 

@@ -21,7 +21,7 @@ func TestRun_WritesATitleOnce(t *testing.T) {
 	store := &historyStore{}
 	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm, &mockMCP{tools: tools, result: "ok"}, store)
 
-	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "build me a coaster tracker", Titled: true})
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "build me a coaster tracker", Webapp: true})
 	require.NoError(t, err)
 	assert.Equal(t, "the answer", resp.Output)
 	assert.Equal(t, "Coaster tracker", store.conv.Title)
@@ -31,7 +31,7 @@ func TestRun_WritesATitleOnce(t *testing.T) {
 	assert.Contains(t, llm.captured[1][0].Content, "build me a coaster tracker")
 	assert.Contains(t, llm.captured[1][0].Content, "the answer")
 
-	_, err = rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "add a ride log", Titled: true})
+	_, err = rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "add a ride log", Webapp: true})
 	require.NoError(t, err)
 	assert.Len(t, llm.capturedPrompts, 3, "a later turn asks for no title")
 	assert.Equal(t, "Coaster tracker", store.conv.Title)
@@ -47,7 +47,7 @@ func TestRun_KeepsTheReplyWhenTheTitleFails(t *testing.T) {
 	store := &historyStore{}
 	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm, &mockMCP{tools: tools, result: "ok"}, store)
 
-	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "a question", Titled: true})
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "a question", Webapp: true})
 	require.NoError(t, err)
 	assert.Equal(t, "the answer", resp.Output)
 	assert.Empty(t, store.conv.Title)

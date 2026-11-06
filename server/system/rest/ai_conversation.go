@@ -91,7 +91,7 @@ func (ctrl *AiConversation) Continue(ctx context.Context, r *request.AiConversat
 		AgentID:        conv.AgentID,
 		ConversationID: conv.ID,
 		Input:          r.Input,
-		Titled:         true,
+		Webapp:         true,
 	})
 }
 
