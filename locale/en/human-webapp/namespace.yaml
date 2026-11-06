@@ -60,6 +60,13 @@ name:
   placeholder: Enter namespace name
 noResults: No namespaces found
 searchPlaceholder: Search for namespaces
+section:
+  general:
+    title: General
+    description: The namespace's name, short name and labels, and whether people can open it.
+  presentation:
+    title: Presentation
+    description: How the namespace shows in the namespace list and on its own pages — subtitle, description, tile and sidebar.
 setPermissions: Set namespace permissions
 sidebar:
   configure: Namespace pages

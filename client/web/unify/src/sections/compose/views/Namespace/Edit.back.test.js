@@ -52,6 +52,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     busy: ref(false),
   }),
   usePresence: () => ({ others: ref([]), count: ref(0) }),
+  useRBACStore: () => ({ can: () => false }),
   useFileUpload: () => ({
     uploading: ref(false),
     uploadError: ref(null),

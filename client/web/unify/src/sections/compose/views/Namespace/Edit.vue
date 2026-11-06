@@ -43,34 +43,43 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
-      <div
-        v-if="isEdit && (namespace?.canExportNamespace || namespace?.canGrant)"
-        class="flex justify-end gap-2"
-      >
-        <Button
-          v-if="namespace?.canExportNamespace"
-          :label="$t('namespace.export')"
-          icon="pi pi-download"
-          size="small"
-          severity="secondary"
-          outlined
-          @click="exportNamespace"
-        />
-        <CPermissionsButton
-          v-if="namespace?.canGrant"
-          :resource="`corteza::compose:namespace/${namespace.namespaceID}`"
-          :title="namespace.name || namespace.slug || namespace.namespaceID"
-          :target="namespace.name || namespace.slug || namespace.namespaceID"
-          v-tooltip.bottom="$t('general.label.permissions')"
-          severity="secondary"
-          size="small"
-        />
-      </div>
+    <CViewContainer class="flex-1 min-h-0" width="sections">
+      <CEditorSections fill>
+        <template
+          v-if="isEdit && (canCreate || namespace.canExportNamespace || namespace.canGrant)"
+          #toolbar
+        >
+          <CEditorToolbar
+            :create-to="canCreate ? { name: 'namespace.create' } : null"
+            :create-label="$t('namespace.manage.toolbar.buttons.create')"
+          >
+            <Button
+              v-if="namespace.canExportNamespace"
+              :label="$t('namespace.export')"
+              icon="pi pi-download"
+              size="small"
+              severity="secondary"
+              outlined
+              @click="exportNamespace"
+            />
+            <CPermissionsButton
+              v-if="namespace.canGrant"
+              :resource="`corteza::compose:namespace/${namespace.namespaceID}`"
+              :title="namespace.name || namespace.slug || namespace.namespaceID"
+              :target="namespace.name || namespace.slug || namespace.namespaceID"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              outlined
+            />
+          </CEditorToolbar>
+        </template>
 
-      <Card :pt="{ body: { class: 'p-0' }, content: { class: 'p-0' } }" class="overflow-hidden">
-        <template #content>
-          <div class="flex flex-col gap-5 p-5">
+        <CEditorSection
+          id="general"
+          icon="pi pi-id-card"
+          :title="$t('namespace.section.general.title')"
+          :description="$t('namespace.section.general.description')"
+        >
+          <div class="flex flex-col gap-5">
             <!-- Name + Slug inline -->
             <div class="flex gap-4">
               <CFormGroup name="name" :label="$t('namespace.name.label')" required class="flex-1">
@@ -107,9 +116,16 @@
 
             <!-- Enabled -->
             <CInputToggleCard v-model="namespace.enabled" :label="$t('namespace.enabled.label')" />
+          </div>
+        </CEditorSection>
 
-            <Divider />
-
+        <CEditorSection
+          id="presentation"
+          icon="pi pi-palette"
+          :title="$t('namespace.section.presentation.title')"
+          :description="$t('namespace.section.presentation.description')"
+        >
+          <div class="flex flex-col gap-5">
             <!-- Subtitle -->
             <CFormGroup :label="$t('namespace.subtitle.label')" input-id="subtitle">
               <InputText
@@ -145,16 +161,14 @@
               @logo-clear="onLogoClear"
             />
 
-            <Divider />
-
             <!-- Sidebar -->
             <CInputToggleCard
               v-model="namespace.meta.hideSidebar"
               :label="$t('namespace.sidebar.hide')"
             />
           </div>
-        </template>
-      </Card>
+        </CEditorSection>
+      </CEditorSections>
     </CViewContainer>
 
     <CSaveConflictDialog
@@ -209,10 +223,20 @@ import {
   useDraftGuard,
   useSaveConflict,
   usePresence,
+  useRBACStore,
 } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 
-const { CInputDelete, CInputLabel, CLoadingState, CViewContainer, CSaveConflictDialog } = components
+const {
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CInputDelete,
+  CInputLabel,
+  CLoadingState,
+  CViewContainer,
+  CSaveConflictDialog,
+} = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import NamespaceTranslator from '@/sections/compose/components/Namespaces/NamespaceTranslator.vue'
@@ -262,6 +286,10 @@ const isEdit = computed(() => !!route.params.slug)
 // An instance that only allows governed projects refuses a clone.
 const $Settings = inject('$Settings')
 const governedOnly = computed(() => !!$Settings?.get('compose.namespace.governedOnly', false))
+
+// New namespace, offered as the namespace list offers it.
+const rbac = useRBACStore()
+const canCreate = computed(() => !governedOnly.value && rbac.can('compose/', 'namespace.create'))
 
 const pageTitle = computed(() => {
   return isEdit.value ? t('namespace.edit') : t('namespace.create')
