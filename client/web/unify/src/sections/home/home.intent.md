@@ -57,11 +57,12 @@ the instance up for someone who can, a once-only welcome for everyone else.
     Human when an assistant agent is available.
 - `askPresets.js` — the Ask bar's presets in groups (get around, build,
   automate, set up Human), each naming the resource kind it is about (its
-  icon in the menu, from `resourceKind`, on a tile in the hue of the admin
+  icon in the menu, from `resourceKind`, on a soft tile, as the sidebar's rows, in the hue of the admin
   sidebar group that kind sits under, `CONCERN_HUES`, else the kind's own) and
-  kept to whoever holds its permission
-  (`project.create`, `automation/` `workflow.create`) or, for a setup one,
-  while that step is open; `pickSuggestions` takes three in an order drawn once
+  kept to whoever can act on it: building ones to `project.create`,
+  automating ones to `ng-automation.create` or `workflow.create`, the
+  projects question to someone who can open Projects, a setup one while that
+  step is open for them; `pickSuggestions` takes two for the box in an order drawn once
   per visit.
 - `composables/useInstanceSetup.js` — the instance facts, each read only with
   its step's permission: an LLM provider exists, `smtp.servers` has a host,

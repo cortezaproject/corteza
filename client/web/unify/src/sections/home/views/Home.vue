@@ -78,7 +78,7 @@
             :disabled="!question.trim()"
           />
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-2">
           <Button
             v-for="preset in suggestions"
             :key="preset.key"
@@ -87,7 +87,7 @@
             variant="outlined"
             size="small"
             rounded
-            class="!whitespace-normal !text-left"
+            class="min-w-0 !whitespace-normal !text-left"
             data-test-id="home-ask-suggestion"
             @click="ask(presetText(preset))"
           />
@@ -187,8 +187,8 @@ import {
   CONCERN_HUES,
   components,
   resolveAppUrl,
+  hue,
   resourceKind,
-  tile,
   useAgentChatStore,
   useApplicationsStore,
   useNotificationsStore,
@@ -250,17 +250,25 @@ const homeUnavailable = computed(() =>
 // A question opens the assistant sidebar, which sends it as a new conversation.
 const question = ref('')
 
-// Presets this person can act on (askPresets.js): three on the box, picked in
+// Presets this person can act on (askPresets.js): two on the box, picked in
 // an order drawn once per visit, and all of them in the menu beside.
 const presets = computed(() =>
   askPresets({
     can: (resource, op) => rbac.can(resource, op),
     openSteps: steps.value.filter(s => !s.done).map(s => s.key),
+    canOpenApp: url =>
+      applications.unifyOnly.some(
+        a =>
+          openable(a) &&
+          String(a?.unify?.url || '')
+            .toLowerCase()
+            .replace(/^\/+|\/+$/g, '') === url,
+      ),
   }),
 )
 const ranks = {}
 const rank = key => (ranks[key] ??= Math.random())
-const suggestions = computed(() => pickSuggestions(presets.value, rank))
+const suggestions = computed(() => pickSuggestions(presets.value, rank, 2))
 const presetText = p => t(`home.ask.suggestions.${p.key}`)
 
 const moreMenu = ref()
@@ -273,7 +281,7 @@ const moreItems = computed(() =>
       .map(p => ({
         label: presetText(p),
         icon: resourceKind(p.kind)?.icon,
-        tile: tile(presetHue(p, { concernHues: CONCERN_HUES, kindOf: resourceKind })),
+        tile: hue(presetHue(p, { concernHues: CONCERN_HUES, kindOf: resourceKind })).tint,
         command: () => ask(presetText(p)),
       })),
   }))

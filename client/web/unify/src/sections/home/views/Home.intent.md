@@ -37,7 +37,7 @@ for, and what needs their attention.
   its last page closes it and goes there, as from the welcome.
 - Ask bar: a question, typed or one of the suggestions, is queued for the
   assistant and the assistant sidebar opens; the button carries the send icon
-  the assistant's own composer uses. Three suggestions are drawn at random
+  the assistant's own composer uses. Two suggestions, on one line with the ⋯ chip, are drawn at random
   each visit from the presets the person can act on (`askPresets.js`), and a
   ⋯ chip beside them opens every one of those presets in groups.
 - Your apps: a search and one `CAppList` tile grid per group (Build, Run,

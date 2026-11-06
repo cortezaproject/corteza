@@ -2347,12 +2347,12 @@
       "t": "2026-10-28"
     },
     "client/web/unify/src/sections/home/askPresets.js": {
-      "h": "c54cacb48453",
+      "h": "4615bea42e88",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/askPresets.test.js": {
-      "h": "f9362fb4ff84",
+      "h": "85b51547f43d",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
@@ -2462,7 +2462,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "3fae530ea2f2",
+      "h": "4f8a7370b252",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-06"
     },

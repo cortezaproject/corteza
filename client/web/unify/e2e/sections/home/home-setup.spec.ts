@@ -86,10 +86,10 @@ test('the setup guide opens for an administrator with essential steps open', asy
   await expect(byTestId(page, 'home-wizard-step-email')).toBeVisible()
   await expect(page).toHaveURL(/\/\?stay=1$/)
 
-  // The Ask box: three suggestions, and every preset in the menu beside them,
+  // The Ask box: two suggestions, and every preset in the menu beside them,
   // the open email step's among them.
   await byTestId(page, 'home-wizard-later').click()
-  await expect(byTestId(page, 'home-ask-suggestion')).toHaveCount(3)
+  await expect(byTestId(page, 'home-ask-suggestion')).toHaveCount(2)
   await byTestId(page, 'home-ask-more').click()
   await expect(page.getByRole('menuitem', { name: 'Help me set up outgoing email' })).toBeVisible()
 })

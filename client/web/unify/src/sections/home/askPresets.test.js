@@ -6,12 +6,13 @@ const keys = list => list.map(p => p.key)
 const can = granted => (resource, op) => granted.includes(`${resource}${op}`)
 
 describe('askPresets', () => {
-  it('offers everyone only the presets that need no permission and no open step', () => {
-    expect(keys(askPresets({ can: can([]) }))).toEqual([
-      'whatCanIDo',
-      'attention',
-      'changedThisWeek',
-    ])
+  it('offers everyone only the presets that need no permission, app or open step', () => {
+    expect(keys(askPresets({ can: can([]) }))).toEqual(['whatCanIDo', 'attention'])
+  })
+
+  it('asks about projects only of someone who can open Projects', () => {
+    const got = askPresets({ can: can([]), canOpenApp: url => url === 'project' })
+    expect(keys(got)).toContain('changedThisWeek')
   })
 
   it('adds building and automating presets with their permissions', () => {
@@ -21,6 +22,9 @@ describe('askPresets', () => {
     expect(got).toContain('newProject')
     expect(got).toContain('weeklySummary')
     expect(keys(askPresets({ can: can(['system/project.create']) }))).not.toContain('weeklySummary')
+    expect(keys(askPresets({ can: can(['automation/ng-automation.create']) }))).toContain(
+      'notifyOwner',
+    )
   })
 
   it('suggests a setup step only while it is still open for the person', () => {

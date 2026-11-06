@@ -6,28 +6,36 @@
 // concern is the admin sidebar group that kind sits under, for its tile's
 // hue (CONCERN_HUES), and a kind outside that sidebar takes its own hue.
 // can: (resource, operation) => bool; openSteps: keys of the setup steps
-// (band.js) still open for this person.
+// (band.js) still open for this person; canOpenApp: (url) => bool.
+
+// can lists the permissions any one of which lets the person act on a
+// preset; app names the application (by URL) it needs to be able to open.
+const PROJECT = ['system/', 'project.create']
+const AUTOMATE = [
+  ['automation/', 'ng-automation.create'],
+  ['automation/', 'workflow.create'],
+]
 
 export const ASK_PRESETS = [
   { key: 'whatCanIDo', kind: 'system:agent', concern: 'ai', group: 'around' },
   { key: 'attention', kind: 'system:notification', group: 'around' },
-  { key: 'changedThisWeek', kind: 'system:project', group: 'around' },
-  { key: 'newProject', kind: 'system:project', group: 'build', can: ['system/', 'project.create'] },
-  { key: 'dataModel', kind: 'compose:module', group: 'build', can: ['system/', 'project.create'] },
-  { key: 'requestsPage', kind: 'compose:page', group: 'build', can: ['system/', 'project.create'] },
+  { key: 'changedThisWeek', kind: 'system:project', group: 'around', app: 'project' },
+  { key: 'newProject', kind: 'system:project', group: 'build', can: [PROJECT] },
+  { key: 'dataModel', kind: 'compose:module', group: 'build', can: [PROJECT] },
+  { key: 'requestsPage', kind: 'compose:page', group: 'build', can: [PROJECT] },
   {
     key: 'weeklySummary',
     kind: 'automation:ng-automation',
     concern: 'automation',
     group: 'automate',
-    can: ['automation/', 'workflow.create'],
+    can: AUTOMATE,
   },
   {
     key: 'notifyOwner',
     kind: 'automation:ng-automation',
     concern: 'automation',
     group: 'automate',
-    can: ['automation/', 'workflow.create'],
+    can: AUTOMATE,
   },
   { key: 'setupEmail', kind: 'console:email', concern: 'interface', group: 'setup', step: 'email' },
   { key: 'signupWho', kind: 'system:user', concern: 'access', group: 'setup', step: 'signup' },
@@ -35,10 +43,10 @@ export const ASK_PRESETS = [
 
 export const ASK_GROUPS = ['around', 'build', 'automate', 'setup']
 
-export function askPresets({ can, openSteps = [] }) {
-  return ASK_PRESETS.filter(p => !p.can || can(...p.can)).filter(
-    p => !p.step || openSteps.includes(p.step),
-  )
+export function askPresets({ can, openSteps = [], canOpenApp = () => false }) {
+  return ASK_PRESETS.filter(p => !p.can || p.can.some(c => can(...c)))
+    .filter(p => !p.step || openSteps.includes(p.step))
+    .filter(p => !p.app || canOpenApp(p.app))
 }
 
 // `count` presets in a random order that rank (key => number) fixes, so the
