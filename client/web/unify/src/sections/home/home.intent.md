@@ -11,6 +11,7 @@ touched-by:
 tests:
   - client/web/unify/e2e/sections/home/home-app.spec.ts
   - client/web/unify/src/sections/home/builtinApps.test.js
+  - client/web/unify/src/sections/home/composables/useOnboarding.test.js
 ---
 
 # Home section
@@ -54,8 +55,12 @@ the instance up for someone who can, a once-only welcome for everyone else.
   user, a project exists.
 - `composables/useOnboarding.js` — `user.meta.onboarding`: when the person
   dismissed the welcome, closed the wizard, hid the checklist and decided to
-  keep sign-up open; each close saves the user (a self-update) and is undone
-  if the save fails.
+  keep sign-up open. The session's user does not carry it, so it is read from
+  the person's own user record and the band waits for it; each close saves
+  the user (a self-update) and is undone if the save fails. The server keeps
+  any moment an update leaves out (`keepOnboarding` in
+  `server/system/service/user.go`), so the topbar's theme or the app list's
+  home pick, which send the session's meta, never reopen anything.
 - `components/` — `SetupChecklist`, `NeedsSetupBanner`, `WelcomeCard`.
 
 ## Data touched

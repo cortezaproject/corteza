@@ -2357,7 +2357,12 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/composables/useOnboarding.js": {
-      "h": "4270b84ce01a",
+      "h": "b023e72ec957",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/composables/useOnboarding.test.js": {
+      "h": "781e1990b703",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
     },
@@ -2367,7 +2372,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "8e70c4657d44",
+      "h": "8ddfab2477e1",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-06"
     },

@@ -1,21 +1,37 @@
 import { computed, inject, ref } from 'vue'
 
 // What the signed-in person has closed on the home page (user.meta.onboarding),
-// and closing more. Each close saves the user; a failed save puts it back.
+// and closing more. The session's user does not carry it, so it is read from
+// the person's own user record; each close saves the user and a failed save
+// puts it back.
 export function useOnboarding() {
   const $Auth = inject('$Auth')
   const $SystemAPI = inject('$SystemAPI')
 
-  // A copy the page reacts to; $Auth.user is not reactive.
-  const state = ref({ ...($Auth?.user?.meta?.onboarding || {}) })
+  const state = ref({})
+  const loaded = ref(false)
   const onboarding = computed(() => state.value)
+
+  async function load() {
+    const userID = $Auth?.user?.userID
+    try {
+      if (userID) {
+        const stored = await $SystemAPI.userRead({ userID })
+        state.value = { ...(stored?.meta?.onboarding || {}) }
+      }
+    } catch {
+      // Unreadable reads as nothing closed yet.
+    } finally {
+      loaded.value = true
+    }
+  }
 
   async function mark(...fields) {
     const user = $Auth.user
     user.meta = user.meta || {}
-    const was = user.meta.onboarding
+    const was = { ...state.value }
     const at = new Date().toISOString()
-    const next = { ...(was || {}) }
+    const next = { ...was }
     fields.forEach(f => (next[f] = next[f] || at))
     user.meta.onboarding = next
     state.value = next
@@ -23,10 +39,10 @@ export function useOnboarding() {
       await $SystemAPI.userUpdate(user)
     } catch (error) {
       user.meta.onboarding = was
-      state.value = { ...(was || {}) }
+      state.value = was
       throw error
     }
   }
 
-  return { onboarding, mark }
+  return { onboarding, loaded, load, mark }
 }

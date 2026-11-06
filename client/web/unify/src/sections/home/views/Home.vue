@@ -238,13 +238,13 @@ const $appReachable = inject('$appReachable', null)
 const $toast = inject('$toast', null)
 const router = useRouter()
 const applications = useApplicationsStore()
-const { onboarding, mark } = useOnboarding()
+const { onboarding, loaded: onboardingLoaded, load: loadOnboarding, mark } = useOnboarding()
 const can = op => rbac.can('system/', op)
 const { instance, loaded: setupLoaded, load: loadSetup } = useInstanceSetup({ $SystemAPI, can })
 
 watch(
   () => rbac.loaded,
-  ready => ready && loadSetup(),
+  ready => ready && (loadSetup(), loadOnboarding()),
   { immediate: true },
 )
 
@@ -256,7 +256,7 @@ const HIDDEN_KEY = 'home.setupNotNow'
 const setupHiddenThisSession = ref(sessionStorage.getItem(HIDDEN_KEY) === '1')
 
 const band = computed(() => {
-  if (!setupLoaded.value || applications.loading) return 'none'
+  if (!setupLoaded.value || !onboardingLoaded.value || applications.loading) return 'none'
   return homeBand({
     steps: steps.value,
     onboarding: onboarding.value,

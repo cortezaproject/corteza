@@ -630,6 +630,7 @@ func (svc *user) onUpdate(ctx context.Context, s store.Storer, upd, res *types.U
 	if upd.Meta != nil {
 		svc.keepHomeApplication(ctx, upd, res)
 		keepAvatar(upd.Meta, res.Meta)
+		keepOnboarding(upd.Meta, res.Meta)
 		res.Meta = upd.Meta
 	}
 
@@ -668,6 +669,31 @@ func keepAvatar(upd, stored *types.UserMeta) {
 	}
 
 	upd.AvatarID, upd.AvatarKind = stored.AvatarID, stored.AvatarKind
+}
+
+// keepOnboarding carries the stored home-page onboarding into an update's
+// meta: a moment the update leaves out keeps its stored value, so a save from
+// a client that never read it neither drops nor reopens anything
+func keepOnboarding(upd, stored *types.UserMeta) {
+	if stored == nil || stored.Onboarding == nil {
+		return
+	}
+
+	if upd.Onboarding == nil {
+		upd.Onboarding = &types.UserOnboarding{}
+	}
+
+	keep := func(u **time.Time, s *time.Time) {
+		if *u == nil {
+			*u = s
+		}
+	}
+
+	o, so := upd.Onboarding, stored.Onboarding
+	keep(&o.WelcomeDismissedAt, so.WelcomeDismissedAt)
+	keep(&o.WizardClosedAt, so.WizardClosedAt)
+	keep(&o.ChecklistHiddenAt, so.ChecklistHiddenAt)
+	keep(&o.SignupDecidedAt, so.SignupDecidedAt)
 }
 
 // keepSecurityPolicy carries the stored multi-factor settings into a
