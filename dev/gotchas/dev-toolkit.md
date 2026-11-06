@@ -285,3 +285,7 @@ Chromium under Playwright (`uiverify.mjs`, e2e, any `chromium.launch()`) runs wi
 ## `uiverify.mjs` steps only fill or click
 
 Any `action` but `fill` is a click: a `waitFor` or `press` step clicks its selector, so a step meant to wait on a toggle opens it before the screenshot. Each step also waits for `networkidle` (up to 15 s), which a live stream holds open. The browser context has no clipboard permission, so `navigator.clipboard.writeText` rejects and a "Copied" confirmation never shows; check copy in a unit test, or run a copy of the script with `permissions: ['clipboard-read', 'clipboard-write']` on `newContext`.
+
+## `dev_e2e_run` saves no `shot()` screenshots
+
+A spec's `shot(page, name)` writes only when `SHOT_DIR` is set, and `dev_e2e_run` does not set it. For a demo screenshot of what a spec drives, run that test directly from the checkout's `client/web/unify`: `SHOT_DIR=<dir> npx playwright test e2e/<spec> -g "<test>"`. `.env.e2e` holds `E2E_BASE_URL`, so in a worktree the run reaches the worktree's own webapp.
