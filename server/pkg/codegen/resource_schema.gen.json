@@ -682,7 +682,8 @@
   "sidebarRoles": "string",
   "system": "string",
   "icon": "string",
-  "color": "string"
+  "color": "string",
+  "hideReasoning": "bool"
 },
   "behavior": {
   "systemPrompt": "string",
