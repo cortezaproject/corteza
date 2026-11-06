@@ -251,7 +251,6 @@ export const STAGES = [
           kindSection('chatbots', 'system:chatbot'),
           section('externalForms', 'pi-list'),
           section('pwa', 'pi-mobile'),
-          unbuilt(section('other', 'pi-ellipsis-h')),
         ],
       ],
       ['guides', [unbuilt(section('guide', 'pi-book'))]],
@@ -328,11 +327,7 @@ export const PUBLISH = {
   icon: 'pi pi-send',
   hue: 'blue',
   nav: 'steps',
-  sections: [
-    section('publish', 'pi-send', 'blue'),
-    unbuilt(section('environments', 'pi-clone', 'indigo')),
-    unbuilt(section('rollback', 'pi-undo', 'slate')),
-  ],
+  sections: [section('publish', 'pi-send', 'blue')],
 }
 
 export const CHANGELOG = {

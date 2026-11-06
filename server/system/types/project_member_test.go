@@ -154,6 +154,17 @@ func TestProjectRoleMatrixReadsRetiredAreas(t *testing.T) {
 	require.True(t, got.Allows("govern.knowledgeBases", ProjectCapabilityEdit))
 }
 
+// TestProjectRoleMatrixDropsBuildOther reads a matrix that still names Build's
+// Other section, which is gone, as one without it.
+func TestProjectRoleMatrixDropsBuildOther(t *testing.T) {
+	var m ProjectRoleMatrix
+	require.NoError(t, json.Unmarshal([]byte(`{"build": ["read"], "build.other": ["edit"]}`), &m))
+	require.NotContains(t, m, "build.other")
+	_, err := m.Normalize()
+	require.NoError(t, err)
+	require.False(t, ValidProjectArea("build.other"))
+}
+
 // TestProjectRoleMatrixFollowsClientsToBuild reads a rule stored for Setup's
 // Clients as one for Build's, where the section moved.
 func TestProjectRoleMatrixFollowsClientsToBuild(t *testing.T) {

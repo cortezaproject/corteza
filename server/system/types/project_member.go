@@ -105,7 +105,7 @@ var (
 		ProjectStageContext: {"policies", "sensitiveData", "privacyNotice", "riskScenarios"},
 		ProjectStageBuild: {
 			"dataLayer", "connections", "automations", "agents", "roles", "permissions", "users", "clients",
-			"pages", "customApp", "chatbots", "externalForms", "pwa", "other", "guide",
+			"pages", "customApp", "chatbots", "externalForms", "pwa", "guide",
 		},
 		ProjectStageGovern: {
 			"sensitiveData", "dpia", "privacyNotice", "knowledgeBases", "aiSystems", "riskScenarios",
@@ -221,6 +221,7 @@ var retiredProjectAreas = map[string]string{
 	"govern.dataGovernance": "govern.knowledgeBases",
 	"setup.clients":         "build.clients",
 	"govern.foundation":     "",
+	"build.other":           "",
 	"manage.overview":       "",
 	"manage.board":          "",
 	"manage.activity":       "",

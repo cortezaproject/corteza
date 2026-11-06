@@ -67,7 +67,6 @@ describe('STAGES', () => {
         'chatbots',
         'externalForms',
         'pwa',
-        'other',
         'guide',
       ],
     ],

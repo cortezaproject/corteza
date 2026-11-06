@@ -90,14 +90,13 @@ describe('SectionNav', () => {
       'chatbots',
       'externalForms',
       'pwa',
-      'other',
       'guide',
     ])
     rows.forEach(r => expect(r.text()).not.toMatch(/\d/))
 
     const list = wrapper.get('[data-test-id="nav-fold-list"]').element
     const rails = [...list.querySelectorAll('div.border-l-2')]
-    expect(rails).toHaveLength(15 - 6)
+    expect(rails).toHaveLength(14 - 6)
   })
 
   // A role that reads one category keeps the work views beside it, and the
@@ -205,11 +204,11 @@ describe('SectionNav', () => {
   // and in the grouped rows; a built one has neither.
   it('marks the sections not built yet', () => {
     const build = mountNav()
-    const other = build.get('[data-test-id="section-other"]')
-    expect(other.find('[data-test-id="section-unbuilt-other"]').attributes('aria-label')).toBe(
+    const guide = build.get('[data-test-id="section-guide"]')
+    expect(guide.find('[data-test-id="section-unbuilt-guide"]').attributes('aria-label')).toBe(
       'project.console.unbuilt',
     )
-    expect(other.find('.opacity-50').exists()).toBe(true)
+    expect(guide.find('.opacity-50').exists()).toBe(true)
     const built = build.get('[data-test-id="section-externalForms"]')
     expect(built.find('[data-test-id^="section-unbuilt-"]').exists()).toBe(false)
     expect(built.find('.opacity-50').exists()).toBe(false)

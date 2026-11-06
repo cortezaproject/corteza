@@ -7082,7 +7082,6 @@ console:
     customApp: Custom apps
     externalForms: External Forms
     pwa: Progressive web apps
-    other: Other
     roles: End-user roles
     permissions: Permissions
     users: End-users
@@ -7114,8 +7113,6 @@ console:
     uk: United Kingdom
     gdpr: GDPR
     publish: Publish
-    environments: Environments
-    rollback: Rollback
     changelog: Change log
   leads:
     members: The roles a person can hold on {project}, what each one may do, and who holds it. One person may hold several roles here, and a different role on another project.
@@ -7140,7 +7137,6 @@ console:
     customApp: A single-file web app served inside the project's sandbox, built by Claude from the project's data.
     externalForms: "Forms built outside {'@'}Human. Public or sign-in, each one reaches {'@'}Human through an auth client, meets the security controls for its access type, keeps its source here and names who maintains it."
     pwa: "Progressive web apps built outside {'@'}Human. Each one signs its users in through an {'@'}Human auth client, encrypts what it stores, keeps its source here and names who maintains it."
-    other: Any other interface this application's end-users reach it through that the steps above do not cover.
     pages: The screens people see in this application. The tree is the app's menu, in the order shown; a page marked Hidden stays out of the menu and is reached through a link or button, or, for a record page, by opening one of its module's records.
     roles: Define the access roles for this project and the people in each. You grant every role its resource permissions in the next step.
     permissions: What each end-user role may do in the running application — open it, work with the records in each module, view pages, use agents and chatbots, and run automations. Pick a records capability with the switch, then allow or deny it per role — on every record, or only on the records each person owns — and open a module to hide single fields from a role. Building and changing the application is not granted here.
@@ -7173,6 +7169,4 @@ console:
     uk: One evidence record per obligation, tagged with the UK principle it serves and the regulator that would ask for it.
     gdpr: Every record the GDPR asks a controller to hold for this project, drafted from what Policies, Build, Govern and Manage already record.
     publish: Release the draft version as the live one, once every gate that applies has been passed.
-    environments: Where each version of this project is deployed.
-    rollback: Return to an earlier version if the live one has to be withdrawn.
     changelog: What each published version changed, who approved it and when.
