@@ -16,6 +16,7 @@ import (
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/crusttech/human/server/tests/helpers"
+	"github.com/steinfletcher/apitest"
 	jsonpath "github.com/steinfletcher/apitest-jsonpath"
 	"github.com/stretchr/testify/require"
 )
@@ -752,4 +753,34 @@ func TestUserSetUsername(t *testing.T) {
 
 	err = service.DefaultUser.SetUsername(h.secCtx(), u.ID, taken.Username)
 	h.a.EqualError(err, service.UserErrUsernameNotUnique().Error())
+}
+
+func TestUserSendInvite(t *testing.T) {
+	h := newHelper(t)
+	h.clearUsers()
+
+	u := h.createUserWithEmail(h.randEmail())
+	helpers.AllowMe(h, types.UserRbacResource(0), "read")
+	invite := func() *apitest.Response {
+		return h.apiInit().
+			Post(fmt.Sprintf("/users/%d/invite", u.ID)).
+			Header("Accept", "application/json").
+			Expect(t).
+			Status(http.StatusOK)
+	}
+
+	// Inviting takes the permission to update that user.
+	invite().Assert(helpers.AssertError("user.errors.notAllowedToUpdate")).End()
+
+	helpers.AllowMe(h, types.UserRbacResource(0), "update")
+
+	// Past the permission it issues the token and renders the invite email,
+	// whose template this environment does not provision.
+	invite().Assert(helpers.AssertErrorP("auth_email_user_invite")).End()
+
+	// A suspended user is not invited at all.
+	now := time.Now()
+	u.SuspendedAt = &now
+	h.noError(store.UpdateUser(context.Background(), service.DefaultStore, u))
+	invite().Assert(helpers.AssertError("a system, deleted or suspended user cannot be invited")).End()
 }

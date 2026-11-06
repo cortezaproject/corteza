@@ -34,9 +34,10 @@ import (
 
 type (
 	User struct {
-		user service.UserService
-		role service.RoleService
-		cred userCredentials
+		user   service.UserService
+		role   service.RoleService
+		cred   userCredentials
+		invite userInviter
 
 		userAc userAccessController
 		roleAc roleAccessController
@@ -74,6 +75,10 @@ type (
 
 	credentialSetPayload []credentialPayload
 
+	userInviter interface {
+		SendInvite(ctx context.Context, u *types.User) error
+	}
+
 	userCredentials interface {
 		List(ctx context.Context, userID uint64) (cc types.CredentialSet, err error)
 		Delete(ctx context.Context, userID, credentialsID uint64) (err error)
@@ -96,6 +101,8 @@ func (User) New() *User {
 		user: service.DefaultUser,
 		role: service.DefaultRole,
 		cred: service.DefaultCredentials,
+
+		invite: service.DefaultAuth,
 
 		userAc: service.DefaultAccessControl,
 		roleAc: service.DefaultAccessControl,
@@ -324,6 +331,21 @@ func (ctrl *User) TriggerScript(ctx context.Context, r *request.UserTriggerScrip
 	err = corredor.Service().Exec(ctx, r.Script, corredor.ExtendScriptArgs(event.UserOnManual(user, user), r.Args))
 	return user, err
 
+}
+
+// SendInvite emails the user a link to set a password and sign in; it takes
+// the permission to update that user.
+func (ctrl *User) SendInvite(ctx context.Context, r *request.UserSendInvite) (interface{}, error) {
+	user, err := ctrl.user.FindByID(ctx, r.UserID)
+	if err != nil {
+		return nil, err
+	}
+
+	if !ctrl.userAc.CanUpdateUser(ctx, user) {
+		return nil, service.UserErrNotAllowedToUpdate()
+	}
+
+	return api.OK(), ctrl.invite.SendInvite(ctx, user)
 }
 
 func (ctrl *User) SessionsRemove(ctx context.Context, r *request.UserSessionsRemove) (rsp interface{}, err error) {

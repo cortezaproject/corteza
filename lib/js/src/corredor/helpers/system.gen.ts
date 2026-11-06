@@ -557,6 +557,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.userSessionsRemove(args, extra)
   }
 
+  // Email the user an invitation to set a password and sign in
+  async userSendInvite(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'userID')
+    args.userID = await this.resolveRef('user', args.userID, args)
+    return this.SystemAPI.userSendInvite(args, extra)
+  }
+
   // List user's credentials
   async userListCredentials(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'userID')

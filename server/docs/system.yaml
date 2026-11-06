@@ -16296,6 +16296,28 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/users/{userID}/invite:
+        post:
+            operationId: user.sendInvite
+            summary: Email the user an invitation to set a password and sign in
+            tags:
+                - Users
+            parameters:
+                - name: userID
+                  in: path
+                  required: true
+                  description: ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/users/{userID}/membership:
         get:
             operationId: user.membershipList

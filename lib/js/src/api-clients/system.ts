@@ -2723,6 +2723,45 @@ export default class System {
     return `/users/${userID}/sessions`
   }
 
+  // Email the user an invitation to set a password and sign in
+  async userSendInvite(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { userID } = (a as KV) || {}
+    if (!userID) {
+      throw Error('field userID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.userSendInviteEndpoint({
+        userID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  userSendInviteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.userSendInvite(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  userSendInviteEndpoint(a: KV): string {
+    const { userID } = a || {}
+    return `/users/${userID}/invite`
+  }
+
   // List user&#x27;s credentials
   async userListCredentials(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { userID } = (a as KV) || {}

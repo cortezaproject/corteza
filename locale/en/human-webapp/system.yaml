@@ -1736,6 +1736,7 @@ users:
       placeholder-handle: handle (a - z, 0 - 9, underscore, dash)
       revokeAllSession: Revoke all active sessions
       revokeOwnSessionsDisabled: This would end your own session as well, so it is not available on your own account.
+      sendInvite: Send invitation email
       suspend: Suspend
       suspendConfirm: Are you sure you want to suspend this user?
       suspendedAt: Suspended at

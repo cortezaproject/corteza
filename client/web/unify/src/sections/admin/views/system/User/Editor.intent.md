@@ -30,9 +30,14 @@ memberships, avatar, external auth links, and lifecycle.
   preselected). Edit adds panels: multi-factor authentication, roles, avatar,
   sign-in methods (the user's credentials, password included).
 - The edit action row, ordered by consequence and coloured to match: a
-  Suspended/Deleted tag in the user list's colours, Set password (info),
+  Suspended/Deleted tag in the user list's colours, Send invitation email and
+  Set password (info),
   revoke all sessions (warn; disabled with a tooltip on your own account),
   suspend (danger) or unsuspend (success), permissions.
+- Send invitation email calls `userSendInvite` (`POST /users/{id}/invite`,
+  which takes the permission to update the user): an email with a link to set
+  a password and sign in, whatever the CLI's invite-on-create setting says.
+  Shown where Set password is.
 - Set password opens `UserPasswordDialog`: write-only, both entries must
   match, and it is stored at once through `userSetPassword`, outside the
   form's Save and the unsaved-changes guard. Hidden for system users and for

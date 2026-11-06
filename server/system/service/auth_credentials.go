@@ -1242,20 +1242,37 @@ func (svc *auth) SendInviteEmail(ctx context.Context, email string) (err error) 
 			return err
 		}
 
-		ctx = internalAuth.SetIdentityToContext(ctx, u)
-
-		token, err := svc.createUserToken(ctx, u, credentialsTypeInviteEmailToken)
-		if err != nil {
-			return err
-		}
-
-		err = svc.notifications.InviteEmail(ctx, u.Email, token)
-		if err != nil {
-			return err
-		}
-
-		return nil
+		return svc.inviteEmail(ctx, u)
 	}()
 
 	return svc.recordAction(ctx, aam, AuthActionSendInviteEMail, err)
+}
+
+// SendInvite emails the user a link to set a password and sign in, at the
+// request of someone allowed to update them. Unlike SendInviteEmail it does not
+// wait for the setting that sends one on every user the CLI creates.
+func (svc *auth) SendInvite(ctx context.Context, u *types.User) (err error) {
+	aam := &authActionProps{user: u, email: u.Email}
+
+	err = func() error {
+		if u.Kind == types.SystemUser || u.DeletedAt != nil || u.SuspendedAt != nil {
+			return errors.InvalidData("a system, deleted or suspended user cannot be invited")
+		}
+
+		return svc.inviteEmail(ctx, u)
+	}()
+
+	return svc.recordAction(ctx, aam, AuthActionSendInviteEMail, err)
+}
+
+// inviteEmail makes the user an invite token and emails it, acting as them.
+func (svc *auth) inviteEmail(ctx context.Context, u *types.User) error {
+	ctx = internalAuth.SetIdentityToContext(ctx, u)
+
+	token, err := svc.createUserToken(ctx, u, credentialsTypeInviteEmailToken)
+	if err != nil {
+		return err
+	}
+
+	return svc.notifications.InviteEmail(ctx, u.Email, token)
 }

@@ -34,6 +34,7 @@ type (
 		MembershipRemove(context.Context, *request.UserMembershipRemove) (interface{}, error)
 		TriggerScript(context.Context, *request.UserTriggerScript) (interface{}, error)
 		SessionsRemove(context.Context, *request.UserSessionsRemove) (interface{}, error)
+		SendInvite(context.Context, *request.UserSendInvite) (interface{}, error)
 		ListCredentials(context.Context, *request.UserListCredentials) (interface{}, error)
 		DeleteCredentials(context.Context, *request.UserDeleteCredentials) (interface{}, error)
 		ProfileAvatar(context.Context, *request.UserProfileAvatar) (interface{}, error)
@@ -60,6 +61,7 @@ type (
 		MembershipRemove     func(http.ResponseWriter, *http.Request)
 		TriggerScript        func(http.ResponseWriter, *http.Request)
 		SessionsRemove       func(http.ResponseWriter, *http.Request)
+		SendInvite           func(http.ResponseWriter, *http.Request)
 		ListCredentials      func(http.ResponseWriter, *http.Request)
 		DeleteCredentials    func(http.ResponseWriter, *http.Request)
 		ProfileAvatar        func(http.ResponseWriter, *http.Request)
@@ -312,6 +314,22 @@ func NewUser(h UserAPI) *User {
 
 			api.Send(w, r, value)
 		},
+		SendInvite: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewUserSendInvite()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.SendInvite(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		ListCredentials: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewUserListCredentials()
@@ -445,6 +463,7 @@ func (h User) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.H
 		r.Delete("/users/{userID}/membership/{roleID}", h.MembershipRemove)
 		r.Post("/users/{userID}/trigger", h.TriggerScript)
 		r.Delete("/users/{userID}/sessions", h.SessionsRemove)
+		r.Post("/users/{userID}/invite", h.SendInvite)
 		r.Get("/users/{userID}/credentials", h.ListCredentials)
 		r.Delete("/users/{userID}/credentials/{credentialsID}", h.DeleteCredentials)
 		r.Post("/users/{userID}/avatar", h.ProfileAvatar)

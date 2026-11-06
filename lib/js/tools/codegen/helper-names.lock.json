@@ -433,7 +433,8 @@
       "projectSubmission answer": "projectSubmissionAnswer",
       "projectSubmission advance": "projectSubmissionAdvance",
       "projectSubmission export": "projectSubmissionExport",
-      "projectSubmission delete": "deleteProjectSubmission"
+      "projectSubmission delete": "deleteProjectSubmission",
+      "user sendInvite": "userSendInvite"
     },
     "compose": {
       "namespace list": "findNamespaces",

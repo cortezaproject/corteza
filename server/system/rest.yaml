@@ -1161,6 +1161,17 @@ endpoints:
               required: true
               title: ID
 
+      - name: sendInvite
+        method: POST
+        title: Email the user an invitation to set a password and sign in
+        path: '/{userID}/invite'
+        parameters:
+          path:
+            - type: uint64
+              name: userID
+              required: true
+              title: ID
+
       - name: listCredentials
         method: GET
         title: List user's credentials

@@ -42,6 +42,17 @@
             />
             <Button
               v-if="canSetPassword"
+              :label="$t('system.users.editor.info.sendInvite')"
+              icon="pi pi-send"
+              severity="info"
+              size="small"
+              outlined
+              :loading="sendingInvite"
+              data-testid="user-send-invite"
+              @click="handleSendInvite"
+            />
+            <Button
+              v-if="canSetPassword"
               :label="$t('system.users.editor.password.set')"
               icon="pi pi-key"
               severity="info"
@@ -351,6 +362,7 @@ useAgentScreen(() => {
   }
 })
 const confirmingEmail = ref(false)
+const sendingInvite = ref(false)
 const { capture, adopt, markSaved } = useDraftGuard({
   draft: user,
   busy: () => saving.value || deleting.value,
@@ -731,6 +743,19 @@ function confirmUnsuspend(event) {
 
 // Stored at once, outside the form's Save; the new stamp keeps a later Save
 // from reading as a conflict.
+// Emails the user a link to set a password and sign in.
+async function handleSendInvite() {
+  sendingInvite.value = true
+  try {
+    await $SystemAPI.userSendInvite({ userID: user.value.userID })
+    $toast.toastSuccess(t('notification.user.invite.success', { email: user.value.email }))
+  } catch (e) {
+    $toast.toastErrorHandler(t('notification.user.invite.error'))(e)
+  } finally {
+    sendingInvite.value = false
+  }
+}
+
 async function handleConfirmEmail() {
   confirmingEmail.value = true
   try {

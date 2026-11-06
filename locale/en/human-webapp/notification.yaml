@@ -642,6 +642,9 @@ user:
     error: The impersonation could not be started
   import:
     success: Users imported successfully
+  invite:
+    error: The invitation email could not be sent
+    success: Invitation sent to {email}
   membershipUpdate:
     error: Membership update failed
     success: Membership updated

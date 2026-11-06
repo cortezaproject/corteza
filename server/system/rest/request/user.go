@@ -312,6 +312,13 @@ type (
 		UserID uint64 `json:",string"`
 	}
 
+	UserSendInvite struct {
+		// UserID PATH parameter
+		//
+		// ID
+		UserID uint64 `json:",string"`
+	}
+
 	UserListCredentials struct {
 		// UserID PATH parameter
 		//
@@ -1633,6 +1640,41 @@ func (r UserSessionsRemove) GetUserID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *UserSessionsRemove) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "userID")
+		r.UserID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewUserSendInvite request
+func NewUserSendInvite() *UserSendInvite {
+	return &UserSendInvite{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r UserSendInvite) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"userID": r.UserID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r UserSendInvite) GetUserID() uint64 {
+	return r.UserID
+}
+
+// Fill processes request and fills internal variables
+func (r *UserSendInvite) Fill(req *http.Request) (err error) {
 
 	{
 		var val string
