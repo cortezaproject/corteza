@@ -113,9 +113,6 @@
               <NamespaceTile :namespace="namespace" />
             </template>
             <CMarkdownLine v-if="namespace.meta.description" :source="namespace.meta.description" />
-            <span v-else class="text-muted-color" data-test-id="namespace-card-no-description">
-              {{ $t('namespace.card.noDescription') }}
-            </span>
             <template v-if="projectOf(namespace)" #chips>
               <CEntityTag
                 :name="projectOf(namespace).name"
