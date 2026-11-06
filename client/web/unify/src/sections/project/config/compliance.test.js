@@ -149,6 +149,7 @@ describe('the menu', () => {
       'compliance.overview',
       'regimes.euAiAct',
       'regimes.iso42001',
+      'regimes.uk',
       'regimes.gdpr',
       'insights.deadlines',
       'insights.gaps',

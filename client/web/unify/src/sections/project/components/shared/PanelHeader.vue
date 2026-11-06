@@ -17,8 +17,11 @@
           <slot name="title">{{ title }}</slot>
         </span>
       </template>
-      <template v-if="subtitle" #description>
-        <span class="max-sm:hidden" data-test-id="panel-subtitle">{{ subtitle }}</span>
+      <template v-if="subtitle || $slots.description" #description>
+        <span v-if="subtitle" class="max-sm:hidden" data-test-id="panel-subtitle">
+          {{ subtitle }}
+        </span>
+        <slot name="description" />
       </template>
       <template #actions>
         <slot name="tags" />
@@ -108,7 +111,8 @@ const { CIconTile, CPageHeader } = components
 // save status (saving, saved at, or failed with a retry), extra actions, Save
 // when `savable` (on while `dirty` and `canSave`) and delete. Retry is a
 // `save` when the header holds Save, a `retry` for a caller with its own. The
-// `title` slot stands in for the plain title and the `tile` slot for the tile.
+// `title` slot stands in for the plain title and the `tile` slot for the tile;
+// the `description` slot adds a line under the subtitle.
 // Below sm the description is left to the pane below, and the tags and actions
 // stay right-aligned when they wrap. The card pins to the top of the pane body
 // while the item scrolls under it, and the `tabs` slot, a band under it in the

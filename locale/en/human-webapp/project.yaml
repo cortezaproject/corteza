@@ -1325,11 +1325,22 @@ console:
         allVersions: All versions
         status: Status
         allStatuses: Any status
+        regulator: Regulator
+        allRegulators: All regulators
         statuses:
           attention: Needs attention
           review: In review
           submitted: Submitted
           ack: Acknowledged
+    # The regulators a regime's records answer to, for a regime that names them.
+    band:
+      title: Answers to
+      all: All {count} regulators
+      lead: Every record names the regulator that would ask for it. Pick one to see only what answers to it.
+      remit: '{name} — {remit}'
+      areas: '{count} area | {count} areas'
+      attention: Records here need a person
+    answersTo: 'Answers to {regulator} · in scope because: {trigger}'
     catalogue:
       search: Search obligations…
       count: '{shown} of {total} obligation | {shown} of {total} obligations'
@@ -1591,6 +1602,90 @@ console:
           events:
             submitted: Filed
             ack: Closed
+      uk:
+        generateFailed: The record couldn't be generated.
+        views:
+          submissions: Records
+          obligations: Evidence areas
+        context:
+          line: Pro-innovation framework · five cross-cutting principles · {count} evidence areas across {regulators} regulators
+          note: There is no single UK AI statute. Each principle is enforced through existing law by the regulator that owns the domain. Filter by principle or by regulator. Anything the project cannot evidence is left for a person to write and accept.
+        status:
+          submitted: Evidenced
+          ack: Assured
+        list:
+          search: Search records…
+          count: '{shown} of {total} record | {shown} of {total} records'
+          new: New record
+          empty: Nothing has been generated for this project yet. Pick an evidence area in Evidence areas to generate its first record.
+          noMatch: No records match those filters.
+          toCatalogue: Open Evidence areas
+          submittedOn: Evidenced {day}
+          filters:
+            obligation: Evidence area
+            allObligations: All evidence areas
+            statuses:
+              submitted: Evidenced
+              ack: Assured
+        catalogue:
+          search: Search evidence areas…
+          count: '{shown} of {total} evidence area | {shown} of {total} evidence areas'
+          noMatch: No evidence areas match those filters.
+          filters:
+            role: Principle
+            roles:
+              safety: Safety, security and robustness
+              transparency: Transparency and explainability
+              fairness: Fairness
+              accountability: Accountability and governance
+              contestability: Contestability and redress
+        new:
+          title: New record
+          lead: Pick the evidence area and what it covers. {'@'}Human fills the rest from this project.
+          obligation: Evidence area
+          duplicate: A record for this evidence area already exists for {name} on {version}. Generating again adds a newer one beside it.
+          scopeHint: One record covers one evidence area, for one AI system, at one version. Generate a separate one for each other system the area applies to.
+          scopePlaceholder: What this record covers within this system and version
+          due: Next due
+          create: Generate record
+        band:
+          areas: '{count} evidence area | {count} evidence areas'
+        record:
+          back: Back to all records
+          delete: Delete this record
+          deleteHeader: Delete this record?
+          tabs:
+            report: Record
+            submission: Assurance
+          regenerateFailed: The record couldn't be generated again.
+          advanceFailed: The record couldn't be moved on.
+        report:
+          coverageGaps: 1 item can't be filled from this project. Write it and accept it before you mark the record evidenced. | {count} items can't be filled from this project. Write each one and accept it before you mark the record evidenced.
+        details:
+          title: Assurance and retention
+          facts:
+            recipient: Answers to
+            channel: Held as
+            legalBasis: Basis
+            cadence: Review cadence
+            deadline: Next due
+            submittedOn: Evidenced on
+          notSubmitted: Not yet evidenced
+          linkedNone: Nothing in Manage is linked to this record.
+          linkedGone: The Manage record linked to this record can no longer be read.
+          next:
+            review: Mark evidenced
+            submitted: Mark assured
+            ack: Assured
+          notes:
+            overdue: This was due on {due}. A regulator reads a lapsed review as a governance failure, not a paperwork one.
+            ack: Assured and retained. Nothing further is owed until the next review.
+            submitted: Evidenced and retained. This is what the regulator named on the record would be shown.
+            other: Review the items a person wrote first — they are the ones a regulator will test.
+          events:
+            submitted: Evidenced
+            ack: Assured
+          about: What this evidence area is
   runtimeEnforcement:
     columns:
       enforcement: Enforcement
@@ -7164,7 +7259,7 @@ console:
     backlog: Everything filed but not yet scheduled.
     euAiAct: Every report this project owes under the EU AI Act, generated from what is already recorded in Policies, Build, Govern and Manage.
     iso42001: The documented information ISO/IEC 42001 asks an AI management system to hold, drafted from what this project already records.
-    uk: One evidence record per obligation, tagged with the UK principle it serves and the regulator that would ask for it.
+    uk: One evidence record per evidence area, tagged with the UK principle it serves and the regulator that would ask for it.
     gdpr: Every record the GDPR asks a controller to hold for this project, drafted from what Policies, Build, Govern and Manage already record.
     publish: Release the draft version as the live one, once every gate that applies has been passed.
     changelog: What each published version changed, who approved it and when.

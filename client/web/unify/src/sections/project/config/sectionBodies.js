@@ -115,6 +115,7 @@ const BODIES = {
     euAiAct: defineAsyncComponent(() => import('../components/comply/ComplyRegimePage.vue')),
     iso42001: defineAsyncComponent(() => import('../components/comply/ComplyRegimePage.vue')),
     gdpr: defineAsyncComponent(() => import('../components/comply/ComplyRegimePage.vue')),
+    uk: defineAsyncComponent(() => import('../components/comply/ComplyRegimePage.vue')),
   },
   publish: {
     publish: defineAsyncComponent(() => import('../components/publish/PublishPage.vue')),
@@ -200,7 +201,7 @@ const CHAIN_WIDE = {
   context: ['privacyNotice'],
   build: ['users', 'clients'],
   govern: ['privacyNotice'],
-  comply: ['euAiAct', 'iso42001', 'gdpr'],
+  comply: ['euAiAct', 'iso42001', 'gdpr', 'uk'],
   manage: ['my', 'watching', 'nearBreach', 'major', 'board', ...Object.keys(SECTION_TYPES)],
 }
 

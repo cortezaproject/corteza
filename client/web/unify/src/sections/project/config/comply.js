@@ -4,7 +4,8 @@
 
 // The obligations filter's choices under each regime: by role or risk tier
 // under the EU AI Act, by management system or Annex A under ISO/IEC 42001,
-// by controller or processor under the GDPR.
+// by controller or processor under the GDPR, by the principle an evidence
+// area serves under the UK framework.
 const EU_ROLES = [
   'all',
   'provider',
@@ -17,6 +18,8 @@ const EU_ROLES = [
 ]
 const ISO_ROLES = ['all', 'ms', 'annexa']
 const GDPR_ROLES = ['all', 'controller', 'processor']
+const UK_PRINCIPLES = ['safety', 'transparency', 'fairness', 'accountability', 'contestability']
+const UK_ROLES = ['all', ...UK_PRINCIPLES]
 
 // Each regime by its section: the key it is stored under, its area, its icon
 // and the filters its obligations are sorted by.
@@ -41,6 +44,13 @@ export const REGIMES = {
     area: 'comply.gdpr',
     icon: 'pi pi-shield',
     roles: GDPR_ROLES,
+  },
+  uk: {
+    key: 'uk',
+    regime: 'uk',
+    area: 'comply.uk',
+    icon: 'pi pi-building',
+    roles: UK_ROLES,
   },
 }
 
@@ -112,6 +122,12 @@ export const OBLIGATION_ICONS = {
   'search-check': 'pi pi-search',
   'user-cog': 'pi pi-user-edit',
   'git-fork': 'pi pi-sitemap',
+  'bar-chart-3': 'pi pi-chart-bar',
+  boxes: 'pi pi-box',
+  'help-circle': 'pi pi-question-circle',
+  'message-square': 'pi pi-comment',
+  'shopping-bag': 'pi pi-shopping-bag',
+  stethoscope: 'pi pi-heart',
 }
 
 export const OBLIGATION_HUES = {
@@ -138,7 +154,7 @@ export const riskTone = risk =>
   risk === 'High-risk' || risk === 'Prohibited' ? 'negative' : 'neutral'
 
 // Every filter choice any regime offers.
-export const ROLE_FILTERS = [...new Set([...EU_ROLES, ...ISO_ROLES, ...GDPR_ROLES])]
+export const ROLE_FILTERS = [...new Set([...EU_ROLES, ...ISO_ROLES, ...GDPR_ROLES, ...UK_ROLES])]
 
 export const roleMatches = (o, key) => {
   switch (key) {
@@ -166,10 +182,34 @@ export const roleMatches = (o, key) => {
       return o.role.includes('rocessor')
     case 'alltiers':
       return o.risk === 'All risk levels'
+    case 'safety':
+    case 'transparency':
+    case 'fairness':
+    case 'accountability':
+    case 'contestability':
+      return o.principle === key
     default:
       return o.risk === 'Minimal risk'
   }
 }
+
+// An obligation passes the regulator filter when none is picked or it answers
+// to the one picked.
+export const regulatorMatches = (o, key) => !key || o?.regulator === key
+
+// Each regulator a regime names, with how many of its obligations answer to
+// it and how many of its records still need a person.
+export const regulatorCounts = (regulators, obligations, submissions) =>
+  (regulators || []).map(r => {
+    const owned = obligations.filter(o => o.regulator === r.key)
+    const keys = new Set(owned.map(o => o.key))
+    return {
+      ...r,
+      areas: owned.length,
+      attention: submissions.filter(s => keys.has(s.obligation) && ATTENTION.includes(s.status))
+        .length,
+    }
+  })
 
 // A row is filled by its source, or by a person's text once accepted.
 export const rowFilled = row => !!row.sourced || (!!row.written && !!row.acceptedAt)

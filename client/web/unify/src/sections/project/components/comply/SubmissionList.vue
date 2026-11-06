@@ -79,6 +79,15 @@
           </div>
         </div>
         <template #chips>
+          <CTypeChip
+            v-if="obl(s).regulator"
+            icon="pi pi-building"
+            hue="red"
+            filled
+            :data-test-id="`comply-regulator-chip-${s.id}`"
+          >
+            {{ obl(s).regulator }}
+          </CTypeChip>
           <CPill tone="info" variant="outline">{{ systemLine(s) }}</CPill>
           <span v-if="s.scope" class="text-caption">{{ s.scope }}</span>
         </template>
@@ -106,17 +115,19 @@ import { useI18n } from 'vue-i18n'
 import {
   obligationHue,
   obligationIcon,
+  regulatorMatches,
   STATUS_FILTERS,
   STATUS_TONE,
   statusMatches,
 } from '../../config/comply'
 import { CARD_COLUMNS } from '../../config/projects'
 import { blankFilter, textMatches } from '../../config/registerFilters'
+import { useRegulatorFilter } from '../../composables/useRegulatorFilter'
 import { formatDay } from '../../utils/time'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip } = components
 
 // The submissions generated so far, newest first, as cards: what each
 // answers, for which AI system and version, how much of it the project
@@ -125,6 +136,8 @@ const props = defineProps({
   lead: { type: String, default: '' },
   obligations: { type: Array, required: true },
   submissions: { type: Array, required: true },
+  regulators: { type: Array, default: () => [] },
+  regulator: { type: String, default: '' },
   pending: { type: Boolean, default: false },
   canGenerate: { type: Boolean, default: false },
   systems: { type: Array, default: () => [] },
@@ -133,7 +146,7 @@ const props = defineProps({
   versionName: { type: Function, required: true },
 })
 
-defineEmits(['new', 'open', 'catalogue'])
+const emit = defineEmits(['new', 'open', 'catalogue', 'update:regulator'])
 
 const { w } = useComplyWords()
 const { locale } = useI18n()
@@ -144,6 +157,21 @@ const DONE_BAR = 'bg-green-600'
 const OPEN_BAR = 'bg-amber-500'
 
 const obl = s => props.obligations.find(o => o.key === s.obligation) || { name: s.obligation }
+
+// The regulator filter, for a regime that names regulators; the band above
+// the list sets the same value.
+const regulatorFilter = computed(() =>
+  props.regulators.length
+    ? [
+        {
+          key: 'regulator',
+          label: w(`list.filters.regulator`),
+          all: w(`list.filters.allRegulators`),
+          options: props.regulators.map(r => ({ value: r.key, label: r.key })),
+        },
+      ]
+    : [],
+)
 
 const filters = computed(() => [
   {
@@ -160,6 +188,7 @@ const filters = computed(() => [
     all: w(`list.filters.allObligations`),
     options: props.obligations.map(o => ({ value: o.key, label: `${o.art} — ${o.name}` })),
   },
+  ...regulatorFilter.value,
   {
     key: 'version',
     label: w(`list.filters.version`),
@@ -181,6 +210,7 @@ const filters = computed(() => [
 
 const filter = ref(blankFilter(filters.value))
 const query = ref('')
+useRegulatorFilter(filter, props, emit)
 
 const shown = computed(() =>
   props.submissions
@@ -188,6 +218,7 @@ const shown = computed(() =>
       s =>
         (!filter.value.system || s.aiSystemID === filter.value.system) &&
         (!filter.value.obligation || s.obligation === filter.value.obligation) &&
+        regulatorMatches(obl(s), filter.value.regulator) &&
         (!filter.value.version || s.revisionID === filter.value.version) &&
         statusMatches(s.status, filter.value.status) &&
         textMatches(

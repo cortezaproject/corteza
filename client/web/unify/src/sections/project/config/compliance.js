@@ -8,6 +8,7 @@ import { ATTENTION, REGIMES } from './comply'
 export const DASHBOARD_REGIMES = [
   { ...REGIMES.euAiAct, hue: 'blue' },
   { ...REGIMES.iso42001, hue: 'teal' },
+  { ...REGIMES.uk, hue: 'red' },
   { ...REGIMES.gdpr, hue: 'purple' },
 ]
 
