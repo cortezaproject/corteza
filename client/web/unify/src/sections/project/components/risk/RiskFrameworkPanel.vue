@@ -71,17 +71,11 @@
               data-test-id="fw-subtitle"
             />
           </CFormGroup>
-          <CInputIconColor
+          <ItemTileInput
+            v-model:icon="form.icon"
             v-model:color="form.color"
-            :icon="chosenIcon"
-            :icons="FRAMEWORK_ICONS"
-            :icon-label="$t('project.console.risk.framework.fields.icon')"
-            :color-label="$t('project.console.risk.framework.fields.color')"
-            :none-color-label="$t('project.console.risk.framework.noColor')"
             :disabled="!editable"
-            icon-test-id="fw-icon"
-            color-test-id="fw-color"
-            @update:icon="form.icon = $event"
+            test-id="fw"
           />
         </div>
       </CPanel>
@@ -120,7 +114,6 @@ import { components } from '@planetcrust/human-vue'
 import { computed, ref, watch } from 'vue'
 import {
   blankFramework,
-  FRAMEWORK_ICONS,
   frameworkFromForm,
   frameworkHue,
   frameworkIcon,
@@ -128,11 +121,12 @@ import {
   handleFrom,
   RIGHTS,
 } from '../../config/riskFrameworks'
+import ItemTileInput from '@/components/ItemTileInput.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 
-const { CInputIconColor, CPanel } = components
+const { CPanel } = components
 
 // A custom risk framework open in the Risk Scenarios pane, or one being made:
 // its identity, the icon and colour its tab carries, and every list its
@@ -157,7 +151,6 @@ const GROUPS = [
 
 const form = ref(null)
 
-const chosenIcon = computed(() => frameworkIcon(form.value))
 const handleTouched = ref(false)
 
 // The form as last loaded or saved, to tell an edit from what is stored.

@@ -2,6 +2,7 @@ import { compose, handleFrom } from '@planetcrust/human-js'
 import yaml from 'js-yaml'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { DEFAULT_MODULE_ICON } from '@planetcrust/human-vue'
 import { describe, expect, it } from 'vitest'
 import {
   allowsMulti,
@@ -14,7 +15,6 @@ import {
   kindIcon,
   kindLabelKey,
   moduleHandleFor,
-  moduleIdentity,
   namedFields,
   optionLabel,
   selectOptions,
@@ -25,9 +25,6 @@ import {
   defaultValueFor,
   defaultLabel,
   calculatedOf,
-  MODULE_ICONS,
-  withModuleUi,
-  DEFAULT_MODULE_ICON,
   moduleSnapshot,
   newModulePayload,
   nextModuleNumber,
@@ -176,7 +173,7 @@ describe('edits', () => {
     })
     expect(m.handle).toBe('module_2_2')
     expect(m.fields.map(f => [f.name, f.label, f.kind])).toEqual([['name', 'Name', 'String']])
-    expect(m.meta).toBeTruthy()
+    expect(m.meta).toEqual(expect.objectContaining({ icon: DEFAULT_MODULE_ICON }))
   })
 
   it('retypes a field keeping its key, label and id', () => {
@@ -317,65 +314,12 @@ describe('relation targets', () => {
   })
 })
 
-describe('module identity', () => {
-  const isHue = h => ['teal', 'indigo'].includes(h)
-
-  it('uses the stored icon and hue', () => {
-    const m = { moduleID: '1', name: 'Ticket', meta: { ui: { icon: 'pi pi-star', hue: 'teal' } } }
-    expect(moduleIdentity(m, isHue)).toEqual({ icon: 'pi pi-star', hue: 'teal' })
-  })
-
-  it('ignores a stored icon or hue that is not one', () => {
-    const m = { moduleID: '1', name: 'Ticket', meta: { ui: { icon: 'fa fa-star', hue: 'nope' } } }
-    const { icon, hue } = moduleIdentity(m, isHue)
-    expect(icon).toBe('pi pi-ticket')
-    expect(hue).not.toBe('nope')
-  })
-
-  it('guesses the icon from the name or handle', () => {
-    expect(moduleIdentity({ name: 'Customer' }).icon).toBe('pi pi-user')
-    expect(moduleIdentity({ name: 'Ticket message' }).icon).toBe('pi pi-comments')
-    expect(moduleIdentity({ name: 'X', handle: 'kb_article' }).icon).toBe('pi pi-book')
-    expect(moduleIdentity({ name: 'Widget' }).icon).toBe(DEFAULT_MODULE_ICON)
-  })
-
-  it('gives a module the same hue in every version, and spreads hues across modules', () => {
-    const hueOf = handle =>
-      moduleIdentity({ moduleID: String(Math.random()), handle, name: 'M' }).hue
-    expect(hueOf('customer')).toBe(hueOf('customer'))
-    const hues = new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(hueOf))
-    expect(hues.size).toBeGreaterThan(3)
-    expect(hues.has('red')).toBe(false)
-  })
-})
-
-describe('stored module icon and hue', () => {
-  it('sets the icon and hue beside what the meta already holds', () => {
-    const meta = withModuleUi(
-      { description: 'D', ui: { other: 1 } },
-      { icon: 'pi pi-box', hue: 'teal' },
-    )
-    expect(meta).toEqual({ description: 'D', ui: { other: 1, icon: 'pi pi-box', hue: 'teal' } })
-  })
-
-  it('clears a value set empty and keeps one left out', () => {
-    const meta = withModuleUi({ ui: { icon: 'pi pi-box', hue: 'teal' } }, { icon: '' })
-    expect(meta.ui).toEqual({ hue: 'teal' })
-  })
-
-  it('offers every guessed icon and the default once', () => {
-    expect(MODULE_ICONS[0]).toBe(DEFAULT_MODULE_ICON)
-    expect(new Set(MODULE_ICONS).size).toBe(MODULE_ICONS.length)
-    expect(MODULE_ICONS).toContain(moduleIdentity({ name: 'Customer' }).icon)
-  })
-
-  it('counts a changed icon or hue as an edit to save', () => {
+describe('module icon and colour', () => {
+  it('counts a changed icon or colour as an edit to save', () => {
     const m = { name: 'M', meta: {}, fields: [] }
     const before = moduleSnapshot(m)
-    expect(moduleSnapshot({ ...m, meta: withModuleUi(m.meta, { hue: 'teal' }) })).not.toBe(before)
-    expect(moduleSnapshot({ ...m, meta: withModuleUi(m.meta, { icon: 'pi pi-box' }) })).not.toBe(
-      before,
-    )
+    expect(moduleSnapshot({ ...m, meta: { color: 'teal' } })).not.toBe(before)
+    expect(moduleSnapshot({ ...m, meta: { icon: 'pi pi-box' } })).not.toBe(before)
   })
 })
 

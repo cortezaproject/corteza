@@ -1,26 +1,7 @@
 import { hue } from '@planetcrust/human-vue'
 
-// Icons a project can carry, and the tile it shows on the landing, the
-// topbar and the sidebar.
-export const PROJECT_ICONS = [
-  'pi pi-folder',
-  'pi pi-bell',
-  'pi pi-box',
-  'pi pi-truck',
-  'pi pi-building-columns',
-  'pi pi-heart',
-  'pi pi-users',
-  'pi pi-briefcase',
-  'pi pi-shield',
-  'pi pi-chart-line',
-  'pi pi-calendar',
-  'pi pi-book',
-  'pi pi-home',
-  'pi pi-globe',
-  'pi pi-comments',
-  'pi pi-sparkles',
-]
-
+// A project's tile on the landing, the topbar and the sidebar: its own icon
+// and colour, else the defaults it is created with.
 export const DEFAULT_PROJECT_ICON = 'pi pi-folder'
 export const DEFAULT_PROJECT_COLOR = 'blue'
 

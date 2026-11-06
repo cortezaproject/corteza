@@ -166,7 +166,7 @@ func (h *moduleHandler) create(ctx context.Context, req mcp.CallToolRequest) (*m
 	if mod.Labels, err = labelargs.Apply(ctx, args, ns.ProjectID, mod); err != nil {
 		return nil, err
 	}
-	if mod.Meta, err = applyModuleTile(args, mod.Meta); err != nil {
+	if mod.Meta, err = applyModuleTile(newModuleTileArgs(args), mod.Meta); err != nil {
 		return nil, err
 	}
 

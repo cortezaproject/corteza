@@ -573,7 +573,7 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import {
   components,
-  isHue,
+  moduleTile,
   resourceKind,
   useConfirmDelete,
   usePresence,
@@ -605,7 +605,6 @@ import {
 } from '../../config/knowledgeRegister'
 import { aiSystemFromApi, knowledgeBaseFromApi, systemsUsingModules } from '../../config/aiSystems'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
-import { moduleIdentity } from '../../config/dataLayer'
 import { formatDay } from '../../utils/time'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -715,7 +714,7 @@ onMounted(() =>
 )
 
 const moduleOptions = computed(() =>
-  modules.value.map(m => ({ value: m.id, label: m.name, ...moduleIdentity(m, isHue) })),
+  modules.value.map(m => ({ value: m.id, label: m.name, ...moduleTile(m) })),
 )
 const knowledgeBaseOptions = computed(() =>
   knowledgeBases.value.map(kb => ({ value: kb.id, label: kb.name })),

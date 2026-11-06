@@ -20,12 +20,12 @@
 // `hides`: off is a deny on that one field, on is no rule, so the field
 // follows its module.
 
-import { resourceKind } from '@planetcrust/human-vue'
+import { moduleTile, resourceKind } from '@planetcrust/human-vue'
 import { agentName, sortAgents } from './agents'
 import { sortAutomations, sortWorkflows, taqName, workflowName } from './automations'
 import { chatbotName, sortChatbots } from './chatbots'
 import { customAppName, sortCustomApps } from './customApps'
-import { moduleIdentity, sortModules } from './dataLayer'
+import { sortModules } from './dataLayer'
 import { buildTree, flattenTree, isRecordPage } from './pages'
 
 export const RES = {
@@ -193,7 +193,6 @@ export const buildPermissionGroups = ({
   taqs = [],
   workflows = [],
   customApps = [],
-  isHue = () => false,
 }) => {
   const ns = String(namespaceID)
   const rows = {
@@ -202,7 +201,7 @@ export const buildPermissionGroups = ({
       key: `module:${m.moduleID}`,
       kind: 'module',
       name: m.name || m.handle || String(m.moduleID),
-      ...moduleIdentity(m, isHue),
+      ...moduleTile(m),
       depth: 0,
       verbs: recordVerbs(ns, String(m.moduleID)),
       fields: (m.fields || []).map(f => ({

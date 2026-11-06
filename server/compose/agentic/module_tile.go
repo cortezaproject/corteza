@@ -9,9 +9,25 @@ import (
 	"github.com/crusttech/human/server/system/agentic/iconargs"
 )
 
+// DefaultModuleIcon is the icon a module is created with when none is given.
+const DefaultModuleIcon = "pi pi-database"
+
+// newModuleTileArgs is a create tool's tile arguments: the icon given, or the
+// default one when the call names none. An empty icon still means none.
+func newModuleTileArgs(args map[string]any) map[string]any {
+	if _, given := args["icon"]; given {
+		return args
+	}
+	out := map[string]any{"icon": DefaultModuleIcon}
+	if color, given := args["color"]; given {
+		out["color"] = color
+	}
+	return out
+}
+
 // applyModuleTile sets meta.icon and meta.color from a tool's `icon` and
-// `color` arguments: the preset icon and palette hue of the module's tile in
-// the Compose drawer. The rest of meta stays as it is; an argument not given
+// `color` arguments: the preset icon and palette colour of the module's tile
+// wherever the module is shown. The rest of meta stays as it is; an argument not given
 // leaves its key alone, and an empty one removes it.
 func applyModuleTile(args map[string]any, meta types.JSONText) (types.JSONText, error) {
 	_, iconGiven := args["icon"]

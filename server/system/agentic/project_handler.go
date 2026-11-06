@@ -4,6 +4,7 @@ import (
 	"context"
 	stdErrors "errors"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strings"
 	"time"
@@ -164,20 +165,6 @@ func projectName(p *sysTypes.Project) string {
 		return fmt.Sprintf("%d", p.ID)
 	}
 }
-
-// projectIcons and projectColors are the icons and colours a project tile can
-// carry, as the console offers them.
-var (
-	projectIcons = []string{
-		"pi pi-folder", "pi pi-bell", "pi pi-box", "pi pi-truck", "pi pi-building-columns", "pi pi-heart",
-		"pi pi-users", "pi pi-briefcase", "pi pi-shield", "pi pi-chart-line", "pi pi-calendar", "pi pi-book",
-		"pi pi-home", "pi pi-globe", "pi pi-comments", "pi pi-sparkles",
-	}
-	projectColors = []string{
-		"violet", "indigo", "teal", "orange", "red", "rose", "blue", "purple", "emerald", "green", "amber",
-		"slate", "gray",
-	}
-)
 
 const (
 	defaultProjectIcon  = "pi pi-folder"
@@ -364,10 +351,10 @@ func projectChain(ctx context.Context, p *sysTypes.Project) (*mcp.CallToolResult
 // tileArgs reads the icon and colour of a project tile; an absent one is
 // left alone.
 func tileArgs(args map[string]any, meta *sysTypes.ProjectMeta) error {
-	if err := setEnum(args, "icon", projectIcons, false, &meta.Icon); err != nil {
+	if err := setEnum(args, "icon", iconargs.Icons, false, &meta.Icon); err != nil {
 		return err
 	}
-	return setEnum(args, "color", projectColors, false, &meta.Color)
+	return setEnum(args, "color", iconargs.Colors, false, &meta.Color)
 }
 
 // projectCreateNext tells the caller of a new project which tools build it.

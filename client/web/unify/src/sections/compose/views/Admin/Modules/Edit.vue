@@ -444,7 +444,7 @@
 
 <script setup>
 import { useModuleStore } from '@planetcrust/human-vue'
-import { CONCERN_HUES, resourceKind } from '@planetcrust/human-vue'
+import { CONCERN_HUES, DEFAULT_MODULE_ICON, resourceKind } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { compose, handleFrom, uniqueHandle } from '@planetcrust/human-js'
 import {
@@ -826,6 +826,7 @@ async function loadModule() {
     module.value = new compose.Module({
       namespaceID: props.namespace?.namespaceID,
       fields: [],
+      meta: { icon: DEFAULT_MODULE_ICON },
     })
     capture()
     return

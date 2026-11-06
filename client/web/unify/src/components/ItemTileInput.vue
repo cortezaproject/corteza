@@ -9,8 +9,10 @@
     :none-icon-label="$t('navigation.tile.noIcon')"
     :none-color-label="$t('navigation.tile.noColor')"
     :disabled="disabled"
-    icon-test-id="item-icon"
-    color-test-id="item-color"
+    :color-disabled="colorNeedsIcon && !icon"
+    :color-disabled-hint="$t('navigation.tile.colorNeedsIcon')"
+    :icon-test-id="`${testId}-icon`"
+    :color-test-id="`${testId}-color`"
     @update:icon="$emit('update:icon', $event)"
     @update:color="$emit('update:color', $event)"
   />
@@ -19,15 +21,18 @@
 <script setup>
 import { ITEM_ICONS, components } from '@planetcrust/human-vue'
 
-// The icon and colour of an agent's, chatbot's, TAQ's or workflow's tile in
-// its section's navigation; none of either draws the kind's icon in the
-// concern's colour.
+// The icon and colour of any resource's tile, wherever the resource is shown;
+// the one picker, offering the one list. No icon draws the kind's icon, no
+// colour the concern's.
 const { CInputIconColor } = components
 
 defineProps({
   icon: { type: String, default: '' },
   color: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
+  // A colour that means nothing without an icon of its own, as on a page.
+  colorNeedsIcon: { type: Boolean, default: false },
+  testId: { type: String, default: 'item' },
 })
 
 defineEmits(['update:icon', 'update:color'])

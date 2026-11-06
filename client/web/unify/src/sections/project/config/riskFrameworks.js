@@ -33,27 +33,8 @@ export const SCENARIO_KIND_HUE = { harm: 'red', benefit: 'green' }
 export const scenarioKindIcon = kind => SCENARIO_KIND_ICON[kind] || 'pi pi-circle'
 export const scenarioKindHue = kind => SCENARIO_KIND_HUE[kind] || 'gray'
 
-// The icons a custom framework picks from; the built-in rights framework
-// carries the shield.
-export const FRAMEWORK_ICONS = [
-  'sitemap',
-  'sun',
-  'globe',
-  'building-columns',
-  'briefcase',
-  'users',
-  'heart',
-  'shield',
-  'bolt',
-  'chart-line',
-  'lock',
-  'book',
-  'flag',
-  'home',
-  'truck',
-  'sparkles',
-].map(name => `pi pi-${name}`)
-
+// A framework's icon: the built-in rights framework carries the shield, a
+// custom one its own icon, else the sitemap.
 export const frameworkIcon = f => (f?.builtin ? 'pi pi-shield' : f?.icon || 'pi pi-sitemap')
 
 // A framework's palette hue, or '' for none; a stored colour outside the

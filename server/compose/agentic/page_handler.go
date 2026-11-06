@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"slices"
 	"sort"
@@ -1231,26 +1232,11 @@ func parsePageConfig(raw any) (cmpTypes.PageConfig, error) {
 	return cfg, nil
 }
 
-// pageIcons and pageHues are the preset icons a page's navigation entry can
-// carry and the palette hues its tile can take, as the page editors offer
-// them (lib/vue PAGE_ICONS and HUE_NAMES).
-var (
-	pageIcons = []string{
-		"pi pi-file", "pi pi-home", "pi pi-th-large", "pi pi-table", "pi pi-list", "pi pi-chart-bar",
-		"pi pi-chart-line", "pi pi-calendar", "pi pi-users", "pi pi-user", "pi pi-inbox", "pi pi-envelope",
-		"pi pi-briefcase", "pi pi-book", "pi pi-shopping-cart", "pi pi-cog",
-	}
-	pageHues = []string{
-		"violet", "indigo", "teal", "orange", "red", "rose", "blue", "purple", "emerald", "green", "amber",
-		"slate", "gray",
-	}
-)
-
 // checkNavIcon rejects the icons the webapp cannot draw.
 //
 // The navigation draws a "link" icon (a URL) and an "attachment" (a path on
 // this instance) as an image, and a "library" icon as a preset: one of
-// pageIcons, on a tile of the hue in style.hue, or a plain one without it. Any
+// iconargs.Icons, on a tile of the hue in style.hue, or a plain one without it. Any
 // other library source and an inline SVG would show as no icon, silently, so
 // they are refused here rather than stored.
 func checkNavIcon(icon *cmpTypes.PageConfigIcon) error {
@@ -1260,16 +1246,16 @@ func checkNavIcon(icon *cmpTypes.PageConfigIcon) error {
 
 	switch icon.Type {
 	case cmpTypes.IconTypeLibrary:
-		if !slices.Contains(pageIcons, icon.Src) {
+		if !slices.Contains(iconargs.Icons, icon.Src) {
 			return fmt.Errorf(
 				"config.navItem.icon: library icon %q is not a page preset; use one of %s",
-				icon.Src, strings.Join(pageIcons, ", "),
+				icon.Src, iconargs.IconChoices,
 			)
 		}
-		if hue := icon.Style["hue"]; hue != "" && !slices.Contains(pageHues, hue) {
+		if hue := icon.Style["hue"]; hue != "" && !slices.Contains(iconargs.Colors, hue) {
 			return fmt.Errorf(
 				"config.navItem.icon.style.hue: %q is not a palette hue; use one of %s, or leave it out",
-				hue, strings.Join(pageHues, ", "),
+				hue, iconargs.ColorChoices,
 			)
 		}
 	case cmpTypes.IconTypeInlineSvg, "svg":

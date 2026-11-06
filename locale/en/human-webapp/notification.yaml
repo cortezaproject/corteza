@@ -334,9 +334,6 @@ page:
   deleteFailed: Could not delete this page
   deleted: Page deleted
   duplicateFailed: Could not duplicate block
-  iconDeleteFailed: Could not delete selected icon
-  iconDeleteSuccess: Icon deleted
-  iconFetchFailed: Could not fetch list of icons
   invalidBlock: Not a valid page block
   listFailed: Could not load page list
   loadFailed: Could not load page

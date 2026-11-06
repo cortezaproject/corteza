@@ -90,8 +90,9 @@ search:
 sessions: Sessions
 taqs: TAQs
 tile:
-  color: Colour in the navigation
-  icon: Icon in the navigation
+  color: Colour
+  colorNeedsIcon: The colour applies to an icon picked above.
+  icon: Icon
   noColor: The section's own colour
   noIcon: The kind's own icon
 themes:

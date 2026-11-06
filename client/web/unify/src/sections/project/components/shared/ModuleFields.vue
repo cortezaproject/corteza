@@ -19,9 +19,8 @@
 </template>
 
 <script setup>
-import { hue as hueOf, isHue } from '@planetcrust/human-vue'
+import { hue as hueOf, moduleTile } from '@planetcrust/human-vue'
 import { computed } from 'vue'
-import { moduleIdentity } from '../../config/dataLayer'
 import FieldChips from './FieldChips.vue'
 
 // Some of a module's fields, wherever they are shown — a card, a list row, an
@@ -39,6 +38,6 @@ const props = defineProps({
 
 defineEmits(['remove'])
 
-const identity = computed(() => moduleIdentity(props.module, isHue))
+const identity = computed(() => moduleTile(props.module))
 const tone = computed(() => hueOf(identity.value.hue))
 </script>

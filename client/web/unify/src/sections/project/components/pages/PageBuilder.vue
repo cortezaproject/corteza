@@ -190,20 +190,12 @@
                 :disabled="!canEdit"
               />
             </CFormGroup>
-            <CInputIconColor
+            <ItemTileInput
               v-model:icon="draft.icon"
               v-model:color="draft.hue"
-              :icons="PAGE_ICONS"
-              :icon-label="$t('page.icon.preset')"
-              :color-label="$t('page.icon.color')"
-              allow-none-icon
-              :none-icon-label="$t('page.icon.noIcon')"
-              :none-color-label="$t('page.icon.noColor')"
-              :color-disabled="!draft.icon"
-              :color-disabled-hint="$t('page.icon.colorNeedsPreset')"
+              color-needs-icon
               :disabled="!canEdit"
-              icon-test-id="pgb-page-icon"
-              color-test-id="pgb-page-color"
+              test-id="pgb-page"
             />
           </div>
         </CPanel>
@@ -241,8 +233,9 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { PAGE_ICONS, components, hue, pageIconImage, pagePreset } from '@planetcrust/human-vue'
+import { components, hue, pageIconImage, pagePreset } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BLOCKS, isRecordPage, rowsDeep } from '../../config/pages'
@@ -293,7 +286,7 @@ const COMPANION_BUTTON = [hue('purple').bg, hue('purple').text, hue('purple').ri
 // block companions.
 const PAGE_FLOWS = ['6.2', ...BLOCK_FLOWS.map(f => f.key)]
 
-const { CEmptyState, CInputIconColor, CInputLabel, CLoadingState, CPanel } = components
+const { CEmptyState, CInputLabel, CLoadingState, CPanel } = components
 const { t, te } = useI18n()
 const $toast = inject('$toast', null)
 const $ComposeAPI = inject('$ComposeAPI', null)

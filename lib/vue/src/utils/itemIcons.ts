@@ -1,5 +1,10 @@
-// The icons an agent, chatbot, TAQ or workflow can pick for its tile in its
-// section's navigation; the server's tools accept the same list (iconargs).
+import { isHue } from './hues'
+import type { HueName } from './hues'
+import { RESOURCE_KINDS } from './resourceKinds'
+import type { ResourceKindType } from './resourceKinds'
+
+// The icons any resource can pick for its tile wherever it is shown: one list
+// for every icon picker, and the server's tools accept the same (iconargs).
 export const ITEM_ICONS = [
   'pi pi-sparkles',
   'pi pi-comments',
@@ -25,4 +30,38 @@ export const ITEM_ICONS = [
   'pi pi-box',
   'pi pi-truck',
   'pi pi-search',
+  'pi pi-home',
+  'pi pi-folder',
+  'pi pi-database',
+  'pi pi-table',
+  'pi pi-th-large',
+  'pi pi-list',
+  'pi pi-chart-bar',
+  'pi pi-shopping-cart',
+  'pi pi-wallet',
+  'pi pi-ticket',
+  'pi pi-check-square',
+  'pi pi-building',
+  'pi pi-building-columns',
+  'pi pi-map-marker',
+  'pi pi-flag',
+  'pi pi-lock',
+  'pi pi-sun',
 ]
+
+// The tile a resource draws wherever it is shown: its own icon and colour,
+// else its kind's.
+export const ownTile = (
+  own: { icon?: string; color?: string } | null | undefined,
+  type: ResourceKindType,
+): { icon: string; hue: HueName } => {
+  const kind = RESOURCE_KINDS[type]
+  return { icon: own?.icon || kind.icon, hue: isHue(own?.color) ? own.color : kind.hue }
+}
+
+// A module's tile, from the icon and colour in its meta.
+export const moduleTile = (module?: { meta?: { icon?: string; color?: string } } | null) =>
+  ownTile(module?.meta, 'compose:module')
+
+// The icon a module is created with.
+export const DEFAULT_MODULE_ICON = RESOURCE_KINDS['compose:module'].icon

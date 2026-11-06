@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  FRAMEWORK_ICONS,
   frameworkFromApi,
   frameworkHue,
   frameworkIcon,
@@ -189,8 +188,6 @@ describe('kind and framework icons', () => {
     expect(frameworkIcon({ icon: 'pi pi-sun' })).toBe('pi pi-sun')
     expect(frameworkIcon({ icon: '' })).toBe('pi pi-sitemap')
     expect(frameworkIcon(null)).toBe('pi pi-sitemap')
-    expect(FRAMEWORK_ICONS).toHaveLength(16)
-    expect(FRAMEWORK_ICONS).toContain('pi pi-sitemap')
   })
 
   it('reads a stored colour only when the palette has it', () => {

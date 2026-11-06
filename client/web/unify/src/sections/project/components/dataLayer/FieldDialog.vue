@@ -249,7 +249,7 @@
 </template>
 
 <script setup>
-import { components, isHue } from '@planetcrust/human-vue'
+import { components, moduleTile } from '@planetcrust/human-vue'
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -260,7 +260,6 @@ import {
   FIELD_KINDS,
   kindIcon,
   kindLabelKey,
-  moduleIdentity,
   optionValueFor,
   selectOptions,
   targetModuleID,
@@ -359,7 +358,7 @@ const kindOptions = computed(() =>
 const targetLocked = computed(() => props.kindLocked && !!targetModuleID(props.field))
 
 const targetOptions = computed(() =>
-  props.modules.map(m => ({ value: m.moduleID, label: m.name, ...moduleIdentity(m, isHue) })),
+  props.modules.map(m => ({ value: m.moduleID, label: m.name, ...moduleTile(m) })),
 )
 
 const uniqueOptions = computed(() => [

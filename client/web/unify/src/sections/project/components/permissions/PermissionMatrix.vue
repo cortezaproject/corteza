@@ -233,7 +233,7 @@
 </template>
 
 <script setup>
-import { components, hue, isHue, resourceKind, tile } from '@planetcrust/human-vue'
+import { components, hue, resourceKind, tile } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -561,7 +561,6 @@ const load = async () => {
       taqs: taqs?.set || [],
       workflows: workflows?.set || [],
       customApps: customApps?.set || [],
-      isHue,
     })
   } catch (err) {
     failed.value = true

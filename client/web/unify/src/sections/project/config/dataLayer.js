@@ -1,4 +1,5 @@
 import { compose, handleFrom, NoID, uniqueHandle } from '@planetcrust/human-js'
+import { DEFAULT_MODULE_ICON } from '@planetcrust/human-vue'
 import { dedupSnapshot, rulesSnapshot } from './dataLayerRules'
 
 // Build › Data Layer: the compose modules of a project revision's namespace
@@ -75,76 +76,6 @@ export const relationTargets = (module, modules = []) =>
       const target = modules.find(m => String(m.moduleID) === id)
       return { field: fieldLabel(f), target: target?.name || id }
     })
-
-// Module icons by a word in the module's name or handle; the first match
-// wins, so a "Ticket message" is a message.
-const MODULE_ICON_WORDS = [
-  [/customer|client|contact|person|people|member|user|employee|applicant|student/, 'pi pi-user'],
-  [/team|group|department/, 'pi pi-users'],
-  [/message|comment|note|reply|conversation|chat/, 'pi pi-comments'],
-  [/ticket|case|incident|issue|request/, 'pi pi-ticket'],
-  [/article|knowledge|doc|page|policy|guide/, 'pi pi-book'],
-  [/order|cart|purchase|sale/, 'pi pi-shopping-cart'],
-  [/product|item|inventory|stock|asset/, 'pi pi-box'],
-  [/invoice|payment|refund|expense|budget|price/, 'pi pi-wallet'],
-  [/event|meeting|booking|appointment|shift|leave/, 'pi pi-calendar'],
-  [/task|todo|action/, 'pi pi-check-square'],
-  [/project|deal|opportunity|lead/, 'pi pi-briefcase'],
-  [/company|account|organi[sz]ation|supplier|vendor/, 'pi pi-building'],
-  [/location|address|site|place/, 'pi pi-map-marker'],
-  [/email|mail/, 'pi pi-envelope'],
-]
-
-export const DEFAULT_MODULE_ICON = 'pi pi-database'
-
-// Icons a module can be given in its panel: the guessed ones and the default.
-export const MODULE_ICONS = [
-  DEFAULT_MODULE_ICON,
-  ...new Set(MODULE_ICON_WORDS.map(([, icon]) => icon)),
-]
-
-// The module's meta with its stored icon and hue set; an empty value clears
-// it, so the module falls back to the guessed one.
-export const withModuleUi = (meta, { icon, hue } = {}) => {
-  const ui = { ...(meta?.ui || {}) }
-  for (const [key, value] of Object.entries({ icon, hue })) {
-    if (value === undefined) continue
-    if (value) ui[key] = value
-    else delete ui[key]
-  }
-  return { ...(meta || {}), ui }
-}
-
-// Hues a module without a stored one is given; red is left out, it reads as
-// an error.
-const MODULE_HUES = [
-  'indigo',
-  'teal',
-  'violet',
-  'orange',
-  'blue',
-  'emerald',
-  'rose',
-  'amber',
-  'purple',
-  'green',
-]
-
-const hashOf = text => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
-
-// A module's icon and hue: its stored `meta.ui.icon` / `meta.ui.hue` when
-// set, otherwise an icon guessed from its name and a hue drawn from its
-// handle, which every version of the project shares.
-export const moduleIdentity = (module, isHue = () => false) => {
-  const ui = module?.meta?.ui || {}
-  const words = `${module?.name || ''} ${module?.handle || ''}`.toLowerCase()
-  const guessed = MODULE_ICON_WORDS.find(([re]) => re.test(words))?.[1] || DEFAULT_MODULE_ICON
-  const seed = String(module?.handle || module?.name || module?.moduleID || '')
-  return {
-    icon: typeof ui.icon === 'string' && ui.icon.startsWith('pi pi-') ? ui.icon : guessed,
-    hue: isHue(ui.hue) ? ui.hue : MODULE_HUES[hashOf(seed) % MODULE_HUES.length],
-  }
-}
 
 // The first `max` field labels joined, with a trailing ellipsis when there
 // are more; empty when the module has no fields.
@@ -249,9 +180,15 @@ export const sortModules = modules =>
 export const newField = (label, module) =>
   compose.ModuleFieldMaker({ kind: 'String', label, name: fieldNameFor(label, module) })
 
-// The create request of a new module named `name`, with one text field.
+// The create request of a new module named `name`, with one text field and
+// the icon every module starts with.
 export const newModulePayload = ({ namespaceID, name, fieldLabel, modules }) => {
-  const draft = new compose.Module({ namespaceID, name, handle: moduleHandleFor(name, modules) })
+  const draft = new compose.Module({
+    namespaceID,
+    name,
+    handle: moduleHandleFor(name, modules),
+    meta: { icon: DEFAULT_MODULE_ICON },
+  })
   draft.fields = [newField(fieldLabel, draft)]
   return draft
 }
@@ -342,16 +279,16 @@ export const calculatedOf = field => field?.expressions?.value || ''
 const sortedLabels = labels =>
   Object.fromEntries(Object.entries(labels || {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
 
-// What a module save compares: its name, description, labels, stored icon and
-// hue, the fields as edited (required, options, default, calculation and
+// What a module save compares: its name, description, labels, icon and
+// colour, the fields as edited (required, options, default, calculation and
 // rules), and its uniqueness rules.
 export const moduleSnapshot = module =>
   JSON.stringify({
     name: module.name,
     description: module.meta?.description || '',
     labels: sortedLabels(module.labels),
-    icon: module.meta?.ui?.icon || '',
-    hue: module.meta?.ui?.hue || '',
+    icon: module.meta?.icon || '',
+    color: module.meta?.color || '',
     fields: userFields(module).map(f => ({
       name: f.name,
       label: f.label,

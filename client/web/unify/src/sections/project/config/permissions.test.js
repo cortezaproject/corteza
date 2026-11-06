@@ -73,11 +73,10 @@ describe('what each row shows besides its cells', () => {
         {
           moduleID: '20',
           name: 'Tickets',
-          meta: { ui: { icon: 'pi pi-ticket', hue: 'rose' } },
+          meta: { icon: 'pi pi-ticket', color: 'rose' },
           fields: [{ fieldID: '21', name: 'due', kind: 'DateTime' }],
         },
       ],
-      isHue: h => h === 'rose',
       ...overrides,
     }).flatMap(g => g.rows.flatMap(r => [r, ...(r.fields || [])]))
   const find = (rows, key) => rows.find(r => r.key === key)

@@ -98,43 +98,19 @@
           </CFormGroup>
 
           <CFormSection :columns="2" class="mb-6" data-test-id="page-icon-preset">
-            <CInputIconColor
+            <ItemTileInput
               :icon="preset.icon"
               :color="preset.hue"
-              :icons="PAGE_ICONS"
-              :icon-label="$t('page.icon.preset')"
-              :color-label="$t('page.icon.color')"
-              allow-none-icon
-              :none-icon-label="$t('page.icon.noIcon')"
-              :none-color-label="$t('page.icon.noColor')"
-              :color-disabled="!preset.icon"
-              :color-disabled-hint="$t('page.icon.colorNeedsPreset')"
-              icon-test-id="page-icon"
-              color-test-id="page-icon-color"
+              color-needs-icon
+              test-id="page"
               @update:icon="setPreset({ icon: $event })"
               @update:color="setPreset({ hue: $event })"
             />
 
-            <!-- Custom image + Other Options -->
-            <CFormGroup :label="$t('page.icon.custom')">
-              <template #actions>
-                <Button
-                  v-tooltip.top="$t('page.icon.configure')"
-                  icon="pi pi-pencil"
-                  text
-                  severity="secondary"
-                  size="small"
-                  :aria-label="$t('page.icon.configure')"
-                  data-test-id="page-icon-custom"
-                  @click="openIconModal"
-                />
-              </template>
-
-              <div class="inline-flex">
-                <img v-if="pageIconSrc" :src="pageIconSrc" class="h-10 w-auto" />
-                <span v-else class="text-muted-color">
-                  {{ $t('page.icon.noImage') }}
-                </span>
+            <CFormGroup v-if="pageIconSrc" :label="$t('page.icon.custom')">
+              <div class="flex items-center gap-3" data-test-id="page-icon-image">
+                <img :src="pageIconSrc" class="h-10 w-auto" />
+                <span class="text-sm text-muted-color">{{ $t('page.icon.imageReplaced') }}</span>
               </div>
             </CFormGroup>
 
@@ -706,112 +682,19 @@
       </div>
     </template>
   </CDialog>
-
-  <!-- Icon Configuration Dialog -->
-  <CDialog
-    v-model:visible="showIconModal"
-    :title="$t('page.icon.configure')"
-    size="md"
-    :closable="true"
-    @hide="closeIconModal"
-  >
-    <div class="flex flex-col gap-4">
-      <CFormGroup :label="$t('page.icon.upload')">
-        <CFileDropZone
-          accept="image/*"
-          :uploading="iconUploading"
-          :error="iconUploadError"
-          :drop-label="$t('general.label.dropFiles')"
-          compact
-          @select="onIconFileSelect"
-        />
-      </CFormGroup>
-
-      <CFormGroup :label="$t('page.url.label')">
-        <InputGroup>
-          <InputText v-model="linkUrl" :disabled="isIconSet" />
-          <InputGroupAddon>
-            <Button
-              v-tooltip.top="$t('page.tooltip.preview-link')"
-              icon="pi pi-external-link"
-              severity="secondary"
-              :disabled="!linkUrl"
-              @click="showLinkPreview = true"
-            />
-          </InputGroupAddon>
-        </InputGroup>
-      </CFormGroup>
-
-      <template v-if="attachments.length > 0">
-        <Divider />
-
-        <CFormGroup :label="$t('page.icon.list')" class="mb-4">
-          <CLoadingState v-if="processingIcon" size="sm" class="h-24" />
-          <div v-else class="flex flex-wrap gap-2">
-            <img
-              v-for="a in attachments"
-              :key="a.attachmentID"
-              :src="a.src"
-              :alt="a.name"
-              class="h-12 w-auto rounded cursor-pointer p-1 border-2"
-              :class="
-                selectedAttachmentID === a.attachmentID ? 'border-primary' : 'border-transparent'
-              "
-              @click="toggleSelectedIcon(a.attachmentID)"
-            />
-          </div>
-        </CFormGroup>
-      </template>
-    </div>
-
-    <template #footer>
-      <div class="flex items-center w-full">
-        <CInputDelete
-          v-if="selectedAttachmentID"
-          :label="$t('page.icon.delete')"
-          :message="$t('page.icon.delete')"
-          :header="$t('page.icon.delete')"
-          :disabled="processingIcon"
-          size="small"
-          @confirm="deleteIcon"
-        />
-        <div class="ml-auto flex gap-2">
-          <Button
-            :label="$t('general.label.cancel')"
-            severity="secondary"
-            text
-            size="small"
-            @click="closeIconModal"
-          />
-          <Button :label="$t('general.label.saveAndClose')" size="small" @click="saveIconModal" />
-        </div>
-      </div>
-    </template>
-  </CDialog>
-
-  <CDialog
-    v-model:visible="showLinkPreview"
-    size="xl"
-    dismissable-mask
-    :closable="true"
-    :show-header="false"
-  >
-    <img :src="linkUrl" class="max-w-full h-auto" />
-  </CDialog>
 </template>
 
 <script setup>
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import ItemTileInput from '@/components/ItemTileInput.vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { resourceKind } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { compose, NoID } from '@planetcrust/human-js'
 import {
-  PAGE_ICONS,
   components,
   pageIconImage,
   pagePreset,
-  useFileUpload,
   useUnsavedGuard,
   useSaveConflict,
   usePresence,
@@ -825,9 +708,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CFieldMessage,
-  CFileDropZone,
   CInputDelete,
-  CInputIconColor,
   CInputLabel,
   CInputSelect,
   CInputToggleCard,
@@ -999,35 +880,7 @@ const hasChildren = computed(() => {
 })
 
 // ─── Icon state ─────────────────────────────────────────────────────────────
-const showIconModal = ref(false)
-const showLinkPreview = ref(false)
-const attachments = ref([])
-const selectedAttachmentID = ref('')
-const linkUrl = ref('')
-const processingIcon = ref(false)
-
-const {
-  uploading: iconUploading,
-  uploadError: iconUploadError,
-  uploadFileRaw: uploadIconRaw,
-  reset: resetIconUpload,
-} = useFileUpload()
-
-const pageIcon = computed({
-  get() {
-    return page.value?.config?.navItem?.icon || {}
-  },
-  set(icon) {
-    if (!page.value) return
-    if (!page.value.config) page.value.config = {}
-    if (!page.value.config.navItem) page.value.config.navItem = {}
-    page.value.config.navItem.icon = icon
-  },
-})
-
-function makeAttachmentUrl(src) {
-  return `${$ComposeAPI.baseURL}${src}`
-}
+const pageIcon = computed(() => page.value?.config?.navItem?.icon || {})
 
 // The page icon's image, previewed as the navigation draws it; a preset or
 // any other icon has none.
@@ -1042,8 +895,6 @@ function setPreset(changes) {
   if (!page.value) return
   page.value.config = withPagePreset(page.value.config || {}, { ...preset.value, ...changes })
 }
-
-const isIconSet = computed(() => !!selectedAttachmentID.value)
 
 // Show sub-pages computed property with getter/setter
 const showSubPages = computed({
@@ -1175,7 +1026,6 @@ async function loadPage() {
 
     // Load layouts for this page
     await loadLayouts()
-    await fetchAttachments()
     initialPage.value = cloneDeep(page.value)
     initialLayouts.value = cloneDeep(layouts.value)
   } catch (e) {
@@ -1549,110 +1399,6 @@ async function handleDelete(strategy = 'abort') {
 }
 
 // ─── Icon ───────────────────────────────────────────────────────────────────
-
-async function fetchAttachments() {
-  processingIcon.value = true
-  try {
-    const { set = [] } = await $ComposeAPI.iconList({ sort: 'id DESC' })
-    const baseURL = $ComposeAPI.baseURL
-    if (set.length === 0) {
-      attachments.value = []
-      if (page.value && pageIconSrc.value && pageIcon.value.type !== 'link') {
-        pageIcon.value = {}
-      }
-      if (initialPage.value?.config?.navItem) {
-        initialPage.value.config.navItem.icon = cloneDeep(pageIcon.value)
-      }
-    } else {
-      attachments.value = set.map(a => ({
-        ...a,
-        src: a.url && !a.url.includes(baseURL) ? makeAttachmentUrl(a.url) : a.url,
-      }))
-    }
-  } catch (e) {
-    console.error('Failed to fetch icons:', e)
-    $toast.toastDanger(t('notification.page.iconFetchFailed'))
-  } finally {
-    processingIcon.value = false
-  }
-}
-
-function setCurrentIcon() {
-  const match = attachments.value.find(a => a.url === pageIcon.value?.src)
-  selectedAttachmentID.value = match?.attachmentID || ''
-  if (!selectedAttachmentID.value && pageIconSrc.value && pageIcon.value.type !== 'link') {
-    pageIcon.value = {}
-  }
-}
-
-function toggleSelectedIcon(attachmentID = '') {
-  selectedAttachmentID.value = selectedAttachmentID.value === attachmentID ? '' : attachmentID
-}
-
-function openIconModal() {
-  linkUrl.value = pageIcon.value?.type === 'link' ? pageIcon.value.src : ''
-  setCurrentIcon()
-  resetIconUpload()
-  showIconModal.value = true
-}
-
-function closeIconModal() {
-  linkUrl.value = pageIcon.value?.type === 'link' ? pageIcon.value.src : ''
-  setCurrentIcon()
-  resetIconUpload()
-  showIconModal.value = false
-}
-
-function saveIconModal() {
-  const type = selectedAttachmentID.value ? 'attachment' : 'link'
-  let src = linkUrl.value
-  if (selectedAttachmentID.value) {
-    const att = attachments.value.find(
-      ({ attachmentID }) => attachmentID === selectedAttachmentID.value,
-    )
-    src = att?.url || ''
-  }
-
-  if (src) pageIcon.value = { type, src }
-  else if (!preset.value.icon) pageIcon.value = {}
-  showIconModal.value = false
-}
-
-async function onIconFileSelect(files) {
-  const file = files?.[0]
-  if (!file) return
-  try {
-    const endpoint = $ComposeAPI.baseURL + $ComposeAPI.iconUploadEndpoint()
-    const token = $ComposeAPI.accessTokenFn ? $ComposeAPI.accessTokenFn() : ''
-    const att = await uploadIconRaw(file, {
-      url: endpoint,
-      token,
-      fieldName: 'icon',
-    })
-    await fetchAttachments()
-    if (att?.attachmentID) {
-      toggleSelectedIcon(att.attachmentID)
-    }
-  } catch (e) {
-    console.error('Failed to upload icon:', e)
-  }
-}
-
-async function deleteIcon() {
-  if (!selectedAttachmentID.value) return
-  processingIcon.value = true
-  try {
-    await $ComposeAPI.iconDelete({ iconID: selectedAttachmentID.value })
-    await fetchAttachments()
-    setCurrentIcon()
-    $toast.toastSuccess(t('notification.page.iconDeleteSuccess'))
-  } catch (e) {
-    console.error('Failed to delete icon:', e)
-    $toast.toastDanger(t('notification.page.iconDeleteFailed'))
-  } finally {
-    processingIcon.value = false
-  }
-}
 
 async function saveIcon() {
   if (!page.value?.pageID || page.value.pageID === NoID) return null

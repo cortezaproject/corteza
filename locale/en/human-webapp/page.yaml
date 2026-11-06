@@ -60,18 +60,9 @@ edit:
   visible: Is page visible
   visibleDescription: Show this page in the namespace navigation.
 icon:
-  color: Icon colour
-  colorNeedsPreset: The colour applies to an icon picked above, not to a custom icon.
-  configure: Configure page icon
-  custom: Custom icon
-  delete: Delete selected icon
-  list: Uploaded icons
-  noColor: No colour
-  noIcon: No icon
-  noImage: No custom icon
+  custom: Image icon
+  imageReplaced: This page shows an image in the navigation; picking an icon replaces it.
   page: Page icon
-  preset: Navigation icon
-  upload: Upload icon
 import: 'Import page(s):'
 instructions: Drag and drop pages to adjust the order and hierarchy
 invalid: Invalid configuration
@@ -240,11 +231,8 @@ tooltip:
     block: Drag to move block
   edit:
     block: Edit block
-  preview-link: Preview link
   removeFromLayout: Remove from layout
   saveAsCopy: Cannot duplicate record page
   view: View page
-url:
-  label: Or add URL to icon
 view: View
 visible: Visible

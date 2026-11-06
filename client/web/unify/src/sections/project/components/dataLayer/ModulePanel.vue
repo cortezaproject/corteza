@@ -82,29 +82,14 @@
             />
           </CFormGroup>
           <div class="md:col-span-2 grid gap-4 md:grid-cols-2" data-test-id="dl-module-identity">
-            <CInputIconColor
-              :icon="identity.icon"
-              :color="identity.hue"
-              :icons="MODULE_ICONS"
-              :icon-label="$t('project.console.dataLayer.moduleIcon')"
-              :color-label="$t('project.console.dataLayer.moduleColor')"
-              :allow-none-color="false"
+            <ItemTileInput
+              :icon="draft.module.meta?.icon"
+              :color="draft.module.meta?.color"
               :disabled="!canEdit"
-              icon-test-id="dl-module-icon"
-              color-test-id="dl-module-hue"
-              @update:icon="setUi({ icon: $event })"
-              @update:color="setUi({ hue: $event })"
+              test-id="dl-module"
+              @update:icon="setTile({ icon: $event })"
+              @update:color="setTile({ color: $event })"
             />
-            <div v-if="canEdit && hasStoredUi" class="md:col-span-2">
-              <Button
-                v-if="canEdit && hasStoredUi"
-                :label="$t('project.console.dataLayer.identityReset')"
-                size="small"
-                variant="text"
-                data-test-id="dl-module-identity-reset"
-                @click="setUi({ icon: '', hue: '' })"
-              />
-            </div>
           </div>
         </div>
       </CPanel>
@@ -202,9 +187,15 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { compose, NoID } from '@planetcrust/human-js'
-import { components, isHue, useConfirmDelete, useModuleConsequences } from '@planetcrust/human-vue'
+import {
+  components,
+  moduleTile,
+  useConfirmDelete,
+  useModuleConsequences,
+} from '@planetcrust/human-vue'
 import { computed, inject, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -220,8 +211,6 @@ import {
   uniqueMode,
 } from '../../config/dataLayerRules'
 import {
-  MODULE_ICONS,
-  moduleIdentity,
   moduleSnapshot,
   newField,
   relabelledFieldName,
@@ -231,7 +220,6 @@ import {
   allowsMulti,
   DEFAULT_KINDS,
   defaultValueFor,
-  withModuleUi,
   withSelectOptions,
 } from '../../config/dataLayer'
 import { consequenceUseLink } from '../../config/consequenceLinks'
@@ -262,7 +250,7 @@ const props = defineProps({
   sensitiveData: { type: Array, default: () => [] },
 })
 
-const { CConsequencesDialog, CInputIconColor, CInputLabel, CPanel, CPill } = components
+const { CConsequencesDialog, CInputLabel, CPanel, CPill } = components
 
 // Whether the viewer's project roles read the Sensitive Data Registry; a
 // field's level shows as restricted when they do not.
@@ -345,16 +333,17 @@ const description = computed({
   set: v => (draft.value.module.meta = { ...draft.value.module.meta, description: v }),
 })
 
-// Its icon and hue as the cards show them: the stored ones, or the guessed
-// ones until a person picks.
-const identity = computed(() => moduleIdentity(draft.value.module, isHue))
-const hasStoredUi = computed(() => {
-  const ui = draft.value.module.meta?.ui || {}
-  return !!(ui.icon || ui.hue)
-})
+// Its tile as every list and card draws it.
+const identity = computed(() => moduleTile(draft.value.module))
 
-const setUi = ui => {
-  draft.value.module.meta = withModuleUi(draft.value.module.meta, ui)
+// Sets the icon or colour in the module's meta; an empty one removes it.
+const setTile = changes => {
+  const meta = { ...draft.value.module.meta }
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) meta[key] = value
+    else delete meta[key]
+  }
+  draft.value.module.meta = meta
 }
 
 // Its description, or its handle without one; the counts are the header's

@@ -752,8 +752,6 @@ console:
     editTitle: Edit project
     name: Name
     description: Description
-    icon: Icon
-    color: Colour
     create: Create project
     save: Save
     cancel: Cancel
@@ -3247,14 +3245,11 @@ console:
         people: Parties and priority groups
         harm: Harm scenarios
         benefit: Benefit scenarios
-      noColor: No colour
       fields:
         name: Name
         handle: Handle
         short: Short name
         subtitle: Subtitle
-        icon: Icon
-        color: Colour
         chapters: Chapters
         values: Commitments
         parties: Parties
@@ -6492,9 +6487,6 @@ console:
     relations: 'No relations | 1 relation | {count} relations'
     moreFields: '+{count} more'
     relationTooltip: 'Relation: records here link to a {target} record through the field {fields}. | Relation: records here link to a {target} record through the field {fields}. | Relation: records here link to {target} records through the fields {fields}.'
-    moduleIcon: Icon
-    moduleColor: Colour
-    identityReset: Reset icon and colour
     noFields: No fields yet — nothing can be stored against this module.
     noFieldsShort: No fields yet
     empty: No modules yet.

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { PAGE_ICONS, pageIconImage, pagePreset, presetNavIcon, withPagePreset } from './pageIcons'
+import { ITEM_ICONS } from './itemIcons'
+import { pageIconImage, pagePreset, presetNavIcon, withPagePreset } from './pageIcons'
 
 const withIcon = (icon: unknown) => ({ config: { navItem: { icon } } }) as any
 
@@ -54,7 +55,7 @@ describe('presetNavIcon', () => {
   })
 
   it('round-trips every preset', () => {
-    for (const icon of PAGE_ICONS) {
+    for (const icon of ITEM_ICONS) {
       expect(pagePreset(withIcon(presetNavIcon({ icon, hue: 'red' })))).toEqual({
         icon,
         hue: 'red',

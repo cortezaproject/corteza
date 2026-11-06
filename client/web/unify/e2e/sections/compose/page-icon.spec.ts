@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test'
 import { appReady, byTestId, expect, test, watchForCrashes } from '../../fixtures'
 
-// A page's navigation icon picked from the presets, with the hue of its tile:
+// A page's navigation icon picked from the shared presets, with the colour of
+// its tile:
 // in Compose's page editor and in a project's page builder. Each stores a
 // `library` icon with `style.hue` through the server, and the navigation and
 // both page trees draw it on its hue's tile. An editor reopened on a page with
@@ -75,9 +76,9 @@ test.describe.serial('page icon presets', () => {
     await appReady(page)
 
     // The hue waits for an icon.
-    await expect(byTestId(page, 'page-icon-color-teal')).toBeDisabled()
+    await expect(byTestId(page, 'page-color-teal')).toBeDisabled()
     await byTestId(page, 'page-icon-chart-bar').click()
-    await byTestId(page, 'page-icon-color-teal').click()
+    await byTestId(page, 'page-color-teal').click()
     await expect(byTestId(page, 'page-icon-chart-bar')).toHaveClass(/bg-teal-600/)
 
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -97,7 +98,7 @@ test.describe.serial('page icon presets', () => {
     await page.goto(editPath)
     await appReady(page)
     await expect(byTestId(page, 'page-icon-chart-bar')).toHaveAttribute('aria-pressed', 'true')
-    await expect(byTestId(page, 'page-icon-color-teal')).toHaveAttribute('aria-pressed', 'true')
+    await expect(byTestId(page, 'page-color-teal')).toHaveAttribute('aria-pressed', 'true')
 
     const tile = navTile(page, pageID)
     await expect(tile).toHaveClass(/bg-teal-600/)
@@ -129,7 +130,7 @@ test.describe.serial('page icon presets', () => {
     await page.goto(`/compose/namespace/${SLUG}/admin/pages/${pageID}/edit`)
     await appReady(page)
     await byTestId(page, 'page-icon-none').click()
-    await expect(byTestId(page, 'page-icon-color-teal')).toBeDisabled()
+    await expect(byTestId(page, 'page-color-teal')).toBeDisabled()
     await page.getByRole('button', { name: 'Save', exact: true }).click()
 
     await expect
@@ -153,29 +154,38 @@ test.describe.serial('page icon presets', () => {
     await expect(page.locator('#topbar-title [data-topbar-part="tile"]')).toHaveCount(0)
   })
 
-  test('an image replaces the preset and takes no hue', async ({ page, api }) => {
+  test('a page with an image keeps showing it until a preset replaces it', async ({
+    page,
+    api,
+  }) => {
     const IMAGE = 'https://example.test/icon.png'
+    const before = await api.compose('pageRead', { namespaceID, pageID })
+    await api.compose('pageUpdate', {
+      ...before,
+      namespaceID,
+      pageID,
+      config: {
+        ...before.config,
+        navItem: { ...before.config?.navItem, icon: { type: 'link', src: IMAGE } },
+      },
+    })
+
     await page.goto(`/compose/namespace/${SLUG}/admin/pages/${pageID}/edit`)
     await appReady(page)
-    await byTestId(page, 'page-icon-home').click()
-    await byTestId(page, 'page-icon-color-red').click()
-
-    await byTestId(page, 'page-icon-custom').click()
-    const dialog = page.getByRole('dialog')
-    await dialog.locator('input[type="text"]').fill(IMAGE)
-    await dialog.getByRole('button', { name: 'Save and close' }).click()
-
+    await expect(byTestId(page, 'page-icon-image').locator('img')).toHaveAttribute('src', IMAGE)
     await expect(byTestId(page, 'page-icon-none')).toHaveAttribute('aria-pressed', 'true')
-    await expect(byTestId(page, 'page-icon-color-red')).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Configure page icon' })).toHaveCount(0)
+
+    await byTestId(page, 'page-icon-home').click()
+    await byTestId(page, 'page-color-red').click()
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect
       .poll(async () => {
         const stored = await api.compose('pageRead', { namespaceID, pageID })
         return stored.config?.navItem?.icon
       })
-      .toMatchObject({ type: 'link', src: IMAGE })
-    const stored = await api.compose('pageRead', { namespaceID, pageID })
-    expect(stored.config.navItem.icon.style?.hue).toBeUndefined()
+      .toEqual({ type: 'library', src: 'pi pi-home', style: { hue: 'red' } })
+    await expect(byTestId(page, 'page-icon-image')).toHaveCount(0)
   })
 
   test('a project page takes a preset in the builder', async ({ page, api }) => {

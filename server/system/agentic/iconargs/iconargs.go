@@ -12,13 +12,16 @@ import (
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 )
 
-// Icons are the preset icons an item's tile can carry, as the editors offer
-// them (lib/vue ITEM_ICONS).
+// Icons are the preset icons any resource's tile can carry, as every icon
+// picker offers them (lib/vue ITEM_ICONS, in the same order).
 var Icons = []string{
 	"pi pi-sparkles", "pi pi-comments", "pi pi-bolt", "pi pi-sitemap", "pi pi-microchip-ai", "pi pi-send",
 	"pi pi-bell", "pi pi-envelope", "pi pi-inbox", "pi pi-users", "pi pi-user", "pi pi-briefcase",
 	"pi pi-shield", "pi pi-chart-line", "pi pi-calendar", "pi pi-clock", "pi pi-book", "pi pi-globe",
 	"pi pi-cog", "pi pi-file", "pi pi-heart", "pi pi-box", "pi pi-truck", "pi pi-search",
+	"pi pi-home", "pi pi-folder", "pi pi-database", "pi pi-table", "pi pi-th-large", "pi pi-list",
+	"pi pi-chart-bar", "pi pi-shopping-cart", "pi pi-wallet", "pi pi-ticket", "pi pi-check-square",
+	"pi pi-building", "pi pi-building-columns", "pi pi-map-marker", "pi pi-flag", "pi pi-lock", "pi pi-sun",
 }
 
 // Colors are the palette hues an item's tile can take (lib/vue HUE_NAMES).

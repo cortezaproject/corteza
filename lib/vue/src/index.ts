@@ -121,15 +121,9 @@ export type { ResourceKind, ResourceKindType } from './utils/resourceKinds'
 export { PAGE_BLOCKS, pageBlock } from './utils/pageBlocks'
 export type { PageBlock, PageBlockKind } from './utils/pageBlocks'
 export { durationLabel, isPositiveDuration } from './components/input/duration'
-export {
-  PAGE_ICONS,
-  pageIconImage,
-  pagePreset,
-  presetNavIcon,
-  withPagePreset,
-} from './utils/pageIcons'
+export { pageIconImage, pagePreset, presetNavIcon, withPagePreset } from './utils/pageIcons'
 export type { PageNavIcon, PagePreset } from './utils/pageIcons'
-export { ITEM_ICONS } from './utils/itemIcons'
+export { DEFAULT_MODULE_ICON, ITEM_ICONS, moduleTile, ownTile } from './utils/itemIcons'
 export {
   avatarStack,
   initialsOf,

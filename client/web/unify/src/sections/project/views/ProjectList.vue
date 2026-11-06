@@ -285,16 +285,7 @@
           data-test-id="project-description"
         />
       </CFormGroup>
-      <CInputIconColor
-        v-model:icon="dialog.icon"
-        v-model:color="dialog.color"
-        :icons="PROJECT_ICONS"
-        :icon-label="$t('project.console.newProject.icon')"
-        :color-label="$t('project.console.newProject.color')"
-        :allow-none-color="false"
-        icon-test-id="project-icon"
-        color-test-id="project-color"
-      />
+      <ItemTileInput v-model:icon="dialog.icon" v-model:color="dialog.color" test-id="project" />
       <CFormGroup
         :label="$t('general.resourceLabels.field.label')"
         :description="$t('general.resourceLabels.field.help')"
@@ -327,6 +318,7 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, resourceKind, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue'
@@ -346,7 +338,6 @@ import {
   DEFAULT_PROJECT_COLOR,
   DEFAULT_PROJECT_ICON,
   LIST_PT,
-  PROJECT_ICONS,
   lastChangeOf,
   projectColor,
   projectIcon,
@@ -369,7 +360,6 @@ const {
   CCardGrid,
   CEmptyState,
   CEntityLabel,
-  CInputIconColor,
   CInputLabel,
   CLabelList,
   CMarkdownLine,

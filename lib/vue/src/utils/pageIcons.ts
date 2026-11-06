@@ -1,30 +1,9 @@
 import { isHue } from './hues'
 import type { HueName } from './hues'
 
-// The icons a page can carry in the navigation without an image of its own,
-// and how a page's `config.navItem.icon` reads: a preset is a `library` icon
-// whose source is the icon's class and whose `style.hue` names the palette hue
-// of its tile; a `link` or `attachment` icon is an image. A page offers only
-// these presets; the server's page tools accept the same list.
-
-export const PAGE_ICONS = [
-  'pi pi-file',
-  'pi pi-home',
-  'pi pi-th-large',
-  'pi pi-table',
-  'pi pi-list',
-  'pi pi-chart-bar',
-  'pi pi-chart-line',
-  'pi pi-calendar',
-  'pi pi-users',
-  'pi pi-user',
-  'pi pi-inbox',
-  'pi pi-envelope',
-  'pi pi-briefcase',
-  'pi pi-book',
-  'pi pi-shopping-cart',
-  'pi pi-cog',
-]
+// How a page's `config.navItem.icon` reads: a preset is a `library` icon whose
+// source is one of ITEM_ICONS and whose `style.hue` names the palette colour of
+// its tile; a `link` or `attachment` icon is an image.
 
 export interface PagePreset {
   icon: string

@@ -212,7 +212,7 @@
 import PanelMissing from '../shared/PanelMissing.vue'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
-import { components, isHue, useHeldLoading } from '@planetcrust/human-vue'
+import { components, moduleTile, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -222,7 +222,6 @@ import { relativeTime } from '../../utils/time'
 import { textMatches } from '../../config/registerFilters'
 import {
   fieldExcerpt,
-  moduleIdentity,
   newModulePayload,
   nextModuleNumber,
   relationTargets,
@@ -313,7 +312,7 @@ const fieldCountOf = m => {
   const n = userFields(m).length
   return t('project.console.dataLayer.fieldCount', { count: n }, n)
 }
-const identityOf = m => moduleIdentity(m, isHue)
+const identityOf = m => moduleTile(m)
 
 // The modules `m` links to, each once, with the fields that link there.
 const linkedModules = m =>
