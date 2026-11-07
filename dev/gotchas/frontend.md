@@ -241,3 +241,7 @@ At the e2e viewport (1280×720) the Admin › Event log table is already at its 
 ### Full-page e2e shots of the desk can come back blank
 
 `shot()` in `e2e/fixtures.ts` takes a `fullPage` screenshot. In `service-desk.spec.ts` several shots of desk lists (`service-desk-triage`, `-major`, `-overview`, `-approvals-every`) are the boot splash, 13 KB, even right after an assertion on the page passed, while ticket shots come out whole. For a demo picture of a desk list use `dev/agent/verify-ui.mjs` on the path instead.
+
+### A notification's `config` is keyed by its kind on the wire
+
+The API sends `config: { simple: { title, link } }` (keyed by `kind`), and `system.Notification` (`lib/js/src/system/types/notification.ts`) unwraps it to `config.title`. A mocked `/api/system/notification/` response written in the unwrapped shape renders rows with no title and no link, and nothing fails until a test reads the text.
