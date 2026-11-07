@@ -108,6 +108,33 @@ describe('timelineLines', () => {
     ).toEqual([[{ key: 'triaged' }], [{ key: 'triaged' }, { key: 'urgency', level: 'high' }]])
   })
 
+  it("words the advisor's recommendation as its own line, and why another priority was picked", () => {
+    const advised = saved(
+      change('meta.advice.queue', undefined, 'first_line'),
+      change('meta.advice.priority', undefined, 'high'),
+      change('meta.advice.assigneeID', undefined, '13'),
+      change('meta.advice.at', undefined, '2026-11-07T10:00:00Z'),
+    )
+    const failed = saved(change('meta.advice.error', undefined, 'not_permitted'))
+    const again = saved(
+      change('meta.advice.error', 'failed', ''),
+      change('meta.advice.queue', '', 'problems'),
+      change('meta.advice.priority', '', 'low'),
+    )
+    const reason = saved(change('meta.triageReason', '', 'One region only.'))
+    const lines = timelineLines(
+      { entries: [advised, failed, again, reason].map((e, i) => ({ actionID: String(i), ...e })) },
+      request,
+    )
+    expect(lines.map(l => l.parts)).toEqual([
+      [{ key: 'advised', priority: 'high', queue: 'first_line', userID: '13' }],
+      [{ key: 'adviceFailed', error: 'not_permitted' }],
+      [{ key: 'advised', priority: 'low', queue: 'problems', userID: '' }],
+      [{ key: 'triageReason', note: 'One region only.' }],
+    ])
+    expect(lines.map(l => !!l.byAdvisor)).toEqual([true, true, true, false])
+  })
+
   it('leaves out a save that changed nothing a line names', () => {
     expect(partsOf([saved(change('resolvedAt', '2026-10-26T10:00:00Z'))])).toEqual([])
     expect(partsOf([{ event: 'deleted' }])).toEqual([])

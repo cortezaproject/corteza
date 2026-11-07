@@ -38,7 +38,12 @@ type Page = import('@playwright/test').Page
 // it open, joins as a collaborator and saves, which tells nobody, then takes
 // it, which tells the builder. In its team discussion the builder mentions the
 // owner, whose bell opens the ticket on that message; the owner makes it a
-// backlog item and answers, which tells the builder.
+// backlog item and answers, which tells the builder. The triage advisor's
+// recommendation, put into what the API answers so no model is asked, is
+// accepted on a ticket, which then asks why its priority differs, set aside
+// on another, asked for again where there was none, and accepted from the
+// list; an administrator switches the advisor on in Desk settings › Intake,
+// and the change log says so.
 //
 // The projects and both members are made and removed here, through the API as
 // the e2e administrator; E2E_KEEP=1 keeps them for a demo.
@@ -429,6 +434,181 @@ test.describe.serial('the Service Desk', () => {
     const after = await waiting()
     for (const id of [filed, reclassified, bulk]) expect(after).not.toContain(id)
     await context.close()
+  })
+
+  test("the triage advisor's recommendation is accepted, asked again or set aside for a manual classification", async ({
+    api,
+    browser,
+    page,
+  }) => {
+    const context = await contextAs(browser, OWNER, PASSWORD)
+    const owner = await openApi(context)
+    const raise = async (title: string) =>
+      String(
+        (
+          await owner.system('projectRequestCreate', {
+            projectID: projects[0],
+            type: 'incident',
+            title: `${title} ${STAMP}`,
+          })
+        ).requestID,
+      )
+    // Raised while the advisor is off, so no model is asked; the advice each
+    // carries is put into what the API answers.
+    const [accepted, manual, failed] = [
+      await raise('Advised Alpha'),
+      await raise('Manual Alpha'),
+      await raise('Unadvised Alpha'),
+    ]
+    const recommended = {
+      queue: 'problems',
+      impact: 'high',
+      urgency: 'high',
+      priority: 'critical',
+      assigneeID: userIDs[0],
+      why: 'Every upload fails, so onboarding has stopped.',
+      model: 'stand-in',
+      at: new Date().toISOString(),
+    }
+    const advice: Record<string, any> = {
+      [accepted]: recommended,
+      [manual]: recommended,
+      [failed]: { error: 'not_permitted', at: new Date().toISOString() },
+    }
+    const withAdvice = (r: any) =>
+      r && advice[String(r.requestID)]
+        ? { ...r, meta: { ...(r.meta || {}), advice: advice[String(r.requestID)] } }
+        : r
+    const sent: Record<string, any>[] = []
+    await page.route(
+      url => /\/system\/(projects\/\d+\/requests|project-requests)\b/.test(url.pathname),
+      async route => {
+        const req = route.request()
+        if (req.method() === 'POST' && req.url().endsWith('/requests/triage'))
+          sent.push(req.postDataJSON())
+        if (req.method() === 'POST' && req.url().endsWith(`/${failed}/advise`)) {
+          // Asked again, it recommends.
+          advice[failed] = recommended
+          const read = await route.fetch({
+            url: req.url().replace(/\/advise$/, ''),
+            method: 'GET',
+          })
+          const body = await read.json()
+          return route.fulfill({
+            response: read,
+            json: { ...body, response: withAdvice(body.response) },
+          })
+        }
+        const res = await route.fetch()
+        const body = await res.json().catch(() => null)
+        if (!body?.response) return route.fulfill({ response: res })
+        const out = body.response
+        const response = Array.isArray(out.set)
+          ? { ...out, set: out.set.map(withAdvice) }
+          : withAdvice(out)
+        return route.fulfill({ response: res, json: { ...body, response } })
+      },
+    )
+
+    await signIn(page.context(), OWNER, PASSWORD)
+    const triage = `/desk/triage?project=${projects[0]}`
+    await open(page, triage, `requests-card-${accepted}`)
+    await expect(byTestId(page, `requests-card-suggests-${accepted}`)).toHaveText(
+      'Suggests P1 · Critical → Problems',
+    )
+    await expect(byTestId(page, `requests-card-suggests-${failed}`)).toHaveCount(0)
+    await shot(page, 'service-desk-triage-advised')
+
+    // Accepted on the ticket: the server is asked to apply it.
+    await byTestId(page, `requests-card-${accepted}`).click()
+    await expect(byTestId(page, 'request-triage')).toContainText(
+      'Recommended by the triage advisor',
+    )
+    await expect(byTestId(page, 'request-triage-facts')).toContainText('Problems')
+    await expect(byTestId(page, 'request-triage-facts')).toContainText('P1 · Critical')
+    await expect(byTestId(page, 'request-triage-why')).toHaveText(recommended.why)
+    await shot(page, 'service-desk-triage-recommendation')
+    await byTestId(page, 'request-triage-accept').click()
+    await expect(byTestId(page, 'request-triage')).toHaveCount(0)
+    expect(sent.at(-1)).toMatchObject({ requestID: [accepted], accept: true })
+
+    // Worked at another priority than recommended, the ticket asks why.
+    await expect(byTestId(page, 'request-triage-why-prompt')).toContainText(
+      'This request was triaged at P3 · Medium; the triage advisor recommended P1 · Critical.',
+    )
+    await byTestId(page, 'request-triage-why-input').fill('Only the test tenant is affected.')
+    await byTestId(page, 'request-triage-why-save').click()
+    await expect(byTestId(page, 'request-triage-why-prompt')).toHaveCount(0)
+    await expect(byTestId(page, 'request-timeline')).toContainText(
+      'Triaged at another priority than recommended: Only the test tenant is affected.',
+    )
+    expect(
+      (await api.system('projectRequestRead', { projectID: projects[0], requestID: accepted })).meta
+        ?.triageReason,
+    ).toBe('Only the test tenant is affected.')
+
+    // Set aside, it leaves Triage as filed.
+    await page.goto(`${triage}&panel=${manual}`)
+    await byTestId(page, 'request-triage-confirm').click()
+    await expect(byTestId(page, 'request-triage')).toHaveCount(0)
+    await expect(byTestId(page, 'request-timeline')).toContainText('Confirmed at triage')
+
+    // With none, it says why, and asked again it recommends.
+    await page.goto(`${triage}&panel=${failed}`)
+    await expect(byTestId(page, 'request-triage-error')).toContainText(
+      'this project does not permit its LLM provider',
+    )
+    await expect(byTestId(page, 'request-triage-accept')).toHaveCount(0)
+    await shot(page, 'service-desk-triage-no-advice')
+    await byTestId(page, 'request-triage-ask-again').click()
+    await expect(byTestId(page, 'request-triage-accept')).toBeVisible()
+
+    // Accepted together from the list.
+    await page.goto(triage)
+    await byTestId(page, 'view-list').click()
+    await expect(byTestId(page, `requests-suggests-${failed}`)).toBeVisible()
+    await byTestId(page, `requests-select-${failed}`).click()
+    await byTestId(page, 'requests-bulk-accept').click()
+    await expect(byTestId(page, `requests-row-${failed}`)).toHaveCount(0)
+    expect(sent.at(-1)).toMatchObject({ requestID: [failed], accept: true })
+    await byTestId(page, 'view-cards').click()
+    await context.close()
+  })
+
+  test('an administrator switches the triage advisor on, and the switch is logged', async ({
+    api,
+    browser,
+  }) => {
+    const desk = (await api.system('settingsCurrent')).desk || {}
+    const [original, originalLog] = [desk.advisor || { on: false }, desk.changeLog || []]
+    try {
+      const admin = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+      const adminPage = await admin.newPage()
+      await open(adminPage, '/desk/deskSettings', 'desk-settings-tab-intake')
+      await byTestId(adminPage, 'desk-settings-tab-intake').click()
+      await expect(byTestId(adminPage, 'desk-advisor-off')).toContainText('The advisor is off.')
+      await expect(byTestId(adminPage, 'desk-advisor-provider')).toContainText('Default provider')
+      await shot(adminPage, 'service-desk-intake')
+      await byTestId(adminPage, 'desk-advisor-on').click()
+      await expect(byTestId(adminPage, 'desk-advisor-off')).toHaveCount(0)
+      await expect(byTestId(adminPage, 'desk-settings-changes')).toHaveText(
+        'Triage advisor: off → on',
+      )
+      await byTestId(adminPage, 'desk-settings-reason').fill('Recommend how to triage')
+      await byTestId(adminPage, 'desk-settings-save').click()
+      await expect
+        .poll(async () => (await api.system('settingsCurrent')).desk?.advisor?.on)
+        .toBe(true)
+      await expect(byTestId(adminPage, 'desk-log')).toContainText('Triage advisor: off → on')
+      await admin.close()
+    } finally {
+      await api.system('settingsUpdate', {
+        values: [
+          { name: 'desk.advisor', value: original },
+          { name: 'desk.change-log', value: originalLog },
+        ],
+      })
+    }
   })
 
   test('Gate approvals spans the projects and offers the draft among every version', async ({

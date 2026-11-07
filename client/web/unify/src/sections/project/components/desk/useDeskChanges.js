@@ -1,6 +1,6 @@
 import { useI18n } from 'vue-i18n'
 import { monthLabel } from '../../config/desk'
-import { PRIORITY_BY_NUMBER } from '../../config/sla'
+import { PRIORITY_BY_NUMBER, providerName } from '../../config/sla'
 import { queuesOf, stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import { useSlaText } from '../requests/useSla'
@@ -9,7 +9,8 @@ const S = 'project.console.desk.settings'
 const T = 'project.console.requests'
 
 // A change to the desk's settings, as the server logs it, in words: "High
-// resolution: 8h → 6h", "First line owner: none → Eva Kranjc".
+// resolution: 8h → 6h", "First line owner: none → Eva Kranjc", "Triage
+// advisor: off → on".
 export const useDeskChanges = () => {
   const { t, locale } = useI18n()
   const store = useConsoleStore()
@@ -24,6 +25,10 @@ export const useDeskChanges = () => {
   const onOff = v => t(`${S}.changes.${v === 'true' ? 'on' : 'off'}`)
   const person = id => (id ? store.userById(id)?.name || id : none)
   const month = v => (v ? monthLabel(v, locale.value) : none)
+  const provider = id =>
+    id
+      ? providerName(store.deskProviders.find(p => String(p.llmProviderID) === id)) || id
+      : t(`${S}.intake.default`)
 
   const changeText = ({ field, old, new: next }) => {
     const [part, key, ...rest] = field.split('.')
@@ -51,6 +56,15 @@ export const useDeskChanges = () => {
     if (part === 'sla' && key === 'warnPct')
       return t(`${S}.changes.warnPct`, { from: old, to: next })
     if (part === 'sla') return t(`${S}.changes.${key}`, { from: onOff(old), to: onOff(next) })
+    if (part === 'advisor' && key === 'on')
+      return t(`${S}.changes.advisorOn`, { from: onOff(old), to: onOff(next) })
+    if (part === 'advisor' && key === 'providerID')
+      return t(`${S}.changes.advisorProvider`, { from: provider(old), to: provider(next) })
+    if (part === 'advisor')
+      return t(`${S}.changes.advisorModel`, {
+        from: old || t(`${S}.intake.ownModel`),
+        to: next || t(`${S}.intake.ownModel`),
+      })
     const queue = queueNames[key] || key
     return rest[0] === 'ownerID'
       ? t(`${S}.changes.owner`, { queue, from: person(old), to: person(next) })

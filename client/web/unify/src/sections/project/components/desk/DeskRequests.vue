@@ -145,13 +145,26 @@
         </span>
         <span class="flex-1" />
         <Button
+          v-if="isTriageView && selectedAdvised"
+          :label="$t(`${D}.bulk.acceptAdvice`)"
+          icon="pi pi-sparkles"
+          size="small"
+          :loading="confirming === 'accept'"
+          :disabled="!!confirming"
+          data-test-id="requests-bulk-accept"
+          @click="confirmTriage(true)"
+        />
+        <Button
           v-if="isTriageView"
           :label="$t(`${D}.bulk.confirmTriage`)"
           icon="pi pi-check"
           size="small"
-          :loading="confirming"
+          :severity="selectedAdvised ? 'secondary' : undefined"
+          :outlined="selectedAdvised"
+          :loading="confirming === 'filed'"
+          :disabled="!!confirming"
           data-test-id="requests-bulk-triage"
-          @click="confirmTriage"
+          @click="confirmTriage(false)"
         />
         <Button
           :label="$t(`${D}.bulk.assignToMe`)"
@@ -217,6 +230,15 @@
               </span>
               <span class="text-caption" :data-test-id="`requests-origin-${r.id}`">
                 {{ rowLine(r) }}
+              </span>
+              <span
+                v-if="suggests(r)"
+                class="text-caption flex items-center gap-1"
+                :class="TRIAGE.text"
+                :data-test-id="`requests-suggests-${r.id}`"
+              >
+                <i class="pi pi-sparkles" aria-hidden="true" />
+                {{ suggests(r) }}
               </span>
             </div>
           </template>
@@ -299,7 +321,18 @@
             {{ priorityLabel(r.priority) }}
           </CPill>
         </template>
-        <span class="whitespace-normal break-words">{{ originLine(r) }}</span>
+        <span class="flex flex-col gap-1">
+          <span class="whitespace-normal break-words">{{ originLine(r) }}</span>
+          <span
+            v-if="suggests(r)"
+            class="flex items-center gap-1 whitespace-normal break-words"
+            :class="TRIAGE.text"
+            :data-test-id="`requests-card-suggests-${r.id}`"
+          >
+            <i class="pi pi-sparkles" aria-hidden="true" />
+            {{ suggests(r) }}
+          </span>
+        </span>
         <template #chips>
           <CPill :tone="STATUS_TONE[r.status]" :data-test-id="`requests-status-${r.id}`">
             {{ statusLabel(r.status) }}
@@ -343,7 +376,7 @@
   />
 </template>
 <script setup>
-import { components, resourceKind } from '@planetcrust/human-vue'
+import { components, hue, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -364,6 +397,7 @@ import {
   projectIcon,
 } from '../../config/projects'
 import {
+  adviceUsable,
   byNewest,
   OPEN_STATUSES,
   PRIORITY_TONE,
@@ -378,7 +412,7 @@ import {
 import { activeClock, bySla, isHot } from '../../config/sla'
 import { userCan } from '../../config/projectRoles'
 import { sectionHasViews } from '../../config/sectionBodies'
-import { queueValue, stageByKey, subOf } from '../../config/stages'
+import { queuesOf, queueValue, stageByKey, subOf } from '../../config/stages'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { liveVersion, useConsoleStore } from '../../stores/console'
@@ -749,21 +783,24 @@ async function assignToMe() {
   }
 }
 
-// Triage confirms the selected requests as they are filed.
-const confirming = ref(false)
-async function confirmTriage() {
-  confirming.value = true
+// Triage confirms the selected requests as they are filed, or with accept,
+// as the triage advisor recommended; one without a recommendation is
+// confirmed as filed either way.
+const confirming = ref('')
+async function confirmTriage(accept) {
+  confirming.value = accept ? 'accept' : 'filed'
   try {
     const { set = [] } = await $SystemAPI.projectRequestTriage({
       projectID: isDesk.value ? live.value.id : projectID.value,
       requestID: [...selected.value],
+      accept,
     })
     for (const raw of set || []) onSaved(requestFromApi(raw), false)
     selected.value = []
   } catch (err) {
-    $toast?.toastErrorHandler(t(`${D}.bulk.triageFailed`))(err)
+    $toast?.toastErrorHandler(t(`${D}.bulk.${accept ? 'acceptFailed' : 'triageFailed'}`))(err)
   } finally {
-    confirming.value = false
+    confirming.value = ''
   }
 }
 
@@ -907,5 +944,25 @@ const whoLine = r =>
 // A list row's line under its title: where it came from, and in a work view,
 // which category it is in.
 const rowLine = r => (isWorkView.value ? `${originLine(r)} · ${kindLabel(r.type)}` : originLine(r))
+// A request awaiting triage, with the triage advisor's recommendation in
+// short: "Suggests High → First line".
+const TRIAGE = hue('purple')
+const queueNames = computed(() =>
+  Object.fromEntries(
+    stageByKey('manage')
+      .sections.filter(c => c.group === 'categories')
+      .flatMap(c => queuesOf(c.key).map(q => [q.value, t(q.labelKey)])),
+  ),
+)
+const suggests = r =>
+  awaitsTriage(r) && adviceUsable(r.advice)
+    ? t(`${D}.suggests`, {
+        priority: priorityLabel(r.advice.priority),
+        queue: queueNames.value[r.advice.queue] || r.advice.queue,
+      })
+    : ''
+const selectedAdvised = computed(() =>
+  selected.value.some(id => adviceUsable(shown.value.find(r => r.id === id)?.advice)),
+)
 const openedLine = r => t(`${T}.opened`, { when: relativeTime(r.createdAt, locale.value) })
 </script>

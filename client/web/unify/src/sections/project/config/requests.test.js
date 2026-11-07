@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  adviceUsable,
   blankRequest,
   byNewest,
   CATEGORY_FIELD,
@@ -148,6 +149,38 @@ describe('triage', () => {
       expect(triages({ ...saved, [k]: v }, saved), k).toBe(true)
     expect(triages({ ...saved, untriaged: false }, saved)).toBe(true)
     expect(triages(blankRequest('incident', '9'), null)).toBe(true)
+  })
+
+  it("reads the advisor's recommendation, and tells one from a reason for none", () => {
+    const advice = {
+      queue: 'first_line',
+      impact: 'high',
+      urgency: 'medium',
+      assigneeID: '13',
+      why: 'Uploads fail for everyone.',
+      priority: 'high',
+      model: 'small',
+      at: '2026-11-07T10:00:00Z',
+    }
+    const r = requestFromApi({ ...row, untriaged: true, meta: { ...row.meta, advice } })
+    expect(r.advice).toEqual({ ...advice, error: '' })
+    expect(adviceUsable(r.advice)).toBe(true)
+    expect(requestFromApi(row).advice).toBeNull()
+    expect(adviceUsable(null)).toBe(false)
+    expect(adviceUsable({ ...r.advice, error: 'failed' })).toBe(false)
+    expect(adviceUsable({ ...r.advice, impact: 'huge' })).toBe(false)
+    expect(
+      requestFromApi({ ...row, meta: { advice: { error: 'not_permitted' } } }).advice.error,
+    ).toBe('not_permitted')
+  })
+
+  it('sends why it was triaged at another priority, and nothing when there is none', () => {
+    const r = requestFromApi({ ...row, meta: { ...row.meta, triageReason: 'One region only.' } })
+    expect(r.triageReason).toBe('One region only.')
+    expect(requestPayload({ ...r, triageReason: '  Two regions.  ' }).triageReason).toBe(
+      'Two regions.',
+    )
+    expect(requestPayload({ ...r, triageReason: '' }).triageReason).toBeUndefined()
   })
 })
 

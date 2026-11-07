@@ -1,7 +1,7 @@
 // Manage requests: mapping between an API row and the request a Manage
 // section lists and works. Labels resolve under `project.console.requests`.
 
-import { slaFromApi } from './sla'
+import { LEVELS, slaFromApi } from './sla'
 
 // The request type each Manage section lists.
 export const SECTION_TYPES = {
@@ -406,10 +406,36 @@ export const blankRequest = (type, revisionID = '') => ({
   // Filed by a rule, an agent, the API or an automation and not yet
   // confirmed by a person; one raised on the desk is classified as raised.
   untriaged: false,
+  // The triage advisor's recommendation (`adviceFromApi`), and why a person
+  // triaged it at another priority.
+  advice: null,
+  triageReason: '',
   createdAt: '',
   updatedAt: '',
   createdBy: '',
 })
+
+// The triage advisor's recommendation: queue, impact, urgency, owner, why
+// and the priority they gave; or, with `error`, why there is none
+// (no_provider, not_permitted, failed, unusable).
+export const adviceFromApi = a =>
+  a
+    ? {
+        queue: a.queue || '',
+        impact: a.impact || '',
+        urgency: a.urgency || '',
+        assigneeID: id(a.assigneeID),
+        why: a.why || '',
+        priority: a.priority || '',
+        model: a.model || '',
+        at: a.at || '',
+        error: a.error || '',
+      }
+    : null
+
+// Whether advice is a recommendation to accept rather than a reason for none.
+export const adviceUsable = a =>
+  !!a && !a.error && !!a.queue && LEVELS.includes(a.impact) && LEVELS.includes(a.urgency)
 
 export const requestFromApi = raw => ({
   id: String(raw.requestID),
@@ -448,6 +474,8 @@ export const requestFromApi = raw => ({
   resolution: raw.meta?.resolution || '',
   canUpdate: !!raw.canUpdate,
   untriaged: !!raw.untriaged,
+  advice: adviceFromApi(raw.meta?.advice),
+  triageReason: raw.meta?.triageReason || '',
   createdAt: raw.createdAt || '',
   updatedAt: raw.updatedAt || '',
   createdBy: id(raw.createdBy),
@@ -481,6 +509,7 @@ export const requestPayload = r => ({
   fields: filledFields(r.fields),
   resolution: r.resolution,
   triaged: !r.untriaged,
+  triageReason: r.triageReason?.trim() || undefined,
 })
 
 // What a person changes to triage a request: how it is classified, where it

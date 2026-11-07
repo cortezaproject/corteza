@@ -2272,6 +2272,7 @@ console:
       tabs:
         sla: SLA policies
         queues: Queues
+        intake: Intake
         log: Change log
       unsaved: 'No unsaved changes | 1 unsaved change | {count} unsaved changes'
       reason: Why
@@ -2290,6 +2291,30 @@ console:
         owner: '{queue} owner: {from} → {to}'
         review: '{queue} next review: {from} → {to}'
         matrix: 'Impact {impact} × urgency {urgency}: {from} → {to}'
+        advisorOn: 'Triage advisor: {from} → {to}'
+        advisorProvider: 'Triage advisor provider: {from} → {to}'
+        advisorModel: 'Triage advisor model: {from} → {to}'
+      intake:
+        lead: How requests filed outside the desk — by a rule, an agent, the API or an automation — are triaged before anyone works them.
+        title: Triage advisor
+        hint: An AI model reads each request as it arrives in Triage and recommends its queue, impact, urgency and who should work it, with why. Nothing changes until a person accepts the recommendation or classifies the request themselves.
+        'on': Recommend how to triage each request
+        onHint: Off, the requests wait in Triage for a person to classify them, with no recommendation.
+        offPlain: The advisor is off. Requests filed outside the desk wait in Triage without a recommendation.
+        'off': 'The advisor is off. Requests filed outside the desk wait in Triage without a recommendation. Nothing is waiting there now. | The advisor is off. Requests filed outside the desk wait in Triage without a recommendation. 1 request is waiting there now. | The advisor is off. Requests filed outside the desk wait in Triage without a recommendation. {count} requests are waiting there now.'
+        provider: LLM provider
+        providerHint: The provider the advisor runs on. The default provider follows whichever provider is the instance's default at the time.
+        default: Default provider
+        defaultOf: 'Default provider (now {name})'
+        gone: A provider that is no longer active
+        model: Model
+        modelHint: The model of the provider the advisor asks. Left empty, the provider's own model.
+        modelOfDefault: On the default provider, the advisor uses that provider's own model. Pick a provider to choose another.
+        ownModel: The provider's own model
+        notes:
+          sent: "The model is sent the request's type, title, description and fields, its type's queues, and the names and project roles of the project's members."
+          permits: "A project that does not permit the provider gets no recommendation; its requests say why. A project permits providers in its Setup › AI Providers."
+          usage: The tokens each recommendation uses are recorded against the request's project, as triage.
       sla:
         lead: The service levels every request is raised with. A change applies to requests raised after it, and to an open request whose priority or queue changes; the others keep the targets they started with. A new warning share applies to every open request at once.
         matrix: Impact × urgency
@@ -2352,6 +2377,7 @@ console:
     emptyNearBreach: Nothing open here has used 75% of its service level target or gone past it.
     emptyTriage: Nothing is waiting for triage. Every request filed by a rule, an agent, the API or an automation has been confirmed or classified.
     awaitingTriage: Awaiting triage
+    suggests: 'Suggests {priority} → {queue}'
     overview:
       notAllowed: Only those who can change the desk settings see the service overview.
       failed: The service overview could not be loaded.
@@ -2383,6 +2409,8 @@ console:
       selectAll: Select every request you can change on this page
       select: 'Select {ref}'
       assignFailed: The selected requests could not be assigned
+      acceptAdvice: Accept recommendations
+      acceptFailed: The recommendations could not be accepted
       confirmTriage: Confirm as filed
       triageFailed: The selected requests could not be confirmed
     board:
@@ -2494,6 +2522,15 @@ console:
       unassigned: Unassigned
       priority: 'Priority set to {priority}'
       triaged: Confirmed at triage
+      advisor: Triage advisor
+      advised: 'Recommended {priority} in {queue}'
+      advisedFor: 'Recommended {priority} in {queue}, for {name}'
+      triageReason: 'Triaged at another priority than recommended: {note}'
+      adviceFailed:
+        no_provider: Gave no recommendation, with no LLM provider to run on
+        not_permitted: Gave no recommendation, as the project does not permit its LLM provider
+        failed: Gave no recommendation, as the LLM provider could not be reached in time
+        unusable: Gave no recommendation it could use
       impact: 'Impact set to {level}'
       urgency: 'Urgency set to {level}'
       now: 'now {priority}'
@@ -2594,6 +2631,23 @@ console:
       byOther: Raised by {name} through an agent, the API or an automation, and not yet confirmed by a person.
       hint: Confirm it as filed, or change its impact, urgency, queue or assignee, take it or start work and save; either takes it out of Triage.
       confirm: Confirm as filed
+      recommended: Awaiting triage · Recommended by the triage advisor
+      assignTo: Assign to
+      adviceNote: 'Filed as {priority} in {queue}. Accept the recommendation to work it as shown, or classify it yourself: its impact, urgency, queue and assignee stay as filed until you change them.'
+      accept: Accept recommendation
+      manually: Classify manually
+      askAgain: Ask again
+      acceptFailed: The recommendation could not be accepted.
+      askFailed: The triage advisor could not be asked again.
+      errors:
+        no_provider: The triage advisor has no LLM provider to run on. An administrator picks one in the desk settings, under Intake, or makes a provider the default.
+        not_permitted: The triage advisor gave no recommendation, because this project does not permit its LLM provider. The project permits providers in its Setup › AI Providers.
+        failed: The triage advisor could not be reached or did not answer in time.
+        unusable: The triage advisor's answer named no queue, level or member this request could have.
+      whyTitle: Why another priority
+      whyAsk: "This request was triaged at {priority}; the triage advisor recommended {recommended}. Record why, for whoever reviews the advisor's recommendations."
+      whyPlaceholder: What made the recommended priority wrong
+      whySave: Record why
     sources:
       portal: Portal
       api: API

@@ -80,6 +80,18 @@ export const durationToMinutes = value => {
   return Math.round(total)
 }
 
+// The triage advisor's settings with what is missing filled in: off, on the
+// default provider and its own model.
+export const advisorSettings = (a = {}) => ({
+  on: !!a?.on,
+  providerID: String(a?.providerID || ''),
+  model: String(a?.model || ''),
+})
+
+// An LLM provider's name as the desk shows it.
+export const providerName = p =>
+  String(p?.meta?.short || p?.handle || p?.provider || p?.llmProviderID || '').trim()
+
 // What a save of the desk's settings changes, as the server logs it: each
 // field from old to new as text.
 export const deskChanges = (old, next) => {
@@ -107,6 +119,10 @@ export const deskChanges = (old, next) => {
     add(`queues.${q}.ownerID`, old.queues?.[q]?.ownerID || '', next.queues?.[q]?.ownerID || '')
     add(`queues.${q}.reviewOn`, old.queues?.[q]?.reviewOn || '', next.queues?.[q]?.reviewOn || '')
   }
+  const [x, y] = [advisorSettings(old.advisor), advisorSettings(next.advisor)]
+  add('advisor.on', x.on, y.on)
+  add('advisor.providerID', x.providerID, y.providerID)
+  add('advisor.model', x.model, y.model)
   return out
 }
 

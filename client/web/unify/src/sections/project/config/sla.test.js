@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  advisorSettings,
   activeClock,
   bySla,
   classFor,
@@ -197,6 +198,19 @@ describe("the desk's service level settings", () => {
     expect(
       deskChanges({ sla: {}, queues: {} }, { sla: slaSettings({ escalateTo: '9' }), queues: {} }),
     ).toEqual([{ field: 'sla.escalateTo', old: '', new: '9' }])
+  })
+
+  it("lists a change to the triage advisor's settings", () => {
+    const off = { sla: {}, queues: {} }
+    expect(deskChanges(off, { ...off, advisor: { on: false } })).toEqual([])
+    expect(
+      deskChanges(off, { ...off, advisor: { on: true, providerID: '7', model: 'small' } }),
+    ).toEqual([
+      { field: 'advisor.on', old: 'false', new: 'true' },
+      { field: 'advisor.providerID', old: '', new: '7' },
+      { field: 'advisor.model', old: '', new: 'small' },
+    ])
+    expect(advisorSettings(undefined)).toEqual({ on: false, providerID: '', model: '' })
   })
 })
 

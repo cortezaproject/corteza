@@ -9,6 +9,9 @@ const WAITING = { waiting_customer: 'waitingCustomer', waiting_third_party: 'wai
 // Changes a line never names: stamps, and what another part already says.
 const SILENT = ['resolvedAt', 'lastRevisionID']
 
+// The parts the triage advisor's own saves give.
+const ADVISOR_PARTS = ['advised', 'adviceFailed']
+
 // The label of a changed field, as a key under `project.console.requests`.
 export const changeLabel = key => {
   if (key.startsWith('meta.fields.')) return `fields.${key.slice('meta.fields.'.length)}`
@@ -28,6 +31,26 @@ const updateParts = changes => {
   for (const c of changes || []) by[c.key] = { old: first(c.old), new: first(c.new) }
   const parts = []
   const told = new Set(SILENT)
+
+  // The triage advisor's recommendation, or why it gave none.
+  const advice = Object.keys(by).filter(k => k.startsWith('meta.advice.'))
+  if (advice.length) {
+    advice.forEach(k => told.add(k))
+    const now = k => by[`meta.advice.${k}`]?.new || ''
+    if (now('error')) parts.push({ key: 'adviceFailed', error: now('error') })
+    else if (now('queue'))
+      parts.push({
+        key: 'advised',
+        priority: now('priority'),
+        queue: now('queue'),
+        userID: now('assigneeID') === '0' ? '' : now('assigneeID'),
+      })
+  }
+  if (by['meta.triageReason']) {
+    told.add('meta.triageReason')
+    const note = by['meta.triageReason'].new
+    if (note) parts.push({ key: 'triageReason', note })
+  }
 
   // Taken out of Triage, as filed or with what else the save changed.
   if (by.untriaged) {
@@ -152,7 +175,9 @@ export const timelineLines = (timeline, request) =>
     }
     if (e.event === 'updated') {
       const parts = updateParts(e.changes)
-      return parts.length ? [{ ...line, parts }] : []
+      // A save that only stored a recommendation is the advisor's.
+      const byAdvisor = parts.length && parts.every(p => ADVISOR_PARTS.includes(p.key))
+      return parts.length ? [{ ...line, ...(byAdvisor ? { byAdvisor: true } : {}), parts }] : []
     }
     return []
   })

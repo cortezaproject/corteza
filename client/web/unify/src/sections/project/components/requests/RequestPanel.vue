@@ -203,7 +203,7 @@
         >
           <span class="flex items-center gap-2" :class="[LABEL, TRIAGE.text]">
             <i class="pi pi-sparkles" aria-hidden="true" />
-            {{ $t(`${T}.triage.title`) }}
+            {{ $t(advised ? `${T}.triage.recommended` : `${T}.triage.title`) }}
           </span>
           <dl
             class="grid gap-x-4 gap-y-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))]"
@@ -212,32 +212,117 @@
             <div class="flex flex-col gap-1 min-w-0">
               <dt :class="LABEL">{{ $t(`${T}.triage.priority`) }}</dt>
               <dd>
-                <CPill :tone="PRIORITY_TONE[request.priority]">
-                  {{ $t(`${T}.priorities.${request.priority}`) }}
+                <CPill :tone="PRIORITY_TONE[triageShown.priority]">
+                  {{ $t(`${T}.priorities.${triageShown.priority}`) }}
                 </CPill>
               </dd>
             </div>
             <div class="flex flex-col gap-1 min-w-0">
               <dt :class="LABEL">{{ $t(`${T}.triage.queue`) }}</dt>
-              <dd class="text-item-title whitespace-normal break-words">{{ filedQueue }}</dd>
+              <dd class="text-item-title whitespace-normal break-words">
+                {{ queueName(triageShown.queue) }}
+              </dd>
             </div>
             <div class="flex flex-col gap-1 min-w-0">
-              <dt :class="LABEL">{{ $t(`${T}.triage.assignee`) }}</dt>
+              <dt :class="LABEL">
+                {{ $t(advised ? `${T}.triage.assignTo` : `${T}.triage.assignee`) }}
+              </dt>
               <dd class="text-item-title whitespace-normal break-words">
-                {{ request.assigneeID ? memberName(request.assigneeID) : $t(`${T}.unassigned`) }}
+                {{
+                  triageShown.assigneeID
+                    ? memberName(triageShown.assigneeID)
+                    : $t(`${T}.unassigned`)
+                }}
               </dd>
             </div>
           </dl>
-          <p class="text-description m-0" data-test-id="request-triage-note">{{ triageNote }}</p>
+          <template v-if="advised">
+            <p
+              v-if="request.advice.why"
+              class="text-description m-0 whitespace-normal break-words"
+              data-test-id="request-triage-why"
+            >
+              {{ request.advice.why }}
+            </p>
+            <p class="text-caption m-0" data-test-id="request-triage-note">{{ adviceNote }}</p>
+          </template>
+          <template v-else>
+            <p class="text-description m-0" data-test-id="request-triage-note">{{ triageNote }}</p>
+            <p
+              v-if="request.advice?.error"
+              class="text-description m-0 whitespace-normal break-words"
+              data-test-id="request-triage-error"
+            >
+              {{ $t(`${T}.triage.errors.${request.advice.error}`) }}
+            </p>
+          </template>
+          <div v-if="editable" class="flex flex-wrap gap-2">
+            <Button
+              v-if="advised"
+              :label="$t(`${T}.triage.accept`)"
+              icon="pi pi-check"
+              size="small"
+              :loading="triaging === 'accept'"
+              :disabled="!!triaging || saveStatus === 'saving'"
+              data-test-id="request-triage-accept"
+              @click="acceptAdvice"
+            />
+            <Button
+              :label="$t(advised ? `${T}.triage.manually` : `${T}.triage.confirm`)"
+              :icon="advised ? 'pi pi-pencil' : 'pi pi-check'"
+              size="small"
+              :severity="advised ? 'secondary' : undefined"
+              :outlined="advised"
+              :loading="saveStatus === 'saving'"
+              :disabled="!!triaging"
+              data-test-id="request-triage-confirm"
+              @click="confirmTriage"
+            />
+            <Button
+              v-if="request.advice?.error"
+              :label="$t(`${T}.triage.askAgain`)"
+              icon="pi pi-refresh"
+              size="small"
+              severity="secondary"
+              outlined
+              :loading="triaging === 'advise'"
+              :disabled="!!triaging || saveStatus === 'saving'"
+              data-test-id="request-triage-ask-again"
+              @click="askAgain"
+            />
+          </div>
+        </section>
+
+        <section
+          v-else-if="asksWhy"
+          :class="CARD"
+          class="flex flex-col gap-3"
+          data-test-id="request-triage-why-prompt"
+        >
+          <PartHeading :title="$t(`${T}.triage.whyTitle`)" />
+          <p class="text-description m-0 whitespace-normal break-words">
+            {{
+              $t(`${T}.triage.whyAsk`, {
+                priority: $t(`${T}.priorities.${request.priority}`),
+                recommended: $t(`${T}.priorities.${request.advice.priority}`),
+              })
+            }}
+          </p>
+          <InputText
+            v-model="whyText"
+            :aria-label="$t(`${T}.triage.whyTitle`)"
+            :placeholder="$t(`${T}.triage.whyPlaceholder`)"
+            fluid
+            data-test-id="request-triage-why-input"
+          />
           <Button
-            v-if="editable"
-            :label="$t(`${T}.triage.confirm`)"
-            icon="pi pi-check"
+            :label="$t(`${T}.triage.whySave`)"
             size="small"
             class="self-start"
+            :disabled="!whyText.trim() || saveStatus === 'saving'"
             :loading="saveStatus === 'saving'"
-            data-test-id="request-triage-confirm"
-            @click="confirmTriage"
+            data-test-id="request-triage-why-save"
+            @click="recordWhy"
           />
         </section>
 
@@ -670,6 +755,7 @@ import {
   requestSnapshot,
   SOURCES,
   STATUS_TONE,
+  adviceUsable,
   triages,
   typeSection,
 } from '../../config/requests'
@@ -1197,12 +1283,78 @@ const memberName = id => props.members.find(m => m.id === id)?.name || id
 const awaitsTriage = computed(
   () => !!props.request?.untriaged && !!draft.value?.id && !isResolved(props.request.status),
 )
-const filedQueue = computed(
-  () =>
-    queueOptions.value.find(q => q.value === props.request?.queue)?.label ||
-    props.request?.queue ||
-    '—',
-)
+const queueName = q => queueOptions.value.find(o => o.value === q)?.label || q || '—'
+
+// With a recommendation from the triage advisor the box shows it, to accept
+// or to classify by hand; without one, the request as filed.
+const advised = computed(() => adviceUsable(props.request?.advice))
+const triageShown = computed(() => (advised.value ? props.request.advice : props.request))
+const adviceNote = computed(() => {
+  const r = props.request
+  return t(`${T}.triage.adviceNote`, {
+    priority: t(`${T}.priorities.${r.priority}`),
+    queue: queueName(r.queue),
+  })
+})
+
+// Accept and Ask again go to the server, which applies or asks for the
+// recommendation; this one answers with the request as it stands.
+const triaging = ref('')
+async function triageCall(kind, call, failed) {
+  triaging.value = kind
+  try {
+    const raw = await call()
+    const saved = requestFromApi(Array.isArray(raw?.set) ? raw.set[0] : raw)
+    logged.value += 1
+    emit('saved', saved, false)
+    draft.value = clone(saved)
+    saving.reset()
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${T}.triage.${failed}`))(err)
+  } finally {
+    triaging.value = ''
+  }
+}
+const acceptAdvice = () =>
+  triageCall(
+    'accept',
+    () =>
+      $SystemAPI.projectRequestTriage({
+        projectID: projectID.value,
+        requestID: [draft.value.id],
+        accept: true,
+      }),
+    'acceptFailed',
+  )
+const askAgain = () =>
+  triageCall(
+    'advise',
+    () =>
+      $SystemAPI.projectRequestAdvise({ projectID: projectID.value, requestID: draft.value.id }),
+    'askFailed',
+  )
+
+// Triaged at another priority than recommended, the ticket asks why, once,
+// until it is answered; the answer is kept for whoever reviews the advisor.
+const asksWhy = computed(() => {
+  const r = props.request
+  return (
+    editable.value &&
+    !!r?.id &&
+    !r.untriaged &&
+    !r.triageReason &&
+    !isResolved(r.status) &&
+    adviceUsable(r.advice) &&
+    !!r.advice.priority &&
+    r.priority !== r.advice.priority
+  )
+})
+const whyText = ref('')
+function recordWhy() {
+  draft.value.triageReason = whyText.value.trim()
+  whyText.value = ''
+  saving.save()
+}
 const triageNote = computed(() => {
   const r = props.request
   const how =

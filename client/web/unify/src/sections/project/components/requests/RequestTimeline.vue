@@ -51,6 +51,7 @@
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { timelineLines } from '../../config/requestTimeline'
+import { queuesOf, stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import { formatStamp } from '../../utils/time'
 import PartHeading from '../shared/PartHeading.vue'
@@ -77,6 +78,12 @@ const T = `${R}.timeline`
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
 
 const { t, locale } = useI18n()
+
+const queueNames = Object.fromEntries(
+  stageByKey('manage')
+    .sections.filter(s => s.group === 'categories')
+    .flatMap(c => queuesOf(c.key).map(q => [q.value, t(q.labelKey)])),
+)
 const $SystemAPI = inject('$SystemAPI')
 const store = useConsoleStore()
 
@@ -149,6 +156,16 @@ const part = p => {
         ? t(`${T}.sla.${p.key}`, { clock, names })
         : t(`${T}.sla.${p.key}Nobody`, { clock })
     }
+    case 'advised':
+      return t(p.userID ? `${T}.advisedFor` : `${T}.advised`, {
+        priority: t(`${R}.priorities.${p.priority}`),
+        queue: queueNames[p.queue] || p.queue,
+        name: p.userID ? userName(p.userID) : '',
+      })
+    case 'adviceFailed':
+      return t(`${T}.adviceFailed.${p.error}`)
+    case 'triageReason':
+      return t(`${T}.triageReason`, { note: p.note })
     case 'person':
       return t(`${T}.people.${p.change}${p.self ? 'Self' : ''}.${p.kind}`, {
         name: userName(p.userID),
@@ -162,7 +179,13 @@ const lines = computed(() =>
   timelineLines(timeline.value, props.request).map(l => ({
     id: l.id,
     what: l.parts.map(part).join(' · '),
-    who: l.byRule ? t(`${T}.rule`) : l.bySla ? t(`${R}.serviceLevel.title`) : userName(l.actorID),
+    who: l.byRule
+      ? t(`${T}.rule`)
+      : l.bySla
+        ? t(`${R}.serviceLevel.title`)
+        : l.byAdvisor
+          ? t(`${T}.advisor`)
+          : userName(l.actorID),
     evidence: l.evidence,
     when: formatStamp(l.at, locale.value),
   })),

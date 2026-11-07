@@ -19,6 +19,12 @@
       :editable="canEdit"
       @update="draft.queues = $event"
     />
+    <DeskAdvisor
+      v-else-if="tab === 'intake'"
+      :advisor="draft.advisor"
+      :editable="canEdit"
+      @update="draft.advisor = $event"
+    />
     <DeskChangeLog v-else />
 
     <CPanel
@@ -72,16 +78,17 @@
 import { components, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { deskChanges, slaSettings } from '../../config/sla'
+import { advisorSettings, deskChanges, slaSettings } from '../../config/sla'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
+import DeskAdvisor from './DeskAdvisor.vue'
 import DeskChangeLog from './DeskChangeLog.vue'
 import DeskQueues from './DeskQueues.vue'
 import DeskSlaPolicies from './DeskSlaPolicies.vue'
 import { useDeskChanges } from './useDeskChanges'
 
 // Desk settings: the service levels requests are raised with, who owns each
-// queue, and the log of every change. Each tab edits one draft; the Save bar
+// queue, the triage advisor, and the log of every change. Each tab edits one draft; the Save bar
 // lists what it changes and saves it with why, and the server logs it.
 // Whoever may manage the organisation's settings changes them; the rest of
 // the desk reads them.
@@ -98,12 +105,13 @@ const canEdit = computed(() => rbac.can('system/', 'settings.manage'))
 
 const tab = ref('sla')
 const tabs = computed(() =>
-  ['sla', 'queues', 'log'].map(key => ({ key, label: t(`${S}.tabs.${key}`) })),
+  ['sla', 'queues', 'intake', 'log'].map(key => ({ key, label: t(`${S}.tabs.${key}`) })),
 )
 
 const stored = () => ({
   sla: slaSettings(store.deskSla),
   queues: JSON.parse(JSON.stringify(store.deskQueues || {})),
+  advisor: advisorSettings(store.deskAdvisor),
 })
 const draft = ref(stored())
 const reason = ref('')
@@ -112,11 +120,14 @@ const reset = () => {
   reason.value = ''
 }
 const changes = computed(() =>
-  deskChanges({ sla: store.deskSla, queues: store.deskQueues }, draft.value),
+  deskChanges(
+    { sla: store.deskSla, queues: store.deskQueues, advisor: store.deskAdvisor },
+    draft.value,
+  ),
 )
 // What another tab or session saved shows, unless this one has edits.
 watch(
-  () => [store.deskSla, store.deskQueues],
+  () => [store.deskSla, store.deskQueues, store.deskAdvisor],
   () => !changes.value.length && reset(),
 )
 

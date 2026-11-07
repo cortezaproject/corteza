@@ -409,18 +409,25 @@ export const useConsoleStore = defineStore('project-console', () => {
   // service levels requests are raised with; and every save, newest first.
   const deskQueues = ref({})
   const deskSla = ref({})
+  const deskAdvisor = ref({})
+  const deskProviders = ref([])
   const deskChangeLog = ref([])
   const deskWarn = computed(() => slaWarnShare(deskSla.value))
 
   const takeDesk = desk => {
     deskQueues.value = desk.queues || {}
     deskSla.value = desk.sla || {}
+    deskAdvisor.value = desk.advisor || {}
     deskChangeLog.value = desk.changeLog || []
   }
 
   async function loadDeskSettings() {
-    const { desk = {} } = (await $SystemAPI.settingsCurrent()) || {}
-    takeDesk(desk)
+    const [settings, providers] = await Promise.all([
+      $SystemAPI.settingsCurrent(),
+      $SystemAPI.llmProviderList({}).catch(() => null),
+    ])
+    takeDesk(settings?.desk || {})
+    if (providers) deskProviders.value = (providers.set || []).filter(p => !p.isGuard)
     const people = [
       ...Object.values(deskQueues.value).map(q => q.ownerID),
       deskSla.value.escalateTo,
@@ -430,10 +437,10 @@ export const useConsoleStore = defineStore('project-console', () => {
     return deskQueues.value
   }
 
-  // Saves the desk's service levels and queues with why they change; the
-  // server logs the save and answers with its entry.
-  async function saveDeskSettings({ sla, queues, reason }) {
-    await $SystemAPI.projectRequestDeskSettings({ sla, queues, reason })
+  // Saves the desk's service levels, queues and triage advisor with why they
+  // change; the server logs the save and answers with its entry.
+  async function saveDeskSettings({ sla, queues, advisor, reason }) {
+    await $SystemAPI.projectRequestDeskSettings({ sla, queues, advisor, reason })
     return loadDeskSettings()
   }
 
@@ -802,6 +809,8 @@ export const useConsoleStore = defineStore('project-console', () => {
     loadDeskSettings,
     saveDeskSettings,
     deskSla,
+    deskAdvisor,
+    deskProviders,
     deskChangeLog,
     deskWarn,
     loadPlan,
