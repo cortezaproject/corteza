@@ -631,7 +631,7 @@
             :request="draft"
             :rule-name="rule?.name || ''"
             :members="members"
-            :refresh="peopleChanged"
+            :refresh="logged"
             @evidence="openRepeat"
           />
         </div>
@@ -762,11 +762,12 @@ const sectionLabel = computed(() =>
 
 const me = computed(() => String(store.currentUserID || ''))
 const isMember = computed(() => props.members.some(m => m.id === me.value))
-// Bumped when a collaborator or watcher is added or taken off, which the
-// timeline logs without a save of the request.
-const peopleChanged = ref(0)
+// Bumped by each save and by each collaborator or watcher added or taken
+// off, so the timeline reloads even when two land within the second its
+// updatedAt counts in.
+const logged = ref(0)
 const peopleStored = () => {
-  peopleChanged.value += 1
+  logged.value += 1
   saving.markSaved()
 }
 
@@ -805,6 +806,7 @@ async function write(r, opts = {}) {
     ? await $SystemAPI.projectRequestUpdate({ ...body, requestID: r.id })
     : await $SystemAPI.projectRequestCreate(body)
   const saved = requestFromApi(raw)
+  logged.value += 1
   emit('saved', saved, !r.id)
   return saved
 }
