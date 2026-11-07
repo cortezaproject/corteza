@@ -2637,8 +2637,9 @@ console:
       accept: Accept recommendation
       manually: Classify manually
       askAgain: Ask again
+      ask: Ask the triage advisor
       acceptFailed: The recommendation could not be accepted.
-      askFailed: The triage advisor could not be asked again.
+      askFailed: The triage advisor could not be asked.
       errors:
         no_provider: The triage advisor has no LLM provider to run on. An administrator picks one in the desk settings, under Intake, or makes a provider the default.
         not_permitted: The triage advisor gave no recommendation, because this project does not permit its LLM provider. The project permits providers in its Setup › AI Providers.

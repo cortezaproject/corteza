@@ -455,10 +455,11 @@ test.describe.serial('the Service Desk', () => {
       )
     // Raised while the advisor is off, so no model is asked; the advice each
     // carries is put into what the API answers.
-    const [accepted, manual, failed] = [
+    const [accepted, manual, failed, unasked] = [
       await raise('Advised Alpha'),
       await raise('Manual Alpha'),
       await raise('Unadvised Alpha'),
+      await raise('Unasked Alpha'),
     ]
     const recommended = {
       queue: 'problems',
@@ -486,9 +487,10 @@ test.describe.serial('the Service Desk', () => {
         const req = route.request()
         if (req.method() === 'POST' && req.url().endsWith('/requests/triage'))
           sent.push(req.postDataJSON())
-        if (req.method() === 'POST' && req.url().endsWith(`/${failed}/advise`)) {
-          // Asked again, it recommends.
-          advice[failed] = recommended
+        const asked = req.method() === 'POST' && req.url().match(/\/(\d+)\/advise$/)
+        if (asked) {
+          // Asked, it recommends.
+          advice[asked[1]] = recommended
           const read = await route.fetch({
             url: req.url().replace(/\/advise$/, ''),
             method: 'GET',
@@ -561,6 +563,27 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, 'request-triage-accept')).toHaveCount(0)
     await shot(page, 'service-desk-triage-no-advice')
     await byTestId(page, 'request-triage-ask-again').click()
+    await expect(byTestId(page, 'request-triage-accept')).toBeVisible()
+
+    // One filed before the advisor was on has none; while it is on, it is
+    // asked for one.
+    await page.goto(`${triage}&panel=${unasked}`)
+    await expect(byTestId(page, 'request-triage-confirm')).toBeVisible()
+    await expect(byTestId(page, 'request-triage-ask')).toHaveCount(0)
+    await page.route(
+      url => url.pathname.endsWith('/system/settings/current'),
+      async route => {
+        const res = await route.fetch()
+        const body = await res.json()
+        const desk = { ...(body.response?.desk || {}), advisor: { on: true } }
+        return route.fulfill({
+          response: res,
+          json: { ...body, response: { ...body.response, desk } },
+        })
+      },
+    )
+    await page.reload()
+    await byTestId(page, 'request-triage-ask').click()
     await expect(byTestId(page, 'request-triage-accept')).toBeVisible()
 
     // Accepted together from the list.

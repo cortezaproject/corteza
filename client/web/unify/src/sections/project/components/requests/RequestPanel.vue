@@ -279,15 +279,17 @@
               @click="confirmTriage"
             />
             <Button
-              v-if="request.advice?.error"
-              :label="$t(`${T}.triage.askAgain`)"
+              v-if="mayAsk"
+              :label="$t(request.advice?.error ? `${T}.triage.askAgain` : `${T}.triage.ask`)"
               icon="pi pi-refresh"
               size="small"
               severity="secondary"
               outlined
               :loading="triaging === 'advise'"
               :disabled="!!triaging || saveStatus === 'saving'"
-              data-test-id="request-triage-ask-again"
+              :data-test-id="
+                request.advice?.error ? 'request-triage-ask-again' : 'request-triage-ask'
+              "
               @click="askAgain"
             />
           </div>
@@ -1001,9 +1003,10 @@ const loadRefs = async () => {
   systems.value = (s?.set || []).map(aiSystemFromApi)
 }
 
-onMounted(() =>
-  loadRefs().catch(err => $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err)),
-)
+onMounted(() => {
+  loadRefs().catch(err => $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err))
+  if (!store.deskSettingsLoaded) store.loadDeskSettings().catch(() => {})
+})
 watch(
   () => draft.value?.revisionID,
   (id, was) => id && was && id !== was && loadRefs(),
@@ -1296,6 +1299,12 @@ const adviceNote = computed(() => {
     queue: queueName(r.queue),
   })
 })
+
+// The advisor is asked again after it gave no recommendation, and asked at
+// all for one filed before it was switched on, while it is on.
+const mayAsk = computed(
+  () => !!props.request?.advice?.error || (!props.request?.advice && !!store.deskAdvisor?.on),
+)
 
 // Accept and Ask again go to the server, which applies or asks for the
 // recommendation; this one answers with the request as it stands.

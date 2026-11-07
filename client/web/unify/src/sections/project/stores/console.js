@@ -411,6 +411,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const deskSla = ref({})
   const deskAdvisor = ref({})
   const deskProviders = ref([])
+  const deskSettingsLoaded = ref(false)
   const deskChangeLog = ref([])
   const deskWarn = computed(() => slaWarnShare(deskSla.value))
 
@@ -427,6 +428,7 @@ export const useConsoleStore = defineStore('project-console', () => {
       $SystemAPI.llmProviderList({}).catch(() => null),
     ])
     takeDesk(settings?.desk || {})
+    deskSettingsLoaded.value = true
     if (providers) deskProviders.value = (providers.set || []).filter(p => !p.isGuard)
     const people = [
       ...Object.values(deskQueues.value).map(q => q.ownerID),
@@ -811,6 +813,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     deskSla,
     deskAdvisor,
     deskProviders,
+    deskSettingsLoaded,
     deskChangeLog,
     deskWarn,
     loadPlan,
