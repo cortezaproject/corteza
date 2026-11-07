@@ -6676,6 +6676,13 @@ paths:
                   description: 'Only those awaiting triage: filed by a rule, an agent, the API or an automation and not yet confirmed'
                   schema:
                     type: boolean
+                - name: resolvedAfter
+                  in: query
+                  required: false
+                  description: Only those resolved at or after this time
+                  schema:
+                    type: string
+                    format: date-time
                 - name: limit
                   in: query
                   required: false

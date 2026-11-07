@@ -18,6 +18,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // dummy vars to prevent
@@ -95,6 +96,11 @@ type (
 		// Only those awaiting triage: filed by a rule, an agent, the API or an automation and not yet confirmed
 		Untriaged bool
 
+		// ResolvedAfter GET parameter
+		//
+		// Only those resolved at or after this time
+		ResolvedAfter *time.Time
+
 		// Limit GET parameter
 		//
 		// Limit
@@ -153,22 +159,23 @@ func NewProjectRequestDeskList() *ProjectRequestDeskList {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskList) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"projectID":  r.ProjectID,
-		"versionID":  r.VersionID,
-		"query":      r.Query,
-		"type":       r.Type,
-		"status":     r.Status,
-		"priority":   r.Priority,
-		"queue":      r.Queue,
-		"assigneeID": r.AssigneeID,
-		"workerID":   r.WorkerID,
-		"watcherID":  r.WatcherID,
-		"slaHot":     r.SlaHot,
-		"untriaged":  r.Untriaged,
-		"limit":      r.Limit,
-		"incTotal":   r.IncTotal,
-		"pageCursor": r.PageCursor,
-		"sort":       r.Sort,
+		"projectID":     r.ProjectID,
+		"versionID":     r.VersionID,
+		"query":         r.Query,
+		"type":          r.Type,
+		"status":        r.Status,
+		"priority":      r.Priority,
+		"queue":         r.Queue,
+		"assigneeID":    r.AssigneeID,
+		"workerID":      r.WorkerID,
+		"watcherID":     r.WatcherID,
+		"slaHot":        r.SlaHot,
+		"untriaged":     r.Untriaged,
+		"resolvedAfter": r.ResolvedAfter,
+		"limit":         r.Limit,
+		"incTotal":      r.IncTotal,
+		"pageCursor":    r.PageCursor,
+		"sort":          r.Sort,
 	}
 }
 
@@ -230,6 +237,11 @@ func (r ProjectRequestDeskList) GetSlaHot() bool {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskList) GetUntriaged() bool {
 	return r.Untriaged
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskList) GetResolvedAfter() *time.Time {
+	return r.ResolvedAfter
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -337,6 +349,12 @@ func (r *ProjectRequestDeskList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["untriaged"]; ok && len(val) > 0 {
 			r.Untriaged, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["resolvedAfter"]; ok && len(val) > 0 {
+			r.ResolvedAfter, err = payload.ParseISODatePtrWithErr(val[0])
 			if err != nil {
 				return err
 			}

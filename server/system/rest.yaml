@@ -7272,6 +7272,7 @@ endpoints:
     entrypoint: projectRequestDesk
     imports:
       - github.com/crusttech/human/server/system/types
+      - time
     authentication:
       - Client ID
       - Session ID
@@ -7294,6 +7295,7 @@ endpoints:
             - { type: uint64, name: watcherID, title: Only those this user watches }
             - { type: bool, name: slaHot, title: 'Only those whose running service level clock is at 75% of its target or past it' }
             - { type: bool, name: untriaged, title: 'Only those awaiting triage: filed by a rule, an agent, the API or an automation and not yet confirmed' }
+            - { type: '*time.Time', name: resolvedAfter, title: 'Only those resolved at or after this time' }
             - { type: uint, name: limit, title: Limit }
             - { type: bool, name: incTotal, title: Include total count }
             - { type: string, name: pageCursor, title: Page cursor }
