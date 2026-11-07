@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { CONCERN_HUES, RESOURCE_KINDS, resourceKind } from '@planetcrust/human-vue'
-import { ASK_PRESETS, askPresets, pickSuggestions, presetHue } from './askPresets'
+import { ASK_PRESETS, askPresets, liveSuggestions, pickSuggestions, presetHue } from './askPresets'
 
 const keys = list => list.map(p => p.key)
 const can = granted => (resource, op) => granted.includes(`${resource}${op}`)
@@ -64,5 +64,24 @@ describe('pickSuggestions', () => {
       'setupEmail',
     ])
     expect(pickSuggestions(ASK_PRESETS.slice(0, 2), rank)).toHaveLength(2)
+  })
+})
+
+describe('liveSuggestions', () => {
+  const row = (ref, state) => ({ request: { ref }, clock: state ? { state } : null })
+
+  it('names the most urgent request, then approvals, then the breach question', () => {
+    const got = liveSuggestions({
+      requests: [row('INC-0003', 'breached'), row('INC-0001', 'near'), row('FR-0012', 'ok')],
+      approvals: 2,
+    })
+    expect(keys(got)).toEqual(['summariseRequest', 'waitingApproval', 'aboutToBreach'])
+    expect(got[0].params).toEqual({ ref: 'INC-0003' })
+  })
+
+  it('suggests nothing when nothing is urgent or waiting', () => {
+    expect(
+      liveSuggestions({ requests: [row('FR-0012', 'ok'), row('TSK-1', null)], approvals: 0 }),
+    ).toEqual([])
   })
 })

@@ -11,6 +11,7 @@ touched-by:
 tests:
   - client/web/unify/e2e/sections/home/home-app.spec.ts
   - client/web/unify/e2e/sections/home/home-setup.spec.ts
+  - client/web/unify/e2e/sections/home/home-today.spec.ts
   - client/web/unify/src/sections/home/askPresets.test.js
   - client/web/unify/src/sections/home/band.test.js
   - client/web/unify/src/sections/home/builtinApps.test.js
@@ -18,16 +19,20 @@ tests:
   - client/web/unify/src/sections/home/components/SetupChecklist.test.js
   - client/web/unify/src/sections/home/components/SetupReminder.test.js
   - client/web/unify/src/sections/home/components/wizard/WelcomeWizard.test.js
+  - client/web/unify/src/sections/home/today.test.js
+  - client/web/unify/src/sections/home/yourWork.test.js
 ---
 
 # Home section
 
 ## Intention
 
-The landing page of the unified app at `/`, the same page for everyone: the
-assistant under a greeting, where a conversation goes on once asked, with
-recent conversations and the notifications that need them beside each other
-under it. While the setup checklist is up it is the whole page. At the top one band changes
+The landing page of the unified app at `/`, the same page for everyone: Today,
+the person's work day — what waits on them in the order to do it, the one
+thing first, with the assistant, what changed while they were away and their
+recent conversations beside it; the assistant takes the work's place when
+nothing waits, and a conversation goes on in the page once asked. While the
+setup checklist is up it is the whole page. At the top one band changes
 with who the person is and where they and the instance stand: setting the
 instance up for someone who can, a once-only welcome for everyone else.
 
@@ -67,7 +72,32 @@ instance up for someone who can, a once-only welcome for everyone else.
   automating ones to `ng-automation.create` or `workflow.create`, the
   projects question to someone who can open Projects, a setup one while that
   step is open for them; `pickSuggestions` takes two for the box in an order drawn once
-  per visit.
+  per visit. `liveSuggestions` puts what waits first: summarise the most
+  urgent request (late or near), what waits for approval, what is about to
+  breach (more than one urgent).
+- `today.js` — Today's rules, pure and tested (`today.test.js`):
+  - `queue`: one list of requests, gate requests and reminders, in tiers —
+    a request past its deadline (longest late first), a gate request waiting
+    on the person (oldest first), a request near its deadline, what is due
+    today by time (request deadlines and reminders), the rest by priority.
+    Requests waiting on someone else (`waiting_customer`, `third_party`, or a
+    paused clock) go apart.
+  - `dayLine`: the late count, and a pin for each thing with a time today
+    that is not late, placed between 08 and 18.
+  - `sentence`: the opening and the parts (see `views/Home.intent.md`).
+  - `sinceLabel`: how far back the oldest unread update goes.
+  - `doneToday`: requests the person works resolved today, gates they signed
+    today, reminders they dismissed today.
+- `yourWork.js` — the readers `today.js` builds on, tested
+  (`yourWork.test.js`): `workRequests` (a request with its SLA clock),
+  `isUrgent`, `waitingApprovals` (open gate requests whose signing roles the
+  person holds and has not signed), `dueReminders`, and where each kind opens
+  (`requestRoute`, `approvalRoute`, `reminderRoute`, `itemRoute`).
+- `composables/useToday.js` — Today's reads, afresh on each visit, each on its
+  own (one that fails stays empty): the open requests the person works and
+  those resolved since the start of today, every gate request with each
+  project's roles and the names of who asked, only when the person can open
+  the Service Desk; their reminders up to the end of today, for everyone.
 - `composables/useInstanceSetup.js` — the instance facts, each read only with
   its step's permission: an LLM provider exists, `smtp.servers` has a host,
   `auth.internal.signup.enabled` (never stored reads as closed) and
@@ -85,7 +115,8 @@ instance up for someone who can, a once-only welcome for everyone else.
 - `components/` — `SetupChecklist`, `SetupReminder` (one row: progress over
   every step, the essential ones still open, and "Continue setup"),
   `WelcomeCard`, and
-  `StarterButtons` (the welcome's places to go, also the guide's last page).
+  `StarterButtons` (the welcome's places to go, also the guide's last page);
+  Today's `TodayHeader`, `NowCard`, `ThenList`, `SinceAway` and `AskBox`.
 - `components/wizard/` — the setup guide: `WelcomeWizard` is a dialog of one
   fixed height that walks a welcome page and then each step the person may
   do, with Back, Skip (Next once a step is done) and Finish later (not on the
@@ -106,8 +137,13 @@ instance up for someone who can, a once-only welcome for everyone else.
 
 ## Data touched
 
-- `useApplicationsStore` (the welcome's starters and the Ask presets); `useNotificationsStore` (loads unread
-  notifications when the store holds none yet); `useAgentChatStore` (the
+- `useApplicationsStore` (the welcome's starters, the Ask presets, and
+  whether Service Desk can be opened); `useNotificationsStore` (loads unread
+  notifications when the store holds none yet; opening one marks it read);
+  Today reads the Service Desk list (`workerID`, open statuses; and resolved
+  ones with `resolvedAfter`), the gate requests, each project's roles, a
+  request's messages, users by ID, and reminders (`assignedTo`,
+  `scheduledUntil`); it writes nothing; `useAgentChatStore` (the
   agents when it holds none, each agent's history, `queuePrompt`, opening a
   past conversation) and `useRightSidebarStore` (opens `notifications`).
 

@@ -37,7 +37,7 @@
   <div v-else ref="pageEl" class="h-full overflow-y-auto" :class="{ 'home-leaving': leaving }">
     <div
       class="mx-auto flex min-h-full w-full flex-col px-4 py-6 md:px-8"
-      :class="setupOnly ? 'max-w-5xl' : 'max-w-4xl'"
+      :class="setupOnly ? 'max-w-5xl' : 'max-w-6xl'"
     >
       <!-- The setup or welcome card at the top, the rest centred below it -->
       <div class="flex min-w-0 flex-1 flex-col gap-5">
@@ -123,164 +123,94 @@
           />
         </div>
 
-        <div v-if="showRest" class="flex w-full flex-1 flex-col justify-center gap-4">
-          <div class="home-fade flex flex-col items-center gap-1 text-center">
-            <img
-              v-if="logoUrl"
-              :src="logoUrl"
-              alt=""
-              class="mb-5 h-[52px] w-auto"
-              data-test-id="home-logo"
-            />
-            <h1
-              class="m-0 flex flex-col text-3xl font-semibold text-color"
-              data-test-id="home-greeting"
-            >
-              <span>{{ greeting }}</span>
-              <span
-                v-if="fullName"
-                class="whitespace-normal break-words"
-                data-test-id="home-greeting-name"
-              >
-                {{ fullName }}
-              </span>
-            </h1>
-            <span class="text-muted-color">{{ today }}</span>
-          </div>
+        <div
+          v-if="showRest && today.loaded.value"
+          class="home-fade flex w-full flex-col gap-6 pt-2"
+          data-test-id="home-today"
+        >
+          <TodayHeader
+            :sentence="daySentence"
+            :line="line"
+            :done="today.done.value"
+            :name="fullName"
+            :now="today.now.value"
+            @go="go"
+          />
 
-          <form
-            ref="composerEl"
-            class="home-panel home-composer flex flex-col gap-2 p-4"
-            :style="slide ? { transform: `translateY(${slide}px)` } : undefined"
-            data-test-id="home-ask"
-            @submit.prevent="ask()"
-          >
-            <div class="flex items-start gap-2">
-              <Textarea
-                id="home-ask-input"
-                v-model="question"
-                auto-resize
-                rows="3"
-                :placeholder="$t('home.ask.placeholder')"
-                :aria-label="$t('home.ask.placeholder')"
-                class="min-w-0 flex-1 resize-none !border-0 !bg-transparent !p-0 !shadow-none"
-                @keydown.enter.exact.prevent="ask()"
-              />
-              <Button
-                type="submit"
-                icon="pi pi-send"
-                :label="$t('home.ask.submit')"
-                :disabled="!question.trim()"
-              />
-            </div>
-            <div class="flex min-w-0 items-center gap-2" data-test-id="home-ask-suggestions">
-              <Button
-                v-for="preset in suggestions"
-                :key="preset.key"
-                :label="presetText(preset)"
-                severity="secondary"
-                variant="outlined"
-                size="small"
-                rounded
-                class="min-w-0 !whitespace-normal !text-left"
-                data-test-id="home-ask-suggestion"
-                @click="ask(presetText(preset))"
-              >
-                <i
-                  :class="[presetIcon(preset), presetHues(preset).text]"
-                  class="text-xs"
-                  aria-hidden="true"
+          <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_372px]">
+            <!-- The work, first thing first; or, when none waits, the question -->
+            <div class="flex min-w-0 flex-col gap-4">
+              <template v-if="!idle">
+                <NowCard
+                  :item="today.work.value.items[0]"
+                  :names="today.names.value"
+                  :now="today.now.value"
+                  @go="go"
                 />
-                <span>{{ presetText(preset) }}</span>
-              </Button>
-              <template v-if="presets.length > suggestions.length">
-                <Button
-                  icon="pi pi-ellipsis-h"
-                  severity="secondary"
-                  variant="outlined"
-                  size="small"
-                  rounded
-                  :aria-label="$t('home.ask.more')"
-                  aria-haspopup="true"
-                  aria-controls="home-ask-more"
-                  data-test-id="home-ask-more"
-                  @click="moreMenu.toggle($event)"
+                <ThenList
+                  v-if="today.work.value.items.length > 1 || today.work.value.waiting.length"
+                  :items="today.work.value.items.slice(1)"
+                  :waiting="today.work.value.waiting"
+                  :names="today.names.value"
+                  @go="go"
                 />
-                <Menu
-                  id="home-ask-more"
-                  ref="moreMenu"
-                  :model="moreItems"
-                  popup
-                  class="w-96 max-w-[90vw]"
-                >
-                  <template #submenulabel="{ item }">
-                    <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
-                      {{ item.label }}
-                    </span>
-                  </template>
-                  <template #item="{ item, props }">
-                    <a v-bind="props.action" class="flex items-start gap-2.5">
-                      <i
-                        :class="[item.icon, item.iconColor]"
-                        class="mt-1 w-4 shrink-0 text-center text-xs"
-                        aria-hidden="true"
-                      />
-                      <span class="text-body">{{ item.label }}</span>
-                    </a>
-                  </template>
-                </Menu>
               </template>
+              <AskBox
+                v-else
+                ref="composer"
+                v-model="question"
+                hero
+                :suggestions="shownSuggestions"
+                :more-items="moreItems"
+                :slide="slide"
+                @ask="ask"
+              />
             </div>
-          </form>
 
-          <!-- Recent conversations and what needs the person, side by side -->
-          <div
-            class="home-fade grid items-start gap-5"
-            :class="{ 'md:grid-cols-2': recent.length }"
-            data-test-id="home-rail"
-          >
-            <section
-              v-if="recent.length"
-              class="home-panel flex min-w-0 flex-col"
-              data-test-id="home-recent"
-            >
-              <!-- As tall as the attention header beside it, whose See all is
-                   taller than a line of text -->
-              <div class="flex min-h-[45.5px] items-center gap-2 border-b border-surface px-4 py-3">
-                <CIconTile
-                  v-bind="RESOURCE_KINDS['system:ai-conversation']"
-                  tile="soft"
-                  size="sm"
-                />
-                <h2 class="m-0 flex-1 text-item-title">{{ $t('home.recent.title') }}</h2>
-              </div>
-              <div class="flex flex-col gap-0.5 p-2">
+            <div class="flex min-w-0 flex-col gap-4">
+              <AskBox
+                v-if="!idle"
+                ref="composer"
+                v-model="question"
+                :suggestions="shownSuggestions"
+                :more-items="moreItems"
+                :slide="slide"
+                @ask="ask"
+              />
+              <SinceAway
+                :notifications="notifications.notifications"
+                :now="today.now.value"
+                @open="openNotification"
+                @see-all="rightSidebar.open('notifications')"
+              />
+
+              <!-- The newest conversations, one click from going on -->
+              <section
+                v-if="recent.length"
+                class="home-panel flex flex-col overflow-hidden"
+                data-test-id="home-recent"
+              >
+                <span
+                  class="px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-widest text-muted-color"
+                >
+                  {{ $t('home.today.continue') }}
+                </span>
                 <button
                   v-for="item in recent"
                   :key="item.key"
                   type="button"
-                  class="flex cursor-pointer items-center gap-3 rounded-lg border-0 bg-transparent px-2 py-2 text-left hover:bg-emphasis"
+                  class="flex cursor-pointer items-start gap-2.5 border-0 border-t border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
                   data-test-id="home-recent-item"
                   @click="openRecent(item)"
                 >
-                  <i class="pi pi-comment text-sm text-muted-color" aria-hidden="true" />
+                  <i class="pi pi-comment mt-1 text-xs text-muted-color" aria-hidden="true" />
                   <span class="min-w-0 flex-1 whitespace-normal break-words text-body">
                     {{ item.label }}
                   </span>
-                  <span class="shrink-0 text-caption">{{ item.when }}</span>
+                  <span class="text-caption">{{ item.when }}</span>
                 </button>
-              </div>
-            </section>
-            <section class="home-panel min-w-0" data-test-id="home-attention">
-              <CNotificationsDigest
-                :notifications="notifications.notifications"
-                :title="$t('home.attention.title')"
-                :see-all-label="$t('home.attention.seeAll')"
-                :empty-text="$t('home.attention.empty')"
-                @see-all="rightSidebar.open('notifications')"
-                @open="openNotification"
-              />
-            </section>
+              </section>
+            </div>
           </div>
         </div>
       </div>
@@ -292,7 +222,6 @@
 import {
   CAgentChat,
   CONCERN_HUES,
-  RESOURCE_KINDS,
   components,
   makeAgentChatTranslations,
   sidebarAgents,
@@ -312,16 +241,24 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { appDescription } from '../builtinApps'
 import { greetingName } from '../greeting'
-import { ASK_GROUPS, askPresets, pickSuggestions, presetHue } from '../askPresets'
+import { ASK_GROUPS, askPresets, liveSuggestions, pickSuggestions, presetHue } from '../askPresets'
 import { homeBand, setupSteps, welcomeStarters } from '../band'
 import { useInstanceSetup } from '../composables/useInstanceSetup'
 import { useOnboarding } from '../composables/useOnboarding'
+import { useToday } from '../composables/useToday'
+import { dayLine, sentence } from '../today'
+import { itemRoute } from '../yourWork'
+import AskBox from '../components/AskBox.vue'
+import NowCard from '../components/NowCard.vue'
 import SetupChecklist from '../components/SetupChecklist.vue'
 import SetupReminder from '../components/SetupReminder.vue'
 import WelcomeCard from '../components/WelcomeCard.vue'
+import SinceAway from '../components/SinceAway.vue'
+import ThenList from '../components/ThenList.vue'
+import TodayHeader from '../components/TodayHeader.vue'
 import WelcomeWizard from '../components/wizard/WelcomeWizard.vue'
 
-const { CIconTile, CNotice, CNotificationsDigest } = components
+const { CNotice } = components
 
 const { t, locale } = useI18n()
 const $Auth = inject('$Auth')
@@ -330,7 +267,8 @@ const rightSidebar = useRightSidebarStore()
 const agentStore = useAgentChatStore()
 
 // ── Greeting ─────────────────────────────────────────────────
-// The instance's own logo over the greeting, in the theme's variant; none when unset.
+// The instance's own logo over the greeting while setup is the page, in the
+// theme's variant; none when unset.
 const logoUrl = useBrandLogo('main')
 
 const now = new Date()
@@ -340,9 +278,6 @@ const greeting = computed(() => {
   const part = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
   return t(`home.greeting.${part}`)
 })
-const today = computed(() =>
-  now.toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' }),
-)
 
 // The section the router refused before sending the user here. Without it a
 // denied deep link looks like the app simply ignored the address.
@@ -381,24 +316,31 @@ const presets = computed(() =>
   askPresets({
     can: (resource, op) => rbac.can(resource, op),
     openSteps: steps.value.filter(s => !s.done).map(s => s.key),
-    canOpenApp: url =>
-      applications.unifyOnly.some(
-        a =>
-          openable(a) &&
-          String(a?.unify?.url || '')
-            .toLowerCase()
-            .replace(/^\/+|\/+$/g, '') === url,
-      ),
+    canOpenApp,
   }),
 )
 const ranks = {}
 const rank = key => (ranks[key] ??= Math.random())
-const suggestions = computed(() => pickSuggestions(presets.value, rank, 2))
-const presetText = p => t(`home.ask.suggestions.${p.key}`)
+// What waits on the person first (askPresets.js), the random presets after.
+const live = computed(() =>
+  liveSuggestions({
+    requests: today.rows.value,
+    approvals: today.work.value.items.filter(i => i.kind === 'approval').length,
+  }),
+)
+const presetText = p => t(`home.ask.suggestions.${p.key}`, p.params || {})
 const presetIcon = p => resourceKind(p.kind)?.icon
 const presetHues = p => hue(presetHue(p, { concernHues: CONCERN_HUES, kindOf: resourceKind }))
 
-const moreMenu = ref()
+const shownSuggestions = computed(() =>
+  [...live.value, ...pickSuggestions(presets.value, rank, 2)].slice(0, 2).map(p => ({
+    key: p.key,
+    text: presetText(p),
+    icon: presetIcon(p),
+    iconColor: presetHues(p).text,
+  })),
+)
+
 // Groups under a heading, a separator between each two.
 const moreItems = computed(() =>
   ASK_GROUPS.map(group => ({
@@ -419,13 +361,13 @@ const moreItems = computed(() =>
 // Asking slides the box down to where the conversation's own box sits while
 // the rest of the page fades, then the conversation takes the page.
 const pageEl = ref()
-const composerEl = ref()
+const composer = ref()
 const leaving = ref(false)
 const slide = ref(0)
 
 function slideDown() {
   const page = pageEl.value
-  const box = composerEl.value
+  const box = composer.value?.el
   if (!page || !box || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
   leaving.value = true
   slide.value = Math.max(
@@ -492,7 +434,7 @@ const recent = computed(() =>
       })),
     )
     .sort((a, b) => new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime())
-    .slice(0, 5)
+    .slice(0, 3)
     .map(item => ({ ...item, when: when(item.at) })),
 )
 
@@ -504,9 +446,9 @@ function openRecent(item) {
 
 const describe = app => appDescription(app, t)
 
-// ── Needs your attention ─────────────────────────────────────
-// The newest unread notifications from the shared store; the sidebar's own
-// list loads them again when it opens.
+// ── Updates ──────────────────────────────────────────────────
+// The newest unread notifications from the shared store, under Your work's
+// Updates tab; the sidebar's own list loads them again when it opens.
 const notifications = useNotificationsStore()
 const openInApp = useOpenNotification()
 
@@ -520,9 +462,10 @@ onMounted(async () => {
   }
 })
 
-async function openNotification(n) {
+// Opening a row marks every notification it groups as read.
+async function openNotification(n, members = [n]) {
   try {
-    await notifications.markAsRead(String(n.notificationID))
+    await Promise.all(members.map(m => notifications.markAsRead(String(m.notificationID))))
   } catch {
     // opening still works when marking fails
   }
@@ -547,6 +490,41 @@ watch(
 )
 
 const openable = app => app.enabled && ($appReachable ? $appReachable(app) : true)
+const canOpenApp = url =>
+  applications.unifyOnly.some(
+    a =>
+      openable(a) &&
+      String(a?.unify?.url || '')
+        .toLowerCase()
+        .replace(/^\/+|\/+$/g, '') === url,
+  )
+
+// ── Today ────────────────────────────────────────────────────
+// Requests and approvals come from the Service Desk, so only someone who can
+// open it sees them; reminders are everyone's (useToday.js, today.js).
+const canDesk = () => canOpenApp('desk')
+const today = useToday({ $SystemAPI, userID: () => $Auth?.user?.userID, canDesk })
+watch(
+  () => rbac.loaded && !applications.loading,
+  ready => ready && today.load(),
+  { immediate: true },
+)
+const daySentence = computed(() =>
+  sentence({
+    items: today.work.value.items,
+    doneCount: today.done.value.length,
+    now: today.now.value,
+    names: today.names.value,
+  }),
+)
+const line = computed(() => dayLine({ items: today.work.value.items, now: today.now.value }))
+// Nothing waits on the person: the question takes the work's place.
+const idle = computed(() => !today.work.value.items.length)
+
+function go(item) {
+  const to = itemRoute(item)
+  if (to) router.push(to)
+}
 const steps = computed(() => setupSteps({ can, instance, onboarding: onboarding.value }))
 
 const HIDDEN_KEY = 'home.setupNotNow'
@@ -651,12 +629,6 @@ function start(starter) {
   border: 1px solid var(--p-content-border-color);
   border-radius: var(--p-border-radius-xl);
   box-shadow: var(--p-overlay-popover-shadow);
-}
-
-/* The Ask box reads as the page's centre: rounder than the panels around it. */
-.home-composer {
-  border-radius: 1rem;
-  transition: transform 300ms ease-in-out;
 }
 
 .home-fade {

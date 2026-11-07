@@ -28,6 +28,7 @@ ask:
   placeholder: Ask Human anything, or tell it what to do…
   submit: Ask
   suggestions:
+    aboutToBreach: Which of my requests are about to miss their service level, and what should I do first?
     attention: What needs my attention today?
     changedThisWeek: What changed in my projects this week?
     dataModel: Suggest a data model for tracking supplier contracts
@@ -36,12 +37,10 @@ ask:
     requestsPage: Add a page that lists open requests
     setupEmail: Help me set up outgoing email
     signupWho: Who can sign up to this instance right now?
+    summariseRequest: Summarise {ref} and what it needs from me next
+    waitingApproval: What is waiting for my approval?
     weeklySummary: Send me a summary of open requests every Monday
     whatCanIDo: What can I do in Human?
-attention:
-  empty: Nothing needs you right now. Updates on your work show up here.
-  seeAll: See all
-  title: Needs your attention
 chat:
   close: Back to the home page
 greeting:
@@ -49,7 +48,6 @@ greeting:
   evening: Good evening
   morning: Good morning
 recent:
-  title: Recent conversations
   untitled: New conversation
 saveError: Your choice could not be saved
 setupReminder:
@@ -171,3 +169,64 @@ wizard:
     later: Every step can be skipped. Whatever you skip stays on your home page as a checklist.
     lead: A few steps get this instance ready for your team. Here is what is ahead.
     title: Welcome
+today:
+  ask: Ask Human
+  continue: Continue
+  doneCount: One thing done today. | {count} things done today.
+  doneToday: Done today
+  late: '{n} late'
+  latest: Latest message · {when}
+  number:
+    '0': zero
+    '1': one
+    '10': ten
+    '2': two
+    '3': three
+    '4': four
+    '5': five
+    '6': six
+    '7': seven
+    '8': eight
+    '9': nine
+  now: Now
+  openApproval: Open in approvals
+  openRequest: Open in the Service Desk
+  openReminder: Open
+  opening:
+    afternoon: Good afternoon, {name}.
+    clear: You're clear, {name}.
+    evening: Good evening, {name}.
+    morning: Good morning, {name}.
+    nearly: Nearly there, {name}.
+  parts:
+    approvals: one approval is waiting for you | {count} approvals are waiting for you
+    dueMany: one thing is due today | {count} things are due today
+    dueOne: '{label} is due at {time}'
+    late: one request is late | {count} requests are late
+    waitingOn: '{name} is waiting for your signature'
+  nothing: Nothing is waiting on you.
+  reason:
+    approval: Asked by {name} {when}
+    approvalNoName: Asked {when}
+    breached: Past its deadline by {time}
+    due: Due at {time}
+    near: Due in {time}
+    open: Open, {priority} priority
+    reminder: Reminder at {time}
+  reminder: Reminder
+  reminderUntitled: Reminder
+  signatures: '{signed} of {needed} signed'
+  since:
+    date: Since {date}
+    morning: Since this morning
+    today: Since earlier today
+    weekday: Since {day}
+    yesterday: Since yesterday
+  sinceAll: See all
+  sinceEmpty: No new updates on your work.
+  then: Then
+  thenHint: In the order Home puts first
+  updates: '{n} updates'
+  waiting: One waiting on others | {count} waiting on others
+  waitingHide: Hide
+  waitingShow: Show

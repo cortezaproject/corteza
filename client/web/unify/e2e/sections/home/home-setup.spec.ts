@@ -87,7 +87,7 @@ test('the setup guide opens for an administrator with essential steps open', asy
   expect(logo && greeting && logo.y + logo.height <= greeting.y).toBe(true)
   expect(Math.abs(logo!.x + logo!.width / 2 - (greeting!.x + greeting!.width / 2))).toBeLessThan(2)
   await expect(byTestId(page, 'home-ask')).toHaveCount(0)
-  await expect(byTestId(page, 'home-rail')).toHaveCount(0)
+  await expect(byTestId(page, 'home-today')).toHaveCount(0)
 
   // The checklist opens the guide again, and a step's action opens it there.
   await byTestId(page, 'home-setup-open-guide').click()
@@ -104,7 +104,7 @@ test('the setup guide opens for an administrator with essential steps open', asy
   await page.getByRole('button', { name: 'Hide the checklist' }).click()
   await expect(byTestId(page, 'home-setup-reminder')).toBeVisible()
   await expect(byTestId(page, 'home-ask')).toBeVisible()
-  await expect(byTestId(page, 'home-rail')).toBeVisible()
+  await expect(byTestId(page, 'home-today')).toBeVisible()
   await byTestId(page, 'home-setup-reminder-continue').click()
   await expect(byTestId(page, 'home-wizard-step-aiProvider')).toBeVisible()
   await byTestId(page, 'home-wizard-later').click()

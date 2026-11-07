@@ -4,34 +4,34 @@ covers: Home.vue
 owner: fe
 depends-on:
   - client/web/unify/src/sections/home/builtinApps.js
+  - client/web/unify/src/sections/home/today.js
+  - client/web/unify/src/sections/home/composables/useToday.js
 touched-by:
   - client/web/unify/src/sections/home/index.js
 tests:
   - client/web/unify/e2e/sections/home/home-app.spec.ts
+  - client/web/unify/e2e/sections/home/home-setup.spec.ts
+  - client/web/unify/e2e/sections/home/home-today.spec.ts
 ---
 
 # Home view
 
 ## Intention
 
-The page a signed-in person starts from: setting the instance up, or a
-welcome, at the top; under it, centred in the height left, who they are
-greeted as, the assistant, and their recent conversations beside what needs
-their attention. The applications are in the topbar's app selector.
+The page a signed-in person starts the work day from: setting the instance
+up, or a welcome, at the top; under it Today — a sentence about the day, the
+one thing to do first with the rest in order under it, and the assistant,
+what changed while they were away and their recent conversations beside it.
+The applications are in the topbar's app selector.
 
 ## UX capabilities
 
-- Under the top, the greeting, the Ask box and the row of recent
-  conversations and attention sit together, centred in the height the page
-  has left.
-- Greeting by time of day with the person's first name (name, else handle,
-  else email), and today's date in the UI locale.
 - While the setup checklist is up (band `wizard` or `checklist`) it is the
-  page, centred in the page's height under any notice, with the greeting and
-  a line of welcome over it: no greeting, Ask box, recent conversations
-  or attention column until every step is done or the checklist is hidden.
-  Nothing besides the notices shows before the band is known, so the rest
-  never appears only to leave.
+  page, centred in the page's height under any notice, with the instance's
+  logo, the greeting and a line of welcome over it: no Today until every step
+  is done or the checklist is hidden. Nothing besides the notices shows
+  before the band is known, so the rest never appears only to leave. The
+  everyday page has no logo.
 - The router's `denied` and `homeUnavailable` query values each show a notice
   at the top of the page.
 - The band (`band.js`), at the top under any notice, once permissions,
@@ -46,12 +46,42 @@ their attention. The applications are in the topbar's app selector.
   that; it stays open until closed, whatever its steps do to the band. The
   first close records the wizard and the welcome as closed; a place picked on
   its last page closes it and goes there, as from the welcome.
-- Ask box, centred under the greeting: a three-line text box with Ask (the
-  send icon the assistant's own composer uses) beside it; Enter asks, Shift
-  and Enter breaks the line. Inside the box under the text, two suggestions,
-  each with its preset's icon in its hue, on one line with the ⋯ chip, are
-  drawn at random each visit from the presets the person can act on
-  (`askPresets.js`); the ⋯ chip opens every one of those presets in groups.
+- Today shows once its reads have answered (`useToday`), so the layout never
+  swaps under the person. Its header (`components/TodayHeader`):
+  - the date and time in the UI locale;
+  - the sentence (`sentence` in `today.js`): an opening by time of day with
+    the first name (name, else handle, else email) — "Nearly there" with one
+    thing left after 15:00, "You're clear" with nothing left and something
+    done today — then up to three parts, joined the way the locale lists
+    things: how many requests are late, who waits on the person's signature
+    (or how many approvals), what is due today (named when one). Each part is
+    a link to the first thing it names; late reads in orange. With nothing
+    waiting it says so, or how much was done today;
+  - the day line from 08 to 18: the late count before it, a pin per thing
+    with a time today (labels kept apart, a crowded pin keeps only its dot),
+    the time now, and the ticks and count of what was done today.
+- Under it, on the left (`lg` and up; one column under it, the work first):
+  - **Now** (`components/NowCard`): the first thing in the queue, why it is
+    first in a pill (late by, due in, due at, asked by whom and when, a
+    reminder's time), its title, type chip and status · priority; a request's
+    latest message (else its description) and its SLA bar; an approval's
+    signatures so far. Its button opens it where it is worked: the request's
+    Service Desk panel, the gate request's, a reminder's link.
+  - **Then** (`components/ThenList`): the rest of the queue in order, each a
+    row with its type chip, title, status or who asked, and its time or
+    priority in a pill; requests waiting on someone else (a customer, a third
+    party, or a paused clock) folded under a count with Show.
+- On the right: the Ask box (`components/AskBox`), then what changed while the
+  person was away (`components/SinceAway`), then Continue.
+- With nothing in the queue the Ask box takes the work's place, larger and
+  marked as the centre; the right column keeps Since and Continue.
+- Ask box: a text box with Ask (the send icon the assistant's own composer
+  uses); Enter asks, Shift and Enter breaks the line. Under the text two
+  suggestions, each with its preset's icon in its hue, and the ⋯ chip with
+  every preset the person can act on in groups (`askPresets.js`). What waits
+  comes first (`liveSuggestions`): summarise the most urgent request when one
+  is late or near, what waits for approval, what is about to breach; random
+  presets drawn once per visit fill the rest.
 - Asking, typed or a suggestion, queues the question and turns the page into
   the conversation (`?chat=1`): the box slides down to the foot of the page
   while the rest fades (at once under reduced motion), then `CAgentChat` fades
@@ -60,15 +90,14 @@ their attention. The applications are in the topbar's app selector.
   keeps for it), which sends the queued question as a new conversation. Its ✕, or the
   browser's Back, returns to the page; a page loaded on `?chat=1` opens the
   latest conversation. The drawer and this chat share the same conversations.
-- Recent conversations, under the Ask box on the left of one row, headed like
-  the attention panel beside it (its icon and title, the same height): the five
-  newest across the agents the drawer offers (`sidebarAgents`, read here
-  since the topbar's assistant button is not on Home), each opening in the
-  middle. Without any, attention takes the whole row; under 768 px the two
-  stack.
-- Needs your attention, on the right of that row: `CNotificationsDigest` over the shared notifications store; opening one
-  marks it read and opens what it points at; See all opens the notifications
-  sidebar.
+- Since: the unread notifications, one row per thing they are about
+  (`CNotificationsDigest` grouped, three rows), headed by how far back they go
+  (this morning, earlier today, yesterday, a weekday, a date); opening a row
+  marks every notification it groups read and opens what it points at; See
+  all opens the notifications sidebar.
+- Continue: the three newest conversations across the agents the drawer
+  offers (`sidebarAgents`, read here since the topbar's assistant button is
+  not on Home), each with when, opening in the middle.
 
 ## Routes
 
@@ -82,3 +111,5 @@ query.
   their own. The conversation fills the page's height instead, and its chat
   owns the scroller.
 - The greeting is a `div`: the topbar is the page's only `header`.
+- Today reads afresh on each visit and stores nothing: "since you were away"
+  is the unread notifications, not a saved last-visit time.

@@ -1,3 +1,5 @@
+import { isUrgent } from './yourWork'
+
 // What the Ask box under the greeting suggests: presets in groups, each shown
 // only to someone who can act on it, three of them on the box at random and
 // every one in the menu beside them.
@@ -58,3 +60,21 @@ export function pickSuggestions(presets, rank, count = 3) {
 // The tile hue of a preset: its concern's, else its kind's own.
 export const presetHue = (p, { concernHues, kindOf }) =>
   p.concern ? concernHues[p.concern] : kindOf(p.kind)?.hue
+
+// Suggestions from what waits on the person, most pressing first: the most
+// urgent request by its reference, what waits for their approval, and what is
+// about to breach when more than one is. requests are workRequests rows.
+export function liveSuggestions({ requests = [], approvals = 0 } = {}) {
+  const urgent = requests.filter(isUrgent)
+  const out = []
+  if (urgent[0]) {
+    out.push({
+      key: 'summariseRequest',
+      kind: 'system:project-request',
+      params: { ref: urgent[0].request.ref },
+    })
+  }
+  if (approvals) out.push({ key: 'waitingApproval', kind: 'system:project' })
+  if (urgent.length > 1) out.push({ key: 'aboutToBreach', kind: 'system:project-request' })
+  return out
+}
