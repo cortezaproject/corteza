@@ -233,3 +233,11 @@ The unify test helper (`@planetcrust/human-test-utils`) provides the APIs, i18n 
 ### The admin event log table has no spare width at 1280px
 
 At the e2e viewport (1280×720) the Admin › Event log table is already at its narrowest, so anything that widens a column's minimum, such as an icon or an unbreakable word in a description, makes the table scroll sideways. `event-log-chain.spec.ts` fails with `scrollWidth - clientWidth` above 1, while a 1440px screenshot looks fine. Text in the Event cell wraps anywhere (`whitespace-normal [overflow-wrap:anywhere]`); keep it that way when adding to the cell. `CEntityTag` sets `break-words`, which does not lower a column's minimum, so the Project column's tag gets `[&_span]:[overflow-wrap:anywhere]` from outside; a long e2e project name overflowed the table by 50px without it.
+
+### A component missing from `components` renders as nothing
+
+`const { CFormGroup } = components` gives `undefined` when `@planetcrust/human-vue`'s `components` export does not carry that name; `CFormGroup` is registered globally instead. The template then binds the local `undefined`, and Vue renders nothing in its place, with no warning in the console. A whole form group vanished from Desk settings › Intake this way, while unit tests passed. Destructure only what another file already destructures from `components`, and leave globally registered ones (`CFormGroup`) to the template.
+
+### Full-page e2e shots of the desk can come back blank
+
+`shot()` in `e2e/fixtures.ts` takes a `fullPage` screenshot. In `service-desk.spec.ts` several shots of desk lists (`service-desk-triage`, `-major`, `-overview`, `-approvals-every`) are the boot splash, 13 KB, even right after an assertion on the page passed, while ticket shots come out whole. For a demo picture of a desk list use `dev/agent/verify-ui.mjs` on the path instead.
