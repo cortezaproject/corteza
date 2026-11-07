@@ -30,4 +30,6 @@ errors:
   revisionNotInProject: The version must be one of this project's own.
   riskScenarioNotInProject: The risk scenario must be one of this version's own.
   staleData: Someone else changed this request after you opened it. Refresh to see the latest version.
+  notAwaitingTriage: This request is not awaiting triage.
+  advisorOff: The triage advisor is switched off in the desk settings.
   tooManyToAssign: Change at most 100 requests at once.

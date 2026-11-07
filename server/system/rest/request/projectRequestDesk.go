@@ -133,6 +133,11 @@ type (
 		// Each queue's owner and next review, by the queue
 		Queues map[string]types.DeskQueueSettings
 
+		// Advisor POST parameter
+		//
+		// The triage advisor: on, and the LLM provider and model it runs on (none: the default provider); kept when not sent
+		Advisor *types.DeskAdvisorSettings
+
 		// Reason POST parameter
 		//
 		// Why the settings change
@@ -405,9 +410,10 @@ func NewProjectRequestDeskSettings() *ProjectRequestDeskSettings {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskSettings) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"sla":    r.Sla,
-		"queues": r.Queues,
-		"reason": r.Reason,
+		"sla":     r.Sla,
+		"queues":  r.Queues,
+		"advisor": r.Advisor,
+		"reason":  r.Reason,
 	}
 }
 
@@ -419,6 +425,11 @@ func (r ProjectRequestDeskSettings) GetSla() types.DeskSLASettings {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskSettings) GetQueues() map[string]types.DeskQueueSettings {
 	return r.Queues
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskSettings) GetAdvisor() *types.DeskAdvisorSettings {
+	return r.Advisor
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -471,6 +482,18 @@ func (r *ProjectRequestDeskSettings) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["advisor[]"]; ok {
+				r.Advisor, err = types.ParseDeskAdvisor(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["advisor"]; ok {
+				r.Advisor, err = types.ParseDeskAdvisor(val)
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["reason"]; ok && len(val) > 0 {
 				r.Reason, err = val[0], nil
 				if err != nil {
@@ -506,6 +529,18 @@ func (r *ProjectRequestDeskSettings) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["queues"]; ok {
 			r.Queues, err = types.ParseDeskQueues(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["advisor[]"]; ok {
+			r.Advisor, err = types.ParseDeskAdvisor(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["advisor"]; ok {
+			r.Advisor, err = types.ParseDeskAdvisor(val)
 			if err != nil {
 				return err
 			}

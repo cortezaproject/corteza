@@ -26,6 +26,7 @@ type (
 		Delete(context.Context, *request.ProjectRequestDelete) (interface{}, error)
 		Assign(context.Context, *request.ProjectRequestAssign) (interface{}, error)
 		Triage(context.Context, *request.ProjectRequestTriage) (interface{}, error)
+		Advise(context.Context, *request.ProjectRequestAdvise) (interface{}, error)
 		Timeline(context.Context, *request.ProjectRequestTimeline) (interface{}, error)
 		People(context.Context, *request.ProjectRequestPeople) (interface{}, error)
 		AddPerson(context.Context, *request.ProjectRequestAddPerson) (interface{}, error)
@@ -44,6 +45,7 @@ type (
 		Delete       func(http.ResponseWriter, *http.Request)
 		Assign       func(http.ResponseWriter, *http.Request)
 		Triage       func(http.ResponseWriter, *http.Request)
+		Advise       func(http.ResponseWriter, *http.Request)
 		Timeline     func(http.ResponseWriter, *http.Request)
 		People       func(http.ResponseWriter, *http.Request)
 		AddPerson    func(http.ResponseWriter, *http.Request)
@@ -161,6 +163,22 @@ func NewProjectRequest(h ProjectRequestAPI) *ProjectRequest {
 			}
 
 			value, err := h.Triage(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		Advise: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectRequestAdvise()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Advise(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -293,6 +311,7 @@ func (h ProjectRequest) MountRoutes(r chi.Router, middlewares ...func(http.Handl
 		r.Delete("/projects/{projectID}/requests/{requestID}", h.Delete)
 		r.Post("/projects/{projectID}/requests/assign", h.Assign)
 		r.Post("/projects/{projectID}/requests/triage", h.Triage)
+		r.Post("/projects/{projectID}/requests/{requestID}/advise", h.Advise)
 		r.Get("/projects/{projectID}/requests/{requestID}/timeline", h.Timeline)
 		r.Get("/projects/{projectID}/requests/{requestID}/people", h.People)
 		r.Post("/projects/{projectID}/requests/{requestID}/people", h.AddPerson)

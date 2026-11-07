@@ -55,19 +55,21 @@ type (
 	}
 
 	ProjectRequestMeta struct {
-		Tags         []string          `json:"tags,omitempty"`
-		Fields       map[string]string `json:"fields,omitempty"`
-		Impact       string            `json:"impact,omitempty"`
-		Urgency      string            `json:"urgency,omitempty"`
-		Resolution   string            `json:"resolution,omitempty"`
-		ActionID     string            `json:"actionID,omitempty"`
-		Repeats      int               `json:"repeats,omitempty"`
-		LastFiredAt  *time.Time        `json:"lastFiredAt,omitempty"`
-		BlocksParent bool              `json:"blocksParent,omitempty"`
-		SLAPolicy    string            `json:"slaPolicy,omitempty"`
-		RespondMins  int               `json:"respondMins,omitempty"`
-		ResolveMins  int               `json:"resolveMins,omitempty"`
-		SLATold      map[string]string `json:"slaTold,omitempty"`
+		Tags         []string              `json:"tags,omitempty"`
+		Fields       map[string]string     `json:"fields,omitempty"`
+		Impact       string                `json:"impact,omitempty"`
+		Urgency      string                `json:"urgency,omitempty"`
+		Resolution   string                `json:"resolution,omitempty"`
+		ActionID     string                `json:"actionID,omitempty"`
+		Repeats      int                   `json:"repeats,omitempty"`
+		LastFiredAt  *time.Time            `json:"lastFiredAt,omitempty"`
+		BlocksParent bool                  `json:"blocksParent,omitempty"`
+		SLAPolicy    string                `json:"slaPolicy,omitempty"`
+		RespondMins  int                   `json:"respondMins,omitempty"`
+		ResolveMins  int                   `json:"resolveMins,omitempty"`
+		SLATold      map[string]string     `json:"slaTold,omitempty"`
+		Advice       *ProjectRequestAdvice `json:"advice,omitempty"`
+		TriageReason string                `json:"triageReason,omitempty"`
 	}
 )
 
@@ -298,6 +300,11 @@ func (r ProjectRequestMeta) Clone() *ProjectRequestMeta {
 		}
 	}
 
+	if r.Advice != nil {
+		v := *r.Advice
+		dup.Advice = &v
+	}
+
 	return &dup
 }
 
@@ -356,6 +363,14 @@ func (r ProjectRequestMeta) Diff(cmp *ProjectRequestMeta) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.SLATold, cmp.SLATold) {
 		out = append(out, &revisions.Change{Key: "slaTold", Old: []any{cmp.SLATold}, New: []any{r.SLATold}})
+	}
+
+	if !reflect.DeepEqual(r.Advice, cmp.Advice) {
+		out = append(out, &revisions.Change{Key: "advice", Old: []any{cmp.Advice}, New: []any{r.Advice}})
+	}
+
+	if r.TriageReason != cmp.TriageReason {
+		out = append(out, &revisions.Change{Key: "triageReason", Old: []any{cmp.TriageReason}, New: []any{r.TriageReason}})
 	}
 
 	return out

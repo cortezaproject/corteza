@@ -229,8 +229,11 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 	if err == nil && res.Resolved() {
 		svc.fileRegulatoryReport(ctx, res)
 	}
-
-	return res, svc.recordAction(ctx, aProps, ProjectRequestActionCreate, err)
+	err = svc.recordAction(ctx, aProps, ProjectRequestActionCreate, err)
+	if err == nil {
+		svc.adviseFiled(ctx, res)
+	}
+	return res, err
 }
 
 // insert stores a new request of the chain new.ProjectID names, numbered
@@ -337,6 +340,12 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		// its parent are the rule's.
 		upd.Meta.ActionID, upd.Meta.Repeats, upd.Meta.LastFiredAt = res.Meta.ActionID, res.Meta.Repeats, res.Meta.LastFiredAt
 		upd.Meta.BlocksParent = res.Meta.BlocksParent
+		// The advice is the advisor's; a reason sent replaces the one kept.
+		upd.Meta.Advice = res.Meta.Advice
+		if strings.TrimSpace(upd.Meta.TriageReason) == "" {
+			upd.Meta.TriageReason = res.Meta.TriageReason
+		}
+		upd.Meta.TriageReason = strings.TrimSpace(upd.Meta.TriageReason)
 		res.Meta = upd.Meta
 		res.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 		res.UpdatedAt = now()

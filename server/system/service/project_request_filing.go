@@ -201,6 +201,7 @@ func (svc *projectRequest) fileFromRule(ctx context.Context, r *types.ProjectMon
 		svc.log.Error("could not tell everyone a monitoring rule filed a request",
 			zap.Uint64("requestID", res.ID), zap.Error(err))
 	}
+	svc.adviseFiled(ctx, res)
 	return res, nil
 }
 

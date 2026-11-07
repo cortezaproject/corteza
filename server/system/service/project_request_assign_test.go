@@ -186,12 +186,12 @@ func TestProjectRequest_Triage(t *testing.T) {
 	require.False(t, stored(assigned.ID).Untriaged, "an assignment that confirms")
 	require.Equal(t, me.ID, stored(assigned.ID).AssigneeID)
 
-	set, err := svc.Triage(as, rev.ID, []uint64{bulk.ID, byHand.ID})
+	set, err := svc.Triage(as, rev.ID, []uint64{bulk.ID, byHand.ID}, false)
 	require.NoError(t, err)
 	require.Len(t, set, 2)
 	require.False(t, stored(bulk.ID).Untriaged, "confirmed in bulk")
 	require.Equal(t, []uint64{edited.ID}, waiting())
 
-	_, err = svc.Triage(as, rev.ID, nil)
+	_, err = svc.Triage(as, rev.ID, nil, false)
 	requireErrMessage(t, err, "pick at least one request")
 }

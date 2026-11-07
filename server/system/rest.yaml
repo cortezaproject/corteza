@@ -7026,6 +7026,7 @@ endpoints:
               }
             - { type: string, name: resolution, title: What was done and why it fixes it; required to resolve }
             - { type: bool, name: triaged, title: 'Takes it out of Triage: the caller has confirmed or reclassified it. Never puts one back' }
+            - { type: string, name: triageReason, title: 'Why it has another priority than the triage advisor recommended; kept when left empty' }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
 
       - name: delete
@@ -7058,6 +7059,16 @@ endpoints:
             - { type: uint64, name: projectID, required: true, title: Project ID }
           post:
             - { type: '[]string', name: requestID, required: true, title: Requests to confirm }
+            - { type: bool, name: accept, title: 'Confirm each as the triage advisor recommends, where it recommended something' }
+
+      - name: advise
+        method: POST
+        title: 'Ask the triage advisor again about a request awaiting triage; returns the request with what it said'
+        path: '/{requestID}/advise'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: requestID, required: true, title: Request ID }
 
       - name: timeline
         method: GET
@@ -7303,6 +7314,7 @@ endpoints:
           post:
             - { name: sla, type: 'types.DeskSLASettings', title: 'Service levels: targets by priority, warning percent, which waits pause', parser: 'types.ParseDeskSLASettings' }
             - { name: queues, type: 'map[string]types.DeskQueueSettings', title: 'Each queue''s owner and next review, by the queue', parser: 'types.ParseDeskQueues' }
+            - { name: advisor, type: '*types.DeskAdvisorSettings', title: 'The triage advisor: on, and the LLM provider and model it runs on (none: the default provider); kept when not sent', parser: 'types.ParseDeskAdvisor' }
             - { name: reason, type: string, required: true, title: Why the settings change }
 
   # Custom risk frameworks of a project row. The built-in fundamental-rights

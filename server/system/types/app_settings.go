@@ -85,6 +85,8 @@ type (
 			Queues map[string]DeskQueueSettings `kv:"queues,final" json:"queues"`
 			// The service levels requests are raised with.
 			SLA DeskSLASettings `kv:"sla,final" json:"sla"`
+			// The triage advisor: off unless switched on.
+			Advisor DeskAdvisorSettings `kv:"advisor,final" json:"advisor"`
 			// Every save of these settings, newest first.
 			ChangeLog []DeskChange `kv:"change-log,final" json:"changeLog"`
 		} `kv:"desk" json:"desk"`
@@ -900,6 +902,16 @@ func ParseDeskSLASettings(ss []string) (s DeskSLASettings, err error) {
 		return
 	}
 	return s, json.Unmarshal([]byte(ss[0]), &s)
+}
+
+// ParseDeskAdvisor reads the triage advisor's settings from a form value; nil
+// when none was sent.
+func ParseDeskAdvisor(ss []string) (*DeskAdvisorSettings, error) {
+	if len(ss) == 0 || ss[0] == "" {
+		return nil, nil
+	}
+	s := &DeskAdvisorSettings{}
+	return s, json.Unmarshal([]byte(ss[0]), s)
 }
 
 // ParseDeskQueues reads each queue's settings from a form value.

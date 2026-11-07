@@ -438,7 +438,8 @@
       "aiConversation running": "aiConversationRunning",
       "aiConversation stream": "aiConversationStream",
       "aiConversation stop": "aiConversationStop",
-      "projectRequest triage": "projectRequestTriage"
+      "projectRequest triage": "projectRequestTriage",
+      "projectRequest advise": "projectRequestAdvise"
     },
     "compose": {
       "namespace list": "findNamespaces",

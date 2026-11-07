@@ -1281,6 +1281,72 @@ func ProjectRequestErrOpenBacklogItems(mm ...*projectRequestActionProps) *errors
 	return e
 }
 
+// ProjectRequestErrNotAwaitingTriage returns "system:project-request.notAwaitingTriage" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrNotAwaitingTriage(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this request is not awaiting triage", nil),
+
+		errors.Meta("type", "notAwaitingTriage"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.notAwaitingTriage"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrAdvisorOff returns "system:project-request.advisorOff" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrAdvisorOff(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the triage advisor is switched off in the desk settings", nil),
+
+		errors.Meta("type", "advisorOff"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.advisorOff"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectRequestErrStaleData returns "system:project-request.staleData" as *errors.Error
 //
 // This function is auto-generated.

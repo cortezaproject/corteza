@@ -45,13 +45,24 @@ func (svc *projectRequest) Assign(ctx context.Context, projectID uint64, IDs []u
 }
 
 // Triage confirms the requests of the chain projectID belongs to that await
-// triage, as they are filed; one already triaged is left as it is. Either
-// every request is confirmed or none is, as with Assign.
-func (svc *projectRequest) Triage(ctx context.Context, projectID uint64, IDs []uint64) (types.ProjectRequestSet, error) {
-	return svc.bulkUpdate(ctx, projectID, IDs, func(*types.Project) (func(*types.ProjectRequest) bool, error) {
+// triage: with accept, each as its triage advisor recommends where it has a
+// recommendation, otherwise as it is filed. One already triaged is left as it
+// is. Either every request is confirmed or none is, as with Assign.
+func (svc *projectRequest) Triage(ctx context.Context, projectID uint64, IDs []uint64, accept bool) (types.ProjectRequestSet, error) {
+	return svc.bulkUpdate(ctx, projectID, IDs, func(p *types.Project) (func(*types.ProjectRequest) bool, error) {
 		return func(r *types.ProjectRequest) bool {
 			if !r.Untriaged {
 				return false
+			}
+			if accept && r.Meta.Advice.Valid() {
+				adv := *r.Meta.Advice
+				// One who has left the project since is recommended no more.
+				if adv.AssigneeID != 0 {
+					if ok, err := isProjectMember(ctx, svc.store, p, adv.AssigneeID); err != nil || !ok {
+						adv.AssigneeID = 0
+					}
+				}
+				applyAdvice(r, adv)
 			}
 			r.Untriaged = false
 			return true

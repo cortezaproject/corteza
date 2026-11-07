@@ -56,8 +56,12 @@ type requestDetail struct {
 	Tags        []string          `json:"tags"`
 	Fields      map[string]string `json:"fields"`
 	Resolution  string            `json:"resolution,omitempty"`
-	CreatedAt   time.Time         `json:"createdAt"`
-	UpdatedAt   *time.Time        `json:"updatedAt,omitempty"`
+	// What the triage advisor recommended, or why it could not, and why a
+	// person gave it another priority.
+	Advice       *sysTypes.ProjectRequestAdvice `json:"advice,omitempty"`
+	TriageReason string                         `json:"triageReason,omitempty"`
+	CreatedAt    time.Time                      `json:"createdAt"`
+	UpdatedAt    *time.Time                     `json:"updatedAt,omitempty"`
 
 	// Timeline is what was logged about it, newest first.
 	Timeline *sysService.RequestTimeline `json:"timeline,omitempty"`
@@ -117,6 +121,8 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 		Tags:           nonNil(r.Meta.Tags),
 		Fields:         fields,
 		Resolution:     r.Meta.Resolution,
+		Advice:         r.Meta.Advice,
+		TriageReason:   r.Meta.TriageReason,
 		CreatedAt:      r.CreatedAt,
 		UpdatedAt:      r.UpdatedAt,
 	}

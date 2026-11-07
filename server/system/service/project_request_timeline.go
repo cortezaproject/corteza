@@ -126,7 +126,7 @@ func (svc *projectRequest) Timeline(ctx context.Context, ID uint64) (*RequestTim
 				continue
 			}
 			for _, c := range a.Delta {
-				if c.Key == "assigneeID" {
+				if c.Key == "assigneeID" || c.Key == "meta.advice.assigneeID" {
 					markUserIDs(users, c.Old, c.New)
 				}
 			}

@@ -342,6 +342,11 @@ type (
 		// Takes it out of Triage: the caller has confirmed or reclassified it. Never puts one back
 		Triaged bool
 
+		// TriageReason POST parameter
+		//
+		// Why it has another priority than the triage advisor recommended; kept when left empty
+		TriageReason string
+
 		// UpdatedAt POST parameter
 		//
 		// Last update timestamp
@@ -392,6 +397,23 @@ type (
 		//
 		// Requests to confirm
 		RequestID []string
+
+		// Accept POST parameter
+		//
+		// Confirm each as the triage advisor recommends, where it recommended something
+		Accept bool
+	}
+
+	ProjectRequestAdvise struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// RequestID PATH parameter
+		//
+		// Request ID
+		RequestID uint64 `json:",string"`
 	}
 
 	ProjectRequestTimeline struct {
@@ -1302,6 +1324,7 @@ func (r ProjectRequestUpdate) Auditable() map[string]interface{} {
 		"fields":         r.Fields,
 		"resolution":     r.Resolution,
 		"triaged":        r.Triaged,
+		"triageReason":   r.TriageReason,
 		"updatedAt":      r.UpdatedAt,
 	}
 }
@@ -1394,6 +1417,11 @@ func (r ProjectRequestUpdate) GetResolution() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestUpdate) GetTriaged() bool {
 	return r.Triaged
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetTriageReason() string {
+	return r.TriageReason
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -1532,6 +1560,13 @@ func (r *ProjectRequestUpdate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["triageReason"]; ok && len(val) > 0 {
+				r.TriageReason, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["updatedAt"]; ok && len(val) > 0 {
 				r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
 				if err != nil {
@@ -1660,6 +1695,13 @@ func (r *ProjectRequestUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["triaged"]; ok && len(val) > 0 {
 			r.Triaged, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["triageReason"]; ok && len(val) > 0 {
+			r.TriageReason, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -1867,6 +1909,7 @@ func (r ProjectRequestTriage) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"projectID": r.ProjectID,
 		"requestID": r.RequestID,
+		"accept":    r.Accept,
 	}
 }
 
@@ -1878,6 +1921,11 @@ func (r ProjectRequestTriage) GetProjectID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestTriage) GetRequestID() []string {
 	return r.RequestID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestTriage) GetAccept() bool {
+	return r.Accept
 }
 
 // Fill processes request and fills internal variables
@@ -1901,6 +1949,12 @@ func (r *ProjectRequestTriage) Fill(req *http.Request) (err error) {
 		} else if err == nil {
 			// Multipart params
 
+			if val, ok := req.MultipartForm.Value["accept"]; ok && len(val) > 0 {
+				r.Accept, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -1917,6 +1971,13 @@ func (r *ProjectRequestTriage) Fill(req *http.Request) (err error) {
 		//        return err
 		//    }
 		//}
+
+		if val, ok := req.Form["accept"]; ok && len(val) > 0 {
+			r.Accept, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{
@@ -1925,6 +1986,53 @@ func (r *ProjectRequestTriage) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "projectID")
 		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRequestAdvise request
+func NewProjectRequestAdvise() *ProjectRequestAdvise {
+	return &ProjectRequestAdvise{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestAdvise) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"requestID": r.RequestID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestAdvise) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestAdvise) GetRequestID() uint64 {
+	return r.RequestID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestAdvise) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "requestID")
+		r.RequestID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}

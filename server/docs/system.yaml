@@ -6746,6 +6746,9 @@ paths:
                         schema:
                             type: object
                             properties:
+                                advisor:
+                                    type: object
+                                    description: 'The triage advisor: on, and the LLM provider and model it runs on (none: the default provider); kept when not sent'
                                 queues:
                                     type: object
                                     description: Each queue's owner and next review, by the queue
@@ -11370,6 +11373,9 @@ paths:
                                 title:
                                     type: string
                                     description: One line a service desk could read at a glance
+                                triageReason:
+                                    type: string
+                                    description: Why it has another priority than the triage advisor recommended; kept when left empty
                                 triaged:
                                     type: boolean
                                     description: 'Takes it out of Triage: the caller has confirmed or reclassified it. Never puts one back'
@@ -11380,6 +11386,36 @@ paths:
                                 urgency:
                                     type: string
                                     description: Urgency (high|medium|low); kept when left empty
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/requests/{requestID}/advise:
+        post:
+            operationId: projectRequest.advise
+            summary: Ask the triage advisor again about a request awaiting triage; returns the request with what it said
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -11716,6 +11752,9 @@ paths:
                         schema:
                             type: object
                             properties:
+                                accept:
+                                    type: boolean
+                                    description: Confirm each as the triage advisor recommends, where it recommended something
                                 requestID:
                                     type: array
                                     items:

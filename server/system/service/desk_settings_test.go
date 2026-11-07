@@ -29,6 +29,8 @@ func (s *deskSettingsStore) BulkSet(_ context.Context, vv types.SettingValueSet)
 			err = json.Unmarshal(v.Value, &s.current.Desk.SLA)
 		case "desk.queues":
 			err = json.Unmarshal(v.Value, &s.current.Desk.Queues)
+		case "desk.advisor":
+			err = json.Unmarshal(v.Value, &s.current.Desk.Advisor)
 		case "desk.change-log":
 			err = json.Unmarshal(v.Value, &s.current.Desk.ChangeLog)
 		}
@@ -163,4 +165,42 @@ func TestDeskSettings_PriorityTable(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "high", moved.Priority, "until it is reclassified")
 	require.Equal(t, 30, moved.Meta.RespondMins, "and its targets follow")
+}
+
+// The triage advisor is switched on with a reason like any desk change, on
+// an active provider or the default; a save that sends no advisor keeps it.
+func TestDeskSettings_Advisor(t *testing.T) {
+	s := newTestWorkItemStore(t)
+	ctx := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID()))
+	provider := &types.LlmProvider{ID: nextID(), Provider: "stand-in", Status: "active"}
+	require.NoError(t, store.CreateLlmProvider(ctx, s, provider))
+	t.Cleanup(func() { _ = store.DeleteLlmProviderByID(ctx, s, provider.ID) })
+	pid := strconv.FormatUint(provider.ID, 10)
+
+	defer func(cur *types.AppSettings) { CurrentSettings = cur }(CurrentSettings)
+	CurrentSettings = &types.AppSettings{}
+	desk := &deskSettings{store: s, settings: &deskSettingsStore{current: CurrentSettings}, ac: deskSettingsAC(true), current: func() *types.AppSettings { return CurrentSettings }}
+	save := func(adv *types.DeskAdvisorSettings) (*types.DeskChange, error) {
+		return desk.Update(ctx, DeskSettingsUpdate{Advisor: adv, Reason: "Try the advisor"})
+	}
+
+	require.False(t, CurrentSettings.Desk.Advisor.On, "off until switched on")
+
+	_, err := save(&types.DeskAdvisorSettings{On: true, ProviderID: strconv.FormatUint(nextID(), 10)})
+	require.ErrorContains(t, err, "the triage advisor runs on an active LLM provider")
+	_, err = save(&types.DeskAdvisorSettings{On: true, Model: "small"})
+	require.ErrorContains(t, err, "pick the provider the advisor's model belongs to")
+
+	entry, err := save(&types.DeskAdvisorSettings{On: true, ProviderID: pid, Model: " small "})
+	require.NoError(t, err)
+	require.Equal(t, []types.DeskSettingChange{
+		{Field: "advisor.on", Old: "false", New: "true"},
+		{Field: "advisor.providerID", Old: "", New: pid},
+		{Field: "advisor.model", Old: "", New: "small"},
+	}, entry.Changes)
+	require.Equal(t, types.DeskAdvisorSettings{On: true, ProviderID: pid, Model: "small"}, CurrentSettings.Desk.Advisor)
+
+	_, err = desk.Update(ctx, DeskSettingsUpdate{SLA: types.DeskSLASettings{WarnPct: 80}, Reason: "Warn later"})
+	require.NoError(t, err)
+	require.True(t, CurrentSettings.Desk.Advisor.On, "kept by a save that sends none")
 }

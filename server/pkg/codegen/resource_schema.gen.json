@@ -1554,7 +1554,9 @@
   "slaPolicy": "string",
   "respondMins": "int",
   "resolveMins": "int",
-  "slaTold": "map[string]string"
+  "slaTold": "map[string]string",
+  "advice": "ProjectRequestAdvice",
+  "triageReason": "string"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

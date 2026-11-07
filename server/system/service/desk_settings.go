@@ -13,6 +13,7 @@ import (
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/llm"
 	"github.com/crusttech/human/server/system/types"
 
 	a "github.com/crusttech/human/server/pkg/auth"
@@ -41,7 +42,9 @@ type (
 	DeskSettingsUpdate struct {
 		SLA    types.DeskSLASettings
 		Queues map[string]types.DeskQueueSettings
-		Reason string
+		// The triage advisor's; nil keeps them.
+		Advisor *types.DeskAdvisorSettings
+		Reason  string
 	}
 )
 
@@ -76,7 +79,15 @@ func (svc *deskSettings) Update(ctx context.Context, upd DeskSettingsUpdate) (*t
 	}
 
 	cur := svc.current().Desk
-	changes := deskChanges(cur.SLA, cur.Queues, upd.SLA, upd.Queues)
+	advisor := cur.Advisor
+	if upd.Advisor != nil {
+		advisor = *upd.Advisor
+		advisor.Model = strings.TrimSpace(advisor.Model)
+		if err := svc.checkAdvisor(ctx, advisor); err != nil {
+			return nil, err
+		}
+	}
+	changes := append(deskChanges(cur.SLA, cur.Queues, upd.SLA, upd.Queues), advisorChanges(cur.Advisor, advisor)...)
 	if len(changes) == 0 {
 		return nil, errors.InvalidData("nothing in the desk settings changed")
 	}
@@ -88,7 +99,7 @@ func (svc *deskSettings) Update(ctx context.Context, upd DeskSettingsUpdate) (*t
 	}
 
 	vv := types.SettingValueSet{}
-	for name, v := range map[string]any{"desk.sla": upd.SLA, "desk.queues": upd.Queues, "desk.change-log": log} {
+	for name, v := range map[string]any{"desk.sla": upd.SLA, "desk.queues": upd.Queues, "desk.advisor": advisor, "desk.change-log": log} {
 		raw, err := json.Marshal(v)
 		if err != nil {
 			return nil, err
@@ -105,6 +116,42 @@ func (svc *deskSettings) Update(ctx context.Context, upd DeskSettingsUpdate) (*t
 		}
 	}
 	return &entry, nil
+}
+
+// checkAdvisor refuses a provider that is not an active one agents could run
+// on; none named is the default provider.
+func (svc *deskSettings) checkAdvisor(ctx context.Context, s types.DeskAdvisorSettings) error {
+	if s.ProviderID == "" {
+		if s.Model != "" {
+			return errors.InvalidData("pick the provider the advisor's model belongs to")
+		}
+		return nil
+	}
+	id, err := strconv.ParseUint(s.ProviderID, 10, 64)
+	if err != nil {
+		return errors.InvalidData("no such LLM provider")
+	}
+	set, err := llm.ChatProviders(ctx, svc.store)
+	if err != nil {
+		return err
+	}
+	if set.FindByID(id) == nil {
+		return errors.InvalidData("the triage advisor runs on an active LLM provider")
+	}
+	return nil
+}
+
+// advisorChanges are the triage advisor's settings that changed.
+func advisorChanges(o, n types.DeskAdvisorSettings) (cc []types.DeskSettingChange) {
+	add := func(field, o, n string) {
+		if o != n {
+			cc = append(cc, types.DeskSettingChange{Field: field, Old: o, New: n})
+		}
+	}
+	add("advisor.on", fmt.Sprint(o.On), fmt.Sprint(n.On))
+	add("advisor.providerID", o.ProviderID, n.ProviderID)
+	add("advisor.model", o.Model, n.Model)
+	return
 }
 
 // rewarn moves the warning of every open request to the new share.

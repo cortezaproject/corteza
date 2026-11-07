@@ -17063,6 +17063,7 @@ export default class System {
       fields,
       resolution,
       triaged,
+      triageReason,
       updatedAt,
     } = (a as KV) || {}
     if (!projectID) {
@@ -17096,6 +17097,7 @@ export default class System {
       fields,
       resolution,
       triaged,
+      triageReason,
       updatedAt,
     }
     return this.api()
@@ -17214,7 +17216,7 @@ export default class System {
 
   // Confirm several requests awaiting triage at once, as they are filed, all or none
   async projectRequestTriage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, requestID } = (a as KV) || {}
+    const { projectID, requestID, accept } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -17230,6 +17232,7 @@ export default class System {
     }
     cfg.data = {
       requestID,
+      accept,
     }
     return this.api()
       .request(cfg)
@@ -17254,6 +17257,49 @@ export default class System {
   projectRequestTriageEndpoint(a: KV): string {
     const { projectID } = a || {}
     return `/projects/${projectID}/requests/triage`
+  }
+
+  // Ask the triage advisor again about a request awaiting triage; returns the request with what it said
+  async projectRequestAdvise(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectRequestAdviseEndpoint({
+        projectID,
+        requestID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestAdviseCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestAdvise(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestAdviseEndpoint(a: KV): string {
+    const { projectID, requestID } = a || {}
+    return `/projects/${projectID}/requests/${requestID}/advise`
   }
 
   // What happened to the request, newest first: raised, saved (with what changed), carried over
@@ -18196,7 +18242,7 @@ export default class System {
 
   // Save the Service Desk settings with why they change; the change is logged with who made it and when, and a new warning share moves every open request&#x27;s warning
   async projectRequestDeskSettings(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { sla, queues, reason } = (a as KV) || {}
+    const { sla, queues, advisor, reason } = (a as KV) || {}
     if (!reason) {
       throw Error('field reason is empty')
     }
@@ -18208,6 +18254,7 @@ export default class System {
     cfg.data = {
       sla,
       queues,
+      advisor,
       reason,
     }
     return this.api()

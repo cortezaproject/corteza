@@ -89,7 +89,8 @@ func withRequestFakes(t *testing.T) fakeRequests {
 			&sysTypes.ProjectRequest{
 				ID: 500, ProjectID: draftProjectID, RevisionID: activeProjectID, Type: sysTypes.ProjectRequestIncident, RefNo: 3,
 				Title: "Bulk deletion", Status: "new", Priority: "high", Source: "monitoring", RuleID: 81, Untriaged: true,
-				Meta:      sysTypes.ProjectRequestMeta{Tags: []string{"tickets"}, Impact: "high", Urgency: "high", Fields: map[string]string{"detection_method": "agent", "environment": "production"}},
+				Meta: sysTypes.ProjectRequestMeta{Tags: []string{"tickets"}, Impact: "high", Urgency: "high", Fields: map[string]string{"detection_method": "agent", "environment": "production"},
+					Advice: &sysTypes.ProjectRequestAdvice{Queue: "first_line", Impact: "high", Urgency: "high"}},
 				CreatedAt: time.Date(2026, 10, 22, 9, 0, 0, 0, time.UTC),
 			},
 			&sysTypes.ProjectRequest{ID: 501, ProjectID: otherProjectID, RevisionID: otherProjectID, Type: sysTypes.ProjectRequestTask, RefNo: 1, Title: "Elsewhere"},
@@ -224,6 +225,7 @@ func TestProjectRequestLookup(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Bulk deletion", out["title"])
 	assert.Equal(t, true, out["untriaged"])
+	assert.Equal(t, "first_line", out["advice"].(map[string]any)["queue"], "with what the triage advisor recommended")
 	assert.Equal(t, pid(activeProjectID), out["revisionID"])
 	assert.Equal(t, map[string]any{
 		"entries": []any{map[string]any{"actionID": "9", "at": "2026-10-22T09:00:00Z", "event": "created", "actorID": "7"}},

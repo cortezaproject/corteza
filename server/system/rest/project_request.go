@@ -47,7 +47,8 @@ type (
 		VersionTagger(ctx context.Context, rootID uint64) func(*types.ProjectRequest) ([]uint64, bool)
 		Timeline(ctx context.Context, id uint64) (*service.RequestTimeline, error)
 		Assign(ctx context.Context, projectID uint64, ids []uint64, assigneeID uint64, triaged bool) (types.ProjectRequestSet, error)
-		Triage(ctx context.Context, projectID uint64, ids []uint64) (types.ProjectRequestSet, error)
+		Triage(ctx context.Context, projectID uint64, ids []uint64, accept bool) (types.ProjectRequestSet, error)
+		Advise(ctx context.Context, id uint64) (*types.ProjectRequest, error)
 		People(ctx context.Context, id uint64) (*service.RequestPeople, error)
 		AddPerson(ctx context.Context, id, userID uint64, kind string) (*service.RequestPeople, error)
 		RemovePerson(ctx context.Context, id, userID uint64) (*service.RequestPeople, error)
@@ -164,7 +165,7 @@ func (ctrl *ProjectRequest) Update(ctx context.Context, r *request.ProjectReques
 		AiSystemID:     r.AiSystemID,
 		DueAt:          r.DueAt,
 		Untriaged:      !r.Triaged,
-		Meta:           types.ProjectRequestMeta{Impact: r.Impact, Urgency: r.Urgency, Tags: r.Tags, Fields: r.Fields, Resolution: r.Resolution},
+		Meta:           types.ProjectRequestMeta{Impact: r.Impact, Urgency: r.Urgency, Tags: r.Tags, Fields: r.Fields, Resolution: r.Resolution, TriageReason: r.TriageReason},
 		UpdatedAt:      r.UpdatedAt,
 	})
 	if err != nil {
@@ -246,11 +247,22 @@ func (ctrl *ProjectRequest) Triage(ctx context.Context, r *request.ProjectReques
 	if err != nil {
 		return nil, err
 	}
-	set, err := ctrl.projectRequest.Triage(ctx, r.ProjectID, ids)
+	set, err := ctrl.projectRequest.Triage(ctx, r.ProjectID, ids, r.Accept)
 	if err != nil {
 		return nil, err
 	}
 	return ctrl.setPayload(ctx, r.ProjectID, set), nil
+}
+
+func (ctrl *ProjectRequest) Advise(ctx context.Context, r *request.ProjectRequestAdvise) (interface{}, error) {
+	if _, err := ctrl.load(ctx, r.ProjectID, r.RequestID); err != nil {
+		return nil, err
+	}
+	res, err := ctrl.projectRequest.Advise(ctx, r.RequestID)
+	if err != nil {
+		return nil, err
+	}
+	return ctrl.payload(ctx, res), nil
 }
 
 // requestIDs is a list of request IDs as numbers.

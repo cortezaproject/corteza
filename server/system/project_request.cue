@@ -35,6 +35,10 @@ _project_requestDefs: {
 		// The stage each clock was last told of (respond, resolve: warned or
 		// breached), so the desk tells of each once.
 		{name: "SLATold", goType: "map[string]string", json: "slaTold,omitempty"},
+		// What the triage advisor recommended for it, or why it could not.
+		{name: "Advice", goType: "*ProjectRequestAdvice", json: "advice,omitempty"},
+		// Why a person gave it another priority than the advisor recommended.
+		{name: "TriageReason", type: "string", json: "triageReason,omitempty"},
 	]}
 }
 

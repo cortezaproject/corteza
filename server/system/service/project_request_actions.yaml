@@ -179,6 +179,14 @@ errors:
     message: "resolving this request needs its required backlog items done first"
     severity: warning
 
+  - error: notAwaitingTriage
+    message: "this request is not awaiting triage"
+    severity: warning
+
+  - error: advisorOff
+    message: "the triage advisor is switched off in the desk settings"
+    severity: warning
+
   - error: staleData
     message: "request was modified by someone else after you've opened it. Please refresh to see the latest updated version"
     severity: warning
