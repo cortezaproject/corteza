@@ -8,6 +8,7 @@ depends-on:
   - lib/vue/src/stores/useRightSidebarStore.ts
 touched-by: []
 tests:
+  - lib/vue/src/components/notifications/CNotificationsDigest.test.ts
   - lib/vue/src/components/notifications/types/NotificationSimple.test.ts
 ---
 
@@ -29,7 +30,13 @@ websocket delivery live in `useNotificationsStore`; this folder is the view.
 - `Notifications.vue` — tabs (unread/all), mark-all-read, mute toggle.
 - `CNotificationsDigest.vue` — the newest unread notifications (`limit`, 4) as
   a short list for a page with other things on it. Presentational: the host
-  passes `notifications` and handles `open` and `see-all`.
+  passes `notifications` and handles `open` and `see-all`. `grouped` makes
+  the unread ones about the same thing one row under the newest, with its
+  count (`countLabel`), and `open` then carries every member so the host can
+  mark them all read; `bare` drops the header for a host that heads the list.
+- `groupNotifications.ts` — what a notification is about (its link, else its
+  record, else its page, else its title) and the groups that follow, newest
+  first.
 - `NotificationList.vue` / `NotificationItem.vue` — list + row; row emits
   `mark-read`/`mark-unread`/`delete` and resolves record links via `$ComposeAPI`.
 - `types/` — per-kind bodies (NotificationSimple, NotificationRecord). Nothing

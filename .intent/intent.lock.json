@@ -5531,10 +5531,15 @@
       "doc": "lib/vue/src/components/notifications/notifications.intent.md",
       "t": "2026-11-06"
     },
-    "lib/vue/src/components/notifications/CNotificationsDigest.vue": {
-      "h": "de19d9d8620d",
+    "lib/vue/src/components/notifications/CNotificationsDigest.test.ts": {
+      "h": "9b1a39c5c7da",
       "doc": "lib/vue/src/components/notifications/notifications.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-07"
+    },
+    "lib/vue/src/components/notifications/CNotificationsDigest.vue": {
+      "h": "2ff68221da71",
+      "doc": "lib/vue/src/components/notifications/notifications.intent.md",
+      "t": "2026-11-07"
     },
     "lib/vue/src/components/notifications/CNotificationSidebar.vue": {
       "h": "f7d69f9264ec",
@@ -5545,6 +5550,11 @@
       "h": "204546bcda29",
       "doc": "lib/vue/src/components/notifications/notifications.intent.md",
       "t": "2026-07-23"
+    },
+    "lib/vue/src/components/notifications/groupNotifications.ts": {
+      "h": "0e90881997cb",
+      "doc": "lib/vue/src/components/notifications/notifications.intent.md",
+      "t": "2026-11-07"
     },
     "lib/vue/src/components/notifications/index.ts": {
       "h": "731c23020df2",
