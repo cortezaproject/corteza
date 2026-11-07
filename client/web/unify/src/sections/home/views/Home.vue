@@ -142,10 +142,13 @@
             <div class="flex min-w-0 flex-col gap-4">
               <template v-if="!idle">
                 <NowCard
+                  :key="today.work.value.items[0].key"
                   :item="today.work.value.items[0]"
                   :names="today.names.value"
                   :now="today.now.value"
                   @go="go"
+                  @later="today.putOff"
+                  @done="today.load()"
                 />
                 <ThenList
                   v-if="today.work.value.items.length > 1 || today.work.value.waiting.length"

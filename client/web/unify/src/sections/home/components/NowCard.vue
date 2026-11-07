@@ -52,14 +52,13 @@
       }}
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <Button
-        v-if="openTo"
-        :label="openLabel"
-        data-test-id="home-now-open"
-        @click="$emit('go', item)"
-      />
-    </div>
+    <NowActions
+      :item="item"
+      :messages="messages"
+      @go="$emit('go', $event)"
+      @later="$emit('later', $event)"
+      @done="done"
+    />
   </section>
 </template>
 
@@ -73,20 +72,20 @@ import { stageByKey } from '../../project/config/stages'
 import { useRoleText } from '../../project/composables/useRoleText'
 import RequestSlaClock from '../../project/components/requests/RequestSlaClock.vue'
 import { useSlaText } from '../../project/components/requests/useSla'
-import { itemRoute } from '../yourWork'
+import NowActions from './NowActions.vue'
 
 const { CPill, CTypeChip } = components
 
 // The one thing first on Today, with what the person needs to act on it: a
 // request's latest message and clock, an approval's signatures, a reminder's
-// time; and where it opens.
+// time; and what they can do about it in place (NowActions).
 const props = defineProps({
   item: { type: Object, required: true },
   names: { type: Object, default: () => ({}) },
   now: { type: Number, required: true },
 })
 
-defineEmits(['go'])
+const emit = defineEmits(['go', 'later', 'done'])
 
 const $SystemAPI = inject('$SystemAPI')
 const { t, locale } = useI18n()
@@ -183,36 +182,34 @@ const reason = computed(() => {
   return { tone: 'attention', text: t('home.today.reason.reminder', { time: time(at) }) }
 })
 
-const openTo = computed(() => itemRoute(props.item))
-const openLabel = computed(() =>
-  t(
-    {
-      request: 'home.today.openRequest',
-      approval: 'home.today.openApproval',
-      reminder: 'home.today.openReminder',
-    }[props.item.kind],
-  ),
-)
-
 // The newest message on a request, else its description.
 const messages = ref([])
+async function loadMessages(id) {
+  if (!id) return
+  try {
+    const list = await $SystemAPI.projectRequestMessages({
+      projectID: request.value.projectID,
+      requestID: id,
+    })
+    messages.value = Array.isArray(list) ? list : list?.set || []
+  } catch {
+    // the description stands in
+  }
+}
 watch(
   () => props.item.kind === 'request' && request.value.requestID,
-  async id => {
+  id => {
     messages.value = []
-    if (!id) return
-    try {
-      const list = await $SystemAPI.projectRequestMessages({
-        projectID: request.value.projectID,
-        requestID: id,
-      })
-      messages.value = Array.isArray(list) ? list : list?.set || []
-    } catch {
-      // the description stands in
-    }
+    loadMessages(id)
   },
   { immediate: true },
 )
+
+// A note just posted shows as the latest message.
+async function done(item) {
+  if (item.kind === 'request') await loadMessages(request.value.requestID)
+  emit('done', item)
+}
 const latest = computed(() => {
   const newest = [...messages.value].sort(
     (a, b) => new Date(b.createdAt) - new Date(a.createdAt),

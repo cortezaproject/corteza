@@ -222,7 +222,7 @@
       "t": "2026-11-07"
     },
     "client/web/unify/e2e/sections/home/home-today.spec.ts": {
-      "h": "d2f669afd2b2",
+      "h": "afe1a3b1be10",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-07"
     },
@@ -2386,8 +2386,13 @@
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-07"
     },
+    "client/web/unify/src/sections/home/components/NowActions.vue": {
+      "h": "f0cb6cdd84d9",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-07"
+    },
     "client/web/unify/src/sections/home/components/NowCard.vue": {
-      "h": "e727533397f9",
+      "h": "52148d16bc69",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-07"
     },
@@ -2427,7 +2432,7 @@
       "t": "2026-11-07"
     },
     "client/web/unify/src/sections/home/components/TodayHeader.vue": {
-      "h": "0517401a2d24",
+      "h": "c370d92b831a",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-07"
     },
@@ -2487,7 +2492,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/composables/useToday.js": {
-      "h": "674b86af4457",
+      "h": "8a5c7a6d01b6",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-07"
     },
@@ -2497,17 +2502,17 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/today.js": {
-      "h": "ea2114d323ff",
+      "h": "976eb447ec4a",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-07"
     },
     "client/web/unify/src/sections/home/today.test.js": {
-      "h": "5f80fbb9d96d",
+      "h": "b9bc2e907bb4",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-07"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "0e7b551bf75a",
+      "h": "5cf2d55b6540",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-07"
     },

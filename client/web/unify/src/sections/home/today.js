@@ -42,7 +42,10 @@ const priorityRank = p => {
 //   2  a request near its deadline, the soonest first
 //   3  what is due today by its time: request deadlines and reminders
 //   4  every other request, by priority
-export function queue({ rows = [], approvals = [], reminders = [], now = Date.now() }) {
+//
+// What the person put off ("Not now", keys in later) goes after the rest, in
+// the same order among itself, and keeps its tier.
+export function queue({ rows = [], approvals = [], reminders = [], later = [], now = Date.now() }) {
   const end = endOfDay(now).getTime()
   const items = []
   const waiting = []
@@ -84,7 +87,9 @@ export function queue({ rows = [], approvals = [], reminders = [], now = Date.no
     items.push({ kind: 'reminder', key: `m${r.reminderID}`, tier: 3, sort: at, at, reminder: r })
   }
 
-  items.sort((a, b) => a.tier - b.tier || a.sort - b.sort)
+  const putOff = new Set(later)
+  for (const i of items) i.later = putOff.has(i.key)
+  items.sort((a, b) => a.later - b.later || a.tier - b.tier || a.sort - b.sort)
   return { items, waiting }
 }
 

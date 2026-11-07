@@ -170,6 +170,37 @@ wizard:
     lead: A few steps get this instance ready for your team. Here is what is ahead.
     title: Welcome
 today:
+  act:
+    dismissed: Reminder marked as done
+    done: Done
+    draft: Draft it with Human
+    draftEmpty: Human did not write a draft
+    draftFailed: Human could not draft the note
+    draftPrompt: |-
+      Draft a short note for the team working on the service desk request {ref}, "{title}" (status: {status}).
+      What was reported: {description}
+      The team's latest messages, oldest first:
+      {latest}
+      In three sentences at most, say what you would do next and what you need from the others. Write only the note, in plain sentences, with no greeting, preamble or restating of the request.
+    drafting: Drafting…
+    failed: That did not go through
+    notNow: Not now
+    noteHint: Only the people who work this request see notes, never the person who raised it.
+    notePlaceholder: A note for the team on {ref}…
+    post: Post note
+    posted: Note posted
+    postFailed: The note could not be posted
+    sign: Sign
+    signed: Signed
+    signFailed: The signature could not be saved
+    signNote: What you checked before signing (required)
+    signNoteOptional: What you checked before signing (optional)
+    snoozeHour: In an hour
+    snoozeTomorrow: Tomorrow at 9:00
+    snoozed: Reminder moved
+    start: Start work
+    started: Work started
+    startFailed: The request could not be started
   ask: Ask Human
   continue: Continue
   doneCount: One thing done today. | {count} things done today.
@@ -204,6 +235,7 @@ today:
     dueOne: '{label} is due at {time}'
     late: one request is late | {count} requests are late
     waitingOn: '{name} is waiting for your signature'
+    wasDue: '{label} was due at {time}'
   nothing: Nothing is waiting on you.
   reason:
     approval: Asked by {name} {when}

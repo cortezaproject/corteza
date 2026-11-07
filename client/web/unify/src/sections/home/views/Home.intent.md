@@ -54,7 +54,8 @@ The applications are in the topbar's app selector.
     thing left after 15:00, "You're clear" with nothing left and something
     done today — then up to three parts, joined the way the locale lists
     things: how many requests are late, who waits on the person's signature
-    (or how many approvals), what is due today (named when one). Each part is
+    (or how many approvals), what is due today (named when one, "was due"
+    once its time has passed). Each part is
     a link to the first thing it names; late reads in orange. With nothing
     waiting it says so, or how much was done today;
   - the day line from 08 to 18: the late count before it, a pin per thing
@@ -65,8 +66,21 @@ The applications are in the topbar's app selector.
     first in a pill (late by, due in, due at, asked by whom and when, a
     reminder's time), its title, type chip and status · priority; a request's
     latest message (else its description) and its SLA bar; an approval's
-    signatures so far. Its button opens it where it is worked: the request's
-    Service Desk panel, the gate request's, a reminder's link.
+    signatures so far. What the person can do about it in place
+    (`components/NowActions`), each saved at once, with a toast, and Today
+    read again:
+    - a request: a note to the people who work it, posted to its discussion
+      (never shown to whoever raised it, which the box says); **Draft it with
+      Human** asks the drawer's assistant for a first draft from the request
+      and its five latest messages and puts it in the box to edit; **Start
+      work** on a new request saves it as listed with In progress, its first
+      response;
+    - an approval: **Sign**, with what was checked in a note — required unless
+      the gate's settings ask for no evidence;
+    - a reminder: **Done**, or moved to in an hour or to 9:00 tomorrow;
+    - any of them: **Not now** puts it after everything else for the browser
+      session, and the button opens it where it is worked: the request's
+      Service Desk panel, the gate request's, a reminder's link.
   - **Then** (`components/ThenList`): the rest of the queue in order, each a
     row with its type chip, title, status or who asked, and its time or
     priority in a pill; requests waiting on someone else (a customer, a third
@@ -111,5 +125,7 @@ query.
   their own. The conversation fills the page's height instead, and its chat
   owns the scroller.
 - The greeting is a `div`: the topbar is the page's only `header`.
-- Today reads afresh on each visit and stores nothing: "since you were away"
-  is the unread notifications, not a saved last-visit time.
+- Today reads afresh on each visit and after each action, and stores nothing
+  on the server of its own: "since you were away" is the unread
+  notifications, not a saved last-visit time, and "Not now" lives in the
+  browser session.

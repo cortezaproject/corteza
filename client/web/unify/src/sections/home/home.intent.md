@@ -81,7 +81,8 @@ instance up for someone who can, a once-only welcome for everyone else.
     on the person (oldest first), a request near its deadline, what is due
     today by time (request deadlines and reminders), the rest by priority.
     Requests waiting on someone else (`waiting_customer`, `third_party`, or a
-    paused clock) go apart.
+    paused clock) go apart. What the person put off goes after the rest,
+    keeping its tier.
   - `dayLine`: the late count, and a pin for each thing with a time today
     that is not late, placed between 08 and 18.
   - `sentence`: the opening and the parts (see `views/Home.intent.md`).
@@ -98,6 +99,8 @@ instance up for someone who can, a once-only welcome for everyone else.
   those resolved since the start of today, every gate request with each
   project's roles and the names of who asked, only when the person can open
   the Service Desk; their reminders up to the end of today, for everyone.
+  `putOff` keeps what the person put off in `sessionStorage`
+  (`home.today.later`).
 - `composables/useInstanceSetup.js` — the instance facts, each read only with
   its step's permission: an LLM provider exists, `smtp.servers` has a host,
   `auth.internal.signup.enabled` (never stored reads as closed) and
@@ -116,7 +119,7 @@ instance up for someone who can, a once-only welcome for everyone else.
   every step, the essential ones still open, and "Continue setup"),
   `WelcomeCard`, and
   `StarterButtons` (the welcome's places to go, also the guide's last page);
-  Today's `TodayHeader`, `NowCard`, `ThenList`, `SinceAway` and `AskBox`.
+  Today's `TodayHeader`, `NowCard` with `NowActions`, `ThenList`, `SinceAway` and `AskBox`.
 - `components/wizard/` — the setup guide: `WelcomeWizard` is a dialog of one
   fixed height that walks a welcome page and then each step the person may
   do, with Back, Skip (Next once a step is done) and Finish later (not on the
@@ -143,7 +146,11 @@ instance up for someone who can, a once-only welcome for everyone else.
   Today reads the Service Desk list (`workerID`, open statuses; and resolved
   ones with `resolvedAfter`), the gate requests, each project's roles, a
   request's messages, users by ID, and reminders (`assignedTo`,
-  `scheduledUntil`); it writes nothing; `useAgentChatStore` (the
+  `scheduledUntil`). The Now card writes through the same APIs the Service
+  Desk and approvals use: a request message, a request update (status only,
+  the rest as listed), a gate signature, a reminder dismissed or snoozed; and
+  runs the drawer's assistant once for a draft (`agentExec`, which keeps the
+  conversation in the person's history); `useAgentChatStore` (the
   agents when it holds none, each agent's history, `queuePrompt`, opening a
   past conversation) and `useRightSidebarStore` (opens `notifications`).
 

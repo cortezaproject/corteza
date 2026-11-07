@@ -7,6 +7,8 @@ import { dueReminders, waitingApprovals, workRequests } from '../yourWork'
 // requests they work and the gate requests waiting on them (both only when
 // they can open the Service Desk), their reminders, and what of these they
 // finished today. Each source loads on its own; one that fails stays empty.
+// What the person put off ("Not now") stays at the end of the queue for the
+// browser session.
 export function useToday({ $SystemAPI, userID, canDesk }) {
   const rawRequests = ref([])
   const resolved = ref([])
@@ -16,6 +18,7 @@ export function useToday({ $SystemAPI, userID, canDesk }) {
   const names = ref({})
   const loaded = ref(false)
   const now = ref(Date.now())
+  const later = ref(readLater())
 
   const startOfToday = () => {
     const d = new Date()
@@ -31,7 +34,13 @@ export function useToday({ $SystemAPI, userID, canDesk }) {
   const rows = computed(() => workRequests(rawRequests.value, { now: now.value }))
   const due = computed(() => dueReminders(reminders.value.filter(r => !r.dismissedAt)))
   const work = computed(() =>
-    queue({ rows: rows.value, approvals: signable.value, reminders: due.value, now: now.value }),
+    queue({
+      rows: rows.value,
+      approvals: signable.value,
+      reminders: due.value,
+      later: later.value,
+      now: now.value,
+    }),
   )
   const done = computed(() =>
     doneToday({
@@ -107,5 +116,25 @@ export function useToday({ $SystemAPI, userID, canDesk }) {
     loaded.value = true
   }
 
-  return { rows, work, done, names, loaded, now, load }
+  function putOff(item) {
+    later.value = [...later.value.filter(k => k !== item.key), item.key]
+    try {
+      sessionStorage.setItem(LATER_KEY, JSON.stringify(later.value))
+    } catch {
+      // kept for this visit only
+    }
+  }
+
+  return { rows, work, done, names, loaded, now, load, putOff }
+}
+
+const LATER_KEY = 'home.today.later'
+
+function readLater() {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(LATER_KEY) || '[]')
+    return Array.isArray(list) ? list.map(String) : []
+  } catch {
+    return []
+  }
 }

@@ -90,6 +90,18 @@ describe('queue', () => {
     expect(waiting.map(i => i.row.request.ref)).toEqual(['customer', 'paused'])
     expect(waitsOnOthers(waiting[0].row)).toBe(true)
   })
+
+  it('puts what was put off after the rest, keeping its tier and order', () => {
+    const { items } = queue({
+      rows: rows([raw('late', { left: -2 }), raw('later-late', { left: -9 }), raw('rest')]),
+      reminders: [reminder('later-rem', 1)],
+      later: ['rlater-late', 'mlater-rem'],
+      now: NOW,
+    })
+    const name = i => (i.kind === 'request' ? i.row.request.ref : i.reminder.reminderID)
+    expect(items.map(name)).toEqual(['late', 'rest', 'later-late', 'later-rem'])
+    expect(items.find(i => name(i) === 'later-late')).toMatchObject({ tier: 0, later: true })
+  })
 })
 
 describe('dayLine', () => {

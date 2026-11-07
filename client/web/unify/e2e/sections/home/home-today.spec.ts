@@ -49,9 +49,21 @@ type Data = {
   notifications?: unknown[]
 }
 
-// Answers Today's reads with the given sets; returns the desk-list URLs read.
+type Call = { method: string; path: string; body: any }
+
+// Answers Today's reads with the given sets, and its writes with what they
+// would return; gives back the desk-list URLs read and every write made.
 const todayData = async (page: Page, data: Data) => {
   const deskReads: string[] = []
+  const calls: Call[] = []
+  const record = (route: any) => {
+    const req = route.request()
+    calls.push({
+      method: req.method(),
+      path: new URL(req.url()).pathname.replace(/^\/api\/system/, ''),
+      body: req.postDataJSON(),
+    })
+  }
   await page.route(/\/api\/system\/project-requests\/(\?.*)?$/, route => {
     const url = route.request().url()
     deskReads.push(url)
@@ -74,8 +86,12 @@ const todayData = async (page: Page, data: Data) => {
       }),
     ),
   )
-  await page.route(/\/api\/system\/projects\/9100\/requests\/\d+\/messages/, route =>
-    route.fulfill(
+  await page.route(/\/api\/system\/projects\/9100\/requests\/\d+\/messages/, route => {
+    if (route.request().method() === 'POST') {
+      record(route)
+      return route.fulfill(json({ messageID: '9602', body: route.request().postDataJSON().body }))
+    }
+    return route.fulfill(
       json([
         {
           messageID: '9601',
@@ -84,8 +100,37 @@ const todayData = async (page: Page, data: Data) => {
           createdBy: '1',
         },
       ]),
+    )
+  })
+  await page.route(/\/api\/system\/projects\/9100\/requests\/\d+$/, route => {
+    record(route)
+    return route.fulfill(json({ ...route.request().postDataJSON(), requestID: '9001' }))
+  })
+  await page.route(/\/api\/system\/projects\/9101\/gates$/, route =>
+    route.fulfill(json({ settings: { evidence: 'required' }, requests: [] })),
+  )
+  await page.route(/\/api\/system\/projects\/9101\/gates\/requests\/\d+\/sign$/, route => {
+    record(route)
+    return route.fulfill(json({ settings: {}, requests: [] }))
+  })
+  await page.route(/\/api\/system\/reminder\/\d+\/(dismiss|snooze)$/, route => {
+    record(route)
+    return route.fulfill(json({ reminderID: '9401' }))
+  })
+  await page.route(/\/api\/system\/agents\/(\?.*)?$/, route =>
+    route.fulfill(
+      json({
+        filter: {},
+        set: [{ agentID: '9700', handle: 'assistant', status: 'active', meta: { system: true } }],
+      }),
     ),
   )
+  await page.route(/\/api\/system\/agents\/9700\/exec$/, route => {
+    record(route)
+    return route.fulfill(
+      json({ output: 'Check the import log first.', status: 'completed', conversationID: '9800' }),
+    )
+  })
   await page.route(/\/api\/system\/users\/\?/, route =>
     route.fulfill(json({ filter: {}, set: [{ userID: '1', name: 'Maja Kovač' }] })),
   )
@@ -95,7 +140,7 @@ const todayData = async (page: Page, data: Data) => {
   await page.route(/\/api\/system\/notification\/(\?.*)?$/, route =>
     route.fulfill(json({ filter: {}, set: data.notifications || [] })),
   )
-  return deskReads
+  return { deskReads, calls }
 }
 
 const request = (
@@ -238,7 +283,7 @@ test('without the Service Desk, Today reads no requests', async ({ page }) => {
     )
     await route.fulfill({ response: res, json: body })
   })
-  const deskReads = await todayData(page, {
+  const { deskReads } = await todayData(page, {
     ...busyDay,
     reminders: [],
   })
@@ -248,4 +293,73 @@ test('without the Service Desk, Today reads no requests', async ({ page }) => {
   await expect(byTestId(page, 'home-today-nothing')).toHaveText('Nothing is waiting on you.')
   await expect(byTestId(page, 'home-now')).toHaveCount(0)
   expect(deskReads).toHaveLength(0)
+})
+
+test('the Now card acts in place and puts things off', async ({ page }) => {
+  await page.clock.setSystemTime(NOW)
+  await setupClosed(page)
+  const { calls } = await todayData(page, {
+    ...busyDay,
+    open: [
+      request('9001', 'INC-9001', 'incident', -2, 'low', 'new'),
+      ...(busyDay.open as any[]).filter(r => r.requestID !== '9001'),
+    ],
+  })
+  await page.goto('/?stay=1')
+  await expect(byTestId(page, 'home-now-title')).toHaveText('INC-9001 · INC-9001 title', {
+    timeout: 20000,
+  })
+  const last = (path: RegExp) => calls.filter(c => path.test(c.path)).at(-1)
+
+  // Human drafts the note from the request; the person posts it.
+  await byTestId(page, 'home-now-draft').click()
+  await expect(byTestId(page, 'home-now-note')).toHaveValue('Check the import log first.')
+  expect(last(/\/agents\/9700\/exec$/)?.body.input).toContain('INC-9001')
+  await byTestId(page, 'home-now-post').click()
+  await expect(page.locator('.p-toast-message', { hasText: 'Note posted' })).toBeVisible()
+  expect(last(/\/messages$/)).toMatchObject({
+    method: 'POST',
+    path: '/projects/9100/requests/9001/messages',
+    body: { body: 'Check the import log first.' },
+  })
+
+  // A new request is started from here: saved as listed, In progress.
+  await byTestId(page, 'home-now-start').click()
+  await expect(page.locator('.p-toast-message', { hasText: 'Work started' })).toBeVisible()
+  expect(last(/\/requests\/9001$/)).toMatchObject({
+    method: 'PUT',
+    body: { status: 'in_progress', title: 'INC-9001 title' },
+  })
+
+  // Not now: the next thing comes up, the request goes to the end of Then.
+  await byTestId(page, 'home-now-later').click()
+  await expect(byTestId(page, 'home-now-title')).toHaveText('Ready for sign-off')
+  await expect(byTestId(page, 'home-then-item').last()).toContainText('INC-9001')
+
+  // A gate asking for evidence signs only with a note.
+  await expect(byTestId(page, 'home-now-sign')).toBeDisabled()
+  await byTestId(page, 'home-now-sign-note').fill('Checked the export')
+  await byTestId(page, 'home-now-sign').click()
+  await expect(page.locator('.p-toast-message', { hasText: 'Signed' })).toBeVisible()
+  expect(last(/\/sign$/)).toMatchObject({
+    path: '/projects/9101/gates/requests/9301/sign',
+    body: { note: 'Checked the export' },
+  })
+
+  // A reminder is done, or moved to tomorrow morning.
+  await byTestId(page, 'home-now-later').click()
+  await expect(byTestId(page, 'home-now-title')).toHaveText('Call the supplier')
+  await byTestId(page, 'home-now-done').click()
+  await expect.poll(() => last(/\/dismiss$/)?.path).toBe('/reminder/9401/dismiss')
+  await byTestId(page, 'home-now-snooze-tomorrow').click()
+  const tomorrow = new Date(NOW)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  tomorrow.setHours(9, 0, 0, 0)
+  await expect.poll(() => last(/\/snooze$/)?.body.remindAt).toBe(tomorrow.toISOString())
+
+  // What was put off stays put off for the browser session.
+  await page.reload()
+  await expect(byTestId(page, 'home-now-title')).toHaveText('Call the supplier', {
+    timeout: 20000,
+  })
 })

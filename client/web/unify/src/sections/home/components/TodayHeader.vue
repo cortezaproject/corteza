@@ -150,7 +150,10 @@ const word = n => (n >= 0 && n <= 10 ? t(`home.today.number.${n}`) : String(n))
 function partText(part) {
   if (part.key === 'waitingOn') return t('home.today.parts.waitingOn', { name: part.name })
   if (part.key === 'dueOne')
-    return t('home.today.parts.dueOne', { label: part.label, time: time(part.at) })
+    return t(part.at < props.now ? 'home.today.parts.wasDue' : 'home.today.parts.dueOne', {
+      label: part.label,
+      time: time(part.at),
+    })
   return t(`home.today.parts.${part.key}`, { count: word(part.count) }, part.count)
 }
 
