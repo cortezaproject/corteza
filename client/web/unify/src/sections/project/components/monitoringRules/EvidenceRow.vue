@@ -37,16 +37,16 @@
       :data-test-id="`${testId}-meta`"
     >
       <div v-for="d in details" :key="d.label" class="min-w-0">
-        <dt class="text-xs font-semibold uppercase tracking-wide text-muted-color">
+        <dt class="text-sm font-semibold uppercase tracking-wide text-muted-color">
           {{ d.label }}
         </dt>
-        <dd class="text-xs text-color whitespace-normal break-words">{{ d.value }}</dd>
+        <dd class="text-base text-color whitespace-normal break-words">{{ d.value }}</dd>
       </div>
       <div v-for="m in meta" :key="m.key" class="min-w-0">
-        <dt class="text-xs font-semibold uppercase tracking-wide text-muted-color">
+        <dt class="text-sm font-semibold uppercase tracking-wide text-muted-color">
           {{ $t(`${E}.meta.${m.key}`) }}
         </dt>
-        <dd class="font-mono text-xs text-color break-all">{{ m.value }}</dd>
+        <dd class="font-mono text-base text-color break-all">{{ m.value }}</dd>
       </div>
     </dl>
   </div>

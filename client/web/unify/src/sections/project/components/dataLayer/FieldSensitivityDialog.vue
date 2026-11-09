@@ -62,10 +62,10 @@
           data-test-id="dl-sensitivity-facts"
         >
           <template v-for="f in facts" :key="f.key">
-            <dt class="text-xs font-bold tracking-wide uppercase text-muted-color pt-0.5">
+            <dt class="text-sm font-semibold uppercase tracking-wide text-muted-color pt-0.5">
               {{ t(`project.console.sensitiveData.fields.${f.key}`) }}
             </dt>
-            <dd class="m-0 text-body">
+            <dd class="m-0 text-base text-color whitespace-normal break-words">
               {{ f.value || t('project.console.dataLayer.sensitivity.none') }}
             </dd>
           </template>

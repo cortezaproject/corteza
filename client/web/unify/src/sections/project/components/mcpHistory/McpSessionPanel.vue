@@ -108,7 +108,10 @@
                 :data-test-id="`mcp-fact-${f.key}`"
               >
                 <dt :class="LABEL">{{ $t(`${BASE}.facts.${f.key}`) }}</dt>
-                <dd class="m-0 text-body" :class="{ 'font-mono': f.mono }">
+                <dd
+                  class="m-0 text-base text-color whitespace-normal break-words"
+                  :class="{ 'font-mono': f.mono }"
+                >
                   <router-link
                     v-if="f.to"
                     :to="f.to"
@@ -192,7 +195,7 @@ const props = defineProps({
 defineEmits(['back'])
 
 const BASE = 'project.console.mcpHistory'
-const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
+const LABEL = 'text-sm font-semibold uppercase tracking-wide text-muted-color'
 
 const { CCardGrid, CEmptyState, CPanel, CPill, CTypeChip } = components
 const { t, locale } = useI18n()
