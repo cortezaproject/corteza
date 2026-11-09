@@ -233,9 +233,35 @@ func (svc *projectCdn) Cdnjs(ctx context.Context, projectID uint64, allowed bool
 }
 
 func (svc *projectCdn) CdnjsAllowed(ctx context.Context, projectID uint64) (bool, error) {
+	if err := svc.readsCdns(ctx, projectID); err != nil {
+		return false, err
+	}
 	return ProjectCdnjsAllowed(ctx, svc.store, projectID)
 }
 
 func (svc *projectCdn) Uses(ctx context.Context, projectID uint64) (map[string][]types.ProjectCdnUse, error) {
+	if err := svc.readsCdns(ctx, projectID); err != nil {
+		return nil, err
+	}
 	return projectOriginUses(ctx, svc.store, projectID)
+}
+
+// projectReadAccessController is what reading a version's CDN settings asks of
+// access control beyond projectCdnAccessController.
+type projectReadAccessController interface {
+	CanReadProject(context.Context, *types.Project) bool
+}
+
+// readsCdns refuses unless the caller reads the project version and its
+// Content Delivery Networks section.
+func (svc *projectCdn) readsCdns(ctx context.Context, projectID uint64) error {
+	p, err := loadProject(ctx, svc.store, projectID)
+	if err != nil {
+		return err
+	}
+	ac, ok := svc.ac.(projectReadAccessController)
+	if !ok || !ac.CanReadProject(ctx, p) || !ReadsProjectSection(ctx, p.ID, types.ProjectCdnSections...) {
+		return ProjectCdnErrNotAllowedToRead()
+	}
+	return nil
 }
