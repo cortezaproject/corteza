@@ -36,6 +36,7 @@ agents: Agents
 all:
   agents: All agents
   chatbots: All chatbots
+  projects: All projects
   taqs: All TAQs
   workflows: All workflows
 appList:
