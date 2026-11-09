@@ -44,7 +44,9 @@ type (
 		Queues map[string]types.DeskQueueSettings
 		// The triage advisor's; nil keeps them.
 		Advisor *types.DeskAdvisorSettings
-		Reason  string
+		// The approval decision targets; nil keeps them.
+		Approvals *types.DeskApprovalSettings
+		Reason    string
 	}
 )
 
@@ -57,9 +59,10 @@ func DeskSettings() *deskSettings {
 	}
 }
 
-// Update saves the desk's service levels and queues, logs what changed with
-// who changed it, when and why, and moves the warning of every open request
-// when the warning share changed. Targets apply to requests raised after.
+// Update saves the desk's service levels, queues, triage advisor and approval
+// decision targets, logs what changed with who changed it, when and why, and
+// moves the warning of every open request when the warning share changed.
+// Targets apply to requests raised after.
 func (svc *deskSettings) Update(ctx context.Context, upd DeskSettingsUpdate) (*types.DeskChange, error) {
 	if !svc.ac.CanManageSettings(ctx) {
 		return nil, SettingsErrNotAllowedToManage()
@@ -87,7 +90,15 @@ func (svc *deskSettings) Update(ctx context.Context, upd DeskSettingsUpdate) (*t
 			return nil, err
 		}
 	}
+	approvals := cur.Approvals
+	if upd.Approvals != nil {
+		approvals = *upd.Approvals
+		if !approvals.Valid() {
+			return nil, errors.InvalidData("a normal change is decided in 1, 2, 3, 5 or 10 days and an emergency in 1, 2, 4 or 8 hours")
+		}
+	}
 	changes := append(deskChanges(cur.SLA, cur.Queues, upd.SLA, upd.Queues), advisorChanges(cur.Advisor, advisor)...)
+	changes = append(changes, approvalChanges(cur.Approvals, approvals)...)
 	if len(changes) == 0 {
 		return nil, errors.InvalidData("nothing in the desk settings changed")
 	}
@@ -99,7 +110,7 @@ func (svc *deskSettings) Update(ctx context.Context, upd DeskSettingsUpdate) (*t
 	}
 
 	vv := types.SettingValueSet{}
-	for name, v := range map[string]any{"desk.sla": upd.SLA, "desk.queues": upd.Queues, "desk.advisor": advisor, "desk.change-log": log} {
+	for name, v := range map[string]any{"desk.sla": upd.SLA, "desk.queues": upd.Queues, "desk.advisor": advisor, "desk.approvals": approvals, "desk.change-log": log} {
 		raw, err := json.Marshal(v)
 		if err != nil {
 			return nil, err
@@ -151,6 +162,18 @@ func advisorChanges(o, n types.DeskAdvisorSettings) (cc []types.DeskSettingChang
 	add("advisor.on", fmt.Sprint(o.On), fmt.Sprint(n.On))
 	add("advisor.providerID", o.ProviderID, n.ProviderID)
 	add("advisor.model", o.Model, n.Model)
+	return
+}
+
+// approvalChanges are the approval decision targets that changed: days for
+// a normal change, hours for an emergency.
+func approvalChanges(o, n types.DeskApprovalSettings) (cc []types.DeskSettingChange) {
+	if o.Normal() != n.Normal() {
+		cc = append(cc, types.DeskSettingChange{Field: "approvals.normalDays", Old: fmt.Sprint(o.Normal()), New: fmt.Sprint(n.Normal())})
+	}
+	if o.Emergency() != n.Emergency() {
+		cc = append(cc, types.DeskSettingChange{Field: "approvals.emergencyHours", Old: fmt.Sprint(o.Emergency()), New: fmt.Sprint(n.Emergency())})
+	}
 	return
 }
 

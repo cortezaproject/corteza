@@ -692,6 +692,11 @@ type (
 		//
 		// What changed and why it is ready for sign-off
 		Note string
+
+		// ChangeType POST parameter
+		//
+		// Change type: normal (the default) or emergency; both are signed by the gate's roles, an emergency is decided to the desk's shorter target
+		ChangeType string
 	}
 
 	ProjectSignGateRequest struct {
@@ -3728,9 +3733,10 @@ func NewProjectRaiseGateRequest() *ProjectRaiseGateRequest {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRaiseGateRequest) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"projectID": r.ProjectID,
-		"gate":      r.Gate,
-		"note":      r.Note,
+		"projectID":  r.ProjectID,
+		"gate":       r.Gate,
+		"note":       r.Note,
+		"changeType": r.ChangeType,
 	}
 }
 
@@ -3747,6 +3753,11 @@ func (r ProjectRaiseGateRequest) GetGate() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRaiseGateRequest) GetNote() string {
 	return r.Note
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRaiseGateRequest) GetChangeType() string {
+	return r.ChangeType
 }
 
 // Fill processes request and fills internal variables
@@ -3783,6 +3794,13 @@ func (r *ProjectRaiseGateRequest) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["changeType"]; ok && len(val) > 0 {
+				r.ChangeType, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -3802,6 +3820,13 @@ func (r *ProjectRaiseGateRequest) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["note"]; ok && len(val) > 0 {
 			r.Note, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["changeType"]; ok && len(val) > 0 {
+			r.ChangeType, err = val[0], nil
 			if err != nil {
 				return err
 			}

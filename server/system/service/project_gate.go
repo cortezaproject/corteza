@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/revisions"
@@ -362,10 +363,12 @@ func (svc *project) UpdateGates(ctx context.Context, projectID uint64, g types.P
 }
 
 // RaiseGateRequest asks for sign-off on one gate of a draft, against the
-// draft as it stands. Raising again over the caller's own open request edits
-// its note, recorded with the note before and after; anybody else's open
-// request has to be answered first.
-func (svc *project) RaiseGateRequest(ctx context.Context, projectID uint64, gate, note string) (view *types.ProjectGateView, err error) {
+// draft as it stands, as a normal or emergency change (empty is normal). A
+// decision is due the desk's target for that type after it is raised.
+// Raising again over the caller's own open request edits its note and type,
+// recorded before and after, and a new type moves the decision from when it
+// was raised; anybody else's open request has to be answered first.
+func (svc *project) RaiseGateRequest(ctx context.Context, projectID uint64, gate, note, changeType string) (view *types.ProjectGateView, err error) {
 	var (
 		aProps = &projectActionProps{project: &types.Project{ID: projectID}}
 		action = ProjectActionRaiseGateRequest
@@ -380,6 +383,12 @@ func (svc *project) RaiseGateRequest(ctx context.Context, projectID uint64, gate
 		g := p.Config.GateSet()
 		if !slices.Contains(g.Keys, gate) {
 			return ProjectErrGateNotInSet()
+		}
+		if changeType == "" {
+			changeType = types.ChangeTypeNormal
+		}
+		if !types.ValidChangeType(changeType) {
+			return ProjectErrInvalidChangeType()
 		}
 
 		c, err := svc.gateCallerOn(ctx, p)
@@ -408,7 +417,13 @@ func (svc *project) RaiseGateRequest(ctx context.Context, projectID uint64, gate
 				return ProjectErrGateRequestOpen()
 			}
 			action = ProjectActionEditGateRequest
-			aProps.setDiff([]*revisions.Change{{Key: "note", Old: []any{latest.Note}, New: []any{note}}})
+			diff := []*revisions.Change{{Key: "note", Old: []any{latest.Note}, New: []any{note}}}
+			if latest.Type() != changeType {
+				diff = append(diff, &revisions.Change{Key: "changeType", Old: []any{latest.Type()}, New: []any{changeType}})
+				latest.ChangeType = changeType
+				latest.DecideBy = svc.decideBy(latest.RequestedAt, changeType)
+			}
+			aProps.setDiff(diff)
 			latest.Note = note
 			return svc.saveApprovals(ctx, p, &view)
 		case types.GateStateLapsed:
@@ -419,20 +434,37 @@ func (svc *project) RaiseGateRequest(ctx context.Context, projectID uint64, gate
 			}
 		}
 
+		at := now()
 		p.Approvals.Requests = append(p.Approvals.Requests, &types.ProjectApproval{
 			ID:          strconv.FormatUint(nextID(), 10),
 			Gate:        gate,
 			Status:      types.GateRequestOpen,
 			Note:        note,
 			RequestedBy: c.id,
-			RequestedAt: now(),
+			RequestedAt: at,
 			Fingerprint: fp,
+			ChangeType:  changeType,
+			DecideBy:    svc.decideBy(at, changeType),
 		})
 
 		return svc.saveApprovals(ctx, p, &view)
 	}()
 
 	return view, svc.recordAction(ctx, aProps, action, err)
+}
+
+// decideBy is when a decision on a change of changeType raised at is due,
+// by the desk's current target for that type.
+func (svc *project) decideBy(at *time.Time, changeType string) *time.Time {
+	if at == nil {
+		return nil
+	}
+	var targets types.DeskApprovalSettings
+	if CurrentSettings != nil {
+		targets = CurrentSettings.Desk.Approvals
+	}
+	due := at.Add(targets.Target(changeType))
+	return &due
 }
 
 // SignGateRequest signs an open request for every named role the caller may

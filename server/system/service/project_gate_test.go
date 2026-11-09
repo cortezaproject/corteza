@@ -35,7 +35,7 @@ func seedGatePeople(t *testing.T, s store.Storer, rootID uint64) gatePeople {
 func signGate(t *testing.T, svc *project, draftID uint64, p gatePeople, gate string) *types.ProjectApproval {
 	t.Helper()
 
-	view, err := svc.RaiseGateRequest(asUser(p.builder), draftID, gate, "ready")
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draftID, gate, "ready", "")
 	require.NoError(t, err)
 	r := gateOf(view, gate).Request
 
@@ -127,7 +127,7 @@ func TestApprovalsInboxNeedsManageApprovals(t *testing.T) {
 	x := useProjectAccess(t, s)
 	ctx := context.Background()
 
-	_, err := svc.RaiseGateRequest(asUser(p.gov), draft.ID, "context", "policies drafted")
+	_, err := svc.RaiseGateRequest(asUser(p.gov), draft.ID, "context", "policies drafted", "")
 	require.NoError(t, err)
 	_, err = svc.Approvals(asUser(p.dpo), draft.ID, false)
 	require.NoError(t, err, "on the default matrix the DPO reads the inbox")
@@ -265,7 +265,7 @@ func TestGateRequesterNeverSigns(t *testing.T) {
 	otherAdmin := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID(), bypassRoleID))
 	_ = s
 
-	view, err := svc.RaiseGateRequest(asUser(p.gov), draft.ID, "govern", "mine")
+	view, err := svc.RaiseGateRequest(asUser(p.gov), draft.ID, "govern", "mine", "")
 	require.NoError(t, err)
 	r := gateOf(view, "govern").Request
 
@@ -274,7 +274,7 @@ func TestGateRequesterNeverSigns(t *testing.T) {
 	_, err = svc.SendBackGateRequest(asUser(p.gov), draft.ID, r.ID, "still mine")
 	require.ErrorContains(t, err, "cannot sign it")
 
-	view, err = svc.RaiseGateRequest(admin, draft.ID, "comply", "admin asks")
+	view, err = svc.RaiseGateRequest(admin, draft.ID, "comply", "admin asks", "")
 	require.NoError(t, err)
 	r = gateOf(view, "comply").Request
 
@@ -302,7 +302,7 @@ func TestGateSignerNeedsTheRoleAndGrant(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "")
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "", "")
 	require.NoError(t, err)
 	r := gateOf(view, "setup").Request
 
@@ -328,7 +328,7 @@ func TestGateSignatureFillsEveryRoleTheSignerHolds(t *testing.T) {
 	seedProjectMember(t, s, draft.RootProjectID(), both, types.ProjectMemberRoleExecutiveAuthority)
 	seedProjectMember(t, s, draft.RootProjectID(), both, types.ProjectMemberRoleGovernanceOwner)
 
-	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "")
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "", "")
 	require.NoError(t, err)
 	r := gateOf(view, "comply").Request
 
@@ -363,7 +363,7 @@ func TestGateQuorum(t *testing.T) {
 			})
 			require.NoError(t, err)
 
-			view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "")
+			view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "", "")
 			require.NoError(t, err)
 			r := gateOf(view, "comply").Request
 			require.Equal(t, tc.signers, gateOf(view, "comply").Needed)
@@ -443,7 +443,7 @@ func TestGatesChangeOnlyOnADraft(t *testing.T) {
 
 	_, err = svc.UpdateGates(asUser(p.owner), live.ID, types.ProjectGates{Keys: []string{"comply"}})
 	require.Error(t, err)
-	_, err = svc.RaiseGateRequest(asUser(p.builder), live.ID, "comply", "")
+	_, err = svc.RaiseGateRequest(asUser(p.builder), live.ID, "comply", "", "")
 	require.Error(t, err)
 
 	_, err = svc.Gates(ctx, live.ID)
@@ -453,7 +453,7 @@ func TestGatesChangeOnlyOnADraft(t *testing.T) {
 func TestGateRequesterSetting(t *testing.T) {
 	svc, _, draft, p := newGateDraft(t, "gates-requester")
 
-	_, err := svc.RaiseGateRequest(asUser(p.exec), draft.ID, "setup", "")
+	_, err := svc.RaiseGateRequest(asUser(p.exec), draft.ID, "setup", "", "")
 	require.ErrorContains(t, err, "not allowed to request", "executive authority holds request nowhere")
 
 	_, err = svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{
@@ -461,12 +461,12 @@ func TestGateRequesterSetting(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "")
+	_, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "", "")
 	require.ErrorContains(t, err, "not allowed to request", "only the named role may raise")
-	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "setup", "")
+	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "setup", "", "")
 	require.NoError(t, err)
 
-	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "govern", "")
+	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "govern", "", "")
 	require.ErrorContains(t, err, "does not carry that gate")
 }
 
@@ -475,10 +475,10 @@ func TestGateRequestsDoNotPileUp(t *testing.T) {
 	log := &recordingActionlog{}
 	svc.actionlog = log
 
-	_, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "first")
+	_, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "first", "")
 	require.NoError(t, err)
 
-	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "first, reworded")
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "first, reworded", "")
 	require.NoError(t, err)
 	require.Len(t, view.Requests, 1, "raising over one's own open request rewrites its note")
 	require.Equal(t, "first, reworded", view.Requests[0].Note)
@@ -487,11 +487,11 @@ func TestGateRequestsDoNotPileUp(t *testing.T) {
 	require.Equal(t, []any{"first"}, edit.Old, "the edit keeps the note it replaced")
 	require.Equal(t, []any{"first, reworded"}, edit.New)
 
-	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "setup", "mine too")
+	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "setup", "mine too", "")
 	require.ErrorContains(t, err, "already has an open request")
 
 	signGate(t, svc, draft.ID, p, "context")
-	_, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "context", "again")
+	_, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "context", "again", "")
 	require.ErrorContains(t, err, "already signed")
 }
 
@@ -499,7 +499,7 @@ func TestGateEvidence(t *testing.T) {
 	svc, s, draft, p := newGateDraft(t, "gates-evidence")
 	ctx := context.Background()
 
-	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "")
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "", "")
 	require.NoError(t, err)
 	r := gateOf(view, "setup").Request
 
@@ -515,7 +515,7 @@ func TestGateEvidence(t *testing.T) {
 	_, err = svc.SignGateRequest(asUser(p.exec), draft.ID, r.ID, "x")
 	require.ErrorContains(t, err, "changed after this request was raised")
 
-	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "")
+	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "", "")
 	require.NoError(t, err)
 	r = gateOf(view, "setup").Request
 	view, err = svc.SignGateRequest(asUser(p.exec), draft.ID, r.ID, "dropped")
@@ -531,7 +531,7 @@ func TestGateEvidence(t *testing.T) {
 func TestGateSendBack(t *testing.T) {
 	svc, _, draft, p := newGateDraft(t, "gates-send-back")
 
-	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "govern", "")
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "govern", "", "")
 	require.NoError(t, err)
 	r := gateOf(view, "govern").Request
 
@@ -549,7 +549,7 @@ func TestGateSendBack(t *testing.T) {
 	_, err = svc.SignGateRequest(asUser(p.exec), draft.ID, r.ID, "x")
 	require.ErrorContains(t, err, "no longer open")
 
-	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "govern", "control added")
+	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "govern", "control added", "")
 	require.NoError(t, err)
 	require.Equal(t, types.GateStateAwaiting, gateOf(view, "govern").State)
 }
@@ -703,11 +703,11 @@ func TestGateTransitionsAreLogged(t *testing.T) {
 
 	_, err := svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{Keys: []string{"comply"}, Quorum: types.GateQuorumOne})
 	require.NoError(t, err)
-	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "please")
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "please", "")
 	require.NoError(t, err)
 	_, err = svc.SendBackGateRequest(asUser(p.gov), draft.ID, gateOf(view, "comply").Request.ID, "not yet")
 	require.NoError(t, err)
-	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "fixed")
+	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "fixed", "")
 	require.NoError(t, err)
 	_, err = svc.SignGateRequest(asUser(p.gov), draft.ID, gateOf(view, "comply").Request.ID, "good")
 	require.NoError(t, err)
@@ -726,9 +726,9 @@ func TestApprovalsInboxShowsWhatTheCallerMaySee(t *testing.T) {
 	ctx := context.Background()
 	admin := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID(), withBypassRole(t)))
 
-	_, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "access set")
+	_, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "access set", "")
 	require.NoError(t, err)
-	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "context", "policies drafted")
+	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "context", "policies drafted", "")
 	require.NoError(t, err)
 
 	gates := func(ctx context.Context, all bool) []string {
@@ -801,11 +801,11 @@ func TestDeskApprovalsSpanTheCallersProjects(t *testing.T) {
 	require.NoError(t, err)
 	q := seedGatePeople(t, s, gamma.ID)
 
-	_, err = svc.RaiseGateRequest(asUser(p.gov), alpha.ID, "context", "alpha drafted")
+	_, err = svc.RaiseGateRequest(asUser(p.gov), alpha.ID, "context", "alpha drafted", "")
 	require.NoError(t, err)
-	_, err = svc.RaiseGateRequest(asUser(p.gov), betaDraft.ID, "context", "beta drafted")
+	_, err = svc.RaiseGateRequest(asUser(p.gov), betaDraft.ID, "context", "beta drafted", "")
 	require.NoError(t, err)
-	_, err = svc.RaiseGateRequest(asUser(q.gov), gammaDraft.ID, "context", "gamma drafted")
+	_, err = svc.RaiseGateRequest(asUser(q.gov), gammaDraft.ID, "context", "gamma drafted", "")
 	require.NoError(t, err)
 
 	items, err := svc.DeskApprovals(asUser(p.gov))
@@ -841,4 +841,62 @@ func TestSignOffCoversTheDraftsCdns(t *testing.T) {
 	root.Config.CdnjsOff = true
 	require.NoError(t, store.UpdateProject(ctx, s, root))
 	require.NotEqual(t, withCdn, fp(), "switching cdnjs off is part of what was signed")
+}
+
+// TestGateChangeTypes — a request is a normal or an emergency change, decided
+// by the desk's target for its type from when it was raised. An emergency is
+// signed by the gate's own roles and quorum like any other; a target changed
+// afterwards applies to requests raised after it; the requester may switch
+// the type of their own open request, which is recorded and moves the
+// decision.
+func TestGateChangeTypes(t *testing.T) {
+	svc, _, draft, p := newGateDraft(t, "gates-change-types")
+	log := &recordingActionlog{}
+	svc.actionlog = log
+
+	defer func(cur *types.AppSettings, clock func() *time.Time) { CurrentSettings, now = cur, clock }(CurrentSettings, now)
+	CurrentSettings = &types.AppSettings{}
+	at := time.Now().Truncate(time.Second)
+	now = func() *time.Time { v := at; return &v }
+
+	_, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "", "standard")
+	require.ErrorContains(t, err, "normal or an emergency change")
+
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "", "")
+	require.NoError(t, err)
+	normal := gateOf(view, "setup").Request
+	require.Equal(t, types.ChangeTypeNormal, normal.ChangeType, "empty is normal")
+	require.Equal(t, at.Add(3*24*time.Hour), *normal.DecideBy, "a normal change: 3 days by default")
+
+	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "", types.ChangeTypeEmergency)
+	require.NoError(t, err)
+	emergency := gateOf(view, "comply").Request
+	require.Equal(t, types.ChangeTypeEmergency, emergency.ChangeType)
+	require.Equal(t, at.Add(4*time.Hour), *emergency.DecideBy, "an emergency: 4 hours by default")
+	require.Equal(t, 3, gateOf(view, "comply").Needed, "an emergency needs every signature the gate needs")
+
+	view, err = svc.SignGateRequest(asUser(p.exec), draft.ID, emergency.ID, "ok")
+	require.NoError(t, err)
+	require.Equal(t, types.GateStateAwaiting, gateOf(view, "comply").State, "one signature does not decide an emergency")
+
+	CurrentSettings.Desk.Approvals = types.DeskApprovalSettings{EmergencyHours: 2, NormalDays: 5}
+	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "govern", "", types.ChangeTypeEmergency)
+	require.NoError(t, err)
+	require.Equal(t, at.Add(2*time.Hour), *gateOf(view, "govern").Request.DecideBy, "a new target applies to requests raised after it")
+	require.Equal(t, at.Add(4*time.Hour), *gateOf(view, "comply").Request.DecideBy, "an open request keeps its decision")
+
+	later := at.Add(time.Hour)
+	now = func() *time.Time { v := later; return &v }
+	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "now urgent", types.ChangeTypeEmergency)
+	require.NoError(t, err)
+	switched := gateOf(view, "setup").Request
+	require.Equal(t, normal.ID, switched.ID, "the requester's own open request is edited")
+	require.Equal(t, types.ChangeTypeEmergency, switched.ChangeType)
+	require.Equal(t, at.Add(2*time.Hour), *switched.DecideBy, "counted from when it was raised")
+	edit := log.recorded[len(log.recorded)-1]
+	require.Equal(t, "editGateRequest", edit.Action)
+	require.Len(t, edit.Delta, 2)
+	require.Equal(t, "changeType", edit.Delta[1].Key)
+	require.Equal(t, []any{types.ChangeTypeNormal}, edit.Delta[1].Old)
+	require.Equal(t, []any{types.ChangeTypeEmergency}, edit.Delta[1].New)
 }

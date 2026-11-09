@@ -97,7 +97,7 @@ type (
 		EventLogCounts(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) (*service.ProjectEventLogCounts, error)
 		EventChain(ctx context.Context, projectID, actionID uint64) (*service.ProjectEventChain, error)
 		UpdateGates(ctx context.Context, projectID uint64, g types.ProjectGates) (*types.ProjectGateView, error)
-		RaiseGateRequest(ctx context.Context, projectID uint64, gate, note string) (*types.ProjectGateView, error)
+		RaiseGateRequest(ctx context.Context, projectID uint64, gate, note, changeType string) (*types.ProjectGateView, error)
 		SignGateRequest(ctx context.Context, projectID uint64, requestID, note string) (*types.ProjectGateView, error)
 		SendBackGateRequest(ctx context.Context, projectID uint64, requestID, note string) (*types.ProjectGateView, error)
 
@@ -419,7 +419,7 @@ func (ctrl *Project) UpdateGates(ctx context.Context, r *request.ProjectUpdateGa
 }
 
 func (ctrl *Project) RaiseGateRequest(ctx context.Context, r *request.ProjectRaiseGateRequest) (interface{}, error) {
-	return ctrl.svc.RaiseGateRequest(ctx, r.ProjectID, r.Gate, r.Note)
+	return ctrl.svc.RaiseGateRequest(ctx, r.ProjectID, r.Gate, r.Note, r.ChangeType)
 }
 
 func (ctrl *Project) SignGateRequest(ctx context.Context, r *request.ProjectSignGateRequest) (interface{}, error) {

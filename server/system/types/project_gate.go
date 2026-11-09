@@ -34,6 +34,11 @@ const (
 	GateStateLapsed       = "lapsed"
 
 	gateLapseAfter = 90 * 24 * time.Hour
+
+	// A gate request's change type: both are signed by the gate's own roles
+	// and quorum; an emergency is decided to a shorter target.
+	ChangeTypeNormal    = "normal"
+	ChangeTypeEmergency = "emergency"
 )
 
 type (
@@ -214,6 +219,20 @@ func (g ProjectGates) GateState(r *ProjectApproval, fingerprint string, now time
 		}
 	}
 	return GateStateSigned
+}
+
+// ValidChangeType reports whether t is a change type a request can carry.
+func ValidChangeType(t string) bool {
+	return t == ChangeTypeNormal || t == ChangeTypeEmergency
+}
+
+// Type is the request's change type; one raised before change types is
+// normal.
+func (r *ProjectApproval) Type() string {
+	if r.ChangeType == "" {
+		return ChangeTypeNormal
+	}
+	return r.ChangeType
 }
 
 // Latest is the newest request raised against gate key.

@@ -40,6 +40,13 @@ type (
 		Matrix *PriorityMatrix `json:"matrix,omitempty"`
 	}
 
+	// DeskApprovalSettings are the decision targets of gate requests: a
+	// normal change in days, an emergency in hours. Unset is the default.
+	DeskApprovalSettings struct {
+		NormalDays     int `json:"normalDays,omitempty"`
+		EmergencyHours int `json:"emergencyHours,omitempty"`
+	}
+
 	// PriorityMatrix is an impact × urgency table: the row is the impact,
 	// the column the urgency (high, medium, low), each cell a priority from
 	// 1 (critical) to 4 (low).
@@ -87,6 +94,8 @@ type (
 			SLA DeskSLASettings `kv:"sla,final" json:"sla"`
 			// The triage advisor: off unless switched on.
 			Advisor DeskAdvisorSettings `kv:"advisor,final" json:"advisor"`
+			// The decision target of each change type of a gate request.
+			Approvals DeskApprovalSettings `kv:"approvals,final" json:"approvals"`
 			// Every save of these settings, newest first.
 			ChangeLog []DeskChange `kv:"change-log,final" json:"changeLog"`
 		} `kv:"desk" json:"desk"`
@@ -911,6 +920,16 @@ func ParseDeskAdvisor(ss []string) (*DeskAdvisorSettings, error) {
 		return nil, nil
 	}
 	s := &DeskAdvisorSettings{}
+	return s, json.Unmarshal([]byte(ss[0]), s)
+}
+
+// ParseDeskApprovals reads the approval decision targets from a form value;
+// nil when none was sent.
+func ParseDeskApprovals(ss []string) (*DeskApprovalSettings, error) {
+	if len(ss) == 0 || ss[0] == "" {
+		return nil, nil
+	}
+	s := &DeskApprovalSettings{}
 	return s, json.Unmarshal([]byte(ss[0]), s)
 }
 

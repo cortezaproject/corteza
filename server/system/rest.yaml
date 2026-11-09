@@ -5222,6 +5222,7 @@ endpoints:
           post:
             - { type: string, name: gate, required: true, title: Gate key }
             - { type: string, name: note, title: What changed and why it is ready for sign-off }
+            - { type: string, name: changeType, title: 'Change type: normal (the default) or emergency; both are signed by the gate''s roles, an emergency is decided to the desk''s shorter target' }
       - name: signGateRequest
         method: POST
         title: Sign an open gate request for every named role the caller holds
@@ -7337,6 +7338,7 @@ endpoints:
             - { name: sla, type: 'types.DeskSLASettings', title: 'Service levels: targets by priority, warning percent, which waits pause', parser: 'types.ParseDeskSLASettings' }
             - { name: queues, type: 'map[string]types.DeskQueueSettings', title: 'Each queue''s owner and next review, by the queue', parser: 'types.ParseDeskQueues' }
             - { name: advisor, type: '*types.DeskAdvisorSettings', title: 'The triage advisor: on, and the LLM provider and model it runs on (none: the default provider); kept when not sent', parser: 'types.ParseDeskAdvisor' }
+            - { name: approvals, type: '*types.DeskApprovalSettings', title: 'Gate request decision targets: normalDays (1, 2, 3, 5 or 10) and emergencyHours (1, 2, 4 or 8); kept when not sent', parser: 'types.ParseDeskApprovals' }
             - { name: reason, type: string, required: true, title: Why the settings change }
 
   # Custom risk frameworks of a project row. The built-in fundamental-rights

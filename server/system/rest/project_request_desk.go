@@ -45,7 +45,7 @@ func (ctrl *ProjectRequestDesk) Approvals(ctx context.Context, _ *request.Projec
 // Settings saves the desk's service levels and queues and returns the change
 // log entry the save made.
 func (ctrl *ProjectRequestDesk) Settings(ctx context.Context, r *request.ProjectRequestDeskSettings) (interface{}, error) {
-	return ctrl.settings.Update(ctx, service.DeskSettingsUpdate{SLA: r.Sla, Queues: r.Queues, Advisor: r.Advisor, Reason: r.Reason})
+	return ctrl.settings.Update(ctx, service.DeskSettingsUpdate{SLA: r.Sla, Queues: r.Queues, Advisor: r.Advisor, Approvals: r.Approvals, Reason: r.Reason})
 }
 
 // Overview counts each queue's requests the caller reads, by the queue.

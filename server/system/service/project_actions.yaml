@@ -215,6 +215,10 @@ errors:
     message: 'invalid approval gates: a gate is a stage (setup, context, build, govern, manage, comply), quorum is all, two or one, evidence is required, optional or none, lapse is change, 90d or never, and a named role must be a project role other than organisation owner'
     severity: warning
 
+  - error: invalidChangeType
+    message: 'a gate request is a normal or an emergency change'
+    severity: warning
+
   - error: gateNotInSet
     message: 'this version does not carry that gate'
     severity: warning

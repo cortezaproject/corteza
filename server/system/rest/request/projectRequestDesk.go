@@ -144,6 +144,11 @@ type (
 		// The triage advisor: on, and the LLM provider and model it runs on (none: the default provider); kept when not sent
 		Advisor *types.DeskAdvisorSettings
 
+		// Approvals POST parameter
+		//
+		// Gate request decision targets: normalDays (1, 2, 3, 5 or 10) and emergencyHours (1, 2, 4 or 8); kept when not sent
+		Approvals *types.DeskApprovalSettings
+
 		// Reason POST parameter
 		//
 		// Why the settings change
@@ -428,10 +433,11 @@ func NewProjectRequestDeskSettings() *ProjectRequestDeskSettings {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskSettings) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"sla":     r.Sla,
-		"queues":  r.Queues,
-		"advisor": r.Advisor,
-		"reason":  r.Reason,
+		"sla":       r.Sla,
+		"queues":    r.Queues,
+		"advisor":   r.Advisor,
+		"approvals": r.Approvals,
+		"reason":    r.Reason,
 	}
 }
 
@@ -448,6 +454,11 @@ func (r ProjectRequestDeskSettings) GetQueues() map[string]types.DeskQueueSettin
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskSettings) GetAdvisor() *types.DeskAdvisorSettings {
 	return r.Advisor
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskSettings) GetApprovals() *types.DeskApprovalSettings {
+	return r.Approvals
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -512,6 +523,18 @@ func (r *ProjectRequestDeskSettings) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["approvals[]"]; ok {
+				r.Approvals, err = types.ParseDeskApprovals(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["approvals"]; ok {
+				r.Approvals, err = types.ParseDeskApprovals(val)
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["reason"]; ok && len(val) > 0 {
 				r.Reason, err = val[0], nil
 				if err != nil {
@@ -559,6 +582,18 @@ func (r *ProjectRequestDeskSettings) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["advisor"]; ok {
 			r.Advisor, err = types.ParseDeskAdvisor(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["approvals[]"]; ok {
+			r.Approvals, err = types.ParseDeskApprovals(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["approvals"]; ok {
+			r.Approvals, err = types.ParseDeskApprovals(val)
 			if err != nil {
 				return err
 			}

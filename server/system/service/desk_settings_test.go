@@ -31,6 +31,8 @@ func (s *deskSettingsStore) BulkSet(_ context.Context, vv types.SettingValueSet)
 			err = json.Unmarshal(v.Value, &s.current.Desk.Queues)
 		case "desk.advisor":
 			err = json.Unmarshal(v.Value, &s.current.Desk.Advisor)
+		case "desk.approvals":
+			err = json.Unmarshal(v.Value, &s.current.Desk.Approvals)
 		case "desk.change-log":
 			err = json.Unmarshal(v.Value, &s.current.Desk.ChangeLog)
 		}
@@ -203,4 +205,35 @@ func TestDeskSettings_Advisor(t *testing.T) {
 	_, err = desk.Update(ctx, DeskSettingsUpdate{SLA: types.DeskSLASettings{WarnPct: 80}, Reason: "Warn later"})
 	require.NoError(t, err)
 	require.True(t, CurrentSettings.Desk.Advisor.On, "kept by a save that sends none")
+}
+
+// The approval decision targets are among the choices, kept when a save
+// leaves them out, and every change is logged in days or hours.
+func TestDeskSettings_Approvals(t *testing.T) {
+	s := newTestWorkItemStore(t)
+	ctx := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID()))
+
+	defer func(cur *types.AppSettings) { CurrentSettings = cur }(CurrentSettings)
+	CurrentSettings = &types.AppSettings{}
+	kept := &deskSettingsStore{current: CurrentSettings}
+	desk := &deskSettings{store: s, settings: kept, ac: deskSettingsAC(true), current: func() *types.AppSettings { return CurrentSettings }}
+
+	_, err := desk.Update(ctx, DeskSettingsUpdate{Approvals: &types.DeskApprovalSettings{NormalDays: 7}, Reason: "x"})
+	require.ErrorContains(t, err, "1, 2, 3, 5 or 10 days")
+	_, err = desk.Update(ctx, DeskSettingsUpdate{Approvals: &types.DeskApprovalSettings{EmergencyHours: 3}, Reason: "x"})
+	require.ErrorContains(t, err, "1, 2, 4 or 8 hours")
+	_, err = desk.Update(ctx, DeskSettingsUpdate{Approvals: &types.DeskApprovalSettings{NormalDays: 3, EmergencyHours: 4}, Reason: "x"})
+	require.Error(t, err, "the defaults spelled out change nothing")
+
+	entry, err := desk.Update(ctx, DeskSettingsUpdate{Approvals: &types.DeskApprovalSettings{NormalDays: 5, EmergencyHours: 2}, Reason: "Releases go out weekly"})
+	require.NoError(t, err)
+	require.Equal(t, []types.DeskSettingChange{
+		{Field: "approvals.normalDays", Old: "3", New: "5"},
+		{Field: "approvals.emergencyHours", Old: "4", New: "2"},
+	}, entry.Changes)
+	require.Equal(t, types.DeskApprovalSettings{NormalDays: 5, EmergencyHours: 2}, CurrentSettings.Desk.Approvals)
+
+	_, err = desk.Update(ctx, DeskSettingsUpdate{Queues: map[string]types.DeskQueueSettings{"first_line": {OwnerID: "42"}}, Reason: "owner"})
+	require.NoError(t, err)
+	require.Equal(t, types.DeskApprovalSettings{NormalDays: 5, EmergencyHours: 2}, CurrentSettings.Desk.Approvals, "a save without targets keeps them")
 }

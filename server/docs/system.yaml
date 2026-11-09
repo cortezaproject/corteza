@@ -6756,6 +6756,9 @@ paths:
                                 advisor:
                                     type: object
                                     description: 'The triage advisor: on, and the LLM provider and model it runs on (none: the default provider); kept when not sent'
+                                approvals:
+                                    type: object
+                                    description: 'Gate request decision targets: normalDays (1, 2, 3, 5 or 10) and emergencyHours (1, 2, 4 or 8); kept when not sent'
                                 queues:
                                     type: object
                                     description: Each queue's owner and next review, by the queue
@@ -9050,6 +9053,9 @@ paths:
                         schema:
                             type: object
                             properties:
+                                changeType:
+                                    type: string
+                                    description: 'Change type: normal (the default) or emergency; both are signed by the gate''s roles, an emergency is decided to the desk''s shorter target'
                                 gate:
                                     type: string
                                     description: Gate key

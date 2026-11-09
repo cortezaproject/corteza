@@ -17,7 +17,9 @@ func (h *projectHandler) registerGates() {
 					"('needed'), its 'state' (not-requested, awaiting, signed, sent-back, lapsed) and its latest request. "+
 					"'ready' says whether every gate is signed for the version as it stands, which publishing requires. "+
 					"'settings' carries the quorum, who may raise requests, whether signers leave a note and when a "+
-					"sign-off lapses; 'requests' is every request raised, newest first. Read only: setting the gates, "+
+					"sign-off lapses; 'requests' is every request raised, newest first, each a 'changeType' (normal or "+
+					"emergency; both are signed by the gate's roles and quorum) with 'decideBy', when a decision is due by "+
+					"the Service Desk's target for that type. Read only: setting the gates, "+
 					"raising a request and signing are done by people in the console.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description("Project ID as a string: the version whose gates to list.")),

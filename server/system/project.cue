@@ -102,6 +102,12 @@ _projectDefs: {
 		{name: "SentBackBy", type: "uint64", json: "sentBackBy,string,omitempty"},
 		{name: "SentBackAt", type: "time.Time", ptr: true, json: "sentBackAt,omitempty"},
 		{name: "SentBackNote", type: "string", json: "sentBackNote,omitempty"},
+		// normal | emergency; empty on a request raised before change types,
+		// which reads as normal.
+		{name: "ChangeType", type: "string", json: "changeType,omitempty"},
+		// When a decision is due: the desk's target for the change type,
+		// counted from when the request was raised.
+		{name: "DecideBy", type: "time.Time", ptr: true, json: "decideBy,omitempty"},
 	]}
 
 	// One role's signature on a request.

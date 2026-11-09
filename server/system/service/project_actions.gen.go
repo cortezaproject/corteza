@@ -1482,6 +1482,39 @@ func ProjectErrInvalidGates(mm ...*projectActionProps) *errors.Error {
 	return e
 }
 
+// ProjectErrInvalidChangeType returns "system:project.invalidChangeType" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrInvalidChangeType(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a gate request is a normal or an emergency change", nil),
+
+		errors.Meta("type", "invalidChangeType"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.invalidChangeType"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectErrGateNotInSet returns "system:project.gateNotInSet" as *errors.Error
 //
 // This function is auto-generated.

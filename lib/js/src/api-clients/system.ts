@@ -13187,7 +13187,7 @@ export default class System {
 
   // Ask for sign-off on one approval gate of a draft version
   async projectRaiseGateRequest(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, gate, note } = (a as KV) || {}
+    const { projectID, gate, note, changeType } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -13204,6 +13204,7 @@ export default class System {
     cfg.data = {
       gate,
       note,
+      changeType,
     }
     return this.api()
       .request(cfg)
@@ -18333,7 +18334,7 @@ export default class System {
 
   // Save the Service Desk settings with why they change; the change is logged with who made it and when, and a new warning share moves every open request&#x27;s warning
   async projectRequestDeskSettings(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { sla, queues, advisor, reason } = (a as KV) || {}
+    const { sla, queues, advisor, approvals, reason } = (a as KV) || {}
     if (!reason) {
       throw Error('field reason is empty')
     }
@@ -18346,6 +18347,7 @@ export default class System {
       sla,
       queues,
       advisor,
+      approvals,
       reason,
     }
     return this.api()

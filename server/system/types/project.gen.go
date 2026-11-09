@@ -76,6 +76,8 @@ type (
 		SentBackBy   uint64                      `json:"sentBackBy,string,omitempty"`
 		SentBackAt   *time.Time                  `json:"sentBackAt,omitempty"`
 		SentBackNote string                      `json:"sentBackNote,omitempty"`
+		ChangeType   string                      `json:"changeType,omitempty"`
+		DecideBy     *time.Time                  `json:"decideBy,omitempty"`
 	}
 
 	ProjectApprovalSignature struct {
@@ -427,6 +429,11 @@ func (r ProjectApproval) Clone() *ProjectApproval {
 		dup.SentBackAt = &v
 	}
 
+	if r.DecideBy != nil {
+		v := *r.DecideBy
+		dup.DecideBy = &v
+	}
+
 	return &dup
 }
 
@@ -481,6 +488,14 @@ func (r ProjectApproval) Diff(cmp *ProjectApproval) []*revisions.Change {
 
 	if r.SentBackNote != cmp.SentBackNote {
 		out = append(out, &revisions.Change{Key: "sentBackNote", Old: []any{cmp.SentBackNote}, New: []any{r.SentBackNote}})
+	}
+
+	if r.ChangeType != cmp.ChangeType {
+		out = append(out, &revisions.Change{Key: "changeType", Old: []any{cmp.ChangeType}, New: []any{r.ChangeType}})
+	}
+
+	if !reflect.DeepEqual(r.DecideBy, cmp.DecideBy) {
+		out = append(out, &revisions.Change{Key: "decideBy", Old: []any{cmp.DecideBy}, New: []any{r.DecideBy}})
 	}
 
 	return out
