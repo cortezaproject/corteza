@@ -16,13 +16,19 @@
       :filter-defaults="FILTER_DEFAULTS"
       :filter-labels="filterLabels"
       :sorting="{}"
-      :pagination="{}"
+      :pagination="pagination"
       :loading="loading && items.length === 0"
       :expandable="true"
       hide-search
-      hide-pagination
+      :translations="{
+        showingRange: 'general.resourceList.pagination.range',
+        recordsPerPage: $t('general.resourceList.pagination.recordsPerPage'),
+        prevPagination: $t('general.resourceList.pagination.prev'),
+        nextPagination: $t('general.resourceList.pagination.next'),
+      }"
       class="flex-1 min-h-0"
       @update:filter="setFilter"
+      @page-change="onPageChange"
     >
       <template #header>
         <div class="flex flex-wrap items-center gap-2">
@@ -200,18 +206,6 @@
         </button>
       </template>
 
-      <template v-if="items.length && more" #footer>
-        <div class="flex justify-center px-3 py-2">
-          <Button
-            :label="$t('system.actionlog.list.loadOlder')"
-            :loading="loading"
-            severity="secondary"
-            size="small"
-            @click="loadOlder"
-          />
-        </div>
-      </template>
-
       <template #expansion="{ data }">
         <div
           class="sticky left-0 flex flex-col gap-4 p-4"
@@ -309,7 +303,7 @@
 import { inject, reactive, computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { components, filters, resourceKind } from '@planetcrust/human-vue'
+import { components, filters, resourceKind, useCursorPages } from '@planetcrust/human-vue'
 import { describeEvent } from '@/sections/admin/components/Dashboard/eventLabel'
 import { formatDate, relativeTime } from '@/sections/project/utils/time'
 import {
@@ -348,10 +342,22 @@ const $SystemAPI = inject('$SystemAPI')
 const $ComposeAPI = inject('$ComposeAPI')
 const $AutomationAPI = inject('$AutomationAPI')
 
-const items = ref([])
-const loading = ref(false)
-// Whether the last page came back full, so older events may remain.
-const more = ref(false)
+const {
+  rows: items,
+  loading,
+  pagination,
+  first,
+  onPageChange,
+} = useCursorPages({
+  limit: PAGE_SIZE,
+  cursorOf: e => e.actionID,
+  fetch: async (before, limit) => {
+    const { set } = await $SystemAPI.actionlogList({ ...buildParams(filter, before), limit })
+    names.resolve(set ?? [])
+    loadMcpSessions(set ?? [])
+    return set ?? []
+  },
+})
 
 const FILTER_DEFAULTS = {
   range: 'any',
@@ -564,43 +570,10 @@ const FILTER_HOVER =
 
 const hasVia = e => given(e.agentID) || given(e.authClientID)
 
-// Sequence token: discard responses from filter changes that have been superseded.
-let loadSeq = 0
-
-async function load(reset = false) {
-  // Allow reset to bypass the in-flight guard (filter change should always reload).
-  if (loading.value && !reset) return
-
-  if (reset) items.value = []
-
-  const beforeActionID = reset
-    ? undefined
-    : items.value.length > 0
-      ? items.value[items.value.length - 1].actionID
-      : undefined
-
-  loading.value = true
-  const mySeq = ++loadSeq
-  try {
-    const { set } = await $SystemAPI.actionlogList(buildParams(filter, beforeActionID))
-    if (mySeq !== loadSeq) return // stale response
-    if (reset) {
-      items.value = set ?? []
-    } else {
-      items.value = [...items.value, ...(set ?? [])]
-    }
-    more.value = (set ?? []).length >= PAGE_SIZE
-    names.resolve(set ?? [])
-    loadMcpSessions(set ?? [])
-  } finally {
-    if (mySeq === loadSeq) loading.value = false
-  }
-}
-
 // The filter's chips name what it picked, whether or not a row names it too.
 function reload() {
   names.resolve([filter])
-  load(true)
+  first()
 }
 
 function actorLabel(data) {
@@ -632,10 +605,6 @@ function chainDetail(e) {
   return ''
 }
 
-function loadOlder() {
-  load(false)
-}
-
 const filterMenu = ref()
 
 // An expanded event's panel spans what the table shows, less its cell's own
@@ -657,7 +626,7 @@ function measureCell(el) {
 }
 
 onMounted(() => {
-  load(true)
+  first()
   const scroller = list.value?.$el?.querySelector('.p-datatable-table-container')
   if (scroller && typeof ResizeObserver !== 'undefined') {
     resized = new ResizeObserver(() => (panelWidth.value = scroller.clientWidth))

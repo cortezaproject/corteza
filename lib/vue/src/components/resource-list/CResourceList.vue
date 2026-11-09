@@ -207,39 +207,16 @@
 
           <template v-if="!hidePagination || $slots.footer" #footer>
             <slot name="footer" />
-            <div v-if="!hidePagination" class="flex items-center flex-wrap gap-2 px-3 py-2">
-              <div class="flex items-center text-sm">
-                <span v-if="!hideTotal" class="whitespace-nowrap">
-                  {{ getPagination }}
-                </span>
-
-                <Divider layout="vertical" />
-
-                <div v-if="!hidePerPageOption" class="flex items-center gap-2 whitespace-nowrap">
-                  <span>
-                    {{ translations.recordsPerPage }}
-                  </span>
-                  <Select
-                    :model-value="pagination.limit"
-                    :options="perPageOptions"
-                    size="small"
-                    class="w-24"
-                    @update:model-value="handlePerPageChange"
-                  />
-                </div>
-              </div>
-
-              <CPager
-                class="ml-auto"
-                :has-prev="hasPrevPage"
-                :has-next="hasNextPage"
-                :prev-label="translations.prevPagination"
-                :next-label="translations.nextPagination"
-                @first="goToPage()"
-                @prev="goToPage('prevPage')"
-                @next="goToPage('nextPage')"
-              />
-            </div>
+            <CPagerBar
+              v-if="!hidePagination"
+              :pagination="pagination"
+              :rows="items.length"
+              :per-page-options="perPageOptions"
+              :hide-total="hideTotal"
+              :hide-per-page-option="hidePerPageOption"
+              :translations="translations"
+              @page-change="emit('page-change', $event)"
+            />
           </template>
         </DataTable>
       </div>
@@ -269,7 +246,7 @@ import CPill from '../chip/CPill.vue'
 import { severityMeaning } from '../chip/pillTones'
 import { useI18n } from 'vue-i18n'
 import CInputSearch from '../input/CInputSearch.vue'
-import CPager from './CPager.vue'
+import CPagerBar from './CPagerBar.vue'
 import CPageHeader from '../page/CPageHeader.vue'
 import CPanel from '../card/CPanel.vue'
 import CLabelList from '../label/CLabelList.vue'
@@ -473,43 +450,6 @@ function hideActionsMenu() {
 defineExpose({
   hideActionsMenu,
 })
-
-const hasPrevPage = computed(() => !!props.pagination.prevPage)
-const hasNextPage = computed(() => !!props.pagination.nextPage)
-
-const getPagination = computed(() => {
-  let { total = 0, limit = 10, page = 1 } = props.pagination
-  total = isNaN(total) ? 0 : total
-
-  const from = (page - 1) * limit + 1
-  const to = limit > 0 ? Math.min(page * limit, total) : total
-  const data = total === 1 ? props.translations.resourceSingle : props.translations.resourcePlural
-
-  if (total > limit && props.translations.showingPagination) {
-    return t(props.translations.showingPagination, { from, to, count: total, data })
-  }
-
-  if (total <= limit && props.translations.singlePluralPagination) {
-    return t(props.translations.singlePluralPagination, { count: total, data }, total)
-  }
-
-  return `${from} - ${to} of ${total}`
-})
-
-const goToPage = direction => {
-  if (!direction) {
-    // First page
-    emit('page-change', { pageCursor: '', page: 1 })
-  } else if (direction === 'prevPage') {
-    emit('page-change', { pageCursor: props.pagination.prevPage, page: props.pagination.page - 1 })
-  } else if (direction === 'nextPage') {
-    emit('page-change', { pageCursor: props.pagination.nextPage, page: props.pagination.page + 1 })
-  }
-}
-
-const handlePerPageChange = value => {
-  emit('page-change', { pageCursor: '', page: 1, limit: value })
-}
 
 const STATE_SEVERITY = {
   deleted: 'danger',

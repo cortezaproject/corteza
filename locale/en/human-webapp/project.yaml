@@ -142,13 +142,12 @@ console:
       memberRemove: 'Removed "{name}" from the end-user role "{role}"'
   eventLog:
     lead: 'Everything recorded against {version} of this project, most recent first: configuration and operations alike, failures included.'
-    search: Search the loaded events…
+    search: Search the events on this page…
     refresh: Load the latest events
     loadFailed: The event log could not be loaded.
     count: 'No events | 1 event | {count} events'
     empty: Nothing has been recorded against this version yet.
     noMatch: No events match these filters.
-    more: Show older events
     failed: Failed
     showDetails: Show what changed and what caused it
     trace: 'trace {id}'
@@ -6465,7 +6464,7 @@ console:
     loadFailed: The MCP sessions of this project could not be loaded.
     empty: No MCP client has called a tool in this project yet. A session appears here after its first tool call.
     noMatch: No MCP sessions match these filters.
-    search: Search the loaded sessions…
+    search: Search the sessions on this page…
     filters:
       status: Status
       anyStatus: Any status
@@ -6475,7 +6474,6 @@ console:
       anyone: Anyone
       range: Period
       allTime: All time
-    more: Show older sessions
     back: All sessions
     missing: This session is not in this project's history.
     otherCalls: 'No calls in other projects | 1 more call went to another project and is not shown. | {count} more calls went to other projects and are not shown.'

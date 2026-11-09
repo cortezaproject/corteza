@@ -21,11 +21,12 @@ import { deskQuery, personQuery, queueCounts, sectionFilter, viewQuery } from '.
 import { OPEN_STATUSES, SECTION_TYPES } from '../config/requests'
 import { slaWarnShare } from '../config/sla'
 
+// Rows a history list shows a page at a time unless the viewer picks another.
+export const MCP_SESSION_PAGE = 20
+export const EVENT_LOG_PAGE = 50
+
 // Version state a revision's status reads as in the picker: the live one is
 // current, the draft is the one being edited, everything else is history.
-// How many MCP sessions a page of the history holds.
-export const MCP_SESSION_PAGE = 30
-
 const VERSION_STATE = {
   active: 'active',
   published: 'active',
@@ -317,12 +318,12 @@ export const useConsoleStore = defineStore('project-console', () => {
   // page older than `before` (an action ID) when given.
   // A page of the version's event log under `query` (see config/eventLog),
   // its actors' names loaded.
-  async function loadEventLog(project, query = {}, before = '') {
+  async function loadEventLog(project, query = {}, before = '', limit = EVENT_LOG_PAGE) {
     const { set = [] } = await $SystemAPI.projectEventLog({
       projectID: project.projectID,
       ...query,
       ...(before ? { beforeActionID: before } : {}),
-      limit: 50,
+      limit,
     })
     await ensureUsers(eventPeople(set))
     return set
@@ -330,23 +331,23 @@ export const useConsoleStore = defineStore('project-console', () => {
 
   // A page of the MCP sessions that called tools in the project, newest first,
   // older than `before` (a session ID) when given; their people loaded.
-  async function loadMcpSessions(project, before = '', query = {}) {
+  async function loadMcpSessions(project, before = '', query = {}, limit = MCP_SESSION_PAGE) {
     const { set = [] } = await $SystemAPI.projectMcpSessions({
       projectID: project.projectID,
       ...query,
       ...(before ? { beforeSessionID: before } : {}),
-      limit: MCP_SESSION_PAGE,
+      limit,
     })
     await ensureUsers(set.map(s => s.userID))
     return set
   }
 
   // A page of the organisation's MCP sessions, every call counted.
-  async function loadOrgMcpSessions(before = '', query = {}) {
+  async function loadOrgMcpSessions(before = '', query = {}, limit = MCP_SESSION_PAGE) {
     const { set = [] } = await $SystemAPI.mcpSessionList({
       ...query,
       ...(before ? { beforeSessionID: before } : {}),
-      limit: MCP_SESSION_PAGE,
+      limit,
     })
     await ensureUsers(set.map(s => s.userID))
     return set

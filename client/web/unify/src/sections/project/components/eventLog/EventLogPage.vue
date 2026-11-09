@@ -109,23 +109,24 @@
         </section>
       </div>
 
-      <div v-if="more && entries.length" class="flex justify-center p-3 border-t border-surface">
-        <Button
-          :label="$t(`${E}.more`)"
-          severity="secondary"
-          size="small"
-          outlined
-          :loading="loadingMore"
-          data-test-id="event-log-more"
-          @click="loadMore"
-        />
-      </div>
+      <CPagerBar
+        v-if="entries.length"
+        class="border-t border-surface"
+        :pagination="pagination"
+        :rows="entries.length"
+        :translations="{
+          showingRange: 'general.resourceList.pagination.range',
+          recordsPerPage: $t('general.resourceList.pagination.recordsPerPage'),
+        }"
+        data-test-id="event-log-pager"
+        @page-change="onPageChange"
+      />
     </CPanel>
   </div>
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, useCursorPages } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -133,7 +134,7 @@ import { useEventWords } from '../../composables/useEventWords'
 import { OUTCOMES, RANGES, chartBins, chartTop, dayGroups, eventQuery } from '../../config/eventLog'
 import { textMatches } from '../../config/registerFilters'
 import { STAGES } from '../../config/stages'
-import { useConsoleStore, versionLabel as labelOf } from '../../stores/console'
+import { EVENT_LOG_PAGE, useConsoleStore, versionLabel as labelOf } from '../../stores/console'
 import { formatDay } from '../../utils/time'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -142,7 +143,7 @@ import EventLogEntry from './EventLogEntry.vue'
 // Event log: everything recorded against this version — configuration and
 // operations, failures included, reads left out — with its totals and a bar
 // a day (week, month) over the range, then the events under their day, who
-// did what, newest first. Pages of fifty, older ones on request.
+// did what, newest first, a page at a time.
 const props = defineProps({
   project: { type: Object, required: true },
 })
@@ -150,19 +151,14 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const E = 'project.console.eventLog'
-const PAGE = 50
-
-const { CEmptyState, CLoadingState, CPanel } = components
+const { CEmptyState, CLoadingState, CPagerBar, CPanel } = components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
 const { userName, who, areaLabel, words } = useEventWords()
 
-const entries = ref([])
 const counts = ref(null)
 const loading = ref(true)
-const loadingMore = ref(false)
 const failed = ref(false)
-const more = ref(false)
 // Everyone the counts have named so far, so picking one keeps the others.
 const actors = ref([])
 
@@ -195,35 +191,33 @@ const uniq = list => list.filter((v, i) => list.indexOf(v) === i)
 
 const versionLabel = computed(() => labelOf(props.project))
 
+const {
+  rows: entries,
+  failed: pageFailed,
+  pagination,
+  first,
+  onPageChange,
+} = useCursorPages({
+  limit: EVENT_LOG_PAGE,
+  cursorOf: e => e.actionID,
+  fetch: (before, limit) => store.loadEventLog(props.project, logQuery(), before, limit),
+})
+
 const load = async () => {
   loading.value = true
   failed.value = false
-  const q = logQuery()
   try {
-    const [set, totals] = await Promise.all([
-      store.loadEventLog(props.project, q),
-      store.loadEventLogCounts(props.project, q),
+    const [, totals] = await Promise.all([
+      first(),
+      store.loadEventLogCounts(props.project, logQuery()),
     ])
-    entries.value = set
     counts.value = totals
     actors.value = uniq([...actors.value, ...(totals.actors || [])])
-    more.value = set.length === PAGE
+    failed.value = pageFailed.value
   } catch {
     failed.value = true
   } finally {
     loading.value = false
-  }
-}
-
-const loadMore = async () => {
-  loadingMore.value = true
-  try {
-    const last = entries.value[entries.value.length - 1]
-    const set = await store.loadEventLog(props.project, logQuery(), last?.actionID || '')
-    entries.value = [...entries.value, ...set]
-    more.value = set.length === PAGE
-  } finally {
-    loadingMore.value = false
   }
 }
 

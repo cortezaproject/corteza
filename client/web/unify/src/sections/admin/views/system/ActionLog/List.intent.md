@@ -44,9 +44,10 @@ through what, and what it set off. Strictly read-only.
 - Clicking a value in a row filters by it, and clicking it again clears it:
   the event's words by resource type and action, the resource's name by that
   one resource (its history), the user, agent, client or project by itself.
-- Any filter change reloads from scratch. "Load older events" pages back on
-  the cursor and shows only while the last page came back full; no page
-  numbers, no search box.
+- Any filter change goes back to the first page. The table's own pager pages
+  on the cursor (`useCursorPages`): First, Previous, Next while the last page
+  came back full, a per-page choice, and the rows shown ("51 – 100") without a
+  total; no page numbers, no search box.
 - Expanding a row shows the event's details and its chain of causes
   (`EntryDetails`, `ChainTree`); the panel spans the visible width of the
   table, less its cell's padding, and never widens it.

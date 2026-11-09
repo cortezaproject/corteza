@@ -196,4 +196,26 @@ test.describe.serial('the event log', () => {
     await expect(chips).toContainText(USER)
     await expect(chips).not.toContainText(userID)
   })
+
+  test('pages back and forth ten events at a time', async ({ page }) => {
+    await page.goto('/admin/system/event-log')
+    const rows = page.locator('table tbody tr')
+    const pager = page.locator('[data-testid="pager-bar"]')
+    const count = pager.locator('[data-testid="pager-count"]')
+    await expect(rows.first()).toBeVisible()
+
+    await pager.locator('[data-testid="pager-per-page"]').click()
+    await page.getByRole('option', { name: '10', exact: true }).click()
+    await expect(count).toHaveText('1 – 10')
+    await expect(rows).toHaveCount(10)
+    const top = (await rows.first().textContent())!
+
+    await pager.locator('[data-testid="pager-next"]').click()
+    await expect(count).toHaveText(/^11 – /)
+    await expect(pager.locator('[data-testid="pager-prev"]')).toBeEnabled()
+
+    await pager.locator('[data-testid="pager-prev"]').click()
+    await expect(count).toHaveText('1 – 10')
+    await expect(rows.first()).toHaveText(top)
+  })
 })

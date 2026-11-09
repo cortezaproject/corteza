@@ -81,17 +81,18 @@
         </CCard>
       </CCardGrid>
 
-      <div v-if="more" class="flex justify-center">
-        <Button
-          :label="$t(`${BASE}.more`)"
-          severity="secondary"
-          size="small"
-          outlined
-          :loading="loadingMore"
-          data-test-id="mcp-history-more"
-          @click="loadMore"
-        />
-      </div>
+      <CPagerBar
+        v-if="sessions.length"
+        class="rounded-lg border border-surface bg-surface-0 dark:bg-surface-900"
+        :pagination="pagination"
+        :rows="sessions.length"
+        :translations="{
+          showingRange: 'general.resourceList.pagination.range',
+          recordsPerPage: $t('general.resourceList.pagination.recordsPerPage'),
+        }"
+        data-test-id="mcp-history-pager"
+        @page-change="onPageChange"
+      />
     </template>
   </div>
 
@@ -99,7 +100,7 @@
 </template>
 
 <script setup>
-import { components, useHeldLoading } from '@planetcrust/human-vue'
+import { components, useCursorPages, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -124,7 +125,8 @@ import { useSectionChips } from './useSectionChips'
 // Setup › MCP History: every session an MCP client held with the project's
 // MCP server, newest first, as a card each — who authorised it, the tools it
 // called, what it amounted to — opening to its tool calls. Filtered on the
-// server by status, MCP client, person and period; searched among the loaded.
+// server by status, MCP client, person and period, a page at a time; searched
+// within the page shown.
 const props = defineProps({
   project: { type: Object, required: true },
   lead: { type: String, default: '' },
@@ -136,19 +138,16 @@ const BASE = 'project.console.mcpHistory'
 const CARD_MIN_WIDTH = 300
 const CARD_COLUMNS = 3
 
-const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CPagerBar, CPill, CTypeChip } = components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
 const { roleName } = useRoleText()
 const sectionChips = useSectionChips()
 const { openId, open, close } = useOpenPanel()
 
-const sessions = ref([])
 const loading = ref(true)
 const pending = useHeldLoading(loading)
 const failed = ref(false)
-const loadingMore = ref(false)
-const more = ref(false)
 const facets = ref({ userIDs: [], clientNames: [] })
 
 const query = ref('')
@@ -205,34 +204,25 @@ const filterSpecs = computed(() => [
   },
 ])
 
+const {
+  rows: sessions,
+  failed: pageFailed,
+  pagination,
+  first,
+  onPageChange,
+} = useCursorPages({
+  limit: MCP_SESSION_PAGE,
+  cursorOf: s => s.sessionID,
+  fetch: (before, limit) =>
+    store.loadMcpSessions(props.project, before, historyQuery(filter.value), limit),
+})
+
 const load = async () => {
   loading.value = true
   failed.value = false
-  try {
-    const set = await store.loadMcpSessions(props.project, '', historyQuery(filter.value))
-    sessions.value = set
-    more.value = set.length === MCP_SESSION_PAGE
-  } catch {
-    failed.value = true
-  } finally {
-    loading.value = false
-  }
-}
-
-const loadMore = async () => {
-  loadingMore.value = true
-  try {
-    const last = sessions.value[sessions.value.length - 1]
-    const set = await store.loadMcpSessions(
-      props.project,
-      last?.sessionID || '',
-      historyQuery(filter.value),
-    )
-    sessions.value = [...sessions.value, ...set]
-    more.value = set.length === MCP_SESSION_PAGE
-  } finally {
-    loadingMore.value = false
-  }
+  await first()
+  failed.value = pageFailed.value
+  loading.value = false
 }
 
 const loadFacets = async () => {

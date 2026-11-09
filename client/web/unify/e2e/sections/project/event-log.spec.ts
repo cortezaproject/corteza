@@ -23,6 +23,8 @@ test.describe.serial('the event log', () => {
   test.describe.configure({ timeout: 180000 })
 
   let projectID = ''
+  let namespaceID = ''
+  let moduleID = ''
 
   // A first load can end on the home page; go again until `marker` shows.
   const open = async (page: Page, path: string, marker: string) => {
@@ -43,6 +45,7 @@ test.describe.serial('the event log', () => {
       meta: { name: `e2e Event log ${STAMP}` },
     })
     projectID = project.projectID
+    namespaceID = project.config.namespaceID
 
     const module = await api.compose('moduleCreate', {
       namespaceID: project.config.namespaceID,
@@ -51,6 +54,7 @@ test.describe.serial('the event log', () => {
       fields: [{ name: 'title', kind: 'String' }],
       meta: {},
     })
+    moduleID = module.moduleID
     await api.compose('recordCreate', {
       namespaceID: project.config.namespaceID,
       moduleID: module.moduleID,
@@ -149,5 +153,41 @@ test.describe.serial('the event log', () => {
     await expect(recordEntry(page)).toHaveCount(1)
     await expect(failedEntry(page)).toHaveCount(1)
     await shot(page, 'event-log-desk')
+  })
+
+  // Last, as its records would add to the counts above: ten a page, Next
+  // shows older events, Previous the same first page again.
+  test('pages back and forth through the log', async ({ page, api }) => {
+    for (let i = 0; i < 11; i++) {
+      await api.compose('recordCreate', {
+        namespaceID,
+        moduleID,
+        values: [{ name: 'title', value: `Paged ${i}` }],
+      })
+    }
+    await open(page, `/projects/${projectID}/manage/eventLog`, 'event-log-list')
+
+    const rows = byTestId(page, 'event-log-list').locator('li')
+    const pager = byTestId(page, 'event-log-pager')
+    const count = pager.locator('[data-testid="pager-count"]')
+    const idOf = async (n: number) =>
+      BigInt((await rows.nth(n).getAttribute('data-test-id'))!.split('-entry-')[1])
+
+    await pager.locator('[data-testid="pager-per-page"]').click()
+    await page.getByRole('option', { name: '10', exact: true }).click()
+    await expect(rows).toHaveCount(10)
+    await expect(count).toHaveText('1 – 10')
+    const top = await rows.first().getAttribute('data-test-id')
+    const bottom = await idOf(9)
+
+    await pager.locator('[data-testid="pager-next"]').click()
+    await expect(count).toHaveText(/^11 – /)
+    await expect(rows.first()).not.toHaveAttribute('data-test-id', top!)
+    expect(await idOf(0)).toBeLessThan(bottom)
+    await shot(page, 'event-log-pager')
+
+    await pager.locator('[data-testid="pager-prev"]').click()
+    await expect(count).toHaveText('1 – 10')
+    await expect(rows.first()).toHaveAttribute('data-test-id', top!)
   })
 })

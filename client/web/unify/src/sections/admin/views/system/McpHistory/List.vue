@@ -10,22 +10,26 @@
       :description="$t('system.mcpHistory.list.description')"
       primary-key="sessionID"
       :fields="fields"
-      :items="items"
+      :items="rows"
       :filter="filter"
       :filter-defaults="FILTER_DEFAULTS"
       :filter-labels="filterLabels"
       :sorting="{}"
-      :pagination="{}"
-      :loading="loading && items.length === 0"
+      :pagination="pagination"
+      :loading="loading && rows.length === 0"
       hide-search
-      hide-pagination
       :translations="{
         noItems: filtered ? $t(`${P}.noMatch`) : $t('system.mcpHistory.list.empty'),
+        showingRange: 'general.resourceList.pagination.range',
+        recordsPerPage: $t('general.resourceList.pagination.recordsPerPage'),
+        prevPagination: $t('general.resourceList.pagination.prev'),
+        nextPagination: $t('general.resourceList.pagination.next'),
       }"
       clickable
       class="flex-1 min-h-0"
       data-test-id="admin-mcp-history"
       @update:filter="setFilter"
+      @page-change="onPageChange"
       @row-click="
         ({ data }) =>
           $router.push({ name: 'system.mcpHistory.session', params: { sessionID: data.sessionID } })
@@ -98,19 +102,6 @@
           {{ $t(`${P}.status.${data.status}`) }}
         </CPill>
       </template>
-
-      <template v-if="items.length && more" #footer>
-        <div class="flex justify-center px-3 py-2">
-          <Button
-            :label="$t(`${P}.more`)"
-            :loading="loading"
-            severity="secondary"
-            size="small"
-            data-test-id="admin-mcp-history-more"
-            @click="load(false)"
-          />
-        </div>
-      </template>
     </CResourceList>
 
     <Popover ref="filterMenu">
@@ -135,7 +126,7 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, useCursorPages } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RANGES } from '@/sections/project/config/eventLog'
@@ -172,9 +163,6 @@ const filtered = computed(() =>
   Object.keys(FILTER_DEFAULTS).some(k => filter[k] !== FILTER_DEFAULTS[k]),
 )
 
-const items = ref([])
-const loading = ref(false)
-const more = ref(false)
 const facets = ref({ userIDs: [], clientNames: [], projects: [] })
 const filterMenu = ref(null)
 
@@ -271,30 +259,24 @@ const filterLabels = computed(() => ({
   },
 }))
 
-let loadSeq = 0
-
-async function load(reset = false) {
-  if (loading.value && !reset) return
-  const before = reset ? '' : items.value[items.value.length - 1]?.sessionID || ''
-  loading.value = true
-  const mySeq = ++loadSeq
-  try {
+const {
+  rows,
+  loading,
+  pagination,
+  first: reload,
+  onPageChange,
+} = useCursorPages({
+  limit: MCP_SESSION_PAGE,
+  cursorOf: s => s.sessionID,
+  fetch: async (before, limit) => {
     const query = historyQuery({ ...filter, range: filter.range === 'any' ? '' : filter.range })
-    const set = await store.loadOrgMcpSessions(before, query)
-    if (mySeq !== loadSeq) return
-    items.value = reset ? set : [...items.value, ...set]
+    const set = await store.loadOrgMcpSessions(before, query, limit)
     names.resolve(
       set.flatMap(s => (s.projects || []).map(p => ({ projectID: String(p.projectID) }))),
     )
-    more.value = set.length === MCP_SESSION_PAGE
-  } finally {
-    if (mySeq === loadSeq) loading.value = false
-  }
-}
-
-function reload() {
-  load(true)
-}
+    return set
+  },
+})
 
 function setFilter(changes) {
   Object.assign(filter, changes)
@@ -302,7 +284,7 @@ function setFilter(changes) {
 }
 
 onMounted(async () => {
-  load(true)
+  reload()
   try {
     facets.value = await store.loadOrgMcpSessionFacets()
   } catch {

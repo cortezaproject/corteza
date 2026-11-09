@@ -179,3 +179,28 @@ describe('CResourceList header actions', () => {
     expect(w.find('[data-page-part="toolbar"] [data-test-id="view-switch"]').exists()).toBe(false)
   })
 })
+
+describe('CResourceList count without a total', () => {
+  function footer(pagination: Record<string, unknown>) {
+    return mount(CResourceList, {
+      props: {
+        primaryKey: 'id',
+        fields: [{ key: 'name', header: 'Name' }],
+        items,
+        filter: {},
+        sorting: {},
+        pagination,
+      },
+    })
+      .find('[data-pc-section="footer"]')
+      .text()
+  }
+
+  it('names the rows of the page shown', () => {
+    expect(footer({ limit: 4, page: 3, nextPage: 'next', prevPage: 'prev' })).toContain('9–12')
+  })
+
+  it('keeps the count of a list that has one', () => {
+    expect(footer({ total: 4, limit: 10, page: 1 })).toContain('1 - 4 of 4')
+  })
+})

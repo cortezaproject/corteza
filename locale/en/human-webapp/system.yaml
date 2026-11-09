@@ -44,7 +44,6 @@ actionlog:
       to: Ending at
       today: Today
       trace: 'trace {id}'
-    loadOlder: Load older events
     loading: Loading events
     range:
       1h: 1 hour

@@ -17,7 +17,7 @@ export function rangeBounds(filter, now = new Date()) {
   return { from: new Date(now.getTime() - preset.ms), to: null }
 }
 
-// How many events one request loads.
+// How many events a page shows unless the viewer picks another.
 export const PAGE_SIZE = 50
 
 // The list request for the page's filters: only what is set, and the cursor
