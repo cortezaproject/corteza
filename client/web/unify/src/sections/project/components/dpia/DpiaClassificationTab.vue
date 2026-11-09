@@ -123,6 +123,7 @@ import {
   classify,
   duties,
   isAnswered,
+  optionsFor,
   pick,
   progress,
   showsPreview,
@@ -189,7 +190,7 @@ const optionIcon = (step, o) =>
 // A step's options as answer buttons, all but a row with the radio or
 // checkbox icon and the options that carry one with their line of explanation.
 const answerOptions = step =>
-  step.options.map(o => ({
+  optionsFor(step, answers.value).map(o => ({
     value: o,
     label: t(`${T}.steps.${step.id}.options.${o}`),
     hint: hasDetail(step, o) ? t(`${T}.steps.${step.id}.details.${o}`) : '',

@@ -950,7 +950,7 @@
     "channel": "Held on file",
     "recipient": "Held on file; the first thing a market surveillance authority tests",
     "cadence": "Before first use, then on any change of purpose, input or deployment context",
-    "blurb": "The screening that shows no part of either system falls in Art. 5. Applicable since 2 February 2025 to every operator, at every risk tier — a prohibition is not something a conformity route can cure.",
+    "blurb": "The screening that shows no part of either system falls in Art. 5. Applicable since 2 February 2025 to every operator, at every risk tier, and from 2 December 2026 for intimate imagery and child sexual abuse material — a prohibition is not something a conformity route can cure.",
     "sections": [
       {
         "title": "Manipulation and exploitation",
@@ -969,6 +969,26 @@
             "area": "govern.aiSystems",
             "source": "aiSystem.prohibited.b",
             "example": "Vulnerable groups are recorded as protected, not targeted. No input distinguishes a person by age, disability or economic situation."
+          }
+        ]
+      },
+      {
+        "title": "Sexual imagery and abuse material",
+        "legalRef": "Art. 5(1)(ba)–(bb)",
+        "rows": [
+          {
+            "requirement": "Realistic intimate or sexually explicit images, video or audio of an identifiable person without consent",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.prohibited.ba",
+            "example": "None. The system generates no images, video or audio; its only output is a notification text to a named co-ordinator."
+          },
+          {
+            "requirement": "Child sexual abuse material",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.prohibited.bb",
+            "example": "None. No generative model in either system produces or edits images, video or audio."
           }
         ]
       },
@@ -1190,7 +1210,7 @@
     "channel": "Held on file",
     "recipient": "Held by each operator; evidenced to the authority on request",
     "cadence": "On joining, then refreshed as the systems change",
-    "blurb": "Every provider and deployer must take measures to ensure a sufficient level of AI literacy in its staff — whatever the risk tier, including minimal risk. Applicable since 2 February 2025.",
+    "blurb": "Every provider and deployer must take measures to support the AI literacy of its staff and of others operating its systems — whatever the risk tier, including minimal risk; no particular level has to be guaranteed. Applicable since 2 February 2025.",
     "sections": [
       {
         "title": "Who is covered",

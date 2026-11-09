@@ -17,7 +17,7 @@ func TestCatalogues(t *testing.T) {
 		regime, section                string
 		obligations, rows, sourcedRows int
 	}{
-		{types.ComplyRegimeEuAiAct, "comply.euAiAct", 15, 154, 106},
+		{types.ComplyRegimeEuAiAct, "comply.euAiAct", 15, 156, 108},
 		{types.ComplyRegimeIso42001, "comply.iso42001", 16, 100, 82},
 		{types.ComplyRegimeGdpr, "comply.gdpr", 22, 198, 125},
 	} {
@@ -152,6 +152,9 @@ func TestProhibitedPracticeScreening(t *testing.T) {
 	f.AiSystem.Meta.Classification.Prohib = []string{"c"}
 	require.Equal(t, "Engaged — the classification selected Art. 5(1)(c), social scoring", Resolve("aiSystem.prohibited.c", f))
 	require.Equal(t, "Not engaged — the classification did not select Art. 5(1)(a), subliminal, manipulative or deceptive techniques", Resolve("aiSystem.prohibited.a", f))
+	f.AiSystem.Meta.Classification.Prohib = []string{"ba"}
+	require.Equal(t, "Engaged — the classification selected Art. 5(1)(ba), generating realistic intimate or sexually explicit images, video or audio of an identifiable person without consent", Resolve("aiSystem.prohibited.ba", f))
+	require.Equal(t, "Not engaged — the classification did not select Art. 5(1)(b), exploiting vulnerabilities of age, disability or social or economic situation", Resolve("aiSystem.prohibited.b", f), "a two-letter point is not read as its first letter")
 	f.AiSystem.Meta.Classification.Prohib = nil
 	require.Empty(t, Resolve("aiSystem.prohibited.c", f), "an unscreened point needs a human")
 }

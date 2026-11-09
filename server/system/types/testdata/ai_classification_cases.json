@@ -1,24 +1,59 @@
 [
-  { "name": "nothing answered", "answers": {}, "riskClass": "" },
-  { "name": "not an AI system", "answers": { "ai": "no" }, "riskClass": "out-of-scope" },
+  {
+    "name": "nothing answered",
+    "answers": {},
+    "riskClass": ""
+  },
+  {
+    "name": "not an AI system",
+    "answers": {
+      "ai": "no"
+    },
+    "riskClass": "out-of-scope"
+  },
   {
     "name": "a scope exclusion applies",
-    "answers": { "ai": "yes", "excl": "yes" },
+    "answers": {
+      "ai": "yes",
+      "excl": "yes"
+    },
     "riskClass": "out-of-scope"
   },
   {
     "name": "a prohibited practice",
-    "answers": { "ai": "yes", "excl": "no", "prohib": ["f"] },
+    "answers": {
+      "ai": "yes",
+      "excl": "no",
+      "prohib": ["f"]
+    },
+    "riskClass": "prohibited"
+  },
+  {
+    "name": "a practice prohibited from 2 December 2026",
+    "answers": {
+      "ai": "yes",
+      "excl": "no",
+      "prohib": ["bb"]
+    },
     "riskClass": "prohibited"
   },
   {
     "name": "prohibited outranks Annex I",
-    "answers": { "ai": "yes", "prohib": ["a", "none"], "annex1": "yes" },
+    "answers": {
+      "ai": "yes",
+      "prohib": ["a", "none"],
+      "annex1": "yes"
+    },
     "riskClass": "prohibited"
   },
   {
     "name": "an Annex I product",
-    "answers": { "ai": "yes", "excl": "no", "prohib": ["none"], "annex1": "yes" },
+    "answers": {
+      "ai": "yes",
+      "excl": "no",
+      "prohib": ["none"],
+      "annex1": "yes"
+    },
     "riskClass": "high"
   },
   {
@@ -71,7 +106,10 @@
   },
   {
     "name": "transparency settles limited before the rest is answered",
-    "answers": { "ai": "yes", "transp": ["2"] },
+    "answers": {
+      "ai": "yes",
+      "transp": ["2"]
+    },
     "riskClass": "limited"
   },
   {

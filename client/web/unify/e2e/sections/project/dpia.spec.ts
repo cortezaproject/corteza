@@ -110,7 +110,7 @@ test.describe.serial('a processing operation classified in Govern › DPIA', () 
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
     await shot(page, 'dpia-panel')
 
-    // Two criteria require a DPIA; the agent adds the AI Act FRIA reuse.
+    // Two criteria require a DPIA; the agent adds the AI Act FRIA it complements.
     await byTestId(page, 'dpia-tab-classification').click()
     await expect(byTestId(page, 'dpia-tab-classification-count')).toHaveText('0/4')
     await expect(byTestId(page, 'dpia-cls-hint-crit')).toContainText(
@@ -126,8 +126,9 @@ test.describe.serial('a processing operation classified in Govern › DPIA', () 
     await expect(byTestId(page, 'dpia-tab-classification-count')).toHaveText('Required')
     await expect(byTestId(page, 'dpia-cls-duty-describe')).toBeVisible()
     await expect(byTestId(page, 'dpia-cls-duty-friaReuse')).toContainText(
-      'Reuse it for the AI Act fundamental rights impact assessment',
+      'Complement it with the AI Act fundamental rights impact assessment',
     )
+    await expect(byTestId(page, 'dpia-cls-duty-priorConsultation')).toContainText('Art. 36(1)')
     await byTestId(page, 'panel-save').click()
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
     await shot(page, 'dpia-classification')

@@ -1360,6 +1360,14 @@ func TestProjectAiSystemTools(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, fakes.aiSystems.created[1].Meta.Classification, "a system sent no answers holds no classification")
 
+	_, err = reg.call(t, "system_project_ai_system_create", map[string]any{
+		"projectID": p, "name": "Image studio", "ai": "yes", "excl": "no", "prohib": `["bb"]`,
+	})
+	require.NoError(t, err)
+	gen := fakes.aiSystems.created[len(fakes.aiSystems.created)-1].Meta.Classification
+	assert.Equal(t, []string{"bb"}, gen.Prohib, "a two-letter Art. 5(1) point is accepted")
+	assert.Equal(t, sysTypes.AiSystemProhibited, gen.RiskClass())
+
 	// Update overlays: an entry list replaces the set, a text key sent replaces
 	// or clears its text, and an answer not sent keeps its value.
 	sys := pid(90 + draftProjectID)

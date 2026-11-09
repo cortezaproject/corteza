@@ -31,7 +31,7 @@ export const STEPS = [
   { id: 'list', ref: 'Art. 35(4)', kind: 'inline', options: ['yes', 'no'] },
   {
     id: 'crit',
-    ref: 'Art. 35(1) · EDPB WP248',
+    ref: 'Art. 35(1) · WP29 WP248',
     kind: 'multi',
     options: ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'none'],
   },
@@ -45,6 +45,11 @@ export const STEPS = [
 ]
 
 const MULTI = new Set(STEPS.filter(s => s.kind === 'multi').map(s => s.id))
+
+// The exemptions that still lift a DPIA an Art. 35(3) case or the authority's
+// list requires: a law already assessed (Art. 35(10)) and an assessment
+// already covering similar processing (Art. 35(1)).
+const HARD_EXEMPT = ['law', 'similar', 'none']
 
 const list = v => (Array.isArray(v) ? v : [])
 const beyondNone = vv => list(vv).filter(v => v !== 'none')
@@ -63,7 +68,8 @@ const facts = c => {
     nCrit,
     hardReq,
     req,
-    exempt: !hardReq && req && !!c.exempt && c.exempt !== 'none',
+    exempt:
+      req && !!c.exempt && c.exempt !== 'none' && (!hardReq || HARD_EXEMPT.includes(c.exempt)),
   }
 }
 
@@ -76,7 +82,7 @@ export const skipReason = (id, c = {}) => {
     case 'crit':
       return f.out ? 'noPersonalData' : ''
     case 'exempt':
-      return f.out ? 'noPersonalData' : f.hardReq ? 'mandatory' : !f.req ? 'notRequired' : ''
+      return f.out ? 'noPersonalData' : !f.req ? 'notRequired' : ''
     default:
       return ''
   }
@@ -86,6 +92,13 @@ export const skipReason = (id, c = {}) => {
 // personal data is processed.
 export const showsPreview = (id, c = {}) =>
   id === 'exempt' && !!skipReason(id, c) && skipReason(id, c) !== 'noPersonalData'
+
+// The options a step offers for these answers: under a mandatory case the
+// exemptions narrow to those that can still lift it.
+export const optionsFor = (step, c = {}) =>
+  step.id === 'exempt' && facts(c).hardReq
+    ? step.options.filter(o => HARD_EXEMPT.includes(o))
+    : step.options
 
 export const isAnswered = (id, c = {}) => (MULTI.has(id) ? list(c[id]).length > 0 : !!c[id])
 
@@ -156,6 +169,7 @@ export const duties = (c = {}, hasAgent = false) => {
     add(true, 'dpoAdvice', 'Art. 35(2)', 'pi-user')
     add(true, 'subjectViews', 'Art. 35(9)', 'pi-users')
     add(true, 'review', 'Art. 35(11)', 'pi-refresh')
+    add(true, 'priorConsultation', 'Art. 36(1)', 'pi-building-columns')
     add(hasAgent, 'friaReuse', 'AI Act Art. 27(4)', 'pi-microchip')
   }
   if (result === 'exempt') {
@@ -164,7 +178,7 @@ export const duties = (c = {}, hasAgent = false) => {
   }
   if (result === 'recommended') {
     add(true, 'documentDecision', 'Art. 5(2)', 'pi-file')
-    add(true, 'considerDpia', 'WP248', 'pi-clipboard')
+    add(true, 'considerDpia', 'WP29 WP248', 'pi-clipboard')
   }
   if (result === 'not-required') add(true, 'recordOfProcessing', 'Art. 30', 'pi-list')
   if (result === 'not-required' || result === 'recommended')

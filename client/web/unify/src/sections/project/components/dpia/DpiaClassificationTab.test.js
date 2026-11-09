@@ -22,18 +22,35 @@ describe('DpiaClassificationTab', () => {
     expect(w.emitted('update:modelValue')).toBeUndefined()
   })
 
+  it('offers only the exemptions that can lift a mandatory case', () => {
+    const w = mountTab({
+      modelValue: { pdCats: ['identity'], mand: ['a'], list: 'no', crit: ['none'] },
+      editable: true,
+    })
+    expect(byTestId(w, 'dpia-cls-result-label').text()).toBe(`${T}.results.required`)
+    expect(byTestId(w, 'dpia-cls-exempt-law').exists()).toBe(true)
+    expect(byTestId(w, 'dpia-cls-exempt-similar').exists()).toBe(true)
+    expect(byTestId(w, 'dpia-cls-exempt-list5').exists()).toBe(false)
+    expect(byTestId(w, 'dpia-cls-duty-priorConsultation').exists()).toBe(true)
+  })
+
   it('shows the result, the skipped exemptions as a preview and the duties', () => {
+    const nr = mountTab({
+      modelValue: { pdCats: ['identity'], mand: ['none'], list: 'no', crit: ['none'] },
+      editable: true,
+    })
+    expect(byTestId(nr, 'dpia-cls-skip-exempt').text()).toBe(`${T}.skip.notRequired`)
+    expect(byTestId(nr, 'dpia-cls-preview-exempt').text()).toContain(
+      `${T}.steps.exempt.details.law`,
+    )
+    expect(byTestId(nr, 'dpia-cls-preview-exempt').text()).not.toContain(
+      `${T}.steps.exempt.options.none`,
+    )
     const w = mountTab({
       modelValue: { pdCats: ['identity'], mand: ['a'], list: 'no', crit: ['none'] },
       hasAgent: true,
       editable: true,
     })
-    expect(byTestId(w, 'dpia-cls-result-label').text()).toBe(`${T}.results.required`)
-    expect(byTestId(w, 'dpia-cls-skip-exempt').text()).toBe(`${T}.skip.mandatory`)
-    expect(byTestId(w, 'dpia-cls-preview-exempt').text()).toContain(`${T}.steps.exempt.details.law`)
-    expect(byTestId(w, 'dpia-cls-preview-exempt').text()).not.toContain(
-      `${T}.steps.exempt.options.none`,
-    )
     expect(byTestId(w, 'dpia-cls-hint-crit').text()).toContain(`${T}.steps.crit.hintAgent`)
     expect(byTestId(w, 'dpia-cls-duty-friaReuse').exists()).toBe(true)
   })

@@ -15,7 +15,7 @@ export const STEPS = [
     id: 'prohib',
     ref: 'Art. 5(1)',
     kind: 'multi',
-    options: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'none'],
+    options: ['a', 'b', 'ba', 'bb', 'c', 'd', 'e', 'f', 'g', 'h', 'none'],
   },
   { id: 'annex1', ref: 'Art. 6(1) · Annex I', kind: 'inline', options: Y },
   {
@@ -134,36 +134,61 @@ export const classify = (c = {}) => {
   return at('', '', 'pending')
 }
 
+// When duties not in force from the start apply (Art. 113): the two
+// prohibitions added to Art. 5(1), and the high-risk duties by the annex that
+// makes a system high-risk. ISO dates.
+export const APPLIES_FROM = {
+  newProhibitions: '2026-12-02',
+  annex3: '2027-12-02',
+  annex1: '2028-08-02',
+}
+const NEW_PROHIBITIONS = ['ba', 'bb']
+
 // The duties that follow from a result, each a key under `duties`, its
-// article and icon. Duties for providers or deployers only drop out once the
-// role says the project is not one.
+// article, icon and, for one not yet in force from the start, the ISO date it
+// applies `from`. Duties for providers or deployers only drop out once the
+// role says the project is not one. EU database registration, the
+// fundamental rights impact assessment and informing affected people follow
+// Annex III only; a point 2 system is registered nationally.
 export const duties = (c = {}) => {
   const { riskClass } = classify(c)
   const role = c.role || 'both'
   const P = role !== 'deployer'
   const D = role !== 'provider'
   const out = []
-  const add = (when, key, ref, icon = 'pi-check') => when && out.push({ key, ref, icon })
+  const add = (when, key, ref, icon = 'pi-check', from = '') =>
+    when && out.push({ key, ref, icon, ...(from ? { from } : {}) })
 
   if (riskClass === 'prohibited') {
-    add(true, 'stopUse', 'Art. 5', 'pi-times-circle')
+    const picked = (c.prohib || []).filter(v => v !== 'none')
+    const onlyNew = picked.every(v => NEW_PROHIBITIONS.includes(v))
+    add(true, 'stopUse', 'Art. 5', 'pi-times-circle', onlyNew ? APPLIES_FROM.newProhibitions : '')
     add(true, 'redesign', 'Art. 5', 'pi-refresh')
     return out
   }
   if (riskClass === 'high') {
-    add(P, 'riskManagement', 'Art. 9')
-    add(P, 'dataGovernance', 'Art. 10')
-    add(P, 'technicalDocumentation', 'Art. 11 · Annex IV')
-    add(P, 'recordKeeping', 'Art. 12')
-    add(P, 'instructions', 'Art. 13')
-    add(true, 'humanOversight', 'Art. 14')
-    add(P, 'accuracy', 'Art. 15')
-    add(P, 'qualityManagement', 'Art. 17')
-    add(P, 'conformity', 'Art. 43 · 48')
-    add(P, 'registration', 'Art. 49')
-    add(D, 'useAndMonitor', 'Art. 26')
-    add(D, 'fria', 'Art. 27')
-    add(true, 'postMarket', 'Art. 72 · 73')
+    const annex3 = c.annex1 !== 'yes'
+    const national = annex3 && c.annex3 === '2'
+    const from = annex3 ? APPLIES_FROM.annex3 : APPLIES_FROM.annex1
+    const high = (when, key, ref) => add(when, key, ref, 'pi-check', from)
+    high(P, 'riskManagement', 'Art. 9')
+    high(P, 'dataGovernance', 'Art. 10')
+    high(P, 'technicalDocumentation', 'Art. 11 · Annex IV')
+    high(P, 'recordKeeping', 'Art. 12')
+    high(P, 'instructions', 'Art. 13')
+    high(P, 'humanOversight', 'Art. 14')
+    high(P, 'accuracy', 'Art. 15')
+    high(P, 'qualityManagement', 'Art. 17')
+    high(P, 'conformity', 'Art. 43 · 48')
+    high(P && annex3 && !national, 'registration', 'Art. 49(1)')
+    high(P && national, 'registerNational', 'Art. 49(5)')
+    high(P, 'postMarket', 'Art. 72 · 73')
+    high(D, 'useAndMonitor', 'Art. 26')
+    high(D, 'assignOversight', 'Art. 26(2)')
+    high(D, 'reportToProvider', 'Art. 26(5)')
+    high(D && annex3, 'informAffected', 'Art. 26(11)')
+    high(D && annex3 && !national, 'fria', 'Art. 27')
+    high(D && annex3 && !national, 'registerUse', 'Art. 49(3)')
   }
   if (riskClass === 'not-high') {
     add(P, 'documentAssessment', 'Art. 6(4)', 'pi-file')
@@ -180,3 +205,6 @@ export const duties = (c = {}) => {
   }
   return out
 }
+
+// Whether a duty's `from` date is still ahead of `now`.
+export const notYetInForce = (d, now = new Date()) => !!d.from && new Date(d.from) > now

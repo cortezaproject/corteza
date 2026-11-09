@@ -161,8 +161,10 @@ var sources = map[string]source{
 }
 
 func init() {
-	for _, p := range "abcdefgh" {
-		sources["aiSystem.prohibited."+string(p)] = classification(prohibitedText(string(p)))
+	for _, p := range types.AiSystemProhibOptions {
+		if p != "none" {
+			sources["aiSystem.prohibited."+p] = classification(prohibitedText(p))
+		}
 	}
 	for key := range regimes {
 		sources["submissions."+key] = func(f *Facts) string { return submissionsText(f, key) }
@@ -294,14 +296,16 @@ func transpText(c *types.ProjectAiSystemClassification) string {
 }
 
 var prohibitedWords = map[string]string{
-	"a": "subliminal, manipulative or deceptive techniques",
-	"b": "exploiting vulnerabilities of age, disability or social or economic situation",
-	"c": "social scoring",
-	"d": "predicting criminal offending from profiling alone",
-	"e": "untargeted scraping of facial images",
-	"f": "emotion inference in the workplace or education",
-	"g": "biometric categorisation inferring sensitive attributes",
-	"h": "real-time remote biometric identification in public spaces",
+	"a":  "subliminal, manipulative or deceptive techniques",
+	"b":  "exploiting vulnerabilities of age, disability or social or economic situation",
+	"ba": "generating realistic intimate or sexually explicit images, video or audio of an identifiable person without consent",
+	"bb": "generating or manipulating child sexual abuse material",
+	"c":  "social scoring",
+	"d":  "predicting criminal offending from profiling alone",
+	"e":  "untargeted scraping of facial images",
+	"f":  "emotion inference in the workplace or education, other than for medical or safety reasons",
+	"g":  "biometric categorisation inferring race, opinions, union membership, beliefs, sex life or orientation",
+	"h":  "real-time remote biometric identification in public spaces for law enforcement",
 }
 
 // prohibitedText answers whether Art. 5(1) point p is engaged, from the

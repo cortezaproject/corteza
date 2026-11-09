@@ -6,6 +6,7 @@ import {
   classify,
   duties,
   pick,
+  optionsFor,
   progress,
   showsPreview,
   skipReason,
@@ -48,15 +49,19 @@ describe('classify', () => {
     })
   })
 
-  it('takes an exemption only where no mandatory case applies', () => {
+  it('takes any exemption under the criteria, and under a mandatory case only Art. 35(10) or a similar DPIA', () => {
     expect(classify({ ...REQUIRED, exempt: 'law' })).toMatchObject({
       result: 'exempt',
       basis: { key: 'law' },
     })
     expect(classify({ ...REQUIRED, exempt: 'none' }).result).toBe('required')
-    expect(classify({ ...PD, mand: ['b'], list: 'no', crit: ['none'], exempt: 'law' }).result).toBe(
-      'required',
-    )
+    const mandatory = { ...PD, mand: ['b'], list: 'no', crit: ['none'] }
+    expect(classify({ ...mandatory, exempt: 'law' })).toMatchObject({
+      result: 'exempt',
+      basis: { key: 'law' },
+    })
+    expect(classify({ ...mandatory, exempt: 'similar' }).result).toBe('exempt')
+    expect(classify({ ...mandatory, exempt: 'list5' }).result).toBe('required')
   })
 
   it('recommends one with a single criterion, and needs none without, once complete', () => {
@@ -73,18 +78,31 @@ describe('steps', () => {
     const out = { pdCats: ['none'] }
     for (const id of ['mand', 'list', 'crit', 'exempt'])
       expect(skipReason(id, out)).toBe('noPersonalData')
-    expect(skipReason('exempt', { ...PD, mand: ['a'] })).toBe('mandatory')
-    expect(skipReason('exempt', { ...PD, list: 'yes' })).toBe('mandatory')
+    expect(skipReason('exempt', { ...PD, mand: ['a'] })).toBe('')
+    expect(skipReason('exempt', { ...PD, list: 'yes' })).toBe('')
     expect(skipReason('exempt', { ...PD, crit: ['1'] })).toBe('notRequired')
     expect(skipReason('exempt', REQUIRED)).toBe('')
     expect(skipReason('pdCats', out)).toBe('')
   })
 
   it('previews the exemptions it skips while personal data is processed', () => {
-    expect(showsPreview('exempt', { ...PD, mand: ['a'] })).toBe(true)
+    expect(showsPreview('exempt', { ...PD, crit: ['1'] })).toBe(true)
+    expect(showsPreview('exempt', { ...PD, mand: ['a'] })).toBe(false)
     expect(showsPreview('exempt', { pdCats: ['none'] })).toBe(false)
     expect(showsPreview('exempt', REQUIRED)).toBe(false)
     expect(showsPreview('crit', { pdCats: ['none'] })).toBe(false)
+  })
+
+  it("narrows the exemptions under a mandatory case or the authority's list", () => {
+    const exempt = STEPS.find(s => s.id === 'exempt')
+    expect(optionsFor(exempt, { ...PD, mand: ['a'] })).toEqual(['law', 'similar', 'none'])
+    expect(optionsFor(exempt, { ...PD, mand: ['none'], list: 'yes' })).toEqual([
+      'law',
+      'similar',
+      'none',
+    ])
+    expect(optionsFor(exempt, REQUIRED)).toEqual(['list5', 'law', 'similar', 'none'])
+    expect(progress({ ...PD, mand: ['a'], list: 'no', crit: ['none'] }).complete).toBe(false)
   })
 
   it('counts only the steps that apply', () => {
@@ -115,6 +133,7 @@ describe('duties', () => {
       'dpoAdvice',
       'subjectViews',
       'review',
+      'priorConsultation',
     ])
     expect(keys(REQUIRED, true)).toContain('friaReuse')
   })
@@ -143,7 +162,7 @@ describe('wording', () => {
       for (const o of s.options) expect(L.steps[s.id].options[o]).toBeTruthy()
       for (const o of s.details || []) expect(L.steps[s.id].details[o]).toBeTruthy()
     }
-    for (const k of ['noPersonalData', 'mandatory', 'notRequired']) expect(L.skip[k]).toBeTruthy()
+    for (const k of ['noPersonalData', 'notRequired']) expect(L.skip[k]).toBeTruthy()
     for (const r of ['out-of-scope', 'exempt', 'required', 'recommended', 'not-required']) {
       expect(L.results[r]).toBeTruthy()
       expect(L.short[r]).toBeTruthy()

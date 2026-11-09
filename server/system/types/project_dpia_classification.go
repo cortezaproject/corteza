@@ -37,10 +37,14 @@ var (
 	DpiaMandOptions = []string{"a", "b", "c", "none"}
 	// Whether the processing is on the supervisory authority's Art. 35(4) list.
 	DpiaListOptions = []string{"yes", "no"}
-	// The nine EDPB WP248 criteria.
+	// The nine criteria of WP29 WP248 rev.01, endorsed by the EDPB.
 	DpiaCritOptions = []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "none"}
-	// Grounds that lift a DPIA the criteria would require.
+	// Grounds that lift a DPIA that would otherwise be required.
 	DpiaExemptOptions = []string{"list5", "law", "similar", "none"}
+	// The grounds that still lift a DPIA an Art. 35(3) case or the
+	// authority's list requires: a law already assessed (Art. 35(10)) and an
+	// assessment already covering similar processing (Art. 35(1)).
+	DpiaExemptHardOptions = []string{"law", "similar", "none"}
 )
 
 // ParseProjectDpiaClassification reads the answers a request carries as JSON.
@@ -90,15 +94,15 @@ func (c *ProjectDpiaClassification) screening() (out, hardReq bool, nCrit int, r
 		}
 	}
 	req = hardReq || nCrit >= 2
-	exempt = !hardReq && req && c.Exempt != "" && c.Exempt != "none"
+	exempt = req && c.Exempt != "" && c.Exempt != "none" && (!hardReq || slices.Contains(DpiaExemptHardOptions, c.Exempt))
 
 	// A step stops applying once an earlier answer settles it: no personal
-	// data skips the rest, and the exemption is asked only when the criteria
-	// alone require a DPIA.
+	// data skips the rest, and the exemption is asked only when a DPIA is
+	// required.
 	complete = len(c.PdCats) > 0
 	if !out {
 		complete = complete && len(c.Mand) > 0 && c.List != "" && len(c.Crit) > 0
-		if !hardReq && req {
+		if req {
 			complete = complete && c.Exempt != ""
 		}
 	}

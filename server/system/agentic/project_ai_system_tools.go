@@ -25,16 +25,22 @@ const (
 
 	aiSystemAiDoc = "Is it an AI system (Art. 3(1)): a machine-based system that, with some autonomy, infers from its input " +
 		"how to generate outputs such as predictions, content, recommendations or decisions. yes or no; no makes it out-of-scope."
-	aiSystemExclDoc = "Does a scope exclusion apply (Art. 2): used solely for military, defence or national security, solely " +
-		"for scientific research and development, or not yet placed on the market or put into service. yes or no; yes makes it " +
-		"out-of-scope."
+	aiSystemExclDoc = "Does a scope exclusion apply (Art. 2): used solely for military, defence or national security; " +
+		"developed and put into service solely for scientific research and development; research, testing or development " +
+		"before it is placed on the market or put into service, testing in real-world conditions excepted; a deployer's " +
+		"purely personal, non-professional use; or release under a free and open-source licence, unless it is high-risk, " +
+		"prohibited or under Art. 50. yes or no; yes makes it out-of-scope."
 	aiSystemProhibDoc = "The prohibited practices it carries out (Art. 5(1)): a (subliminal, manipulative or deceptive " +
 		"techniques that distort behaviour and cause significant harm), b (exploiting vulnerabilities due to age, disability or " +
-		"social or economic situation), c (social scoring leading to detrimental or unfavourable treatment), d (predicting " +
+		"social or economic situation), ba (generating realistic intimate or sexually explicit images, video or audio of an " +
+		"identifiable person without consent; from 2 December 2026), bb (generating or manipulating child sexual abuse " +
+		"material; from 2 December 2026), c (social scoring leading to detrimental or unfavourable treatment), d (predicting " +
 		"criminal offences based solely on profiling or personality traits), e (untargeted scraping of facial images to build " +
-		"facial recognition databases), f (emotion recognition in the workplace or in education), g (biometric categorisation " +
-		"to infer race, political opinions, religion, sex life or orientation), h (real-time remote biometric identification " +
-		"in public spaces for law enforcement), or [\"none\"]. Any practice makes it prohibited."
+		"facial recognition databases), f (emotion recognition in the workplace or in education, except for medical or safety " +
+		"reasons), g (biometric categorisation to infer race, political opinions, trade union membership, religious or " +
+		"philosophical beliefs, sex life or sexual orientation; not labelling or filtering lawfully acquired datasets), h " +
+		"(real-time remote biometric identification in public spaces for law enforcement), or [\"none\"]. Any practice makes " +
+		"it prohibited."
 	aiSystemAnnex1Doc = "Is it a safety component of, or itself, an Annex I product (Art. 6(1)): products under EU " +
 		"harmonisation legislation, such as machinery, toys, lifts, radio equipment or medical devices, that need a " +
 		"third-party conformity assessment. yes or no; yes makes it high."

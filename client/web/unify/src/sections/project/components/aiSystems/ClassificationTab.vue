@@ -88,8 +88,13 @@
               <span class="flex-1 min-w-0 text-body">
                 {{ $t(`${T}.duties.${d.key}`) }}
               </span>
-              <span class="shrink-0 text-xs font-bold text-muted-color whitespace-nowrap">
-                {{ d.ref }}
+              <span
+                class="shrink-0 flex flex-col items-end text-xs font-bold text-muted-color whitespace-nowrap"
+              >
+                <span>{{ d.ref }}</span>
+                <span v-if="notYetInForce(d)" :data-test-id="`ais-cls-duty-${d.key}-from`">
+                  {{ $t(`${T}.from`, { date: fromDate(d.from) }) }}
+                </span>
               </span>
             </li>
           </ul>
@@ -107,6 +112,7 @@ import {
   classify,
   duties,
   isAnswered,
+  notYetInForce,
   pick,
   progress,
   skipReason,
@@ -127,12 +133,21 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 const T = 'project.console.aiSystems.classification'
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const answers = computed(() => props.modelValue || {})
 const result = computed(() => classify(answers.value))
 const steps = computed(() => progress(answers.value))
 const dutyList = computed(() => duties(answers.value))
+
+// A duty's start date as the reader's locale writes a day ("2 Dec 2027").
+const fromDate = iso =>
+  new Date(iso).toLocaleDateString(locale.value, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
 
 const basis = computed(() =>
   result.value.riskClass ? result.value.basis : t(`${T}.progress`, steps.value),

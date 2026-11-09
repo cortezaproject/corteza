@@ -861,6 +861,7 @@ console:
       heading: EU AI Act classification
       progress: '{done} of {live} questions answered'
       follows: What follows from it
+      from: from {date}
       roleNote:
         set: Shown for your role as {role}.
         unset: Showing duties for providers and deployers. Set your role to narrow the list.
@@ -911,7 +912,7 @@ console:
             'no': 'No'
         excl:
           title: Does a scope exclusion apply?
-          hint: Used solely for military, defence or national security; solely for scientific research and development; or not yet placed on the market or put into service.
+          hint: Used solely for military, defence or national security; developed and put into service solely for scientific research and development; in research, testing or development before it is placed on the market or put into service (testing in real-world conditions is not excluded); used by a person for purely personal, non-professional activity; or released under a free and open-source licence, unless it is high-risk, prohibited or covered by Art. 50.
           options:
             'no': No exclusion applies
             'yes': Yes, it is excluded
@@ -921,11 +922,13 @@ console:
           options:
             a: Subliminal, manipulative or deceptive techniques that distort behaviour and cause significant harm
             b: Exploiting vulnerabilities due to age, disability or social or economic situation
+            ba: Generating realistic intimate or sexually explicit images, video or audio of an identifiable person without their consent (from 2 December 2026)
+            bb: Generating or manipulating child sexual abuse material (from 2 December 2026)
             c: Social scoring leading to detrimental or unfavourable treatment
             d: Predicting criminal offences based solely on profiling or personality traits
             e: Untargeted scraping of facial images to build facial recognition databases
-            f: Emotion recognition in the workplace or in education
-            g: Biometric categorisation to infer race, political opinions, religion, sex life or orientation
+            f: Emotion recognition in the workplace or in education, except for medical or safety reasons
+            g: Biometric categorisation to infer race, political opinions, trade union membership, religious or philosophical beliefs, sex life or sexual orientation (labelling or filtering lawfully acquired datasets is not covered)
             h: Real-time remote biometric identification in public spaces for law enforcement
             none: None of these
         annex1:
@@ -990,9 +993,14 @@ console:
         accuracy: Accuracy, robustness and cybersecurity
         qualityManagement: Quality management system
         conformity: Conformity assessment and CE marking
-        registration: Registration in the EU database
+        registration: Register the system in the EU database
+        registerNational: Register the system at national level (critical infrastructure)
         useAndMonitor: Use per instructions, monitor and keep logs
-        fria: Fundamental rights impact assessment, where required
+        assignOversight: Assign human oversight to people with the competence, training and authority for it
+        reportToProvider: Tell the provider of risks and serious incidents first, then the authority
+        informAffected: Tell the people decisions are made about that a high-risk AI system is used
+        registerUse: Register your use in the EU database, if you are a public authority or act for one
+        fria: Fundamental rights impact assessment, if you are a public body, provide public services, or use the system to score credit or price life or health insurance
         postMarket: Post-market monitoring and serious incident reporting
         documentAssessment: Document the assessment before placing on the market
         registerNotHigh: Register the system in the EU database
@@ -1000,7 +1008,7 @@ console:
         markSynthetic: Mark synthetic output as machine-readable and detectable
         informEmotion: Inform people exposed to emotion recognition or categorisation
         discloseDeepFakes: Disclose deep fakes and AI-generated public-interest text
-        aiLiteracy: Ensure staff have sufficient AI literacy
+        aiLiteracy: Take measures to support the AI literacy of staff and others operating the system
         codesOfConduct: Voluntary codes of conduct
     tabs:
       components: Components
@@ -1052,7 +1060,7 @@ console:
           hint: Art. 13(3)(a) — name, address and contact details given to deployers.
         characteristics:
           label: Characteristics, capabilities and limitations of performance
-          hint: Art. 13(3)(b)(ii) — intended purpose, accuracy achieved, and where performance degrades.
+          hint: Art. 13(3)(b)(i)–(ii) — intended purpose, accuracy achieved, and where performance degrades.
         risks:
           label: Known and foreseeable risks
           hint: Art. 13(3)(b)(iii) — risks to health, safety and fundamental rights from use as intended and from foreseeable misuse.
@@ -1171,7 +1179,7 @@ console:
       count: 'No AI agent | {count} AI agent included | {count} AI agents included'
       included: Includes AI agent
       none: No AI agent
-      noteWith: Because this process includes an AI agent, it also counts as innovative technology in the classification, and a DPIA can be reused for the AI Act fundamental rights impact assessment.
+      noteWith: Because this process includes an AI agent, it also counts as innovative technology in the classification. Where the AI Act requires a fundamental rights impact assessment, it complements this DPIA.
       noteWithout: A DPIA process does not need an AI agent. Include any components that process the personal data, whether or not AI is involved.
     picker:
       title: Application components/resources in this process
@@ -1214,7 +1222,6 @@ console:
         pending: Work through the questions to see whether a DPIA is required.
       skip:
         noPersonalData: Not needed — no personal data.
-        mandatory: Cannot apply — a mandatory case applies.
         notRequired: Only asked when a DPIA would be required.
       steps:
         pdCats:
@@ -1263,7 +1270,7 @@ console:
             none: None of these
         exempt:
           title: Does an exemption apply?
-          hint: Exemptions only apply where no mandatory case does.
+          hint: Under a mandatory case, only a law already assessed (Art. 35(10)) or an existing assessment of similar processing can apply.
           options:
             list5: It is on the supervisory authority’s list of processing that needs no DPIA
             law: Its legal basis in EU or Member State law already included an impact assessment
@@ -1281,7 +1288,8 @@ console:
         dpoAdvice: Seek the advice of the data protection officer
         subjectViews: Seek the views of data subjects, where appropriate
         review: Review the assessment when the risk changes
-        friaReuse: Reuse it for the AI Act fundamental rights impact assessment
+        friaReuse: Complement it with the AI Act fundamental rights impact assessment, where one is required
+        priorConsultation: Consult the supervisory authority before processing if a high risk remains after the measures
         documentExemption: Document why the exemption applies
         recordOfProcessing: Keep the processing in the record of processing
         documentDecision: Document the decision and the reasons for it
