@@ -4,8 +4,6 @@
       <span class="text-xs font-semibold uppercase tracking-widest text-muted-color">
         {{ $t('home.today.then') }}
       </span>
-      <span class="flex-1" />
-      <span class="text-caption">{{ $t('home.today.thenHint') }}</span>
     </div>
 
     <ThenRow
