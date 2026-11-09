@@ -20,6 +20,26 @@ describe('applyRunEvent', () => {
     expect(run.reasoning).toBe('Look it up.\n\nLet me check.')
     expect(run.text).toBe('Done.')
   })
+
+  // The trail keeps thoughts and tool calls in the order they happened, each
+  // call under the thought that led to it.
+  it('keeps thoughts and tool calls in order', () => {
+    const run = newRun(0)
+    applyRunEvent(run, 'delta', { kind: 'reasoning', text: 'Find the ' })
+    applyRunEvent(run, 'delta', { kind: 'reasoning', text: 'namespaces.' })
+    applyRunEvent(run, 'tool', { phase: 'start', tool: 'a_tool', title: 'A tool' })
+    applyRunEvent(run, 'tool', { phase: 'end', tool: 'a_tool', error: 'boom' })
+    applyRunEvent(run, 'delta', { kind: 'reasoning', text: 'Now the modules.' })
+    applyRunEvent(run, 'delta', { kind: 'text', text: 'Let me check.' })
+    applyRunEvent(run, 'tool', { phase: 'start', tool: 'b_tool' })
+
+    expect(run.trail).toEqual([
+      { kind: 'thought', text: 'Find the namespaces.' },
+      { kind: 'step', step: { tool: 'a_tool', title: 'A tool', status: 'failed' } },
+      { kind: 'thought', text: 'Now the modules.\n\nLet me check.' },
+      { kind: 'step', step: { tool: 'b_tool', title: undefined, status: 'running' } },
+    ])
+  })
 })
 
 describe('toChatMessages', () => {
@@ -64,6 +84,35 @@ describe('toChatMessages', () => {
     expect(msgs.map(m => m.content)).toEqual(['q', 'answer'])
     expect(msgs[1].thinking).toBe('Let me look.')
     expect(msgs[1].activity?.durationMs).toBe(45000)
+  })
+
+  // A stored conversation gives the same order as the run did: thinking and
+  // text before each call, then the call, a failed one marked.
+  it('keeps thoughts and tool calls in order', () => {
+    const msgs = toChatMessages([
+      { role: 'user', content: 'q' },
+      {
+        role: 'assistant',
+        thinking: 'Plan.',
+        content: 'Let me look.',
+        toolCalls: [{ callID: '1', name: 'x' }],
+      },
+      { role: 'tool', toolResults: [{ callID: '1', error: 'nope' }] },
+      {
+        role: 'assistant',
+        thinking: 'Next.',
+        content: '',
+        toolCalls: [{ callID: '2', name: 'y' }],
+      },
+      { role: 'assistant', content: 'answer' },
+    ])
+
+    expect(msgs[1].trail).toEqual([
+      { kind: 'thought', text: 'Plan.\n\nLet me look.' },
+      { kind: 'step', step: { tool: 'x', status: 'failed', callID: '1' } },
+      { kind: 'thought', text: 'Next.' },
+      { kind: 'step', step: { tool: 'y', status: 'done', callID: '2' } },
+    ])
   })
 })
 

@@ -53,6 +53,85 @@ describe('CChatMessages', () => {
     )
   })
 
+  // Thinking and tool usage are separate switches: each leaves out its own
+  // kind of entry, tool names included, live and once finished.
+  describe('thinking and tool usage', () => {
+    const THOUGHT = 'Find the namespaces.'
+    const TOOL = 'compose namespace lookup'
+    const finished = [
+      { role: 'user', content: 'q' },
+      {
+        role: 'assistant',
+        content: 'answer',
+        thinking: THOUGHT,
+        activity: {
+          steps: [{ tool: 'compose_namespace_lookup', status: 'done' }],
+          durationMs: 10000,
+        },
+        trail: [
+          { kind: 'thought', text: THOUGHT },
+          { kind: 'step', step: { tool: 'compose_namespace_lookup', status: 'done' } },
+        ],
+      },
+    ]
+    const liveRun = () => {
+      const run = newRun(Date.now())
+      applyRunEvent(run, 'delta', { kind: 'reasoning', text: THOUGHT })
+      applyRunEvent(run, 'tool', { phase: 'start', tool: 'compose_namespace_lookup' })
+      return run
+    }
+    const combos = [
+      { hideThinking: false, hideToolUsage: false, thought: true, tool: true },
+      { hideThinking: false, hideToolUsage: true, thought: true, tool: false },
+      { hideThinking: true, hideToolUsage: false, thought: false, tool: true },
+      { hideThinking: true, hideToolUsage: true, thought: false, tool: false },
+    ]
+
+    it.each(combos)('finished reply: %o', c => {
+      const w = mount(CChatMessages, {
+        props: { messages: finished, hideThinking: c.hideThinking, hideToolUsage: c.hideToolUsage },
+        global: { stubs: { CChatComposer: true } },
+      })
+      const block = w.find('[data-test-id="chat-activity"]')
+      expect(block.exists()).toBe(c.thought || c.tool)
+      expect(w.text().includes(THOUGHT)).toBe(c.thought)
+      expect(w.text().includes(TOOL)).toBe(c.tool)
+      if (block.exists()) expect(block.text().includes('1 step')).toBe(c.tool)
+    })
+
+    it.each(combos)('run going on, opened: %o', async c => {
+      const w = mount(CChatMessages, {
+        props: {
+          messages: [{ role: 'user', content: 'q' }],
+          run: liveRun(),
+          executing: true,
+          hideThinking: c.hideThinking,
+          hideToolUsage: c.hideToolUsage,
+        },
+        global: { stubs: { CChatComposer: true } },
+      })
+      const toggle = w.find('[data-test-id="chat-activity-toggle"]')
+      expect(toggle.exists()).toBe(c.thought || c.tool)
+      expect(w.text().includes(TOOL)).toBe(c.tool)
+      if (toggle.exists()) await toggle.trigger('click')
+      expect(w.text().includes(THOUGHT)).toBe(c.thought)
+      expect(w.text().includes(TOOL)).toBe(c.tool)
+      if (!c.thought && !c.tool)
+        expect(w.find('[data-test-id="chat-status"]').text()).toMatch(/^Working · \d+:\d\d$/)
+    })
+
+    it('puts each call under the thought that led to it', () => {
+      const w = mount(CChatMessages, {
+        props: { messages: finished },
+        global: { stubs: { CChatComposer: true } },
+      })
+      const kinds = w
+        .findAll('[data-test-id="chat-trail"] > li')
+        .map(li => li.attributes('data-test-id'))
+      expect(kinds).toEqual(['chat-trail-thought', 'chat-trail-step'])
+    })
+  })
+
   // Each reply has a menu: Copy, Copy as plain text, and on the last reply of
   // a chat that allows it, Ask again with the question it answered.
   describe('reply menu', () => {

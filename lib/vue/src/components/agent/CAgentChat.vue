@@ -114,7 +114,8 @@
       :messages="filteredMessages"
       :executing="executing"
       :run="activeRun"
-      :hide-reasoning="hideReasoning"
+      :hide-thinking="!!activeAgentMeta?.hideReasoning"
+      :hide-tool-usage="!!activeAgentMeta?.hideToolUsage"
       :disabled="!activeAgentID || !!setupNotice"
       :placeholder="setupNotice ? translations.setup.waiting : translations.placeholder"
       :thinking-label="translations.thinking"
@@ -416,11 +417,10 @@ const filteredMessages = computed(() => {
 // The run going on in the open conversation, if any.
 const activeRun = computed(() => (activeConversation.value as any)?.run || null)
 
-// The active agent's chat shows only the current step, not the reasoning.
-const hideReasoning = computed(
+// The active agent's meta: whether its chat shows thinking and tool usage.
+const activeAgentMeta = computed(
   () =>
-    !!visibleAgents.value.find((a: any) => String(a.agentID) === String(activeAgentID.value))?.meta
-      ?.hideReasoning,
+    visibleAgents.value.find((a: any) => String(a.agentID) === String(activeAgentID.value))?.meta,
 )
 
 // The conversation a run belongs to, fixed when the run starts: the person may

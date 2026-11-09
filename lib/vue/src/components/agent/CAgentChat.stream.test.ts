@@ -137,7 +137,7 @@ describe('CAgentChat streaming', () => {
     expect(live().exists()).toBe(true)
     expect(live().text()).toContain('x.run.working')
     expect(live().text()).toContain('Lookup record')
-    expect(live().find('ul').exists()).toBe(false)
+    expect(live().find('[data-test-id="chat-trail"]').exists()).toBe(false)
     expect(live().text()).not.toContain('Count the leads.')
 
     s.push('tool', { phase: 'end', tool: 'compose_record_lookup', title: 'Lookup record' })
@@ -146,7 +146,7 @@ describe('CAgentChat streaming', () => {
 
     // A click opens the steps and the reasoning.
     await w.find('[data-test-id="chat-activity-toggle"]').trigger('click')
-    expect(live().find('ul').text()).toContain('Lookup record')
+    expect(live().find('[data-test-id="chat-trail"]').text()).toContain('Lookup record')
     expect(live().text()).toContain('Count the leads.')
     expect(w.find('[data-test-id="chat-live"]').text()).toContain('There are')
     expect(w.text()).not.toContain('x.thinking')
@@ -173,9 +173,38 @@ describe('CAgentChat streaming', () => {
     expect(w.find('[data-test-id="chat-activity"]').text()).toContain('x.run.workedFor')
   })
 
-  // An agent set to hide its reasoning shows one line: the step it is on and
-  // the time, and no reasoning.
-  it('shows only the current step for an agent that hides its reasoning', async () => {
+  // An agent set to hide both its thinking and its tool usage shows one line:
+  // the time, with no thought and no tool name.
+  it('shows only the time for an agent that hides thinking and tool usage', async () => {
+    const s = controlledStream()
+    const w = mountChat(vi.fn(), {
+      agentRead: async ({ agentID }: { agentID: string }) => ({
+        agentID,
+        meta: { short: 'A', hideReasoning: true, hideToolUsage: true },
+      }),
+    })
+    await flushPromises()
+    const vm = w.vm as any
+    vm.$.setupState.agentStore.setActiveAgentID('1')
+
+    const running = vm.$.setupState.onSend('how many leads?')
+    await flushPromises()
+    s.push('delta', { kind: 'reasoning', text: 'Count the leads.' })
+    s.push('tool', { phase: 'start', tool: 'compose_record_lookup', title: 'Lookup record' })
+    await flushPromises()
+
+    expect(w.find('[data-test-id="chat-activity-live"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="chat-status"]').text()).toContain('x.run.working')
+    expect(w.text()).not.toContain('Lookup record')
+    expect(w.text()).not.toContain('Count the leads.')
+
+    s.push('done', { conversationID: '9', output: 'ok', status: 'complete' })
+    s.end()
+    await running
+  })
+
+  // An agent that hides only its thinking still lists the tools it calls.
+  it('lists the tools for an agent that hides only its thinking', async () => {
     const s = controlledStream()
     const w = mountChat(vi.fn(), {
       agentRead: async ({ agentID }: { agentID: string }) => ({
@@ -193,8 +222,10 @@ describe('CAgentChat streaming', () => {
     s.push('tool', { phase: 'start', tool: 'compose_record_lookup', title: 'Lookup record' })
     await flushPromises()
 
-    expect(w.find('[data-test-id="chat-activity-live"]').exists()).toBe(false)
-    expect(w.find('[data-test-id="chat-status"]').text()).toContain('Lookup record')
+    const live = w.find('[data-test-id="chat-activity-live"]')
+    expect(live.text()).toContain('Lookup record')
+    await w.find('[data-test-id="chat-activity-toggle"]').trigger('click')
+    expect(live.text()).toContain('Lookup record')
     expect(w.text()).not.toContain('Count the leads.')
 
     s.push('done', { conversationID: '9', output: 'ok', status: 'complete' })

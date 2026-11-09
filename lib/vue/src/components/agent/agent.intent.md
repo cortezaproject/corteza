@@ -45,14 +45,18 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   in place. Its markdown is styled at chat size (`chat-md`) over the shared
   rich-text styles, which are sized for documents.
   A `run` prop shows the run going on as it happens: an activity block folded
-  to "Working · m:ss · <the step it is on>" that a click opens to each step
-  (running, done, failed, waiting) and the reasoning, and under it the reply
-  as it is written. Each run starts folded. With `hideReasoning` the
-  block is one line instead: the current step and the time. A chat that passes
-  no run shows the thinking bubble while `executing`.
-  A finished reply folds its `activity` (steps and duration) and `thinking`
-  into a closed block ("Worked for 38s · 3 steps"); with `hideReasoning` it has
-  none. Every message with a `createdAt` shows its time under the bubble, the
+  to "Working · m:ss · <the step it is on>" that a click opens to its trail,
+  and under it the reply as it is written. Each run starts folded. The trail
+  (`CChatTrail.vue`) is a rail in the order things happened: each thought as
+  Markdown, then the tool call it led to (running, done, failed, waiting).
+  `hideThinking` leaves the thoughts out; `hideToolUsage` leaves the calls
+  out, with every tool name, the folded line included ("Thinking · m:ss").
+  With both the block is one line instead: "Working · m:ss". A chat that
+  passes no run shows the thinking bubble while `executing`.
+  A finished reply folds its trail (or, without one, its `thinking` then its
+  `activity` steps) into a closed block ("Worked for 38s · 3 steps", the
+  count left out with `hideToolUsage`), filtered the same way; with nothing
+  left to show it has none. Every message with a `createdAt` shows its time under the bubble, the
   full timestamp as its tooltip, a reply adding how long it took; a day line
   ("Today", "Yesterday", a date) comes before the first timed message and
   wherever the day changes.
@@ -76,7 +80,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   each reply carrying the tool calls since its question (a call whose result
   carries an error has failed) and the time since it. Text stored alongside
   tool calls is reasoning, as it is while the run goes; the reply is the text
-  with none. Context and tool messages are not shown; a stored `notice`
+  with none. Both keep a `trail`, the thoughts and calls in the order they
+  happened, the same either way; `trailOf` is a reply's trail. Context and tool messages are not shown; a stored `notice`
   (`noticeMessage`: its `code` and `detail`) is; messages stored before
   times have none. `endsInFailure` is a conversation whose last turn is a
   notice other than `stopped`. A question sent here carries the time it was sent until
@@ -140,7 +145,8 @@ prompt, response}` with exec's whole response (decisions, tool calls,
   active agent's runs going on elsewhere (another tab or device, or before a
   reload) in their own tabs and follows them from their start. A chat with
   `allowedAgentIDs` (a page block) does not. The active agent's
-  `meta.hideReasoning` hides reasoning in the list.
+  `meta.hideReasoning` hides its thinking and `meta.hideToolUsage` its tool
+  calls.
   The `run` translations (reasoning, stop, stopped, working, workedFor, steps,
   loadingTools, stepFailed, stepWaiting, today, yesterday) label this. Before
   anything is sent, an agent the server reports a `setup` for (no AI provider

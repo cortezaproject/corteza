@@ -713,7 +713,8 @@
   "system": "string",
   "icon": "string",
   "color": "string",
-  "hideReasoning": "bool"
+  "hideReasoning": "bool",
+  "hideToolUsage": "bool"
 },
   "behavior": {
   "systemPrompt": "string",

@@ -79,26 +79,18 @@
               <template v-if="['agent', 'assistant'].includes(msg.role)">
                 <!-- What the reply did on the way, folded -->
                 <details
-                  v-if="!hideReasoning && hasActivity(msg)"
+                  v-if="shownTrail(msg).length"
                   class="chat-activity mb-2 rounded-lg border border-surface px-2.5 py-1.5 text-xs text-muted-color"
                   data-test-id="chat-activity"
                 >
                   <summary class="cursor-pointer select-none font-medium">
                     {{ activitySummary(msg) }}
                   </summary>
-                  <ul v-if="msg.activity?.steps?.length" class="mt-1.5 flex flex-col gap-1">
-                    <li
-                      v-for="(step, i) in msg.activity.steps"
-                      :key="i"
-                      class="flex items-start gap-2"
-                    >
-                      <i :class="['pi mt-0.5 shrink-0 text-xs', stepIcon(step.status)]" />
-                      <span class="whitespace-normal break-words">{{ stepText(step) }}</span>
-                    </li>
-                  </ul>
-                  <div v-if="msg.thinking" class="mt-1.5 whitespace-pre-wrap break-words italic">
-                    {{ msg.thinking }}
-                  </div>
+                  <CChatTrail
+                    :entries="shownTrail(msg)"
+                    :describe="stepText"
+                    class="mt-1.5 max-h-80 overflow-y-auto"
+                  />
                 </details>
                 <div
                   v-if="msg.content"
@@ -162,7 +154,7 @@
           class="chat-reply max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-emphasis text-color text-sm leading-normal flex flex-col gap-2"
         >
           <div
-            v-if="!hideReasoning"
+            v-if="!hideThinking || !hideToolUsage"
             class="chat-activity rounded-lg border border-surface px-2.5 py-1.5 flex flex-col gap-1.5 text-xs text-muted-color"
             data-test-id="chat-activity-live"
           >
@@ -176,8 +168,10 @@
             >
               <i class="pi pi-spin pi-spinner text-xs shrink-0" />
               <span class="whitespace-normal break-words">
-                {{ runLabels.working }} · {{ elapsed }}
-                <template v-if="!liveOpen && runningStep">· {{ runningStep }}</template>
+                {{ hideToolUsage ? runLabels.reasoning : runLabels.working }} · {{ elapsed }}
+                <template v-if="!liveOpen && !hideToolUsage && runningStep">
+                  · {{ runningStep }}
+                </template>
               </span>
               <i
                 :class="[
@@ -186,26 +180,19 @@
                 ]"
               />
             </button>
-            <ul v-if="liveOpen && run.steps.length" class="flex flex-col gap-1">
-              <li v-for="(step, i) in run.steps" :key="i" class="flex items-start gap-2">
-                <i
-                  v-if="step.status === 'running'"
-                  class="pi pi-spin pi-spinner mt-0.5 shrink-0 text-xs"
-                />
-                <i v-else :class="['pi mt-0.5 shrink-0 text-xs', stepIcon(step.status)]" />
-                <span class="whitespace-normal break-words">{{ stepText(step) }}</span>
-              </li>
-            </ul>
-            <div
-              v-if="liveOpen && run.reasoning"
-              class="max-h-40 overflow-y-auto whitespace-pre-wrap break-words italic"
-            >
-              {{ run.reasoning }}
-            </div>
+            <CChatTrail
+              v-if="liveOpen && liveTrail.length"
+              :entries="liveTrail"
+              :describe="stepText"
+              live
+              class="max-h-60 overflow-y-auto"
+            />
           </div>
           <div v-else class="flex items-center gap-2 text-muted-color" data-test-id="chat-status">
             <i class="pi pi-spin pi-spinner text-xs" />
-            <span class="whitespace-normal break-words">{{ currentStep }} · {{ elapsed }}</span>
+            <span class="whitespace-normal break-words">
+              {{ runLabels.working }} · {{ elapsed }}
+            </span>
           </div>
           <div
             v-if="run.text"
@@ -255,14 +242,16 @@ import { renderMarkdown } from '@planetcrust/human-js'
 import Menu from 'primevue/menu'
 import CNotice from '../CNotice.vue'
 import CChatComposer from './CChatComposer.vue'
+import CChatTrail from './CChatTrail.vue'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
 import {
   formatDuration,
   stepLabel,
+  trailOf,
   type ChatActivity,
   type ChatRun,
   type ChatStep,
-  type ChatStepStatus,
+  type ChatTrailEntry,
 } from './chatRun'
 
 interface ChatMessage {
@@ -271,6 +260,8 @@ interface ChatMessage {
   traceIndex?: number
   // The model's reasoning summary.
   thinking?: string
+  // Its thoughts and tool calls in order.
+  trail?: ChatTrailEntry[]
   // ISO time it was written.
   createdAt?: string
   // The steps a reply took and how long it took.
@@ -382,8 +373,13 @@ const props = defineProps({
     type: Object as () => ChatRun | null,
     default: null,
   },
-  // Show only the run's current step and time, not its reasoning or steps.
-  hideReasoning: {
+  // Leave out the model's thinking.
+  hideThinking: {
+    type: Boolean,
+    default: false,
+  },
+  // Leave out the tools the agent calls, their names included.
+  hideToolUsage: {
     type: Boolean,
     default: false,
   },
@@ -647,9 +643,6 @@ const runningStep = computed(() => {
   return open ? stepText(open) : ''
 })
 
-// The step the run is on, for the one-line status.
-const currentStep = computed(() => runningStep.value || runLabels.value.working)
-
 // The live block's steps and reasoning, open once clicked; each run starts folded.
 const liveOpen = ref(false)
 watch(
@@ -666,20 +659,20 @@ function stepText(step: ChatStep): string {
   return name
 }
 
-function stepIcon(status: ChatStepStatus): string {
-  switch (status) {
-    case 'failed':
-      return 'pi-times-circle text-red-500'
-    case 'waiting':
-      return 'pi-pause-circle'
-    default:
-      return 'pi-check-circle text-green-600'
-  }
+// The entries of a trail the agent's settings let the chat show.
+function shownOf(entries: ChatTrailEntry[]): ChatTrailEntry[] {
+  return entries.filter(e =>
+    e.kind === 'step' ? !props.hideToolUsage : !props.hideThinking && !!e.text.trim(),
+  )
 }
 
-function hasActivity(msg: ChatMessage): boolean {
-  return !!(msg.thinking || msg.activity?.steps?.length)
+// What a finished reply did on the way, as far as it is shown.
+function shownTrail(msg: ChatMessage): ChatTrailEntry[] {
+  return shownOf(trailOf(msg))
 }
+
+// What the run going on has done so far, as far as it is shown.
+const liveTrail = computed(() => shownOf(props.run?.trail || []))
 
 // "Worked for 38s · 3 steps", or what of it is known.
 function activitySummary(msg: ChatMessage): string {
@@ -688,7 +681,7 @@ function activitySummary(msg: ChatMessage): string {
   parts.push(
     ms !== undefined ? runLabels.value.workedFor(formatDuration(ms)) : runLabels.value.reasoning,
   )
-  const n = msg.activity?.steps?.length || 0
+  const n = props.hideToolUsage ? 0 : msg.activity?.steps?.length || 0
   if (n) parts.push(runLabels.value.steps(n))
   return parts.join(' · ')
 }

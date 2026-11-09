@@ -46,6 +46,7 @@ type (
 		Icon          string   `json:"icon,omitempty"`
 		Color         string   `json:"color,omitempty"`
 		HideReasoning bool     `json:"hideReasoning,omitempty"`
+		HideToolUsage bool     `json:"hideToolUsage,omitempty"`
 	}
 
 	AgentBehavior struct {
@@ -259,6 +260,10 @@ func (r AgentMeta) Diff(cmp *AgentMeta) []*revisions.Change {
 
 	if r.HideReasoning != cmp.HideReasoning {
 		out = append(out, &revisions.Change{Key: "hideReasoning", Old: []any{cmp.HideReasoning}, New: []any{r.HideReasoning}})
+	}
+
+	if r.HideToolUsage != cmp.HideToolUsage {
+		out = append(out, &revisions.Change{Key: "hideToolUsage", Old: []any{cmp.HideToolUsage}, New: []any{r.HideToolUsage}})
 	}
 
 	return out

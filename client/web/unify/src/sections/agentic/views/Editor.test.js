@@ -329,6 +329,51 @@ describe('Platform rules', () => {
   })
 })
 
+const showCard = (w, id) =>
+  w
+    .findAllComponents({ name: 'CInputToggleCard' })
+    .find(c => c.attributes('data-testid') === `agent-show-${id}`)
+
+describe('What the chat shows', () => {
+  it('opens with thinking and tool usage on and the draft untouched', async () => {
+    const w = await mountEditor()
+    expect(showCard(w, 'thinking').props('modelValue')).toBe(true)
+    expect(showCard(w, 'tool-usage').props('modelValue')).toBe(true)
+    expect(guard.isDirty()).toBe(false)
+  })
+
+  it('stores each switch on its own and removes it when turned back on', async () => {
+    const w = await mountEditor()
+
+    showCard(w, 'tool-usage').vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(guard.draft.value.meta.hideToolUsage).toBe(true)
+    expect('hideReasoning' in guard.draft.value.meta).toBe(false)
+    expect(showCard(w, 'thinking').props('modelValue')).toBe(true)
+    expect(guard.isDirty()).toBe(true)
+
+    showCard(w, 'thinking').vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(guard.draft.value.meta.hideReasoning).toBe(true)
+
+    showCard(w, 'tool-usage').vm.$emit('update:modelValue', true)
+    showCard(w, 'thinking').vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect('hideToolUsage' in guard.draft.value.meta).toBe(false)
+    expect('hideReasoning' in guard.draft.value.meta).toBe(false)
+    expect(guard.isDirty()).toBe(false)
+  })
+
+  it('shows a switch the agent stores as hidden as off', async () => {
+    const agent = agentRecord()
+    agent.meta.hideToolUsage = true
+    const w = await mountEditor({ agent })
+    expect(showCard(w, 'tool-usage').props('modelValue')).toBe(false)
+    expect(showCard(w, 'thinking').props('modelValue')).toBe(true)
+    expect(guard.isDirty()).toBe(false)
+  })
+})
+
 describe('Deployment', () => {
   it('lists every surface that uses the agent, each linking to its editor', async () => {
     const w = await mountEditor({

@@ -661,11 +661,20 @@
 
               <CInputToggleCard
                 :model-value="!agent.meta.hideReasoning"
-                :label="$t('agent.editor.showReasoning.label')"
-                :description="$t('agent.editor.showReasoning.help')"
+                :label="$t('agent.editor.showThinking.label')"
+                :description="$t('agent.editor.showThinking.help')"
                 :disabled="!canEdit"
-                data-testid="agent-show-reasoning"
-                @update:model-value="on => (agent.meta.hideReasoning = !on)"
+                data-testid="agent-show-thinking"
+                @update:model-value="on => setChatShows('hideReasoning', on)"
+              />
+
+              <CInputToggleCard
+                :model-value="!agent.meta.hideToolUsage"
+                :label="$t('agent.editor.showToolUsage.label')"
+                :description="$t('agent.editor.showToolUsage.help')"
+                :disabled="!canEdit"
+                data-testid="agent-show-tool-usage"
+                @update:model-value="on => setChatShows('hideToolUsage', on)"
               />
 
               <CFormGroup
@@ -1173,6 +1182,15 @@ function setPlatformRule(key, on) {
   if (on) delete rules[key]
   else rules[key] = false
   agent.value.behavior.platformRules = rules
+}
+
+// What the chat shows, stored as what it hides: turning one off stores true,
+// turning it back on removes the key.
+function setChatShows(key, on) {
+  const meta = { ...agent.value.meta }
+  if (on) delete meta[key]
+  else meta[key] = true
+  agent.value.meta = meta
 }
 
 const availableTools = ref([])

@@ -147,9 +147,12 @@ editor:
     label: Used by
     loadFailed: Where this agent is used could not be loaded. Reload the page to try again.
     scenarios: 'Scenarios: {scenarios}'
-  showReasoning:
-    help: The chat shows each step and the agent's reasoning while it works. Off, only the current step.
-    label: Show reasoning in chat
+  showThinking:
+    help: The chat shows what the agent thinks while it works, and under each reply. Off, its thinking stays hidden.
+    label: Show thinking in chat
+  showToolUsage:
+    help: The chat lists each tool the agent calls, under the thought that led to it. Off, no tool is named in the chat.
+    label: Show tool usage in chat
   split:
     chatPlaceholder: Save the agent to start chatting.
     chatTitle: Chat with this agent

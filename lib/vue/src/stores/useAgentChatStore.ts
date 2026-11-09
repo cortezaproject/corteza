@@ -31,8 +31,8 @@ export const useAgentChatStore = defineStore('agentChat', () => {
   }
 
   // updateAvailableAgent puts a saved agent in place of the one the chat has,
-  // so a change to how its chat shows (hideReasoning) applies without a
-  // reload. An agent the chat does not offer is left out.
+  // so a change to how its chat shows (hideReasoning, hideToolUsage) applies
+  // without a reload. An agent the chat does not offer is left out.
   function updateAvailableAgent(agent: any) {
     const i = availableAgents.value.findIndex(a => String(a.agentID) === String(agent?.agentID))
     if (i >= 0) availableAgents.value.splice(i, 1, agent)

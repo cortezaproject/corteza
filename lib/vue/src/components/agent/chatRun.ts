@@ -11,12 +11,18 @@ export interface ChatStep {
   callID?: string
 }
 
+// One entry of what a run did, in the order it happened: a thought, or a
+// tool call (the same object as in its steps).
+export type ChatTrailEntry = { kind: 'thought'; text: string } | { kind: 'step'; step: ChatStep }
+
 // A run in progress: what it has done and written so far.
 export interface ChatRun {
   // When it started, in ms since the epoch.
   startedAt: number
   steps: ChatStep[]
   reasoning: string
+  // Its thoughts and tool calls in order.
+  trail: ChatTrailEntry[]
   // The reply as the model writes it.
   text: string
   // This tab is reading its stream.
@@ -35,6 +41,9 @@ export interface ChatMessage {
   role: 'user' | 'agent' | string
   content: string
   thinking?: string
+  // Its thoughts and tool calls in order; a reply without one shows its
+  // thinking, then its steps.
+  trail?: ChatTrailEntry[]
   // ISO time the message was written; none on messages older than times.
   createdAt?: string
   activity?: ChatActivity
@@ -44,7 +53,31 @@ export interface ChatMessage {
 }
 
 export function newRun(startedAt = Date.now()): ChatRun {
-  return { startedAt, steps: [], reasoning: '', text: '', following: true }
+  return { startedAt, steps: [], reasoning: '', trail: [], text: '', following: true }
+}
+
+// addThought adds text to the trail, joining the thought it ends on.
+function addThought(trail: ChatTrailEntry[], text: string, sep = '\n\n') {
+  if (!text) return
+  const last = trail[trail.length - 1]
+  if (last?.kind === 'thought') last.text += last.text ? sep + text : text
+  else trail.push({ kind: 'thought', text })
+}
+
+// addStep adds a tool call to the steps and the trail.
+function addStep(steps: ChatStep[], trail: ChatTrailEntry[], step: ChatStep) {
+  steps.push(step)
+  trail.push({ kind: 'step', step: steps[steps.length - 1] })
+}
+
+// trailOf is what a reply did in order: its trail, or its thinking then its
+// steps for a reply that has none.
+export function trailOf(msg: ChatMessage): ChatTrailEntry[] {
+  if (msg.trail?.length) return msg.trail
+  const out: ChatTrailEntry[] = []
+  if (msg.thinking) out.push({ kind: 'thought', text: msg.thinking })
+  for (const step of msg.activity?.steps || []) out.push({ kind: 'step', step })
+  return out
 }
 
 // applyRunEvent folds one server-sent event of a run into it. Text the model
@@ -54,15 +87,25 @@ export function applyRunEvent(run: ChatRun, event: string, data: any) {
   switch (event) {
     case 'delta': {
       const text = data?.text || ''
-      if (data?.kind === 'reasoning') run.reasoning += text
-      else if (data?.kind === 'text') run.text += text
+      if (data?.kind === 'reasoning') {
+        run.reasoning += text
+        addThought((run.trail ||= []), text, '')
+      } else if (data?.kind === 'text') run.text += text
       break
     }
     case 'tool': {
       if (data?.phase === 'start') {
-        if (run.text.trim()) run.reasoning += (run.reasoning ? '\n\n' : '') + run.text.trim()
+        const said = run.text.trim()
+        if (said) {
+          run.reasoning += (run.reasoning ? '\n\n' : '') + said
+          addThought((run.trail ||= []), said)
+        }
         run.text = ''
-        run.steps.push({ tool: data.tool, title: data.title, status: 'running' })
+        addStep(run.steps, (run.trail ||= []), {
+          tool: data.tool,
+          title: data.title,
+          status: 'running',
+        })
         break
       }
       const status: ChatStepStatus = data?.waiting ? 'waiting' : data?.error ? 'failed' : 'done'
@@ -70,7 +113,7 @@ export function applyRunEvent(run: ChatRun, event: string, data: any) {
         .reverse()
         .find(s => s.tool === data?.tool && s.status === 'running')
       if (open) open.status = status
-      else run.steps.push({ tool: data?.tool, title: data?.title, status })
+      else addStep(run.steps, (run.trail ||= []), { tool: data?.tool, title: data?.title, status })
       break
     }
   }
@@ -84,6 +127,7 @@ export function toChatMessages(stored: any[]): ChatMessage[] {
   let asked: string | undefined
   let steps: ChatStep[] = []
   let thinking = ''
+  let trail: ChatTrailEntry[] = []
 
   for (const m of stored || []) {
     const role = m.role === 'assistant' ? 'agent' : m.role
@@ -93,12 +137,14 @@ export function toChatMessages(stored: any[]): ChatMessage[] {
       asked = m.createdAt
       steps = []
       thinking = ''
+      trail = []
       continue
     }
     if (role === 'notice') {
       out.push(noticeMessage(m.code, m.detail, m.content, m.createdAt))
       steps = []
       thinking = ''
+      trail = []
       asked = undefined
       continue
     }
@@ -111,25 +157,30 @@ export function toChatMessages(stored: any[]): ChatMessage[] {
     }
     if (role !== 'agent') continue
 
-    if (m.thinking) thinking += (thinking ? '\n\n' : '') + m.thinking
-    for (const call of m.toolCalls || [])
-      steps.push({ tool: call.name, status: 'done', callID: call.callID })
-    if (!m.content) continue
-
+    if (m.thinking) {
+      thinking += (thinking ? '\n\n' : '') + m.thinking
+      addThought(trail, m.thinking)
+    }
     // Text written alongside tool calls was the model thinking out loud, as
     // it shows while the run goes; the reply is the text with none.
-    if (m.toolCalls?.length) {
-      thinking += (thinking ? '\n\n' : '') + m.content
-      continue
+    const said = m.toolCalls?.length ? m.content || '' : ''
+    if (said) {
+      thinking += (thinking ? '\n\n' : '') + said
+      addThought(trail, said)
     }
+    for (const call of m.toolCalls || [])
+      addStep(steps, trail, { tool: call.name, status: 'done', callID: call.callID })
+    if (!m.content || said) continue
 
     const msg: ChatMessage = { role, content: m.content, thinking, createdAt: m.createdAt }
+    if (trail.length) msg.trail = trail
     const durationMs =
       asked && m.createdAt ? new Date(m.createdAt).getTime() - new Date(asked).getTime() : undefined
     if (steps.length || durationMs !== undefined) msg.activity = { steps, durationMs }
     out.push(msg)
     steps = []
     thinking = ''
+    trail = []
     asked = undefined
   }
 

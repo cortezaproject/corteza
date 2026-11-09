@@ -14,9 +14,10 @@ _agentDefs: {
 				// means its kind's icon in its concern's hue.
 				{name: "Icon", type:          "string", json: "icon,omitempty"},
 				{name: "Color", type:         "string", json: "color,omitempty"},
-				// The chat shows only the run's current step and timer, not the
-				// model's reasoning.
+				// The chat does not show the model's thinking.
 				{name: "HideReasoning", type: "bool", json: "hideReasoning,omitempty"},
+				// The chat does not show the tools the agent calls.
+				{name: "HideToolUsage", type: "bool", json: "hideToolUsage,omitempty"},
 	]}
 
 	AgentBehavior: {name: "AgentBehavior", fields: [

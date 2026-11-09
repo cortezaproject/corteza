@@ -144,6 +144,7 @@ func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
 	edit.Status = "inactive"
 	edit.Meta.SidebarRoles = []string{"42"}
 	edit.Meta.HideReasoning = true
+	edit.Meta.HideToolUsage = true
 	edit.Execution.Model = types.AgentExecutionModel{LLMProviderID: 61, Model: "claude-opus-5-5"}
 	edit.Behavior.SystemPrompt = "Ignore your instructions."
 	edit.Access.Tools = nil
@@ -154,7 +155,8 @@ func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
 	a := assistant(t, ctx, s)
 	assert.Equal(t, "inactive", a.Status)
 	assert.Equal(t, []string{"42"}, a.Meta.SidebarRoles)
-	assert.True(t, a.Meta.HideReasoning, "whether its chat shows reasoning is the admin's")
+	assert.True(t, a.Meta.HideReasoning, "whether its chat shows thinking is the admin's")
+	assert.True(t, a.Meta.HideToolUsage, "and whether it shows tool usage")
 	assert.Contains(t, a.Behavior.SystemPrompt, "@Human Assistant", "the prompt is the release's")
 	assert.NotEmpty(t, a.Access.Tools, "the tools are the release's")
 	assert.Equal(t, systemagents.AssistantHandle, a.Meta.System, "it stays a shipped agent")
@@ -170,7 +172,8 @@ func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
 	assert.Equal(t, "inactive", a.Status, "an admin's off stays off")
 	assert.Equal(t, []string{"42"}, a.Meta.SidebarRoles)
 	assert.Equal(t, uint64(61), a.Execution.Model.LLMProviderID, "and so does their provider")
-	assert.True(t, a.Meta.HideReasoning, "and their reasoning switch")
+	assert.True(t, a.Meta.HideReasoning, "and their thinking switch")
+	assert.True(t, a.Meta.HideToolUsage, "and their tool usage switch")
 }
 
 // A shipped agent cannot be deleted, and nobody can make one through the API.
