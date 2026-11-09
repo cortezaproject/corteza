@@ -1,6 +1,6 @@
 <template>
   <section class="home-panel flex min-w-0 flex-col overflow-hidden" data-test-id="home-then">
-    <div class="flex h-10 items-center gap-2 px-4">
+    <div class="flex h-10 items-center gap-2 border-b border-surface px-4">
       <span class="text-xs font-semibold uppercase tracking-widest text-muted-color">
         {{ $t('home.today.then') }}
       </span>
@@ -9,9 +9,10 @@
     </div>
 
     <ThenRow
-      v-for="item in items"
+      v-for="(item, i) in items"
       :key="item.key"
       :item="item"
+      :under-header="i === 0"
       :names="names"
       @go="$emit('go', $event)"
     />

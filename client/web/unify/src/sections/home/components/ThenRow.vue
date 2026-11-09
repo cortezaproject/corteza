@@ -1,7 +1,8 @@
 <template>
   <button
     type="button"
-    class="flex cursor-pointer items-start gap-3 border-0 border-t border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
+    class="flex cursor-pointer items-start gap-3 border-0 border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
+    :class="{ 'border-t': !underHeader }"
     :data-test-id="testId"
     @click="$emit('go', item)"
   >
@@ -36,6 +37,8 @@ const props = defineProps({
   item: { type: Object, required: true },
   names: { type: Object, default: () => ({}) },
   testId: { type: String, default: 'home-then-item' },
+  // The first row under a panel's header, whose hairline it already has.
+  underHeader: { type: Boolean, default: false },
 })
 
 defineEmits(['go'])

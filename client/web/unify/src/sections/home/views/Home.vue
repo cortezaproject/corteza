@@ -158,7 +158,7 @@
                 class="home-panel flex flex-col overflow-hidden"
                 data-test-id="home-recent"
               >
-                <div class="flex h-10 items-center gap-2 px-4">
+                <div class="flex h-10 items-center gap-2 border-b border-surface px-4">
                   <span class="text-xs font-semibold uppercase tracking-widest text-muted-color">
                     {{ $t('home.today.continue') }}
                   </span>
@@ -172,10 +172,11 @@
                   />
                 </div>
                 <button
-                  v-for="item in recent"
+                  v-for="(item, i) in recent"
                   :key="item.key"
                   type="button"
-                  class="flex cursor-pointer items-start gap-2.5 border-0 border-t border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
+                  class="flex cursor-pointer items-start gap-2.5 border-0 border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
+                  :class="{ 'border-t': i > 0 }"
                   data-test-id="home-recent-item"
                   @click="openRecent(item)"
                 >
