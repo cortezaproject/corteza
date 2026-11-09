@@ -85,4 +85,4 @@ Manage in the project console works the draft's requests only; on a live or arch
 
 ## Comply's PDF export specs need gotenberg, which nothing in `dev/` starts
 
-`server/.env` points the template renderer at `http://localhost:3124` (`TEMPLATE_RENDERER_GOTENBERG_ADDRESS`), but no script here runs the container. Without it the export tests time out waiting for a download: `comply-eu.spec.ts:166`, `comply-iso.spec.ts:80`, `comply-gdpr.spec.ts:81`. Check `curl -s localhost:3124/health` before reading those three as a regression.
+`server/.env` points the template renderer at `http://localhost:3124` (`TEMPLATE_RENDERER_GOTENBERG_ADDRESS`), but no script here runs the container. Without it the export tests time out waiting for a download: `comply-eu.spec.ts:166`, `comply-iso.spec.ts:80`, `comply-gdpr.spec.ts:81`. Check `curl -s localhost:3124/health` before reading those three as a regression. Where Docker is not reachable (WSL without Docker Desktop's integration), run the rest of the spec with `dev_e2e_run` `grep: ^(?!.*exports as a PDF)`: the specs are serial, so a timed-out export otherwise skips the tests after it.
