@@ -93,7 +93,8 @@ The applications are in the topbar's app selector.
   - **Then** (`components/ThenList`): the rest of the queue in order, each a
     row with its kind's soft icon tile, title, the kind with its status or
     who asked, and its time or priority in a pill; requests waiting on someone else (a customer, a third
-    party, or a paused clock) folded under a count with Show.
+    party, or a paused clock) folded under a count with Show, and unfolded as the
+    same rows (`components/ThenRow`).
 
 - On the right: what changed while the person was away
   (`components/SinceAway`), then Continue.

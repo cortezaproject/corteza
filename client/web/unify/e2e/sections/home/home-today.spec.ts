@@ -241,7 +241,12 @@ test('today says what waits, puts the late request first and opens it', async ({
   await expect(byTestId(page, 'home-then-waiting')).toContainText('One waiting on others')
   await expect(byTestId(page, 'home-then-waiting')).not.toContainText('INC-9004')
   await byTestId(page, 'home-then-waiting-toggle').click()
-  await expect(byTestId(page, 'home-then-waiting')).toContainText('INC-9004')
+  // Unfolded, they are the same rows as above, the kind and status under the
+  // title.
+  const waitingRow = byTestId(page, 'home-then-waiting-item')
+  await expect(waitingRow).toHaveCount(1)
+  await expect(waitingRow).toContainText('INC-9004')
+  await expect(waitingRow).toContainText('Incident ·')
 
   // The Ask box names what waits.
   await expect(byTestId(page, 'home-ask-suggestion').first()).toContainText('Summarise INC-9001')
