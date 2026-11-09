@@ -68,7 +68,7 @@ The generated `ComposePageFilter` filters `parent_id`, a column `compose_page` d
 
 ### Corteza is the regression oracle
 
-Human ports Corteza's vue2 compose (`client/web/compose/src/components/PageBlocks/<Kind>Base.vue`); stored block options are shared, so an option Corteza wrote must keep working. When a block behaves oddly, diff `Blocks/<Kind>Block.vue` against it. An option still using Bootstrap vocabulary (`pills`, `variant`, `b-*`) whose class is defined nowhere in unify or lib/vue is inert.
+@Human ports Corteza's vue2 compose (`client/web/compose/src/components/PageBlocks/<Kind>Base.vue`); stored block options are shared, so an option Corteza wrote must keep working. When a block behaves oddly, diff `Blocks/<Kind>Block.vue` against it. An option still using Bootstrap vocabulary (`pills`, `variant`, `b-*`) whose class is defined nowhere in unify or lib/vue is inert.
 
 ## Charts
 

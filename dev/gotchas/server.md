@@ -144,7 +144,7 @@ Outside compose, `getScopeNodes` is a stub, so a scoped decode reads every row, 
 
 ### IDs past 2^53 in JSON
 
-Human IDs exceed 2^53, so any decode into `any` or JavaScript rounds them; `rejectUnsafeNumbers` (`pkg/mcpkit/unsafe_numbers.go`) refuses such numbers in tool arguments. `,string` has no effect on a slice — use `id.Uint64s` — and cannot be added to a struct already stored as JSON (shadow `MarshalJSON`, as `pkg/wfexec/frame_json.go`). Decode untyped JSON with `UseNumber`.
+@Human IDs exceed 2^53, so any decode into `any` or JavaScript rounds them; `rejectUnsafeNumbers` (`pkg/mcpkit/unsafe_numbers.go`) refuses such numbers in tool arguments. `,string` has no effect on a slice — use `id.Uint64s` — and cannot be added to a struct already stored as JSON (shadow `MarshalJSON`, as `pkg/wfexec/frame_json.go`). Decode untyped JSON with `UseNumber`.
 
 ### Provisioning never corrects an existing install
 

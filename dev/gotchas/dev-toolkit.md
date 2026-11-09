@@ -136,7 +136,7 @@ The compose view suites mount `shallow: true` without PrimeVue, so `Button`, `Me
 
 ### Running the unify e2e suite
 
-Playwright runs against the live stack and needs `client/web/unify/.env.e2e` (`make setup-agent`, or `worktree.sh new`). `auth.setup.ts` timing out on `waitForURL` means the auth rate limit (60/min per IP), a restarting server ("Human server initializing"), or a worktree just brought `up` — wait for `/healthcheck` and re-run once. A `beforeAll` timeout often means a missing fixture: `dev/agent/ids.sh <slug>`, `seed.sh <slug>`. Use `dev_e2e_run`. Playwright empties `e2e/.results` on every run.
+Playwright runs against the live stack and needs `client/web/unify/.env.e2e` (`make setup-agent`, or `worktree.sh new`). `auth.setup.ts` timing out on `waitForURL` means the auth rate limit (60/min per IP), a restarting server ("@Human server initializing"), or a worktree just brought `up` — wait for `/healthcheck` and re-run once. A `beforeAll` timeout often means a missing fixture: `dev/agent/ids.sh <slug>`, `seed.sh <slug>`. Use `dev_e2e_run`. Playwright empties `e2e/.results` on every run.
 
 Time in the suite is app boots: every `page.goto`, `reload` or fresh context loads ~2,000 modules through vite (~3.5 s signed in), and vite serves them one boot at a time, so more workers barely help (4 at once take 12 s, 8 take 24 s). Specs import `test` from `e2e/fixtures.ts`: `api` is the administrator's app booted once per worker, `signIn(context, …)` signs a member in on the auth form without loading the webapp. A page opened after `signIn` still bounces through `/auth/callback`; wait for `appReady` before asserting. Two playwright runs at once share `e2e/.auth/state.json`, and contexts on one login session that sign in at the same moment break each other with "Internal error: invalid_request" (backlog b22b548d1) — run one suite at a time against a stack.
 
@@ -241,6 +241,10 @@ No docker here, so `github.com/oauth2-proxy/mockoidc` in a throwaway Go module s
 ## `pnpm add` rewrites the whole lockfile
 
 `pnpm-lock.yaml` is committed prettier-formatted, and pnpm writes its own layout, so `pnpm add` turns a three-line change into thousands. Add the dependency to `package.json` by hand (pnpm also re-sorts its keys), run `pnpm install`, then `npx prettier --write pnpm-lock.yaml`.
+
+## `make codegen` leaves three generated sets behind
+
+`server/docs/*.yaml` come from `server/build/codegen`, a binary built once and not rebuilt when `server/pkg/codegen` changes: `make -C server clean.codegen-legacy codegen-legacy` rebuilds it. `docs/reference/mcp-tools.gen.md` and the other test-held references are `make -C server docs-reference`; `docs/llms*.txt` are `make docs-llms`, which fails on a frontmatter value starting with `@` until it is quoted. The MCP app bundles (`server/compose/agentic/mcpui/*.gen.html`) are `make mcp-apps`, and a rebuild carries every lib change since the last one, so it is its own commit.
 
 ## List arguments to the dev MCP tools go as one space-separated string
 

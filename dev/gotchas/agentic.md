@@ -1,6 +1,6 @@
 # Agentic gotchas
 
-Traps in agents, agent tools, chatbots and Human's own MCP server.
+Traps in agents, agent tools, chatbots and @Human's own MCP server.
 
 ## An agent runs as the identity it is handed and reaches only the tools it is granted
 
@@ -30,7 +30,7 @@ A new turn appends a `context` message (current time, plus the scoped, sanitized
 
 `POST /system/agents/{id}/exec-stream` (raw, `rest/agent_stream.go`) starts `Runtime.Run` on a context detached from the request (`startRun`) and answers with SSE: `conversation` first, `delta`, `tool` (start/end, each end before the next start), then `done` (the exec response), `error` or `stopped`. Closing the connection does not stop the run: only `POST /system/ai-conversations/{id}/stop` does, and a second run on a conversation with one going gets 409. The runs going on live in `service.DefaultAgentRuns` (in-process, by conversation, for the person who started them): `GET /ai-conversations/running` lists yours, `GET /ai-conversations/{id}/stream` replays a run from its first event and then follows it, and the websocket sends `agentRun` (`started`/`finished`) to the person's sessions. The browser reads both streams with fetch (`postEventStream`/`getEventStream`, lib/js: EventSource cannot POST or send Authorization). Deltas pass through `screenDeltas`, which holds back anything that could be the start of the canary token. Check it with `curl -N` and a `token.sh` token.
 
-## The Human Assistant is provisioned on every boot
+## The @Human Assistant is provisioned on every boot
 
 `systemagents.Provision` (called from `service.Initialize` after roles) upserts the catalogue by handle (`human_assistant`, project 0), rewriting prompt, tools and `meta.system` but keeping `status`, `meta.sidebarRoles` and `execution.model`; an unchanged one is not rewritten. Only when it creates the agent does it grant the authenticated role `read` on it and `ai-conversation.create` (where no rule exists), so later revokes stand. A global agent of someone else's with the same handle is left alone and the boot logs an error. The service refuses edits other than status, roles and execution.model, and deletion (`beforeDelete`). In the drawer a shipped agent with no roles is for everyone signed in (`sidebarAgents.ts`).
 
@@ -80,7 +80,7 @@ In `executeTools`, `policy.MapValues(call.Args)` is the same map, not a copy, so
 
 ## A shipped agent's tools are re-validated on every admin update
 
-`systemagents/catalogue.go` grants the Human Assistant tool groups, and an admin's update (`service/agent.go` `onUpdate`) puts the release's tools back with `lockedUpdate` and then runs `ValidateAgentAccess` on them. A group the catalogue grants must therefore be in `agentGrantGroups` (`service/agent_access.go`), or switching the assistant off fails with `group "…" is not one of`. The `project` group is separate from `configuring`: `system_project_create`, lookup, status and every governance register sit only there. `server/tests/mcp/assistant_test.go` checks that every tool and skill a shipped agent's prompt names is one its grants reach.
+`systemagents/catalogue.go` grants the @Human Assistant tool groups, and an admin's update (`service/agent.go` `onUpdate`) puts the release's tools back with `lockedUpdate` and then runs `ValidateAgentAccess` on them. A group the catalogue grants must therefore be in `agentGrantGroups` (`service/agent_access.go`), or switching the assistant off fails with `group "…" is not one of`. The `project` group is separate from `configuring`: `system_project_create`, lookup, status and every governance register sit only there. `server/tests/mcp/assistant_test.go` checks that every tool and skill a shipped agent's prompt names is one its grants reach.
 
 ## The console link is the result's `url`, and it overwrites a field of that name
 

@@ -22,6 +22,7 @@ chrome (topbar, per-section sidebar, global overlays) around the active section.
 - `App.vue` — shell chrome (own `App.intent.md`)
 - `router/`, `plugins/`, `utils/`, `sections/` — own intent doc each
 - `ui-ratchet.test.js` — the UI ratchet (lib/vue `test/ratchet.ts`, `test/uiRules.ts`) over the webapp; today's offences are in `ui-ratchet.allow.json`, which may only shrink
+- `brand-name.test.js` — every tracked file names the product @Human, and every webapp message compiles in vue-i18n (`{'@'}` for a literal @)
 
 ## When changing this
 

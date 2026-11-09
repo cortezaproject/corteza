@@ -35,13 +35,13 @@ in CI; `check --changed` is the scoped form.
 - **Non-obvious behaviour by area lives in `dev/gotchas/`** (server, compose,
   TAQ, agentic, project, frontend, dev-toolkit, intent). Read the area file
   before working in it; add an entry when something cost a turn. `docs/` is the
-  product documentation for people who use, deploy or configure Human; nothing
+  product documentation for people who use, deploy or configure @Human; nothing
   developer-facing goes there.
 - Test data: versioned fixtures in `dev/fixtures/`; `dev/agent/seed.sh` /
   `cleanup.sh`. Pages/charts are built via `dev/agent/pagebuild.py` (never
   via envoy YAML — block refs don't resolve).
 - **Only `dev/agent/api.sh`, `dev/agent/mcp.py` and this checkout's own MCP
-  server reach the local dev server.** Any other MCP server offering Human
+  server reach the local dev server.** Any other MCP server offering @Human
   tools is a remote instance: it writes to somebody's live data, and nothing it
   creates is in the cleanup ledger. Use one only when the remote instance is
   the point.
@@ -108,6 +108,12 @@ in CI; `check --changed` is the scoped form.
   bounded width, not Tailwind's `truncate`. An ellipsis hides exactly what
   distinguishes two similar options; dense ID or filename chips are the one
   arguable exception.
+- **The product is @Human**, written so everywhere: interface text, emails,
+  docs, prompts, comments, dev notes. In a webapp message it is
+  `{'@'}Human` (vue-i18n reserves `@`), and a YAML or frontmatter value that
+  starts with `@` is quoted. The word meaning a person (oversight, dignity,
+  review) keeps its plain form.
+  `client/web/unify/src/brand-name.test.js` holds both.
 - **Square chips name a type, rounded pills a status**: what kind of thing
   something is (a field type, a record page's module, a kind) is a square
   `CTypeChip`; a state it is in (Hidden, Draft, Active, Enabled) is a rounded

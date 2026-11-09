@@ -331,6 +331,11 @@
       "doc": "client/web/unify/src/App.intent.md",
       "t": "2026-11-09"
     },
+    "client/web/unify/src/brand-name.test.js": {
+      "h": "613f1ff5d808",
+      "doc": "client/web/unify/src/src.intent.md",
+      "t": "2026-11-09"
+    },
     "client/web/unify/src/config-check.js": {
       "h": "b8ddb8e7274a",
       "doc": "client/web/unify/src/src.intent.md",

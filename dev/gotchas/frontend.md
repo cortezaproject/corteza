@@ -69,7 +69,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 ## i18n
 
 - Each `locale/en/human-webapp/<name>.yaml` mounts under `<name>`; never wrap a file in its own name. Plurals are `a | b` with a numeric choice. Edits are live in development (`GET /system/locale/en/human-webapp`). Parse locale YAML with a 1.2 loader: PyYAML turns `yes/no/on/off` into booleans.
-- `{x}`, `@` and `|` are vue-i18n syntax; write literals as `{'{'}b{'}'}`, `{'@'}`, `{'||'}` in a double-quoted YAML string. Look at the string in the browser — the test `t` mock returns the key.
+- `{x}`, `@` and `|` are vue-i18n syntax; write literals as `{'{'}b{'}'}`, `{'@'}`, `{'||'}` in a double-quoted YAML string. Look at the string in the browser — the test `t` mock returns the key. A raw `@` still renders, but every use logs "Message compilation error"; `src/brand-name.test.js` compiles every message with vue-i18n's own compiler and names the broken key. A value that then starts with `{` is a YAML flow mapping, so quote it; inside a single-quoted value the escape is `{''@''}`.
 - Keys nothing references were backfilled from Corteza and mark unported features. The nested YAML means a grep line does not give the dotted path; resolve it with a parser, and a wrong path renders the raw key with no error.
 
 ## Webapp structure
