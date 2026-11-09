@@ -35,8 +35,8 @@ const ROLE_LABEL = new Set([
   'server/system/agentic/guard/builtin_test.go',
 ])
 
-// Third-party code, and the built bundles of client/web/mcp-apps, which their source holds.
-const SKIPPED = /^extra\/|(^|\/)vendor\/|(^|\/)node_modules\/|^server\/compose\/agentic\/mcpui\//
+// Third-party code.
+const SKIPPED = /^extra\/|(^|\/)vendor\/|(^|\/)node_modules\//
 
 function bareMentions(file, text) {
   const found = []
