@@ -1,15 +1,23 @@
 <template>
   <div data-testid="app-topbar" class="header-navigation flex flex-wrap items-center p-2 !pr-3">
     <!-- Sidebar toggle + small logo -->
-    <div v-if="!hideLogo && !sidebarExpanded">
-      <!-- No sidebar on this route: the wordmark logo the sidebar would carry -->
-      <img
-        v-if="sidebarDisabled"
-        :src="logo"
-        data-testid="topbar-logo"
-        alt=""
-        class="h-10 w-auto max-w-48 py-1 px-2 object-contain"
-      />
+    <div v-if="!hideLogo && !sidebarExpanded" class="flex items-center">
+      <!-- No sidebar on this route: the wordmark logo the sidebar would carry,
+           ruled off from the page title when there is one -->
+      <template v-if="sidebarDisabled">
+        <img
+          :src="logo"
+          data-testid="topbar-logo"
+          alt=""
+          class="h-10 w-auto max-w-48 py-1 px-2 object-contain"
+        />
+        <span
+          v-if="hasTitle"
+          data-testid="topbar-logo-separator"
+          aria-hidden="true"
+          class="w-px h-6 mx-1 bg-[var(--p-content-border-color)]"
+        />
+      </template>
 
       <!-- Normal mode: hamburger toggle only when collapsed -->
       <template v-else>
@@ -30,6 +38,7 @@
     <div class="topbar-title-area flex grow shrink basis-0 max-w-full items-center gap-2 ml-2 mr-2">
       <div
         id="topbar-title"
+        ref="titleEl"
         class="topbar-title flex items-center min-w-48 whitespace-normal break-words text-2xl font-medium text-color mb-0"
       />
 
@@ -233,6 +242,27 @@ onBeforeUnmount(() => {
   if (window.__pageButtonsOrigPush) history.pushState = window.__pageButtonsOrigPush
   if (window.__pageButtonsOrigReplace) history.replaceState = window.__pageButtonsOrigReplace
 })
+
+// Whether a screen has teleported a title into the bar. Teleport leaves empty
+// text anchors behind, so only an element or non-blank text counts.
+const titleEl = ref(null)
+const hasTitle = ref(false)
+let titleObserver = null
+
+const readTitle = () => {
+  hasTitle.value = Array.from(titleEl.value?.childNodes || []).some(
+    n => n.nodeType === Node.ELEMENT_NODE || !!n.textContent?.trim(),
+  )
+}
+
+onMounted(() => {
+  if (!titleEl.value) return
+  readTitle()
+  titleObserver = new MutationObserver(readTitle)
+  titleObserver.observe(titleEl.value, { childList: true, characterData: true, subtree: true })
+})
+
+onBeforeUnmount(() => titleObserver?.disconnect())
 
 const homeURL = computed(() => props.homeUrl || window.location.origin)
 
