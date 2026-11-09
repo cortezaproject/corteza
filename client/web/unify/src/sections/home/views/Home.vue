@@ -188,11 +188,11 @@
                 class="home-panel flex flex-col overflow-hidden"
                 data-test-id="home-recent"
               >
-                <span
-                  class="px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-widest text-muted-color"
-                >
-                  {{ $t('home.today.continue') }}
-                </span>
+                <div class="flex h-10 items-center px-4">
+                  <span class="text-xs font-semibold uppercase tracking-widest text-muted-color">
+                    {{ $t('home.today.continue') }}
+                  </span>
+                </div>
                 <button
                   v-for="item in recent"
                   :key="item.key"

@@ -1,6 +1,6 @@
 <template>
-  <section class="home-now flex flex-col gap-4 px-4 pb-4 pt-3" data-test-id="home-now">
-    <div class="flex flex-wrap items-center gap-2">
+  <section class="home-now flex flex-col gap-3 px-4 pb-4" data-test-id="home-now">
+    <div class="flex h-10 items-center gap-2">
       <span class="text-xs font-semibold uppercase tracking-widest text-primary">
         {{ $t('home.today.now') }}
       </span>

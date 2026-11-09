@@ -1,6 +1,6 @@
 <template>
   <section class="home-panel flex min-w-0 flex-col overflow-hidden" data-test-id="home-since">
-    <div class="flex items-center gap-2 px-4 pb-1 pt-3">
+    <div class="flex h-10 items-center gap-2 px-4">
       <span
         class="text-xs font-semibold uppercase tracking-widest text-muted-color"
         data-test-id="home-since-label"

@@ -2392,7 +2392,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/NowCard.vue": {
-      "h": "b3112399cb16",
+      "h": "5e1761d63efc",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -2417,9 +2417,9 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/SinceAway.vue": {
-      "h": "68ce065fcdd2",
+      "h": "cae10f3e0841",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
-      "t": "2026-11-07"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/StarterButtons.vue": {
       "h": "cccc25299f3f",
@@ -2427,7 +2427,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/ThenList.vue": {
-      "h": "b1c16a3105b6",
+      "h": "b6c8443e1848",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -2527,7 +2527,7 @@
       "t": "2026-11-07"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "60d925b14bdf",
+      "h": "79a38c6025a1",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-09"
     },
