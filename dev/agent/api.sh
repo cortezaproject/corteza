@@ -187,7 +187,7 @@ if ! python3 "$AGENT_DIR/jsonout.py" ${out_args[@]+"${out_args[@]}"} <"$body" 2>
   # than a response. Printing that and exiting 0 makes every caller that pipes
   # into a JSON parser fail with "Expecting value: line 1 column 1", which reads
   # as a malformed request instead of "it is coming back in a few seconds".
-  if grep -qE 'Human server initializing|^(PASS|FAIL) [A-Za-z]' "$body"; then
+  if grep -qE '@Human server initializing|^(PASS|FAIL) [A-Za-z]' "$body"; then
     die_diag restarting 75 \
       "the dev server is restarting: it answered with its boot banner, not a response." \
       "Retry in a few seconds — dev_server_status reports when it is back up."

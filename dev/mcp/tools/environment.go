@@ -55,7 +55,7 @@ func registerServerStatus(reg *mcpkit.Registry, root string) {
 	reg.RegisterTool(
 		mcp.NewTool("dev_server_status",
 			mcp.WithDescription(
-				"Is the local Human dev server up, and is it running your code? Call this before reproducing "+
+				"Is the local @Human dev server up, and is it running your code? Call this before reproducing "+
 					"anything against it, AND again before believing a re-run of the same reproduction after a "+
 					"server-side fix. A stale process answers requests normally while serving code you have "+
 					"already changed, so a reproduction against one proves nothing and looks like it proves "+
@@ -286,7 +286,7 @@ func serverProcessStart(ctx context.Context, root string) (time.Time, bool) {
 //
 // Matching the process name matches any checkout's: with a second Corteza tree
 // running a dev server too, this reports that process's start time and calls a
-// Human server restarted two hours later stale, while the API is already
+// @Human server restarted two hours later stale, while the API is already
 // serving the fix. The watcher runs the child by absolute path, so anchoring on
 // the path separates them — and separates the child from the watcher, which
 // carries the same path as an argument rather than as its command.

@@ -6,7 +6,7 @@ The shared rules above apply in full. What follows is only what Claude Code adds
 
 - **Skills** carry the procedures: `/dev-task` (any piece of work, one-liners
   included), `/intent-task` and `/intent-audit` (the intent system's opt-in),
-  `/dev-api`, `/dev-seed`, `/sys-design` (building whole systems in Human),
+  `/dev-api`, `/dev-seed`, `/sys-design` (building whole systems in @Human),
   `/corredor-script`. Each skill says when it may hand work to subagents.
 - **Subagent caps** are `env` in `.claude/settings.json`: one subagent at a
   time, no nesting, workflows one agent at a time. A refused spawn is the cap
@@ -29,6 +29,6 @@ The shared rules above apply in full. What follows is only what Claude Code adds
   convention), `dev_intent_*`, `dev_server_status`, `dev_ui_verify`, `dev_e2e_run`.
   `human-local`, this checkout's own `/api/mcp` with its ~125 configurator
   tools, attaches only with `make claude MCP=1`; `mcp__human-local__*` is the
-  one Human MCP family that reaches the dev server.
+  one @Human MCP family that reaches the dev server.
 - **Dev MCP edits** do not reach the running session; restart the client, or
   verify through a Go test.

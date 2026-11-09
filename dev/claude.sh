@@ -2,7 +2,7 @@
 #
 # Launch Claude Code for THIS checkout.
 #
-# The `human-local` MCP server (Human's own /api/mcp, ~150 configurator tools)
+# The `human-local` MCP server (@Human's own /api/mcp, ~150 configurator tools)
 # is opt-in: `HUMAN_MCP=1` or a leading `--human-mcp` adds it, with a freshly
 # minted token. Without it a session reaches the dev server through
 # dev/agent/api.sh and mcp.py, which authenticate per call and record what they
@@ -25,7 +25,7 @@
 #   make claude [MCP=1] -- [claude flags...]
 #
 # A dev server that is down is not a reason to refuse: Claude Code is useful
-# without the MCP server, and every other route to Human re-authenticates per
+# without the MCP server, and every other route to @Human re-authenticates per
 # call anyway.
 set -euo pipefail
 

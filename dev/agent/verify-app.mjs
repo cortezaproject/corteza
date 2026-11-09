@@ -5,7 +5,7 @@
 //   node dev/agent/verify-app.mjs --expect 'Ada Lovelace' 514958620159967233
 //
 // `--click N` presses up to N of the app's own buttons afterwards and agrees to
-// whatever Human asks, which is the only way to reach a page that saves: the
+// whatever @Human asks, which is the only way to reach a page that saves: the
 // consent dialog belongs to the shell, so a page that changes records does
 // nothing at all until somebody answers it.
 //
@@ -123,7 +123,7 @@ await login()
 // What the app drew, read out of the frame it drew it in.
 //
 // Every fault below survives the deploy guard, so this is the only place they
-// can be seen: a Human ID printed where a name belongs (the page read a field
+// can be seen: a @Human ID printed where a name belongs (the page read a field
 // the module does not have), `undefined` in a cell (a value the record left
 // empty), a frame holding nothing at all (the app threw before drawing).
 const APP_REPORT = () => {
@@ -134,7 +134,7 @@ const APP_REPORT = () => {
   const rows = document.querySelectorAll(
     'tbody tr, li, [role="row"], [role="listitem"], [class*="card"], [class*="row"], [class*="item"]',
   ).length
-  // A Human ID is 18-19 digits. Shown where a name belongs it is a mistake —
+  // A @Human ID is 18-19 digits. Shown where a name belongs it is a mistake —
   // the page read the wrong field, or never looked the reference up. Shown
   // under a label that says it is an ID, it is a record's own detail and is
   // exactly what the reader asked to see.
@@ -213,7 +213,7 @@ for (const id of ids) {
   }
 
   // Fill what the page asks for, press what it offers, and agree to whatever
-  // Human asks about it. A page that saves is inert until the consent dialog is
+  // @Human asks about it. A page that saves is inert until the consent dialog is
   // answered, and a page that saves something new is inert until its form has
   // been filled — press-only leaves both reading as working pages.
   //
@@ -344,10 +344,10 @@ for (const id of ids) {
     console.log(`  mode        ${mode}`)
     console.log(`  drew        ${report.rows} row(s), ${visible.length} chars of text`)
     if (mode === 'unstated') faults.push('the page never says whether it is on live or sample data')
-    if (mode === 'sample') faults.push('the page fell back to sample data inside Human')
+    if (mode === 'sample') faults.push('the page fell back to sample data inside @Human')
     if (visible.length < 40) faults.push(`the app drew almost nothing: ${JSON.stringify(visible)}`)
     if (report.ids.length)
-      faults.push(`Human IDs shown to the reader: ${report.ids.slice(0, 3).join(', ')}`)
+      faults.push(`@Human IDs shown to the reader: ${report.ids.slice(0, 3).join(', ')}`)
     if (report.holes.length) faults.push(`empty values rendered as ${report.holes.join(', ')}`)
     if (report.clipped > 4)
       faults.push(`${report.clipped}px of the page is cut off the right edge and cannot be reached`)

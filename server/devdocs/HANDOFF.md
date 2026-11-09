@@ -92,7 +92,7 @@ Feature-complete. Single release commit, stable.
 
 ### What it is
 
-Single entry point for deploying the Human Brain platform. No application code — just the glue (Docker Compose + Makefile) that ties `human-billing` and `human-appstore-api` together and ships them to production.
+Single entry point for deploying the @Human Brain platform. No application code — just the glue (Docker Compose + Makefile) that ties `human-billing` and `human-appstore-api` together and ships them to production.
 
 ### Where it runs
 

@@ -1,10 +1,10 @@
 # L1 — the developer MCP
 
 The developer layer. Standardises how AI-assisted work on this repository is
-done: investigate, verify, review, commit, and exercise a running Human.
+done: investigate, verify, review, commit, and exercise a running @Human.
 
 Not to be confused with the configurator MCP (`server/system/agentic/mcp`),
-which is product code that configures a running Human for its users. This one
+which is product code that configures a running @Human for its users. This one
 configures nothing; it operates on the repository and on a local dev server.
 
 ## Why it is a separate binary
@@ -15,7 +15,7 @@ is a weaker guarantee than a separate module — a tag has to be correct in ever
 build path, whereas a module that nothing imports cannot be linked in by
 accident.
 
-L1 also has to work with the Human server down. Investigating, reviewing and
+L1 also has to work with the @Human server down. Investigating, reviewing and
 committing do not need an API, and making them depend on a booted server with a
 database would be a self-inflicted wound.
 
@@ -29,10 +29,10 @@ Everything structural, nothing domain. The registry, the toolkit, group/risk
 tagging, progressive disclosure, scope, the structural test and the generated
 `TOOLS.md` are factored into `server/pkg/mcpkit/` and imported by both servers.
 
-**`mcpkit` may not import any Human domain package.** That is the constraint
+**`mcpkit` may not import any @Human domain package.** That is the constraint
 that keeps the vendor tree of this module small and the boundary honest. If a
 piece of the current MCP package resists the move because it knows about
-Human's types, it belongs on the L2 side of the line.
+@Human's types, it belongs on the L2 side of the line.
 
 ## What is a tool and what is a skill
 
@@ -132,7 +132,7 @@ the tool's call either; it states the rule in its description and leaves the
 judgement where it belongs. The line that stays with the human is **push**,
 because a local commit is reversible and publishing is not.
 
-### Exercise a running Human
+### Exercise a running @Human
 
 The purpose is narrow and worth stating exactly: **when working on a feature or
 an issue, be able to test that feature.** That usually means standing up a
@@ -140,7 +140,7 @@ namespace and a configuration built for the thing under test — not a generic
 demo — and then either running e2e specs against it or driving it by hand.
 
 These tools drive the dev server and the frontend. They do **not** configure
-Human: the L2 tools already create namespaces, modules, pages, records and
+@Human: the L2 tools already create namespaces, modules, pages, records and
 automation, and both servers are connected at once, so the configuration is
 composed from L2 and the environment from L1. Duplicating the configurator here
 would be two implementations of one thing, drifting.

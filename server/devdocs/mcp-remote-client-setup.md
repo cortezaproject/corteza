@@ -1,12 +1,12 @@
-# Connecting Claude to Human's MCP surface
+# Connecting Claude to @Human's MCP surface
 
-How someone with no checkout of this repository points Claude at a Human
+How someone with no checkout of this repository points Claude at a @Human
 instance and gets the tool surface, authenticated as themselves.
 
 There are two client surfaces and they differ in one way that decides
-everything else: **who makes the HTTP request to Human**.
+everything else: **who makes the HTTP request to @Human**.
 
-| Surface                                                         | Request originates from                              | Works against an on-site Human                      |
+| Surface                                                         | Request originates from                              | Works against an on-site @Human                     |
 | --------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
 | claude.ai chat, desktop and mobile apps, Claude Code on the web | Anthropic's infrastructure, egress `160.79.104.0/21` | Only if the instance is reachable over public HTTPS |
 | Claude Code CLI on the user's own machine                       | That machine                                         | Yes — LAN, VPN or localhost all work                |
@@ -16,7 +16,7 @@ The server-side setup below is the same for both. Only the last section differs.
 ## What the server does
 
 An MCP client that gets a `401` has to find its way to a login screen without
-being told anything in advance. Human answers that in two steps:
+being told anything in advance. @Human answers that in two steps:
 
 1. `POST /api/mcp` without a token returns `401` with
 
@@ -68,7 +68,7 @@ cause rather than four candidates.
    [When it does not work](#when-it-does-not-work).
 3. Create the auth client (next section) and note its ID.
 4. An administrator adds the connector once, for the whole organization.
-5. Each tester clicks Connect and signs into Human with their own account.
+5. Each tester clicks Connect and signs into @Human with their own account.
 
 Then tell them what to expect on first use: **every tool is listed, but each is
 described in one line.** That is deliberate — sending the full descriptions
@@ -86,7 +86,7 @@ listing rather than anything in their configuration.
 
 ## One-time setup: the auth client
 
-Human has no dynamic client registration endpoint, so Claude cannot register
+@Human has no dynamic client registration endpoint, so Claude cannot register
 itself. An administrator creates one OAuth client and its ID is entered once per
 organization on the client side.
 
@@ -140,7 +140,7 @@ organization has it.
 2. URL: `https://<host>/api/mcp`.
 3. Under advanced settings, enter the OAuth client ID, and the secret if the
    client has one.
-4. **Connect** — a Human login opens in the browser.
+4. **Connect** — a @Human login opens in the browser.
 
 The connector then appears in claude.ai chat, in the desktop and mobile apps,
 and in Claude Code — both web sessions and the CLI under `/mcp` — for anyone
@@ -183,7 +183,7 @@ claude mcp add --transport http --scope user \
 `--client-secret` prompts with masked input, and a paste into that prompt can
 arrive mangled with no complaint at all — the symptom is a browser login that
 succeeds followed by `Client authentication failed` in the terminal, because the
-stored secret is not the one Human holds. Set it in the environment instead,
+stored secret is not the one @Human holds. Set it in the environment instead,
 which is also the only way to script the command:
 
 ```bash
@@ -264,9 +264,9 @@ Known causes, in the order they bite:
   registered individually.
 - **The browser reports success and the terminal reports
   `Client authentication failed`.** The code was issued and the token exchange
-  was refused: the secret stored on the tester's machine is not the one Human
+  was refused: the secret stored on the tester's machine is not the one @Human
   holds. Almost always a mangled paste — re-add with `MCP_CLIENT_SECRET` set.
-  Human's own error distinguishes the two cases, so this is checkable: a wrong
+  @Human's own error distinguishes the two cases, so this is checkable: a wrong
   secret answers `invalid_client`, a wrong code answers `invalid_grant`.
 
 ## What is deliberately not here

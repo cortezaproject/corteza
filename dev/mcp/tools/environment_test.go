@@ -202,7 +202,7 @@ func TestDevServerURLAnswersForItsOwnCheckout(t *testing.T) {
 // the freshness flag lie.
 //
 // With a second Corteza tree also running a dev server, matching on the process
-// name reported THAT process's start time and called a Human server restarted
+// name reported THAT process's start time and called a @Human server restarted
 // two hours later stale, while the API was already serving the fix.
 func TestServerProcessPatternMatchesOnlyThisCheckout(t *testing.T) {
 	pattern := regexp.MustCompile(serverProcessPattern("/home/dev/Human/human"))

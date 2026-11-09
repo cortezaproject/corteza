@@ -67,7 +67,7 @@ func registerUIVerify(reg *mcpkit.Registry, root string) {
 			mcp.WithDescription(
 				"Drive the webapp in a real browser and report what happened: final URL, console errors, "+
 					"failed requests, and a screenshot. This is the only tool that exercises frontend code — "+
-					"the Human MCP tools reach the REST API and never load the app, so an MCP-green result "+
+					"the @Human MCP tools reach the REST API and never load the app, so an MCP-green result "+
 					"says nothing about a defect a user clicks into. Use it to reproduce a UI bug before "+
 					"diagnosing it, to verify the fix afterwards, and to stage the demo a finished report hands the "+
 					"human — the url and screenshot it returns are that demo's link and picture. It logs in as "+

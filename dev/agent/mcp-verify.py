@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the local Human MCP surface end to end.
+"""Verify the local @Human MCP surface end to end.
 
 Usage:
   mcp-verify.py             # all sections

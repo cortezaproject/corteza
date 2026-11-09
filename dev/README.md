@@ -161,7 +161,7 @@ make claude-yolo                                # --dangerously-skip-permissions
 make claude -- --model opus --verbose           # any other flags, after `--`
 ```
 
-`.mcp.json` registers `human-dev` only. `human-local` — Human's own `/api/mcp`,
+`.mcp.json` registers `human-dev` only. `human-local` — @Human's own `/api/mcp`,
 some 150 configurator tools — is opt-in with `MCP=1`: the launcher mints the
 token it needs, which a config file cannot do for itself, and passes
 `dev/human-local.mcp.json` with `--mcp-config`. Without it a session reaches
@@ -174,7 +174,7 @@ assignment.
 
 # Working with it
 
-## The MCP servers, and which Human they reach
+## The MCP servers, and which @Human they reach
 
 | tools                  | from                       | reaches                                           |
 | ---------------------- | -------------------------- | ------------------------------------------------- |
@@ -183,8 +183,8 @@ assignment.
 | any other `*_Human__*` | an account-level connector | **a remote instance**, NOT this checkout          |
 | `dev/agent/mcp.py`     | the shell                  | this checkout's `/api/mcp`, re-auth'd each call   |
 
-**A connector is not the dev server.** A Human instance attached to your own
-account shows up with tool names that read as "the Human MCP" and carries the
+**A connector is not the dev server.** A @Human instance attached to your own
+account shows up with tool names that read as "the @Human MCP" and carries the
 same configurator surface — compose CRUD, TAQ and workflow exec, users and
 roles — against somebody's live data. Nothing it writes is in
 `dev/agent/.state/created.jsonl`, so `cleanup.sh` cannot undo it. Local work
@@ -193,7 +193,7 @@ when the remote instance is the point, and say so.
 
 `human-local` is why `make claude MCP=1` exists. `dev/human-local.mcp.json`
 can interpolate an environment variable into its Authorization header but
-cannot run a command to produce one, and Human offers no dynamic client
+cannot run a command to produce one, and @Human offers no dynamic client
 registration (`registration_endpoint` is absent from both discovery documents),
 so a token has to be in the environment before Claude Code starts. The launcher
 mints it; `AUTH_OAUTH2_ACCESS_TOKEN_LIFETIME=720h` keeps it alive past the end
@@ -229,7 +229,7 @@ a session sitting in the primary checkout while its work lives in a worktree
 must pass it on **every** call, or the tests pass on the wrong tree and the
 commit lands on the wrong branch, both reporting success.
 
-### `human-local` — configure a running Human
+### `human-local` — configure a running @Human
 
 Compose/system/automation CRUD against the local server: namespaces, modules,
 pages, records, TAQs, workflows. Attached only by `make claude MCP=1`; a stale
@@ -242,14 +242,14 @@ tool, `human_tool_load` fetches its schema.
 
 ## Skills — what to invoke when
 
-| situation                                    | skill           |
-| -------------------------------------------- | --------------- |
-| any piece of work, one-liners included       | `/dev-task`     |
-| read/write real server data                  | `/dev-api`      |
-| need known test data, or a clean slate       | `/dev-seed`     |
-| build a system _inside_ Human (not its code) | `/sys-design`   |
-| code under a locked contract or WIP zone     | `/intent-task`  |
-| drift audit of an intent-covered area        | `/intent-audit` |
+| situation                                     | skill           |
+| --------------------------------------------- | --------------- |
+| any piece of work, one-liners included        | `/dev-task`     |
+| read/write real server data                   | `/dev-api`      |
+| need known test data, or a clean slate        | `/dev-seed`     |
+| build a system _inside_ @Human (not its code) | `/sys-design`   |
+| code under a locked contract or WIP zone      | `/intent-task`  |
+| drift audit of an intent-covered area         | `/intent-audit` |
 
 Two rules about this list: the **intent system is opt-in** — never touch a
 `*.intent.md` or run intent tooling unless `/intent-task` or `/intent-audit` was

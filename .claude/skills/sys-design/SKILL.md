@@ -1,6 +1,6 @@
 ---
 name: sys-design
-description: Design and build a full system inside Human on the local dev server — namespace, data model, records, charts, pages — from a spec or requirements. Use when asked to model/build an application, demo system, or prototype in Human (not for changing Human's own source code).
+description: Design and build a full system inside @Human on the local dev server — namespace, data model, records, charts, pages — from a spec or requirements. Use when asked to model/build an application, demo system, or prototype in @Human (not for changing @Human's own source code).
 ---
 
 # /sys-design <what to build>
@@ -85,7 +85,7 @@ params are dropped, so the call returns **the whole module** and reads as a
 filter that matched everything. Confirm any filter with a negative control:
 a query that should match nothing must come back empty.
 
-## Alternative surface: Human's own MCP tools
+## Alternative surface: @Human's own MCP tools
 
 `dev/agent/mcp.py tools|schema|call` reaches the server's first-party MCP
 tools (compose namespace/module/record/page/chart CRUD, TAQ/workflow exec).

@@ -1,7 +1,7 @@
-// Command dev-mcp is the developer MCP: the L1 layer of Human's MCP system.
+// Command dev-mcp is the developer MCP: the L1 layer of @Human's MCP system.
 //
 // It standardises how AI-assisted work on this repository is done — investigate,
-// verify, review, commit, and exercise a running Human — by giving a coding
+// verify, review, commit, and exercise a running @Human — by giving a coding
 // agent typed primitives instead of raw shell output. See SPEC.md alongside this
 // file for what belongs here and what stays a skill.
 //
@@ -9,11 +9,11 @@
 // out to git, go and prettier, and that capability must not exist inside the
 // binary customers run. A build tag would be a weaker guarantee: it has to be
 // correct in every build path, whereas a module nothing imports cannot be linked
-// in by accident. It also has to work with the Human server down — investigating
+// in by accident. It also has to work with the @Human server down — investigating
 // and reviewing need no API.
 //
 // The machinery is shared with the configurator MCP through
-// server/pkg/mcpkit, which may not import anything from Human's domain.
+// server/pkg/mcpkit, which may not import anything from @Human's domain.
 package main
 
 import (

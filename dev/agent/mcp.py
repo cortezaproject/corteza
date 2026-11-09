@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Call the local Human MCP server (streamable HTTP at /api/mcp).
+"""Call the local @Human MCP server (streamable HTTP at /api/mcp).
 
 Usage:
   mcp.py tools                     # list tool names + one-line descriptions

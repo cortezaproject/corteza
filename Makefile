@@ -130,7 +130,7 @@ setup-agent:
 doctor:
 	@dev/setup.sh --check
 
-# Launch Claude Code with a token for this checkout's Human MCP server.
+# Launch Claude Code with a token for this checkout's @Human MCP server.
 #
 # Flags go after `--`: make parses a bare `--flag` as its own option and dies
 # before the recipe runs, but after `--` it lands in MAKECMDGOALS instead. The
