@@ -1082,7 +1082,7 @@
       "t": "2026-08-28"
     },
     "client/web/unify/src/sections/agentic/views/Editor.vue": {
-      "h": "0e1705b92a0c",
+      "h": "21afff17203d",
       "doc": "client/web/unify/src/sections/agentic/views/Editor.intent.md",
       "t": "2026-11-09"
     },
@@ -4282,7 +4282,7 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentChat.list.test.ts": {
-      "h": "db4684a5fd44",
+      "h": "40c580fed4e4",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-09"
     },
@@ -4302,7 +4302,7 @@
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "7bd0ad84d7f4",
+      "h": "4a9b0e3bb993",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-09"
     },

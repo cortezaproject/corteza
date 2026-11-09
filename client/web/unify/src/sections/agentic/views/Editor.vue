@@ -825,7 +825,8 @@
             :key="agent.agentID"
             :translations="chatTranslations"
             :allowed-agent-i-ds="[agent.agentID]"
-            list-placement="over"
+            list-placement="beside"
+            :list-open="false"
             data-testid="agent-chat"
             @turn="onChatTurn"
           />

@@ -230,6 +230,12 @@ const props = defineProps({
     type: String as () => 'beside' | 'over' | 'none',
     default: 'over',
   },
+  // Whether the list beside the chat is open when the chat opens, given the
+  // room; false waits for ☰ (the agent editor, where it would cover the form).
+  listOpen: {
+    type: Boolean,
+    default: true,
+  },
   // The selector of an element outside the chat that shows its header (the
   // Assistant page puts it in the shell's topbar title); none keeps it on top.
   headerTo: {
@@ -631,8 +637,9 @@ function roomBeside(): boolean {
   return typeof window !== 'undefined' && window.innerWidth >= ROOM_BESIDE
 }
 
-// Open with the drawer when there is room beside it; a page block's starts folded.
-const listOpen = ref(props.listPlacement === 'beside' && roomBeside())
+// Open with the drawer when there is room beside it, unless the host waits
+// for ☰; a page block's starts folded.
+const listOpen = ref(props.listPlacement === 'beside' && props.listOpen && roomBeside())
 
 // The drawer slides in; the list waits for it to settle before measuring.
 const besideReady = ref(props.listPlacement !== 'beside')

@@ -109,7 +109,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   `listPlacement`: `beside` (the drawer) shows the conversation list as a
   panel left of the drawer, over the page, open from the start when the
   window is at least 1100px wide and staying open on a pick; its › folds it
-  and ☰ in the header brings it back. `over` (the default, the page block)
+  and ☰ in the header brings it back; with `listOpen` false it waits for ☰
+  instead (the agent editor, where the card lands beside the chat column,
+  over the form). `over` (the default, the page block)
   starts folded and slides the list over the chat's own left side; a pick,
   Escape or a click outside closes it again. `none` (the Assistant
   application's page) shows no list and no ☰: the host shows

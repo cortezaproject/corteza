@@ -100,6 +100,25 @@ describe('CAgentChat conversation list beside the drawer', () => {
     expect(document.body.querySelector(chevron)).not.toBeNull()
   })
 
+  // TL;DR: a host that would be covered keeps the list folded until ☰.
+  // Example: opening the agent editor at 1440 px put the conversation list over
+  // the Instructions form before anyone had asked for it.
+  it('waits for ☰ with listOpen off, then opens beside the chat', async () => {
+    const { w } = mountDrawer({
+      history: { '1': [stored('7', 'Which page am I on?')] },
+      props: { listOpen: false },
+    })
+    await settle()
+
+    expect(panel()).toBeNull()
+    await w.find('[data-testid="agent-list-toggle"]').trigger('click')
+    await flushPromises()
+    expect(panel()).not.toBeNull()
+    row('Which page am I on?').click()
+    await flushPromises()
+    expect(panel()).not.toBeNull()
+  })
+
   // Without room beside the drawer, the list starts folded.
   it('starts folded in a narrow window', async () => {
     window.innerWidth = 900
