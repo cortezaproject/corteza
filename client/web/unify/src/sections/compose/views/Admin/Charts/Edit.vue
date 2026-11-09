@@ -180,15 +180,6 @@
                       @click="editColorScheme"
                     />
                   </div>
-
-                  <div v-if="currentColorScheme" class="flex flex-wrap gap-0.5 items-center mt-2">
-                    <div
-                      v-for="(color, ci) in currentColorScheme.colors"
-                      :key="ci"
-                      :style="`background: ${color};`"
-                      class="w-4 h-2 rounded-sm"
-                    />
-                  </div>
                 </CFormGroup>
 
                 <CInputToggleCard
