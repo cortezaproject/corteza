@@ -55,6 +55,8 @@ type (
 		EventLog(context.Context, *request.ProjectEventLog) (interface{}, error)
 		EventChain(context.Context, *request.ProjectEventChain) (interface{}, error)
 		EventLogCounts(context.Context, *request.ProjectEventLogCounts) (interface{}, error)
+		McpSessions(context.Context, *request.ProjectMcpSessions) (interface{}, error)
+		McpSession(context.Context, *request.ProjectMcpSession) (interface{}, error)
 		Approvals(context.Context, *request.ProjectApprovals) (interface{}, error)
 		UpdateGates(context.Context, *request.ProjectUpdateGates) (interface{}, error)
 		RaiseGateRequest(context.Context, *request.ProjectRaiseGateRequest) (interface{}, error)
@@ -102,6 +104,8 @@ type (
 		EventLog               func(http.ResponseWriter, *http.Request)
 		EventChain             func(http.ResponseWriter, *http.Request)
 		EventLogCounts         func(http.ResponseWriter, *http.Request)
+		McpSessions            func(http.ResponseWriter, *http.Request)
+		McpSession             func(http.ResponseWriter, *http.Request)
 		Approvals              func(http.ResponseWriter, *http.Request)
 		UpdateGates            func(http.ResponseWriter, *http.Request)
 		RaiseGateRequest       func(http.ResponseWriter, *http.Request)
@@ -690,6 +694,38 @@ func NewProject(h ProjectAPI) *Project {
 
 			api.Send(w, r, value)
 		},
+		McpSessions: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectMcpSessions()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.McpSessions(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		McpSession: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectMcpSession()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.McpSession(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		Approvals: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewProjectApprovals()
@@ -844,6 +880,8 @@ func (h Project) MountRoutes(r chi.Router, middlewares ...func(http.Handler) htt
 		r.Get("/projects/{projectID}/event-log", h.EventLog)
 		r.Get("/projects/{projectID}/event-log/{actionID}/chain", h.EventChain)
 		r.Get("/projects/{projectID}/event-log/counts", h.EventLogCounts)
+		r.Get("/projects/{projectID}/mcp-sessions", h.McpSessions)
+		r.Get("/projects/{projectID}/mcp-sessions/{sessionID}", h.McpSession)
 		r.Get("/projects/{projectID}/approvals", h.Approvals)
 		r.Put("/projects/{projectID}/gates", h.UpdateGates)
 		r.Post("/projects/{projectID}/gates/requests", h.RaiseGateRequest)

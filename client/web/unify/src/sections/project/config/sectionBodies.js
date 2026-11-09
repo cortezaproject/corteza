@@ -65,6 +65,7 @@ const BODIES = {
     ),
     cdn: defineAsyncComponent(() => import('../components/cdns/CdnRegister.vue')),
     labels: defineAsyncComponent(() => import('../components/labels/LabelRegister.vue')),
+    history: defineAsyncComponent(() => import('../components/mcpHistory/McpHistory.vue')),
   },
   context: {
     policies: defineAsyncComponent(() => import('../components/policies/PolicyRegister.vue')),

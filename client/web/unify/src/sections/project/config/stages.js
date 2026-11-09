@@ -196,7 +196,7 @@ export const STAGES = [
           kindSection('connections', 'system:connection'),
         ],
       ],
-      ['housekeeping', [section('labels', 'pi-tag'), unbuilt(section('history', 'pi-history'))]],
+      ['housekeeping', [section('labels', 'pi-tag'), section('history', 'pi-history')]],
     ]),
   },
   {

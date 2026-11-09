@@ -669,6 +669,36 @@
   "createdAt": "time.Time",
   "createdBy": "uint64"
 } },
+  { "mcp-session": {
+  "sessionID": "uint64",
+  "transportSession": "string",
+  "userID": "uint64",
+  "authClientID": "uint64",
+  "clientName": "string",
+  "clientVersion": "string",
+  "scopes": "string",
+  "transport": "string",
+  "serverName": "string",
+  "serverVersion": "string",
+  "traceID": "string",
+  "createdAt": "time.Time",
+  "lastCallAt": "time.Time"
+} },
+  { "mcp-tool-call": {
+  "callID": "uint64",
+  "sessionID": "uint64",
+  "tool": "string",
+  "risk": "string",
+  "outcome": "string",
+  "errorCode": "string",
+  "args": "string",
+  "result": "string",
+  "projectID": "uint64",
+  "rootProjectID": "uint64",
+  "sections": "string",
+  "createdAt": "time.Time",
+  "durationMs": "int"
+} },
   { "agent": {
   "agentID": "uint64",
   "tenantID": "uint64",

@@ -439,7 +439,9 @@
       "aiConversation stream": "aiConversationStream",
       "aiConversation stop": "aiConversationStop",
       "projectRequest triage": "projectRequestTriage",
-      "projectRequest advise": "projectRequestAdvise"
+      "projectRequest advise": "projectRequestAdvise",
+      "project mcpSessions": "projectMcpSessions",
+      "project mcpSession": "projectMcpSession"
     },
     "compose": {
       "namespace list": "findNamespaces",

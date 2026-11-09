@@ -155,6 +155,12 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("llmUsage", func(t *testing.T) {
 		testLlmUsages(t, s)
 	})
+	t.Run("mcpSession", func(t *testing.T) {
+		testMcpSessions(t, s)
+	})
+	t.Run("mcpToolCall", func(t *testing.T) {
+		testMcpToolCalls(t, s)
+	})
 	t.Run("notification", func(t *testing.T) {
 		testNotifications(t, s)
 	})

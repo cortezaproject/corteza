@@ -25,6 +25,27 @@
       </span>
     </SectionLead>
 
+    <div v-if="trace" class="flex" data-test-id="event-log-trace">
+      <span
+        class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg border text-xs font-medium border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-200"
+      >
+        <i class="pi pi-link text-[11px]" aria-hidden="true" />
+        <span class="whitespace-normal break-words">{{ $t(`${E}.trace`, { id: trace }) }}</span>
+        <Button
+          icon="pi pi-times"
+          severity="secondary"
+          size="small"
+          text
+          rounded
+          class="!w-6 !h-6"
+          :aria-label="$t(`${E}.clearTrace`)"
+          v-tooltip.top="$t(`${E}.clearTrace`)"
+          data-test-id="event-log-trace-clear"
+          @click="clearTrace"
+        />
+      </span>
+    </div>
+
     <RegisterToolbar
       v-model:query="query"
       v-model:filter="filter"
@@ -128,6 +149,7 @@
 import { components } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { useEventWords } from '../../composables/useEventWords'
 import { OUTCOMES, RANGES, chartBins, chartTop, dayGroups, eventQuery } from '../../config/eventLog'
 import { textMatches } from '../../config/registerFilters'
@@ -167,7 +189,18 @@ const actors = ref([])
 
 const query = ref('')
 const filter = ref({ range: '', stage: '', outcome: '', actor: '' })
-const filtered = computed(() => Object.values(filter.value).some(Boolean))
+// The action-log trace the log is narrowed to, from the link an MCP
+// session's Article 12 reference opens it with.
+const route = useRoute()
+const router = useRouter()
+const trace = computed(() => String(route.query.trace || ''))
+const clearTrace = () => {
+  const { trace: _trace, ...rest } = route.query
+  router.replace({ query: rest })
+}
+const logQuery = () => eventQuery({ ...filter.value, trace: trace.value })
+
+const filtered = computed(() => !!trace.value || Object.values(filter.value).some(Boolean))
 
 const uniq = list => list.filter((v, i) => list.indexOf(v) === i)
 
@@ -176,7 +209,7 @@ const versionLabel = computed(() => labelOf(props.project))
 const load = async () => {
   loading.value = true
   failed.value = false
-  const q = eventQuery(filter.value)
+  const q = logQuery()
   try {
     const [set, totals] = await Promise.all([
       store.loadEventLog(props.project, q),
@@ -197,11 +230,7 @@ const loadMore = async () => {
   loadingMore.value = true
   try {
     const last = entries.value[entries.value.length - 1]
-    const set = await store.loadEventLog(
-      props.project,
-      eventQuery(filter.value),
-      last?.actionID || '',
-    )
+    const set = await store.loadEventLog(props.project, logQuery(), last?.actionID || '')
     entries.value = [...entries.value, ...set]
     more.value = set.length === PAGE
   } finally {
@@ -211,6 +240,7 @@ const loadMore = async () => {
 
 onMounted(load)
 watch(filter, load, { deep: true })
+watch(trace, load)
 
 const groups = computed(() => dayGroups(shown.value))
 

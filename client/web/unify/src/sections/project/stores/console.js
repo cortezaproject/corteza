@@ -23,6 +23,9 @@ import { slaWarnShare } from '../config/sla'
 
 // Version state a revision's status reads as in the picker: the live one is
 // current, the draft is the one being edited, everything else is history.
+// How many MCP sessions a page of the history holds.
+export const MCP_SESSION_PAGE = 30
+
 const VERSION_STATE = {
   active: 'active',
   published: 'active',
@@ -316,6 +319,26 @@ export const useConsoleStore = defineStore('project-console', () => {
     })
     await ensureUsers(eventPeople(set))
     return set
+  }
+
+  // A page of the MCP sessions that called tools in the project, newest first,
+  // older than `before` (a session ID) when given; their people loaded.
+  async function loadMcpSessions(project, before = '') {
+    const { set = [] } = await $SystemAPI.projectMcpSessions({
+      projectID: project.projectID,
+      ...(before ? { beforeSessionID: before } : {}),
+      limit: MCP_SESSION_PAGE,
+    })
+    await ensureUsers(set.map(s => s.userID))
+    return set
+  }
+
+  // One MCP session as the project's history shows it, with its calls and
+  // what it changed; the people of both loaded.
+  async function loadMcpSession(project, sessionID) {
+    const s = await $SystemAPI.projectMcpSession({ projectID: project.projectID, sessionID })
+    await ensureUsers([s.userID, ...eventPeople(s.changes || [])])
+    return s
   }
 
   // One event's chain of cause and effect as the caller's log shows it; what
@@ -820,6 +843,8 @@ export const useConsoleStore = defineStore('project-console', () => {
     loadChangelog,
     loadEventLog,
     loadEventChain,
+    loadMcpSessions,
+    loadMcpSession,
     loadEventLogCounts,
     publish,
     updateGates,

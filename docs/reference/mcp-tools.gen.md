@@ -2683,6 +2683,19 @@ Look up a project — a governed application with its own namespace, policies, s
 | `query` | string |  | List filter: matches the project's name or handle. |
 | `status` | string |  | List filter: only revisions in this status — draft, active, deprecated, archived, suspended. |
 
+### `system_project_mcp_session_lookup` {#system_project_mcp_session_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List the MCP sessions that called tools in a project, newest first: the console's Setup › MCP History. Each session says who authorised it ('userID', 'roles'), the MCP client, the tools it called, how many calls and writes it made and how many changes it recorded, the sections it touched and its 'status' (applied, readOnly, denied, failed). Calls into other projects are only counted ('otherCallCount'). Pass 'sessionID' to read one session: every tool call with its time, outcome (read, write, denied, failed), stored arguments and result, the changes it recorded, and the action-log trace ('traceID') every one of its actions carries. The server records tool calls, not the conversation around them; secret-looking arguments are stored masked.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string: any version of the project. |
+| `limit` | number |  | When listing: how many sessions to return (at most 100). |
+| `pageCursor` | string |  | When listing: the nextPageCursor of the previous page, to read the next one. |
+| `sessionID` | string |  | Session ID as a string, to read one session. Omit to list. |
+
 ### `system_project_member_add` {#system_project_member_add}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.

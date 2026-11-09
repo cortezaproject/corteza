@@ -91,6 +91,8 @@ type (
 		LabelDefinitions
 		LlmProviders
 		LlmUsages
+		McpSessions
+		McpToolCalls
 		Notifications
 		Projects
 		ProjectAiSystems
@@ -749,6 +751,31 @@ type (
 		TruncateLlmUsages(ctx context.Context) error
 		LookupLlmUsageByID(ctx context.Context, id uint64) (*systemType.LlmUsage, error)
 		SumLlmUsage(ctx context.Context, f systemType.LlmUsageSumFilter) ([]systemType.LlmUsageSum, error)
+	}
+
+	McpSessions interface {
+		SearchMcpSessions(ctx context.Context, f systemType.McpSessionFilter) (systemType.McpSessionSet, systemType.McpSessionFilter, error)
+		CreateMcpSession(ctx context.Context, rr ...*systemType.McpSession) error
+		UpdateMcpSession(ctx context.Context, rr ...*systemType.McpSession) error
+		UpsertMcpSession(ctx context.Context, rr ...*systemType.McpSession) error
+		DeleteMcpSession(ctx context.Context, rr ...*systemType.McpSession) error
+
+		DeleteMcpSessionByID(ctx context.Context, id uint64) error
+		TruncateMcpSessions(ctx context.Context) error
+		LookupMcpSessionByID(ctx context.Context, id uint64) (*systemType.McpSession, error)
+	}
+
+	McpToolCalls interface {
+		SearchMcpToolCalls(ctx context.Context, f systemType.McpToolCallFilter) (systemType.McpToolCallSet, systemType.McpToolCallFilter, error)
+		CreateMcpToolCall(ctx context.Context, rr ...*systemType.McpToolCall) error
+		UpdateMcpToolCall(ctx context.Context, rr ...*systemType.McpToolCall) error
+		UpsertMcpToolCall(ctx context.Context, rr ...*systemType.McpToolCall) error
+		DeleteMcpToolCall(ctx context.Context, rr ...*systemType.McpToolCall) error
+
+		DeleteMcpToolCallByID(ctx context.Context, id uint64) error
+		TruncateMcpToolCalls(ctx context.Context) error
+		LookupMcpToolCallByID(ctx context.Context, id uint64) (*systemType.McpToolCall, error)
+		McpSessionIDsInProject(ctx context.Context, rootProjectID uint64, beforeSessionID uint64, limit uint) ([]uint64, error)
 	}
 
 	Notifications interface {
@@ -4349,6 +4376,125 @@ func LookupLlmUsageByID(ctx context.Context, s LlmUsages, id uint64) (*systemTyp
 // This function is auto-generated
 func SumLlmUsage(ctx context.Context, s LlmUsages, f systemType.LlmUsageSumFilter) ([]systemType.LlmUsageSum, error) {
 	return s.SumLlmUsage(ctx, f)
+}
+
+// SearchMcpSessions returns all matching McpSessions from store
+//
+// This function is auto-generated
+func SearchMcpSessions(ctx context.Context, s McpSessions, f systemType.McpSessionFilter) (systemType.McpSessionSet, systemType.McpSessionFilter, error) {
+	return s.SearchMcpSessions(ctx, f)
+}
+
+// CreateMcpSession creates one or more McpSessions in store
+//
+// This function is auto-generated
+func CreateMcpSession(ctx context.Context, s McpSessions, rr ...*systemType.McpSession) error {
+	return s.CreateMcpSession(ctx, rr...)
+}
+
+// UpdateMcpSession updates one or more (existing) McpSessions in store
+//
+// This function is auto-generated
+func UpdateMcpSession(ctx context.Context, s McpSessions, rr ...*systemType.McpSession) error {
+	return s.UpdateMcpSession(ctx, rr...)
+}
+
+// UpsertMcpSession creates new or updates existing one or more McpSessions in store
+//
+// This function is auto-generated
+func UpsertMcpSession(ctx context.Context, s McpSessions, rr ...*systemType.McpSession) error {
+	return s.UpsertMcpSession(ctx, rr...)
+}
+
+// DeleteMcpSession deletes one or more McpSessions from store
+//
+// This function is auto-generated
+func DeleteMcpSession(ctx context.Context, s McpSessions, rr ...*systemType.McpSession) error {
+	return s.DeleteMcpSession(ctx, rr...)
+}
+
+// DeleteMcpSessionByID deletes one or more McpSessions from store
+//
+// This function is auto-generated
+func DeleteMcpSessionByID(ctx context.Context, s McpSessions, id uint64) error {
+	return s.DeleteMcpSessionByID(ctx, id)
+}
+
+// TruncateMcpSessions Deletes all McpSessions from store
+//
+// This function is auto-generated
+func TruncateMcpSessions(ctx context.Context, s McpSessions) error {
+	return s.TruncateMcpSessions(ctx)
+}
+
+// LookupMcpSessionByID searches for an MCP session by ID
+//
+// This function is auto-generated
+func LookupMcpSessionByID(ctx context.Context, s McpSessions, id uint64) (*systemType.McpSession, error) {
+	return s.LookupMcpSessionByID(ctx, id)
+}
+
+// SearchMcpToolCalls returns all matching McpToolCalls from store
+//
+// This function is auto-generated
+func SearchMcpToolCalls(ctx context.Context, s McpToolCalls, f systemType.McpToolCallFilter) (systemType.McpToolCallSet, systemType.McpToolCallFilter, error) {
+	return s.SearchMcpToolCalls(ctx, f)
+}
+
+// CreateMcpToolCall creates one or more McpToolCalls in store
+//
+// This function is auto-generated
+func CreateMcpToolCall(ctx context.Context, s McpToolCalls, rr ...*systemType.McpToolCall) error {
+	return s.CreateMcpToolCall(ctx, rr...)
+}
+
+// UpdateMcpToolCall updates one or more (existing) McpToolCalls in store
+//
+// This function is auto-generated
+func UpdateMcpToolCall(ctx context.Context, s McpToolCalls, rr ...*systemType.McpToolCall) error {
+	return s.UpdateMcpToolCall(ctx, rr...)
+}
+
+// UpsertMcpToolCall creates new or updates existing one or more McpToolCalls in store
+//
+// This function is auto-generated
+func UpsertMcpToolCall(ctx context.Context, s McpToolCalls, rr ...*systemType.McpToolCall) error {
+	return s.UpsertMcpToolCall(ctx, rr...)
+}
+
+// DeleteMcpToolCall deletes one or more McpToolCalls from store
+//
+// This function is auto-generated
+func DeleteMcpToolCall(ctx context.Context, s McpToolCalls, rr ...*systemType.McpToolCall) error {
+	return s.DeleteMcpToolCall(ctx, rr...)
+}
+
+// DeleteMcpToolCallByID deletes one or more McpToolCalls from store
+//
+// This function is auto-generated
+func DeleteMcpToolCallByID(ctx context.Context, s McpToolCalls, id uint64) error {
+	return s.DeleteMcpToolCallByID(ctx, id)
+}
+
+// TruncateMcpToolCalls Deletes all McpToolCalls from store
+//
+// This function is auto-generated
+func TruncateMcpToolCalls(ctx context.Context, s McpToolCalls) error {
+	return s.TruncateMcpToolCalls(ctx)
+}
+
+// LookupMcpToolCallByID searches for an MCP tool call by ID
+//
+// This function is auto-generated
+func LookupMcpToolCallByID(ctx context.Context, s McpToolCalls, id uint64) (*systemType.McpToolCall, error) {
+	return s.LookupMcpToolCallByID(ctx, id)
+}
+
+// McpSessionIDsInProject
+//
+// This function is auto-generated
+func McpSessionIDsInProject(ctx context.Context, s McpToolCalls, rootProjectID uint64, beforeSessionID uint64, limit uint) ([]uint64, error) {
+	return s.McpSessionIDsInProject(ctx, rootProjectID, beforeSessionID, limit)
 }
 
 // SearchNotifications returns all matching Notifications from store

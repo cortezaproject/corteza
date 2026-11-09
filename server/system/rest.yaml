@@ -5143,6 +5143,7 @@ endpoints:
             - { type: string, name: stage, title: Only events shown in this stage's sections }
             - { type: string, name: outcome, title: 'Only events that failed (failed) or went through (succeeded)' }
             - { type: uint64, name: actorID, title: Only events of this user }
+            - { type: string, name: traceID, title: Only events of this action-log trace }
       - name: eventChain
         method: GET
         title: Read one event's chain of cause and effect as the caller's event log shows it, what it does not show as blanks
@@ -5164,6 +5165,25 @@ endpoints:
             - { type: string, name: stage, title: Only events shown in this stage's sections }
             - { type: string, name: outcome, title: 'Only events that failed (failed) or went through (succeeded)' }
             - { type: uint64, name: actorID, title: Only events of this user }
+            - { type: string, name: traceID, title: Only events of this action-log trace }
+      - name: mcpSessions
+        method: GET
+        title: List the MCP sessions that called tools in the project, newest first
+        path: '/{projectID}/mcp-sessions'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: uint64, name: beforeSessionID, title: Only sessions older than this one }
+            - { type: uint, name: limit, title: 'How many sessions to return (default 30, at most 100)' }
+      - name: mcpSession
+        method: GET
+        title: Read one MCP session as the project's history shows it, its tool calls and what it changed
+        path: '/{projectID}/mcp-sessions/{sessionID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: sessionID, required: true, title: Session ID }
       - name: approvals
         method: GET
         title: List the gate requests the caller may see, on one version or every version of the project

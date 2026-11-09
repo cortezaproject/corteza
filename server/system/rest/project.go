@@ -92,6 +92,8 @@ type (
 		Approvals(ctx context.Context, projectID uint64, allVersions bool) ([]*types.ProjectApprovalItem, error)
 		Changelog(ctx context.Context, projectID, beforeActionID uint64, limit uint) ([]*service.ProjectChangelogEntry, error)
 		EventLog(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) ([]*service.ProjectEventLogEntry, error)
+		McpSessions(ctx context.Context, projectID, beforeSessionID uint64, limit uint) ([]*service.McpSessionSummary, error)
+		McpSession(ctx context.Context, projectID, sessionID uint64) (*service.McpSessionDetail, error)
 		EventLogCounts(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) (*service.ProjectEventLogCounts, error)
 		EventChain(ctx context.Context, projectID, actionID uint64) (*service.ProjectEventChain, error)
 		UpdateGates(ctx context.Context, projectID uint64, g types.ProjectGates) (*types.ProjectGateView, error)
@@ -346,7 +348,7 @@ func (ctrl *Project) Changelog(ctx context.Context, r *request.ProjectChangelog)
 }
 
 func (ctrl *Project) EventLog(ctx context.Context, r *request.ProjectEventLog) (interface{}, error) {
-	f, err := eventLogFilter(r.From, r.To, r.Stage, r.Outcome, r.ActorID)
+	f, err := eventLogFilter(r.From, r.To, r.Stage, r.Outcome, r.ActorID, r.TraceID)
 	if err != nil {
 		return nil, err
 	}
@@ -359,7 +361,7 @@ func (ctrl *Project) EventLog(ctx context.Context, r *request.ProjectEventLog) (
 }
 
 func (ctrl *Project) EventLogCounts(ctx context.Context, r *request.ProjectEventLogCounts) (interface{}, error) {
-	f, err := eventLogFilter(r.From, r.To, r.Stage, r.Outcome, r.ActorID)
+	f, err := eventLogFilter(r.From, r.To, r.Stage, r.Outcome, r.ActorID, r.TraceID)
 	if err != nil {
 		return nil, err
 	}
@@ -372,8 +374,8 @@ func (ctrl *Project) EventChain(ctx context.Context, r *request.ProjectEventChai
 
 // eventLogFilter reads the event log's query; outcome is "failed",
 // "succeeded" or empty for both.
-func eventLogFilter(from, to *time.Time, stage, outcome string, actorID uint64) (service.ProjectEventLogFilter, error) {
-	f := service.ProjectEventLogFilter{From: from, To: to, Stage: stage, ActorID: actorID}
+func eventLogFilter(from, to *time.Time, stage, outcome string, actorID uint64, traceID string) (service.ProjectEventLogFilter, error) {
+	f := service.ProjectEventLogFilter{From: from, To: to, Stage: stage, ActorID: actorID, TraceID: traceID}
 	switch outcome {
 	case "":
 	case "failed", "succeeded":
@@ -383,6 +385,18 @@ func eventLogFilter(from, to *time.Time, stage, outcome string, actorID uint64) 
 		return f, fmt.Errorf("unknown outcome %q (failed or succeeded)", outcome)
 	}
 	return f, nil
+}
+
+func (ctrl *Project) McpSessions(ctx context.Context, r *request.ProjectMcpSessions) (interface{}, error) {
+	set, err := ctrl.svc.McpSessions(ctx, r.ProjectID, r.BeforeSessionID, r.Limit)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"set": set}, nil
+}
+
+func (ctrl *Project) McpSession(ctx context.Context, r *request.ProjectMcpSession) (interface{}, error) {
+	return ctrl.svc.McpSession(ctx, r.ProjectID, r.SessionID)
 }
 
 func (ctrl *Project) Approvals(ctx context.Context, r *request.ProjectApprovals) (interface{}, error) {

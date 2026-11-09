@@ -1372,6 +1372,158 @@ func (r *LlmUsage) SetValue(name string, pos uint, value any) (err error) {
 	return nil
 }
 
+func (r McpSession) GetID() uint64 { return r.ID }
+
+func (r *McpSession) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "authClientID", "AuthClientID":
+		return r.AuthClientID, nil
+	case "clientName", "ClientName":
+		return r.ClientName, nil
+	case "clientVersion", "ClientVersion":
+		return r.ClientVersion, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "lastCallAt", "LastCallAt":
+		return r.LastCallAt, nil
+	case "scopes", "Scopes":
+		return r.Scopes, nil
+	case "serverName", "ServerName":
+		return r.ServerName, nil
+	case "serverVersion", "ServerVersion":
+		return r.ServerVersion, nil
+	case "traceID", "TraceID":
+		return r.TraceID, nil
+	case "transport", "Transport":
+		return r.Transport, nil
+	case "transportSession", "TransportSession":
+		return r.TransportSession, nil
+	case "userID", "UserID":
+		return r.UserID, nil
+
+	}
+	return nil, nil
+}
+
+func (r *McpSession) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &McpSession{}
+	}
+
+	switch name {
+	case "authClientID", "AuthClientID":
+		return cast2.Uint64(value, &r.AuthClientID)
+	case "clientName", "ClientName":
+		return cast2.String(value, &r.ClientName)
+	case "clientVersion", "ClientVersion":
+		return cast2.String(value, &r.ClientVersion)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "lastCallAt", "LastCallAt":
+		return cast2.Time(value, &r.LastCallAt)
+	case "scopes", "Scopes":
+		return cast2.String(value, &r.Scopes)
+	case "serverName", "ServerName":
+		return cast2.String(value, &r.ServerName)
+	case "serverVersion", "ServerVersion":
+		return cast2.String(value, &r.ServerVersion)
+	case "traceID", "TraceID":
+		return cast2.String(value, &r.TraceID)
+	case "transport", "Transport":
+		return cast2.String(value, &r.Transport)
+	case "transportSession", "TransportSession":
+		return cast2.String(value, &r.TransportSession)
+	case "userID", "UserID":
+		return cast2.Uint64(value, &r.UserID)
+
+	}
+	return nil
+}
+
+func (r McpToolCall) GetID() uint64 { return r.ID }
+
+func (r *McpToolCall) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "args", "Args":
+		return r.Args, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "durationMs", "DurationMs":
+		return r.DurationMs, nil
+	case "errorCode", "ErrorCode":
+		return r.ErrorCode, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "outcome", "Outcome":
+		return r.Outcome, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "result", "Result":
+		return r.Result, nil
+	case "risk", "Risk":
+		return r.Risk, nil
+	case "rootProjectID", "RootProjectID":
+		return r.RootProjectID, nil
+	case "sections", "Sections":
+		return r.Sections, nil
+	case "sessionID", "SessionID":
+		return r.SessionID, nil
+	case "tool", "Tool":
+		return r.Tool, nil
+
+	}
+	return nil, nil
+}
+
+func (r *McpToolCall) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &McpToolCall{}
+	}
+
+	switch name {
+	case "args", "Args":
+		return cast2.String(value, &r.Args)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "durationMs", "DurationMs":
+		return cast2.Int(value, &r.DurationMs)
+	case "errorCode", "ErrorCode":
+		return cast2.String(value, &r.ErrorCode)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "outcome", "Outcome":
+		return cast2.String(value, &r.Outcome)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "result", "Result":
+		return cast2.String(value, &r.Result)
+	case "risk", "Risk":
+		return cast2.String(value, &r.Risk)
+	case "rootProjectID", "RootProjectID":
+		return cast2.Uint64(value, &r.RootProjectID)
+	case "sections", "Sections":
+		return cast2.String(value, &r.Sections)
+	case "sessionID", "SessionID":
+		return cast2.Uint64(value, &r.SessionID)
+	case "tool", "Tool":
+		return cast2.String(value, &r.Tool)
+
+	}
+	return nil
+}
+
 func (r Agent) GetID() uint64 { return r.ID }
 
 func (r *Agent) GetValue(name string, pos uint) (any, error) {

@@ -62,6 +62,8 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_cdn_delete": hmcp.RiskDestructive,
 		"system_project_cdnjs_set":  hmcp.RiskWrite,
 
+		"system_project_mcp_session_lookup": hmcp.RiskRead,
+
 		"system_project_end_user_notice_lookup":  hmcp.RiskRead,
 		"system_project_end_user_notice_update":  hmcp.RiskWrite,
 		"system_project_end_user_notice_publish": hmcp.RiskWrite,

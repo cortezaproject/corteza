@@ -34,6 +34,8 @@ const (
 	ConfiguredConnectionResourceType        = "corteza::system:configured-connection"
 	LlmProviderResourceType                 = "corteza::system:llm-provider"
 	LlmUsageResourceType                    = "corteza::system:llm-usage"
+	McpSessionResourceType                  = "corteza::system:mcp-session"
+	McpToolCallResourceType                 = "corteza::system:mcp-tool-call"
 	AgentResourceType                       = "corteza::system:agent"
 	AiConversationResourceType              = "corteza::system:ai-conversation"
 	KnowledgeBaseResourceType               = "corteza::system:knowledge-base"

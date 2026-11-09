@@ -24,6 +24,8 @@ type (
 		// Failed keeps only what failed (true) or only what went through (false).
 		Failed  *bool
 		ActorID uint64
+		// TraceID keeps the entries of one action-log trace.
+		TraceID string
 	}
 
 	// ProjectEventLogEntry is one action recorded against a project version.
@@ -189,6 +191,7 @@ func (f ProjectEventLogFilter) actionlog(projectID uint64) actionlog.Filter {
 		ResourceRevisionID: projectID,
 		FromTimestamp:      f.From,
 		ToTimestamp:        f.To,
+		TraceID:            f.TraceID,
 	}
 	if f.ActorID != 0 {
 		out.ActorID = []string{strconv.FormatUint(f.ActorID, 10)}

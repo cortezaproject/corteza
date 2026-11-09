@@ -41,6 +41,9 @@ type MCPServer struct {
 	server     *server.MCPServer
 	httpServer *server.StreamableHTTPServer
 	reg        *Registry
+	recorder   CallRecorder
+
+	name, version string
 }
 
 // NewMCPServer exposes the registry over the HTTP (streamable) transport.
@@ -59,7 +62,7 @@ type MCPServer struct {
 // On top of that, every tool in the listing is summarised unless the request
 // asks for full documentation — see listing.go for why.
 func NewMCPServer(reg *Registry, name, version string) *MCPServer {
-	m := &MCPServer{reg: reg}
+	m := &MCPServer{reg: reg, name: name, version: version}
 
 	m.server = server.NewMCPServer(
 		name,
@@ -68,8 +71,10 @@ func NewMCPServer(reg *Registry, name, version string) *MCPServer {
 		server.WithToolCapabilities(true),
 		server.WithResourceCapabilities(true, false),
 		server.WithToolFilter(m.listFilter()),
-		// First registered is outermost: mcp-go wraps in reverse, so this one
-		// sees every error the ones below produce.
+		// First registered is outermost: mcp-go wraps in reverse. The
+		// recorder sees each call as the client gets it, and errorsAsResults
+		// every error the ones below it produce.
+		server.WithToolHandlerMiddleware(m.recordCalls()),
 		server.WithToolHandlerMiddleware(m.errorsAsResults()),
 		server.WithToolHandlerMiddleware(m.riskCeiling()),
 		server.WithToolHandlerMiddleware(m.rejectUnknownArguments()),
@@ -92,7 +97,7 @@ func NewMCPServer(reg *Registry, name, version string) *MCPServer {
 
 	m.httpServer = server.NewStreamableHTTPServer(m.server,
 		server.WithHTTPContextFunc(func(ctx context.Context, r *http.Request) context.Context {
-			return WithScope(ctx, scopeFromRequest(mcpBasePath, r))
+			return withTransport(WithScope(ctx, scopeFromRequest(mcpBasePath, r)), TransportHTTP)
 		}),
 	)
 

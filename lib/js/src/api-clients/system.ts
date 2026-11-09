@@ -12870,7 +12870,8 @@ export default class System {
 
   // List what was recorded against a project version, newest first, reads left out
   async projectEventLog(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, beforeActionID, limit, from, to, stage, outcome, actorID } = (a as KV) || {}
+    const { projectID, beforeActionID, limit, from, to, stage, outcome, actorID, traceID } =
+      (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -12889,6 +12890,7 @@ export default class System {
       stage,
       outcome,
       actorID,
+      traceID,
     }
 
     return this.api()
@@ -12961,7 +12963,7 @@ export default class System {
 
   // Count what was recorded against a project version, by day, as the event log lists it
   async projectEventLogCounts(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, from, to, stage, outcome, actorID } = (a as KV) || {}
+    const { projectID, from, to, stage, outcome, actorID, traceID } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -12978,6 +12980,7 @@ export default class System {
       stage,
       outcome,
       actorID,
+      traceID,
     }
 
     return this.api()
@@ -13003,6 +13006,92 @@ export default class System {
   projectEventLogCountsEndpoint(a: KV): string {
     const { projectID } = a || {}
     return `/projects/${projectID}/event-log/counts`
+  }
+
+  // List the MCP sessions that called tools in the project, newest first
+  async projectMcpSessions(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, beforeSessionID, limit } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectMcpSessionsEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      beforeSessionID,
+      limit,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectMcpSessionsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectMcpSessions(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectMcpSessionsEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/mcp-sessions`
+  }
+
+  // Read one MCP session as the project&#x27;s history shows it, its tool calls and what it changed
+  async projectMcpSession(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, sessionID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!sessionID) {
+      throw Error('field sessionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectMcpSessionEndpoint({
+        projectID,
+        sessionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectMcpSessionCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectMcpSession(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectMcpSessionEndpoint(a: KV): string {
+    const { projectID, sessionID } = a || {}
+    return `/projects/${projectID}/mcp-sessions/${sessionID}`
   }
 
   // List the gate requests the caller may see, on one version or every version of the project

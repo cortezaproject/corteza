@@ -67,6 +67,12 @@ var (
 	projectGates = func(ctx context.Context, projectID uint64) (*sysTypes.ProjectGateView, error) {
 		return sysService.DefaultProject.Gates(ctx, projectID)
 	}
+	mcpSessions = func(ctx context.Context, projectID, beforeSessionID uint64, limit uint) ([]*sysService.McpSessionSummary, error) {
+		return sysService.DefaultProject.McpSessions(ctx, projectID, beforeSessionID, limit)
+	}
+	mcpSession = func(ctx context.Context, projectID, sessionID uint64) (*sysService.McpSessionDetail, error) {
+		return sysService.DefaultProject.McpSession(ctx, projectID, sessionID)
+	}
 	findUsers = func(ctx context.Context, ids []string) (sysTypes.UserSet, error) {
 		uu, _, err := sysService.DefaultUser.Find(ctx, sysTypes.UserFilter{UserID: ids})
 		return uu, err

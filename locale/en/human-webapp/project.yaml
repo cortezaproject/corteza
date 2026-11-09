@@ -151,6 +151,8 @@ console:
     more: Show older events
     failed: Failed
     showDetails: Show what changed and what caused it
+    trace: 'MCP session · trace {id}'
+    clearTrace: Show every event again
     changed: changed (too long to show)
     system: the system
     noArea: Project
@@ -6375,6 +6377,57 @@ console:
       clientPlaceholder: Select an auth client
       noClient: "No client linked. This PWA can't sign anyone in, and it can't go live."
       missingClient: An auth client no longer in the project ({id})
+  mcpHistory:
+    count: 'No sessions | 1 session | {count} sessions'
+    loadFailed: The MCP sessions of this project could not be loaded.
+    empty: No MCP client has called a tool in this project yet. A session appears here after its first tool call.
+    more: Show older sessions
+    back: All sessions
+    missing: This session is not in this project's history.
+    otherCalls: 'No calls in other projects | 1 more call went to another project and is not shown. | {count} more calls went to other projects and are not shown.'
+    status:
+      applied: Applied
+      readOnly: Read only
+      denied: Denied
+      failed: Failed
+    kinds:
+      read: READ
+      write: WRITE
+      denied: DENIED
+      failed: FAILED
+    stats:
+      calls: 'No tool calls | 1 tool call | {count} tool calls'
+      writes: 'No writes | 1 write | {count} writes'
+      changes: 'No changes | 1 change | {count} changes'
+      noChanges: no changes
+    duration:
+      underMinute: under a minute
+      minutes: '{min} min'
+      hours: '{h} h'
+      hoursMinutes: '{h} h {min} min'
+    toolCalls: Tool calls
+    recordedBy: 'Recorded by the {server} · {client}'
+    sectionsTouched: Sections touched
+    changes: Changes
+    noChangesMade: Nothing was changed.
+    noRole: Not a member
+    facts:
+      session: Session
+      started: Started
+      duration: Duration
+      authorisedBy: Authorised by
+      client: MCP client
+      oauthClient: OAuth client
+      scopes: Scopes granted
+      transport: Transport
+      server: Server
+      toolCalls: Tool calls
+      article12: Article 12 log
+    personalToken: Personal access token
+    noScopes: Not stated on the token
+    toolCallsValue: '{calls} · {writes}'
+    article12Link: 'trace {id}'
+    article12Hint: Opens Manage › Event log, filtered to this session
   cdns:
     search: Search CDNs…
     new: Add a CDN
@@ -7259,7 +7312,7 @@ console:
     cdn: Content Delivery Networks
     labels: Labels
     connections: Connections
-    history: MCP sessions
+    history: MCP History
     policies: Policies
     sensitiveData: Sensitive Data Registry
     privacyNotice: Privacy Notice

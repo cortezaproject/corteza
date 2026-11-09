@@ -531,6 +531,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 		sysAgentic.DiscoveryHandler(sysService.DefaultMCPRegistry, app.Opt.Discovery.BaseUrl, discoverySigner)
 	}
 	app.McpServer = mcpkg.NewMCPServer(sysService.DefaultMCPRegistry.Registry, app.Opt.Agentic.McpServerName, app.Opt.Agentic.McpServerVersion)
+	app.McpServer.SetRecorder(sysService.DefaultMcpRecorder)
 	app.LlmService = service.DefaultLlmService
 
 	if app.Opt.Messagebus.Enabled {

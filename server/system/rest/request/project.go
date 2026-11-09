@@ -543,6 +543,11 @@ type (
 		//
 		// Only events of this user
 		ActorID uint64 `json:",string"`
+
+		// TraceID GET parameter
+		//
+		// Only events of this action-log trace
+		TraceID string
 	}
 
 	ProjectEventChain struct {
@@ -587,6 +592,40 @@ type (
 		//
 		// Only events of this user
 		ActorID uint64 `json:",string"`
+
+		// TraceID GET parameter
+		//
+		// Only events of this action-log trace
+		TraceID string
+	}
+
+	ProjectMcpSessions struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// BeforeSessionID GET parameter
+		//
+		// Only sessions older than this one
+		BeforeSessionID uint64 `json:",string"`
+
+		// Limit GET parameter
+		//
+		// How many sessions to return (default 30, at most 100)
+		Limit uint
+	}
+
+	ProjectMcpSession struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// SessionID PATH parameter
+		//
+		// Session ID
+		SessionID uint64 `json:",string"`
 	}
 
 	ProjectApprovals struct {
@@ -3059,6 +3098,7 @@ func (r ProjectEventLog) Auditable() map[string]interface{} {
 		"stage":          r.Stage,
 		"outcome":        r.Outcome,
 		"actorID":        r.ActorID,
+		"traceID":        r.TraceID,
 	}
 }
 
@@ -3100,6 +3140,11 @@ func (r ProjectEventLog) GetOutcome() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectEventLog) GetActorID() uint64 {
 	return r.ActorID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLog) GetTraceID() string {
+	return r.TraceID
 }
 
 // Fill processes request and fills internal variables
@@ -3147,6 +3192,12 @@ func (r *ProjectEventLog) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["actorID"]; ok && len(val) > 0 {
 			r.ActorID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["traceID"]; ok && len(val) > 0 {
+			r.TraceID, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -3229,6 +3280,7 @@ func (r ProjectEventLogCounts) Auditable() map[string]interface{} {
 		"stage":     r.Stage,
 		"outcome":   r.Outcome,
 		"actorID":   r.ActorID,
+		"traceID":   r.TraceID,
 	}
 }
 
@@ -3260,6 +3312,11 @@ func (r ProjectEventLogCounts) GetOutcome() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectEventLogCounts) GetActorID() uint64 {
 	return r.ActorID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLogCounts) GetTraceID() string {
+	return r.TraceID
 }
 
 // Fill processes request and fills internal variables
@@ -3299,6 +3356,12 @@ func (r *ProjectEventLogCounts) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+		if val, ok := tmp["traceID"]; ok && len(val) > 0 {
+			r.TraceID, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{
@@ -3307,6 +3370,118 @@ func (r *ProjectEventLogCounts) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "projectID")
 		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectMcpSessions request
+func NewProjectMcpSessions() *ProjectMcpSessions {
+	return &ProjectMcpSessions{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSessions) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":       r.ProjectID,
+		"beforeSessionID": r.BeforeSessionID,
+		"limit":           r.Limit,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSessions) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSessions) GetBeforeSessionID() uint64 {
+	return r.BeforeSessionID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSessions) GetLimit() uint {
+	return r.Limit
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectMcpSessions) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["beforeSessionID"]; ok && len(val) > 0 {
+			r.BeforeSessionID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["limit"]; ok && len(val) > 0 {
+			r.Limit, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectMcpSession request
+func NewProjectMcpSession() *ProjectMcpSession {
+	return &ProjectMcpSession{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSession) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"sessionID": r.SessionID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSession) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSession) GetSessionID() uint64 {
+	return r.SessionID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectMcpSession) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "sessionID")
+		r.SessionID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}

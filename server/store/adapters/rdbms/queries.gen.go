@@ -5758,6 +5758,246 @@ var (
 		}
 	}
 
+	// mcpSessionTable represents mcpSessions store table
+	//
+	// This value is auto-generated
+	mcpSessionTable = goqu.T("mcp_sessions")
+
+	// mcpSessionSelectQuery assembles select query for fetching mcpSessions
+	//
+	// This function is auto-generated
+	mcpSessionSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"transport_session",
+			"rel_user",
+			"rel_auth_client",
+			"client_name",
+			"client_version",
+			"scopes",
+			"transport",
+			"server_name",
+			"server_version",
+			"trace_id",
+			"created_at",
+			"last_call_at",
+		).From(mcpSessionTable)
+	}
+
+	// mcpSessionInsertQuery assembles query inserting mcpSessions
+	//
+	// This function is auto-generated
+	mcpSessionInsertQuery = func(d goqu.DialectWrapper, res *systemType.McpSession) *goqu.InsertDataset {
+		return d.Insert(mcpSessionTable).
+			Rows(goqu.Record{
+				"id":                res.ID,
+				"transport_session": res.TransportSession,
+				"rel_user":          res.UserID,
+				"rel_auth_client":   res.AuthClientID,
+				"client_name":       res.ClientName,
+				"client_version":    res.ClientVersion,
+				"scopes":            res.Scopes,
+				"transport":         res.Transport,
+				"server_name":       res.ServerName,
+				"server_version":    res.ServerVersion,
+				"trace_id":          res.TraceID,
+				"created_at":        res.CreatedAt,
+				"last_call_at":      res.LastCallAt,
+			})
+	}
+
+	// mcpSessionUpsertQuery assembles (insert+on-conflict) query for replacing mcpSessions
+	//
+	// This function is auto-generated
+	mcpSessionUpsertQuery = func(d goqu.DialectWrapper, res *systemType.McpSession) *goqu.InsertDataset {
+		var target = `,id`
+
+		return mcpSessionInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"transport_session": res.TransportSession,
+						"rel_user":          res.UserID,
+						"rel_auth_client":   res.AuthClientID,
+						"client_name":       res.ClientName,
+						"client_version":    res.ClientVersion,
+						"scopes":            res.Scopes,
+						"transport":         res.Transport,
+						"server_name":       res.ServerName,
+						"server_version":    res.ServerVersion,
+						"trace_id":          res.TraceID,
+						"created_at":        res.CreatedAt,
+						"last_call_at":      res.LastCallAt,
+					},
+				),
+			)
+	}
+
+	// mcpSessionUpdateQuery assembles query for updating mcpSessions
+	//
+	// This function is auto-generated
+	mcpSessionUpdateQuery = func(d goqu.DialectWrapper, res *systemType.McpSession) *goqu.UpdateDataset {
+		return d.Update(mcpSessionTable).
+			Set(goqu.Record{
+				"transport_session": res.TransportSession,
+				"rel_user":          res.UserID,
+				"rel_auth_client":   res.AuthClientID,
+				"client_name":       res.ClientName,
+				"client_version":    res.ClientVersion,
+				"scopes":            res.Scopes,
+				"transport":         res.Transport,
+				"server_name":       res.ServerName,
+				"server_version":    res.ServerVersion,
+				"trace_id":          res.TraceID,
+				"created_at":        res.CreatedAt,
+				"last_call_at":      res.LastCallAt,
+			}).
+			Where(mcpSessionPrimaryKeys(res))
+	}
+
+	// mcpSessionDeleteQuery assembles delete query for removing mcpSessions
+	//
+	// This function is auto-generated
+	mcpSessionDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(mcpSessionTable).Where(ee...)
+	}
+
+	// mcpSessionDeleteQuery assembles delete query for removing mcpSessions
+	//
+	// This function is auto-generated
+	mcpSessionTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(mcpSessionTable)
+	}
+
+	// mcpSessionPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	mcpSessionPrimaryKeys = func(res *systemType.McpSession) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// mcpToolCallTable represents mcpToolCalls store table
+	//
+	// This value is auto-generated
+	mcpToolCallTable = goqu.T("mcp_tool_calls")
+
+	// mcpToolCallSelectQuery assembles select query for fetching mcpToolCalls
+	//
+	// This function is auto-generated
+	mcpToolCallSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_session",
+			"tool",
+			"risk",
+			"outcome",
+			"error_code",
+			"args",
+			"result",
+			"rel_project",
+			"rel_root_project",
+			"sections",
+			"created_at",
+			"duration_ms",
+		).From(mcpToolCallTable)
+	}
+
+	// mcpToolCallInsertQuery assembles query inserting mcpToolCalls
+	//
+	// This function is auto-generated
+	mcpToolCallInsertQuery = func(d goqu.DialectWrapper, res *systemType.McpToolCall) *goqu.InsertDataset {
+		return d.Insert(mcpToolCallTable).
+			Rows(goqu.Record{
+				"id":               res.ID,
+				"rel_session":      res.SessionID,
+				"tool":             res.Tool,
+				"risk":             res.Risk,
+				"outcome":          res.Outcome,
+				"error_code":       res.ErrorCode,
+				"args":             res.Args,
+				"result":           res.Result,
+				"rel_project":      res.ProjectID,
+				"rel_root_project": res.RootProjectID,
+				"sections":         res.Sections,
+				"created_at":       res.CreatedAt,
+				"duration_ms":      res.DurationMs,
+			})
+	}
+
+	// mcpToolCallUpsertQuery assembles (insert+on-conflict) query for replacing mcpToolCalls
+	//
+	// This function is auto-generated
+	mcpToolCallUpsertQuery = func(d goqu.DialectWrapper, res *systemType.McpToolCall) *goqu.InsertDataset {
+		var target = `,id`
+
+		return mcpToolCallInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_session":      res.SessionID,
+						"tool":             res.Tool,
+						"risk":             res.Risk,
+						"outcome":          res.Outcome,
+						"error_code":       res.ErrorCode,
+						"args":             res.Args,
+						"result":           res.Result,
+						"rel_project":      res.ProjectID,
+						"rel_root_project": res.RootProjectID,
+						"sections":         res.Sections,
+						"created_at":       res.CreatedAt,
+						"duration_ms":      res.DurationMs,
+					},
+				),
+			)
+	}
+
+	// mcpToolCallUpdateQuery assembles query for updating mcpToolCalls
+	//
+	// This function is auto-generated
+	mcpToolCallUpdateQuery = func(d goqu.DialectWrapper, res *systemType.McpToolCall) *goqu.UpdateDataset {
+		return d.Update(mcpToolCallTable).
+			Set(goqu.Record{
+				"rel_session":      res.SessionID,
+				"tool":             res.Tool,
+				"risk":             res.Risk,
+				"outcome":          res.Outcome,
+				"error_code":       res.ErrorCode,
+				"args":             res.Args,
+				"result":           res.Result,
+				"rel_project":      res.ProjectID,
+				"rel_root_project": res.RootProjectID,
+				"sections":         res.Sections,
+				"created_at":       res.CreatedAt,
+				"duration_ms":      res.DurationMs,
+			}).
+			Where(mcpToolCallPrimaryKeys(res))
+	}
+
+	// mcpToolCallDeleteQuery assembles delete query for removing mcpToolCalls
+	//
+	// This function is auto-generated
+	mcpToolCallDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(mcpToolCallTable).Where(ee...)
+	}
+
+	// mcpToolCallDeleteQuery assembles delete query for removing mcpToolCalls
+	//
+	// This function is auto-generated
+	mcpToolCallTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(mcpToolCallTable)
+	}
+
+	// mcpToolCallPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	mcpToolCallPrimaryKeys = func(res *systemType.McpToolCall) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// notificationTable represents notifications store table
 	//
 	// This value is auto-generated

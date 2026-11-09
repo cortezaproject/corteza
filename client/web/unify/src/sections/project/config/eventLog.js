@@ -41,6 +41,7 @@ export const eventQuery = (filter, now = new Date()) => {
     ...(filter.stage ? { stage: filter.stage } : {}),
     ...(filter.outcome ? { outcome: filter.outcome } : {}),
     ...(filter.actor ? { actorID: filter.actor } : {}),
+    ...(filter.trace ? { traceID: filter.trace } : {}),
   }
 }
 

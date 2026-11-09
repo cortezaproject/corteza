@@ -1919,6 +1919,158 @@ func TestLlmUsageSetIDs(t *testing.T) {
 	}
 }
 
+func TestMcpSessionSetWalk(t *testing.T) {
+	var (
+		value = make(McpSessionSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		err := value.Walk(func(*McpSession) error { return nil })
+		req.NoError(err)
+	}
+
+	req.Error(value.Walk(func(*McpSession) error { return fmt.Errorf("walk error") }))
+}
+
+func TestMcpSessionSetFilter(t *testing.T) {
+	var (
+		value = make(McpSessionSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		set, err := value.Filter(func(*McpSession) (bool, error) { return true, nil })
+		req.NoError(err)
+		req.Equal(len(set), len(value))
+	}
+
+	{
+		found := false
+		set, err := value.Filter(func(*McpSession) (bool, error) {
+			if !found {
+				found = true
+				return found, nil
+			}
+			return false, nil
+		})
+		req.NoError(err)
+		req.Len(set, 1)
+	}
+
+	{
+		_, err := value.Filter(func(*McpSession) (bool, error) {
+			return false, fmt.Errorf("filter error")
+		})
+		req.Error(err)
+	}
+}
+
+func TestMcpSessionSetIDs(t *testing.T) {
+	var (
+		value = make(McpSessionSet, 3)
+		req   = require.New(t)
+	)
+
+	value[0] = new(McpSession)
+	value[1] = new(McpSession)
+	value[2] = new(McpSession)
+	value[0].ID = 1
+	value[1].ID = 2
+	value[2].ID = 3
+
+	{
+		val := value.FindByID(2)
+		req.Equal(uint64(2), val.ID)
+	}
+
+	{
+		val := value.FindByID(4)
+		req.Nil(val)
+	}
+
+	{
+		val := value.IDs()
+		req.Equal(len(val), len(value))
+	}
+}
+
+func TestMcpToolCallSetWalk(t *testing.T) {
+	var (
+		value = make(McpToolCallSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		err := value.Walk(func(*McpToolCall) error { return nil })
+		req.NoError(err)
+	}
+
+	req.Error(value.Walk(func(*McpToolCall) error { return fmt.Errorf("walk error") }))
+}
+
+func TestMcpToolCallSetFilter(t *testing.T) {
+	var (
+		value = make(McpToolCallSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		set, err := value.Filter(func(*McpToolCall) (bool, error) { return true, nil })
+		req.NoError(err)
+		req.Equal(len(set), len(value))
+	}
+
+	{
+		found := false
+		set, err := value.Filter(func(*McpToolCall) (bool, error) {
+			if !found {
+				found = true
+				return found, nil
+			}
+			return false, nil
+		})
+		req.NoError(err)
+		req.Len(set, 1)
+	}
+
+	{
+		_, err := value.Filter(func(*McpToolCall) (bool, error) {
+			return false, fmt.Errorf("filter error")
+		})
+		req.Error(err)
+	}
+}
+
+func TestMcpToolCallSetIDs(t *testing.T) {
+	var (
+		value = make(McpToolCallSet, 3)
+		req   = require.New(t)
+	)
+
+	value[0] = new(McpToolCall)
+	value[1] = new(McpToolCall)
+	value[2] = new(McpToolCall)
+	value[0].ID = 1
+	value[1].ID = 2
+	value[2].ID = 3
+
+	{
+		val := value.FindByID(2)
+		req.Equal(uint64(2), val.ID)
+	}
+
+	{
+		val := value.FindByID(4)
+		req.Nil(val)
+	}
+
+	{
+		val := value.IDs()
+		req.Equal(len(val), len(value))
+	}
+}
+
 func TestAgentSetWalk(t *testing.T) {
 	var (
 		value = make(AgentSet, 3)

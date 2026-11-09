@@ -171,6 +171,12 @@ type (
 		// optional llmUsage filter function called after the generated function
 		LlmUsage func(*Store, systemType.LlmUsageFilter) ([]goqu.Expression, systemType.LlmUsageFilter, error)
 
+		// optional mcpSession filter function called after the generated function
+		McpSession func(*Store, systemType.McpSessionFilter) ([]goqu.Expression, systemType.McpSessionFilter, error)
+
+		// optional mcpToolCall filter function called after the generated function
+		McpToolCall func(*Store, systemType.McpToolCallFilter) ([]goqu.Expression, systemType.McpToolCallFilter, error)
+
 		// optional notification filter function called after the generated function
 		Notification func(*Store, systemType.NotificationFilter) ([]goqu.Expression, systemType.NotificationFilter, error)
 
@@ -1863,6 +1869,46 @@ func LlmUsageFilter(d drivers.Dialect, f systemType.LlmUsageFilter) (ee []goqu.E
 
 	if f.ConversationID > 0 {
 		ee = append(ee, goqu.C("rel_conversation").Eq(f.ConversationID))
+	}
+
+	return ee, f, err
+}
+
+// McpSessionFilter returns logical expressions
+//
+// This function is called from Store.QueryMcpSessions() and can be extended
+// by setting Store.Filters.McpSession. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func McpSessionFilter(d drivers.Dialect, f systemType.McpSessionFilter) (ee []goqu.Expression, _ systemType.McpSessionFilter, err error) {
+
+	if len(f.SessionID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.SessionID))
+	}
+
+	if val := strings.TrimSpace(f.TransportSession); len(val) > 0 {
+		ee = append(ee, goqu.C("transport_session").Eq(f.TransportSession))
+	}
+
+	if f.UserID > 0 {
+		ee = append(ee, goqu.C("rel_user").Eq(f.UserID))
+	}
+
+	return ee, f, err
+}
+
+// McpToolCallFilter returns logical expressions
+//
+// This function is called from Store.QueryMcpToolCalls() and can be extended
+// by setting Store.Filters.McpToolCall. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func McpToolCallFilter(d drivers.Dialect, f systemType.McpToolCallFilter) (ee []goqu.Expression, _ systemType.McpToolCallFilter, err error) {
+
+	if len(f.SessionID) > 0 {
+		ee = append(ee, goqu.C("rel_session").In(f.SessionID))
 	}
 
 	return ee, f, err

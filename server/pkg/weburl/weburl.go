@@ -247,6 +247,11 @@ func ProjectCdns(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/setup/cdn")
 }
 
+// ProjectMcpHistory is the MCP sessions held with the project, in its Setup stage.
+func ProjectMcpHistory(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/setup/history")
+}
+
 // ProjectDpia is the project's DPIA processes, in its Govern stage.
 func ProjectDpia(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/dpia")

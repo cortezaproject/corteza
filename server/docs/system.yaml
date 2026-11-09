@@ -8235,6 +8235,12 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+                - name: traceID
+                  in: query
+                  required: false
+                  description: Only events of this action-log trace
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -8321,6 +8327,12 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+                - name: traceID
+                  in: query
+                  required: false
+                  description: Only events of this action-log trace
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -9580,6 +9592,72 @@ paths:
                                     type: string
                                     format: date-time
                                     description: Last update of the material
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/mcp-sessions:
+        get:
+            operationId: project.mcpSessions
+            summary: List the MCP sessions that called tools in the project, newest first
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: beforeSessionID
+                  in: query
+                  required: false
+                  description: Only sessions older than this one
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: limit
+                  in: query
+                  required: false
+                  description: How many sessions to return (default 30, at most 100)
+                  schema:
+                    type: integer
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/mcp-sessions/{sessionID}:
+        get:
+            operationId: project.mcpSession
+            summary: Read one MCP session as the project's history shows it, its tool calls and what it changed
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: sessionID
+                  in: path
+                  required: true
+                  description: Session ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

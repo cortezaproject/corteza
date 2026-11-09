@@ -49,6 +49,7 @@ var table = []struct {
 	{"project external forms", ProjectExternalForms(12), "/projects/:projectId/:stage/:section?"},
 	{"project progressive web apps", ProjectPwas(12), "/projects/:projectId/:stage/:section?"},
 	{"project content delivery networks", ProjectCdns(12), "/projects/:projectId/:stage/:section?"},
+	{"project MCP history", ProjectMcpHistory(12), "/projects/:projectId/:stage/:section?"},
 	{"project AI systems", ProjectAiSystems(12), "/projects/:projectId/:stage/:section?"},
 	{"project runtime enforcement", ProjectRuntimeEnforcement(12), "/projects/:projectId/:stage/:section?"},
 	{"project monitoring rules", ProjectMonitoringRules(12), "/projects/:projectId/:stage/:section?"},

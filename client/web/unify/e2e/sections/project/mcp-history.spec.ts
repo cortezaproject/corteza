@@ -1,0 +1,157 @@
+import type { Page } from '@playwright/test'
+import { byTestId, expect, test } from '../../fixtures'
+import { removeProject } from './_members'
+
+// Setup › MCP History (components/mcpHistory): every session an MCP client
+// held with the project's MCP server, newest first, opening to its tool
+// calls; the Article 12 reference opens the event log filtered to the
+// session's trace.
+//
+// The sessions are real ones: the test speaks streamable HTTP MCP to the
+// server with the e2e administrator's token, one session that writes a label
+// and one capped at reads whose write is refused. The project is made and
+// removed here, through the API.
+const STAMP = Date.now()
+const LABEL = `MCP e2e ${STAMP}`
+
+// One MCP session: initialize as `client`, then each call in turn.
+async function mcpSession(
+  url: string,
+  token: string,
+  client: string,
+  calls: [string, Record<string, unknown>][],
+) {
+  let session = ''
+  let id = 0
+  const post = async (msg: Record<string, unknown>) => {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        Authorization: `Bearer ${token}`,
+        ...(session ? { 'Mcp-Session-Id': session } : {}),
+      },
+      body: JSON.stringify(msg),
+    })
+    session = res.headers.get('Mcp-Session-Id') || session
+    await res.text()
+  }
+  await post({
+    jsonrpc: '2.0',
+    id: ++id,
+    method: 'initialize',
+    params: {
+      protocolVersion: '2025-03-26',
+      capabilities: {},
+      clientInfo: { name: client, version: '1.0' },
+    },
+  })
+  expect(session, 'the server opened a session').not.toBe('')
+  await post({ jsonrpc: '2.0', method: 'notifications/initialized' })
+  for (const [name, args] of calls) {
+    await post({
+      jsonrpc: '2.0',
+      id: ++id,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    })
+  }
+}
+
+test.describe.serial('Setup › MCP History', () => {
+  let projectID = ''
+
+  const open = async (page: Page) => {
+    const path = `/projects/${projectID}/setup/history`
+    await expect(async () => {
+      if (!page.url().includes(path)) await page.goto(path)
+      await expect(byTestId(page, 'mcp-history-grid')).toBeVisible({ timeout: 10000 })
+    }).toPass({ timeout: 60000 })
+  }
+
+  test.beforeAll(async ({ api }) => {
+    const project = await api.system('projectCreate', {
+      handle: `e2e_mcp_${STAMP}`,
+      meta: { name: `e2e MCP History ${STAMP}` },
+    })
+    projectID = project.projectID
+
+    const { token, base } = await api.page.evaluate(() => {
+      const sys = (document.querySelector('#app') as any).__vue_app__.config.globalProperties
+        .$SystemAPI
+      return { token: sys.accessTokenFn(), base: sys.baseURL as string }
+    })
+    const mcp = base.replace(/\/system\/?$/, '/mcp')
+
+    await mcpSession(mcp, token, 'e2e-writer', [
+      ['system_project_label_lookup', { projectID }],
+      ['system_project_label_create', { projectID, name: LABEL, color: 'teal' }],
+    ])
+    await mcpSession(`${mcp}?maxRisk=read`, token, 'e2e-reader', [
+      ['system_project_label_create', { projectID, name: `${LABEL} refused` }],
+    ])
+  })
+
+  test.afterAll(async ({ api }) => {
+    await removeProject(api, projectID, [])
+  })
+
+  test('lists each session newest first with what it amounted to', async ({ page }) => {
+    await open(page)
+
+    await expect(byTestId(page, 'section-placeholder')).toHaveCount(0)
+    await expect(byTestId(page, 'mcp-history-count')).toHaveText('2 sessions')
+
+    const denied = byTestId(page, 'mcp-session-status-denied')
+    const applied = byTestId(page, 'mcp-session-status-applied')
+    await expect(denied).toHaveText('Denied')
+    await expect(applied).toHaveText('Applied')
+
+    const cards = page.locator(
+      '[data-test-id^="mcp-session-"]:has([data-test-id="mcp-session-who"])',
+    )
+    await expect(cards).toHaveCount(2)
+    await expect(cards.nth(0)).toContainText('Denied')
+    await expect(cards.nth(1)).toContainText(
+      'system_project_label_lookup → system_project_label_create',
+    )
+    await expect(cards.nth(1).locator('[data-test-id="mcp-session-stats"]')).toContainText(
+      '2 tool calls · 1 write',
+    )
+    await expect(cards.nth(1)).toContainText('Labels')
+    await expect(cards.nth(1)).toContainText('e2e-writer · 1.0')
+  })
+
+  test('opens a session to its calls and follows its trace into the event log', async ({
+    page,
+  }) => {
+    await open(page)
+    await byTestId(page, 'mcp-session-status-applied').click()
+
+    await expect(byTestId(page, 'mcp-session-panel')).toBeVisible()
+    await expect(byTestId(page, 'mcp-call-read')).toBeVisible()
+    await expect(byTestId(page, 'mcp-call-write')).toContainText('WRITE')
+    await expect(byTestId(page, 'mcp-call-write')).toContainText(LABEL)
+    await expect(byTestId(page, 'mcp-session-change')).toHaveCount(1)
+    await expect(byTestId(page, 'mcp-fact-client')).toContainText('e2e-writer · 1.0')
+
+    await byTestId(page, 'mcp-fact-article12-link').click()
+    await expect(page).toHaveURL(/\/manage\/eventLog\?trace=\d+/)
+    await expect(byTestId(page, 'event-log-trace')).toBeVisible()
+    await expect(byTestId(page, 'event-log-count')).toHaveText('1 event')
+
+    await byTestId(page, 'event-log-trace-clear').click()
+    await expect(byTestId(page, 'event-log-trace')).toHaveCount(0)
+    await expect(page).not.toHaveURL(/trace=/)
+  })
+
+  test('shows a refused write as denied', async ({ page }) => {
+    await open(page)
+    await byTestId(page, 'mcp-session-status-denied').click()
+
+    await expect(byTestId(page, 'mcp-call-denied')).toContainText('DENIED')
+    await expect(byTestId(page, 'mcp-call-denied')).toContainText('capped at read')
+    await expect(byTestId(page, 'mcp-session-no-changes')).toBeVisible()
+  })
+})

@@ -108,6 +108,7 @@ triggers:
   - system_project_cdn_update
   - system_project_cdn_delete
   - system_project_cdnjs_set
+  - system_project_mcp_session_lookup
 ---
 
 # Projects

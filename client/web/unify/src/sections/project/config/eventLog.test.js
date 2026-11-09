@@ -28,6 +28,10 @@ describe('eventQuery', () => {
       { from: '2026-10-30T00:00:00.000Z', stage: 'build', outcome: 'failed', actorID: '7' },
     )
   })
+
+  it("narrows to an MCP session's trace", () => {
+    expect(eventQuery({ trace: '5193' }, NOW)).toEqual({ traceID: '5193' })
+  })
 })
 
 describe('chartBins', () => {

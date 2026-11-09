@@ -3606,6 +3606,268 @@ var LlmUsage = &dal.Model{
 	},
 }
 
+var McpSession = &dal.Model{
+	Ident:        "mcp_sessions",
+	ResourceType: types.McpSessionResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "TransportSession",
+			Type:  &dal.TypeText{Length: 128},
+			Store: &dal.CodecAlias{Ident: "transport_session"},
+		},
+
+		&dal.Attribute{
+			Ident: "UserID",
+			Type: &dal.TypeRef{
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "rel_user"},
+		},
+
+		&dal.Attribute{
+			Ident: "AuthClientID",
+			Type: &dal.TypeRef{
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:auth-client",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "rel_auth_client"},
+		},
+
+		&dal.Attribute{
+			Ident: "ClientName",
+			Type:  &dal.TypeText{Length: 256},
+			Store: &dal.CodecAlias{Ident: "client_name"},
+		},
+
+		&dal.Attribute{
+			Ident: "ClientVersion",
+			Type:  &dal.TypeText{Length: 128},
+			Store: &dal.CodecAlias{Ident: "client_version"},
+		},
+
+		&dal.Attribute{
+			Ident: "Scopes",
+			Type:  &dal.TypeText{Length: 1024},
+			Store: &dal.CodecAlias{Ident: "scopes"},
+		},
+
+		&dal.Attribute{
+			Ident: "Transport",
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "transport"},
+		},
+
+		&dal.Attribute{
+			Ident: "ServerName",
+			Type:  &dal.TypeText{Length: 128},
+			Store: &dal.CodecAlias{Ident: "server_name"},
+		},
+
+		&dal.Attribute{
+			Ident: "ServerVersion",
+			Type:  &dal.TypeText{Length: 128},
+			Store: &dal.CodecAlias{Ident: "server_version"},
+		},
+
+		&dal.Attribute{
+			Ident: "TraceID",
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "trace_id"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "LastCallAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "last_call_at"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "mcp_sessions_transportUser",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "TransportSession",
+				},
+
+				{
+					AttributeIdent: "UserID",
+				},
+			},
+		},
+	},
+}
+
+var McpToolCall = &dal.Model{
+	Ident:        "mcp_tool_calls",
+	ResourceType: types.McpToolCallResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "SessionID",
+			Type: &dal.TypeRef{
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:mcp-session",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "rel_session"},
+		},
+
+		&dal.Attribute{
+			Ident: "Tool",
+			Type:  &dal.TypeText{Length: 128},
+			Store: &dal.CodecAlias{Ident: "tool"},
+		},
+
+		&dal.Attribute{
+			Ident: "Risk",
+			Type:  &dal.TypeText{Length: 16},
+			Store: &dal.CodecAlias{Ident: "risk"},
+		},
+
+		&dal.Attribute{
+			Ident: "Outcome",
+			Type:  &dal.TypeText{Length: 16},
+			Store: &dal.CodecAlias{Ident: "outcome"},
+		},
+
+		&dal.Attribute{
+			Ident: "ErrorCode",
+			Type:  &dal.TypeText{Length: 32},
+			Store: &dal.CodecAlias{Ident: "error_code"},
+		},
+
+		&dal.Attribute{
+			Ident: "Args",
+			Type:  &dal.TypeText{Length: 8192},
+			Store: &dal.CodecAlias{Ident: "args"},
+		},
+
+		&dal.Attribute{
+			Ident: "Result",
+			Type:  &dal.TypeText{Length: 512},
+			Store: &dal.CodecAlias{Ident: "result"},
+		},
+
+		&dal.Attribute{
+			Ident: "ProjectID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_project"},
+		},
+
+		&dal.Attribute{
+			Ident: "RootProjectID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_root_project"},
+		},
+
+		&dal.Attribute{
+			Ident: "Sections",
+			Type:  &dal.TypeText{Length: 512},
+			Store: &dal.CodecAlias{Ident: "sections"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "DurationMs",
+			Type:  &dal.TypeNumber{Precision: -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"}},
+			Store: &dal.CodecAlias{Ident: "duration_ms"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "mcp_tool_calls_rootProjectSession",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "RootProjectID",
+				},
+
+				{
+					AttributeIdent: "SessionID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "mcp_tool_calls_session",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "SessionID",
+				},
+			},
+		},
+	},
+}
+
 var Notification = &dal.Model{
 	Ident:        "notifications",
 	ResourceType: types.NotificationResourceType,
@@ -8330,6 +8592,8 @@ func init() {
 		LabelDefinition,
 		LlmProvider,
 		LlmUsage,
+		McpSession,
+		McpToolCall,
 		Notification,
 		Project,
 		ProjectAiSystem,

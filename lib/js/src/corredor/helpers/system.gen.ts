@@ -2261,6 +2261,21 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectEventLogCounts(args, extra)
   }
 
+  // List the MCP sessions that called tools in the project, newest first
+  async projectMcpSessions(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectMcpSessions(args, extra)
+  }
+
+  // Read one MCP session as the project's history shows it, its tool calls and what it changed
+  async projectMcpSession(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.sessionID = await this.resolveRef('chatbotSession', args.sessionID, args)
+    return this.SystemAPI.projectMcpSession(args, extra)
+  }
+
   // List the gate requests the caller may see, on one version or every version of the project
   async projectApprovals(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')

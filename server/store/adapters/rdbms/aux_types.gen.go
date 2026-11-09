@@ -847,6 +847,40 @@ type (
 		CreatedBy        uint64    `db:"created_by"`
 	}
 
+	// auxMcpSession is an auxiliary structure used for transporting to/from RDBMS store
+	auxMcpSession struct {
+		ID               uint64    `db:"id"`
+		TransportSession string    `db:"transport_session"`
+		UserID           uint64    `db:"user_id"`
+		AuthClientID     uint64    `db:"auth_client_id"`
+		ClientName       string    `db:"client_name"`
+		ClientVersion    string    `db:"client_version"`
+		Scopes           string    `db:"scopes"`
+		Transport        string    `db:"transport"`
+		ServerName       string    `db:"server_name"`
+		ServerVersion    string    `db:"server_version"`
+		TraceID          string    `db:"trace_id"`
+		CreatedAt        time.Time `db:"created_at"`
+		LastCallAt       time.Time `db:"last_call_at"`
+	}
+
+	// auxMcpToolCall is an auxiliary structure used for transporting to/from RDBMS store
+	auxMcpToolCall struct {
+		ID            uint64    `db:"id"`
+		SessionID     uint64    `db:"session_id"`
+		Tool          string    `db:"tool"`
+		Risk          string    `db:"risk"`
+		Outcome       string    `db:"outcome"`
+		ErrorCode     string    `db:"error_code"`
+		Args          string    `db:"args"`
+		Result        string    `db:"result"`
+		ProjectID     uint64    `db:"project_id"`
+		RootProjectID uint64    `db:"root_project_id"`
+		Sections      string    `db:"sections"`
+		CreatedAt     time.Time `db:"created_at"`
+		DurationMs    int       `db:"duration_ms"`
+	}
+
 	// auxNotification is an auxiliary structure used for transporting to/from RDBMS store
 	auxNotification struct {
 		ID         uint64                        `db:"id"`
@@ -4455,6 +4489,130 @@ func (aux *auxLlmUsage) scan(row scanner) error {
 		&aux.OutputTokens,
 		&aux.CreatedAt,
 		&aux.CreatedBy,
+	)
+}
+
+// encodes McpSession to auxMcpSession
+//
+// This function is auto-generated
+func (aux *auxMcpSession) encode(res *systemType.McpSession) (_ error) {
+	aux.ID = res.ID
+	aux.TransportSession = res.TransportSession
+	aux.UserID = res.UserID
+	aux.AuthClientID = res.AuthClientID
+	aux.ClientName = res.ClientName
+	aux.ClientVersion = res.ClientVersion
+	aux.Scopes = res.Scopes
+	aux.Transport = res.Transport
+	aux.ServerName = res.ServerName
+	aux.ServerVersion = res.ServerVersion
+	aux.TraceID = res.TraceID
+	aux.CreatedAt = res.CreatedAt
+	aux.LastCallAt = res.LastCallAt
+	return
+}
+
+// decodes McpSession from auxMcpSession
+//
+// This function is auto-generated
+func (aux auxMcpSession) decode() (res *systemType.McpSession, _ error) {
+	res = new(systemType.McpSession)
+	res.ID = aux.ID
+	res.TransportSession = aux.TransportSession
+	res.UserID = aux.UserID
+	res.AuthClientID = aux.AuthClientID
+	res.ClientName = aux.ClientName
+	res.ClientVersion = aux.ClientVersion
+	res.Scopes = aux.Scopes
+	res.Transport = aux.Transport
+	res.ServerName = aux.ServerName
+	res.ServerVersion = aux.ServerVersion
+	res.TraceID = aux.TraceID
+	res.CreatedAt = aux.CreatedAt
+	res.LastCallAt = aux.LastCallAt
+	return
+}
+
+// scans row and fills auxMcpSession fields
+//
+// This function is auto-generated
+func (aux *auxMcpSession) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TransportSession,
+		&aux.UserID,
+		&aux.AuthClientID,
+		&aux.ClientName,
+		&aux.ClientVersion,
+		&aux.Scopes,
+		&aux.Transport,
+		&aux.ServerName,
+		&aux.ServerVersion,
+		&aux.TraceID,
+		&aux.CreatedAt,
+		&aux.LastCallAt,
+	)
+}
+
+// encodes McpToolCall to auxMcpToolCall
+//
+// This function is auto-generated
+func (aux *auxMcpToolCall) encode(res *systemType.McpToolCall) (_ error) {
+	aux.ID = res.ID
+	aux.SessionID = res.SessionID
+	aux.Tool = res.Tool
+	aux.Risk = res.Risk
+	aux.Outcome = res.Outcome
+	aux.ErrorCode = res.ErrorCode
+	aux.Args = res.Args
+	aux.Result = res.Result
+	aux.ProjectID = res.ProjectID
+	aux.RootProjectID = res.RootProjectID
+	aux.Sections = res.Sections
+	aux.CreatedAt = res.CreatedAt
+	aux.DurationMs = res.DurationMs
+	return
+}
+
+// decodes McpToolCall from auxMcpToolCall
+//
+// This function is auto-generated
+func (aux auxMcpToolCall) decode() (res *systemType.McpToolCall, _ error) {
+	res = new(systemType.McpToolCall)
+	res.ID = aux.ID
+	res.SessionID = aux.SessionID
+	res.Tool = aux.Tool
+	res.Risk = aux.Risk
+	res.Outcome = aux.Outcome
+	res.ErrorCode = aux.ErrorCode
+	res.Args = aux.Args
+	res.Result = aux.Result
+	res.ProjectID = aux.ProjectID
+	res.RootProjectID = aux.RootProjectID
+	res.Sections = aux.Sections
+	res.CreatedAt = aux.CreatedAt
+	res.DurationMs = aux.DurationMs
+	return
+}
+
+// scans row and fills auxMcpToolCall fields
+//
+// This function is auto-generated
+func (aux *auxMcpToolCall) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.SessionID,
+		&aux.Tool,
+		&aux.Risk,
+		&aux.Outcome,
+		&aux.ErrorCode,
+		&aux.Args,
+		&aux.Result,
+		&aux.ProjectID,
+		&aux.RootProjectID,
+		&aux.Sections,
+		&aux.CreatedAt,
+		&aux.DurationMs,
 	)
 }
 
