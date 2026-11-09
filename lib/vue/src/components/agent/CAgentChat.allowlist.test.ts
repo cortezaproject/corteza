@@ -77,4 +77,43 @@ describe('CAgentChat allowlist', () => {
     ;(w.vm as any).$.setupState.list.startNew()
     expect(store.activeAgentID).toBe('9')
   })
+
+  // TL;DR: a host is handed each turn's whole response.
+  // Example: the agent editor's Inspect showed nothing after a question,
+  // because only the chat saw the decisions and token use exec returned.
+  it('emits each turn with the question and the response', async () => {
+    setActivePinia(createPinia())
+    const response = {
+      conversationID: 'c1',
+      response: 'Two candidates.',
+      decisions: [{ type: 'response' }],
+      usage: { inputTokens: 10 },
+    }
+    const api = {
+      agentRead: async ({ agentID }: { agentID: string }) => ({ agentID, meta: {} }),
+      aiConversationList: async () => ({ set: [] }),
+      aiConversationRead: async () => ({ messages: [] }),
+      agentExec: async () => response,
+    }
+    const w = mount(CAgentChat, {
+      props: {
+        translations: makeAgentChatTranslations((k: string) => k, 'x.'),
+        allowedAgentIDs: ['1'],
+      },
+      global: { provide: { $SystemAPI: api } },
+    })
+    await flushPromises()
+
+    await (w.vm as any).$.setupState.onSend('Who is blocked?')
+    await flushPromises()
+
+    const turns = w.emitted('turn') as any[]
+    expect(turns).toHaveLength(1)
+    expect(turns[0][0]).toMatchObject({
+      agentID: '1',
+      conversationID: 'c1',
+      prompt: 'Who is blocked?',
+      response,
+    })
+  })
 })

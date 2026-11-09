@@ -35,7 +35,7 @@ carries its own sidecar, and `views/`, `components/`, `composables/` and
 - `toolAccess.js` — what an agent's tool grants add up to, shared by the Editor and the tool dialog (own sidecar).
 - `tokenLimits.js` — the Editor's presets for the conversation's cost-weighted token budget and the per-reply cap.
 - `views/` — Home (list) and Editor, each with its own sidecar.
-- `components/` — AiChat / AiTrace test-bench pair used by the Editor (own doc).
+- `components/` — AiTrace and the tool dialog, used by the Editor (own doc).
 - `composables/` — editor split-pane behavior (own doc).
 - `sidebar/` — section navigation tree (own doc).
 

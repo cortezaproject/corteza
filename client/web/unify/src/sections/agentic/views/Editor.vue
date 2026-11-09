@@ -740,9 +740,9 @@
           <template #view-exec>
             <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
               <AiTrace
-                :key="'trace-' + activeConvIndex"
+                :key="'trace-' + (openConversationID || 'new')"
                 :agent="agent"
-                :conversation="activeConversation"
+                :conversation="inspected"
               />
             </div>
           </template>
@@ -820,37 +820,15 @@
           >
             {{ $t('agent.editor.split.chatPlaceholder') }}
           </div>
-          <AiChat
-            v-else
-            :key="activeConvIndex"
-            :agent="agent"
-            :conversation="activeConversation"
-            :isCreate="isCreate"
-            :showTrace="false"
-          >
-            <template #header>
-              <CConversationTabs
-                :tabs="conversations"
-                :active-index="activeConvIndex"
-                guard-close-when-last
-                @update:active-index="idx => (activeConvIndex = idx)"
-                @close="closeConversation"
-              >
-                <template #actions>
-                  <Button
-                    icon="pi pi-plus"
-                    severity="secondary"
-                    variant="text"
-                    rounded
-                    size="small"
-                    class="!w-7 !h-7"
-                    :disabled="isCreate"
-                    @click="addConversation"
-                  />
-                </template>
-              </CConversationTabs>
-            </template>
-          </AiChat>
+          <CAgentChat
+            v-else-if="agent?.agentID"
+            :key="agent.agentID"
+            :translations="chatTranslations"
+            :allowed-agent-i-ds="[agent.agentID]"
+            list-placement="over"
+            data-testid="agent-chat"
+            @turn="onChatTurn"
+          />
         </CPanel>
       </CEditorAside>
     </div>
@@ -892,7 +870,7 @@ import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { itemTopbarTile } from '@/utils/itemNav'
-import { CONCERN_HUES } from '@planetcrust/human-vue'
+import { CAgentChat, CONCERN_HUES, makeAgentChatTranslations } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -914,7 +892,6 @@ import { system } from '@planetcrust/human-js'
 
 // Components (not globally registered)
 import { components } from '@planetcrust/human-vue'
-import AiChat from '../components/AiChat.vue'
 import AiTrace from '../components/AiTrace.vue'
 import TokenUsage from '@/components/tokenUsage/TokenUsage.vue'
 import AgentToolDialog from '../components/AgentToolDialog.vue'
@@ -936,7 +913,6 @@ import {
 } from '../toolAccess'
 
 const {
-  CConversationTabs,
   CEditorSection,
   CEditorAside,
   CEditorSections,
@@ -1052,18 +1028,68 @@ function submitForm() {
 
 const { chatWidth, showChat, chatOpen, startChatResize } = useEditorSplit()
 
-// Conversation tabs
-let convCounter = 1
-const conversations = ref([
-  { label: `Chat 1`, messages: [], conversationID: null, traceHistory: [], systemPrompt: '' },
-])
-const activeConvIndex = ref(0)
-const activeConversation = computed(() => conversations.value[activeConvIndex.value])
+// The chat is the Assistant's, offering only this agent; its conversations
+// are the drawer's store's, under this agent.
+const chatTranslations = computed(() => makeAgentChatTranslations(t, 'agent.sidebar.'))
+
+// What Inspect shows for each conversation, by its ID: the exchanges run in
+// this screen and the prompt it last ran with. The server stores no trace, so
+// a conversation reopened here has its prompt alone.
+const traces = ref({})
+
+const openConversationID = computed(() => {
+  const agentID = agent.value?.agentID
+  if (!agentID) return null
+  return agentChatStore.getConversation(agentID)?.conversationID || null
+})
+
+const inspected = computed(
+  () => traces.value[openConversationID.value] || { traceHistory: [], systemPrompt: '' },
+)
+
+function traceOf(conversationID) {
+  if (!traces.value[conversationID]) {
+    traces.value[conversationID] = { traceHistory: [], systemPrompt: '' }
+  }
+  return traces.value[conversationID]
+}
+
+function onChatTurn({ conversationID, prompt, response, error }) {
+  if (!conversationID) return
+  const trace = traceOf(conversationID)
+  if (error !== undefined) {
+    trace.traceHistory.push({ error })
+    return
+  }
+  trace.traceHistory.push({
+    prompt,
+    decisions: response?.decisions || [],
+    toolCalls: response?.toolCalls || [],
+    usage: response?.usage || null,
+    conversationTokens: response?.conversationTokens || 0,
+  })
+  if (response?.systemPrompt) trace.systemPrompt = response.systemPrompt
+}
 
 watch(
-  () => activeConversation.value?.traceHistory?.length || 0,
+  () => inspected.value.traceHistory.length,
   (len, prev) => {
     if (len > 0 && (prev || 0) === 0) activeView.value = 'exec'
+  },
+)
+
+// A conversation opened in Inspect without a prompt reads the one it was
+// stored with.
+watch(
+  () => [openConversationID.value, activeView.value === 'exec'],
+  async ([conversationID, inspecting]) => {
+    if (!conversationID || !inspecting || traces.value[conversationID]?.systemPrompt) return
+    try {
+      const res = await $SystemAPI.aiConversationRead({ aiConversationID: conversationID })
+      if (res?.systemPrompt) traceOf(conversationID).systemPrompt = res.systemPrompt
+    } catch {
+      // Inspect shows that it has no prompt
+    }
   },
 )
 
@@ -1111,32 +1137,16 @@ function loadTokenUsage(params) {
   return $SystemAPI.agentTokenUsage({ agentID: route.params.agentID, ...params })
 }
 
+// Opens a past conversation in the chat.
 async function openHistoryChat(event) {
   const rowData = event.data || event
-  if (!rowData.aiConversationID) return
+  const agentID = agent.value?.agentID
+  if (!rowData.aiConversationID || !agentID) return
 
   try {
     const res = await $SystemAPI.aiConversationRead({ aiConversationID: rowData.aiConversationID })
-    const messages = res?.messages || rowData.messages || []
-    const convID = res?.aiConversationID || rowData.aiConversationID
-    const existingIdx = conversations.value.findIndex(
-      c => (c.conversationID || c.aiConversationID) === convID,
-    )
-    if (existingIdx >= 0) {
-      activeConvIndex.value = existingIdx
-      return
-    }
-    const snippet = getWarningSnippet(messages).slice(0, 24)
-    conversations.value.push({
-      label: snippet || 'History',
-      messages,
-      conversationID: convID,
-      aiConversationID: convID,
-      traceHistory: res?.traceHistory || [],
-      // The prompt the stored conversation last ran with.
-      systemPrompt: res?.systemPrompt || '',
-    })
-    activeConvIndex.value = conversations.value.length - 1
+    agentChatStore.openConversationFromHistory(agentID, res)
+    if (res?.systemPrompt) traceOf(String(res.aiConversationID)).systemPrompt = res.systemPrompt
   } catch (e) {
     if (e.message !== 'canceled') {
       $toast.toastDanger(t('agent.editor.history.loadError'))
@@ -1443,25 +1453,6 @@ async function handleDelete() {
   }
 }
 
-function addConversation() {
-  convCounter++
-  conversations.value.push({
-    label: `Chat ${convCounter}`,
-    messages: [],
-    conversationID: null,
-    traceHistory: [],
-    systemPrompt: '',
-  })
-  activeConvIndex.value = conversations.value.length - 1
-}
-
-function closeConversation(idx) {
-  conversations.value.splice(idx, 1)
-  if (activeConvIndex.value >= conversations.value.length) {
-    activeConvIndex.value = conversations.value.length - 1
-  }
-}
-
 function addRule() {
   agent.value.behavior.rules.push('')
 }
@@ -1567,11 +1558,7 @@ watch(
   () => route.params.agentID,
   () => {
     // Reset editor state for the new agent
-    convCounter = 1
-    conversations.value = [
-      { label: `Chat 1`, messages: [], conversationID: null, traceHistory: [], systemPrompt: '' },
-    ]
-    activeConvIndex.value = 0
+    traces.value = {}
     activeView.value = null
     agentConversations.value = []
     filterConversations.value = {}

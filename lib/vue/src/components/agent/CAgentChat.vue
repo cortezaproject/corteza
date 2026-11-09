@@ -251,6 +251,24 @@ const props = defineProps({
   },
 })
 
+// Each finished turn, for a host that shows how it was produced (the agent
+// editor's Inspect): the question it answered ('' for an approval), the
+// conversation, and exec's whole response or what failed.
+const emit = defineEmits<{
+  turn: [
+    turn: {
+      agentID: string
+      conversationID: string | null
+      prompt: string
+      response?: any
+      error?: string
+    },
+  ]
+}>()
+
+// The question the turn in flight answers.
+let turnPrompt = ''
+
 const $SystemAPI = inject<any>('$SystemAPI')
 const $Auth = inject<any>('$Auth')
 const agentStore = useAgentChatStore()
@@ -516,6 +534,12 @@ const turn = useAgentTurn({
   },
 
   onResponse: (res: any, agentID: string) => {
+    emit('turn', {
+      agentID,
+      conversationID: res?.conversationID || runConversation?.conversationID || null,
+      prompt: turnPrompt,
+      response: res,
+    })
     if (!res?.conversationID) return
     if (runConversation) runConversation.conversationID = res.conversationID
     else agentStore.setConversationID(agentID, res.conversationID)
@@ -541,6 +565,12 @@ const turn = useAgentTurn({
   },
 
   onError: (err: any, agentID: string) => {
+    emit('turn', {
+      agentID,
+      conversationID: runConversation?.conversationID || null,
+      prompt: turnPrompt,
+      error: err?.message || '',
+    })
     runNote = noticeMessage(err?.code, err?.detail, err?.message, new Date().toISOString())
     addToRun(agentID, runNote)
   },
@@ -749,6 +779,7 @@ watch(
 const { pending, deny: onDeny } = turn
 
 async function onApprove(forChat: boolean) {
+  turnPrompt = ''
   startRun()
   await turn.approve(forChat)
 }
@@ -761,6 +792,7 @@ async function onSend(input: string) {
     content: input,
     createdAt: new Date().toISOString(),
   })
+  turnPrompt = input
   startRun()
   await turn.send(input)
 }

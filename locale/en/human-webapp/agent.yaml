@@ -1,19 +1,5 @@
 editor:
   builtIn: This agent ships with Human and is updated with each release. You can switch it off with the status switch beside its name, choose who sees it with Agent Sidebar Roles under Deployment (with no roles listed, everyone signed in sees it), and pick the provider, model and effort it runs with under Model & limits. To change what it does, create your own agent.
-  chat:
-    approval:
-      allow: Allow once
-      allowChat: Allow for this chat
-      body: The agent wants to use {tool}. It has not run yet.
-      denied: I did not run that tool. Tell me what you would like to do instead.
-      deny: Don't allow
-      destructive: This deletes data. There is no undo prompt after this one.
-      title: Permission needed
-    newConversation: New Conversation
-    placeholder: Send a message...
-    thinking: Thinking...
-    toggleRawJson: Toggle raw JSON
-    tokenUsage: '{input} in / {output} out / {total} total tokens'
   budget:
     help: How many tokens the whole conversation may spend, added up across every turn. Tokens the provider serves from its prompt cache count at a tenth, because they cost about a tenth. Once the budget is spent the agent stops. Unlimited sets no budget
     label: Conversation budget

@@ -72,7 +72,6 @@ vi.mock('@planetcrust/human-vue', async importOriginal => {
       CInputNamespace: stub('CInputNamespace'),
       CInputLabel: stub('CInputLabel'),
       CInputDelete: stub('CInputDelete'),
-      CConversationTabs: stub('CConversationTabs'),
       CResourceList: stub('CResourceList'),
       CSaveConflictDialog: stub('CSaveConflictDialog'),
     },
@@ -171,7 +170,7 @@ async function mountEditor({
       stubs: {
         teleport: true,
         Teleport: true,
-        AiChat: true,
+        CAgentChat: true,
         AiTrace: true,
         AgentToolDialog: true,
         CPermissionsButton: true,
@@ -440,5 +439,60 @@ describe('Actions', () => {
     const w = await mountEditor()
     expect(w.findComponent({ name: 'CInputTAQ' }).exists()).toBe(false)
     expect(w.findComponent({ name: 'CInputWorkflow' }).exists()).toBe(false)
+  })
+})
+
+// TL;DR: the editor's chat is the Assistant's, offering only this agent, and
+// Inspect still shows how each answer was produced.
+// Example: an admin testing Helper asked a question and got a streamed answer
+// with its steps; Inspect showed the tool it called and the tokens it used.
+describe('Chat', () => {
+  it('runs the Assistant chat on this agent alone', async () => {
+    const w = await mountEditor()
+    const chat = w.findComponent({ name: 'CAgentChat' })
+    expect(chat.exists()).toBe(true)
+    expect(chat.props('allowedAgentIDs')).toEqual(['7'])
+  })
+
+  it("shows a turn's decisions in Inspect for the conversation the chat has open", async () => {
+    const w = await mountEditor()
+    const s = w.vm.$.setupState
+    s.agentChatStore.openConversationFromHistory('7', { aiConversationID: 'c1', messages: [] })
+
+    s.onChatTurn({
+      agentID: '7',
+      conversationID: 'c1',
+      prompt: 'Who is blocked?',
+      response: {
+        decisions: [{ type: 'tool_call' }],
+        usage: { inputTokens: 12 },
+        systemPrompt: 'Be brief.',
+      },
+    })
+    await flushPromises()
+
+    expect(s.inspected.traceHistory).toEqual([
+      expect.objectContaining({ prompt: 'Who is blocked?', decisions: [{ type: 'tool_call' }] }),
+    ])
+    expect(s.inspected.systemPrompt).toBe('Be brief.')
+    expect(s.activeView).toBe('exec')
+
+    s.agentChatStore.startNewConversation('7')
+    await flushPromises()
+    expect(s.inspected.traceHistory).toEqual([])
+  })
+
+  it('opens a History row in the chat', async () => {
+    const w = await mountEditor()
+    api.aiConversationRead = vi.fn(async () => ({
+      aiConversationID: 'c2',
+      messages: [{ role: 'user', content: 'Summarise the role' }],
+      systemPrompt: 'Be brief.',
+    }))
+    const s = w.vm.$.setupState
+    await s.openHistoryChat({ data: { aiConversationID: 'c2' } })
+
+    expect(s.agentChatStore.getConversation('7').conversationID).toBe('c2')
+    expect(s.inspected.systemPrompt).toBe('Be brief.')
   })
 })

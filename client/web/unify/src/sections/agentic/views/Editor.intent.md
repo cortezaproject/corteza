@@ -3,7 +3,7 @@ kind: file
 covers: Editor.vue
 owner: fe
 depends-on:
-  - client/web/unify/src/sections/agentic/components/AiChat.vue
+  - lib/vue/src/components/agent/CAgentChat.vue
   - client/web/unify/src/sections/agentic/components/AiTrace.vue
   - client/web/unify/src/sections/agentic/components/AgentToolDialog.vue
   - client/web/unify/src/sections/agentic/composables/useEditorSplit.js
@@ -11,7 +11,8 @@ depends-on:
   - lib/vue/src/stores/useAgentStore.js
 touched-by:
   - client/web/unify/src/sections/agentic/index.js
-tests: []
+tests:
+  - client/web/unify/src/sections/agentic/views/Editor.test.js
 ---
 
 # Agentic Editor view
@@ -26,9 +27,9 @@ screen without saving round-trips elsewhere.
 
 - One `CEditorSections` stack, no outer card or tabs; the rail lists the config sections under Configure and Exec and History under Operate, each opened in place of the sections. Toolbar above the sections (edit mode, hidden while a view is open): an Active/Inactive status pill and the permissions button (`canGrant`).
 - Config sections: general identity + labels; execution (LLM provider → model — both form-validated required, revalidated on selection change; with no provider to choose, a two-line warning under the provider field says none is available, then links to adding one in a new tab, or says to ask an administrator without `llm-provider.create`, and the dropdown's footer carries the same link — optional effort (quick / balanced / thorough, unset is the model's default), optional temperature toggle, iteration/context/output/timeout limits, the timeout a `CInputDuration` with "No limit" for empty); behavior (system prompt — form-validated required — and guardrails); knowledge bases; access (the namespace the agent works in, the tools it holds, and the TAQs and workflows it may set off — the namespace leads because it bounds the rest); TAQ and workflow access lists with per-entry descriptions (names resolved via `$AutomationAPI`); invocation (user chat + sidebar roles, system + service account).
-- Exec view: `AiTrace` for the active conversation; opens itself on the first trace.
-- History view (edit mode): past `aiConversation`s, row click reopens one as a chat tab (deduped by ID).
-- Right: resizable, persisted chat column (`AiChat` + `CConversationTabs`, multi-conversation), placeholder in create mode; below a 1024px viewport it is a drawer (`CEditorAside`) opened by the toolbar's Open chat button, its conversation kept while closed.
+- Exec view (Inspect): `AiTrace` for the conversation the chat has open, built per conversation ID from the chat's `turn` events (each turn's decisions, tool calls and token use, and the prompt it ran with); opens itself on the first trace. The server stores no trace, so a conversation reopened here shows the prompt it was stored with and no exchanges.
+- History view (edit mode): past `aiConversation`s, row click opens one in the chat; Usage's conversation link does the same.
+- Right: resizable, persisted chat column holding the Assistant's chat (`CAgentChat`) offering this agent alone (`allowedAgentIDs`), its conversation list sliding over it (`over`); the agent's conversations are the drawer store's, but the chat keeps its own active agent, so testing here never moves the drawer. Placeholder in create mode; below a 1024px viewport it is a drawer (`CEditorAside`) opened by the toolbar's Open chat button, its conversation kept while closed.
 - Unsaved-changes guard; delete gated by `canDeleteAgent`; create redirects to the edit route.
 - Deployment carries "Show reasoning in chat" (`meta.hideReasoning`, stored inverted so an agent without it shows reasoning): off, the chats show only a run's current step and time. Every save hands the saved agent to the chat drawer's store, so an open drawer follows it without a reload.
 - A shipped agent (`meta.system`) is read-only except Status, Agent Sidebar Roles, Show reasoning in chat and the provider, model, effort and temperature it runs with: a note says so, Delete is hidden, and provider and model are not required (Human picks them when left empty). Describes the open agent to the Assistant (`useAgentScreen`).
@@ -44,7 +45,7 @@ screen without saving round-trips elsewhere.
 
 ## Routes
 
-`agentic.create` at `/agentic/create`, `agentic.edit` at `/agentic/:agentID/edit`; watching the `agentID` param resets conversations, tabs and dialog state before reloading.
+`agentic.create` at `/agentic/create`, `agentic.edit` at `/agentic/:agentID/edit`; watching the `agentID` param resets the traces and dialog state before reloading; the chat is keyed by the agent, so it starts over too.
 
 ## Presence
 

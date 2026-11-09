@@ -91,7 +91,7 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   Assistant page's sidebar). Its rows name no agent; the chat's header does. Each
   row is one line that fades out at its end (`singleLine`), the whole name in
   a tooltip after half a second.
-- `CConversationTabs.vue` — multi-conversation tab strip, for the agent editor's chat column.
+- `CConversationTabs.vue` — multi-conversation tab strip; no surface uses it.
 - `translations.ts` — `AgentChatTranslations` contract + `makeAgentChatTranslations(t, prefix)`.
 - `sidebarAgents.ts` — which agents the drawer offers: switched on, and listing one of the person's roles; a shipped agent (`meta.system`) listing none is for everyone signed in. The agent is chosen at New chat, never switched in the header.
 
@@ -102,8 +102,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   interface and every call-site prefix.
 - CAgentChat props: `allowedAgentIDs` (allowlist — when set, agents resolve
   via API and bypass sidebar roles, and the chat keeps its own active agent:
-  the store's is the drawer's, and a page block never moves it),
-  `defaultAgentID`, `autoResume`, and
+  the store's is the drawer's, and a page block or the agent editor never
+  moves it), `defaultAgentID`, `autoResume`, and
   `contextProvider` (callable whose result is sent as `context` on agentExec —
   how the page block attaches record/page IDs without UI changes), and
   `listPlacement`: `beside` (the drawer) shows the conversation list as a
@@ -116,6 +116,11 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   `CAgentConversations` beside it. `headerTo` names an element outside the
   chat that shows its header instead (the Assistant page: the shell's topbar
   title), at the size of a page title.
+- CAgentChat emits `turn` when a turn ends: `{agentID, conversationID,
+prompt, response}` with exec's whole response (decisions, tool calls,
+  usage, the compiled prompt), or `{…, error}` when it failed. `prompt` is
+  the question asked, empty for an approval. The agent editor's Inspect is
+  built from it.
 - APIs arrive via inject (`$SystemAPI`, `$Auth`), never imports.
 - CAgentChat runs a turn through `agentExecStream` when the injected client
   has it. The run is kept on its conversation in the store (`run`), so closing
