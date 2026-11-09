@@ -1,14 +1,12 @@
 import { computed, ref } from 'vue'
 import { OPEN_STATUSES } from '../../project/config/requests'
-import { projectColor, projectIcon } from '../../project/config/projects'
 import { doneToday, queue } from '../today'
 import { dueReminders, waitingApprovals, workRequests } from '../yourWork'
 
 // What Today on Home shows for one person, read fresh on each visit: the open
 // requests they work and the gate requests waiting on them (both only when
 // they can open the Service Desk), their reminders, and what of these they
-// finished today, with the projects their requests and approvals belong to.
-// Each source loads on its own; one that fails stays empty.
+// finished today. Each source loads on its own; one that fails stays empty.
 // What the person put off ("Not now") stays at the end of the queue for the
 // browser session.
 export function useToday({ $SystemAPI, userID, canDesk }) {
@@ -18,7 +16,6 @@ export function useToday({ $SystemAPI, userID, canDesk }) {
   const signable = ref([])
   const reminders = ref([])
   const names = ref({})
-  const projects = ref({})
   const loaded = ref(false)
   const now = ref(Date.now())
   const later = ref(readLater())
@@ -102,17 +99,6 @@ export function useToday({ $SystemAPI, userID, canDesk }) {
     }
   }
 
-  // Each project's chain head by its root, as the Service Desk names it.
-  async function loadProjects() {
-    const { set = [] } = await $SystemAPI.projectList({ headsOnly: true, limit: 0 })
-    projects.value = Object.fromEntries(
-      set.map(p => [
-        String(p.rootProjectID && p.rootProjectID !== '0' ? p.rootProjectID : p.projectID),
-        { name: p.name || p.handle || '', icon: projectIcon(p), hue: projectColor(p) },
-      ]),
-    )
-  }
-
   async function loadReminders() {
     const { set = [] } = await $SystemAPI.reminderList({
       assignedTo: userID(),
@@ -125,7 +111,7 @@ export function useToday({ $SystemAPI, userID, canDesk }) {
   async function load() {
     now.value = Date.now()
     const jobs = [loadReminders()]
-    if (canDesk()) jobs.push(loadRequests(), loadApprovals(), loadProjects())
+    if (canDesk()) jobs.push(loadRequests(), loadApprovals())
     await Promise.allSettled(jobs)
     loaded.value = true
   }
@@ -139,7 +125,7 @@ export function useToday({ $SystemAPI, userID, canDesk }) {
     }
   }
 
-  return { rows, work, done, names, projects, loaded, now, load, putOff }
+  return { rows, work, done, names, loaded, now, load, putOff }
 }
 
 const LATER_KEY = 'home.today.later'

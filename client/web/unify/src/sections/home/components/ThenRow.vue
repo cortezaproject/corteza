@@ -10,15 +10,6 @@
       <span class="whitespace-normal break-words text-item-title">{{ title }}</span>
       <span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption">
         <span>{{ tile.label }}</span>
-        <template v-if="project">
-          <span aria-hidden="true">·</span>
-          <CEntityTag
-            :name="project.name"
-            :icon="project.icon"
-            :hue="project.hue"
-            :data-test-id="`${testId}-project`"
-          />
-        </template>
         <template v-if="sub">
           <span aria-hidden="true">·</span>
           <span>{{ sub }}</span>
@@ -36,21 +27,18 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { typeSection } from '../../project/config/requests'
 import { firstName } from '../greeting'
-import { projectOf } from '../today'
 import { stageByKey } from '../../project/config/stages'
 import { useRoleText } from '../../project/composables/useRoleText'
 import { useSlaText } from '../../project/components/requests/useSla'
 
-const { CEntityTag, CIconTile, CPill } = components
+const { CIconTile, CPill } = components
 
 // One item of Today's queue as a row: its kind's soft icon tile and title,
-// and under the title the kind, its project, a request's reference with its
-// status or who asked for an approval, and its time or priority in a pill.
+// and under the title the kind, a request's reference with its status or who
+// asked for an approval, and its time or priority in a pill.
 const props = defineProps({
   item: { type: Object, required: true },
   names: { type: Object, default: () => ({}) },
-  // Projects by chain root, as useToday reads them.
-  projects: { type: Object, default: () => ({}) },
   testId: { type: String, default: 'home-then-item' },
 })
 
@@ -106,7 +94,7 @@ function titleOf(item) {
   )
 }
 
-// After the kind and project: a request's reference and status, or who asked.
+// After the kind: a request's reference and status, or who asked.
 function subOf(item) {
   if (item.kind === 'request') {
     const r = item.row.request
@@ -144,5 +132,4 @@ const tile = computed(() => tileOf(props.item))
 const title = computed(() => titleOf(props.item))
 const sub = computed(() => subOf(props.item))
 const pill = computed(() => pillOf(props.item))
-const project = computed(() => projectOf(props.item, props.projects))
 </script>

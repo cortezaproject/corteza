@@ -13,7 +13,6 @@
       :key="item.key"
       :item="item"
       :names="names"
-      :projects="projects"
       @go="$emit('go', $event)"
     />
 
@@ -42,7 +41,6 @@
           :key="item.key"
           :item="item"
           :names="names"
-          :projects="projects"
           test-id="home-then-waiting-item"
           @go="$emit('go', $event)"
         />
@@ -61,7 +59,6 @@ defineProps({
   items: { type: Array, default: () => [] },
   waiting: { type: Array, default: () => [] },
   names: { type: Object, default: () => ({}) },
-  projects: { type: Object, default: () => ({}) },
 })
 
 defineEmits(['go'])

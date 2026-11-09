@@ -126,7 +126,6 @@
                 :key="today.work.value.items[0].key"
                 :item="today.work.value.items[0]"
                 :names="today.names.value"
-                :projects="today.projects.value"
                 :now="today.now.value"
                 @go="go"
                 @later="today.putOff"
@@ -137,7 +136,6 @@
                 :items="today.work.value.items.slice(1)"
                 :waiting="today.work.value.waiting"
                 :names="today.names.value"
-                :projects="today.projects.value"
                 @go="go"
               />
             </div>

@@ -70,8 +70,7 @@ The applications are in the topbar's app selector.
   - **Now** (`components/NowCard`): the first thing in the queue, its kind's
     icon in a soft tile (`CIconTile`, the icon and hue of its Service Desk
     section, of the project, or of reminders) beside its title, and under it
-    the kind, a request's or approval's project (`CEntityTag`), a request's
-    reference with its status and priority (and its due time when no
+    the kind, a request's reference with its status and priority (and its due time when no
     clock shows it), who asked for an approval and when, or a reminder's
     time; a request's
     latest message (else its description) and its SLA bar; an approval's
@@ -95,8 +94,7 @@ The applications are in the topbar's app selector.
 
   - **Then** (`components/ThenList`): the rest of the queue in order, each a
     row with its kind's soft icon tile and title, and under the title the
-    kind, its project (`CEntityTag`, as the Now card), a request's reference
-    with its status or who asked, and its time or priority in a pill;
+    kind, a request's reference with its status or who asked, and its time or priority in a pill;
     requests waiting on someone else (a customer, a third
     party, or a paused clock) folded under a count with Show, and unfolded as the
     same rows (`components/ThenRow`).

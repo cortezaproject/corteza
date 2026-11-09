@@ -29,15 +29,6 @@
           data-test-id="home-now-kind"
         >
           <span>{{ chip.label }}</span>
-          <template v-if="project">
-            <span aria-hidden="true">·</span>
-            <CEntityTag
-              :name="project.name"
-              :icon="project.icon"
-              :hue="project.hue"
-              data-test-id="home-now-project"
-            />
-          </template>
           <template v-if="rest">
             <span aria-hidden="true">·</span>
             <span>{{ rest }}</span>
@@ -92,11 +83,10 @@ import { stageByKey } from '../../project/config/stages'
 import { useRoleText } from '../../project/composables/useRoleText'
 import RequestSlaClock from '../../project/components/requests/RequestSlaClock.vue'
 import { firstName } from '../greeting'
-import { projectOf } from '../today'
 import { itemRoute } from '../yourWork'
 import NowActions from './NowActions.vue'
 
-const { CEntityTag, CIconTile } = components
+const { CIconTile } = components
 
 // The one thing first on Today, with what the person needs to act on it: a
 // request's latest message and clock, an approval's signatures, a reminder's
@@ -104,8 +94,6 @@ const { CEntityTag, CIconTile } = components
 const props = defineProps({
   item: { type: Object, required: true },
   names: { type: Object, default: () => ({}) },
-  // Projects by chain root, as useToday reads them.
-  projects: { type: Object, default: () => ({}) },
   now: { type: Number, required: true },
 })
 
@@ -213,9 +201,7 @@ watch(
   { immediate: true },
 )
 
-const project = computed(() => projectOf(props.item, props.projects))
-
-// After the kind and project: a request's reference, then the rest.
+// After the kind: a request's reference, then the rest.
 const rest = computed(() =>
   [props.item.kind === 'request' && request.value.ref, subtitle.value].filter(Boolean).join(' · '),
 )

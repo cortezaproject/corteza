@@ -227,7 +227,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/home/home-today.spec.ts": {
-      "h": "b30f8a068958",
+      "h": "e2877db9975d",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-09"
     },
@@ -2432,7 +2432,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/NowCard.vue": {
-      "h": "b384c46f3a70",
+      "h": "061b891c5fc4",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -2467,12 +2467,12 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/ThenList.vue": {
-      "h": "d2e6a919725a",
+      "h": "b6c8443e1848",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/ThenRow.vue": {
-      "h": "1c4b7fef2a4f",
+      "h": "2d4b4372c3d6",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -2537,7 +2537,7 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/composables/useToday.js": {
-      "h": "6e40db27c915",
+      "h": "8a5c7a6d01b6",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -2557,17 +2557,17 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/today.js": {
-      "h": "2f11f9589b5a",
+      "h": "68ef51bab54b",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/today.test.js": {
-      "h": "b717abe7d673",
+      "h": "b9bc2e907bb4",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "ea28308381a4",
+      "h": "1be874c72e10",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-09"
     },

@@ -74,16 +74,6 @@ const todayData = async (page: Page, data: Data) => {
       }),
     )
   })
-  // The project heads Today names items by, by chain root.
-  await page.route(/\/api\/system\/projects\/(\?.*)?$/, route =>
-    route.request().url().includes('headsOnly=true')
-      ? route.fulfill(
-          json({
-            set: [{ projectID: '9100', name: 'Recruiting Portal', meta: { color: 'teal' } }],
-          }),
-        )
-      : route.continue(),
-  )
   await page.route(/\/api\/system\/project-requests\/approvals(\?.*)?$/, route =>
     route.fulfill(json({ set: data.approvals || [] })),
   )
@@ -233,12 +223,9 @@ test('today says what waits, puts the late request first and opens it', async ({
   await expect(byTestId(page, 'home-today-done')).toContainText('1')
 
   // Now: the breached request, with its latest message.
-  // Under the title: the kind, its project, the reference, then the rest.
+  // Under the title: the kind, the reference, then the rest.
   await expect(byTestId(page, 'home-now-title')).toHaveText('INC-9001 title')
-  await expect(byTestId(page, 'home-now-project')).toHaveText('Recruiting Portal')
-  await expect(byTestId(page, 'home-now-kind')).toHaveText(
-    /^Incident\s*·\s*Recruiting Portal\s*·\s*INC-9001 · Assigned/,
-  )
+  await expect(byTestId(page, 'home-now-kind')).toHaveText(/^Incident\s*·\s*INC-9001 · Assigned/)
   await expect(byTestId(page, 'home-now-sla-9001-state')).toContainText('Breached')
   await expect(byTestId(page, 'home-now')).not.toContainText('Past its deadline')
   await expect(byTestId(page, 'home-now-latest')).toContainText(
@@ -253,10 +240,6 @@ test('today says what waits, puts the late request first and opens it', async ({
   await expect(then.nth(0)).toContainText('Asked by Maja')
   await expect(then.nth(1)).toContainText('Call the supplier')
   await expect(then.nth(2)).toContainText('TSK-9003')
-  await expect(then.nth(2).locator('[data-test-id="home-then-item-project"]')).toHaveText(
-    'Recruiting Portal',
-  )
-  await expect(then.nth(1).locator('[data-test-id="home-then-item-project"]')).toHaveCount(0)
   await expect(then.nth(3)).toContainText('FR-9002')
   await expect(byTestId(page, 'home-then-waiting')).toContainText('One waiting on others')
   await expect(byTestId(page, 'home-then-waiting')).not.toContainText('INC-9004')
@@ -266,7 +249,7 @@ test('today says what waits, puts the late request first and opens it', async ({
   const waitingRow = byTestId(page, 'home-then-waiting-item')
   await expect(waitingRow).toHaveCount(1)
   await expect(waitingRow).toContainText('INC-9004')
-  await expect(waitingRow).toContainText(/Incident\s*·\s*Recruiting Portal\s*·\s*INC-9004/)
+  await expect(waitingRow).toContainText(/Incident\s*·\s*INC-9004/)
 
   // The Ask box names what waits.
   await expect(byTestId(page, 'home-ask-suggestion').first()).toContainText('Summarise INC-9001')
@@ -383,7 +366,6 @@ test('the Now card acts in place and puts things off', async ({ page }) => {
   // A reminder is done, or moved to tomorrow morning.
   await byTestId(page, 'home-now-later').click()
   await expect(byTestId(page, 'home-now-title')).toHaveText('Call the supplier')
-  await expect(byTestId(page, 'home-now-project')).toHaveCount(0)
   await byTestId(page, 'home-now-done').click()
   await expect.poll(() => last(/\/dismiss$/)?.path).toBe('/reminder/9401/dismiss')
   await byTestId(page, 'home-now-snooze-tomorrow').click()
