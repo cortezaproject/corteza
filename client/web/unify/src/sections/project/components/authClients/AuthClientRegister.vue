@@ -35,7 +35,7 @@
     <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : rows"
+        :value="pending ? [] : paged"
         data-key="id"
         row-hover
         :row-class="row => (row.shared ? '' : 'cursor-pointer')"
@@ -109,7 +109,7 @@
       data-test-id="ac-grid"
     >
       <CCard
-        v-for="c in rows"
+        v-for="c in paged"
         :key="c.id"
         :icon="c.tile.icon"
         :hue="c.tile.hue"
@@ -150,6 +150,8 @@
       </CCard>
     </CCardGrid>
 
+    <RegisterPager :pages="pages" test-id="ac" />
+
     <CEmptyState v-if="!pending && !failed && !clients.length" data-test-id="ac-empty">
       {{ $t(`${BASE}.empty`) }}
     </CEmptyState>
@@ -189,6 +191,7 @@ import {
   useConfirmDelete,
   useHeldLoading,
   useRBACStore,
+  useClientPages,
 } from '@planetcrust/human-vue'
 import ItemTile from '@/components/ItemTile.vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
@@ -202,6 +205,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useAuthClientsStore } from '../../stores/authClients'
 import { liveVersion, useConsoleStore, workingVersion } from '../../stores/console'
 import PanelMissing from '../shared/PanelMissing.vue'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import AuthClientPanel from './AuthClientPanel.vue'
@@ -315,6 +319,9 @@ const rows = computed(() => [
       }
     }),
 ])
+
+const pages = useClientPages(rows, { resetOn: () => query.value })
+const paged = pages.rows
 
 const load = async () => {
   loading.value = true

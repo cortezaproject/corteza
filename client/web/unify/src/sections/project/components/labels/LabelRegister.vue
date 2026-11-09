@@ -25,7 +25,7 @@
     <CPanel flush>
       <DataTable
         :pt="LIST_PT"
-        :value="rows"
+        :value="paged"
         :loading="loading"
         data-key="labelDefinitionID"
         :row-hover="editable"
@@ -83,6 +83,8 @@
         </template>
       </DataTable>
     </CPanel>
+
+    <RegisterPager :pages="pages" test-id="lbl" />
     <p class="text-xs text-muted-color">{{ $t(`${BASE}.globalNote`) }}</p>
 
     <CDialog
@@ -119,10 +121,12 @@ import { useI18n } from 'vue-i18n'
 import {
   components,
   invalidateLabelCatalogue,
+  useClientPages,
   useConfirmDelete,
   useLabelCatalogue,
 } from '@planetcrust/human-vue'
 import { LIST_PT } from '../../config/projects'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
@@ -152,6 +156,8 @@ const isOwn = d => !!d.projectID && d.projectID !== '0'
 const own = computed(() => definitions.value.filter(isOwn))
 const global = computed(() => definitions.value.filter(d => !isOwn(d)))
 const rows = computed(() => [...own.value, ...global.value])
+const pages = useClientPages(rows)
+const paged = pages.rows
 
 const formVisible = ref(false)
 const editing = ref(null)

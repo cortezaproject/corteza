@@ -26,7 +26,7 @@
     <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : shown"
+        :value="pending ? [] : paged"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -103,7 +103,7 @@
       data-test-id="dpia-grid"
     >
       <CCard
-        v-for="d in shown"
+        v-for="d in paged"
         :key="d.id"
         :title="d.name || $t('project.console.dpia.untitled')"
         :subtitle="componentsLine(d)"
@@ -150,6 +150,8 @@
         </span>
       </button>
     </CCardGrid>
+
+    <RegisterPager :pages="pages" test-id="dpia" />
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="dpia-panel">
@@ -293,6 +295,7 @@ import {
   useConfirmDelete,
   usePresence,
   useHeldLoading,
+  useClientPages,
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -320,6 +323,7 @@ import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import PanelTabs from '../shared/PanelTabs.vue'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
@@ -407,6 +411,9 @@ const shown = computed(() =>
     .filter(d => dpiaMatches(d, query.value))
     .sort((a, b) => (a.name || '').localeCompare(b.name || '')),
 )
+
+const pages = useClientPages(shown, { resetOn: () => query.value })
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {

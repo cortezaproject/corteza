@@ -38,7 +38,7 @@
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : rows"
+        :value="pending ? [] : paged"
         data-key="agentID"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -128,7 +128,7 @@
       data-test-id="ag-grid"
     >
       <CCard
-        v-for="a in rows"
+        v-for="a in paged"
         :key="a.agentID"
         :icon="a.tile.icon"
         :hue="a.tile.hue"
@@ -184,6 +184,8 @@
       </CCard>
     </CCardGrid>
 
+    <RegisterPager :pages="pages" test-id="ag" />
+
     <NewItemDialog
       v-model:visible="dialogOpen"
       :title="$t('project.console.agents.newTitle')"
@@ -200,7 +202,7 @@
 import { cardTile } from '@/utils/itemNav'
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, useHeldLoading } from '@planetcrust/human-vue'
+import { components, useHeldLoading, useClientPages } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -216,6 +218,7 @@ import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { defaultAiProviderID } from '../../config/aiProviders'
 import { useCompanionStore } from '../../stores/companion'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -297,6 +300,9 @@ const rows = computed(() =>
       textMatches(query.value, r.facts.name, r.facts.description),
   ),
 )
+
+const pages = useClientPages(rows, { resetOn: () => [query.value, filter.value] })
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {

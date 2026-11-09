@@ -127,7 +127,7 @@
     <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : shown"
+        :value="pending ? [] : paged"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -203,7 +203,7 @@
       data-test-id="risk-grid"
     >
       <CCard
-        v-for="s in shown"
+        v-for="s in paged"
         :key="s.id"
         :title="s.title || $t('project.console.risk.untitled')"
         :icon="scenarioTile(s).icon"
@@ -234,6 +234,8 @@
         </template>
       </CCard>
     </CCardGrid>
+
+    <RegisterPager :pages="pages" test-id="risk" />
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="risk-panel">
@@ -580,6 +582,7 @@ import {
   useConfirmDelete,
   usePresence,
   useHeldLoading,
+  useClientPages,
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -615,6 +618,7 @@ import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import SectionLead from '../shared/SectionLead.vue'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import StatusPill from '../StatusPill.vue'
 import RiskFrameworkPanel from './RiskFrameworkPanel.vue'
@@ -833,6 +837,11 @@ const shown = computed(() =>
     .filter(s => scenarioMatches(s, filter.value, query.value))
     .sort((a, b) => SEVERITIES.indexOf(b.severity) - SEVERITIES.indexOf(a.severity)),
 )
+
+const pages = useClientPages(shown, {
+  resetOn: () => [frameworkHandle.value, query.value, filter.value],
+})
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {

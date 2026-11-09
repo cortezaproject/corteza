@@ -69,7 +69,7 @@
       data-test-id="ca-grid"
     >
       <CCard
-        v-for="c in rows"
+        v-for="c in paged"
         :key="c.applicationID"
         :icon="c.tile.icon"
         :hue="c.tile.hue"
@@ -134,12 +134,14 @@
         </template>
       </CCard>
     </CCardGrid>
+
+    <RegisterPager :pages="pages" test-id="ca" />
   </div>
 </template>
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
-import { components } from '@planetcrust/human-vue'
+import { components, useClientPages } from '@planetcrust/human-vue'
 import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -155,6 +157,7 @@ import {
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { relativeTime } from '../../utils/time'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import CustomAppEditor from './CustomAppEditor.vue'
@@ -230,6 +233,9 @@ const rows = computed(() =>
       textMatches(query.value, r.facts.name, ...r.facts.modules.map(m => m.name)),
   ),
 )
+
+const pages = useClientPages(rows, { resetOn: () => [query.value, filter.value] })
+const paged = pages.rows
 
 const updatedOf = facts =>
   facts.updatedAt

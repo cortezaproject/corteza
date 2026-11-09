@@ -37,7 +37,7 @@
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : shownRoles"
+        :value="pending ? [] : paged"
         data-key="role"
         row-hover
         :row-class="rowClass"
@@ -153,7 +153,7 @@
       data-test-id="roles-card"
     >
       <CCard
-        v-for="r in shownRoles"
+        v-for="r in paged"
         :key="r.role"
         :title="roleName(r.role)"
         :icon="roleLook(r.role).icon"
@@ -253,6 +253,8 @@
         </template>
       </CCard>
     </CCardGrid>
+
+    <RegisterPager :pages="pages" test-id="role" />
   </div>
 
   <RolePanel
@@ -272,7 +274,13 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, hue, userAvatarPerson, useHeldLoading } from '@planetcrust/human-vue'
+import {
+  components,
+  hue,
+  userAvatarPerson,
+  useHeldLoading,
+  useClientPages,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -291,6 +299,7 @@ import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import { textMatches } from '../../config/registerFilters'
 import RoleChip from './RoleChip.vue'
@@ -355,6 +364,9 @@ const query = ref('')
 const shownRoles = computed(() =>
   listed.value.filter(r => textMatches(query.value, roleName(r.role), t(roleBlurbKey(r.role)))),
 )
+
+const pages = useClientPages(shownRoles, { resetOn: () => query.value })
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {

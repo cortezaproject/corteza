@@ -38,7 +38,7 @@
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : rows"
+        :value="pending ? [] : paged"
         data-key="chatbotID"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -124,7 +124,7 @@
       data-test-id="cb-grid"
     >
       <CCard
-        v-for="c in rows"
+        v-for="c in paged"
         :key="c.chatbotID"
         :icon="c.tile.icon"
         :hue="c.tile.hue"
@@ -184,6 +184,8 @@
       </CCard>
     </CCardGrid>
 
+    <RegisterPager :pages="pages" test-id="cb" />
+
     <NewItemDialog
       v-model:visible="dialogOpen"
       :title="$t(`${BASE}.newTitle`)"
@@ -199,7 +201,7 @@
 import { cardTile } from '@/utils/itemNav'
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, useHeldLoading } from '@planetcrust/human-vue'
+import { components, useHeldLoading, useClientPages } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -215,6 +217,7 @@ import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useCompanionStore } from '../../stores/companion'
 import { useSectionRead } from '../../composables/useAreaCapability'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -293,6 +296,9 @@ const rows = computed(() =>
       textMatches(query.value, r.facts.name, r.facts.journey),
   ),
 )
+
+const pages = useClientPages(rows, { resetOn: () => [query.value, filter.value] })
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {

@@ -58,7 +58,7 @@
     <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : shown"
+        :value="pending ? [] : paged"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -139,7 +139,7 @@
       data-test-id="mr-grid"
     >
       <CCard
-        v-for="r in shown"
+        v-for="r in paged"
         :key="r.id"
         :title="r.name || $t(`${T}.untitled`)"
         :subtitle="scenarioName(r.riskScenarioID)"
@@ -194,12 +194,14 @@
         </template>
       </CCard>
     </CCardGrid>
+
+    <RegisterPager :pages="pages" test-id="mr" />
   </div>
 </template>
 
 <script setup>
 import { ownOver } from '@/utils/itemNav'
-import { components, resourceKind } from '@planetcrust/human-vue'
+import { components, resourceKind, useClientPages } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -211,6 +213,7 @@ import {
   STATUS_TONE,
 } from '../../config/monitoringRules'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
@@ -299,6 +302,9 @@ const shown = computed(() =>
     )
     .sort((a, b) => (a.name || '').localeCompare(b.name || '')),
 )
+
+const pages = useClientPages(shown, { resetOn: () => [query.value, filter.value] })
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {

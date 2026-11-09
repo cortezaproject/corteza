@@ -67,7 +67,7 @@
       <CPanel flush v-if="view === 'list'">
         <DataTable
           :pt="LIST_PT"
-          :value="pending ? [] : rows"
+          :value="pending ? [] : paged"
           data-key="id"
           row-hover
           :row-class="() => 'cursor-pointer'"
@@ -124,7 +124,7 @@
         data-test-id="pwa-grid"
       >
         <CCard
-          v-for="f in rows"
+          v-for="f in paged"
           :key="f.id"
           icon="pi pi-mobile"
           hue="blue"
@@ -184,6 +184,8 @@
       <CEmptyState v-if="!pending && !pwas.length" data-test-id="pwa-empty">
         {{ $t(`${BASE}.${editable ? 'empty' : 'emptyReadOnly'}`) }}
       </CEmptyState>
+
+      <RegisterPager :pages="pages" test-id="pwa" />
     </template>
   </div>
 
@@ -210,7 +212,13 @@
 </template>
 
 <script setup>
-import { components, hue, useConfirmDelete, useHeldLoading } from '@planetcrust/human-vue'
+import {
+  components,
+  hue,
+  useConfirmDelete,
+  useHeldLoading,
+  useClientPages,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -229,6 +237,7 @@ import { useAuthClientsStore } from '../../stores/authClients'
 import { useConsoleStore } from '../../stores/console'
 import { usePwasStore } from '../../stores/pwas'
 import PanelMissing from '../shared/PanelMissing.vue'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import PwaPanel from './PwaPanel.vue'
@@ -362,6 +371,9 @@ const rows = computed(() =>
       }
     }),
 )
+
+const pages = useClientPages(rows, { resetOn: () => [query.value, filter.value] })
+const paged = pages.rows
 
 const load = async () => {
   loading.value = true

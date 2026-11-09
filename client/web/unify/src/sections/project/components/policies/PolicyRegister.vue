@@ -26,7 +26,7 @@
     <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : shown"
+        :value="pending ? [] : paged"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -77,7 +77,7 @@
       data-test-id="policy-grid"
     >
       <CCard
-        v-for="p in shown"
+        v-for="p in paged"
         :key="p.id"
         :title="p.title || $t('project.console.policies.untitled')"
         :subtitle="categoryLine(p)"
@@ -97,6 +97,8 @@
         <template v-else>{{ excerpt(p) }}</template>
       </CCard>
     </CCardGrid>
+
+    <RegisterPager :pages="pages" test-id="policy" />
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="policy-panel">
@@ -312,7 +314,13 @@ import { ownOver } from '@/utils/itemNav'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, useConfirmDelete, usePresence, useHeldLoading } from '@planetcrust/human-vue'
+import {
+  components,
+  useConfirmDelete,
+  usePresence,
+  useHeldLoading,
+  useClientPages,
+} from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
@@ -337,6 +345,7 @@ import { formatDate, relativeTime } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
@@ -403,6 +412,9 @@ const shown = computed(() =>
     .filter(p => policyMatches(p, query.value))
     .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)),
 )
+
+const pages = useClientPages(shown, { resetOn: () => query.value })
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {

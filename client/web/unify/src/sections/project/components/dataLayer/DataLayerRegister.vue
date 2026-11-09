@@ -41,7 +41,7 @@
 
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
-        :value="pending ? [] : shown"
+        :value="pending ? [] : paged"
         data-key="moduleID"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -140,7 +140,7 @@
       data-test-id="dl-grid"
     >
       <CCard
-        v-for="m in shown"
+        v-for="m in paged"
         :key="m.moduleID"
         :icon="identityOf(m).icon"
         :hue="identityOf(m).hue"
@@ -186,6 +186,8 @@
         </template>
       </CCard>
     </CCardGrid>
+
+    <RegisterPager :pages="pages" test-id="dl" />
   </div>
 
   <ModulePanel
@@ -212,7 +214,7 @@
 import PanelMissing from '../shared/PanelMissing.vue'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
-import { components, moduleTile, useHeldLoading } from '@planetcrust/human-vue'
+import { components, moduleTile, useHeldLoading, useClientPages } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -231,6 +233,7 @@ import {
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { useCompanionStore } from '../../stores/companion'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ModulePanel from './ModulePanel.vue'
@@ -289,6 +292,9 @@ const shown = computed(() =>
     textMatches(query.value, m.name, m.meta?.description, fieldExcerpt(m, Infinity)),
   ),
 )
+
+const pages = useClientPages(shown, { resetOn: () => query.value })
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {

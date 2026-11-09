@@ -30,7 +30,7 @@
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : shown"
+        :value="pending ? [] : paged"
         data-key="roleID"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -107,7 +107,7 @@
       data-test-id="eur-grid"
     >
       <CCard
-        v-for="r in shown"
+        v-for="r in paged"
         :key="r.roleID"
         :icon="tileOf(r).icon"
         :hue="tileOf(r).hue"
@@ -144,6 +144,8 @@
         </template>
       </CCard>
     </CCardGrid>
+
+    <RegisterPager :pages="pages" test-id="eur" />
   </div>
 
   <div v-else-if="openId === 'new' || formRole" class="flex flex-col" data-test-id="eur-panel">
@@ -241,7 +243,12 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, useConfirmDelete, useHeldLoading } from '@planetcrust/human-vue'
+import {
+  components,
+  useConfirmDelete,
+  useHeldLoading,
+  useClientPages,
+} from '@planetcrust/human-vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import { cardTile } from '@/utils/itemNav'
 import { isEqual } from 'lodash-es'
@@ -255,6 +262,7 @@ import { useConsoleStore } from '../../stores/console'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserRoleHolders from './EndUserRoleHolders.vue'
@@ -305,6 +313,9 @@ const roles = computed(() => store.endUserRolesFor(props.project))
 const shown = computed(() =>
   roles.value.filter(r => textMatches(query.value, r.name, r.description)),
 )
+
+const pages = useClientPages(shown, { resetOn: () => query.value })
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {

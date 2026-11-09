@@ -71,7 +71,7 @@
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : rows"
+        :value="pending ? [] : paged"
         data-key="id"
         row-hover
         :row-class="a => (editorOpen[a.kind] ? 'cursor-pointer' : '')"
@@ -171,7 +171,7 @@
       data-test-id="au-grid"
     >
       <CCard
-        v-for="a in rows"
+        v-for="a in paged"
         :key="a.id"
         :icon="a.tile.icon"
         :hue="a.tile.hue"
@@ -237,6 +237,8 @@
       </CCard>
     </CCardGrid>
 
+    <RegisterPager :pages="pages" test-id="au" />
+
     <NewItemDialog
       v-model:visible="dialogOpen"
       :title="$t(`${BASE}.newTypes.${newKind}`)"
@@ -258,6 +260,7 @@ import {
   resourceKind,
   useApplicationsStore,
   useHeldLoading,
+  useClientPages,
 } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -275,6 +278,7 @@ import {
 } from '../../config/automations'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useConsoleStore } from '../../stores/console'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -430,6 +434,9 @@ const rows = computed(() =>
       textMatches(query.value, nameOf(r), excerptOf(r), t(`${BASE}.types.${r.kind}`)),
   ),
 )
+
+const pages = useClientPages(rows, { resetOn: () => [query.value, filter.value] })
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {

@@ -90,7 +90,7 @@
         data-test-id="cdn-grid"
       >
         <CCard
-          v-if="showCdnjs"
+          v-if="cdnjsHere"
           icon="pi pi-globe"
           :hue="cdnjs.on ? 'teal' : 'gray'"
           :meta="cdnjs.usedBy.length ? '' : $t(`${BASE}.notInUse`)"
@@ -143,7 +143,7 @@
         </CCard>
 
         <CCard
-          v-for="c in rows"
+          v-for="c in paged"
           :key="c.id"
           :icon="c.ai ? 'pi pi-microchip-ai' : 'pi pi-globe'"
           :hue="c.ai ? 'purple' : 'teal'"
@@ -188,6 +188,8 @@
       <CEmptyState v-if="!pending && !cdns.length" data-test-id="cdn-empty">
         {{ $t(`${BASE}.${editable ? 'empty' : 'emptyReadOnly'}`) }}
       </CEmptyState>
+
+      <RegisterPager :pages="pages" test-id="cdn" />
     </template>
   </div>
 
@@ -214,7 +216,12 @@
 </template>
 
 <script setup>
-import { components, useConfirmDelete, useHeldLoading } from '@planetcrust/human-vue'
+import {
+  components,
+  useClientPages,
+  useConfirmDelete,
+  useHeldLoading,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CDNJS, cdnPayload, STATUSES } from '../../config/cdns'
@@ -226,6 +233,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useCdnsStore } from '../../stores/cdns'
 import { useConsoleStore } from '../../stores/console'
 import PanelMissing from '../shared/PanelMissing.vue'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import CdnPanel from './CdnPanel.vue'
@@ -356,8 +364,14 @@ const rows = computed(() =>
     })),
 )
 
+// The project's own CDNs in pages of 20; the built-in cdnjs entry heads the
+// first page and is not counted.
+const pages = useClientPages(rows, { resetOn: () => [query.value, filter.value] })
+const paged = pages.rows
+const cdnjsHere = computed(() => showCdnjs.value && pages.page.value === 1)
+
 const listRows = computed(() => [
-  ...(showCdnjs.value
+  ...(cdnjsHere.value
     ? [
         {
           id: 'cdnjs',
@@ -373,7 +387,7 @@ const listRows = computed(() => [
         },
       ]
     : []),
-  ...rows.value,
+  ...paged.value,
 ])
 
 const loadAiSystems = async () => {

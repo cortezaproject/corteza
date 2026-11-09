@@ -33,7 +33,7 @@
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : shown"
+        :value="pending ? [] : paged"
         data-key="id"
         :row-hover="canManage"
         :row-class="() => (canManage ? 'cursor-pointer' : '')"
@@ -140,7 +140,7 @@
       data-test-id="eu-grid"
     >
       <CCard
-        v-for="u in shown"
+        v-for="u in paged"
         :key="u.id"
         icon="pi pi-user"
         hue="emerald"
@@ -203,6 +203,8 @@
       </CCard>
     </CCardGrid>
 
+    <RegisterPager :pages="pages" test-id="eu" />
+
     <Menu ref="menuRef" :model="menuModel" popup data-test-id="eu-menu">
       <template #item="{ item, props: menuProps }">
         <a v-bind="menuProps.action" :class="item.class" :data-test-id="`eu-menu-${item.key}`">
@@ -246,6 +248,7 @@ import {
   useConfirmDelete,
   useRBACStore,
   useHeldLoading,
+  useClientPages,
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -256,6 +259,7 @@ import { useConsoleStore } from '../../stores/console'
 import { useImpersonate } from '@/utils/impersonate'
 import { formatDay } from '../../utils/time'
 import PanelMissing from '../shared/PanelMissing.vue'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserPanel from './EndUserPanel.vue'
@@ -332,6 +336,9 @@ const shown = computed(() =>
       textMatches(query.value, u.name, u.email, ...(u.roles || []).map(r => r.name)),
   ),
 )
+
+const pages = useClientPages(shown, { resetOn: () => [query.value, filter.value] })
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {

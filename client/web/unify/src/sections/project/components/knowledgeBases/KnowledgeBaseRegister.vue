@@ -32,7 +32,7 @@
     <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="pending ? [] : shown"
+        :value="pending ? [] : paged"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -115,7 +115,7 @@
       data-test-id="kr-grid"
     >
       <CCard
-        v-for="e in shown"
+        v-for="e in paged"
         :key="e.id"
         :title="e.name || $t(`${T}.untitled`)"
         :subtitle="cardSubtitle(e)"
@@ -157,6 +157,8 @@
         </template>
       </CCard>
     </CCardGrid>
+
+    <RegisterPager :pages="pages" test-id="kr" />
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="kr-panel">
@@ -589,6 +591,7 @@ import {
   useConfirmDelete,
   usePresence,
   useHeldLoading,
+  useClientPages,
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -622,6 +625,7 @@ import PanelMissing from '../shared/PanelMissing.vue'
 import StatusPill from '../StatusPill.vue'
 import ModuleChip from '../shared/ModuleChip.vue'
 import PanelBody from '../shared/PanelBody.vue'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ReviewDialog from './ReviewDialog.vue'
@@ -797,6 +801,9 @@ const shown = computed(() =>
     .filter(e => knowledgeRegisterMatches(e, filter.value, query.value))
     .sort((a, b) => a.name.localeCompare(b.name)),
 )
+
+const pages = useClientPages(shown, { resetOn: () => [query.value, filter.value] })
+const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {
