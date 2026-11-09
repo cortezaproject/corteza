@@ -240,8 +240,6 @@ today:
     breached: Past its deadline by {time}
     due: Due at {time}
     near: Due in {time}
-    open: Open, {priority} priority
-    reminder: Reminder at {time}
   reminder: Reminder
   reminderUntitled: Reminder
   signatures: '{signed} of {needed} signed'

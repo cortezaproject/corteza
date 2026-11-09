@@ -4,7 +4,6 @@
       <span class="text-xs font-semibold uppercase tracking-widest text-primary">
         {{ $t('home.today.now') }}
       </span>
-      <CPill :tone="reason.tone" data-test-id="home-now-reason">{{ reason.text }}</CPill>
       <Button
         v-if="openTo"
         size="small"
@@ -72,16 +71,15 @@ import { markdownLine } from '@planetcrust/human-js'
 import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PRIORITY_TONE, typeSection } from '../../project/config/requests'
+import { typeSection } from '../../project/config/requests'
 import { stageByKey } from '../../project/config/stages'
 import { useRoleText } from '../../project/composables/useRoleText'
 import RequestSlaClock from '../../project/components/requests/RequestSlaClock.vue'
-import { useSlaText } from '../../project/components/requests/useSla'
 import { firstName } from '../greeting'
 import { itemRoute } from '../yourWork'
 import NowActions from './NowActions.vue'
 
-const { CIconTile, CPill } = components
+const { CIconTile } = components
 
 // The one thing first on Today, with what the person needs to act on it: a
 // request's latest message and clock, an approval's signatures, a reminder's
@@ -97,7 +95,6 @@ const emit = defineEmits(['go', 'later', 'done'])
 const $SystemAPI = inject('$SystemAPI')
 const { t, locale } = useI18n()
 const { stageName } = useRoleText()
-const { duration } = useSlaText()
 
 const T = 'project.console.requests'
 const request = computed(() => props.item.row?.request || {})
@@ -150,43 +147,28 @@ const title = computed(() => {
   )
 })
 
+// After the kind: a request's status and priority (and its due time when no
+// clock shows it), who asked for an approval and when, a reminder's time.
 const subtitle = computed(() => {
-  if (props.item.kind !== 'request') return ''
-  const r = request.value
-  return [t(`${T}.statuses.${r.status}`), t(`${T}.priorities.${r.priority}`)].join(' · ')
-})
-
-// Why it is first, in the words and colour of its state.
-const reason = computed(() => {
-  const { kind, row, at } = props.item
+  const { kind, at } = props.item
   if (kind === 'request') {
-    const c = row.clock
-    if (c?.state === 'breached')
-      return {
-        tone: 'negative',
-        text: t('home.today.reason.breached', { time: duration(c.minutes) }),
-      }
-    if (c?.state === 'near')
-      return { tone: 'attention', text: t('home.today.reason.near', { time: duration(c.minutes) }) }
-    if (at) return { tone: 'attention', text: t('home.today.reason.due', { time: time(at) }) }
-    return {
-      tone: PRIORITY_TONE[request.value.priority] || 'neutral',
-      text: t('home.today.reason.open', {
-        priority: t(`${T}.priorities.${request.value.priority}`),
-      }),
-    }
+    const r = request.value
+    return [
+      t(`${T}.statuses.${r.status}`),
+      t(`${T}.priorities.${r.priority}`),
+      !r.sla && at ? t('home.today.reason.due', { time: time(at) }) : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
   }
   if (kind === 'approval') {
     const name = firstName(props.names[String(approval.value.requestedBy)])
     const when = day(approval.value.requestedAt)
-    return {
-      tone: 'violet',
-      text: name
-        ? t('home.today.reason.approval', { name, when })
-        : t('home.today.reason.approvalNoName', { when }),
-    }
+    return name
+      ? t('home.today.reason.approval', { name, when })
+      : t('home.today.reason.approvalNoName', { when })
   }
-  return { tone: 'attention', text: t('home.today.reason.reminder', { time: time(at) }) }
+  return time(at)
 })
 
 // The newest message on a request, else its description.

@@ -66,11 +66,12 @@ The applications are in the topbar's app selector.
     the time now, and the ticks and count of what was done today.
 - Under the header, the Ask box the width of the page. Under that, on the
   left (`lg` and up; one column under it, the work first):
-  - **Now** (`components/NowCard`): the first thing in the queue, why it is
-    first in a pill (late by, due in, due at, asked by whom and when, a
-    reminder's time), its kind's icon in a soft tile (`CIconTile`, the icon
-    and hue of its Service Desk section, of the project, or of reminders) beside its title, and the kind,
-    status and priority under it; a request's
+  - **Now** (`components/NowCard`): the first thing in the queue, its kind's
+    icon in a soft tile (`CIconTile`, the icon and hue of its Service Desk
+    section, of the project, or of reminders) beside its title, and under it
+    the kind with a request's status and priority (and its due time when no
+    clock shows it), who asked for an approval and when, or a reminder's
+    time; a request's
     latest message (else its description) and its SLA bar; an approval's
     signatures so far. What the person can do about it in place
     (`components/NowActions`), each saved at once, with a toast, and Today

@@ -224,7 +224,8 @@ test('today says what waits, puts the late request first and opens it', async ({
 
   // Now: the breached request, with its latest message.
   await expect(byTestId(page, 'home-now-title')).toHaveText('INC-9001 · INC-9001 title')
-  await expect(byTestId(page, 'home-now-reason')).toContainText('Past its deadline')
+  await expect(byTestId(page, 'home-now-sla-9001-state')).toContainText('Breached')
+  await expect(byTestId(page, 'home-now')).not.toContainText('Past its deadline')
   await expect(byTestId(page, 'home-now-latest')).toContainText(
     'All shortlisted candidates vanished',
   )
@@ -347,6 +348,7 @@ test('the Now card acts in place and puts things off', async ({ page }) => {
   // Not now: the next thing comes up, the request goes to the end of Then.
   await byTestId(page, 'home-now-later').click()
   await expect(byTestId(page, 'home-now-title')).toHaveText('Ready for sign-off')
+  await expect(byTestId(page, 'home-now-kind')).toContainText('Asked by Maja')
   await expect(byTestId(page, 'home-then-item').last()).toContainText('INC-9001')
 
   // A gate asking for evidence signs only with a note.

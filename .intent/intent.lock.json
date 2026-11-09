@@ -222,7 +222,7 @@
       "t": "2026-11-07"
     },
     "client/web/unify/e2e/sections/home/home-today.spec.ts": {
-      "h": "daa4cce57e4a",
+      "h": "10605a83b8d5",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-09"
     },
@@ -2392,7 +2392,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/NowCard.vue": {
-      "h": "1fcbd1dc8fc8",
+      "h": "b3112399cb16",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
