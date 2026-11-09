@@ -35,7 +35,7 @@
     </div>
 
     <!-- A request: its latest message and its clock -->
-    <div v-if="item.kind === 'request'" class="grid items-start gap-3 md:grid-cols-[1.3fr_1fr]">
+    <div v-if="item.kind === 'request'" class="flex flex-col gap-3">
       <div v-if="latest" class="rounded-xl bg-emphasis p-3" data-test-id="home-now-latest">
         <div class="text-xs font-semibold uppercase tracking-wide text-muted-color">
           {{ latest.when ? $t('home.today.latest', { when: latest.when }) : chip.label }}
