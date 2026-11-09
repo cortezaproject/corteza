@@ -33,9 +33,6 @@
 
         <section v-if="draft.id" :class="CARD" data-test-id="request-context">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="font-mono text-sm text-muted-color" data-test-id="request-context-ref">
-              {{ draft.ref }}
-            </span>
             <CPill :tone="PRIORITY_TONE[priority]" data-test-id="request-context-priority">
               {{ $t(`${T}.priorities.${priority}`) }}
             </CPill>
