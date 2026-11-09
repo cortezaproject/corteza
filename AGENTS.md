@@ -112,6 +112,9 @@ in CI; `check --changed` is the scoped form.
   something is (a field type, a record page's module, a kind) is a square
   `CTypeChip`; a state it is in (Hidden, Draft, Active, Enabled) is a rounded
   pill (`CPill` or a `rounded` Tag). Never one shape for both.
+- **A card's top right is its status**: the one field every card in the
+  register has (status, state, stage) sits top right in `CCard`'s `aside`;
+  the item's own facts (priority, level, kind, counts) are chips bottom left.
 - **Tests**: run the touched package's suite (e.g. `cd client/web/unify && npx
 vitest run`) before committing behavior changes. Baseline every suite you will
   verify with, e2e included, **before** editing — a failure first seen
