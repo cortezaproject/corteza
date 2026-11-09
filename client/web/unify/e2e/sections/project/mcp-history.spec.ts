@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
-import { byTestId, expect, test } from '../../fixtures'
-import { removeProject } from './_members'
+import { appReady, byTestId, clientsOn, expect, signIn, SIGNED_OUT, test } from '../../fixtures'
+import { addOwnerAndBuilder, removeProject } from './_members'
 
 // Setup › MCP History (components/mcpHistory): every session an MCP client
 // held with the project's MCP server, newest first, opening to its tool
@@ -13,6 +13,9 @@ import { removeProject } from './_members'
 // removed here, through the API.
 const STAMP = Date.now()
 const LABEL = `MCP e2e ${STAMP}`
+const OWNER = `e2e-mcp-owner-${STAMP}@local.dev`
+const BUILDER = `e2e-mcp-builder-${STAMP}@local.dev`
+const PASSWORD = `Members-${STAMP}!A1`
 
 // One MCP session: initialize as `client`, then each call in turn.
 async function mcpSession(
@@ -61,6 +64,7 @@ async function mcpSession(
 
 test.describe.serial('Setup › MCP History', () => {
   let projectID = ''
+  const userIDs: string[] = []
 
   const open = async (page: Page) => {
     const path = `/projects/${projectID}/setup/history`
@@ -91,10 +95,24 @@ test.describe.serial('Setup › MCP History', () => {
     await mcpSession(`${mcp}?maxRisk=read`, token, 'e2e-reader', [
       ['system_project_label_create', { projectID, name: `${LABEL} refused` }],
     ])
+
+    await addOwnerAndBuilder(
+      api,
+      projectID,
+      { owner: OWNER, builder: BUILDER, password: PASSWORD },
+      userIDs,
+    )
+    const roles = await api.system('projectListRoles', { projectID })
+    const builder = roles.set.find((r: any) => r.role === 'builder')
+    await api.system('projectUpdateRole', {
+      projectID,
+      role: 'builder',
+      capabilities: { ...builder.capabilities, 'setup.history': [] },
+    })
   })
 
   test.afterAll(async ({ api }) => {
-    await removeProject(api, projectID, [])
+    await removeProject(api, projectID, userIDs)
   })
 
   test('lists each session newest first with what it amounted to', async ({ page }) => {
@@ -153,5 +171,26 @@ test.describe.serial('Setup › MCP History', () => {
     await expect(byTestId(page, 'mcp-call-denied')).toContainText('DENIED')
     await expect(byTestId(page, 'mcp-call-denied')).toContainText('capped at read')
     await expect(byTestId(page, 'mcp-session-no-changes')).toBeVisible()
+  })
+
+  test.describe('as a builder whose role cannot read it', () => {
+    test.use({ storageState: SIGNED_OUT })
+
+    test('neither finds the history nor reads it', async ({ page }) => {
+      await signIn(page.context(), BUILDER, PASSWORD)
+      await page.goto(`/projects/${projectID}/setup/history`)
+      await appReady(page)
+      await expect(byTestId(page, 'section-restricted')).toContainText('Restricted for your role')
+      await expect(byTestId(page, 'section-labels')).toBeVisible()
+      await expect(byTestId(page, 'section-history')).toHaveCount(0)
+
+      const refused = await clientsOn(page)
+        .system('projectMcpSessions', { projectID })
+        .then(
+          () => 'read',
+          () => 'refused',
+        )
+      expect(refused).toBe('refused')
+    })
   })
 })
