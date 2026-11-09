@@ -27,6 +27,9 @@ const (
 	mcpHistoryMaxPage = 100
 	// mcpChangesScan bounds how many actions of one session's trace are read.
 	mcpChangesScan = 500
+	// mcpSessionIdle is how long the recorder keeps an unused session in
+	// memory; a later call finds its row in the store again.
+	mcpSessionIdle = time.Hour
 )
 
 type (
@@ -35,9 +38,18 @@ type (
 	mcpRecorder struct {
 		store store.Storer
 		log   *zap.Logger
+		now   func() time.Time
 
 		mu       sync.Mutex
-		sessions map[string]*types.McpSession
+		sessions map[string]*recordedSession
+		swept    time.Time
+	}
+
+	// recordedSession is a session row the recorder holds, and when a call
+	// last used it.
+	recordedSession struct {
+		ses  *types.McpSession
+		used time.Time
 	}
 
 	// McpSessionSummary is one MCP session as a project's history lists it:
@@ -95,7 +107,7 @@ type (
 var DefaultMcpRecorder *mcpRecorder
 
 func McpRecorder(s store.Storer, log *zap.Logger) *mcpRecorder {
-	return &mcpRecorder{store: s, log: log, sessions: map[string]*types.McpSession{}}
+	return &mcpRecorder{store: s, log: log, now: time.Now, sessions: map[string]*recordedSession{}}
 }
 
 // Begin records nothing for a call with no transport session or no person
@@ -131,8 +143,11 @@ func (r *mcpRecorder) session(ctx context.Context, call mcpkit.RecordedCall, ide
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	if ses, ok := r.sessions[key]; ok {
-		return ses, nil
+	now := r.now()
+	r.forgetIdle(now)
+	if held, ok := r.sessions[key]; ok {
+		held.used = now
+		return held.ses, nil
 	}
 
 	set, _, err := store.SearchMcpSessions(ctx, r.store, types.McpSessionFilter{
@@ -143,7 +158,7 @@ func (r *mcpRecorder) session(ctx context.Context, call mcpkit.RecordedCall, ide
 		return nil, err
 	}
 	if len(set) > 0 {
-		r.sessions[key] = set[0]
+		r.sessions[key] = &recordedSession{ses: set[0], used: now}
 		return set[0], nil
 	}
 
@@ -167,8 +182,22 @@ func (r *mcpRecorder) session(ctx context.Context, call mcpkit.RecordedCall, ide
 	if err = store.CreateMcpSession(ctx, r.store, ses); err != nil {
 		return nil, err
 	}
-	r.sessions[key] = ses
+	r.sessions[key] = &recordedSession{ses: ses, used: now}
 	return ses, nil
+}
+
+// forgetIdle drops the sessions no call used for mcpSessionIdle, looking at
+// most once a minute; r.mu is held.
+func (r *mcpRecorder) forgetIdle(now time.Time) {
+	if now.Sub(r.swept) < time.Minute {
+		return
+	}
+	r.swept = now
+	for key, held := range r.sessions {
+		if now.Sub(held.used) > mcpSessionIdle {
+			delete(r.sessions, key)
+		}
+	}
 }
 
 // tokenScopes are the scopes on the request's token, space-separated.

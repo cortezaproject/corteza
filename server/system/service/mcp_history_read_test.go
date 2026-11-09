@@ -3,8 +3,10 @@ package service
 import (
 	"context"
 	"testing"
+	"time"
 
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/projectaccess"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
@@ -71,4 +73,34 @@ func TestMcpSummary_Status(t *testing.T) {
 	require.Equal(t, types.McpSessionFailed, status(call(root, types.McpCallRead), call(root, types.McpCallFailed)))
 	require.Equal(t, types.McpSessionReadOnly, status(call(root, types.McpCallRead), call(other, types.McpCallWrite)),
 		"a write into another project does not apply this one's session")
+}
+
+// TestMcpRecorder_ForgetsIdleSessions — the recorder lets go of a session no
+// call used for an hour, and a later call carries on in the same session row.
+func TestMcpRecorder_ForgetsIdleSessions(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	now := time.Now()
+	r := McpRecorder(s, nil)
+	r.now = func() time.Time { return now }
+	ident := a.Authenticated(nextID())
+	call := func(transport string) mcpkit.RecordedCall {
+		return mcpkit.RecordedCall{Session: mcpkit.RecordedSession{ID: transport}, Started: now}
+	}
+
+	first, err := r.session(ctx, call("t-1"), ident)
+	require.NoError(t, err)
+	again, err := r.session(ctx, call("t-1"), ident)
+	require.NoError(t, err)
+	require.Equal(t, first.ID, again.ID)
+	require.Len(t, r.sessions, 1)
+
+	now = now.Add(2 * time.Hour)
+	_, err = r.session(ctx, call("t-2"), ident)
+	require.NoError(t, err)
+	require.Len(t, r.sessions, 1, "the idle session is let go")
+
+	later, err := r.session(ctx, call("t-1"), ident)
+	require.NoError(t, err)
+	require.Equal(t, first.ID, later.ID, "a later call finds the same session row")
 }
