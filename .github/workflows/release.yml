@@ -145,7 +145,6 @@ jobs:
   client-web-test:
     name: 'Web client unit tests'
     runs-on: ubuntu-22.04
-    needs: ['lib-test']
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6
@@ -168,7 +167,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix: { app: [unify] }
-    needs: ['client-web-test']
+    needs: ['lib-test', 'client-web-test']
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6
