@@ -1,6 +1,7 @@
 import { reactive, ref, computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { readableError } from '../companion/shell'
+import { changeTypeOf } from '../config/approvals'
 import { canRaise, canSign } from '../config/gates'
 import { useConsoleStore } from '../stores/console'
 import { formatDate } from '../utils/time'
@@ -176,17 +177,19 @@ export function useGates(project, editable) {
       noteLabel: t(`${BASE}.dialog.${action}.note`),
       confirmLabel: t(`${BASE}.actions.${action === 'edit' ? 'save' : action}`),
       initial: action === 'edit' ? g.request?.note || '' : '',
+      changeType: action === 'edit' ? changeTypeOf(g.request) : action === 'raise' ? 'normal' : '',
       icon: d.icon,
       required: action === 'sign' ? evidence === 'required' : !!d.required,
       danger: !!d.danger,
     })
   }
 
-  const confirmAction = async note => {
+  const confirmAction = async (note, changeType) => {
     const g = dialog.gate
     busy.value = true
     try {
-      if (['raise', 'edit'].includes(dialog.action)) await store.raiseGate(project(), g.key, note)
+      if (['raise', 'edit'].includes(dialog.action))
+        await store.raiseGate(project(), g.key, note, changeType)
       if (dialog.action === 'sign') await store.signGate(project(), g.request.id, note)
       if (dialog.action === 'back') await store.sendBackGate(project(), g.request.id, note)
       dialog.open = false

@@ -346,6 +346,17 @@ console:
     you: you
     or: ' or '
     decisionNeeded: Your decision needed
+    emergency: Emergency change
+    emergencyNote: "Emergency change: the gate's approvers decide it within {target} instead of the normal {normal}."
+    target:
+      days: '{n} day | {n} days'
+      hours: '{n} hour | {n} hours'
+    clock:
+      ok: Decide in {time}
+      near: Decide in {time}
+      breached: Overdue by {time}
+      met: Decided in {time}
+      late: Decided {time} late
     sub:
       gate: '{gate} · {version} · Sent by {name}'
       plain: '{version} · Sent by {name}'
@@ -368,6 +379,8 @@ console:
       version: Version
       by: Sent by
       at: Sent
+      changeType: Change type
+      target: Decision target
       status: Status
     any:
       gate: Any gate
@@ -474,6 +487,15 @@ console:
       save: Save the request
       sign: Sign off
       back: Send back
+    changeType:
+      label: Change type
+      target: 'Decision target: {target}'
+      normal:
+        name: Normal
+        what: Every approver the gate names decides. One send-back returns it to you to revise and resend.
+      emergency:
+        name: Emergency
+        what: The same approvers decide it, to a shorter target.
     dialog:
       optional: '{label} (optional)'
       cancel: Cancel
@@ -530,6 +552,7 @@ console:
     requests:
       progress: '{n} of {of} signed'
       by: Requested by {name} · {when}
+      byEmergency: Requested by {name} as an emergency change · {when}
       signature: 'signed by {name} · {when}'
       sentBack: Sent back by {name} · {when}
       status:
@@ -2304,6 +2327,17 @@ console:
         advisorOn: 'Triage advisor: {from} → {to}'
         advisorProvider: 'Triage advisor provider: {from} → {to}'
         advisorModel: 'Triage advisor model: {from} → {to}'
+        normalDays: 'Normal change decision target: {from} → {to}'
+        emergencyHours: 'Emergency change decision target: {from} → {to}'
+      approvals:
+        title: Approval decision targets
+        lead: Gate approvals are changes, not incidents, so they run to a decision target per change type rather than the P1–P4 policy. The clock stops when every approver has decided or one sends the request back. A new target applies to requests raised after it.
+        normal: Normal change
+        emergency: Emergency change
+        types: Change types
+        why:
+          normal: Every approver the gate names must approve. One send-back returns it to the sender to revise and resend.
+          emergency: The same approvers decide it, to the shorter target. The person raising the request picks it.
       intake:
         lead: How requests filed outside the desk — by a rule, an agent, the API or an automation — are triaged before anyone works them.
         title: Triage advisor

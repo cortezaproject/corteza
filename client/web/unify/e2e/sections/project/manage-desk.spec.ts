@@ -1,10 +1,12 @@
 import {
+  BASE_URL,
   byTestId,
   clientsOn,
   expect as baseExpect,
   signIn,
   SIGNED_OUT,
   shot,
+  STORAGE_STATE,
   test,
   type Api,
 } from '../../fixtures'
@@ -25,7 +27,10 @@ type Page = import('@playwright/test').Page
 // Approvals: its link opens the Service Desk's Gate approvals on that project
 // and version, where they see the approver role they hold and the gate
 // requests of the version picked: the draft's on the draft, the live one's on
-// it.
+// it. An administrator raises an emergency change from a gate's panel; it
+// runs to the 4-hour target, shows its type and clock to the owner, and stays
+// awaiting after the owner's signature while the gate's other role has not
+// signed.
 // A request waiting on them is marked as their decision and its role line
 // awaits them; a signed one names the signer, and a sent-from day past every
 // request leaves nothing. From a request's page
@@ -378,5 +383,62 @@ test.describe.serial('the service desk', () => {
       ).state,
     ).toBe('signed')
     await shot(page, 'manage-desk-approval-signed')
+  })
+
+  test('an emergency change runs to its shorter target and still needs every signer', async ({
+    page,
+    api,
+    browser,
+  }) => {
+    await api.system('projectUpdateGates', {
+      projectID: v2,
+      keys: ['comply', 'govern'],
+      quorum: 'all',
+    })
+    const admin = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+    const adminPage = await admin.newPage()
+    await open(adminPage, `/projects/${v2}/setup/gates?panel=govern`, 'gate-raise-govern')
+    await byTestId(adminPage, 'gate-raise-govern').click()
+    await expect(byTestId(adminPage, 'change-type-normal')).toHaveAttribute('aria-checked', 'true')
+    await expect(byTestId(adminPage, 'change-type-emergency')).toContainText(
+      'Decision target: 4 hours',
+    )
+    await byTestId(adminPage, 'change-type-emergency').click()
+    await byTestId(adminPage, 'gate-note-confirm').click()
+    await expect(byTestId(adminPage, 'gate-panel-requests')).toContainText('as an emergency change')
+    await admin.close()
+
+    const raised = (await api.system('projectGates', { projectID: v2 })).gates.find(
+      (g: any) => g.key === 'govern',
+    ).request
+    expect(raised.changeType).toBe('emergency')
+    expect(Date.parse(raised.decideBy) - Date.parse(raised.requestedAt)).toBe(4 * 36e5)
+
+    await signIn(page.context(), OWNER, PASSWORD)
+    await open(page, desk(v2), 'approvals-inbox')
+    const row = page.locator(
+      `[data-test-id="approval-row-${raised.id}"], [data-test-id="approval-card-${raised.id}"]`,
+    )
+    await expect(byTestId(page, `approval-emergency-${raised.id}`)).toHaveText('Emergency change')
+    await expect(row).toContainText(/Decide in 3h 5\dm|Decide in 4h/)
+    await row.click()
+    await expect(byTestId(page, 'approval-emergency')).toBeVisible()
+    await expect(byTestId(page, 'approval-fact-changeType')).toHaveText('Emergency')
+    await expect(byTestId(page, 'approval-fact-target')).toContainText('4 hours')
+    await expect(byTestId(page, 'approval-clock')).toHaveAttribute('data-state', 'ok')
+    await expect(byTestId(page, 'approval-emergency-note')).toContainText(
+      'instead of the normal 3 days',
+    )
+    await shot(page, 'manage-desk-emergency-change')
+
+    await byTestId(page, 'approval-sign').click()
+    await byTestId(page, 'approval-note').fill(`Reviewed in a hurry ${STAMP}`)
+    await byTestId(page, 'approval-confirm').click()
+    await expect(byTestId(page, 'approval-role-governance-owner')).toContainText('Signed by')
+    expect(
+      (await api.system('projectGates', { projectID: v2 })).gates.find(
+        (g: any) => g.key === 'govern',
+      ).state,
+    ).toBe('awaiting')
   })
 })

@@ -49,6 +49,7 @@ import { components, hue } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../composables/useRoleText'
+import { changeTypeOf } from '../../config/approvals'
 import { roleLook } from '../../config/projectRoles'
 import { useConsoleStore } from '../../stores/console'
 import { formatDate } from '../../utils/time'
@@ -97,7 +98,7 @@ const userName = id => store.userById(id)?.name || String(id)
 const when = iso => formatDate(iso, locale.value)
 
 const requestedLine = computed(() =>
-  t(`${BASE}.requests.by`, {
+  t(`${BASE}.requests.${changeTypeOf(props.request) === 'emergency' ? 'byEmergency' : 'by'}`, {
     name: userName(props.request.requestedBy),
     when: when(props.request.requestedAt),
   }),

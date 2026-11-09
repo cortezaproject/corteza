@@ -45,6 +45,15 @@
             <CTypeChip :icon="stage?.icon" data-test-id="approval-context-type">
               {{ $t(`${INBOX}.kind`) }}
             </CTypeChip>
+            <CTypeChip
+              v-if="emergency"
+              hue="red"
+              filled
+              icon="pi pi-bolt"
+              data-test-id="approval-emergency"
+            >
+              {{ $t(`${INBOX}.emergency`) }}
+            </CTypeChip>
           </div>
           <dl
             class="grid gap-x-4 gap-y-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))]"
@@ -54,9 +63,26 @@
               <dt :class="LABEL">{{ f.label }}</dt>
               <dd class="text-item-title" :data-test-id="`approval-fact-${f.key}`">
                 {{ f.value }}
+                <span
+                  v-if="f.clock"
+                  class="block text-sm font-semibold"
+                  :class="SLA_TEXT[f.clock.state]"
+                  data-test-id="approval-clock"
+                  :data-state="f.clock.state"
+                >
+                  {{ f.clock.text }}
+                </span>
               </dd>
             </div>
           </dl>
+          <p
+            v-if="emergency"
+            class="m-0 px-3 py-2 rounded-lg border text-sm whitespace-normal break-words"
+            :class="EMERGENCY"
+            data-test-id="approval-emergency-note"
+          >
+            {{ emergencyNote }}
+          </p>
           <div
             class="flex rounded-lg overflow-hidden border border-surface"
             data-test-id="approval-steps"
@@ -203,12 +229,16 @@ import { components, hue } from '@planetcrust/human-vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApprovalLines } from '../../composables/useApprovalLines'
+import { useChangeTypes } from '../../composables/useChangeTypes'
 import { useGates } from '../../composables/useGates'
 import { useRoleText } from '../../composables/useRoleText'
+import { changeTypeOf, decisionClock } from '../../config/approvals'
 import { roleLook } from '../../config/projectRoles'
+import { SLA_TEXT } from '../../config/sla'
 import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import { formatDate } from '../../utils/time'
+import { useMinuteNow } from '../requests/useSla'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PartHeading from '../shared/PartHeading.vue'
@@ -252,6 +282,7 @@ const ICON = {
   closed: 'pi pi-minus-circle',
 }
 const STEP_HUE = { signed: 'green', 'sent-back': 'red', lapsed: 'red', closed: 'gray' }
+const EMERGENCY = `${hue('red').bg} ${hue('red').border} ${hue('red').text}`
 
 const { CEntityLabel, CTypeChip } = components
 const { t, locale } = useI18n()
@@ -320,7 +351,36 @@ const facts = computed(() => [
       : userName(props.item.requestedBy),
   },
   { key: 'at', label: t(`${INBOX}.columns.at`), value: when(props.item.requestedAt) },
+  {
+    key: 'changeType',
+    label: t(`${INBOX}.columns.changeType`),
+    value: t(`${BASE}.changeType.${changeTypeOf(props.item)}.name`),
+  },
+  ...(clock.value
+    ? [
+        {
+          key: 'target',
+          label: t(`${INBOX}.columns.target`),
+          value: targetText(clock.value.target),
+          clock: { state: clock.value.state, text: clockText(clock.value) },
+        },
+      ]
+    : []),
 ])
+
+const emergency = computed(() => changeTypeOf(props.item) === 'emergency')
+
+// Where the decision stands against the target it was raised with.
+const minuteNow = useMinuteNow()
+const { targetOf, targetText, clockText } = useChangeTypes()
+const clock = computed(() => decisionClock(props.item, minuteNow.value, store.deskWarn))
+
+const emergencyNote = computed(() =>
+  t(`${INBOX}.emergencyNote`, {
+    target: clock.value ? targetText(clock.value.target) : targetOf('emergency'),
+    normal: targetOf('normal'),
+  }),
+)
 
 // Raised, then awaiting sign-off, then how it ended.
 const steps = computed(() => [

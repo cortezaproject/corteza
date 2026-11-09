@@ -88,6 +88,18 @@ export const advisorSettings = (a = {}) => ({
   model: String(a?.model || ''),
 })
 
+// The decision targets a gate request can run to: a normal change in
+// calendar days, an emergency in hours.
+export const APPROVAL_NORMAL_DAYS = [1, 2, 3, 5, 10]
+export const APPROVAL_EMERGENCY_HOURS = [1, 2, 4, 8]
+
+// The approval decision targets with what is missing filled in: 3 days and
+// 4 hours.
+export const approvalTargets = (a = {}) => ({
+  normalDays: APPROVAL_NORMAL_DAYS.includes(a?.normalDays) ? a.normalDays : 3,
+  emergencyHours: APPROVAL_EMERGENCY_HOURS.includes(a?.emergencyHours) ? a.emergencyHours : 4,
+})
+
 // An LLM provider's name as the desk shows it.
 export const providerName = p =>
   String(p?.meta?.short || p?.handle || p?.provider || p?.llmProviderID || '').trim()
@@ -123,6 +135,9 @@ export const deskChanges = (old, next) => {
   add('advisor.on', x.on, y.on)
   add('advisor.providerID', x.providerID, y.providerID)
   add('advisor.model', x.model, y.model)
+  const [m, n] = [approvalTargets(old.approvals), approvalTargets(next.approvals)]
+  add('approvals.normalDays', m.normalDays, n.normalDays)
+  add('approvals.emergencyHours', m.emergencyHours, n.emergencyHours)
   return out
 }
 

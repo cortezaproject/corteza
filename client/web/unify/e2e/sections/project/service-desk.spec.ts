@@ -1045,6 +1045,42 @@ test.describe.serial('the Service Desk', () => {
       await context.close()
     }
   })
+  test('an administrator gives emergency changes 2 hours with a reason, and it is logged', async ({
+    api,
+    browser,
+  }) => {
+    const { approvals = {}, changeLog = [] } = (await api.system('settingsCurrent')).desk || {}
+    try {
+      const admin = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+      const adminPage = await admin.newPage()
+      await open(adminPage, '/desk/deskSettings', 'desk-approval-targets')
+      await expect(byTestId(adminPage, 'desk-approval-type-emergency')).toContainText(
+        'The same approvers decide it',
+      )
+      await byTestId(adminPage, 'desk-approval-emergencyHours').click()
+      await adminPage.getByRole('option', { name: '2 hours' }).click()
+      await expect(byTestId(adminPage, 'desk-settings-changes')).toHaveText(
+        'Emergency change decision target: 4 hours → 2 hours',
+      )
+      await byTestId(adminPage, 'desk-settings-reason').fill('Releases go out the same morning')
+      await byTestId(adminPage, 'desk-settings-save').click()
+      await expect(byTestId(adminPage, 'desk-log-0')).toContainText(
+        'Emergency change decision target: 4 hours → 2 hours',
+      )
+      await expect
+        .poll(async () => (await api.system('settingsCurrent')).desk?.approvals?.emergencyHours)
+        .toBe(2)
+      await admin.close()
+    } finally {
+      await api.system('settingsUpdate', {
+        values: [
+          { name: 'desk.approvals', value: approvals },
+          { name: 'desk.change-log', value: changeLog },
+        ],
+      })
+    }
+  })
+
   test('an administrator changes a cell of the impact × urgency table: new tickets take its priority, open ones keep theirs', async ({
     api,
     browser,

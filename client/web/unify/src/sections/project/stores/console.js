@@ -284,8 +284,15 @@ export const useConsoleStore = defineStore('project-console', () => {
     return keepGates(project, view)
   }
 
-  async function raiseGate(project, gate, note) {
-    await $SystemAPI.projectRaiseGateRequest({ projectID: project.projectID, gate, note })
+  // Raises a request on a gate, or edits the caller's own open one, as a
+  // normal or emergency change.
+  async function raiseGate(project, gate, note, changeType = 'normal') {
+    await $SystemAPI.projectRaiseGateRequest({
+      projectID: project.projectID,
+      gate,
+      note,
+      changeType,
+    })
     return loadGates(project)
   }
 
@@ -433,6 +440,8 @@ export const useConsoleStore = defineStore('project-console', () => {
   const deskQueues = ref({})
   const deskSla = ref({})
   const deskAdvisor = ref({})
+  // The decision target of each change type of a gate request.
+  const deskApprovalTargets = ref({})
   const deskProviders = ref([])
   const deskSettingsLoaded = ref(false)
   const deskChangeLog = ref([])
@@ -442,6 +451,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     deskQueues.value = desk.queues || {}
     deskSla.value = desk.sla || {}
     deskAdvisor.value = desk.advisor || {}
+    deskApprovalTargets.value = desk.approvals || {}
     deskChangeLog.value = desk.changeLog || []
   }
 
@@ -462,10 +472,10 @@ export const useConsoleStore = defineStore('project-console', () => {
     return deskQueues.value
   }
 
-  // Saves the desk's service levels, queues and triage advisor with why they
-  // change; the server logs the save and answers with its entry.
-  async function saveDeskSettings({ sla, queues, advisor, reason }) {
-    await $SystemAPI.projectRequestDeskSettings({ sla, queues, advisor, reason })
+  // Saves the desk's service levels, queues, triage advisor and approval
+  // decision targets with why they change; the server logs the save.
+  async function saveDeskSettings({ sla, queues, advisor, approvals, reason }) {
+    await $SystemAPI.projectRequestDeskSettings({ sla, queues, advisor, approvals, reason })
     return loadDeskSettings()
   }
 
@@ -835,6 +845,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     saveDeskSettings,
     deskSla,
     deskAdvisor,
+    deskApprovalTargets,
     deskProviders,
     deskSettingsLoaded,
     deskChangeLog,

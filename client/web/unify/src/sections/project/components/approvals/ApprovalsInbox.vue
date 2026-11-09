@@ -76,19 +76,44 @@
             size="sm"
             :icon="r.stage?.icon"
             :hue="r.stage?.hue || 'gray'"
-            :subtitle="r.sub"
             style="flex: 1 1 16rem"
           >
             <template #title>
               {{ r.title }}
-              <span v-if="r.waitsOnMe" class="flex mt-1">
+              <span v-if="r.waitsOnMe || r.emergency" class="flex flex-wrap gap-1.5 mt-1">
                 <CPill
+                  v-if="r.waitsOnMe"
                   tone="orange"
                   icon="pi pi-exclamation-circle"
                   :data-test-id="`approval-decision-${r.id}`"
                 >
                   {{ $t(`${INBOX}.decisionNeeded`) }}
                 </CPill>
+                <CTypeChip
+                  v-if="r.emergency"
+                  hue="red"
+                  filled
+                  icon="pi pi-bolt"
+                  :data-test-id="`approval-emergency-${r.id}`"
+                >
+                  {{ $t(`${INBOX}.emergency`) }}
+                </CTypeChip>
+              </span>
+            </template>
+            <template #subtitle>
+              <span class="whitespace-normal break-words">
+                {{ r.sub }}
+                <template v-if="r.clock">
+                  ·
+                  <span
+                    class="font-semibold"
+                    :class="SLA_TEXT[r.clock.state]"
+                    :data-test-id="`approval-clock-${r.id}`"
+                    :data-state="r.clock.state"
+                  >
+                    {{ r.clock.text }}
+                  </span>
+                </template>
               </span>
             </template>
           </CEntityLabel>
@@ -122,7 +147,7 @@
         v-for="r in rows"
         :key="r.key"
         :title="r.title"
-        :subtitle="r.sub"
+        :subtitle="r.clock ? `${r.sub} · ${r.clock.text}` : r.sub"
         :icon="r.stage?.icon"
         :hue="r.stage?.hue || 'gray'"
         clickable
@@ -149,14 +174,24 @@
             </span>
           </span>
         </div>
-        <template v-if="r.waitsOnMe" #chips>
+        <template v-if="r.waitsOnMe || r.emergency" #chips>
           <CPill
+            v-if="r.waitsOnMe"
             tone="orange"
             icon="pi pi-exclamation-circle"
             :data-test-id="`approval-decision-${r.id}`"
           >
             {{ $t(`${INBOX}.decisionNeeded`) }}
           </CPill>
+          <CTypeChip
+            v-if="r.emergency"
+            hue="red"
+            filled
+            icon="pi pi-bolt"
+            :data-test-id="`approval-emergency-${r.id}`"
+          >
+            {{ $t(`${INBOX}.emergency`) }}
+          </CTypeChip>
         </template>
         <template #meta>
           <span>{{ r.when }}</span>
@@ -172,10 +207,13 @@ import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApprovalLines } from '../../composables/useApprovalLines'
+import { useChangeTypes } from '../../composables/useChangeTypes'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRoleText } from '../../composables/useRoleText'
 import {
   approverRolesOf,
+  changeTypeOf,
+  decisionClock,
   inScope,
   passes,
   rolesHeldBy,
@@ -186,9 +224,11 @@ import {
 } from '../../config/approvals'
 import { CARD_MIN_WIDTH } from '../../config/projects'
 import { textMatches } from '../../config/registerFilters'
+import { SLA_TEXT } from '../../config/sla'
 import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import { formatDate } from '../../utils/time'
+import { useMinuteNow } from '../requests/useSla'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
@@ -274,7 +314,10 @@ const load = async () => {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  if (!store.deskSettingsLoaded) store.loadDeskSettings().catch(() => {})
+})
 
 const rowKey = r => `${r.versionID}-${r.id}`
 
@@ -402,8 +445,18 @@ const rows = computed(() =>
     lines: linesOf(r),
     status: stateText(r),
     when: when(r.requestedAt),
+    emergency: changeTypeOf(r) === 'emergency',
+    clock: clockOf(r),
   })),
 )
+
+// Where the request's decision stands against its target, in words.
+const minuteNow = useMinuteNow()
+const { clockText } = useChangeTypes()
+const clockOf = r => {
+  const c = decisionClock(r, minuteNow.value, store.deskWarn)
+  return c && { state: c.state, text: clockText(c) }
+}
 
 // Every project's chain name, by its root.
 const chainNames = computed(() =>

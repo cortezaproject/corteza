@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   approverRolesOf,
+  changeTypeOf,
+  decisionClock,
   inScope,
   passes,
   roleLines,
@@ -150,5 +152,61 @@ describe('approverRolesOf', () => {
 
   it('names none for a person who holds no approving role', () => {
     expect(approverRolesOf(held, '4')).toEqual([])
+  })
+})
+
+describe('decision clock', () => {
+  const at = Date.parse('2026-11-09T08:00:00Z')
+  const h = n => n * 36e5
+  const iso = ms => new Date(ms).toISOString()
+  const emergency = over =>
+    item({
+      changeType: 'emergency',
+      requestedAt: iso(at),
+      decideBy: iso(at + h(4)),
+      ...over,
+    })
+
+  it('reads a request raised before change types as normal, with no clock', () => {
+    expect(changeTypeOf(item())).toBe('normal')
+    expect(changeTypeOf(emergency())).toBe('emergency')
+    expect(decisionClock(item(), at)).toBeNull()
+  })
+
+  it('runs down to the target, near it past the warning share, then over it', () => {
+    expect(decisionClock(emergency(), at + h(1))).toEqual({
+      state: 'ok',
+      minutes: 180,
+      target: 240,
+    })
+    expect(decisionClock(emergency(), at + h(3.5))).toEqual({
+      state: 'near',
+      minutes: 30,
+      target: 240,
+    })
+    expect(decisionClock(emergency(), at + h(5))).toEqual({
+      state: 'breached',
+      minutes: 60,
+      target: 240,
+    })
+  })
+
+  it('stops at the last signature or a send-back: met inside the target, late past it', () => {
+    expect(
+      decisionClock(emergency({ state: 'signed', signedAt: iso(at + h(2)) }), at + h(9)),
+    ).toEqual({ state: 'met', minutes: 120, target: 240 })
+    expect(
+      decisionClock(emergency({ state: 'sent-back', sentBackAt: iso(at + h(6)) }), at + h(9)),
+    ).toEqual({ state: 'late', minutes: 120, target: 240 })
+  })
+
+  it('has no clock once the request lapsed or closed undecided', () => {
+    expect(decisionClock(emergency({ state: 'lapsed' }), at)).toBeNull()
+    expect(decisionClock(emergency({ state: 'closed' }), at)).toBeNull()
+  })
+
+  it('reads a gate panel request by its status', () => {
+    const r = { status: 'open', requestedAt: iso(at), decideBy: iso(at + h(4)) }
+    expect(decisionClock(r, at + h(1)).state).toBe('ok')
   })
 })

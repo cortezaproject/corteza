@@ -12,7 +12,15 @@
       :sla="draft.sla"
       :editable="canEdit"
       @update="draft.sla = $event"
-    />
+    >
+      <template #after-standard>
+        <DeskApprovalTargets
+          :approvals="draft.approvals"
+          :editable="canEdit"
+          @update="draft.approvals = $event"
+        />
+      </template>
+    </DeskSlaPolicies>
     <DeskQueues
       v-else-if="tab === 'queues'"
       :queues="draft.queues"
@@ -78,17 +86,19 @@
 import { components, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { advisorSettings, deskChanges, slaSettings } from '../../config/sla'
+import { advisorSettings, approvalTargets, deskChanges, slaSettings } from '../../config/sla'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import DeskAdvisor from './DeskAdvisor.vue'
+import DeskApprovalTargets from './DeskApprovalTargets.vue'
 import DeskChangeLog from './DeskChangeLog.vue'
 import DeskQueues from './DeskQueues.vue'
 import DeskSlaPolicies from './DeskSlaPolicies.vue'
 import { useDeskChanges } from './useDeskChanges'
 
-// Desk settings: the service levels requests are raised with, who owns each
-// queue, the triage advisor, and the log of every change. Each tab edits one draft; the Save bar
+// Desk settings: the service levels requests are raised with, the decision
+// targets of gate requests, who owns each queue, the triage advisor, and the
+// log of every change. Each tab edits one draft; the Save bar
 // lists what it changes and saves it with why, and the server logs it.
 // Whoever may manage the organisation's settings changes them; the rest of
 // the desk reads them.
@@ -112,6 +122,7 @@ const stored = () => ({
   sla: slaSettings(store.deskSla),
   queues: JSON.parse(JSON.stringify(store.deskQueues || {})),
   advisor: advisorSettings(store.deskAdvisor),
+  approvals: approvalTargets(store.deskApprovalTargets),
 })
 const draft = ref(stored())
 const reason = ref('')
@@ -121,13 +132,18 @@ const reset = () => {
 }
 const changes = computed(() =>
   deskChanges(
-    { sla: store.deskSla, queues: store.deskQueues, advisor: store.deskAdvisor },
+    {
+      sla: store.deskSla,
+      queues: store.deskQueues,
+      advisor: store.deskAdvisor,
+      approvals: store.deskApprovalTargets,
+    },
     draft.value,
   ),
 )
 // What another tab or session saved shows, unless this one has edits.
 watch(
-  () => [store.deskSla, store.deskQueues, store.deskAdvisor],
+  () => [store.deskSla, store.deskQueues, store.deskAdvisor, store.deskApprovalTargets],
   () => !changes.value.length && reset(),
 )
 

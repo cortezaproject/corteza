@@ -90,3 +90,34 @@ export const roleLines = (item, holders) =>
     if (item.state !== 'open') return { role, state: 'unsigned', ids }
     return { role, state: ids.length ? 'awaiting' : 'nobody', ids }
   })
+
+// A request's change type: normal, or an emergency decided to a shorter
+// target. A request raised before change types is normal.
+export const CHANGE_TYPES = ['normal', 'emergency']
+export const changeTypeOf = item => (item?.changeType === 'emergency' ? 'emergency' : 'normal')
+
+const MINUTE = 6e4
+
+// Where a request's decision stands against its target: `ok` or `near` (the
+// warning share of the target used) with the minutes left, `breached` with
+// the minutes over, then once signed or sent back `met` with the minutes it
+// took or `late` with the minutes over. None for a request without a target,
+// or one that lapsed or closed undecided.
+export const decisionClock = (item, now = Date.now(), warn = 0.75) => {
+  if (!item?.decideBy || !item?.requestedAt) return null
+  const start = Date.parse(item.requestedAt)
+  const due = Date.parse(item.decideBy)
+  const target = Math.round((due - start) / MINUTE)
+  const state = item.state || item.status
+  const stop = state === 'signed' ? item.signedAt : state === 'sent-back' ? item.sentBackAt : ''
+  if (stop) {
+    const at = Date.parse(stop)
+    return at <= due
+      ? { state: 'met', minutes: Math.round((at - start) / MINUTE), target }
+      : { state: 'late', minutes: Math.round((at - due) / MINUTE), target }
+  }
+  if (state !== 'open') return null
+  if (now > due) return { state: 'breached', minutes: Math.round((now - due) / MINUTE), target }
+  const used = (now - start) / (due - start)
+  return { state: used >= warn ? 'near' : 'ok', minutes: Math.round((due - now) / MINUTE), target }
+}

@@ -47,6 +47,8 @@
       </div>
     </CPanel>
 
+    <slot name="after-standard" />
+
     <CPanel flush data-test-id="desk-sla-matrix">
       <div class="flex flex-col gap-0.5 px-4 pt-3 pb-2 border-b border-surface">
         <span class="text-item-title">{{ $t(`${S}.matrix`) }}</span>

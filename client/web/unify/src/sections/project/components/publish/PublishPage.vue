@@ -276,6 +276,7 @@
       :note-label="$t(`${G}.dialog.raise.note`)"
       :confirm-label="$t(`${P}.approval.request`, { count: toRequest.length }, toRequest.length)"
       icon="pi pi-send"
+      change-type="normal"
       :busy="requesting"
       @confirm="requestAll"
     />
@@ -523,10 +524,10 @@ const goLiveLines = computed(() => [
   t(`${P}.goLive.readOnly`),
 ])
 
-const requestAll = async note => {
+const requestAll = async (note, changeType) => {
   requesting.value = true
   try {
-    for (const g of toRequest.value) await store.raiseGate(props.project, g.key, note)
+    for (const g of toRequest.value) await store.raiseGate(props.project, g.key, note, changeType)
     requestOpen.value = false
   } catch (err) {
     $toast?.toastErrorHandler(readableError(err) || t(`${G}.actionFailed`))(err)

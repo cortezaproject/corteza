@@ -1,4 +1,5 @@
 import { useI18n } from 'vue-i18n'
+import { useChangeTypes } from '../../composables/useChangeTypes'
 import { monthLabel } from '../../config/desk'
 import { PRIORITY_BY_NUMBER, providerName } from '../../config/sla'
 import { queuesOf, stageByKey } from '../../config/stages'
@@ -15,6 +16,7 @@ export const useDeskChanges = () => {
   const { t, locale } = useI18n()
   const store = useConsoleStore()
   const { duration } = useSlaText()
+  const { days, hours } = useChangeTypes()
 
   const queueNames = Object.fromEntries(
     stageByKey('manage')
@@ -56,6 +58,11 @@ export const useDeskChanges = () => {
     if (part === 'sla' && key === 'warnPct')
       return t(`${S}.changes.warnPct`, { from: old, to: next })
     if (part === 'sla') return t(`${S}.changes.${key}`, { from: onOff(old), to: onOff(next) })
+    if (part === 'approvals')
+      return t(`${S}.changes.${key}`, {
+        from: key === 'normalDays' ? days(Number(old)) : hours(Number(old)),
+        to: key === 'normalDays' ? days(Number(next)) : hours(Number(next)),
+      })
     if (part === 'advisor' && key === 'on')
       return t(`${S}.changes.advisorOn`, { from: onOff(old), to: onOff(next) })
     if (part === 'advisor' && key === 'providerID')

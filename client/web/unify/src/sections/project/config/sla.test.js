@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   advisorSettings,
   activeClock,
+  approvalTargets,
   bySla,
   classFor,
   DEFAULT_MATRIX,
@@ -259,5 +260,28 @@ describe('the impact × urgency table', () => {
     expect(
       deskChanges({ sla: {}, queues: {} }, { sla: slaSettings({ matrix }), queues: {} }),
     ).toEqual([{ field: 'sla.matrix.medium.medium', old: '3', new: '2' }])
+  })
+})
+
+describe('approval decision targets', () => {
+  it('fills in 3 days and 4 hours, and refuses a value outside the choices', () => {
+    expect(approvalTargets()).toEqual({ normalDays: 3, emergencyHours: 4 })
+    expect(approvalTargets({ normalDays: 7, emergencyHours: 2 })).toEqual({
+      normalDays: 3,
+      emergencyHours: 2,
+    })
+  })
+
+  it('lists a changed target as the server logs it, and the defaults spelled out as none', () => {
+    const base = { sla: {}, queues: {} }
+    expect(deskChanges(base, { ...base, approvals: { normalDays: 5, emergencyHours: 2 } })).toEqual(
+      [
+        { field: 'approvals.normalDays', old: '3', new: '5' },
+        { field: 'approvals.emergencyHours', old: '4', new: '2' },
+      ],
+    )
+    expect(deskChanges(base, { ...base, approvals: { normalDays: 3, emergencyHours: 4 } })).toEqual(
+      [],
+    )
   })
 })
