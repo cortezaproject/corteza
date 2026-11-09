@@ -18,7 +18,7 @@
       >
         <div
           v-if="group.label"
-          class="flex items-baseline justify-between gap-2 px-3 pt-4 pb-2 text-xs font-bold tracking-widest uppercase text-muted-color"
+          class="flex items-baseline justify-between gap-2 px-2 pt-4 pb-2 text-xs font-bold tracking-widest uppercase text-muted-color"
           data-nav-part="heading"
         >
           <span>{{ group.label }}</span>
