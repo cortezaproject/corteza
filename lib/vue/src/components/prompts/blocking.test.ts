@@ -120,7 +120,7 @@ describe('a toast workflow prompt', () => {
       title: 'Approve the import',
       leads: true,
     })
-    expect(first.bind?.()).toMatchObject({ payload: store.value.prompts[0].payload, size: 'small' })
+    expect(first.bind?.()).toMatchObject({ payload: store.value.prompts[0].payload })
   })
 
   it('shows the severity of its variant, else of its button, else info', () => {

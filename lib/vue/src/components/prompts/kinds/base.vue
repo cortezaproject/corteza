@@ -13,13 +13,6 @@ export default {
       type: Object,
       default: () => ({}),
     },
-
-    // The size of the kind's own buttons: `small` in a toast card, the
-    // default in the dialog.
-    size: {
-      type: String,
-      default: undefined,
-    },
   },
 
   computed: {

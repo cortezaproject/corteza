@@ -39,7 +39,7 @@
 
     <div class="flex justify-end">
       <Button
-        :size="size"
+        size="small"
         :disabled="loading"
         :label="pVal('buttonLabel', tF('general.label.submit', 'Submit'))"
         @click="$emit('submit', { value: encodeValue() })"

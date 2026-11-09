@@ -13,15 +13,7 @@ const ButtonStub = {
 const v = (value: unknown, type = 'String') => ({ '@value': value, '@type': type })
 const payload = { message: v('Go on?'), options: v(['a', 'b'], 'Array'), type: v('select') }
 
-const sizes = (kind: any, size?: string) =>
-  mount(kind, {
-    props: { payload, ...(size ? { size } : {}) },
-    global: { stubs: { Button: ButtonStub }, mocks: { $t: (k: string) => k, $te: () => false } },
-  })
-    .findAll('button')
-    .map(b => b.attributes('data-size'))
-
-// A prompt's buttons are small in a toast card and the default size in the dialog.
+// A prompt's buttons are small, in a toast card and in the dialog alike.
 describe('prompt kind buttons', () => {
   for (const [name, kind] of Object.entries({
     CPromptAlert,
@@ -29,11 +21,18 @@ describe('prompt kind buttons', () => {
     CPromptInput,
     CPromptOptions,
   })) {
-    it(`${name} takes the size it is given`, () => {
-      const small = sizes(kind, 'small')
-      expect(small.length).toBeGreaterThan(0)
-      expect(small.every(s => s === 'small')).toBe(true)
-      expect(sizes(kind).every(s => s === 'default')).toBe(true)
+    it(`${name} has only small buttons`, () => {
+      const sizes = mount(kind as any, {
+        props: { payload },
+        global: {
+          stubs: { Button: ButtonStub },
+          mocks: { $t: (k: string) => k, $te: () => false },
+        },
+      })
+        .findAll('button')
+        .map(b => b.attributes('data-size'))
+      expect(sizes.length).toBeGreaterThan(0)
+      expect(sizes.every(s => s === 'small')).toBe(true)
     })
   }
 })

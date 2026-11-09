@@ -101,7 +101,7 @@ watch(
         title: getTitle(entry.prompt),
         leads: !entry.passive,
         component: entry.component,
-        bind: () => ({ payload: entry.prompt.payload, loading: store.isLoading, size: 'small' }),
+        bind: () => ({ payload: entry.prompt.payload, loading: store.isLoading }),
         on: { submit: (input: any) => resumePrompt(entry.prompt, input) },
         onClose: () => handleHide(entry),
       })
