@@ -7,9 +7,6 @@
     data-test-id="home-ask"
     @submit.prevent="$emit('ask', question)"
   >
-    <span class="text-xs font-semibold uppercase tracking-widest text-muted-color">
-      {{ $t('home.today.ask') }}
-    </span>
     <div class="flex items-start gap-2">
       <Textarea
         id="home-ask-input"
