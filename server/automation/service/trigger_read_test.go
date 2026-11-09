@@ -35,13 +35,13 @@ func TestTriggerFindByIDNeedsTheWorkflowsRead(t *testing.T) {
 	closed := &types.Workflow{ID: 9102, Handle: "closed_wf", CreatedAt: *now()}
 	require.NoError(t, store.CreateAutomationWorkflow(ctx, s, open, closed))
 
-	onOpen := &types.Trigger{ID: 9103, WorkflowID: open.ID, EventType: "onManual", ResourceType: "system", CreatedAt: *now()}
-	onClosed := &types.Trigger{ID: 9104, WorkflowID: closed.ID, EventType: "onManual", ResourceType: "system", CreatedAt: *now()}
+	onOpen := &types.Trigger{ID: 9103, WorkflowID: open.ID, EventType: "onManual", ResourceType: "system", Enabled: true, CreatedAt: *now()}
+	onClosed := &types.Trigger{ID: 9104, WorkflowID: closed.ID, EventType: "onManual", ResourceType: "system", Enabled: true, CreatedAt: *now()}
 	require.NoError(t, store.CreateAutomationTrigger(ctx, s, onOpen, onClosed))
 
 	managed := &types.Workflow{ID: 9105, Handle: "managed_wf", CreatedAt: *now()}
 	require.NoError(t, store.CreateAutomationWorkflow(ctx, s, managed))
-	onManaged := &types.Trigger{ID: 9106, WorkflowID: managed.ID, EventType: "onManual", ResourceType: "system", CreatedAt: *now()}
+	onManaged := &types.Trigger{ID: 9106, WorkflowID: managed.ID, EventType: "onManual", ResourceType: "system", Enabled: true, CreatedAt: *now()}
 	require.NoError(t, store.CreateAutomationTrigger(ctx, s, onManaged))
 
 	svc := &trigger{store: s, ac: triggerReadAC{
@@ -64,4 +64,21 @@ func TestTriggerFindByIDNeedsTheWorkflowsRead(t *testing.T) {
 	got, err = svc.FindByID(ctx, onClosed.ID)
 	require.Error(t, err)
 	require.Nil(t, got)
+
+	listed := func(f types.TriggerFilter) []uint64 {
+		set, _, err := svc.Search(ctx, f)
+		require.NoError(t, err)
+		ids := make([]uint64, 0, len(set))
+		for _, t := range set {
+			ids = append(ids, t.ID)
+		}
+		return ids
+	}
+
+	require.ElementsMatch(t, []uint64{onOpen.ID, onManaged.ID}, listed(types.TriggerFilter{}))
+	require.Empty(t, listed(types.TriggerFilter{WorkflowID: []string{"9102"}}))
+	require.ElementsMatch(t, []uint64{onOpen.ID}, listed(types.TriggerFilter{WorkflowID: []string{"9101", "9102"}}))
+
+	svc.ac = triggerReadAC{}
+	require.Empty(t, listed(types.TriggerFilter{}))
 }

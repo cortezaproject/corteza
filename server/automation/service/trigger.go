@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"strconv"
 	"sync"
 	"time"
 
@@ -82,9 +83,14 @@ func Trigger(log *zap.Logger, opt options.WorkflowOpt) *trigger {
 // onSearch is the generated Search body handler.
 //
 // The recordAction wrapper, aProps and the standard CanSearchTriggers access
-// check are owned by the generated trigger.gen.go. This returns the (possibly
-// label-augmented) input filter as f, preserving the original behaviour.
+// check are owned by the generated trigger.gen.go. The search holds only the
+// triggers of workflows in VisibleWorkflowIDs; f is the input filter so
+// narrowed, and label-augmented.
 func (svc *trigger) onSearch(ctx context.Context, filter types.TriggerFilter, wap *triggerActionProps) (rr types.TriggerSet, f types.TriggerFilter, err error) {
+	if filter.WorkflowID, err = svc.visibleOf(ctx, filter.WorkflowID); err != nil {
+		return rr, filter, err
+	}
+
 	if len(filter.Labels) > 0 {
 		filter.LabeledIDs, err = label.Search(
 			ctx,
@@ -810,6 +816,30 @@ func (svc *trigger) VisibleWorkflowIDs(ctx context.Context) ([]uint64, error) {
 	out := make([]uint64, 0, len(set))
 	for _, wf := range set {
 		out = append(out, wf.ID)
+	}
+	return out, nil
+}
+
+// visibleOf is the workflow IDs of a trigger filter narrowed to the visible
+// ones: all of them when none were asked for, and "0" alone when none is
+// visible, so the narrowed filter never reads as unfiltered.
+func (svc *trigger) visibleOf(ctx context.Context, asked []string) ([]string, error) {
+	ids, err := svc.VisibleWorkflowIDs(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	want := make(map[string]bool, len(asked))
+	for _, id := range asked {
+		want[id] = true
+	}
+
+	out := []string{"0"}
+	for _, id := range ids {
+		s := strconv.FormatUint(id, 10)
+		if len(asked) == 0 || want[s] {
+			out = append(out, s)
+		}
 	}
 	return out, nil
 }

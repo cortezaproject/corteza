@@ -2,7 +2,6 @@ package rest
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/crusttech/human/server/automation/rest/request"
 	"github.com/crusttech/human/server/automation/service"
@@ -19,7 +18,6 @@ type (
 			Update(ctx context.Context, upd *types.Trigger) (*types.Trigger, error)
 			DeleteByID(ctx context.Context, triggerID uint64) error
 			UndeleteByID(ctx context.Context, triggerID uint64) error
-			VisibleWorkflowIDs(ctx context.Context) ([]uint64, error)
 		}
 	}
 
@@ -55,36 +53,8 @@ func (ctrl Trigger) makeFilter(ctx context.Context, r *request.TriggerList) (typ
 		return f, err
 	}
 
-	if f.Sorting, err = filter.NewSorting(r.Sort); err != nil {
-		return f, err
-	}
-
-	f.WorkflowID, err = ctrl.visibleWorkflowIDs(ctx, f.WorkflowID)
+	f.Sorting, err = filter.NewSorting(r.Sort)
 	return f, err
-}
-
-// visibleWorkflowIDs narrows a trigger search to the workflows whose triggers
-// the caller may see; a trigger has no read of its own.
-func (ctrl Trigger) visibleWorkflowIDs(ctx context.Context, asked []string) ([]string, error) {
-	ids, err := ctrl.trigger.VisibleWorkflowIDs(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	want := make(map[string]bool, len(asked))
-	for _, id := range asked {
-		want[id] = true
-	}
-
-	// None visible still has to narrow the search, to none.
-	out := []string{"0"}
-	for _, id := range ids {
-		s := strconv.FormatUint(id, 10)
-		if len(asked) == 0 || want[s] {
-			out = append(out, s)
-		}
-	}
-	return out, nil
 }
 
 // beforeCreate fills the complex/hook-managed fields onto the resource
