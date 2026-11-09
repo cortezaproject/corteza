@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import CAgentChat from './CAgentChat.vue'
+import CAgentConversations from './CAgentConversations.vue'
 import { makeAgentChatTranslations } from './translations'
 
 // The real one asks through PrimeVue's confirm dialog; here it confirms at once.
@@ -26,7 +27,9 @@ const stored = (id: string, question: string, title = '') => ({
 })
 
 // The drawer's chat: agents offered by the sidebar, the list beside it.
-function mountDrawer(opts: { agents?: any[]; history?: Record<string, any[]>; extra?: any } = {}) {
+function mountDrawer(
+  opts: { agents?: any[]; history?: Record<string, any[]>; extra?: any; props?: any } = {},
+) {
   setActivePinia(createPinia())
   const history = opts.history || {}
   const api = {
@@ -43,7 +46,7 @@ function mountDrawer(opts: { agents?: any[]; history?: Record<string, any[]>; ex
     ...opts.extra,
   }
   const w = mount(CAgentChat, {
-    props: { translations, listPlacement: 'beside' },
+    props: { translations, listPlacement: 'beside', ...opts.props },
     global: { provide: { $SystemAPI: api } },
     attachTo: document.body,
   })
@@ -181,5 +184,32 @@ describe('CAgentChat conversation list beside the drawer', () => {
       row('A failing question').querySelector('[data-testid="agent-list-failed"]'),
     ).not.toBeNull()
     expect(row('A fine question').querySelector('[data-testid="agent-list-failed"]')).toBeNull()
+  })
+})
+
+// The Assistant's page: the chat shows no list of its own; the sidebar's
+// CAgentConversations shows the same conversations, and a pick there opens
+// in the chat.
+describe('CAgentChat with the list beside it in the host', () => {
+  it('shows no list and no ☰, and follows a pick in CAgentConversations', async () => {
+    const { w, api } = mountDrawer({
+      history: { '1': [stored('7', 'Which page am I on?')] },
+      props: { listPlacement: 'none' },
+    })
+    const aside = mount(CAgentConversations, {
+      props: { translations },
+      global: { provide: { $SystemAPI: api } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    expect(panel()).toBeNull()
+    expect(w.find('[data-testid="agent-list-toggle"]').exists()).toBe(false)
+    expect(aside.find('[data-testid="agent-list-collapse"]').exists()).toBe(false)
+
+    await aside.find('[data-testid="agent-list-item"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="agent-chat-title"]').text()).toContain('Which page am I on?')
+    aside.unmount()
   })
 })

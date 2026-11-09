@@ -4242,9 +4242,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/agent/CAgentChat.list.test.ts": {
-      "h": "defd5d17b60e",
+      "h": "0ba032daa79e",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentChat.queue.test.ts": {
       "h": "ba85876fbf47",
@@ -4262,9 +4262,19 @@
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "22bc610780a1",
+      "h": "fc9c95870fbf",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-09"
+    },
+    "lib/vue/src/components/agent/CAgentConversations.gallery.ts": {
+      "h": "d55cbcebcf94",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-11-09"
+    },
+    "lib/vue/src/components/agent/CAgentConversations.vue": {
+      "h": "d7df2557e2f9",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentSidebar.vue": {
       "h": "809b8a8a48c6",
@@ -4297,9 +4307,9 @@
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CConversationList.vue": {
-      "h": "aa2a80d100ba",
+      "h": "ce208ce31c2a",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CConversationTabs.vue": {
       "h": "c9e5ae98c943",
@@ -4316,10 +4326,15 @@
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-06"
     },
-    "lib/vue/src/components/agent/index.ts": {
-      "h": "e25e8f06e957",
+    "lib/vue/src/components/agent/conversationList.ts": {
+      "h": "3163f3bebeeb",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-11-09"
+    },
+    "lib/vue/src/components/agent/index.ts": {
+      "h": "1846b0e3522a",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/sidebarAgents.test.ts": {
       "h": "8857d2ea8b4b",
@@ -6177,9 +6192,9 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "1913be4e4e7b",
+      "h": "6b2516f5f1a0",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-09"
     },
     "lib/vue/src/libs/url.ts": {
       "h": "2ce73c48a4fa",

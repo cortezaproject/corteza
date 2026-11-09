@@ -159,6 +159,7 @@ export { emojiData } from './components'
 export { CChatbotInbox, makeChatbotInboxTranslations } from './components'
 export {
   CAgentChat,
+  CAgentConversations,
   CAgentSidebar,
   CAgentSidebarButton,
   CChatMessages,

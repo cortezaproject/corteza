@@ -13,6 +13,7 @@
         @click="onNew"
       />
       <Button
+        v-if="collapseIcon"
         :icon="collapseIcon"
         severity="secondary"
         variant="text"
@@ -170,7 +171,8 @@ const props = defineProps({
     type: Array as () => { id: string; label: string }[],
     default: () => [],
   },
-  // The icon that folds the list away, pointing where it goes.
+  // The icon that folds the list away, pointing where it goes; none for a
+  // list that stays.
   collapseIcon: {
     type: String,
     default: 'pi pi-chevron-right',

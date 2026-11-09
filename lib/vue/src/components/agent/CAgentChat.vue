@@ -21,7 +21,12 @@
       </div>
       <!-- Brings the folded conversation list back -->
       <Button
-        v-if="agentStore.activeAgentID && visibleAgents.length > 0 && !listShown"
+        v-if="
+          listPlacement !== 'none' &&
+          agentStore.activeAgentID &&
+          visibleAgents.length > 0 &&
+          !listShown
+        "
         icon="pi pi-bars"
         severity="secondary"
         variant="text"
@@ -38,8 +43,9 @@
     </div>
 
     <!-- The person's conversations. In the drawer the list stays beside it,
-         over the page; in a page block it slides over the chat. -->
-    <Teleport to="body" :disabled="listPlacement !== 'beside'">
+         over the page; in a page block it slides over the chat; with 'none'
+         the host shows it (CAgentConversations). -->
+    <Teleport v-if="listPlacement !== 'none'" to="body" :disabled="listPlacement !== 'beside'">
       <Transition
         enter-active-class="transition duration-150 ease-out"
         :enter-from-class="
@@ -183,7 +189,8 @@ import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import { sidebarAgents } from './sidebarAgents'
 import CConversationList from './CConversationList.vue'
 import type { AgentChatTranslations } from './translations'
-import { applyRunEvent, endsInFailure, newRun, noticeMessage, toChatMessages } from './chatRun'
+import { applyRunEvent, newRun, noticeMessage, toChatMessages } from './chatRun'
+import { conversationName, useConversationList } from './conversationList'
 
 const props = defineProps({
   translations: {
@@ -203,9 +210,10 @@ const props = defineProps({
     default: '',
   },
   // Where the conversation list opens: 'beside' the chat's drawer, over the
-  // page, or 'over' the chat itself (a page block).
+  // page, or 'over' the chat itself (a page block); 'none' when the host shows
+  // it beside the chat (the Assistant page's sidebar).
   listPlacement: {
-    type: String as () => 'beside' | 'over',
+    type: String as () => 'beside' | 'over' | 'none',
     default: 'over',
   },
   // When true, on first mount lazily load and hydrate the most recent past
@@ -357,12 +365,6 @@ const hideReasoning = computed(
     !!visibleAgents.value.find((a: any) => String(a.agentID) === String(agentStore.activeAgentID))
       ?.meta?.hideReasoning,
 )
-
-// A conversation's name: its first question, whole.
-function firstQuestion(messages: any[]): string {
-  const firstUser = (messages || []).find((m: any) => m.role === 'user' && m.content)
-  return firstUser ? String(firstUser.content).replace(/\s+/g, ' ').trim() : ''
-}
 
 // The conversation a run belongs to, fixed when the run starts: the person may
 // switch tab or agent while it streams, and its reply still lands where it was
@@ -526,41 +528,26 @@ function onStop() {
 }
 const chatMessagesRef = ref<InstanceType<typeof CChatMessages> | null>(null)
 
-// Every offered agent's stored conversations, each with its agent.
-const agentIDs = computed(() => visibleAgents.value.map((a: any) => String(a.agentID)))
-
-const historyEntries = computed(() =>
-  agentIDs.value.flatMap(agentID =>
-    (agentStore.getHistory(agentID) || []).map((conv: any) => ({ agentID, conv })),
-  ),
-)
-
-const historyLoading = computed(() => agentIDs.value.some(id => agentStore.isHistoryLoading(id)))
-
-function loadAllHistory() {
-  return Promise.all(agentIDs.value.map(id => agentStore.loadHistory(id)))
-}
+// Every offered agent's conversations, as the list shows them.
+const list = useConversationList({
+  agents: () => visibleAgents.value,
+  translations: () => props.translations,
+})
+const {
+  agentIDs,
+  historyLoading,
+  loadAllHistory,
+  agentLabel,
+  agentChoices,
+  labels: listLabels,
+  items: listItems,
+} = list
 
 watch(activeConversationIndex, () => {
   nextTick(() => chatMessagesRef.value?.scrollToBottom())
 })
 
-function agentLabel(agentID: string): string {
-  const agent = visibleAgents.value.find((a: any) => String(a.agentID) === String(agentID))
-  return agent?.meta?.short || agent?.handle || ''
-}
-
 const activeAgentLabel = computed(() => agentLabel(agentStore.activeAgentID))
-
-// The agents a new chat may be with.
-const agentChoices = computed(() =>
-  visibleAgents.value.map((a: any) => ({ id: String(a.agentID), label: agentLabel(a.agentID) })),
-)
-
-// A conversation's name: its title, else its first question, whole.
-function conversationName(conv: any): string {
-  return conv?.title || firstQuestion(conv?.messages)
-}
 
 const chatTitle = computed(
   () => conversationName(activeConversation.value) || props.translations.newChat,
@@ -607,96 +594,6 @@ function measureBeside() {
   if (r) besideRect.value = { top: r.top, left: r.left, height: r.height }
 }
 
-const listLabels = computed(() => ({
-  newChat: props.translations.newChat,
-  close: props.translations.list.close,
-  empty: props.translations.history.empty,
-  today: props.translations.run.today,
-  yesterday: props.translations.run.yesterday,
-  earlier: props.translations.list.earlier,
-  working: props.translations.run.working,
-  newReply: props.translations.list.newReply,
-  failed: props.translations.list.failed,
-  delete: props.translations.history.deleteTooltip,
-  deleteConfirm: props.translations.list.deleteConfirm,
-  moreActions: props.translations.list.moreActions,
-}))
-
-// Every conversation with the offered agents: the stored ones, and any open
-// here that is not stored yet. The open one is marked, and so is one working
-// or with a reply not seen. With several agents each names its agent.
-const listItems = computed(() => {
-  const active = activeConversation.value as any
-  const several = agentIDs.value.length > 1
-  const items: any[] = []
-  const item = (agentID: string, fields: any) => ({
-    agentID,
-    agentLabel: several ? agentLabel(agentID) : undefined,
-    ...fields,
-  })
-
-  for (const agentID of agentIDs.value) {
-    const open = (agentStore.getAllConversations(agentID) || []) as any[]
-    const stored = (agentStore.getHistory(agentID) || []) as any[]
-
-    // Asked, but not stored yet: a run waiting for its conversation's ID.
-    for (const conv of open) {
-      if (conv.conversationID || !conv.messages?.length) continue
-      items.push(
-        item(agentID, {
-          key: `open:${agentID}:${conv.id}`,
-          label: firstQuestion(conv.messages) || props.translations.newChat,
-          time: conv.messages?.[0]?.createdAt,
-          active: conv === active,
-          running: !!conv.run,
-          failed: endsInFailure(conv.messages),
-        }),
-      )
-    }
-
-    for (const conv of stored) {
-      const id = String(conv.aiConversationID)
-      const tab = open.find(c => String(c.conversationID || '') === id)
-      const question = firstQuestion(conv.messages)
-      items.push(
-        item(agentID, {
-          key: `stored:${id}`,
-          conversationID: id,
-          label: tab?.title || conv.title || question || props.translations.history.untitled,
-          question,
-          time: conv.updatedAt || conv.createdAt,
-          active: !!active && String(active.conversationID || '') === id,
-          running: !!agentStore.running[id] || !!tab?.run,
-          failed: endsInFailure(tab ? tab.messages : conv.messages),
-          unseen: !!agentStore.unseen[id],
-        }),
-      )
-    }
-
-    // Open and stored, but not in the history read last (started since).
-    for (const conv of open) {
-      const id = conv.conversationID ? String(conv.conversationID) : ''
-      if (!id || stored.some((h: any) => String(h.aiConversationID) === id)) continue
-      const question = firstQuestion(conv.messages)
-      items.push(
-        item(agentID, {
-          key: `stored:${id}`,
-          conversationID: id,
-          label: conversationName(conv) || props.translations.history.untitled,
-          question,
-          time: conv.messages?.[conv.messages.length - 1]?.createdAt,
-          active: conv === active,
-          running: !!conv.run || !!agentStore.running[id],
-          failed: endsInFailure(conv.messages),
-          unseen: !!agentStore.unseen[id],
-        }),
-      )
-    }
-  }
-
-  return items
-})
-
 async function toggleList() {
   if (listOpen.value) {
     listOpen.value = false
@@ -715,43 +612,17 @@ function closeOver() {
 }
 
 function onPickItem(item: any) {
-  const agentID = item.agentID || agentStore.activeAgentID
-  if (!agentID) return
-  if (String(agentStore.activeAgentID) !== String(agentID)) agentStore.setActiveAgentID(agentID)
-  const convs = (agentStore.getAllConversations(agentID) || []) as any[]
-  const idx = item.conversationID
-    ? convs.findIndex(c => String(c.conversationID || '') === item.conversationID)
-    : convs.findIndex(c => `open:${agentID}:${c.id}` === item.key)
-
-  if (idx >= 0) agentStore.setActiveConversationIndex(agentID, idx)
-  else {
-    const stored = (agentStore.getHistory(agentID) || []).find(
-      (h: any) => String(h.aiConversationID) === item.conversationID,
-    )
-    if (stored) agentStore.openConversationFromHistory(agentID, stored)
-  }
-  if (item.conversationID) agentStore.markConversationSeen(item.conversationID)
+  list.pick(item)
   closeOver()
 }
 
-// A new chat, with the agent chosen for it; it reuses an empty one already
-// open rather than stacking another.
+// A new chat, with the agent chosen for it.
 function onNewChat(chosen?: string) {
-  const agentID = chosen || agentStore.activeAgentID
-  if (!agentID) return
-  if (String(agentStore.activeAgentID) !== String(agentID)) agentStore.setActiveAgentID(agentID)
-  const convs = (agentStore.getAllConversations(agentID) || []) as any[]
-  const empty = convs.findIndex(c => !c.conversationID && !c.messages?.length && !c.run)
-  if (empty >= 0) agentStore.setActiveConversationIndex(agentID, empty)
-  else agentStore.startNewConversation(agentID)
+  list.startNew(chosen)
   closeOver()
 }
 
-async function onDeleteItem(item: any) {
-  const agentID = item.agentID || agentStore.activeAgentID
-  if (!agentID || !item.conversationID) return
-  await agentStore.deleteConversation(agentID, item.conversationID)
-}
+const onDeleteItem = (item: any) => list.remove(item)
 
 // The open conversation's reply has been seen.
 watch(

@@ -33,7 +33,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 - `CAgentSidebar.vue` / `CAgentSidebarButton.vue` — right-sidebar host + topbar
   toggle. The toggle spins a ring while any of the person's runs is going (on
   this screen or another) and shows a dot for a reply that ended while the
-  drawer was closed, until the drawer opens.
+  drawer was closed, until the drawer opens. Whether the shell mounts them at
+  all is the shell's call (unify: only where the Assistant application opens).
 - `CChatMessages.vue` / `CChatComposer.vue` — message list and input; composer is
   also reused by chatbot/ (inbox reply box). The composer is drawn as Home's
   Ask box wherever it is used: one rounded box holding the borderless text
@@ -76,6 +77,12 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   times have none. `endsInFailure` is a conversation whose last turn is a
   notice other than `stopped`. A question sent here carries the time it was sent until
   the stored one replaces it.
+- `conversationList.ts` — `useConversationList`: the rows the list shows
+  for a set of agents, and what picking, starting and deleting one does to
+  the store; `firstQuestion` and `conversationName`.
+- `CAgentConversations.vue` — that list on its own, over the drawer's agents,
+  always open, for a host that shows it beside a chat of its own (the
+  Assistant page's sidebar).
 - `CConversationTabs.vue` — multi-conversation tab strip, for the agent editor's chat column.
 - `translations.ts` — `AgentChatTranslations` contract + `makeAgentChatTranslations(t, prefix)`.
 - `sidebarAgents.ts` — which agents the drawer offers: switched on, and listing one of the person's roles; a shipped agent (`meta.system`) listing none is for everyone signed in. The agent is chosen at New chat, never switched in the header.
@@ -94,7 +101,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   window is at least 1100px wide and staying open on a pick; its › folds it
   and ☰ in the header brings it back. `over` (the default, the page block)
   starts folded and slides the list over the chat's own left side; a pick,
-  Escape or a click outside closes it again.
+  Escape or a click outside closes it again. `none` (the Assistant
+  application's page) shows no list and no ☰: the host shows
+  `CAgentConversations` beside it.
 - APIs arrive via inject (`$SystemAPI`, `$Auth`), never imports.
 - CAgentChat runs a turn through `agentExecStream` when the injected client
   has it. The run is kept on its conversation in the store (`run`), so closing
