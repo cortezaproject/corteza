@@ -210,6 +210,11 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, 'desk-project-label')).not.toHaveAttribute('data-clipped')
     await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
     await expect(byTestId(page, `requests-row-${live[1]}`)).toHaveCount(0)
+    // The ticket leads, then its priority, then its status.
+    const heads = (await byTestId(page, 'requests-table').locator('thead th').allTextContents())
+      .map(h => h.trim())
+      .filter(Boolean)
+    expect(heads.slice(0, 3)).toEqual(['Ticket', 'Priority', 'Status'])
     await expect(byTestId(page, 'requests-new')).toBeVisible()
     // The project and version are the top bar's alone: no chip, not in the popover
     await expect(byTestId(page, 'requests-chips')).toHaveCount(0)

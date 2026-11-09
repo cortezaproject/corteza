@@ -216,11 +216,6 @@
             </span>
           </template>
         </Column>
-        <Column :header="$t(`${T}.columns.priority`)">
-          <template #body="{ data: r }">
-            <CPill :tone="PRIORITY_TONE[r.priority]">{{ priorityLabel(r.priority) }}</CPill>
-          </template>
-        </Column>
         <Column :header="$t(`${T}.columns.ticket`)">
           <template #body="{ data: r }">
             <div class="flex flex-col gap-1 min-w-0" :data-test-id="`requests-row-${r.id}`">
@@ -241,6 +236,13 @@
                 {{ suggests(r) }}
               </span>
             </div>
+          </template>
+        </Column>
+        <Column :header="$t(`${T}.columns.priority`)" style="min-width: 8rem">
+          <template #body="{ data: r }">
+            <CPill :tone="PRIORITY_TONE[r.priority]">
+              {{ priorityLabel(r.priority) }}
+            </CPill>
           </template>
         </Column>
         <Column :header="$t(`${T}.columns.status`)">
