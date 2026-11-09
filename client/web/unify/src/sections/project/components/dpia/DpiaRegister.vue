@@ -116,7 +116,7 @@
       >
         <MarkdownText v-if="d.purpose.trim()" excerpt :source="d.purpose" />
         <template v-else>{{ $t('project.console.dpia.noPurpose') }}</template>
-        <template #chips>
+        <template #aside>
           <StatusPill
             :tone="RESULT_TONE[d.result] || 'neutral'"
             :icon="`pi ${resultIcon(d)}`"
@@ -124,6 +124,8 @@
           >
             {{ resultLabel(d) }}
           </StatusPill>
+        </template>
+        <template #chips>
           <CPill
             :tone="hasAgent(d.resources) ? AGENT.hue : 'neutral'"
             :icon="hasAgent(d.resources) ? AGENT.icon : 'pi pi-minus'"

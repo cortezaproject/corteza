@@ -277,6 +277,11 @@ test.describe.serial('the Service Desk', () => {
     await signIn(page.context(), OWNER, PASSWORD)
     await open(page, '/desk/major', `requests-card-${critical}`)
     await expect(byTestId(page, `requests-priority-${critical}`)).toHaveText('P1 · Critical')
+    // Status top right; priority, the request's own, among the chips.
+    const chips = byTestId(page, `requests-card-${critical}`).locator('[data-card-part="chips"]')
+    await expect(chips.locator(`[data-test-id="requests-priority-${critical}"]`)).toHaveCount(1)
+    await expect(byTestId(page, `requests-status-${critical}`)).toBeVisible()
+    await expect(chips.locator(`[data-test-id="requests-status-${critical}"]`)).toHaveCount(0)
     await expect(byTestId(page, `requests-card-${live[0]}`)).toHaveCount(0)
     await expect(byTestId(page, `requests-card-${live[1]}`)).toHaveCount(0)
     await shot(page, 'service-desk-major')
@@ -351,6 +356,9 @@ test.describe.serial('the Service Desk', () => {
     await page.reload()
     await expect(card('medium')).toBeVisible()
     await expect(byTestId(page, `board-status-${live[0]}`)).toHaveText('New')
+    await expect(
+      byTestId(page, `board-top-${live[0]}`).locator(`[data-test-id="board-status-${live[0]}"]`),
+    ).toHaveCount(1)
 
     // A click opens the ticket.
     await byTestId(page, `board-open-${live[0]}`).click()

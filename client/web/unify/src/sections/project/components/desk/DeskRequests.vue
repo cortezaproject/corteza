@@ -317,8 +317,8 @@
         @click="open(r.id)"
       >
         <template #aside>
-          <CPill :tone="PRIORITY_TONE[r.priority]" :data-test-id="`requests-priority-${r.id}`">
-            {{ priorityLabel(r.priority) }}
+          <CPill :tone="STATUS_TONE[r.status]" :data-test-id="`requests-status-${r.id}`">
+            {{ statusLabel(r.status) }}
           </CPill>
         </template>
         <span class="flex flex-col gap-1">
@@ -334,8 +334,8 @@
           </span>
         </span>
         <template #chips>
-          <CPill :tone="STATUS_TONE[r.status]" :data-test-id="`requests-status-${r.id}`">
-            {{ statusLabel(r.status) }}
+          <CPill :tone="PRIORITY_TONE[r.priority]" :data-test-id="`requests-priority-${r.id}`">
+            {{ priorityLabel(r.priority) }}
           </CPill>
           <CPill
             v-if="awaitsTriage(r)"

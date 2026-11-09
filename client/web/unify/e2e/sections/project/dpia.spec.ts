@@ -164,6 +164,11 @@ test.describe.serial('a processing operation classified in Govern › DPIA', () 
     await expect(card).toContainText('DPIA required')
     await expect(card).toContainText('Includes AI agent')
     await expect(card).toContainText(`Data subjects: ${SUBJECTS}`)
+    // The result top right; the agent pill, the process's own, among the chips.
+    const chips = card.locator('[data-card-part="chips"]')
+    await expect(chips).toContainText('Includes AI agent')
+    await expect(chips.locator('[data-test-id^="dpia-result-"]')).toHaveCount(0)
+    await expect(card.locator('[data-test-id^="dpia-result-"]')).toHaveText('DPIA required')
     await expect(byTestId(page, 'dpia-define')).toBeVisible()
     await shot(page, 'dpia-list')
 

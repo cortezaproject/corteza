@@ -59,7 +59,7 @@
               @keydown.space.prevent="$emit('open', r.id)"
             >
               <span class="flex flex-col gap-2 px-3 pt-2.5">
-                <span class="flex flex-wrap items-center gap-2">
+                <span class="flex flex-wrap items-center gap-2" :data-test-id="`board-top-${r.id}`">
                   <CTypeChip
                     :icon="kindOf(r).icon"
                     :hue="kindOf(r).hue"
@@ -70,11 +70,11 @@
                   <span class="font-mono text-xs text-muted-color">{{ r.ref }}</span>
                   <span class="flex-1" />
                   <CPill
-                    v-if="group !== 'priority'"
-                    :tone="PRIORITY_TONE[r.priority]"
-                    :data-test-id="`board-priority-${r.id}`"
+                    v-if="group !== 'status'"
+                    :tone="STATUS_TONE[r.status]"
+                    :data-test-id="`board-status-${r.id}`"
                   >
-                    {{ priorityLabel(r.priority) }}
+                    {{ statusLabel(r.status) }}
                   </CPill>
                 </span>
                 <span class="text-sm font-semibold whitespace-normal break-words">
@@ -106,11 +106,11 @@
                   <span v-else class="text-muted-color">{{ $t(`${T}.unassigned`) }}</span>
                 </span>
                 <CPill
-                  v-if="group !== 'status'"
-                  :tone="STATUS_TONE[r.status]"
-                  :data-test-id="`board-status-${r.id}`"
+                  v-if="group !== 'priority'"
+                  :tone="PRIORITY_TONE[r.priority]"
+                  :data-test-id="`board-priority-${r.id}`"
                 >
-                  {{ statusLabel(r.status) }}
+                  {{ priorityLabel(r.priority) }}
                 </CPill>
                 <RequestSlaClock
                   v-if="clockOf(r)"
@@ -158,8 +158,8 @@ import { useMinuteNow } from '../requests/useSla'
 
 // The Team board: the open requests shown in columns by `group` — who works
 // them (one column for each person and one for nobody), their status, or
-// their priority. A card names its type, priority, owner, status, where its
-// service level stands or, with no clock running, when it was opened and,
+// their priority. A card names its type and status, then its owner, priority,
+// where its service level stands or, with no clock running, when it was opened and,
 // across projects, its project; the one the columns stand for is left off. A card opens its ticket; one the viewer may change is
 // dragged onto another column: by owner onto another member of its project,
 // or onto Unassigned; by status onto another of them. Priority comes from a

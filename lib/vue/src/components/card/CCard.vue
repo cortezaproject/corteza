@@ -91,8 +91,10 @@
 import { computed, h, useSlots, type FunctionalComponent } from 'vue'
 import CEntityLabel from './CEntityLabel.vue'
 
-// A register card: icon tile, title and subtitle with pills top-right, a body
-// excerpt, a row of chips and a footer line. A clickable card is a button that
+// A register card: icon tile, title and subtitle with the status top-right, a
+// body excerpt, a row of chips and a footer line. The `aside` holds what every
+// card in the register has, its status or state; what is the item's own
+// (priority, level, kind, counts) goes in the chips, bottom left. A clickable card is a button that
 // opens on click, Enter or Space. With an `actions` slot it is a div with the
 // button role instead, since a button cannot hold other controls; the actions'
 // own clicks and keys do not reach the card. A `buttons` slot is a

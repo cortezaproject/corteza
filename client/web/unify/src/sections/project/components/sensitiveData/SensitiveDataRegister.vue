@@ -134,13 +134,16 @@
         @click="open(e.id)"
       >
         <template #aside>
-          <StatusPill v-if="e.level" :tone="LEVEL_TONE[e.level]" data-test-id="sdr-card-level">
-            {{ label('levels', e.level) }}
+          <StatusPill :tone="STATUS_TONE[e.status]" data-test-id="sdr-card-status">
+            {{ label('statuses', e.status) }}
           </StatusPill>
         </template>
         <MarkdownText v-if="e.description" :source="e.description" />
         <template v-else>{{ $t('project.console.sensitiveData.noDescription') }}</template>
         <template #chips>
+          <StatusPill v-if="e.level" :tone="LEVEL_TONE[e.level]" data-test-id="sdr-card-level">
+            {{ label('levels', e.level) }}
+          </StatusPill>
           <CPill variant="outline" icon="pi pi-users">
             {{ e.subject || $t('project.console.sensitiveData.noSubject') }}
           </CPill>
@@ -155,9 +158,6 @@
           <CPill variant="outline" tone="plain" icon="pi pi-clock">
             {{ e.retention || $t('project.console.sensitiveData.noRetention') }}
           </CPill>
-        </template>
-        <template #footer-end>
-          <StatusPill :tone="STATUS_TONE[e.status]">{{ label('statuses', e.status) }}</StatusPill>
         </template>
       </CCard>
     </CCardGrid>
