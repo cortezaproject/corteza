@@ -21,9 +21,16 @@ export function conversationName(conv: any): string {
 export function useConversationList(opts: {
   agents: () => any[]
   translations: () => AgentChatTranslations
+  // The agent whose conversation is open, and how to open another's. The
+  // store's own by default; a chat scoped to its agents keeps its own.
+  activeAgentID?: () => string | null
+  setActiveAgentID?: (agentID: string) => void
 }) {
   const agentStore = useAgentChatStore()
   const tr = () => opts.translations()
+  const activeID = () => (opts.activeAgentID ? opts.activeAgentID() : agentStore.activeAgentID)
+  const setActive = (agentID: string) =>
+    opts.setActiveAgentID ? opts.setActiveAgentID(agentID) : agentStore.setActiveAgentID(agentID)
 
   const agentIDs = computed(() => opts.agents().map((a: any) => String(a.agentID)))
 
@@ -58,9 +65,10 @@ export function useConversationList(opts: {
     moreActions: tr().list.moreActions,
   }))
 
-  const activeConversation = computed(() =>
-    agentStore.activeAgentID ? agentStore.getConversation(agentStore.activeAgentID) : null,
-  )
+  const activeConversation = computed(() => {
+    const id = activeID()
+    return id ? agentStore.getConversation(id) : null
+  })
 
   // Every conversation with the offered agents: the stored ones, and any open
   // here that is not stored yet. The open one is marked, and so is one working
@@ -139,9 +147,9 @@ export function useConversationList(opts: {
 
   // Opens a row's conversation in the store, whichever chat shows it.
   function pick(item: any) {
-    const agentID = item.agentID || agentStore.activeAgentID
+    const agentID = item.agentID || activeID()
     if (!agentID) return
-    if (String(agentStore.activeAgentID) !== String(agentID)) agentStore.setActiveAgentID(agentID)
+    if (String(activeID()) !== String(agentID)) setActive(agentID)
     const convs = (agentStore.getAllConversations(agentID) || []) as any[]
     const idx = item.conversationID
       ? convs.findIndex(c => String(c.conversationID || '') === item.conversationID)
@@ -160,9 +168,9 @@ export function useConversationList(opts: {
   // A new chat, with the agent chosen for it; it reuses an empty one already
   // open rather than stacking another.
   function startNew(chosen?: string) {
-    const agentID = chosen || agentStore.activeAgentID
+    const agentID = chosen || activeID()
     if (!agentID) return
-    if (String(agentStore.activeAgentID) !== String(agentID)) agentStore.setActiveAgentID(agentID)
+    if (String(activeID()) !== String(agentID)) setActive(agentID)
     const convs = (agentStore.getAllConversations(agentID) || []) as any[]
     const empty = convs.findIndex(c => !c.conversationID && !c.messages?.length && !c.run)
     if (empty >= 0) agentStore.setActiveConversationIndex(agentID, empty)
@@ -170,7 +178,7 @@ export function useConversationList(opts: {
   }
 
   async function remove(item: any) {
-    const agentID = item.agentID || agentStore.activeAgentID
+    const agentID = item.agentID || activeID()
     if (!agentID || !item.conversationID) return
     await agentStore.deleteConversation(agentID, item.conversationID)
   }

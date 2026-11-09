@@ -83,7 +83,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   the stored one replaces it.
 - `conversationList.ts` — `useConversationList`: the rows the list shows
   for a set of agents, and what picking, starting and deleting one does to
-  the store; `firstQuestion` and `conversationName`. Exported, for Home's
+  the store, opening another agent through the chat's own active agent when
+  it is given one; `firstQuestion` and `conversationName`. Exported, for Home's
   Continue.
 - `CAgentConversations.vue` — that list on its own, over the drawer's agents,
   always open, for a host that shows it beside a chat of its own (the
@@ -100,7 +101,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   its own key prefix via `makeAgentChatTranslations`. New strings extend the
   interface and every call-site prefix.
 - CAgentChat props: `allowedAgentIDs` (allowlist — when set, agents resolve
-  via API and bypass sidebar roles), `defaultAgentID`, `autoResume`, and
+  via API and bypass sidebar roles, and the chat keeps its own active agent:
+  the store's is the drawer's, and a page block never moves it),
+  `defaultAgentID`, `autoResume`, and
   `contextProvider` (callable whose result is sent as `context` on agentExec —
   how the page block attaches record/page IDs without UI changes), and
   `listPlacement`: `beside` (the drawer) shows the conversation list as a

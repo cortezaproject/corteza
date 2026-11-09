@@ -39,12 +39,7 @@
         </div>
         <!-- Brings the folded conversation list back -->
         <Button
-          v-if="
-            listPlacement !== 'none' &&
-            agentStore.activeAgentID &&
-            visibleAgents.length > 0 &&
-            !listShown
-          "
+          v-if="listPlacement !== 'none' && activeAgentID && visibleAgents.length > 0 && !listShown"
           icon="pi pi-bars"
           severity="secondary"
           variant="text"
@@ -120,7 +115,7 @@
       :executing="executing"
       :run="activeRun"
       :hide-reasoning="hideReasoning"
-      :disabled="!agentStore.activeAgentID || !!setupNotice"
+      :disabled="!activeAgentID || !!setupNotice"
       :placeholder="setupNotice ? translations.setup.waiting : translations.placeholder"
       :thinking-label="translations.thinking"
       :labels="translations.run"
@@ -271,6 +266,19 @@ const usingAllowlist = computed(
   () => Array.isArray(props.allowedAgentIDs) && props.allowedAgentIDs.length > 0,
 )
 
+// The agent whose conversation is open. A chat scoped to its own agents (a
+// page block, the agent editor) keeps its own, so testing an agent there does
+// not move the drawer and the Assistant page onto it; every other chat shares
+// the store's.
+const localActiveAgentID = ref<string | null>(null)
+const activeAgentID = computed<string | null>(() =>
+  usingAllowlist.value ? localActiveAgentID.value : agentStore.activeAgentID,
+)
+function setActiveAgentID(agentID: string) {
+  if (usingAllowlist.value) localActiveAgentID.value = agentID
+  else agentStore.setActiveAgentID(agentID)
+}
+
 const visibleAgents = computed(() => {
   if (!usingAllowlist.value) {
     return agentStore.availableAgents
@@ -313,20 +321,20 @@ onMounted(async () => {
   // Reconcile activeAgentID against what the caller allows.
   if (visibleAgents.value.length > 0) {
     const currentOK =
-      agentStore.activeAgentID &&
-      visibleAgents.value.find(a => String(a.agentID) === String(agentStore.activeAgentID))
+      activeAgentID.value &&
+      visibleAgents.value.find(a => String(a.agentID) === String(activeAgentID.value))
 
     if (!currentOK) {
       const preferred =
         (props.defaultAgentID &&
           visibleAgents.value.find(a => String(a.agentID) === String(props.defaultAgentID))) ||
         visibleAgents.value[0]
-      if (preferred) agentStore.setActiveAgentID(preferred.agentID)
+      if (preferred) setActiveAgentID(preferred.agentID)
     }
   }
 
-  if (props.autoResume && agentStore.activeAgentID) {
-    await maybeResumeLatest(agentStore.activeAgentID)
+  if (props.autoResume && activeAgentID.value) {
+    await maybeResumeLatest(activeAgentID.value)
   }
 
   mounted.value = true
@@ -340,38 +348,38 @@ const mounted = ref(false)
 // this one before a reload) opens here and is followed. Allowlist (block)
 // chats show only their own.
 watch(
-  () => [mounted.value, agentStore.activeAgentID, Object.keys(agentStore.running).join()],
+  () => [mounted.value, activeAgentID.value, Object.keys(agentStore.running).join()],
   () => {
-    if (usingAllowlist.value || !mounted.value || !agentStore.activeAgentID) return
-    agentStore.attachRunning(agentStore.activeAgentID)
+    if (usingAllowlist.value || !mounted.value || !activeAgentID.value) return
+    agentStore.attachRunning(activeAgentID.value)
   },
 )
 
 watch(
-  () => [mounted.value, agentStore.queuedPrompt, agentStore.activeAgentID],
+  () => [mounted.value, agentStore.queuedPrompt, activeAgentID.value],
   () => {
-    if (usingAllowlist.value || !mounted.value || !agentStore.activeAgentID) return
+    if (usingAllowlist.value || !mounted.value || !activeAgentID.value) return
     if (!agentStore.queuedPrompt || executing.value) return
     const text = agentStore.takeQueuedPrompt()
     const current = activeConversation.value as any
-    if (current?.messages?.length) agentStore.startNewConversation(agentStore.activeAgentID)
+    if (current?.messages?.length) agentStore.startNewConversation(activeAgentID.value)
     onSend(text)
   },
 )
 
 const activeConversation = computed(() => {
-  if (!agentStore.activeAgentID) return null
-  return agentStore.getConversation(agentStore.activeAgentID)
+  if (!activeAgentID.value) return null
+  return agentStore.getConversation(activeAgentID.value)
 })
 
 const conversations = computed(() => {
-  if (!agentStore.activeAgentID) return []
-  return agentStore.getAllConversations(agentStore.activeAgentID) || []
+  if (!activeAgentID.value) return []
+  return agentStore.getAllConversations(activeAgentID.value) || []
 })
 
 const activeConversationIndex = computed(() => {
-  if (!agentStore.activeAgentID) return 0
-  return agentStore.activeConversationIndex[agentStore.activeAgentID] || 0
+  if (!activeAgentID.value) return 0
+  return agentStore.activeConversationIndex[activeAgentID.value] || 0
 })
 
 const filteredMessages = computed(() => {
@@ -387,8 +395,8 @@ const activeRun = computed(() => (activeConversation.value as any)?.run || null)
 // The active agent's chat shows only the current step, not the reasoning.
 const hideReasoning = computed(
   () =>
-    !!visibleAgents.value.find((a: any) => String(a.agentID) === String(agentStore.activeAgentID))
-      ?.meta?.hideReasoning,
+    !!visibleAgents.value.find((a: any) => String(a.agentID) === String(activeAgentID.value))?.meta
+      ?.hideReasoning,
 )
 
 // The conversation a run belongs to, fixed when the run starts: the person may
@@ -424,7 +432,7 @@ function setupMessage(err: any, agentID: string): string {
 // reports it on the agent; '' when it can run.
 const setupNotice = computed(() => {
   const agent = visibleAgents.value.find(
-    (a: any) => String(a.agentID) === String(agentStore.activeAgentID),
+    (a: any) => String(a.agentID) === String(activeAgentID.value),
   )
   return agent?.setup ? setupMessage(agent.setup, agent.agentID) : ''
 })
@@ -432,7 +440,7 @@ const setupNotice = computed(() => {
 // Where a failure can be fixed, for someone who may edit the active agent.
 const fixLinks = computed<Record<string, string>>(() => {
   const agent = visibleAgents.value.find(
-    (a: any) => String(a.agentID) === String(agentStore.activeAgentID),
+    (a: any) => String(a.agentID) === String(activeAgentID.value),
   )
   if (!agent?.canUpdateAgent) return {}
   const settings = `/agentic/${agent.agentID}/edit`
@@ -497,7 +505,7 @@ function streamRun(req: any, signal: AbortSignal) {
 }
 
 const turn = useAgentTurn({
-  agentID: () => agentStore.activeAgentID,
+  agentID: () => activeAgentID.value,
   conversationID: () => (activeConversation.value as any)?.conversationID,
   exec: (req: any) => $SystemAPI.agentExec(req),
   // A client without the streaming route runs whole turns.
@@ -557,6 +565,8 @@ const chatMessagesRef = ref<InstanceType<typeof CChatMessages> | null>(null)
 const list = useConversationList({
   agents: () => visibleAgents.value,
   translations: () => props.translations,
+  activeAgentID: () => activeAgentID.value,
+  setActiveAgentID,
 })
 const {
   agentIDs,
@@ -572,7 +582,7 @@ watch(activeConversationIndex, () => {
   nextTick(() => chatMessagesRef.value?.scrollToBottom())
 })
 
-const activeAgentLabel = computed(() => agentLabel(agentStore.activeAgentID))
+const activeAgentLabel = computed(() => agentLabel(activeAgentID.value))
 
 const chatTitle = computed(
   () => conversationName(activeConversation.value) || props.translations.newChat,
@@ -726,7 +736,7 @@ async function maybeResumeLatest(agentID: string) {
 }
 
 watch(
-  () => agentStore.activeAgentID,
+  () => activeAgentID.value,
   async (id, prev) => {
     if (!id || id === prev) return
     if (props.autoResume) await maybeResumeLatest(id)
@@ -744,9 +754,9 @@ async function onApprove(forChat: boolean) {
 }
 
 async function onSend(input: string) {
-  if (!agentStore.activeAgentID) return
+  if (!activeAgentID.value) return
 
-  agentStore.addMessage(agentStore.activeAgentID, {
+  agentStore.addMessage(activeAgentID.value, {
     role: 'user',
     content: input,
     createdAt: new Date().toISOString(),
@@ -760,7 +770,7 @@ defineExpose({
   refreshActiveConversation: async () => {
     // A run in flight is writing into the conversation; replacing its
     // messages now would cut the reply off. It refreshes itself on settling.
-    if (!agentStore.activeAgentID || executing.value) return
+    if (!activeAgentID.value || executing.value) return
     const conv = activeConversation.value as any
     if (!conv?.conversationID) return
     try {
@@ -771,8 +781,8 @@ defineExpose({
     }
   },
   reloadHistory: async () => {
-    if (!agentStore.activeAgentID) return
-    await agentStore.loadHistory(agentStore.activeAgentID)
+    if (!activeAgentID.value) return
+    await agentStore.loadHistory(activeAgentID.value)
   },
 })
 </script>

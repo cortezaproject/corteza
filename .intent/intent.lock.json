@@ -4286,6 +4286,11 @@
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/components/agent/CAgentChat.allowlist.test.ts": {
+      "h": "0c0d7d8bfbb1",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-11-09"
+    },
     "lib/vue/src/components/agent/CAgentChat.list.test.ts": {
       "h": "db4684a5fd44",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
@@ -4307,7 +4312,7 @@
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "a1c6cc26e17d",
+      "h": "21052e7f28f5",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-09"
     },
@@ -4372,7 +4377,7 @@
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/conversationList.ts": {
-      "h": "3163f3bebeeb",
+      "h": "b7576f99d19e",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-09"
     },
