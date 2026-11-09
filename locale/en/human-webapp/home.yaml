@@ -252,7 +252,7 @@ today:
     yesterday: Since yesterday
   sinceAll: See all
   sinceEmpty: No new updates on your work.
-  then: Then
+  then: After
   updates: '{n} updates'
   waiting: One waiting on others | {count} waiting on others
   waitingHide: Hide

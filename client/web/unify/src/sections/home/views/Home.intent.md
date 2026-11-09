@@ -95,7 +95,7 @@ The applications are in the topbar's app selector.
     The card's top right corner opens it where it is worked: the request's
     Service Desk panel, the gate request's, a reminder's link.
 
-  - **Then** (`components/ThenList`): the rest of the queue in order, each a
+  - **After** (`components/ThenList`): the rest of the queue in order, each a
     row with its kind's soft icon tile and title, and under the title the
     kind, a request's reference with its status or who asked, and its time or priority in a pill;
     requests waiting on someone else (a customer, a third
