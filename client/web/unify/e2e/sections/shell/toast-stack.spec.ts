@@ -35,13 +35,12 @@ test('toasts stack as one deck at top centre and fan out on hover', async ({ pag
     await expect(page.locator('[data-toast="success"] [data-toast-count]')).toHaveText('×2')
   })
 
-  await test.step('the deck sits centred under the top bar', async () => {
+  await test.step('the deck sits centred at the top, over the top bar', async () => {
     const box = (await stack.boundingBox())!
-    const topbar = (await page.getByTestId('app-topbar').boundingBox())!
     const width = page.viewportSize()!.width
     expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2)
-    expect(box.y).toBeGreaterThanOrEqual(topbar.y + topbar.height)
-    expect(box.y).toBeLessThan(topbar.y + topbar.height + 40)
+    expect(box.y).toBeGreaterThanOrEqual(8)
+    expect(box.y).toBeLessThanOrEqual(16)
   })
 
   const cardTops = () =>

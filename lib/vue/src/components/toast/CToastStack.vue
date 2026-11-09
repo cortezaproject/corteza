@@ -2,7 +2,7 @@
   <section
     v-if="items.length"
     ref="region"
-    class="pointer-events-none fixed left-1/2 top-[calc(var(--topbar-height)+0.75rem)] z-[1200] w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2"
+    class="pointer-events-none fixed left-1/2 top-3 z-[1200] w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2"
     :aria-label="$t('general.toasts')"
     data-toast-stack
     :data-expanded="expanded || undefined"
@@ -87,9 +87,9 @@ import { useToastStackStore, type ToastItem, type ToastKind } from '../../stores
 import CCard from '../card/CCard.vue'
 import { fromPrimeMessage } from './primeMessage'
 
-// The app's toasts as one deck of cards under the top bar: the newest in front
-// with up to two peeking beneath, fanned out into a list while hovered or
-// focused, when every timer stops. It shows what the stack store holds and
+// The app's toasts as one deck of cards at the top centre, over the top bar's
+// empty middle: the newest in front with up to two peeking beneath, fanned out
+// into a list while hovered or focused, when every timer stops. It shows what the stack store holds and
 // takes PrimeVue's toast messages into it, so `$toast` and `useToast()` both
 // land here.
 defineOptions({ name: 'CToastStack' })
