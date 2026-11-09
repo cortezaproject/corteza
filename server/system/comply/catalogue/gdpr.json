@@ -239,6 +239,20 @@
             "example": "The inference processor, the hosting processor and the internal CRM queue are named."
           },
           {
+            "requirement": "Transfers outside the EEA and the safeguard relied on",
+            "example": "Support access from the US under the EU–US Data Privacy Framework, named in the notice."
+          },
+          {
+            "requirement": "Categories of personal data, where not obtained from the person",
+            "example": "Credit reference data received from the bureau: score band and arrears flags."
+          }
+        ]
+      },
+      {
+        "title": "Further information",
+        "legalRef": "Art. 13(2) · Art. 14(2)",
+        "rows": [
+          {
             "requirement": "Retention periods stated",
             "where": "Policies",
             "area": "context.policies",
@@ -251,6 +265,14 @@
             "area": "context.policies",
             "source": "policies",
             "example": "All applicable rights listed, with the Autoriteit Persoonsgegevens named as the supervisory authority."
+          },
+          {
+            "requirement": "Right to withdraw consent, where consent is the basis",
+            "example": "Not applicable — the basis is contract; consent is not relied on."
+          },
+          {
+            "requirement": "Whether providing the data is a statutory or contractual requirement, and what follows if not",
+            "example": "Required to assess the application; without it the application cannot proceed."
           }
         ]
       },
@@ -302,6 +324,28 @@
           }
         ]
       }
+    ],
+    "renamed": [
+      {
+        "from": {
+          "section": "Information provided",
+          "requirement": "Retention periods stated"
+        },
+        "to": {
+          "section": "Further information",
+          "requirement": "Retention periods stated"
+        }
+      },
+      {
+        "from": {
+          "section": "Information provided",
+          "requirement": "Rights and the right to complain"
+        },
+        "to": {
+          "section": "Further information",
+          "requirement": "Rights and the right to complain"
+        }
+      }
     ]
   },
   {
@@ -346,7 +390,7 @@
       },
       {
         "title": "Safeguards",
-        "legalRef": "Art. 22(3) · Recital 71",
+        "legalRef": "Art. 22(3)–(4) · Recital 71",
         "rows": [
           {
             "requirement": "Human intervention available",
@@ -799,7 +843,7 @@
     "risk": "Security",
     "channel": "Supervisory authority · data subjects",
     "recipient": "Supervisory authority within 72 hours; data subjects where the risk is high",
-    "cadence": "72 hours from awareness to the authority; without undue delay to data subjects",
+    "cadence": "Without undue delay and, where feasible, within 72 hours of awareness to the authority, unless the breach is unlikely to result in a risk, with the reasons for any delay; without undue delay to data subjects where the risk is high",
     "blurb": "One entry per breach, opened from its breach assessment in Manage › Privacy, carrying the Art. 33(3) content and the reasoning for whether the people affected had to be told.",
     "sections": [
       {
@@ -842,7 +886,7 @@
       },
       {
         "title": "Assessment and notification",
-        "legalRef": "Art. 33(1) · Art. 34(1)",
+        "legalRef": "Art. 33(1) · Art. 34(1)–(3)",
         "rows": [
           {
             "requirement": "Likely consequences",
@@ -855,6 +899,10 @@
           {
             "requirement": "Data subjects notified, or why not",
             "example": "Not individually notified — no high risk to rights and freedoms under Art. 34(1). The reasoning is held here."
+          },
+          {
+            "requirement": "Art. 34(3) exception relied on, if any",
+            "example": "None needed — no high risk. Had it been, the data was encrypted at rest and unintelligible to anyone without the key (Art. 34(3)(a))."
           },
           {
             "requirement": "Measures taken and proposed",
@@ -1078,14 +1126,18 @@
       },
       {
         "title": "If a transfer becomes necessary",
-        "legalRef": "Art. 46 · Art. 49",
+        "legalRef": "Art. 45 · Art. 46 · Art. 49",
         "rows": [
+          {
+            "requirement": "Adequacy decision relied on",
+            "example": "EU–US Data Privacy Framework (Implementing Decision (EU) 2023/1795), for the model provider's US support access."
+          },
           {
             "requirement": "Transfer tool relied on",
             "example": "Standard contractual clauses (Decision 2021/914), modules two and three, already annexed to both processor agreements."
           },
           {
-            "requirement": "Transfer impact assessment",
+            "requirement": "Transfer impact assessment (EDPB Recommendations 01/2020)",
             "example": "No assessment on file, since no transfer is made. One is required before any transfer is enabled."
           },
           {
@@ -1113,6 +1165,18 @@
             "example": "No region change in the period."
           }
         ]
+      }
+    ],
+    "renamed": [
+      {
+        "from": {
+          "section": "If a transfer becomes necessary",
+          "requirement": "Transfer impact assessment"
+        },
+        "to": {
+          "section": "If a transfer becomes necessary",
+          "requirement": "Transfer impact assessment (EDPB Recommendations 01/2020)"
+        }
       }
     ]
   },
@@ -1289,7 +1353,7 @@
     "role": "Controller",
     "risk": "Lawfulness",
     "channel": "Held on file",
-    "recipient": "Held by the controller; the appropriate policy document goes to the authority on request",
+    "recipient": "Held by the controller; produced to the authority on request",
     "cadence": "Reviewed whenever an input or a model changes",
     "blurb": "Whether any processing touches Art. 9 or Art. 10 data — including by inference — and the additional condition and safeguards that would then be required.",
     "sections": [
@@ -1330,18 +1394,11 @@
       },
       {
         "title": "Safeguards if either applies",
-        "legalRef": "Art. 9(2) · DPA Sch. 1",
+        "legalRef": "Art. 9(2) · Art. 9(4) · Art. 10 · Member State law",
         "rows": [
           {
             "requirement": "Condition that would be relied on",
             "example": "Substantial public interest — prevention or detection of unlawful acts — is the only realistic condition here."
-          },
-          {
-            "requirement": "Appropriate policy document",
-            "where": "Policies",
-            "area": "context.policies",
-            "source": "policies",
-            "example": "No appropriate policy document is on file. One is required before any Sch. 1 condition can be relied on."
           },
           {
             "requirement": "Additional access restriction",
@@ -1363,7 +1420,7 @@
     "role": "Controller",
     "risk": "Accountability",
     "channel": "Supervisory authority",
-    "recipient": "The lead supervisory authority; the Autoriteit Persoonsgegevens",
+    "recipient": "The competent supervisory authority; the lead supervisory authority where processing is cross-border (Art. 56)",
     "cadence": "Kept current; each engagement logged",
     "blurb": "Which authority supervises this processing, who they contact, and the record of every request, notification and engagement with them.",
     "sections": [
@@ -1634,7 +1691,7 @@
     "role": "Processor",
     "risk": "Processor duty",
     "channel": "Controller",
-    "recipient": "The controller; a breach goes to the controller, never to the authority direct",
+    "recipient": "The controller; the authority only on the controller's behalf, where the contract provides for it",
     "cadence": "Per request; breach notification without undue delay",
     "blurb": "The three duties of help a processor owes: rights requests, security and breach notification, and the impact assessment — each with a time limit the controller can actually meet.",
     "sections": [
@@ -1678,7 +1735,7 @@
             "example": "Nature, categories and approximate numbers affected, likely consequences and the measures taken — enough for the controller’s Art. 33(3)."
           },
           {
-            "requirement": "No direct notification to the authority",
+            "requirement": "Notification to the authority only on the controller's behalf, where the contract provides",
             "example": "The processor does not notify the supervisory authority; that duty stays with the controller."
           },
           {
@@ -1703,6 +1760,18 @@
             "example": "Documentation would be provided for any Art. 36 consultation the controller had to open."
           }
         ]
+      }
+    ],
+    "renamed": [
+      {
+        "from": {
+          "section": "Security and breach",
+          "requirement": "No direct notification to the authority"
+        },
+        "to": {
+          "section": "Security and breach",
+          "requirement": "Notification to the authority only on the controller's behalf, where the contract provides"
+        }
       }
     ]
   },

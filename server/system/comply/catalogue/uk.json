@@ -211,11 +211,15 @@
       },
       {
         "title": "Conclusion and review",
-        "legalRef": "Section 9",
+        "legalRef": "Sections 3–5 · Schedule 1",
         "rows": [
           {
             "requirement": "Scope conclusion",
             "example": "Out of scope: neither system is a regulated user-to-user or search service. No illegal-content or children’s risk assessment is owed."
+          },
+          {
+            "requirement": "Schedule 1 exemption relied on, if any",
+            "example": "Internal business service (Sch. 1 para. 7): only the organisation's own staff use the assistant."
           },
           {
             "requirement": "What would bring it into scope",
@@ -337,7 +341,7 @@
       },
       {
         "title": "Material disclosure",
-        "legalRef": "UK GDPR Art. 13(2)(f)",
+        "legalRef": "UK GDPR Art. 13(2)(f) · Art. 22C",
         "rows": [
           {
             "requirement": "Existence of automated decision-making disclosed",
@@ -366,7 +370,7 @@
     "icon": "help-circle",
     "color": "#6d31d6",
     "name": "Explainability and limitation statement",
-    "art": "Principle 2 · ICO and Turing ExplAIn",
+    "art": "Principle 2 · UK GDPR Art. 22C · ICO and Turing ExplAIn",
     "principle": "transparency",
     "role": "Transparency",
     "risk": "Cross-cutting principle",
@@ -379,7 +383,7 @@
     "sections": [
       {
         "title": "Explanations offered",
-        "legalRef": "Principle 2",
+        "legalRef": "Principle 2 · UK GDPR Art. 22C",
         "rows": [
           {
             "requirement": "Explanation given to an affected person",
@@ -496,6 +500,19 @@
             "example": "Read access for the Governance Co-ordinator and the security lead; no write access to the log for anyone."
           }
         ]
+      },
+      {
+        "title": "Special category data",
+        "legalRef": "DPA 2018 Sch. 1 Part 4",
+        "rows": [
+          {
+            "requirement": "Appropriate policy document",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "No appropriate policy document is on file. One is required before any Sch. 1 condition can be relied on."
+          }
+        ]
       }
     ]
   },
@@ -504,7 +521,7 @@
     "icon": "shopping-bag",
     "color": "#e07b2f",
     "name": "Consumer fairness and claims record",
-    "art": "CPUTR · DMCC Act 2024",
+    "art": "DMCC Act 2024",
     "principle": "transparency",
     "role": "Transparency",
     "risk": "Consumer protection",
@@ -517,7 +534,7 @@
     "sections": [
       {
         "title": "Claims made",
-        "legalRef": "CPUTR reg. 5–6",
+        "legalRef": "DMCC Act 2024 ss.225–227",
         "rows": [
           {
             "requirement": "Public claims about the AI",
@@ -632,7 +649,7 @@
       },
       {
         "title": "Changes made",
-        "legalRef": "Equality Act s.20",
+        "legalRef": "Equality Act s.149 for public bodies; good practice otherwise",
         "rows": [
           {
             "requirement": "Adjustments made as a result",
@@ -640,7 +657,13 @@
             "area": "govern.monitoringRules",
             "source": "monitoringRules",
             "example": "Public-path masking, and an alert cannot dispatch a response without a person confirming it."
-          },
+          }
+        ]
+      },
+      {
+        "title": "Reasonable adjustments",
+        "legalRef": "Equality Act s.20",
+        "rows": [
           {
             "requirement": "Reasonable adjustments route",
             "where": "Policies",
@@ -649,6 +672,18 @@
             "example": "A person may ask for a non-digital route; the request arrives as a privacy request in Manage."
           }
         ]
+      }
+    ],
+    "renamed": [
+      {
+        "from": {
+          "section": "Changes made",
+          "requirement": "Reasonable adjustments route"
+        },
+        "to": {
+          "section": "Reasonable adjustments",
+          "requirement": "Reasonable adjustments route"
+        }
       }
     ]
   },
@@ -891,7 +926,7 @@
     "icon": "handshake",
     "color": "#0f7a4a",
     "name": "Supplier and model-provider governance",
-    "art": "Principle 4 · FCA SS2/21 outsourcing",
+    "art": "Principle 4 · PRA SS2/21 · FCA SYSC 8",
     "principle": "accountability",
     "role": "Accountability",
     "risk": "Outsourcing",
@@ -904,7 +939,7 @@
     "sections": [
       {
         "title": "Suppliers",
-        "legalRef": "SYSC 8 · SS2/21",
+        "legalRef": "FCA SYSC 8 · PRA SS2/21",
         "rows": [
           {
             "requirement": "Suppliers the AI depends on",
@@ -925,7 +960,7 @@
       },
       {
         "title": "Contract and exit",
-        "legalRef": "SS2/21",
+        "legalRef": "PRA SS2/21",
         "rows": [
           {
             "requirement": "Audit and access rights",
@@ -1017,7 +1052,7 @@
     "icon": "gavel",
     "color": "#1f6feb",
     "name": "Human review, appeal and redress record",
-    "art": "Principle 5 · Contestability and redress",
+    "art": "Principle 5 · UK GDPR Art. 22C",
     "principle": "contestability",
     "role": "Contestability",
     "risk": "UK GDPR",
@@ -1030,7 +1065,7 @@
     "sections": [
       {
         "title": "Route to challenge",
-        "legalRef": "Principle 5",
+        "legalRef": "Principle 5 · UK GDPR Art. 22C",
         "rows": [
           {
             "requirement": "Complaint and appeal channel",

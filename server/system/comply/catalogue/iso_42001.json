@@ -29,7 +29,13 @@
             "area": "context.policies",
             "source": "policies",
             "example": "Self-hosted deployment across three EU sites, EU AI Act duties as both provider and deployer, twelve-month first-use horizon for site monitoring."
-          },
+          }
+        ]
+      },
+      {
+        "title": "Climate change",
+        "legalRef": "Clause 4.1–4.2 (Amd 1:2024)",
+        "rows": [
           {
             "requirement": "Climate change relevance",
             "example": "Considered and not material to the AIMS beyond the hosting footprint already covered by the infrastructure policy."
@@ -79,6 +85,18 @@
             "example": "Platform Engineering and Facilities, across three EU sites."
           }
         ]
+      }
+    ],
+    "renamed": [
+      {
+        "from": {
+          "section": "Context of the organization",
+          "requirement": "Climate change relevance"
+        },
+        "to": {
+          "section": "Climate change",
+          "requirement": "Climate change relevance"
+        }
       }
     ]
   },
@@ -472,7 +490,7 @@
     "risk": "Management system",
     "channel": "Documented information",
     "recipient": "Retained as documented information; measured at every review",
-    "cadence": "Set per version, evaluated quarterly",
+    "cadence": "Set per version and evaluated at planned intervals; Human suggests quarterly",
     "blurb": "Measurable objectives for the AI systems, how each is evaluated, and what was assessed before a planned change went ahead.",
     "sections": [
       {
@@ -531,7 +549,7 @@
     "risk": "Management system",
     "channel": "Documented information",
     "recipient": "Retained as documented information; training evidence sampled at audit",
-    "cadence": "Refreshed every six months",
+    "cadence": "At planned intervals; Human suggests a refresh every six months",
     "blurb": "Who needs to be competent for the AIMS to work, what they were trained on, and what people inside and outside the organization have been told.",
     "sections": [
       {
@@ -929,7 +947,7 @@
     "risk": "Management system",
     "channel": "Internal audit file",
     "recipient": "Retained as documented information; the certification body reads it first",
-    "cadence": "Two internal audits a year",
+    "cadence": "At planned intervals (Clause 9.2); Human suggests two internal audits a year",
     "blurb": "The audit programme, who ran it and how independently, what was audited and what was found.",
     "sections": [
       {
@@ -988,7 +1006,7 @@
     "risk": "Management system",
     "channel": "Documented information",
     "recipient": "Retained as documented information; minutes and decisions sampled at audit",
-    "cadence": "At planned intervals, at least annually",
+    "cadence": "At planned intervals (Clause 9.3); Human suggests at least once a year",
     "blurb": "Every input the standard asks for — actions, performance, feedback, risk status — and the decisions that came out of the review.",
     "sections": [
       {

@@ -156,7 +156,7 @@ var regimes = map[string]*Regime{
 			{"CMA, Trading Standards", "Competition and Markets Authority and Trading Standards", "Consumer-facing AI, personalisation, recommendations, claims and pricing — no misleading claims or unfair outcomes."},
 			{"Ofcom", "Office of Communications", "Online platforms, user-generated content, recommender systems and harmful-content risk under the Online Safety Act."},
 			{"MHRA", "Medicines and Healthcare products Regulatory Agency", "Medical, diagnostic or clinical decision-support function — software as a medical device."},
-			{"Product/safety authority", "Relevant product and safety authority, HSE", "Product and physical-system safety, sector safety, health-and-safety and negligence duties."},
+			{"Product/safety authority", "Office for Product Safety and Standards (OPSS) for product safety; HSE for workplace health and safety", "Product and physical-system safety, sector safety, health-and-safety and negligence duties."},
 			{"Public authority / ICO", "Commissioning public authority with the ICO", "Public-sector deployment — public-law duties, equality and data protection, procurement and central-government AI controls."},
 			{"Cross-regulator", "Whichever regulator opens the file first", "Governance evidence every UK regulator asks for before anything else: who is accountable, what is deployed, what the risks are."},
 		},

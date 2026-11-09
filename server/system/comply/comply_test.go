@@ -19,7 +19,7 @@ func TestCatalogues(t *testing.T) {
 	}{
 		{types.ComplyRegimeEuAiAct, "comply.euAiAct", 18, 189, 111},
 		{types.ComplyRegimeIso42001, "comply.iso42001", 16, 100, 82},
-		{types.ComplyRegimeGdpr, "comply.gdpr", 22, 198, 125},
+		{types.ComplyRegimeGdpr, "comply.gdpr", 22, 203, 124},
 	} {
 		t.Run(c.regime, func(t *testing.T) {
 			req := require.New(t)
