@@ -1,40 +1,10 @@
-<template>
-  <div
-    v-if="!hideToasts"
-    class="pointer-events-none fixed left-1/2 top-[calc(var(--topbar-height)+1rem)] z-[1200] flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-3"
-  >
-    <div
-      v-for="entry in toasts"
-      :key="entry.prompt.stateID"
-      class="pointer-events-auto rounded-xl border border-surface bg-emphasis p-4 shadow-lg"
-    >
-      <div class="mb-2 flex items-start justify-between gap-3">
-        <strong class="min-w-0 break-words">
-          {{ getTitle(entry.prompt) }}
-        </strong>
-        <Button
-          icon="pi pi-times"
-          severity="secondary"
-          variant="text"
-          rounded
-          @click="handleHide(entry)"
-        />
-      </div>
-
-      <component
-        :is="entry.component"
-        v-if="entry.component"
-        :payload="entry.prompt.payload"
-        :loading="store.isLoading"
-        @submit="resumePrompt(entry.prompt, $event)"
-      />
-    </div>
-  </div>
-</template>
+<!-- The prompts are cards in the app's toast stack (CToastStack); this draws nothing itself. -->
+<template><slot /></template>
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToastStackStore } from '../../stores/useToastStackStore'
 import { useWorkflowPromptsStore } from '../../stores/useWorkflowPromptsStore'
 import definitions from './kinds'
 import { isBlocking, pVal } from './utils'
@@ -49,6 +19,7 @@ const props = defineProps({
 const DEFAULT_TIMEOUT_SEC = 7
 
 const store = useWorkflowPromptsStore()
+const stack = useToastStackStore()
 const instance = getCurrentInstance()
 const { t, te } = useI18n()
 const tF = (key: string, fallback: string): string => (te(key) ? t(key) : fallback)
@@ -109,6 +80,36 @@ watch(
   { immediate: true },
 )
 
+const stackID = (entry: any) => `prompt:${entry.prompt.stateID}`
+
+// Every toast prompt is a card in the stack, ahead of passive messages while
+// it waits for an answer; closing the card hides or cancels it.
+watch(
+  toasts,
+  next => {
+    const live = new Set(next.map(stackID))
+    stack.items
+      .filter(it => it.id.startsWith('prompt:') && !live.has(it.id))
+      .forEach(it => stack.remove(it.id, { silent: true }))
+
+    next.forEach(entry => {
+      const id = stackID(entry)
+      if (stack.items.some(it => it.id === id)) return
+      stack.push({
+        id,
+        kind: 'prompt',
+        title: getTitle(entry.prompt),
+        leads: !entry.passive,
+        component: entry.component,
+        bind: () => ({ payload: entry.prompt.payload, loading: store.isLoading }),
+        on: { submit: (input: any) => resumePrompt(entry.prompt, input) },
+        onClose: () => handleHide(entry),
+      })
+    })
+  },
+  { immediate: true },
+)
+
 function getTitle(prompt) {
   return pVal(prompt.payload, 'title', tF('prompt.title.single', 'Workflow prompt'))
 }
@@ -163,6 +164,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  stack.clear(it => it.id.startsWith('prompt:'))
   if (observer) {
     window.clearInterval(observer)
   }

@@ -56,7 +56,7 @@ test('own home application opens on entry', async ({ page }) => {
     )
     await page.getByRole('menuitem', { name: label }).click()
     expect((await saved).ok()).toBe(true)
-    await expect(page.locator('.p-toast-message')).toBeVisible()
+    await expect(page.locator('[data-toast]')).toBeVisible()
   }
 
   // A query keeps the entry redirect out of the way, whatever an earlier run left.

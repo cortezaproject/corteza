@@ -65,16 +65,7 @@
         <RouterView />
       </main>
 
-      <Toast
-        position="bottom-right"
-        :pt="{
-          root: {
-            style: {
-              bottom: '4rem',
-            },
-          },
-        }"
-      />
+      <CToastStack />
 
       <!-- Sized to its message up to max-w-xl, where a long one wraps, an address included -->
       <ConfirmDialog
@@ -143,6 +134,7 @@ import {
   usePresenceStore,
   useRBACStore,
   useRightSidebarStore,
+  useNotificationToast,
   useSystemNotifications,
   useWorkflowPromptsStore,
   websocket,
@@ -170,6 +162,7 @@ const {
   CSidebar,
   CAppListSidebar,
   CPrompts,
+  CToastStack,
   CNotificationSidebar,
   CLiveChangeStrip,
   CPresencePill,
@@ -200,6 +193,7 @@ const agentChatStore = useAgentChatStore()
 // browser tab and in desktop notifications, not inside the app.
 const iconUrl = useBrandLogo('icon', { scheme: useOsColorScheme() })
 const systemNotifications = useSystemNotifications({ icon: () => appIconImage(iconUrl.value) })
+const notificationToast = useNotificationToast()
 const rightSidebarStore = useRightSidebarStore()
 const workflowPromptsStore = useWorkflowPromptsStore()
 const rbacStore = useRBACStore()
@@ -428,9 +422,12 @@ onMounted(async () => {
       // their own types (e.g. compose handles 'reminder').
       $eventBus?.emit('realtime', msg)
       // Notification.* types are owned by the notifications store; a new one
-      // is also offered to the OS.
+      // is also shown as a toast here, or by the OS while no Human tab has focus.
       if (notificationsStore.handleRealtime(msg)) {
-        if (msg['@type'] === 'notification') systemNotifications.notify(msg['@value'])
+        if (msg['@type'] === 'notification') {
+          notificationToast.show(msg['@value'])
+          systemNotifications.notify(msg['@value'])
+        }
         return
       }
       // Who has what open: the presence store keeps it for the screens.

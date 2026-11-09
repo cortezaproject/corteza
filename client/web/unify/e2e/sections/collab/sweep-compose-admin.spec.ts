@@ -139,7 +139,7 @@ test.describe.serial('collaboration sweep: compose and admin editors', () => {
     await saveButton(page).click()
     const dialog = byTestId(page, 'save-conflict-dialog')
     await expect(dialog).toBeVisible()
-    await expect(page.locator('.p-toast-message-success')).toBeHidden()
+    await expect(page.locator('[data-toast="success"]')).toBeHidden()
     await byTestId(page, 'save-conflict-reload').click()
     await expect(dialog).toBeHidden()
     await expect(field).toHaveValue('Bo again')

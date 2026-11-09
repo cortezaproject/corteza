@@ -330,7 +330,7 @@ test('the Now card acts in place and puts things off', async ({ page }) => {
   await expect(byTestId(page, 'home-now-note')).toHaveValue('Check the import log first.')
   expect(last(/\/agents\/9700\/exec$/)?.body.input).toContain('INC-9001')
   await byTestId(page, 'home-now-post').click()
-  await expect(page.locator('.p-toast-message', { hasText: 'Note posted' })).toBeVisible()
+  await expect(page.locator('[data-toast]', { hasText: 'Note posted' })).toBeVisible()
   expect(last(/\/messages$/)).toMatchObject({
     method: 'POST',
     path: '/projects/9100/requests/9001/messages',
@@ -339,7 +339,7 @@ test('the Now card acts in place and puts things off', async ({ page }) => {
 
   // A new request is started from here: saved as listed, In progress.
   await byTestId(page, 'home-now-start').click()
-  await expect(page.locator('.p-toast-message', { hasText: 'Work started' })).toBeVisible()
+  await expect(page.locator('[data-toast]', { hasText: 'Work started' })).toBeVisible()
   expect(last(/\/requests\/9001$/)).toMatchObject({
     method: 'PUT',
     body: { status: 'in_progress', title: 'INC-9001 title' },
@@ -355,7 +355,7 @@ test('the Now card acts in place and puts things off', async ({ page }) => {
   await expect(byTestId(page, 'home-now-sign')).toBeDisabled()
   await byTestId(page, 'home-now-sign-note').fill('Checked the export')
   await byTestId(page, 'home-now-sign').click()
-  await expect(page.locator('.p-toast-message', { hasText: 'Signed' })).toBeVisible()
+  await expect(page.locator('[data-toast]', { hasText: 'Signed' })).toBeVisible()
   expect(last(/\/sign$/)).toMatchObject({
     path: '/projects/9101/gates/requests/9301/sign',
     body: { note: 'Checked the export' },

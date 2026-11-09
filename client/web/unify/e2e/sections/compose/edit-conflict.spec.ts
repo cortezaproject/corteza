@@ -97,7 +97,7 @@ test.describe('module editor save conflict', () => {
     // The editor now holds the stamp it just wrote, so saving again is no conflict.
     await name.fill('Mine still')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.locator('.p-toast-message-success')).toBeVisible()
+    await expect(page.locator('[data-toast="success"]')).toBeVisible()
     await expect(byTestId(page, 'save-conflict-dialog')).toBeHidden()
     expect((await api.compose('moduleRead', { namespaceID, moduleID })).name).toBe('Mine still')
   })

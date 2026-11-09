@@ -1,6 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { reactive } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
+import { nextTick, reactive } from 'vue'
+import { useToastStackStore } from '../../stores/useToastStackStore'
 
 const store = vi.hoisted(() => ({ value: null as any }))
 
@@ -43,8 +45,10 @@ beforeEach(() => {
     activate: vi.fn(),
     deactivate: vi.fn(),
     resume: vi.fn(),
+    cancel: vi.fn(),
     clear: vi.fn(),
   })
+  setActivePinia(createPinia())
 })
 
 describe('a blocking workflow prompt', () => {
@@ -85,9 +89,8 @@ describe('a blocking workflow prompt', () => {
       alert('1', 'Approve the import', true, '2026-11-03T10:00:00Z'),
       alert('2', 'Just so you know', false, '2026-11-03T10:00:00Z'),
     ]
-    const text = mount(CPromptToast, { global }).text()
-    expect(text).toContain('Just so you know')
-    expect(text).not.toContain('Approve the import')
+    mount(CPromptToast, { global })
+    expect(useToastStackStore().items.map(it => it.title)).toEqual(['Just so you know'])
   })
 
   it('can be set on the five prompts Corteza offers it on', () => {
@@ -96,5 +99,57 @@ describe('a blocking workflow prompt', () => {
       .map(d => d.ref)
       .sort()
     expect(withBlocking).toEqual(['alert', 'choice', 'composeRecordPicker', 'input', 'options'])
+  })
+})
+
+describe('a toast workflow prompt', () => {
+  beforeEach(() => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  })
+
+  it('is a prompt card ahead of the messages, with the prompt inside', () => {
+    store.value.prompts = [alert('1', 'Approve the import', false, '2026-11-03T10:00:00Z')]
+    mount(CPromptToast, { global })
+    const stack = useToastStackStore()
+    stack.push({ kind: 'success', title: 'Saved' })
+
+    const [first] = stack.ordered
+    expect(first).toMatchObject({
+      id: 'prompt:1',
+      kind: 'prompt',
+      title: 'Approve the import',
+      leads: true,
+    })
+    expect(first.bind?.()).toMatchObject({ payload: store.value.prompts[0].payload })
+  })
+
+  it('cancels the workflow when its card is closed', () => {
+    const prompt = alert('1', 'Approve the import', false, '2026-11-03T10:00:00Z')
+    store.value.prompts = [prompt]
+    mount(CPromptToast, { global })
+
+    useToastStackStore().close('prompt:1')
+    expect(store.value.cancel).toHaveBeenCalledWith(prompt)
+  })
+
+  it('answers the workflow from the card, and leaves the stack once it is gone', async () => {
+    const prompt = alert('1', 'Approve the import', false, '2026-11-03T10:00:00Z')
+    store.value.prompts = [prompt]
+    mount(CPromptToast, { global })
+    const stack = useToastStackStore()
+
+    await stack.items[0].on?.submit({ confirmed: true })
+    expect(store.value.resume).toHaveBeenCalledWith(prompt, { confirmed: true })
+
+    store.value.prompts = []
+    await nextTick()
+    expect(stack.items).toHaveLength(0)
+    expect(store.value.cancel).not.toHaveBeenCalled()
+  })
+
+  it('shows nothing when the host hides toasts', () => {
+    store.value.prompts = [alert('1', 'Approve the import', false, '2026-11-03T10:00:00Z')]
+    mount(CPromptToast, { global, props: { hideToasts: true } })
+    expect(useToastStackStore().items).toHaveLength(0)
   })
 })

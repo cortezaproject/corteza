@@ -78,7 +78,7 @@ async function sweep(s: Sweep) {
     await s.save(page)
 
     if (s.knownSaveFailure) {
-      await expect(page.locator('.p-toast-message-error')).toContainText(s.knownSaveFailure)
+      await expect(page.locator('[data-toast="error"]')).toContainText(s.knownSaveFailure)
       await expect(dialog).toBeHidden()
       return
     }

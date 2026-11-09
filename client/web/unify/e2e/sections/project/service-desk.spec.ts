@@ -343,7 +343,7 @@ test.describe.serial('the Service Desk', () => {
     await expect(card('medium')).toBeVisible()
     await drag('high')
     await expect(
-      page.locator('.p-toast-summary', { hasText: 'Priority comes from impact and urgency' }),
+      page.locator('[data-toast-title]', { hasText: 'Priority comes from impact and urgency' }),
     ).toBeVisible()
     await expect(card('medium')).toBeVisible()
     await expect(card('high')).toHaveCount(0)

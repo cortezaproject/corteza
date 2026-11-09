@@ -134,7 +134,7 @@ test.describe.serial('record page collaboration', () => {
     await expect(dialog).toBeVisible({ timeout: 10000 })
     await byTestId(page, 'save-conflict-overwrite').click()
     await expect(dialog).toBeHidden()
-    await expect(page.locator('.p-toast-message-success')).toBeVisible()
+    await expect(page.locator('[data-toast="success"]')).toBeVisible()
     const stored = await boApi.compose('recordRead', { namespaceID, moduleID, recordID })
     expect(stored.values.find((v: { name: string }) => v.name === 'title')?.value).toBe('Ana wins')
 

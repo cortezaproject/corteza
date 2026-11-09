@@ -557,6 +557,7 @@ themes:
     dark: Dark
     light: Light
 today: Today
+toasts: Messages and workflow prompts
 tryAgain: Try again
 tooltip:
   dragAndDrop: Drag and drop to change order

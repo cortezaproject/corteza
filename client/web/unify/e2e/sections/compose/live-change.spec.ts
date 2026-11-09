@@ -64,7 +64,7 @@ test.describe.serial('module editor live change notice', () => {
     // Bo saves: Ana hears about it, Bo does not hear about his own save.
     await boPage.locator('#name').fill('Renamed by Bo')
     await save(boPage)
-    await expect(boPage.locator('.p-toast-message-success')).toBeVisible()
+    await expect(boPage.locator('[data-toast="success"]')).toBeVisible()
     await expect(strip).toBeVisible({ timeout: 10000 })
     await expect(byTestId(page, 'live-change-body')).toContainText(
       `${BO.name} saved changes to this module`,
@@ -90,7 +90,7 @@ test.describe.serial('module editor live change notice', () => {
     await expect(name).toHaveValue('Bo again')
     await name.fill('Saved by Ana')
     await save(page)
-    await expect(page.locator('.p-toast-message-success')).toBeVisible()
+    await expect(page.locator('[data-toast="success"]')).toBeVisible()
     await expect(strip).toBeHidden()
     await expect(byTestId(boPage, 'live-change-strip')).toBeVisible({ timeout: 10000 })
     await expect(byTestId(boPage, 'live-change-body')).toContainText('saved changes to this module')
