@@ -151,8 +151,7 @@ console:
     more: Show older events
     failed: Failed
     showDetails: Show what changed and what caused it
-    trace: 'MCP session · trace {id}'
-    clearTrace: Show every event again
+    trace: 'trace {id}'
     changed: changed (too long to show)
     system: the system
     noArea: Project
@@ -185,6 +184,8 @@ console:
       anyOutcome: Failed or went through
       actor: Done by
       anyone: Anyone
+      session: MCP session
+      anySession: Any session
     ranges:
       1D: Today
       5D: Last 5 days

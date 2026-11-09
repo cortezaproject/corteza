@@ -156,11 +156,12 @@ test.describe.serial('Setup › MCP History', () => {
 
     await byTestId(page, 'mcp-fact-article12-link').click()
     await expect(page).toHaveURL(/\/manage\/eventLog\?trace=\d+/)
-    await expect(byTestId(page, 'event-log-trace')).toBeVisible()
+    const chip = byTestId(page, 'event-log-chip-trace')
+    await expect(chip).toContainText('MCP session')
     await expect(byTestId(page, 'event-log-count')).toHaveText('1 event')
 
-    await byTestId(page, 'event-log-trace-clear').click()
-    await expect(byTestId(page, 'event-log-trace')).toHaveCount(0)
+    await chip.locator('[data-pc-section="removeicon"]').click()
+    await expect(chip).toHaveCount(0)
     await expect(page).not.toHaveURL(/trace=/)
   })
 

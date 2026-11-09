@@ -25,27 +25,6 @@
       </span>
     </SectionLead>
 
-    <div v-if="trace" class="flex" data-test-id="event-log-trace">
-      <span
-        class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg border text-xs font-medium border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-200"
-      >
-        <i class="pi pi-link text-[11px]" aria-hidden="true" />
-        <span class="whitespace-normal break-words">{{ $t(`${E}.trace`, { id: trace }) }}</span>
-        <Button
-          icon="pi pi-times"
-          severity="secondary"
-          size="small"
-          text
-          rounded
-          class="!w-6 !h-6"
-          :aria-label="$t(`${E}.clearTrace`)"
-          v-tooltip.top="$t(`${E}.clearTrace`)"
-          data-test-id="event-log-trace-clear"
-          @click="clearTrace"
-        />
-      </span>
-    </div>
-
     <RegisterToolbar
       v-model:query="query"
       v-model:filter="filter"
@@ -188,19 +167,29 @@ const more = ref(false)
 const actors = ref([])
 
 const query = ref('')
-const filter = ref({ range: '', stage: '', outcome: '', actor: '' })
-// The action-log trace the log is narrowed to, from the link an MCP
-// session's Article 12 reference opens it with.
+// `trace` narrows the log to one MCP session's action-log trace; it arrives
+// as `?trace=` from the session's Article 12 link and stays in the URL.
 const route = useRoute()
 const router = useRouter()
-const trace = computed(() => String(route.query.trace || ''))
-const clearTrace = () => {
-  const { trace: _trace, ...rest } = route.query
-  router.replace({ query: rest })
-}
-const logQuery = () => eventQuery({ ...filter.value, trace: trace.value })
+const traceOf = () => String(route.query.trace || '')
+const filter = ref({ range: '', stage: '', outcome: '', actor: '', trace: traceOf() })
+watch(
+  () => route.query.trace,
+  () => {
+    if (filter.value.trace !== traceOf()) filter.value = { ...filter.value, trace: traceOf() }
+  },
+)
+watch(
+  () => filter.value.trace,
+  trace => {
+    if (trace === traceOf()) return
+    const { trace: _trace, ...rest } = route.query
+    router.replace({ query: trace ? { ...rest, trace } : rest })
+  },
+)
+const logQuery = () => eventQuery(filter.value)
 
-const filtered = computed(() => !!trace.value || Object.values(filter.value).some(Boolean))
+const filtered = computed(() => Object.values(filter.value).some(Boolean))
 
 const uniq = list => list.filter((v, i) => list.indexOf(v) === i)
 
@@ -240,7 +229,6 @@ const loadMore = async () => {
 
 onMounted(load)
 watch(filter, load, { deep: true })
-watch(trace, load)
 
 const groups = computed(() => dayGroups(shown.value))
 
@@ -327,5 +315,17 @@ const filterSpecs = computed(() => [
     all: t(`${E}.filters.anyone`),
     options: actors.value.map(value => ({ value, label: userName(value) })),
   },
+  ...(filter.value.trace
+    ? [
+        {
+          key: 'trace',
+          label: t(`${E}.filters.session`),
+          all: t(`${E}.filters.anySession`),
+          options: [
+            { value: filter.value.trace, label: t(`${E}.trace`, { id: filter.value.trace }) },
+          ],
+        },
+      ]
+    : []),
 ])
 </script>
