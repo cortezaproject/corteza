@@ -67,7 +67,7 @@ export const methodsOn = p =>
 // The password rules that set a least count of some kind of character.
 export const CLASSES = ['minNumCount', 'minUpperCase', 'minLowerCase', 'minSpecialCount']
 
-// The high-risk baseline: password rules checked, twelve characters at least,
+// The recommended baseline: password rules checked, twelve characters at least,
 // and a second factor required of everyone.
 export const meetsBaseline = p =>
   p.rules.enforced && p.rules.minLength >= 12 && p.secondFactor === 'required'

@@ -442,7 +442,7 @@ console:
     catalogue:
       setup:
         blurb: Who may configure this project, and the infrastructure and providers it runs on. Signed before any version that changes access or where data is held.
-        basis: ISO 42001 5.1 · 5.3 · AI Act Art. 26(2)
+        basis: ISO 42001 5.1 · 5.3
       context:
         blurb: The stated purpose, the policies, and the data this system is permitted to learn from.
         basis: ISO 42001 6.1.2 · AI Act Art. 9 · Art. 10
@@ -621,7 +621,7 @@ console:
           label: Separation of duties
           ok: Asking and signing are held by different roles
           bad: '{roles} may both ask for and give sign-off'
-          note: 'ISO 42001 A.3.2 and AI Act Art. 14: the person who asks for sign-off must not be the person who gives it. The person who raised a request can never sign it, whatever roles they hold.'
+          note: 'Good practice under ISO 42001 A.3.2 (AI roles and responsibilities): the person who asks for sign-off should not be the person who gives it. The person who raised a request can never sign it, whatever roles they hold.'
         held:
           label: Signing roles held
           ok: Every signing role has somebody holding it
@@ -635,7 +635,7 @@ console:
         conformity:
           label: Conformity record
           value: 'Gated · {roles}'
-          note: 'AI Act Art. 43 and Art. 47: the declaration and the technical documentation are signed before the system is placed on the market.'
+          note: 'AI Act Art. 43, Art. 47 and Art. 11(1): the conformity assessment is done, the declaration signed and the technical documentation drawn up before the system is placed on the market.'
   views:
     cards: Cards
     list: List
@@ -1330,7 +1330,7 @@ console:
       obligations: Obligations
     context:
       line: Provider and deployer · all four risk tiers · {count} obligations, from the Art. 5 prohibitions to minimal risk
-      note: Every obligation the Act can place on this organisation in either role, whether or not this project triggers it — a record concluding a duty is not engaged, with the reasoning, is itself the evidence. Filled from Policies, Build, Govern and Manage; anything the project cannot evidence is left for a person to write.
+      note: 'The reports and records this catalogue covers, in either role, whether or not this project triggers them — a record concluding a duty is not engaged, with the reasoning, is itself the evidence. Not covered here: the quality management system (Art. 17), document and log keeping (Arts. 18–19), the authorised representative (Art. 22), registration by public deployers (Art. 49(3)) and the duties of general-purpose AI model providers (Arts. 53–55). Filled from Policies, Build, Govern and Manage; anything the project cannot evidence is left for a person to write.'
     status:
       auto: Auto-drafted
       draft: Draft
@@ -1472,8 +1472,8 @@ console:
         ack: Acknowledged
       notes:
         overdue: This was due on {due}. Submitting late does not remove the duty to submit.
-        ack: Nothing further is owed for this version.
-        submitted: Waiting on the authority. Record the acknowledgement when it arrives.
+        ack: Nothing further is owed for this version unless the authority asks for more or a follow-up report is due.
+        submitted: Submitted to its recipient, or filed where the record is held on file. Record the acknowledgement when one arrives.
         other: Review the items a person wrote first — they are the ones a reader will test.
       trail: Trail
       events:
@@ -1576,8 +1576,8 @@ console:
         views:
           submissions: Records
         context:
-          line: Acting as controller and as processor · the full obligation set · {count} obligations, Art. 5 to Art. 49
-          note: Every obligation is listed whether or not this project triggers it — a record concluding that a duty is not engaged, with the reasoning, is itself the evidence an authority asks for. Filled from Policies, Build, Govern and Manage; anything the project cannot evidence is left for a person to write and accept.
+          line: Acting as controller and as processor · {count} obligations
+          note: Each obligation in this catalogue is listed whether or not this project triggers it — a record concluding that a duty is not engaged, with the reasoning, is itself the evidence an authority asks for. Filled from Policies, Build, Govern and Manage; anything the project cannot evidence is left for a person to write and accept.
         status:
           submitted: Filed
           ack: Closed
@@ -1629,7 +1629,7 @@ console:
             submitted: Close record
             ack: Closed
           notes:
-            overdue: This was due on {due}. A late record is itself an accountability failure under Art. 5(2).
+            overdue: This was due on {due}. A late record weakens the demonstration of compliance Art. 5(2) asks for.
             ack: Closed and retained. Nothing further is owed until the next review.
             submitted: Filed and retained. It is the first thing a supervisory authority asks to see.
             other: Review the items a person wrote first — they are the ones an authority will test.
@@ -7029,13 +7029,13 @@ console:
         'off': Not offered.
     passwords:
       title: Password policy
-      meets: Meets high-risk baseline
-      below: Below high-risk baseline
+      meets: Meets the recommended baseline
+      below: Below the recommended baseline
       atLeast: At least {count}
       minLength:
         label: Minimum length
         value: '{count} character | {count} character | {count} characters'
-        hint: Length beats complexity. Twelve is the shortest that meets the high-risk baseline.
+        hint: Length beats complexity. Human recommends at least twelve characters with a second factor required of everyone; NIST SP 800-63B asks for at least eight with a second factor and fifteen without.
       minNumCount: Digits
       minUpperCase: Upper-case letters
       minLowerCase: Lower-case letters
@@ -7442,9 +7442,9 @@ console:
     reviews: Periodic checks that what was promised is still true.
     approvals: Gate requests raised on this project, and where each one stands.
     backlog: Everything filed but not yet scheduled.
-    euAiAct: Every report this project owes under the EU AI Act, generated from what is already recorded in Policies, Build, Govern and Manage.
+    euAiAct: The EU AI Act reports and records this catalogue covers, generated from what is already recorded in Policies, Build, Govern and Manage.
     iso42001: The documented information ISO/IEC 42001 asks an AI management system to hold, drafted from what this project already records.
     uk: One evidence record per evidence area, tagged with the UK principle it serves and the regulator that would ask for it.
-    gdpr: Every record the GDPR asks a controller to hold for this project, drafted from what Policies, Build, Govern and Manage already record.
+    gdpr: The records the GDPR asks a controller to hold that this catalogue covers, drafted from what Policies, Build, Govern and Manage already record.
     publish: Release the draft version as the live one, once every gate that applies has been passed.
     changelog: What each published version changed, who approved it and when.

@@ -183,7 +183,7 @@ test.describe.serial('an EU AI Act report generated from the project', () => {
     await expect(byTestId(page, 'comply-record-status')).toHaveText('In review')
     await byTestId(page, 'comply-advance-button').click()
     await expect(byTestId(page, 'comply-record-status')).toHaveText('Submitted')
-    await expect(byTestId(page, 'comply-advance-note')).toContainText('Waiting on the authority')
+    await expect(byTestId(page, 'comply-advance-note')).toContainText('Submitted to its recipient')
     await expect(byTestId(page, 'comply-trail-submitted')).toBeVisible()
     await expect(byTestId(page, 'panel-delete')).toHaveCount(0)
 

@@ -108,7 +108,7 @@ describe('the sign-in summary', () => {
     expect(methodsOn(authPolicy({ auth: { internal: { enabled: true } } }))).toBe(1)
   })
 
-  it('meets the high-risk baseline only with checked rules, twelve characters and a required second factor', () => {
+  it('meets the recommended baseline only with checked rules, twelve characters and a required second factor', () => {
     expect(meetsBaseline(policy)).toBe(true)
     const without = (path, value) => {
       const s = structuredClone(settings)
