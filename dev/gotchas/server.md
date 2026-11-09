@@ -72,6 +72,8 @@ TAQ step refs and trigger events are registered by the automation handlers when 
 
 A service that writes while it walks a DAL iterator (the Corredor record iterator's update, delete and undelete) fails under the SQLite test store with `database table is locked: compose_record`, and the cursor left open then fails every later test in the package the same way. In a test, make the script abort softly (`corredor.ScriptExecAborted`) so the records are walked and nothing is written; close the iterator in the service on every path. Postgres and MySQL do not lock this way. A cancelled context surfaces through `rows.Err` midway only on SQLite; `lib/pq` has usually buffered the rows already, so an "interrupted rows" test skips the other drivers.
 
+A count built from `goqu.Case().When(cond, 1).Else(0)` fails on Postgres with `pq: function sum(text) does not exist`: goqu binds the 1 and 0 as parameters, which Postgres types as text. SQLite sums them, so a store test run only on SQLite passes. Write them as literals, `goqu.L("1")` and `goqu.L("0")` (`custom_mcp_tool_call.go`), and run the store test on Postgres too: `RDBMS_PGSQL_DSN=postgres://…/<scratch db>?sslmode=disable go test ./store/tests/ -run 'Test_RDBMS_PGSQL/<resource>'`, on a database of its own, since the suite truncates the tables it tests.
+
 ## RBAC and auth
 
 ### Sessions and the FE user are snapshots
