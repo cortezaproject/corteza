@@ -222,9 +222,9 @@
       "t": "2026-11-07"
     },
     "client/web/unify/e2e/sections/home/home-today.spec.ts": {
-      "h": "afe1a3b1be10",
+      "h": "a6bbf2c86982",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-07"
+      "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/project/_members.ts": {
       "h": "2723a090f4d3",
@@ -2392,9 +2392,9 @@
       "t": "2026-11-07"
     },
     "client/web/unify/src/sections/home/components/NowCard.vue": {
-      "h": "af46124b9e95",
+      "h": "beed030e2a13",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
-      "t": "2026-11-07"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/SetupChecklist.test.js": {
       "h": "8dd8e6683ac0",
@@ -2427,12 +2427,12 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/ThenList.vue": {
-      "h": "0541c289d4ba",
+      "h": "df9d2fd05288",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
-      "t": "2026-11-07"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/TodayHeader.vue": {
-      "h": "a5245c96e0cb",
+      "h": "6919a309b1a1",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -2522,9 +2522,9 @@
       "t": "2026-11-07"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "5cf2d55b6540",
+      "h": "60d925b14bdf",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
-      "t": "2026-11-07"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/yourWork.js": {
       "h": "7d212a3303a1",

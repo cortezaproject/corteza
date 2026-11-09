@@ -137,49 +137,44 @@
             @go="go"
           />
 
-          <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_372px]">
-            <!-- The work, first thing first; or, when none waits, the question -->
-            <div class="flex min-w-0 flex-col gap-4">
-              <template v-if="!idle">
-                <NowCard
-                  :key="today.work.value.items[0].key"
-                  :item="today.work.value.items[0]"
-                  :names="today.names.value"
-                  :now="today.now.value"
-                  @go="go"
-                  @later="today.putOff"
-                  @done="today.load()"
-                />
-                <ThenList
-                  v-if="today.work.value.items.length > 1 || today.work.value.waiting.length"
-                  :items="today.work.value.items.slice(1)"
-                  :waiting="today.work.value.waiting"
-                  :names="today.names.value"
-                  @go="go"
-                />
-              </template>
-              <AskBox
-                v-else
-                ref="composer"
-                v-model="question"
-                hero
-                :suggestions="shownSuggestions"
-                :more-items="moreItems"
-                :slide="slide"
-                @ask="ask"
+          <!-- The question, the width of the page; larger when nothing waits -->
+          <AskBox
+            ref="composer"
+            v-model="question"
+            :hero="idle"
+            :suggestions="shownSuggestions"
+            :more-items="moreItems"
+            :slide="slide"
+            @ask="ask"
+          />
+
+          <div
+            class="grid items-start gap-5"
+            :class="idle ? 'md:grid-cols-2' : 'lg:grid-cols-[minmax(0,1fr)_372px]'"
+          >
+            <!-- The work, first thing first -->
+            <div v-if="!idle" class="flex min-w-0 flex-col gap-4">
+              <NowCard
+                :key="today.work.value.items[0].key"
+                :item="today.work.value.items[0]"
+                :names="today.names.value"
+                :now="today.now.value"
+                @go="go"
+                @later="today.putOff"
+                @done="today.load()"
+              />
+              <ThenList
+                v-if="today.work.value.items.length > 1 || today.work.value.waiting.length"
+                :items="today.work.value.items.slice(1)"
+                :waiting="today.work.value.waiting"
+                :names="today.names.value"
+                @go="go"
               />
             </div>
 
-            <div class="flex min-w-0 flex-col gap-4">
-              <AskBox
-                v-if="!idle"
-                ref="composer"
-                v-model="question"
-                :suggestions="shownSuggestions"
-                :more-items="moreItems"
-                :slide="slide"
-                @ask="ask"
-              />
+            <!-- What changed, and the conversations to go on with; side by side
+                 when there is no work beside them -->
+            <div class="min-w-0 gap-4" :class="idle ? 'contents' : 'flex flex-col'">
               <SinceAway
                 :notifications="notifications.notifications"
                 :now="today.now.value"

@@ -74,7 +74,7 @@
           />
           <span
             v-if="pin.labelled"
-            class="pointer-events-none absolute top-0 whitespace-nowrap text-[11px] text-color"
+            class="pointer-events-none absolute top-0 hidden whitespace-nowrap text-[11px] text-color sm:inline"
             :class="
               pin.share > 0.85 ? '-translate-x-full' : pin.share < 0.15 ? '' : '-translate-x-1/2'
             "
@@ -181,7 +181,7 @@ const hours = [8, 10, 12, 14, 16, 18].map(h => ({
 }))
 
 // A pin's label shows when it has room: one too close to the last labelled
-// pin keeps only its dot.
+// pin keeps only its dot, and on a phone every pin does.
 const pins = computed(() => {
   let last = -1
   return props.line.pins.map(pin => {
@@ -201,17 +201,13 @@ const pinLabel = pin => `${time(pin.at)} ${pinName(pin.item)}`
 <style scoped>
 .today-link {
   font-weight: 500;
-  background-image: linear-gradient(
-    transparent 62%,
-    color-mix(in srgb, var(--p-primary-color) 22%, transparent) 62%
-  );
+  text-decoration: none;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
 }
 .today-link:hover,
 .today-link:focus-visible {
-  background-image: linear-gradient(
-    transparent 62%,
-    color-mix(in srgb, var(--p-primary-color) 40%, transparent) 62%
-  );
+  text-decoration: underline;
   outline: none;
 }
 </style>

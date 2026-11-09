@@ -16,10 +16,10 @@
       data-test-id="home-then-item"
       @click="$emit('go', item)"
     >
-      <CTypeChip v-bind="chipOf(item)" />
+      <CIconTile :icon="tileOf(item).icon" :hue="tileOf(item).hue" tile="soft" size="sm" />
       <span class="flex min-w-0 flex-col">
         <span class="whitespace-normal break-words text-item-title">{{ titleOf(item) }}</span>
-        <span v-if="subOf(item)" class="text-caption">{{ subOf(item) }}</span>
+        <span class="text-caption">{{ subOf(item) }}</span>
       </span>
       <CPill
         v-if="pillOf(item)"
@@ -57,7 +57,7 @@
           class="flex cursor-pointer items-center gap-3 border-0 border-t border-surface bg-transparent px-4 py-2 text-left text-color hover:bg-emphasis"
           @click="$emit('go', item)"
         >
-          <CTypeChip v-bind="chipOf(item)" />
+          <CIconTile :icon="tileOf(item).icon" :hue="tileOf(item).hue" tile="soft" size="xs" />
           <span class="min-w-0 flex-1 whitespace-normal break-words text-body">
             {{ titleOf(item) }}
           </span>
@@ -74,11 +74,12 @@ import { components, resourceKind } from '@planetcrust/human-vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { typeSection } from '../../project/config/requests'
+import { firstName } from '../greeting'
 import { stageByKey } from '../../project/config/stages'
 import { useRoleText } from '../../project/composables/useRoleText'
 import { useSlaText } from '../../project/components/requests/useSla'
 
-const { CPill, CTypeChip } = components
+const { CIconTile, CPill } = components
 
 // What comes after Now, in Home's order, and what waits on someone else
 // under it, folded.
@@ -102,7 +103,9 @@ const time = at =>
   new Date(at).toLocaleTimeString(locale.value, { hour: 'numeric', minute: '2-digit' })
 const day = at => new Date(at).toLocaleDateString(locale.value, { weekday: 'long' })
 
-function chipOf(item) {
+// The kind's icon and hue, as its Service Desk section or stage shows it,
+// and its name.
+function tileOf(item) {
   if (item.kind === 'request') {
     const r = item.row.request
     const cat = MANAGE.find(s => s.key === typeSection(r.type))
@@ -139,16 +142,19 @@ function titleOf(item) {
   )
 }
 
+// The kind by name, then its status or who asked.
 function subOf(item) {
-  if (item.kind === 'request') return t(`${T}.statuses.${item.row.request.status}`)
+  const kind = tileOf(item).label
+  if (item.kind === 'request') return `${kind} · ${t(`${T}.statuses.${item.row.request.status}`)}`
   if (item.kind === 'approval') {
-    const name = (props.names[String(item.approval.requestedBy)] || '').split(/\s+/)[0]
+    const name = firstName(props.names[String(item.approval.requestedBy)])
     const when = day(item.approval.requestedAt)
-    return name
+    const asked = name
       ? t('home.today.reason.approval', { name, when })
       : t('home.today.reason.approvalNoName', { when })
+    return `${kind} · ${asked}`
   }
-  return ''
+  return kind
 }
 
 function pillOf(item) {

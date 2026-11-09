@@ -246,6 +246,14 @@ test('today says what waits, puts the late request first and opens it', async ({
   // The Ask box names what waits.
   await expect(byTestId(page, 'home-ask-suggestion').first()).toContainText('Summarise INC-9001')
 
+  // The Ask box spans the page, between the day line and the work.
+  const ask = (await byTestId(page, 'home-ask').boundingBox())!
+  const nowCard = (await byTestId(page, 'home-now').boundingBox())!
+  const dayLine = (await byTestId(page, 'home-today-line').boundingBox())!
+  expect(ask.width).toBeGreaterThan(nowCard.width + 200)
+  expect(ask.y).toBeGreaterThan(dayLine.y + dayLine.height)
+  expect(ask.y + ask.height).toBeLessThanOrEqual(nowCard.y)
+
   // Updates about one thing are one row.
   const updates = byTestId(page, 'notifications-digest-item')
   await expect(updates).toHaveCount(2)

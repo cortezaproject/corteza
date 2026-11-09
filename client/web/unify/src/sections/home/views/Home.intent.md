@@ -20,8 +20,9 @@ tests:
 
 The page a signed-in person starts the work day from: setting the instance
 up, or a welcome, at the top; under it Today — a sentence about the day, the
-one thing to do first with the rest in order under it, and the assistant,
-what changed while they were away and their recent conversations beside it.
+assistant the width of the page, then the one thing to do first with the
+rest in order under it, and what changed while they were away and their
+recent conversations beside it.
 The applications are in the topbar's app selector.
 
 ## UX capabilities
@@ -56,16 +57,20 @@ The applications are in the topbar's app selector.
     done today — then up to three parts, joined the way the locale lists
     things: how many requests are late, who waits on the person's signature
     (or how many approvals), what is due today (named when one, "was due"
-    once its time has passed). Each part is
-    a link to the first thing it names; late reads in orange. With nothing
+    once its time has passed). Each part is a link to the first thing it
+    names, in medium weight and underlined on hover; late reads in orange. With nothing
     waiting it says so, or how much was done today;
   - the day line from 08 to 18: the late count before it, a pin per thing
-    with a time today (labels kept apart, a crowded pin keeps only its dot),
+    with a time today (labels kept apart, a crowded pin keeps only its dot,
+    and on a phone every pin does),
     the time now, and the ticks and count of what was done today.
-- Under it, on the left (`lg` and up; one column under it, the work first):
+- Under the header, the Ask box the width of the page. Under that, on the
+  left (`lg` and up; one column under it, the work first):
   - **Now** (`components/NowCard`): the first thing in the queue, why it is
     first in a pill (late by, due in, due at, asked by whom and when, a
-    reminder's time), its title, type chip and status · priority; a request's
+    reminder's time), its kind's icon in a soft tile (`CIconTile`, the icon
+    and hue of its Service Desk section, of the project, or of reminders) beside its title, and the kind,
+    status and priority under it; a request's
     latest message (else its description) and its SLA bar; an approval's
     signatures so far. What the person can do about it in place
     (`components/NowActions`), each saved at once, with a toast, and Today
@@ -83,13 +88,13 @@ The applications are in the topbar's app selector.
       session, and the button opens it where it is worked: the request's
       Service Desk panel, the gate request's, a reminder's link.
   - **Then** (`components/ThenList`): the rest of the queue in order, each a
-    row with its type chip, title, status or who asked, and its time or
-    priority in a pill; requests waiting on someone else (a customer, a third
+    row with its kind's soft icon tile, title, the kind with its status or
+    who asked, and its time or priority in a pill; requests waiting on someone else (a customer, a third
     party, or a paused clock) folded under a count with Show.
-- On the right: the Ask box (`components/AskBox`), then what changed while the
-  person was away (`components/SinceAway`), then Continue.
-- With nothing in the queue the Ask box takes the work's place, larger and
-  marked as the centre; the right column keeps Since and Continue.
+- On the right: what changed while the person was away
+  (`components/SinceAway`), then Continue.
+- With nothing in the queue the Ask box (`components/AskBox`) is larger and
+  marked as the centre, and Since and Continue sit side by side under it.
 - Ask box: a text box with Ask (the send icon the assistant's own composer
   uses); Enter asks, Shift and Enter breaks the line. Under the text two
   suggestions, each with its preset's icon in its hue, and the ⋯ chip with

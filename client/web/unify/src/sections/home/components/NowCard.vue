@@ -7,16 +7,18 @@
       <CPill :tone="reason.tone" data-test-id="home-now-reason">{{ reason.text }}</CPill>
     </div>
 
-    <div class="flex flex-col gap-1.5">
-      <h2
-        class="m-0 whitespace-normal break-words text-xl font-semibold leading-snug text-color"
-        data-test-id="home-now-title"
-      >
-        {{ title }}
-      </h2>
-      <div class="flex flex-wrap items-center gap-2 text-caption">
-        <CTypeChip :icon="chip.icon" :hue="chip.hue" :label="chip.label" />
-        <span v-if="subtitle">{{ subtitle }}</span>
+    <div class="flex items-start gap-3">
+      <CIconTile :icon="chip.icon" :hue="chip.hue" tile="soft" />
+      <div class="flex min-w-0 flex-col gap-1">
+        <h2
+          class="m-0 whitespace-normal break-words text-xl font-semibold leading-snug text-color"
+          data-test-id="home-now-title"
+        >
+          {{ title }}
+        </h2>
+        <span class="text-caption" data-test-id="home-now-kind">
+          {{ [chip.label, subtitle].filter(Boolean).join(' · ') }}
+        </span>
       </div>
     </div>
 
@@ -72,9 +74,10 @@ import { stageByKey } from '../../project/config/stages'
 import { useRoleText } from '../../project/composables/useRoleText'
 import RequestSlaClock from '../../project/components/requests/RequestSlaClock.vue'
 import { useSlaText } from '../../project/components/requests/useSla'
+import { firstName } from '../greeting'
 import NowActions from './NowActions.vue'
 
-const { CPill, CTypeChip } = components
+const { CIconTile, CPill } = components
 
 // The one thing first on Today, with what the person needs to act on it: a
 // request's latest message and clock, an approval's signatures, a reminder's
@@ -170,7 +173,7 @@ const reason = computed(() => {
     }
   }
   if (kind === 'approval') {
-    const name = (props.names[String(approval.value.requestedBy)] || '').split(/\s+/)[0]
+    const name = firstName(props.names[String(approval.value.requestedBy)])
     const when = day(approval.value.requestedAt)
     return {
       tone: 'violet',
