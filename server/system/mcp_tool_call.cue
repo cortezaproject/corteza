@@ -103,10 +103,16 @@ mcp_tool_call: {
 
 			functions: [
 				{
-					// the sessions with a call in a project chain, newest first
-					expIdent: "McpSessionIDsInProject"
-					args: [ {ident: "rootProjectID", goType: "uint64"}, {ident: "beforeSessionID", goType: "uint64"}, {ident: "limit", goType: "uint"}]
+					// the sessions a history query picks, newest first
+					expIdent: "McpSessionIDs"
+					args: [ {ident: "q", goType: "types.McpSessionQuery"}]
 					return: [ "[]uint64"]
+				},
+				{
+					// the people, clients and chain roots in a history query's scope
+					expIdent: "McpSessionFacets"
+					args: [ {ident: "q", goType: "types.McpSessionQuery"}]
+					return: [ "*types.McpSessionFacets"]
 				},
 			]
 		}

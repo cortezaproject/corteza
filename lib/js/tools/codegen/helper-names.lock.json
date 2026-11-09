@@ -441,7 +441,11 @@
       "projectRequest triage": "projectRequestTriage",
       "projectRequest advise": "projectRequestAdvise",
       "project mcpSessions": "projectMcpSessions",
-      "project mcpSession": "projectMcpSession"
+      "project mcpSession": "projectMcpSession",
+      "mcpSession list": "findMcpSessions",
+      "mcpSession facets": "mcpSessionFacets",
+      "mcpSession read": "findMcpSessionByID",
+      "project mcpSessionFacets": "projectMcpSessionFacets"
     },
     "compose": {
       "namespace list": "findNamespaces",

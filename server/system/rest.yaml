@@ -3093,6 +3093,37 @@ endpoints:
               name: limit
               title: Limit
 
+  - title: MCP sessions
+    entrypoint: mcpSession
+    path: '/mcp-sessions'
+    imports:
+      - time
+    apis:
+      - name: list
+        method: GET
+        title: List the MCP sessions held with the server across the organisation, newest first
+        path: '/'
+        parameters:
+          get:
+            - { type: uint64, name: beforeSessionID, title: Only sessions older than this one }
+            - { type: uint, name: limit, title: 'How many sessions to return (default 30, at most 100)' }
+            - { type: '[]string', name: status, title: 'Only sessions with one of these statuses: applied, readOnly, denied, failed' }
+            - { type: '[]string', name: userID, title: Only sessions these people authorised }
+            - { type: '[]string', name: client, title: Only sessions of these MCP clients }
+            - { type: '[]string', name: projectID, title: 'Only sessions with a call into these project chains, by root; 0 for calls naming no project' }
+            - { type: '*time.Time', name: from, title: Only sessions started at or after this time }
+            - { type: '[]string', name: traceID, title: Only the sessions of these action-log traces }
+      - name: facets
+        method: GET
+        title: List the people, MCP clients and projects of the organisation's MCP sessions, for its filters
+        path: '/facets'
+      - name: read
+        method: GET
+        title: Read one MCP session, its tool calls in every project and what it changed
+        path: '/{sessionID}'
+        parameters:
+          path:
+            - { type: uint64, name: sessionID, required: true, title: Session ID }
   - title: Messaging queues
     entrypoint: queues
     genController: true
@@ -5176,6 +5207,17 @@ endpoints:
           get:
             - { type: uint64, name: beforeSessionID, title: Only sessions older than this one }
             - { type: uint, name: limit, title: 'How many sessions to return (default 30, at most 100)' }
+            - { type: '[]string', name: status, title: 'Only sessions with one of these statuses: applied, readOnly, denied, failed' }
+            - { type: '[]string', name: userID, title: Only sessions these people authorised }
+            - { type: '[]string', name: client, title: Only sessions of these MCP clients }
+            - { type: '*time.Time', name: from, title: Only sessions started at or after this time }
+      - name: mcpSessionFacets
+        method: GET
+        title: List the people and MCP clients of the project's MCP sessions, for its filters
+        path: '/{projectID}/mcp-sessions/facets'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
       - name: mcpSession
         method: GET
         title: Read one MCP session as the project's history shows it, its tool calls and what it changed

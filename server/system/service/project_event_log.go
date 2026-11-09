@@ -9,6 +9,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/revisions"
+	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -43,6 +44,18 @@ type (
 		Area string `json:"area"`
 		// SLA is what a service level warning or breach told, and of what.
 		SLA *ProjectEventSLA `json:"sla,omitempty"`
+		// McpSession is the MCP session that made the action, for a caller
+		// who reads the project's MCP history.
+		McpSession *ProjectEventMcpSession `json:"mcpSession,omitempty"`
+
+		traceID string
+	}
+
+	// ProjectEventMcpSession is the MCP session behind an event: which
+	// session, and the MCP client that held it.
+	ProjectEventMcpSession struct {
+		SessionID  uint64 `json:"sessionID,string"`
+		ClientName string `json:"clientName"`
 	}
 
 	// ProjectEventSLA is a request's service level clock that was told of,
@@ -248,6 +261,7 @@ func (svc *project) EventLog(ctx context.Context, projectID uint64, f ProjectEve
 				Delta:       a.Delta,
 				Area:        area,
 				SLA:         eventSLA(a),
+				traceID:     a.TraceID,
 			})
 			if uint(len(out)) == limit {
 				break
@@ -255,7 +269,36 @@ func (svc *project) EventLog(ctx context.Context, projectID uint64, f ProjectEve
 		}
 	}
 
-	return out, nil
+	return out, svc.tagMcpSessions(ctx, p, out)
+}
+
+// tagMcpSessions names the MCP session behind each entry whose trace is one,
+// when the caller reads p's MCP history.
+func (svc *project) tagMcpSessions(ctx context.Context, p *types.Project, entries []*ProjectEventLogEntry) error {
+	if len(entries) == 0 || !ReadsProjectSection(ctx, p.ID, projectMcpHistoryArea) {
+		return nil
+	}
+	traces := []string{}
+	for _, e := range entries {
+		if e.traceID != "" && !slices.Contains(traces, e.traceID) {
+			traces = append(traces, e.traceID)
+		}
+	}
+	if len(traces) == 0 {
+		return nil
+	}
+	set, _, err := store.SearchMcpSessions(ctx, svc.store, types.McpSessionFilter{TraceID: traces})
+	if err != nil {
+		return err
+	}
+	byTrace := map[string]*ProjectEventMcpSession{}
+	for _, ses := range set {
+		byTrace[ses.TraceID] = &ProjectEventMcpSession{SessionID: ses.ID, ClientName: ses.ClientName}
+	}
+	for _, e := range entries {
+		e.McpSession = byTrace[e.traceID]
+	}
+	return nil
 }
 
 // EventLogCounts totals the event log under f by day, the way EventLog

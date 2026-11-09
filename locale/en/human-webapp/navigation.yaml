@@ -19,6 +19,7 @@ admin:
     integrationGateway: Integration gateway
     labels: Labels
     llmProviders: LLM providers
+    mcpHistory: MCP History
     messagingQueues: Messaging queues
     permissions: Permissions
     recordsAndFiles: Records & files

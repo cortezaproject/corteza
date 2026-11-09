@@ -614,6 +614,33 @@ type (
 		//
 		// How many sessions to return (default 30, at most 100)
 		Limit uint
+
+		// Status GET parameter
+		//
+		// Only sessions with one of these statuses: applied, readOnly, denied, failed
+		Status []string
+
+		// UserID GET parameter
+		//
+		// Only sessions these people authorised
+		UserID []string
+
+		// Client GET parameter
+		//
+		// Only sessions of these MCP clients
+		Client []string
+
+		// From GET parameter
+		//
+		// Only sessions started at or after this time
+		From *time.Time
+	}
+
+	ProjectMcpSessionFacets struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
 	}
 
 	ProjectMcpSession struct {
@@ -3395,6 +3422,10 @@ func (r ProjectMcpSessions) Auditable() map[string]interface{} {
 		"projectID":       r.ProjectID,
 		"beforeSessionID": r.BeforeSessionID,
 		"limit":           r.Limit,
+		"status":          r.Status,
+		"userID":          r.UserID,
+		"client":          r.Client,
+		"from":            r.From,
 	}
 }
 
@@ -3411,6 +3442,26 @@ func (r ProjectMcpSessions) GetBeforeSessionID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectMcpSessions) GetLimit() uint {
 	return r.Limit
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSessions) GetStatus() []string {
+	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSessions) GetUserID() []string {
+	return r.UserID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSessions) GetClient() []string {
+	return r.Client
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSessions) GetFrom() *time.Time {
+	return r.From
 }
 
 // Fill processes request and fills internal variables
@@ -3432,7 +3483,81 @@ func (r *ProjectMcpSessions) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+		if val, ok := tmp["status[]"]; ok {
+			r.Status, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["status"]; ok {
+			r.Status, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["userID[]"]; ok {
+			r.UserID, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["userID"]; ok {
+			r.UserID, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["client[]"]; ok {
+			r.Client, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["client"]; ok {
+			r.Client, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["from"]; ok && len(val) > 0 {
+			r.From, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
 	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectMcpSessionFacets request
+func NewProjectMcpSessionFacets() *ProjectMcpSessionFacets {
+	return &ProjectMcpSessionFacets{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSessionFacets) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSessionFacets) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectMcpSessionFacets) Fill(req *http.Request) (err error) {
 
 	{
 		var val string

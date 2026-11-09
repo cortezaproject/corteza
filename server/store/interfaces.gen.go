@@ -775,7 +775,8 @@ type (
 		DeleteMcpToolCallByID(ctx context.Context, id uint64) error
 		TruncateMcpToolCalls(ctx context.Context) error
 		LookupMcpToolCallByID(ctx context.Context, id uint64) (*systemType.McpToolCall, error)
-		McpSessionIDsInProject(ctx context.Context, rootProjectID uint64, beforeSessionID uint64, limit uint) ([]uint64, error)
+		McpSessionIDs(ctx context.Context, q systemType.McpSessionQuery) ([]uint64, error)
+		McpSessionFacets(ctx context.Context, q systemType.McpSessionQuery) (*systemType.McpSessionFacets, error)
 	}
 
 	Notifications interface {
@@ -4490,11 +4491,18 @@ func LookupMcpToolCallByID(ctx context.Context, s McpToolCalls, id uint64) (*sys
 	return s.LookupMcpToolCallByID(ctx, id)
 }
 
-// McpSessionIDsInProject
+// McpSessionIDs
 //
 // This function is auto-generated
-func McpSessionIDsInProject(ctx context.Context, s McpToolCalls, rootProjectID uint64, beforeSessionID uint64, limit uint) ([]uint64, error) {
-	return s.McpSessionIDsInProject(ctx, rootProjectID, beforeSessionID, limit)
+func McpSessionIDs(ctx context.Context, s McpToolCalls, q systemType.McpSessionQuery) ([]uint64, error) {
+	return s.McpSessionIDs(ctx, q)
+}
+
+// McpSessionFacets
+//
+// This function is auto-generated
+func McpSessionFacets(ctx context.Context, s McpToolCalls, q systemType.McpSessionQuery) (*systemType.McpSessionFacets, error) {
+	return s.McpSessionFacets(ctx, q)
 }
 
 // SearchNotifications returns all matching Notifications from store

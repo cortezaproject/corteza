@@ -92,7 +92,8 @@ type (
 		Approvals(ctx context.Context, projectID uint64, allVersions bool) ([]*types.ProjectApprovalItem, error)
 		Changelog(ctx context.Context, projectID, beforeActionID uint64, limit uint) ([]*service.ProjectChangelogEntry, error)
 		EventLog(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) ([]*service.ProjectEventLogEntry, error)
-		McpSessions(ctx context.Context, projectID, beforeSessionID uint64, limit uint) ([]*service.McpSessionSummary, error)
+		McpSessions(ctx context.Context, projectID uint64, f service.McpHistoryFilter) ([]*service.McpSessionSummary, error)
+		McpSessionFacets(ctx context.Context, projectID uint64) (*service.McpHistoryFacets, error)
 		McpSession(ctx context.Context, projectID, sessionID uint64) (*service.McpSessionDetail, error)
 		EventLogCounts(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) (*service.ProjectEventLogCounts, error)
 		EventChain(ctx context.Context, projectID, actionID uint64) (*service.ProjectEventChain, error)
@@ -388,11 +389,20 @@ func eventLogFilter(from, to *time.Time, stage, outcome string, actorID uint64, 
 }
 
 func (ctrl *Project) McpSessions(ctx context.Context, r *request.ProjectMcpSessions) (interface{}, error) {
-	set, err := ctrl.svc.McpSessions(ctx, r.ProjectID, r.BeforeSessionID, r.Limit)
+	f, err := mcpHistoryFilter(r.Status, r.UserID, r.Client, nil, r.From)
+	if err != nil {
+		return nil, err
+	}
+	f.BeforeSessionID, f.Limit = r.BeforeSessionID, r.Limit
+	set, err := ctrl.svc.McpSessions(ctx, r.ProjectID, f)
 	if err != nil {
 		return nil, err
 	}
 	return map[string]any{"set": set}, nil
+}
+
+func (ctrl *Project) McpSessionFacets(ctx context.Context, r *request.ProjectMcpSessionFacets) (interface{}, error) {
+	return ctrl.svc.McpSessionFacets(ctx, r.ProjectID)
 }
 
 func (ctrl *Project) McpSession(ctx context.Context, r *request.ProjectMcpSession) (interface{}, error) {

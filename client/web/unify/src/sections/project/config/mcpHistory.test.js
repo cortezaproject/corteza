@@ -9,6 +9,7 @@ import {
   durationMinutes,
   statsLine,
   toolChain,
+  historyQuery,
 } from './mcpHistory'
 
 const t = (key, args = {}, n) =>
@@ -60,5 +61,19 @@ describe('mcpHistory', () => {
   it('splits a section key from a stage alone', () => {
     expect(areaOf('setup.cdn')).toEqual({ stage: 'setup', section: 'cdn' })
     expect(areaOf('manage')).toEqual({ stage: 'manage', section: '' })
+  })
+
+  it('asks the server for the filter it is given, and nothing unset', () => {
+    const now = new Date('2026-11-09T12:00:00Z')
+    expect(historyQuery({ status: '', client: '', person: '', range: '' }, now)).toEqual({})
+    expect(
+      historyQuery({ status: 'denied', client: 'Claude Code', person: '42', range: '5D' }, now),
+    ).toEqual({
+      status: ['denied'],
+      client: ['Claude Code'],
+      userID: ['42'],
+      from: '2026-11-05T00:00:00.000Z',
+    })
+    expect(historyQuery({ project: '0' }, now)).toEqual({ projectID: ['0'] })
   })
 })

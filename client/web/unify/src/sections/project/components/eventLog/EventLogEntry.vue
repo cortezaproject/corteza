@@ -93,6 +93,19 @@
           {{ relativeTime(entry.timestamp, locale) }}
         </span>
         · {{ areaLabel(entry) }}
+        <template v-if="entry.mcpSession">
+          ·
+          <router-link
+            :to="mcpSessionLink"
+            class="text-primary hover:underline"
+            :data-test-id="`${testId}-mcp-session`"
+          >
+            {{
+              $t(`${E}.viaMcp`, { client: entry.mcpSession.clientName || $t(`${E}.anMcpClient`) })
+            }}
+            <i class="pi pi-arrow-up-right text-[10px]" aria-hidden="true" />
+          </router-link>
+        </template>
         <template v-if="entry.error">· {{ entry.error }}</template>
       </div>
     </div>
@@ -111,7 +124,8 @@ import { formatDate, relativeTime } from '../../utils/time'
 
 // One entry of a project version's log, as the event log and the change log
 // show it: the area's tile, what happened and who did it, a chevron opening
-// the keys it changed and what it set off, then when and where. `testId`
+// the keys it changed and what it set off, then when and where, and the MCP
+// session that made it when one did, linked to its history. `testId`
 // prefixes the test ids, so each log keeps its own.
 const props = defineProps({
   entry: { type: Object, required: true },
@@ -121,6 +135,12 @@ const props = defineProps({
 
 const E = 'project.console.eventLog'
 const C = 'project.console.changeLog'
+
+const mcpSessionLink = computed(() => ({
+  name: 'project.stage',
+  params: { projectId: props.project.projectID, stage: 'setup', section: 'history' },
+  query: { panel: props.entry.mcpSession?.sessionID },
+}))
 
 const { CIconTile, CPill, CUserAvatar } = components
 const { locale } = useI18n()

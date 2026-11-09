@@ -68,7 +68,7 @@ var (
 		return sysService.DefaultProject.Gates(ctx, projectID)
 	}
 	mcpSessions = func(ctx context.Context, projectID, beforeSessionID uint64, limit uint) ([]*sysService.McpSessionSummary, error) {
-		return sysService.DefaultProject.McpSessions(ctx, projectID, beforeSessionID, limit)
+		return sysService.DefaultProject.McpSessions(ctx, projectID, sysService.McpHistoryFilter{BeforeSessionID: beforeSessionID, Limit: limit})
 	}
 	mcpSession = func(ctx context.Context, projectID, sessionID uint64) (*sysService.McpSessionDetail, error) {
 		return sysService.DefaultProject.McpSession(ctx, projectID, sessionID)

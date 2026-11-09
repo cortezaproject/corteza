@@ -1895,6 +1895,10 @@ func McpSessionFilter(d drivers.Dialect, f systemType.McpSessionFilter) (ee []go
 		ee = append(ee, goqu.C("rel_user").Eq(f.UserID))
 	}
 
+	if ss := trimStringSlice(f.TraceID); len(ss) > 0 {
+		ee = append(ee, goqu.C("trace_id").In(ss))
+	}
+
 	return ee, f, err
 }
 

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { appReady, byTestId, clientsOn, expect, signIn, SIGNED_OUT, test } from '../../fixtures'
 import { addOwnerAndBuilder, removeProject } from './_members'
+import { mcpEndpoint, mcpSession } from './_mcp'
 
 // Setup › MCP History (components/mcpHistory): every session an MCP client
 // held with the project's MCP server, newest first, opening to its tool
@@ -16,51 +17,6 @@ const LABEL = `MCP e2e ${STAMP}`
 const OWNER = `e2e-mcp-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-mcp-builder-${STAMP}@local.dev`
 const PASSWORD = `Members-${STAMP}!A1`
-
-// One MCP session: initialize as `client`, then each call in turn.
-async function mcpSession(
-  url: string,
-  token: string,
-  client: string,
-  calls: [string, Record<string, unknown>][],
-) {
-  let session = ''
-  let id = 0
-  const post = async (msg: Record<string, unknown>) => {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json, text/event-stream',
-        Authorization: `Bearer ${token}`,
-        ...(session ? { 'Mcp-Session-Id': session } : {}),
-      },
-      body: JSON.stringify(msg),
-    })
-    session = res.headers.get('Mcp-Session-Id') || session
-    await res.text()
-  }
-  await post({
-    jsonrpc: '2.0',
-    id: ++id,
-    method: 'initialize',
-    params: {
-      protocolVersion: '2025-03-26',
-      capabilities: {},
-      clientInfo: { name: client, version: '1.0' },
-    },
-  })
-  expect(session, 'the server opened a session').not.toBe('')
-  await post({ jsonrpc: '2.0', method: 'notifications/initialized' })
-  for (const [name, args] of calls) {
-    await post({
-      jsonrpc: '2.0',
-      id: ++id,
-      method: 'tools/call',
-      params: { name, arguments: args },
-    })
-  }
-}
 
 test.describe.serial('Setup › MCP History', () => {
   let projectID = ''
@@ -81,12 +37,7 @@ test.describe.serial('Setup › MCP History', () => {
     })
     projectID = project.projectID
 
-    const { token, base } = await api.page.evaluate(() => {
-      const sys = (document.querySelector('#app') as any).__vue_app__.config.globalProperties
-        .$SystemAPI
-      return { token: sys.accessTokenFn(), base: sys.baseURL as string }
-    })
-    const mcp = base.replace(/\/system\/?$/, '/mcp')
+    const { mcp, token } = await mcpEndpoint(api)
 
     await mcpSession(mcp, token, 'e2e-writer', [
       ['system_project_label_lookup', { projectID }],
@@ -172,6 +123,34 @@ test.describe.serial('Setup › MCP History', () => {
     await expect(byTestId(page, 'mcp-call-denied')).toContainText('DENIED')
     await expect(byTestId(page, 'mcp-call-denied')).toContainText('capped at read')
     await expect(byTestId(page, 'mcp-session-no-changes')).toBeVisible()
+  })
+
+  test('filters the sessions by status on the server', async ({ page }) => {
+    await open(page)
+    await byTestId(page, 'mcp-history-filter').click()
+    await byTestId(page, 'mcp-history-filter-status-denied').locator('label').click()
+    await page.keyboard.press('Escape')
+
+    await expect(byTestId(page, 'mcp-history-chip-status')).toContainText('Denied')
+    await expect(byTestId(page, 'mcp-history-count')).toHaveText('1 session')
+    await expect(byTestId(page, 'mcp-session-status-denied')).toBeVisible()
+    await expect(byTestId(page, 'mcp-session-status-applied')).toHaveCount(0)
+
+    await byTestId(page, 'mcp-history-chip-status')
+      .locator('[data-pc-section="removeicon"]')
+      .click()
+    await expect(byTestId(page, 'mcp-history-count')).toHaveText('2 sessions')
+  })
+
+  test('the event log names the session behind a change and opens it', async ({ page }) => {
+    await page.goto(`/projects/${projectID}/manage/eventLog`)
+    const link = byTestId(page, 'event-log-mcp-session').first()
+    await expect(link).toContainText('via e2e-writer · MCP session', { timeout: 20000 })
+
+    await link.click()
+    await expect(page).toHaveURL(/\/setup\/history\?panel=\d+/)
+    await expect(byTestId(page, 'mcp-session-panel')).toBeVisible()
+    await expect(byTestId(page, 'mcp-call-write')).toContainText(LABEL)
   })
 
   test.describe('as a builder whose role cannot read it', () => {

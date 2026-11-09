@@ -127,7 +127,7 @@ func TestMcpHistoryRecordsASession(t *testing.T) {
 	c.call("system_project_label_update", map[string]any{"projectID": pid, "label": "missing", "name": "Other"})
 	c.call("system_project_label_lookup", map[string]any{"projectID": strconv.FormatUint(other.ID, 10)})
 
-	set, err := service.DefaultProject.McpSessions(ctx, draft.ID, 0, 0)
+	set, err := service.DefaultProject.McpSessions(ctx, draft.ID, service.McpHistoryFilter{})
 	h.noError(err)
 	require.Len(t, set, 1)
 	ses := set[0]
@@ -160,7 +160,7 @@ func TestMcpHistoryRecordsASession(t *testing.T) {
 
 	_, err = service.DefaultProject.McpSession(ctx, other.ID, ses.SessionID)
 	require.NoError(t, err, "the other project sees the session too, by its own call")
-	otherSet, err := service.DefaultProject.McpSessions(ctx, other.ID, 0, 0)
+	otherSet, err := service.DefaultProject.McpSessions(ctx, other.ID, service.McpHistoryFilter{})
 	h.noError(err)
 	require.Len(t, otherSet, 1)
 	require.Equal(t, types.McpSessionReadOnly, otherSet[0].Status)
@@ -179,7 +179,7 @@ func TestMcpHistoryRecordsARefusal(t *testing.T) {
 	c := newMcpClient(t, srv.URL+"/api/mcp?maxRisk=read", "claude-desktop", "1.4.2")
 	c.call("system_project_label_create", map[string]any{"projectID": strconv.FormatUint(draft.ID, 10), "name": "Blocked"})
 
-	set, err := service.DefaultProject.McpSessions(h.secCtx(), draft.ID, 0, 0)
+	set, err := service.DefaultProject.McpSessions(h.secCtx(), draft.ID, service.McpHistoryFilter{})
 	h.noError(err)
 	require.Len(t, set, 1)
 	require.Equal(t, types.McpSessionDenied, set[0].Status)
@@ -190,4 +190,62 @@ func TestMcpHistoryRecordsARefusal(t *testing.T) {
 	require.Equal(t, types.McpCallDenied, got.Calls[0].Outcome)
 	require.Equal(t, "risk_capped", got.Calls[0].ErrorCode)
 	require.Empty(t, got.Changes)
+}
+
+// The organisation's MCP history shows every session with all its calls,
+// those naming no project among them, to who reads the event log; and the
+// project's event log names the session behind an event it made.
+func TestMcpHistoryAcrossTheOrganisation(t *testing.T) {
+	h := newHelper(t)
+	h.labelTools()
+	ctx := h.secCtx()
+	_, draft := h.repoMakeProjectChain()
+	helpers.AllowMe(h, types.ProjectRbacResource(0), "read", "update")
+
+	srv := h.mcpTestServer()
+	c := newMcpClient(t, srv.URL+"/api/mcp", "claude-org-wide", "2.3.0")
+	c.call("system_project_lookup", map[string]any{})
+	c.call("system_project_label_create", map[string]any{"projectID": strconv.FormatUint(draft.ID, 10), "name": "Org-wide"})
+
+	_, err := service.DefaultMcpHistory.Sessions(ctx, service.McpHistoryFilter{})
+	require.Error(t, err, "refused without the event log read")
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "action-log.read")
+	mine := service.McpHistoryFilter{ClientNames: []string{"claude-org-wide"}}
+	set, err := service.DefaultMcpHistory.Sessions(ctx, mine)
+	h.noError(err)
+	require.Len(t, set, 1)
+	require.Equal(t, 2, set[0].CallCount, "every call, the one naming no project too")
+	require.Equal(t, types.McpSessionApplied, set[0].Status)
+	require.Len(t, set[0].Projects, 2)
+	require.Equal(t, uint64(0), set[0].Projects[0].ProjectID, "the call naming no project, first made")
+	require.Equal(t, draft.RootProjectID(), set[0].Projects[1].ProjectID)
+
+	outside, err := service.DefaultMcpHistory.Sessions(ctx, service.McpHistoryFilter{ClientNames: mine.ClientNames, ProjectIDs: []uint64{0}})
+	h.noError(err)
+	require.Len(t, outside, 1)
+
+	got, err := service.DefaultMcpHistory.Session(ctx, set[0].SessionID)
+	h.noError(err)
+	require.Len(t, got.Calls, 2)
+	require.Equal(t, uint64(0), got.Calls[0].ProjectID)
+	require.Equal(t, draft.RootProjectID(), got.Calls[1].ProjectID)
+	require.NotEmpty(t, got.Changes)
+
+	traced, err := service.DefaultMcpHistory.TraceSessions(ctx, []string{got.TraceID})
+	h.noError(err)
+	require.Len(t, traced, 1)
+	require.Equal(t, set[0].SessionID, traced[0].SessionID)
+
+	events, err := service.DefaultProject.EventLog(ctx, draft.ID, service.ProjectEventLogFilter{})
+	h.noError(err)
+	tagged := 0
+	for _, e := range events {
+		if e.McpSession != nil {
+			tagged++
+			require.Equal(t, set[0].SessionID, e.McpSession.SessionID)
+			require.Equal(t, "claude-org-wide", e.McpSession.ClientName)
+		}
+	}
+	require.Positive(t, tagged, "the label the session created names the session")
 }

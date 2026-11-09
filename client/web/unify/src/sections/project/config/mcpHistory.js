@@ -1,3 +1,5 @@
+import { rangeStart } from './eventLog'
+
 // Setup › MCP History: how a recorded MCP session and its tool calls read.
 
 // A session's status as a pill tone.
@@ -73,4 +75,22 @@ export const clientLabel = s => [s.clientName, s.clientVersion].filter(Boolean).
 export const areaOf = key => {
   const [stage, section = ''] = String(key || '').split('.')
   return { stage, section }
+}
+
+// The statuses a session can amount to, in the order the filter lists them.
+export const MCP_STATUSES = ['applied', 'readOnly', 'denied', 'failed']
+
+// The query an MCP history page's filter asks the server for: a status, an
+// MCP client, a person, a project (organisation-wide) and a period.
+export const historyQuery = (filter, now = new Date()) => {
+  const from = rangeStart(filter.range, now)
+  return {
+    ...(filter.status ? { status: [filter.status] } : {}),
+    ...(filter.client ? { client: [filter.client] } : {}),
+    ...(filter.person ? { userID: [filter.person] } : {}),
+    ...(filter.project !== undefined && filter.project !== ''
+      ? { projectID: [filter.project] }
+      : {}),
+    ...(from ? { from: from.toISOString() } : {}),
+  }
 }

@@ -52,6 +52,35 @@ type (
 		used time.Time
 	}
 
+	// McpHistoryFilter narrows an MCP history page: by the sessions' status,
+	// the people who authorised them, their MCP clients, the chain roots they
+	// called into (0 for calls naming no project) and when they started.
+	McpHistoryFilter struct {
+		Statuses        []string
+		UserIDs         []uint64
+		ClientNames     []string
+		ProjectIDs      []uint64
+		From            *time.Time
+		BeforeSessionID uint64
+		Limit           uint
+	}
+
+	// McpHistoryFacets are what an MCP history's filters offer: the people
+	// and MCP clients of its sessions and, organisation-wide, the projects
+	// they called into.
+	McpHistoryFacets struct {
+		UserIDs     []string        `json:"userIDs"`
+		ClientNames []string        `json:"clientNames"`
+		Projects    []McpProjectRef `json:"projects,omitempty"`
+	}
+
+	// McpProjectRef is a project chain a session called into, by its root;
+	// projectID 0 with no name stands for calls naming no project.
+	McpProjectRef struct {
+		ProjectID uint64 `json:"projectID,string"`
+		Name      string `json:"name"`
+	}
+
 	// McpSessionSummary is one MCP session as a project's history lists it:
 	// counted from the calls into that project's chain and the calls that
 	// named no project.
@@ -71,6 +100,8 @@ type (
 		Sections       []string  `json:"sections"`
 		StartedAt      time.Time `json:"startedAt"`
 		EndedAt        time.Time `json:"endedAt"`
+		// Projects are the chains the session called into, organisation-wide.
+		Projects []McpProjectRef `json:"projects,omitempty"`
 	}
 
 	// McpSessionDetail is one session with its calls, its changes and the
@@ -101,6 +132,8 @@ type (
 		Result     string    `json:"result"`
 		Section    string    `json:"section,omitempty"`
 		DurationMs int       `json:"durationMs"`
+		// ProjectID is the chain root the call went into, organisation-wide.
+		ProjectID uint64 `json:"projectID,string,omitempty"`
 	}
 )
 
@@ -279,20 +312,17 @@ func (svc *project) readsMcpHistory(ctx context.Context, projectID uint64) (*typ
 	return p, nil
 }
 
-// McpSessions lists the MCP sessions with a call into projectID's chain,
-// newest first: up to limit of them, older than beforeSessionID when given.
-func (svc *project) McpSessions(ctx context.Context, projectID, beforeSessionID uint64, limit uint) ([]*McpSessionSummary, error) {
+// McpSessions lists the MCP sessions with a call into projectID's chain that
+// f keeps, newest first.
+func (svc *project) McpSessions(ctx context.Context, projectID uint64, f McpHistoryFilter) ([]*McpSessionSummary, error) {
 	p, err := svc.readsMcpHistory(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	if limit == 0 {
-		limit = mcpHistoryPage
-	}
-	limit = min(limit, mcpHistoryMaxPage)
 
 	root := p.RootProjectID()
-	ids, err := store.McpSessionIDsInProject(ctx, svc.store, root, beforeSessionID, limit)
+	f.ProjectIDs = nil
+	ids, err := store.McpSessionIDs(ctx, svc.store, f.query(root))
 	if err != nil || len(ids) == 0 {
 		return []*McpSessionSummary{}, err
 	}
@@ -334,6 +364,37 @@ func (svc *project) McpSessions(ctx context.Context, projectID, beforeSessionID 
 		out = append(out, sum)
 	}
 	return out, nil
+}
+
+// McpSessionFacets are what projectID's MCP history filters offer.
+func (svc *project) McpSessionFacets(ctx context.Context, projectID uint64) (*McpHistoryFacets, error) {
+	p, err := svc.readsMcpHistory(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	fc, err := store.McpSessionFacets(ctx, svc.store, types.McpSessionQuery{RootProjectID: p.RootProjectID()})
+	if err != nil {
+		return nil, err
+	}
+	return &McpHistoryFacets{UserIDs: idStrings(fc.UserIDs), ClientNames: fc.ClientNames}, nil
+}
+
+// query is f as the store's query over root's chain, 0 for every session.
+func (f McpHistoryFilter) query(root uint64) types.McpSessionQuery {
+	limit := f.Limit
+	if limit == 0 {
+		limit = mcpHistoryPage
+	}
+	return types.McpSessionQuery{
+		RootProjectID:   root,
+		ProjectIDs:      f.ProjectIDs,
+		UserIDs:         f.UserIDs,
+		ClientNames:     f.ClientNames,
+		From:            f.From,
+		Statuses:        f.Statuses,
+		BeforeSessionID: f.BeforeSessionID,
+		Limit:           min(limit, mcpHistoryMaxPage),
+	}
 }
 
 // McpSession is one session as projectID's history shows it; not found when
@@ -384,20 +445,14 @@ func (svc *project) McpSession(ctx context.Context, projectID, sessionID uint64)
 			out.LogProjectID = c.ProjectID
 		}
 	}
-	if ses.AuthClientID != 0 {
-		if ac, err := store.LookupAuthClientByID(ctx, svc.store, ses.AuthClientID); err == nil {
-			out.AuthClient = ac.Handle
-			if ac.Meta != nil && ac.Meta.Name != "" {
-				out.AuthClient = ac.Meta.Name
-			}
-		}
-	}
+	out.AuthClient = authClientName(ctx, svc.store, ses.AuthClientID)
 	return out, nil
 }
 
 // mcpSummary sums up a session from its calls as the chain root sees them:
 // the calls into it and those naming no project are shown, the rest only
-// counted. It returns the shown calls in the order they were made.
+// counted; root 0 shows every call. It returns the shown calls in the order
+// they were made.
 func mcpSummary(ses *types.McpSession, calls types.McpToolCallSet, root uint64, changes int) (*McpSessionSummary, types.McpToolCallSet) {
 	slices.SortFunc(calls, func(a, b *types.McpToolCall) int { return a.CreatedAt.Compare(b.CreatedAt) })
 
@@ -417,7 +472,7 @@ func mcpSummary(ses *types.McpSession, calls types.McpToolCallSet, root uint64, 
 	shown := make(types.McpToolCallSet, 0, len(calls))
 	kinds := map[string]bool{}
 	for _, c := range calls {
-		if c.RootProjectID != 0 && c.RootProjectID != root {
+		if root != 0 && c.RootProjectID != 0 && c.RootProjectID != root {
 			out.OtherCallCount++
 			continue
 		}

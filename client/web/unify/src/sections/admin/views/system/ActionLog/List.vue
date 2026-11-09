@@ -143,7 +143,7 @@
             <CUserAvatar :userID="data.actorID" :name="actorLabel(data)" with-name />
           </span>
           <span
-            v-if="hasVia(data)"
+            v-if="hasVia(data) || mcpOf(data)"
             class="text-xs text-muted-color whitespace-normal max-w-64 [overflow-wrap:anywhere]"
             data-test-id="actor-via"
           >
@@ -163,6 +163,22 @@
             >
               {{ names.name('client', data.authClientID) }}
             </span>
+            <template v-if="mcpOf(data)">
+              <span v-if="hasVia(data)" class="mx-1">·</span>
+              {{ mcpOf(data).clientName }} ·
+              <router-link
+                :to="{
+                  name: 'system.mcpHistory.session',
+                  params: { sessionID: mcpOf(data).sessionID },
+                }"
+                class="text-primary hover:underline"
+                data-test-id="actor-mcp-session"
+                @click.stop
+              >
+                {{ $t('system.actionlog.list.mcpSession') }}
+                <i class="pi pi-arrow-up-right text-[10px]" aria-hidden="true" />
+              </router-link>
+            </template>
           </span>
         </div>
       </template>
@@ -290,8 +306,9 @@
 </template>
 
 <script setup>
-import { inject, reactive, computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { inject, reactive, computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { components, filters, resourceKind } from '@planetcrust/human-vue'
 import { describeEvent } from '@/sections/admin/components/Dashboard/eventLabel'
 import { formatDate, relativeTime } from '@/sections/project/utils/time'
@@ -348,9 +365,38 @@ const FILTER_DEFAULTS = {
   authClientID: '',
   projectID: '',
   severity: null,
+  traceID: '',
 }
 
-const filter = reactive({ ...FILTER_DEFAULTS })
+// `?trace=` narrows the log to one trace, the way an MCP session's Article 12
+// reference opens it; the filter and the URL follow each other.
+const route = useRoute()
+const router = useRouter()
+const filter = reactive({ ...FILTER_DEFAULTS, traceID: String(route.query.trace || '') })
+watch(
+  () => filter.traceID,
+  trace => {
+    if (trace === String(route.query.trace || '')) return
+    const { trace: _trace, ...rest } = route.query
+    router.replace({ query: trace ? { ...rest, trace } : rest })
+  },
+)
+
+// The MCP session behind each loaded trace that one made, by trace ID.
+const mcpByTrace = reactive({})
+const mcpOf = e => (e.traceID && mcpByTrace[e.traceID]) || null
+
+async function loadMcpSessions(set) {
+  const traces = [...new Set(set.map(e => e.traceID).filter(id => id && !(id in mcpByTrace)))]
+  if (!traces.length) return
+  traces.forEach(id => (mcpByTrace[id] = null))
+  try {
+    const { set: sessions = [] } = await $SystemAPI.mcpSessionList({ traceID: traces })
+    sessions.forEach(s => (mcpByTrace[s.traceID] = s))
+  } catch {
+    // The log reads without its MCP links.
+  }
+}
 
 // The entry whose details are open in each expanded row, once one is picked
 // from its chain; the row's own until then.
@@ -481,6 +527,10 @@ const filterLabels = computed(() => ({
     label: t('system.actionlog.list.details.project'),
     value: id => names.name('project', id),
   },
+  traceID: {
+    label: t('system.actionlog.list.mcpSession'),
+    value: id => t('system.actionlog.list.filter.trace', { id }),
+  },
 }))
 
 function setFilter(changes) {
@@ -541,6 +591,7 @@ async function load(reset = false) {
     }
     more.value = (set ?? []).length >= PAGE_SIZE
     names.resolve(set ?? [])
+    loadMcpSessions(set ?? [])
   } finally {
     if (mySeq === loadSeq) loading.value = false
   }

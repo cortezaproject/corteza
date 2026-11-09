@@ -152,6 +152,8 @@ console:
     failed: Failed
     showDetails: Show what changed and what caused it
     trace: 'trace {id}'
+    viaMcp: 'via {client} · MCP session'
+    anMcpClient: an MCP client
     changed: changed (too long to show)
     system: the system
     noArea: Project
@@ -6427,6 +6429,17 @@ console:
     count: 'No sessions | 1 session | {count} sessions'
     loadFailed: The MCP sessions of this project could not be loaded.
     empty: No MCP client has called a tool in this project yet. A session appears here after its first tool call.
+    noMatch: No MCP sessions match these filters.
+    search: Search the loaded sessions…
+    filters:
+      status: Status
+      anyStatus: Any status
+      client: MCP client
+      anyClient: Any MCP client
+      person: Authorised by
+      anyone: Anyone
+      range: Period
+      allTime: All time
     more: Show older sessions
     back: All sessions
     missing: This session is not in this project's history.
@@ -6469,11 +6482,15 @@ console:
       server: Server
       toolCalls: Tool calls
       article12: Article 12 log
+      projects: Projects
     personalToken: Personal access token
     noScopes: Not stated on the token
     toolCallsValue: '{calls} · {writes}'
     article12Trace: trace
     article12Hint: Opens Manage › Event log, filtered to this session
+    article12HintOrg: Opens Admin › Event log, filtered to this session
+    organisation: Organisation
+    inProject: 'in {project}'
   cdns:
     search: Search CDNs…
     new: Add a CDN

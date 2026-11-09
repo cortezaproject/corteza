@@ -237,6 +237,18 @@ export const adminRoutes = [
     component: () => import('./views/system/ApiGateway/Editor.vue'),
   },
 
+  // MCP History
+  {
+    path: '/system/mcp-history',
+    name: 'system.mcpHistory',
+    component: () => import('./views/system/McpHistory/List.vue'),
+  },
+  {
+    path: '/system/mcp-history/:sessionID',
+    name: 'system.mcpHistory.session',
+    component: () => import('./views/system/McpHistory/Session.vue'),
+  },
+
   // Event log
   {
     path: '/system/event-log',

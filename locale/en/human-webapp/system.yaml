@@ -43,6 +43,7 @@ actionlog:
       severity: Severity
       to: Ending at
       today: Today
+      trace: 'trace {id}'
     loadOlder: Load older events
     loading: Loading events
     range:
@@ -64,6 +65,23 @@ actionlog:
       warning: Warning
     title: Event log
     via: via
+    mcpSession: MCP session
+mcpHistory:
+  list:
+    title: MCP History
+    description: "Every session an MCP client — Claude Code, Claude Desktop, a Claude.ai connector — opened against this organisation's {'@'}Human MCP server: who authorised it, which tools it called, and what changed. The server records tool calls, not the chat around them."
+    empty: No MCP client has called a tool yet. A session appears here after its first tool call.
+    columns:
+      started: Started
+      who: Authorised by
+      client: MCP client
+      projects: Projects
+      calls: Tool calls
+      status: Status
+    filter:
+      range: Period
+      project: Project
+      anyProject: Any project
 apigw:
   editor:
     delete: Delete

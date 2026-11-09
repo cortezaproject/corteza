@@ -81,6 +81,7 @@ export const RESOURCE_KINDS = {
   'console:settings': kind('pi-wrench', 'rose'),
   'console:permissions': kind('pi-lock', 'purple'),
   'console:action-log': kind('pi-list', 'blue'),
+  'console:mcp-history': kind('pi-arrow-right-arrow-left', 'violet'),
   'console:email': kind('pi-envelope', 'amber'),
   'console:labels': kind('pi-tags', 'blue'),
   'console:code-snippets': kind('pi-code', 'teal'),

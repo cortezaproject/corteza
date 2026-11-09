@@ -8,6 +8,7 @@ import (
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/projectaccess"
+	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
 )
@@ -40,7 +41,7 @@ func TestProjectMcpHistory_NeedsTheSectionsRead(t *testing.T) {
 		return a.SetIdentityToContext(context.Background(), a.Authenticated(id))
 	}
 	reads := func(svc *project, ctx context.Context) bool {
-		_, listErr := svc.McpSessions(ctx, rev.ID, 0, 0)
+		_, listErr := svc.McpSessions(ctx, rev.ID, McpHistoryFilter{})
 		_, oneErr := svc.McpSession(ctx, rev.ID, nextID())
 		if listErr != nil {
 			require.ErrorIs(t, oneErr, ProjectErrNotAllowedToRead(), "a session is refused like the list")
@@ -75,6 +76,34 @@ func TestMcpSummary_Status(t *testing.T) {
 		"a write into another project does not apply this one's session")
 }
 
+// eventLogAC answers only the event-log read the organisation's MCP history asks for.
+type eventLogAC struct{ reads bool }
+
+func (c eventLogAC) CanReadActionLog(context.Context) bool { return c.reads }
+
+// TestMcpHistory_NeedsTheEventLogRead — the organisation's MCP history opens
+// only to who reads the event log.
+func TestMcpHistory_NeedsTheEventLogRead(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID()))
+
+	refused := &mcpHistory{store: s, ac: eventLogAC{}}
+	_, err := refused.Sessions(ctx, McpHistoryFilter{})
+	require.Error(t, err, "the list")
+	_, err = refused.Facets(ctx)
+	require.Error(t, err, "the filters")
+	_, err = refused.Session(ctx, nextID())
+	require.Error(t, err, "one session")
+	_, err = refused.TraceSessions(ctx, []string{"t"})
+	require.Error(t, err, "the sessions of traces")
+
+	reader := &mcpHistory{store: s, ac: eventLogAC{reads: true}}
+	_, err = reader.Sessions(ctx, McpHistoryFilter{})
+	require.NoError(t, err)
+	_, err = reader.Facets(ctx)
+	require.NoError(t, err)
+}
+
 // TestMcpRecorder_ForgetsIdleSessions — the recorder lets go of a session no
 // call used for an hour, and a later call carries on in the same session row.
 func TestMcpRecorder_ForgetsIdleSessions(t *testing.T) {
@@ -103,4 +132,38 @@ func TestMcpRecorder_ForgetsIdleSessions(t *testing.T) {
 	later, err := r.session(ctx, call("t-1"), ident)
 	require.NoError(t, err)
 	require.Equal(t, first.ID, later.ID, "a later call finds the same session row")
+}
+
+// TestProjectEventLog_NamesTheMcpSession — an event an MCP session made names
+// that session, for a caller who reads the project's MCP history only.
+func TestProjectEventLog_NamesTheMcpSession(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	rev, _ := seedGovernanceRevision(t, s)
+	ses := &types.McpSession{ID: nextID(), TransportSession: "t", UserID: nextID(), ClientName: "Claude Code", TraceID: "trace-mcp", CreatedAt: time.Now(), LastCallAt: time.Now()}
+	require.NoError(t, store.CreateMcpSession(context.Background(), s, ses))
+
+	reader, noSection := nextID(), nextID()
+	projectaccess.SetLookup(func(uint64) projectaccess.Access {
+		return projectaccess.Access{
+			Members:        []uint64{reader, noSection},
+			SectionReaders: map[string][]uint64{"setup.history": {reader}},
+		}
+	})
+	t.Cleanup(func() { projectaccess.SetLookup(nil) })
+
+	tag := func(id uint64) []*ProjectEventLogEntry {
+		entries := []*ProjectEventLogEntry{{traceID: "trace-mcp"}, {traceID: "trace-ui"}, {}}
+		ctx := a.SetIdentityToContext(context.Background(), a.Authenticated(id))
+		require.NoError(t, (&project{store: s}).tagMcpSessions(ctx, rev, entries))
+		return entries
+	}
+
+	got := tag(reader)
+	require.NotNil(t, got[0].McpSession)
+	require.Equal(t, ses.ID, got[0].McpSession.SessionID)
+	require.Equal(t, "Claude Code", got[0].McpSession.ClientName)
+	require.Nil(t, got[1].McpSession, "a trace no MCP session holds")
+	require.Nil(t, got[2].McpSession, "an untraced event")
+
+	require.Nil(t, tag(noSection)[0].McpSession, "a member without the MCP History section")
 }

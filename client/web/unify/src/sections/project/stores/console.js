@@ -330,14 +330,53 @@ export const useConsoleStore = defineStore('project-console', () => {
 
   // A page of the MCP sessions that called tools in the project, newest first,
   // older than `before` (a session ID) when given; their people loaded.
-  async function loadMcpSessions(project, before = '') {
+  async function loadMcpSessions(project, before = '', query = {}) {
     const { set = [] } = await $SystemAPI.projectMcpSessions({
       projectID: project.projectID,
+      ...query,
       ...(before ? { beforeSessionID: before } : {}),
       limit: MCP_SESSION_PAGE,
     })
     await ensureUsers(set.map(s => s.userID))
     return set
+  }
+
+  // A page of the organisation's MCP sessions, every call counted.
+  async function loadOrgMcpSessions(before = '', query = {}) {
+    const { set = [] } = await $SystemAPI.mcpSessionList({
+      ...query,
+      ...(before ? { beforeSessionID: before } : {}),
+      limit: MCP_SESSION_PAGE,
+    })
+    await ensureUsers(set.map(s => s.userID))
+    return set
+  }
+
+  // The people, MCP clients and projects the organisation's MCP history can
+  // be filtered by, the people loaded.
+  async function loadOrgMcpSessionFacets() {
+    const facets = await $SystemAPI.mcpSessionFacets()
+    await ensureUsers(facets.userIDs || [])
+    return {
+      userIDs: facets.userIDs || [],
+      clientNames: facets.clientNames || [],
+      projects: facets.projects || [],
+    }
+  }
+
+  // One MCP session with every call it made, organisation-wide.
+  async function loadOrgMcpSession(sessionID) {
+    const s = await $SystemAPI.mcpSessionRead({ sessionID })
+    await ensureUsers([s.userID, ...eventPeople(s.changes || [])])
+    return s
+  }
+
+  // The people and MCP clients a project's MCP history can be filtered by,
+  // the people loaded.
+  async function loadMcpSessionFacets(project) {
+    const facets = await $SystemAPI.projectMcpSessionFacets({ projectID: project.projectID })
+    await ensureUsers(facets.userIDs || [])
+    return { userIDs: facets.userIDs || [], clientNames: facets.clientNames || [] }
   }
 
   // One MCP session as the project's history shows it, with its calls and
@@ -855,6 +894,10 @@ export const useConsoleStore = defineStore('project-console', () => {
     loadEventLog,
     loadEventChain,
     loadMcpSessions,
+    loadMcpSessionFacets,
+    loadOrgMcpSessions,
+    loadOrgMcpSessionFacets,
+    loadOrgMcpSession,
     loadMcpSession,
     loadEventLogCounts,
     publish,

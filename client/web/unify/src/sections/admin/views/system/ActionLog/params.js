@@ -35,6 +35,7 @@ export function buildParams(filter, beforeActionID, now = new Date()) {
     agentID: filter.agentID || undefined,
     authClientID: filter.authClientID || undefined,
     projectID: filter.projectID || undefined,
+    traceID: filter.traceID || undefined,
     severity:
       filter.severity === null || filter.severity === undefined || filter.severity === ''
         ? undefined

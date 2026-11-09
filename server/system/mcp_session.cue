@@ -90,8 +90,9 @@ mcp_session: {
 			session_id: {goType: "[]uint64", ident: "sessionID", storeIdent: "id"}
 			transport_session: {goType: "string", ident: "transportSession"}
 			user_id: {goType: "uint64", ident: "userID", storeIdent: "rel_user"}
+			trace_id: {goType: "[]string", ident: "traceID", storeIdent: "trace_id"}
 		}
-		byValue: ["session_id", "transport_session", "user_id"]
+		byValue: ["session_id", "transport_session", "user_id", "trace_id"]
 	}
 
 	envoy: {omit: true}

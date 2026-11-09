@@ -352,6 +352,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultChatbotSession = ChatbotSession()
 	DefaultProject = Project()
 	DefaultMcpRecorder = McpRecorder(DefaultStore, DefaultLogger)
+	DefaultMcpHistory = McpHistory()
 	defaultProjectAccess = newProjectAccessIndex(DefaultStore)
 	projectaccess.SetLookup(defaultProjectAccess.lookup)
 	projectaccess.SetNamespaceLookup(defaultProjectAccess.namespaceProject)

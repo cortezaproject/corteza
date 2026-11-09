@@ -67,6 +67,10 @@ export const adminNav = [
         'system/',
         'llm-providers.search',
       ]),
+      entry('mcpHistory', 'console:mcp-history', 'system.mcpHistory', [
+        'system/',
+        'action-log.read',
+      ]),
     ],
   },
   {

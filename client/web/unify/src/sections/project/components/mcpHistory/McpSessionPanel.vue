@@ -71,6 +71,9 @@
                 >
                   {{ $t(`${BASE}.kinds.${c.outcome}`) }}
                 </span>
+                <span v-if="c.where" class="text-caption" data-test-id="mcp-call-project">
+                  {{ $t(`${BASE}.inProject`, { project: c.where }) }}
+                </span>
               </div>
               <div
                 class="font-mono text-xs leading-normal text-muted-color bg-emphasis border border-surface rounded-md px-2.5 py-1.5 whitespace-pre-wrap break-words"
@@ -188,13 +191,16 @@ import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import { useSectionChips } from './useSectionChips'
 
-// One MCP session of the project: its tool calls in the order made — when,
-// which tool, how it ended, its stored arguments and what came back — beside
-// the facts of its connection, the sections it touched and what it changed.
-// The Article 12 reference opens the event log filtered to its trace.
+// One MCP session: its tool calls in the order made — when, which tool, how
+// it ended, its stored arguments and what came back — beside the facts of its
+// connection, the sections it touched and what it changed. As the project's
+// history shows it, or with `org` as the organisation's: every call, each
+// naming the project it went into. The Article 12 reference opens the
+// project's or the admin event log, filtered to its trace.
 const props = defineProps({
-  project: { type: Object, required: true },
+  project: { type: Object, default: null },
   sessionId: { type: String, required: true },
+  org: { type: Boolean, default: false },
 })
 
 defineEmits(['back'])
@@ -222,11 +228,18 @@ const started = computed(() => formatDate(session.value?.startedAt, locale.value
 const client = computed(() => (session.value ? clientLabel(session.value) : ''))
 const sections = computed(() => sectionChips(session.value?.sections))
 
+const projectNames = computed(() =>
+  Object.fromEntries((session.value?.projects || []).map(p => [p.projectID, p.name])),
+)
+const projectName = id =>
+  !id || id === '0' ? t(`${BASE}.organisation`) : projectNames.value[id] || id
+
 const calls = computed(() =>
   (session.value?.calls || []).map(c => ({
     ...c,
     time: formatClock(c.at, locale.value).slice(0, 5),
     kind: callKind(c.outcome),
+    where: props.org ? projectName(c.projectID) : '',
   })),
 )
 
@@ -242,28 +255,39 @@ const facts = computed(() => {
   if (!s) return []
   const roles = s.roles?.length ? s.roles.map(roleName).join(', ') : t(`${BASE}.noRole`)
   const writes = t(`${BASE}.stats.writes`, { count: s.writeCount }, s.writeCount)
+  const article12 = props.org
+    ? {
+        hint: t(`${BASE}.article12HintOrg`),
+        to: { name: 'system.actionLog', query: { trace: s.traceID } },
+      }
+    : {
+        hint: t(`${BASE}.article12Hint`),
+        to: {
+          name: 'project.stage',
+          params: { projectId: s.logProjectID, stage: 'manage', section: 'eventLog' },
+          query: { trace: s.traceID },
+        },
+      }
   return [
     { key: 'session', value: s.sessionID, mono: true },
     { key: 'started', value: started.value },
     { key: 'duration', value: durationLabel(t, s.startedAt, s.endedAt) },
-    { key: 'authorisedBy', value: `${who.value} · ${roles}` },
+    { key: 'authorisedBy', value: props.org ? who.value : `${who.value} · ${roles}` },
     { key: 'client', value: client.value },
     { key: 'oauthClient', value: s.authClient || t(`${BASE}.personalToken`) },
     { key: 'scopes', value: s.scopes ? s.scopes.split(' ').join(', ') : t(`${BASE}.noScopes`) },
     { key: 'transport', value: s.transport },
     { key: 'server', value: [s.serverName, s.serverVersion].filter(Boolean).join(' ') },
     { key: 'toolCalls', value: t(`${BASE}.toolCallsValue`, { calls: s.callCount, writes }) },
-    {
-      key: 'article12',
-      value: s.traceID,
-      mono: true,
-      hint: t(`${BASE}.article12Hint`),
-      to: {
-        name: 'project.stage',
-        params: { projectId: s.logProjectID, stage: 'manage', section: 'eventLog' },
-        query: { trace: s.traceID },
-      },
-    },
+    ...(props.org
+      ? [
+          {
+            key: 'projects',
+            value: (s.projects || []).map(p => projectName(p.projectID)).join(', '),
+          },
+        ]
+      : []),
+    { key: 'article12', value: s.traceID, mono: true, ...article12 },
   ]
 })
 
@@ -272,7 +296,9 @@ const load = async () => {
   failed.value = false
   missing.value = false
   try {
-    session.value = await store.loadMcpSession(props.project, props.sessionId)
+    session.value = props.org
+      ? await store.loadOrgMcpSession(props.sessionId)
+      : await store.loadMcpSession(props.project, props.sessionId)
   } catch (e) {
     if (e?.type === 'notFound') missing.value = true
     else failed.value = true

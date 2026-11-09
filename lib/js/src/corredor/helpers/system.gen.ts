@@ -43,6 +43,7 @@ const refs: RefSpec = {
   attachment: { idField: 'attachmentID', list: undefined, by: [], parents: [] },
   template: { idField: 'templateID', list: 'templateList', by: ['handle'], parents: [] },
   report: { idField: 'reportID', list: 'reportList', by: ['handle'], parents: [] },
+  mcpSession: { idField: 'sessionID', list: 'mcpSessionList', by: [], parents: [] },
   connection: { idField: 'connectionID', list: 'connectionList', by: ['handle'], parents: [] },
   configuredConnection: {
     idField: 'connectionID',
@@ -1219,6 +1220,26 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.actionlogReport(args, extra)
   }
 
+  // List the MCP sessions held with the server across the organisation, newest first
+  // Mirrors SystemAPI.mcpSessionList.
+  findMcpSessions(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.mcpSessionList(args, extra)
+  }
+
+  // List the people, MCP clients and projects of the organisation's MCP sessions, for its filters
+  mcpSessionFacets(extra: AxiosRequestConfig = {}): Promise<KV> {
+    return this.SystemAPI.mcpSessionFacets(extra)
+  }
+
+  // Read one MCP session, its tool calls in every project and what it changed
+  // Mirrors SystemAPI.mcpSessionRead.
+  async findMcpSessionByID(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'sessionID')
+    args.sessionID = await this.resolveRef('mcpSession', args.sessionID, args)
+    return this.SystemAPI.mcpSessionRead(args, extra)
+  }
+
   // Messaging queues
   queuesList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
@@ -2268,11 +2289,17 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectMcpSessions(args, extra)
   }
 
+  // List the people and MCP clients of the project's MCP sessions, for its filters
+  async projectMcpSessionFacets(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectMcpSessionFacets(args, extra)
+  }
+
   // Read one MCP session as the project's history shows it, its tool calls and what it changed
   async projectMcpSession(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
     args.projectID = await this.resolveRef('project', args.projectID, args)
-    args.sessionID = await this.resolveRef('chatbotSession', args.sessionID, args)
     return this.SystemAPI.projectMcpSession(args, extra)
   }
 

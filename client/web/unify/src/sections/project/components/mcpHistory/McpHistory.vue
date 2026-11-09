@@ -10,6 +10,14 @@
       </span>
     </SectionLead>
 
+    <RegisterToolbar
+      v-model:query="query"
+      v-model:filter="filter"
+      :filters="filterSpecs"
+      :search-placeholder="$t(`${BASE}.search`)"
+      test-id="mcp-history"
+    />
+
     <CEmptyState v-if="failed" data-test-id="mcp-history-failed">
       {{ $t(`${BASE}.loadFailed`) }}
     </CEmptyState>
@@ -21,8 +29,8 @@
       loading
     />
 
-    <CEmptyState v-else-if="!sessions.length" data-test-id="mcp-history-empty">
-      {{ $t(`${BASE}.empty`) }}
+    <CEmptyState v-else-if="!cards.length" data-test-id="mcp-history-empty">
+      {{ sessions.length || filtered ? $t(`${BASE}.noMatch`) : $t(`${BASE}.empty`) }}
     </CEmptyState>
 
     <template v-else>
@@ -96,16 +104,27 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRoleText } from '../../composables/useRoleText'
-import { STATUS_TONES, clientLabel, statsLine, toolChain } from '../../config/mcpHistory'
+import { RANGES } from '../../config/eventLog'
+import {
+  MCP_STATUSES,
+  STATUS_TONES,
+  clientLabel,
+  historyQuery,
+  statsLine,
+  toolChain,
+} from '../../config/mcpHistory'
+import { textMatches } from '../../config/registerFilters'
 import { MCP_SESSION_PAGE, useConsoleStore } from '../../stores/console'
 import { formatDate } from '../../utils/time'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import McpSessionPanel from './McpSessionPanel.vue'
 import { useSectionChips } from './useSectionChips'
 
 // Setup › MCP History: every session an MCP client held with the project's
 // MCP server, newest first, as a card each — who authorised it, the tools it
-// called, what it amounted to — opening to its tool calls.
+// called, what it amounted to — opening to its tool calls. Filtered on the
+// server by status, MCP client, person and period; searched among the loaded.
 const props = defineProps({
   project: { type: Object, required: true },
   lead: { type: String, default: '' },
@@ -130,27 +149,67 @@ const pending = useHeldLoading(loading)
 const failed = ref(false)
 const loadingMore = ref(false)
 const more = ref(false)
+const facets = ref({ userIDs: [], clientNames: [] })
+
+const query = ref('')
+const filter = ref({ status: '', client: '', person: '', range: '' })
+const filtered = computed(() => Object.values(filter.value).some(Boolean))
+const userName = id => store.userById(String(id))?.name || String(id)
 
 const rolesOf = s => (s.roles?.length ? s.roles.map(roleName).join(', ') : t(`${BASE}.noRole`))
 
 const cards = computed(() =>
-  sessions.value.map(s => ({
-    ...s,
-    who: store.userById(String(s.userID))?.name || s.userID,
-    roles: rolesOf(s),
-    chain: toolChain(s.tools),
-    stats: statsLine(t, s),
-    sections: sectionChips(s.sections),
-    started: formatDate(s.startedAt, locale.value),
-    client: clientLabel(s),
-  })),
+  sessions.value
+    .map(s => ({
+      ...s,
+      who: userName(s.userID),
+      roles: rolesOf(s),
+      chain: toolChain(s.tools),
+      stats: statsLine(t, s),
+      sections: sectionChips(s.sections),
+      started: formatDate(s.startedAt, locale.value),
+      client: clientLabel(s),
+    }))
+    .filter(c => textMatches(query.value, c.who, c.roles, c.client, c.chain)),
 )
+
+const filterSpecs = computed(() => [
+  {
+    key: 'status',
+    radio: true,
+    label: t(`${BASE}.filters.status`),
+    all: t(`${BASE}.filters.anyStatus`),
+    options: MCP_STATUSES.map(value => ({ value, label: t(`${BASE}.status.${value}`) })),
+  },
+  {
+    key: 'client',
+    label: t(`${BASE}.filters.client`),
+    all: t(`${BASE}.filters.anyClient`),
+    options: facets.value.clientNames.map(value => ({ value, label: value })),
+  },
+  {
+    key: 'person',
+    label: t(`${BASE}.filters.person`),
+    all: t(`${BASE}.filters.anyone`),
+    options: facets.value.userIDs.map(value => ({ value, label: userName(value) })),
+  },
+  {
+    key: 'range',
+    radio: true,
+    label: t(`${BASE}.filters.range`),
+    all: t(`${BASE}.filters.allTime`),
+    options: RANGES.map(([value]) => ({
+      value,
+      label: t(`project.console.eventLog.ranges.${value}`),
+    })),
+  },
+])
 
 const load = async () => {
   loading.value = true
   failed.value = false
   try {
-    const set = await store.loadMcpSessions(props.project)
+    const set = await store.loadMcpSessions(props.project, '', historyQuery(filter.value))
     sessions.value = set
     more.value = set.length === MCP_SESSION_PAGE
   } catch {
@@ -164,7 +223,11 @@ const loadMore = async () => {
   loadingMore.value = true
   try {
     const last = sessions.value[sessions.value.length - 1]
-    const set = await store.loadMcpSessions(props.project, last?.sessionID || '')
+    const set = await store.loadMcpSessions(
+      props.project,
+      last?.sessionID || '',
+      historyQuery(filter.value),
+    )
     sessions.value = [...sessions.value, ...set]
     more.value = set.length === MCP_SESSION_PAGE
   } finally {
@@ -172,6 +235,24 @@ const loadMore = async () => {
   }
 }
 
-onMounted(load)
-watch(() => props.project?.projectID, load)
+const loadFacets = async () => {
+  try {
+    facets.value = await store.loadMcpSessionFacets(props.project)
+  } catch {
+    facets.value = { userIDs: [], clientNames: [] }
+  }
+}
+
+onMounted(() => {
+  load()
+  loadFacets()
+})
+watch(
+  () => props.project?.projectID,
+  () => {
+    load()
+    loadFacets()
+  },
+)
+watch(filter, load, { deep: true })
 </script>

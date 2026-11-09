@@ -33,6 +33,7 @@ tags:
     - name: Statistics
     - name: System automation scripts
     - name: Event log
+    - name: MCP sessions
     - name: Messaging queues
     - name: Integration gateway routes
     - name: Integration gateway filters
@@ -6169,6 +6170,116 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/mcp-sessions/:
+        get:
+            operationId: mcpSession.list
+            summary: List the MCP sessions held with the server across the organisation, newest first
+            tags:
+                - MCP sessions
+            parameters:
+                - name: beforeSessionID
+                  in: query
+                  required: false
+                  description: Only sessions older than this one
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: limit
+                  in: query
+                  required: false
+                  description: How many sessions to return (default 30, at most 100)
+                  schema:
+                    type: integer
+                - name: status
+                  in: query
+                  required: false
+                  description: 'Only sessions with one of these statuses: applied, readOnly, denied, failed'
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: userID
+                  in: query
+                  required: false
+                  description: Only sessions these people authorised
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: client
+                  in: query
+                  required: false
+                  description: Only sessions of these MCP clients
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: projectID
+                  in: query
+                  required: false
+                  description: Only sessions with a call into these project chains, by root; 0 for calls naming no project
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: from
+                  in: query
+                  required: false
+                  description: Only sessions started at or after this time
+                  schema:
+                    type: string
+                    format: date-time
+                - name: traceID
+                  in: query
+                  required: false
+                  description: Only the sessions of these action-log traces
+                  schema:
+                    type: array
+                    items:
+                        type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/mcp-sessions/{sessionID}:
+        get:
+            operationId: mcpSession.read
+            summary: Read one MCP session, its tool calls in every project and what it changed
+            tags:
+                - MCP sessions
+            parameters:
+                - name: sessionID
+                  in: path
+                  required: true
+                  description: Session ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/mcp-sessions/facets:
+        get:
+            operationId: mcpSession.facets
+            summary: List the people, MCP clients and projects of the organisation's MCP sessions, for its filters
+            tags:
+                - MCP sessions
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/mcp/tools:
         get:
             operationId: mcp.listTools
@@ -9634,6 +9745,37 @@ paths:
                   description: How many sessions to return (default 30, at most 100)
                   schema:
                     type: integer
+                - name: status
+                  in: query
+                  required: false
+                  description: 'Only sessions with one of these statuses: applied, readOnly, denied, failed'
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: userID
+                  in: query
+                  required: false
+                  description: Only sessions these people authorised
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: client
+                  in: query
+                  required: false
+                  description: Only sessions of these MCP clients
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: from
+                  in: query
+                  required: false
+                  description: Only sessions started at or after this time
+                  schema:
+                    type: string
+                    format: date-time
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -9660,6 +9802,28 @@ paths:
                   in: path
                   required: true
                   description: Session ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/mcp-sessions/facets:
+        get:
+            operationId: project.mcpSessionFacets
+            summary: List the people and MCP clients of the project's MCP sessions, for its filters
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
                   schema:
                     type: string
                     format: uint64

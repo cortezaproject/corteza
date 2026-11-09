@@ -33,42 +33,114 @@ func testMcpSessions(t *testing.T, s store.McpSessions) {
 	req.Equal(ses.ID, set[0].ID)
 }
 
-func testMcpToolCalls(t *testing.T, s store.McpToolCalls) {
+func testMcpToolCalls(t *testing.T, s store.Storer) {
 	var (
-		ctx   = context.Background()
-		req   = require.New(t)
-		root  = id.Next()
-		other = id.Next()
-		s1    = id.Next()
-		s2    = s1 + 10
-		s3    = s1 + 20
+		ctx     = context.Background()
+		req     = require.New(t)
+		root    = id.Next()
+		other   = id.Next()
+		u1, u2  = id.Next(), id.Next()
+		base    = id.Next()
+		s1      = base + 10
+		s2      = base + 20
+		s3      = base + 30
+		s4      = base + 40
+		s5      = base + 50
+		s6      = base + 60
+		s7      = base + 70
+		now     = time.Now()
+		weekAgo = now.Add(-7 * 24 * time.Hour)
 	)
 
-	call := func(session, rootProject uint64) *types.McpToolCall {
-		return &types.McpToolCall{ID: id.Next(), SessionID: session, RootProjectID: rootProject, Tool: "system_project_lookup", CreatedAt: time.Now()}
+	session := func(sid, user uint64, client string, at time.Time) *types.McpSession {
+		return &types.McpSession{ID: sid, TransportSession: "t", UserID: user, ClientName: client, TraceID: "trace-" + client, CreatedAt: at, LastCallAt: at}
+	}
+	call := func(sid, rootProject uint64, outcome string) *types.McpToolCall {
+		return &types.McpToolCall{ID: id.Next(), SessionID: sid, RootProjectID: rootProject, Tool: "system_project_lookup", Outcome: outcome, CreatedAt: now}
 	}
 
+	req.NoError(s.TruncateMcpSessions(ctx))
 	req.NoError(s.TruncateMcpToolCalls(ctx))
+	req.NoError(s.CreateMcpSession(ctx,
+		session(s1, u1, "Claude Code", weekAgo),
+		session(s2, u2, "Claude Desktop", now),
+		session(s3, u1, "Claude Desktop", now),
+		session(s4, u2, "Claude Code", now),
+		session(s5, u2, "Claude Code", now),
+		session(s6, u1, "Claude Code", now),
+		session(s7, u1, "Claude Code", now),
+	))
 	req.NoError(s.CreateMcpToolCall(ctx,
-		call(s1, root), call(s1, root),
-		call(s2, other),
-		call(s3, root), call(s3, other),
+		call(s1, root, types.McpCallWrite),
+		call(s2, other, types.McpCallRead),
+		call(s3, root, types.McpCallRead), call(s3, other, types.McpCallWrite),
+		call(s4, root, types.McpCallDenied), call(s4, 0, types.McpCallFailed),
+		call(s5, 0, types.McpCallFailed),
+		call(s6, root, types.McpCallRead), call(s6, 0, types.McpCallFailed),
+		call(s7, root, types.McpCallDenied), call(s7, root, types.McpCallWrite),
 	))
 
-	t.Run("sessions in a project, newest first", func(t *testing.T) {
-		ids, err := s.McpSessionIDsInProject(ctx, root, 0, 0)
+	ids := func(q types.McpSessionQuery) []uint64 {
+		out, err := s.McpSessionIDs(ctx, q)
 		req.NoError(err)
-		req.Equal([]uint64{s3, s1}, ids)
+		return out
+	}
+	inRoot := func(q types.McpSessionQuery) types.McpSessionQuery {
+		q.RootProjectID = root
+		return q
+	}
+
+	t.Run("sessions in a project chain, newest first", func(t *testing.T) {
+		req.Equal([]uint64{s7, s6, s4, s3, s1}, ids(inRoot(types.McpSessionQuery{})))
 	})
 
 	t.Run("paged", func(t *testing.T) {
-		ids, err := s.McpSessionIDsInProject(ctx, root, 0, 1)
-		req.NoError(err)
-		req.Equal([]uint64{s3}, ids)
+		req.Equal([]uint64{s7}, ids(inRoot(types.McpSessionQuery{Limit: 1})))
+		req.Equal([]uint64{s3}, ids(inRoot(types.McpSessionQuery{BeforeSessionID: s4, Limit: 1})))
+	})
 
-		ids, err = s.McpSessionIDsInProject(ctx, root, s3, 1)
+	t.Run("status counts the chain's calls and those naming no project", func(t *testing.T) {
+		req.Equal([]uint64{s7, s1}, ids(inRoot(types.McpSessionQuery{Statuses: []string{types.McpSessionApplied}})), "a write applies a session a refusal also marks")
+		req.Equal([]uint64{s3}, ids(inRoot(types.McpSessionQuery{Statuses: []string{types.McpSessionReadOnly}})))
+		req.Equal([]uint64{s4}, ids(inRoot(types.McpSessionQuery{Statuses: []string{types.McpSessionDenied}})))
+		req.Equal([]uint64{s6}, ids(inRoot(types.McpSessionQuery{Statuses: []string{types.McpSessionFailed}})))
+		req.Equal([]uint64{s7, s6, s1}, ids(inRoot(types.McpSessionQuery{Statuses: []string{types.McpSessionApplied, types.McpSessionFailed}})))
+	})
+
+	t.Run("person, client and start", func(t *testing.T) {
+		req.Equal([]uint64{s4}, ids(inRoot(types.McpSessionQuery{UserIDs: []uint64{u2}})))
+		req.Equal([]uint64{s3}, ids(inRoot(types.McpSessionQuery{ClientNames: []string{"Claude Desktop"}})))
+		from := now.Add(-24 * time.Hour)
+		req.Equal([]uint64{s7, s6, s4, s3}, ids(inRoot(types.McpSessionQuery{From: &from})))
+	})
+
+	t.Run("every session, counted from all its calls", func(t *testing.T) {
+		req.Equal([]uint64{s7, s6, s5, s4, s3, s2, s1}, ids(types.McpSessionQuery{}))
+		req.Equal([]uint64{s7, s3, s1}, ids(types.McpSessionQuery{Statuses: []string{types.McpSessionApplied}}))
+		req.Equal([]uint64{s6, s5}, ids(types.McpSessionQuery{Statuses: []string{types.McpSessionFailed}}))
+	})
+
+	t.Run("by the chains called into, 0 for no project", func(t *testing.T) {
+		req.Equal([]uint64{s6, s5, s4}, ids(types.McpSessionQuery{ProjectIDs: []uint64{0}}))
+		req.Equal([]uint64{s3, s2}, ids(types.McpSessionQuery{ProjectIDs: []uint64{other}}))
+	})
+
+	t.Run("facets", func(t *testing.T) {
+		fc, err := s.McpSessionFacets(ctx, types.McpSessionQuery{RootProjectID: root})
 		req.NoError(err)
-		req.Equal([]uint64{s1}, ids)
+		req.ElementsMatch([]uint64{u1, u2}, fc.UserIDs)
+		req.Equal([]string{"Claude Code", "Claude Desktop"}, fc.ClientNames)
+		req.Empty(fc.RootProjectIDs)
+
+		fc, err = s.McpSessionFacets(ctx, types.McpSessionQuery{})
+		req.NoError(err)
+		req.ElementsMatch([]uint64{0, root, other}, fc.RootProjectIDs)
+	})
+
+	t.Run("sessions by trace", func(t *testing.T) {
+		set, _, err := s.SearchMcpSessions(ctx, types.McpSessionFilter{TraceID: []string{"trace-Claude Desktop"}})
+		req.NoError(err)
+		req.Len(set, 2)
 	})
 
 	t.Run("calls of a session", func(t *testing.T) {

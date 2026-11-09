@@ -6820,6 +6820,121 @@ export default class System {
     return '/actionlog/report'
   }
 
+  // List the MCP sessions held with the server across the organisation, newest first
+  async mcpSessionList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { beforeSessionID, limit, status, userID, client, projectID, from, traceID } =
+      (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.mcpSessionListEndpoint(),
+    }
+    cfg.params = {
+      beforeSessionID,
+      limit,
+      status,
+      userID,
+      client,
+      projectID,
+      from,
+      traceID,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  mcpSessionListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.mcpSessionList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  mcpSessionListEndpoint(): string {
+    return '/mcp-sessions/'
+  }
+
+  // List the people, MCP clients and projects of the organisation&#x27;s MCP sessions, for its filters
+  async mcpSessionFacets(extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.mcpSessionFacetsEndpoint(),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  mcpSessionFacetsCancellable(extra: AxiosRequestConfig = {}): {
+    response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>
+    cancel: () => void
+  } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.mcpSessionFacets(options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  mcpSessionFacetsEndpoint(): string {
+    return '/mcp-sessions/facets'
+  }
+
+  // Read one MCP session, its tool calls in every project and what it changed
+  async mcpSessionRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { sessionID } = (a as KV) || {}
+    if (!sessionID) {
+      throw Error('field sessionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.mcpSessionReadEndpoint({
+        sessionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  mcpSessionReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.mcpSessionRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  mcpSessionReadEndpoint(a: KV): string {
+    const { sessionID } = a || {}
+    return `/mcp-sessions/${sessionID}`
+  }
+
   // Messaging queues
   async queuesList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { query, limit, incTotal, pageCursor, sort, deleted } = (a as KV) || {}
@@ -13010,7 +13125,7 @@ export default class System {
 
   // List the MCP sessions that called tools in the project, newest first
   async projectMcpSessions(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, beforeSessionID, limit } = (a as KV) || {}
+    const { projectID, beforeSessionID, limit, status, userID, client, from } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -13024,6 +13139,10 @@ export default class System {
     cfg.params = {
       beforeSessionID,
       limit,
+      status,
+      userID,
+      client,
+      from,
     }
 
     return this.api()
@@ -13049,6 +13168,45 @@ export default class System {
   projectMcpSessionsEndpoint(a: KV): string {
     const { projectID } = a || {}
     return `/projects/${projectID}/mcp-sessions`
+  }
+
+  // List the people and MCP clients of the project&#x27;s MCP sessions, for its filters
+  async projectMcpSessionFacets(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectMcpSessionFacetsEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectMcpSessionFacetsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectMcpSessionFacets(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectMcpSessionFacetsEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/mcp-sessions/facets`
   }
 
   // Read one MCP session as the project&#x27;s history shows it, its tool calls and what it changed
