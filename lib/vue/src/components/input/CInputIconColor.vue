@@ -1,5 +1,5 @@
 <template>
-  <div class="contents">
+  <CFormSection :columns="2" class="col-span-full">
     <CFormGroup :label="iconLabel">
       <div class="flex flex-wrap gap-1.5" :data-test-id="`${iconTestId}s`">
         <button
@@ -61,17 +61,18 @@
         />
       </div>
     </CFormGroup>
-  </div>
+  </CFormSection>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { HUE_NAMES, isHue, tile } from '../../utils/hues'
 import CFormGroup from './CFormGroup.vue'
+import CFormSection from './CFormSection.vue'
 
-// An icon and the palette hue it is drawn in, picked side by side as two form
-// groups: a grid of `icons`, the picked one on its hue's tile, and a row of
-// the palette's hues. The wrapper adds no box, so both groups sit in the
+// An icon and the palette hue it is drawn in, picked as two form groups on one
+// row, one above the other below the md width: a grid of `icons`, the picked
+// one on its hue's tile, and a row of the palette's hues. The row spans its
 // parent's grid. `allowNoneIcon` and `allowNoneColor` add a "none" choice,
 // which reads as ''.
 const props = defineProps({
