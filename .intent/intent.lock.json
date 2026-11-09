@@ -2382,14 +2382,14 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/AskBox.vue": {
-      "h": "7ee2eb22cc52",
+      "h": "dce7a3465b28",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
-      "t": "2026-11-07"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/NowActions.vue": {
-      "h": "f0cb6cdd84d9",
+      "h": "b5cd427c1a46",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
-      "t": "2026-11-07"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/NowCard.vue": {
       "h": "beed030e2a13",

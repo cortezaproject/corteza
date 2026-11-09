@@ -25,6 +25,7 @@
       <Button
         type="submit"
         icon="pi pi-send"
+        size="small"
         :label="hero ? $t('home.ask.submit') : undefined"
         :aria-label="$t('home.ask.submit')"
         :disabled="!question.trim()"

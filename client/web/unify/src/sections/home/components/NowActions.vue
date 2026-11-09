@@ -34,6 +34,7 @@
     <div class="flex flex-wrap items-center gap-2">
       <template v-if="item.kind === 'request'">
         <Button
+          size="small"
           :label="$t('home.today.act.post')"
           icon="pi pi-send"
           :disabled="!text.trim() || busy !== ''"
@@ -42,6 +43,7 @@
           @click="post"
         />
         <Button
+          size="small"
           v-if="agentID"
           :label="busy === 'draft' ? $t('home.today.act.drafting') : $t('home.today.act.draft')"
           icon="pi pi-sparkles"
@@ -53,6 +55,7 @@
           @click="draft"
         />
         <Button
+          size="small"
           v-if="request.status === 'new'"
           :label="$t('home.today.act.start')"
           icon="pi pi-play"
@@ -66,6 +69,7 @@
       </template>
 
       <Button
+        size="small"
         v-else-if="item.kind === 'approval'"
         :label="$t('home.today.act.sign')"
         icon="pi pi-check"
@@ -77,6 +81,7 @@
 
       <template v-else>
         <Button
+          size="small"
           :label="$t('home.today.act.done')"
           icon="pi pi-check"
           :disabled="busy !== ''"
@@ -85,6 +90,7 @@
           @click="dismiss"
         />
         <Button
+          size="small"
           :label="$t('home.today.act.snoozeHour')"
           icon="pi pi-clock"
           severity="secondary"
@@ -94,6 +100,7 @@
           @click="snooze(inAnHour())"
         />
         <Button
+          size="small"
           :label="$t('home.today.act.snoozeTomorrow')"
           severity="secondary"
           variant="outlined"
@@ -105,6 +112,7 @@
 
       <div class="ml-auto flex flex-wrap items-center gap-2">
         <Button
+          size="small"
           :label="$t('home.today.act.notNow')"
           severity="secondary"
           variant="text"
@@ -113,6 +121,7 @@
           @click="$emit('later', item)"
         />
         <Button
+          size="small"
           v-if="openTo"
           :label="openLabel"
           severity="secondary"
