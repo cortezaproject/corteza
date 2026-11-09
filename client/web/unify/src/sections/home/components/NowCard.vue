@@ -1,5 +1,5 @@
 <template>
-  <section class="home-now flex flex-col gap-4 p-5 md:p-6" data-test-id="home-now">
+  <section class="home-now flex flex-col gap-4 px-4 pb-4 pt-3" data-test-id="home-now">
     <div class="flex flex-wrap items-center gap-2">
       <span class="text-xs font-semibold uppercase tracking-widest text-primary">
         {{ $t('home.today.now') }}
@@ -8,12 +8,9 @@
       <Button
         v-if="openTo"
         size="small"
-        class="ml-auto"
-        :label="openLabel"
-        severity="secondary"
-        variant="text"
-        icon="pi pi-arrow-up-right"
-        icon-pos="right"
+        class="ml-auto !p-0"
+        :label="$t('home.today.open')"
+        variant="link"
         data-test-id="home-now-open"
         @click="$emit('go', item)"
       />
@@ -217,15 +214,6 @@ watch(
 
 // Where the item is worked, opened from the card's corner.
 const openTo = computed(() => itemRoute(props.item))
-const openLabel = computed(() =>
-  t(
-    {
-      request: 'home.today.openRequest',
-      approval: 'home.today.openApproval',
-      reminder: 'home.today.openReminder',
-    }[props.item.kind],
-  ),
-)
 
 // A note just posted shows as the latest message.
 async function done(item) {
