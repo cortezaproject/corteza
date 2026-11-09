@@ -1334,7 +1334,7 @@ console:
       obligations: Obligations
     context:
       line: Provider and deployer · all four risk tiers · {count} obligations, from the Art. 5 prohibitions to minimal risk
-      note: 'The reports and records this catalogue covers, in either role, whether or not this project triggers them — a record concluding a duty is not engaged, with the reasoning, is itself the evidence. Not covered here: the quality management system (Art. 17), document and log keeping (Arts. 18–19), the authorised representative (Art. 22), registration by public deployers (Art. 49(3)) and the duties of general-purpose AI model providers (Arts. 53–55). Filled from Policies, Build, Govern and Manage; anything the project cannot evidence is left for a person to write.'
+      note: 'The reports and records this catalogue covers, in either role, whether or not this project triggers them — a record concluding a duty is not engaged, with the reasoning, is itself the evidence. Not covered here: the duties of importers and distributors (Arts. 23–24) and of general-purpose AI model providers (Arts. 53–55). Filled from Policies, Build, Govern and Manage; anything the project cannot evidence is left for a person to write.'
     status:
       auto: Auto-drafted
       draft: Draft

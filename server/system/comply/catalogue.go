@@ -72,6 +72,22 @@ type (
 		Blurb     string `json:"blurb"`
 
 		Sections []Section `json:"sections"`
+
+		// Renamed are the rows that moved or were reworded, so a regenerated
+		// report keeps the answers written against their old place.
+		Renamed []Rename `json:"renamed,omitempty"`
+	}
+
+	// Rename is a row's place before and after it moved or was reworded.
+	Rename struct {
+		From RowPlace `json:"from"`
+		To   RowPlace `json:"to"`
+	}
+
+	// RowPlace is a row by its section title and requirement.
+	RowPlace struct {
+		Section     string `json:"section"`
+		Requirement string `json:"requirement"`
 	}
 
 	Section struct {
@@ -208,15 +224,31 @@ func (o *Obligation) Generate(f *Facts, reads func(area string) bool) []types.Pr
 }
 
 // Carry moves what people wrote and accepted on prev onto next, row by row:
-// a regenerated report keeps every human answer.
-func Carry(prev, next []types.ProjectSubmissionSection) {
+// a regenerated report keeps every human answer, following the rows o says
+// were renamed since. o may be nil.
+func Carry(o *Obligation, prev, next []types.ProjectSubmissionSection) {
 	type key struct{ section, requirement string }
+	moved := map[key]key{}
+	if o != nil {
+		for _, rn := range o.Renamed {
+			moved[key{rn.From.Section, rn.From.Requirement}] = key{rn.To.Section, rn.To.Requirement}
+		}
+	}
 	written := map[key]types.ProjectSubmissionRow{}
 	for _, s := range prev {
 		for _, r := range s.Rows {
-			if r.Written != "" || r.AcceptedAt != nil {
-				written[key{s.Title, r.Requirement}] = r
+			if r.Written == "" && r.AcceptedAt == nil {
+				continue
 			}
+			k := key{s.Title, r.Requirement}
+			if to, ok := moved[k]; ok {
+				// An answer already at the new place is its own and stays.
+				if _, own := written[to]; !own {
+					written[to] = r
+				}
+				continue
+			}
+			written[k] = r
 		}
 	}
 	for i := range next {

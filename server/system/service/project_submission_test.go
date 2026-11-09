@@ -105,7 +105,7 @@ func TestProjectSubmission_Generate(t *testing.T) {
 	require.Equal(t, "Flags loan applications for a human decision", sub.Row("1 · General description", "Intended purpose").Sourced)
 	require.Empty(t, sub.Row("1 · General description", "Forms in which the system is placed on the market").Sourced)
 	c := sub.Coverage()
-	require.Equal(t, 25, c.Total)
+	require.Equal(t, 28, c.Total)
 	require.Positive(t, c.Filled)
 
 	second, err := svc.Generate(ctx, SubmissionGenerate{ProjectID: root.ID, RevisionID: rev.ID, Regime: types.ComplyRegimeEuAiAct, Obligation: "art5"})

@@ -419,7 +419,7 @@ func (svc *projectSubmission) Regenerate(ctx context.Context, ID uint64) (res *t
 		if err != nil {
 			return err
 		}
-		comply.Carry(res.Meta.Sections, next)
+		comply.Carry(obligation, res.Meta.Sections, next)
 		res.Meta.Sections = next
 		res.Meta.GeneratedAt = now()
 		if res.Status == types.SubmissionReview {

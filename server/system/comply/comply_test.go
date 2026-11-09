@@ -17,7 +17,7 @@ func TestCatalogues(t *testing.T) {
 		regime, section                string
 		obligations, rows, sourcedRows int
 	}{
-		{types.ComplyRegimeEuAiAct, "comply.euAiAct", 15, 156, 108},
+		{types.ComplyRegimeEuAiAct, "comply.euAiAct", 18, 189, 111},
 		{types.ComplyRegimeIso42001, "comply.iso42001", 16, 100, 82},
 		{types.ComplyRegimeGdpr, "comply.gdpr", 22, 198, 125},
 	} {
@@ -198,12 +198,64 @@ func TestGenerateAndCarry(t *testing.T) {
 	human.Written, human.AcceptedBy, human.AcceptedAt = "Self-hosted", 7, &at
 
 	next := o.Generate(&Facts{}, nil)
-	Carry(secs, next)
+	Carry(o, secs, next)
 	req.Empty(next[0].Rows[0].Sourced, "regenerating reads the project again")
 	carried := findRow(next, "Forms in which the system is placed on the market")
 	req.Equal("Self-hosted", carried.Written)
 	req.Equal(uint64(7), carried.AcceptedBy)
 	req.Equal(&at, carried.AcceptedAt)
+}
+
+// A row that moved or was reworded keeps the answer written against its old
+// place; an answer already written at the new place is not overwritten.
+func TestCarryFollowsRenamedRows(t *testing.T) {
+	req := require.New(t)
+	r, _ := Lookup(types.ComplyRegimeEuAiAct)
+	o, _ := r.Obligation("annex4")
+	at := time.Now()
+	prev := []types.ProjectSubmissionSection{
+		{Title: "3 · Monitoring, functioning and control", Rows: []types.ProjectSubmissionRow{
+			{Requirement: "Cybersecurity measures in place", Written: "MFA everywhere", AcceptedBy: 7, AcceptedAt: &at},
+		}},
+		{Title: "6 · Standards and conformity", Rows: []types.ProjectSubmissionRow{
+			{Requirement: "Harmonised standards applied", Written: "None in full"},
+		}},
+		{Title: "4 · Risk management system", Rows: []types.ProjectSubmissionRow{
+			{Requirement: "Residual risk statement", Written: "Carried"},
+		}},
+		{Title: "5 · Risk management system", Rows: []types.ProjectSubmissionRow{
+			{Requirement: "Residual risk statement", Written: "Own"},
+		}},
+	}
+	next := o.Generate(&Facts{}, nil)
+	Carry(o, prev, next)
+
+	cyber := findSectionRow(next, "2(h) · Cybersecurity measures", "Cybersecurity measures in place")
+	req.Equal("MFA everywhere", cyber.Written)
+	req.Equal(uint64(7), cyber.AcceptedBy)
+	req.Equal("None in full", findSectionRow(next, "7 · Standards applied", "Harmonised standards applied").Written)
+	req.Equal("Own", findSectionRow(next, "5 · Risk management system", "Residual risk statement").Written)
+
+	Carry(nil, prev, next)
+}
+
+// Every rename names a row the catalogue no longer has and one it has.
+func TestRenamesPointAtRows(t *testing.T) {
+	for _, regime := range []string{types.ComplyRegimeEuAiAct, types.ComplyRegimeGdpr, types.ComplyRegimeIso42001, types.ComplyRegimeUk} {
+		r, _ := Lookup(regime)
+		for _, o := range r.Obligations {
+			has := map[RowPlace]bool{}
+			for _, s := range o.Sections {
+				for _, row := range s.Rows {
+					has[RowPlace{s.Title, row.Requirement}] = true
+				}
+			}
+			for _, rn := range o.Renamed {
+				require.False(t, has[rn.From], "%s: %v is still a row", o.Key, rn.From)
+				require.True(t, has[rn.To], "%s: %v is no row", o.Key, rn.To)
+			}
+		}
+	}
 }
 
 func TestGenerateLeavesUnreadAreasToAPerson(t *testing.T) {
@@ -225,6 +277,20 @@ func findRow(secs []types.ProjectSubmissionSection, requirement string) *types.P
 		}
 	}
 	return nil
+}
+
+func findSectionRow(secs []types.ProjectSubmissionSection, section, requirement string) *types.ProjectSubmissionRow {
+	for i := range secs {
+		if secs[i].Title != section {
+			continue
+		}
+		for j := range secs[i].Rows {
+			if secs[i].Rows[j].Requirement == requirement {
+				return &secs[i].Rows[j]
+			}
+		}
+	}
+	return &types.ProjectSubmissionRow{}
 }
 
 func TestWording(t *testing.T) {

@@ -120,7 +120,7 @@ test.describe.serial('an EU AI Act report generated from the project', () => {
     await expect(page).toHaveURL(/[?&]panel=\d+/)
     submissionID = new URL(page.url()).searchParams.get('panel') || ''
     await expect(byTestId(page, 'comply-record-status')).toHaveText('Auto-drafted')
-    await expect(byTestId(page, 'comply-coverage-count')).toHaveText(/^\d+ of 25$/)
+    await expect(byTestId(page, 'comply-coverage-count')).toHaveText(/^\d+ of 28$/)
     await expect(row(page, 'Intended purpose')).toHaveAttribute('data-state', 'sourced')
     await expect(row(page, 'Intended purpose')).toContainText(PURPOSE)
     await shot(page, 'comply-report')
@@ -159,7 +159,7 @@ test.describe.serial('an EU AI Act report generated from the project', () => {
 
     await expect(forms).toHaveAttribute('data-state', 'accepted')
     await expect(forms).toContainText(WRITTEN)
-    await expect(byTestId(page, 'comply-coverage-count')).toHaveText(`${before + 1} of 25`)
+    await expect(byTestId(page, 'comply-coverage-count')).toHaveText(`${before + 1} of 28`)
     await expect.poll(async () => (await stored(api)).coverage.filled).toBe(before + 1)
   })
 

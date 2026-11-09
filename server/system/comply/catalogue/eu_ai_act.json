@@ -93,6 +93,33 @@
             "example": "A named co-ordinator confirms every decision above the threshold; the system cannot act on an unconfirmed decision."
           },
           {
+            "requirement": "Pre-determined changes and continued compliance",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Threshold and window values may move within the recorded bounds; any change outside them re-opens the assessment."
+          },
+          {
+            "requirement": "Testing and validation record",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Two reviews closed in the period, including the pre-publication oversight walkthrough."
+          }
+        ]
+      },
+      {
+        "title": "2(h) · Cybersecurity measures",
+        "legalRef": "Annex IV(2)(h) · Art. 15",
+        "rows": [
+          {
+            "requirement": "Cybersecurity measures in place",
+            "where": "",
+            "area": "",
+            "source": "",
+            "example": "MFA on all privileged accounts, session re-authentication before a threshold change, and failed-authentication events written to the operational log."
+          },
+          {
             "requirement": "Access control over the system",
             "where": "Build › Permissions",
             "area": "build.permissions",
@@ -105,13 +132,6 @@
             "area": "",
             "source": "",
             "example": "Multi-factor authentication enforced for every account with write access; TOTP or WebAuthn, no SMS fallback, re-prompted every 12 hours."
-          },
-          {
-            "requirement": "Pre-determined changes and continued compliance",
-            "where": "Govern › Monitoring Rules",
-            "area": "govern.monitoringRules",
-            "source": "monitoringRules",
-            "example": "Threshold and window values may move within the recorded bounds; any change outside them re-opens the assessment."
           }
         ]
       },
@@ -146,18 +166,21 @@
             "area": "govern.aiSystems",
             "source": "aiSystem.transparency.inputData",
             "example": "Field types, ranges and required-ness as declared in the data layer, validated on intake."
-          },
-          {
-            "requirement": "Cybersecurity measures in place",
-            "where": "",
-            "area": "",
-            "source": "",
-            "example": "MFA on all privileged accounts, session re-authentication before a threshold change, and failed-authentication events written to the operational log."
           }
         ]
       },
       {
-        "title": "4 · Risk management system",
+        "title": "4 · Performance metrics",
+        "legalRef": "Annex IV(4)",
+        "rows": [
+          {
+            "requirement": "Why the chosen performance metrics are appropriate",
+            "example": "Decision accuracy and human override rate, because a wrong decision above the threshold is the harm the system guards against."
+          }
+        ]
+      },
+      {
+        "title": "5 · Risk management system",
         "legalRef": "Art. 9 · Annex IV(5)",
         "rows": [
           {
@@ -173,19 +196,58 @@
             "area": "",
             "source": "",
             "example": "Residual risk after the confirmation step and the two active monitoring rules is judged acceptable for the intended purpose."
-          },
-          {
-            "requirement": "Testing and validation record",
-            "where": "Manage › Reviews",
-            "area": "manage.reviews",
-            "source": "reviews",
-            "example": "Two reviews closed in the period, including the pre-publication oversight walkthrough."
           }
         ]
       },
       {
-        "title": "5 · Post-market monitoring plan",
-        "legalRef": "Art. 72 · Annex IV(8)",
+        "title": "6 · Changes through the lifecycle",
+        "legalRef": "Annex IV(6)",
+        "rows": [
+          {
+            "requirement": "Relevant changes made to the system",
+            "where": "Publish › Change log",
+            "area": "publish.changelog",
+            "source": "changeLog",
+            "example": "v2 added the export step and lowered the confirmation threshold to €2,500; both are in the change log."
+          }
+        ]
+      },
+      {
+        "title": "7 · Standards applied",
+        "legalRef": "Art. 40 · Annex IV(7)",
+        "rows": [
+          {
+            "requirement": "Harmonised standards applied",
+            "where": "",
+            "area": "",
+            "source": "",
+            "example": "No harmonised standard applied in full. Conformity is demonstrated against the Act directly, with ISO/IEC 42001 used for the management system."
+          }
+        ]
+      },
+      {
+        "title": "8 · EU declaration of conformity",
+        "legalRef": "Annex IV(8) · Art. 43 · Art. 47",
+        "rows": [
+          {
+            "requirement": "Copy of the EU declaration of conformity",
+            "where": "Comply › EU AI Act",
+            "area": "comply.euAiAct",
+            "source": "submissions",
+            "example": "DoC-2026-0031, attached to this record."
+          },
+          {
+            "requirement": "Conformity assessment route",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.riskClass",
+            "example": "Annex VI internal control. No notified body involved."
+          }
+        ]
+      },
+      {
+        "title": "9 · Post-market monitoring plan",
+        "legalRef": "Art. 72(3) · Annex IV(9)",
         "rows": [
           {
             "requirement": "Monitoring plan",
@@ -202,26 +264,108 @@
             "example": "Operational log retained twelve months, above the six-month minimum; configuration log retained for the life of the project."
           }
         ]
+      }
+    ],
+    "renamed": [
+      {
+        "from": {
+          "section": "2 · Development process and system elements",
+          "requirement": "Access control over the system"
+        },
+        "to": {
+          "section": "2(h) · Cybersecurity measures",
+          "requirement": "Access control over the system"
+        }
       },
       {
-        "title": "6 · Standards and conformity",
-        "legalRef": "Art. 40 · Annex IV(9)",
-        "rows": [
-          {
-            "requirement": "Harmonised standards applied",
-            "where": "",
-            "area": "",
-            "source": "",
-            "example": "No harmonised standard applied in full. Conformity is demonstrated against the Act directly, with ISO/IEC 42001 used for the management system."
-          },
-          {
-            "requirement": "Conformity assessment route",
-            "where": "Govern › AI Systems",
-            "area": "govern.aiSystems",
-            "source": "aiSystem.riskClass",
-            "example": "Annex VI internal control. No notified body involved."
-          }
-        ]
+        "from": {
+          "section": "2 · Development process and system elements",
+          "requirement": "Authentication of the people who use it"
+        },
+        "to": {
+          "section": "2(h) · Cybersecurity measures",
+          "requirement": "Authentication of the people who use it"
+        }
+      },
+      {
+        "from": {
+          "section": "3 · Monitoring, functioning and control",
+          "requirement": "Cybersecurity measures in place"
+        },
+        "to": {
+          "section": "2(h) · Cybersecurity measures",
+          "requirement": "Cybersecurity measures in place"
+        }
+      },
+      {
+        "from": {
+          "section": "4 · Risk management system",
+          "requirement": "Testing and validation record"
+        },
+        "to": {
+          "section": "2 · Development process and system elements",
+          "requirement": "Testing and validation record"
+        }
+      },
+      {
+        "from": {
+          "section": "4 · Risk management system",
+          "requirement": "Risk scenarios and mitigations"
+        },
+        "to": {
+          "section": "5 · Risk management system",
+          "requirement": "Risk scenarios and mitigations"
+        }
+      },
+      {
+        "from": {
+          "section": "4 · Risk management system",
+          "requirement": "Residual risk statement"
+        },
+        "to": {
+          "section": "5 · Risk management system",
+          "requirement": "Residual risk statement"
+        }
+      },
+      {
+        "from": {
+          "section": "5 · Post-market monitoring plan",
+          "requirement": "Monitoring plan"
+        },
+        "to": {
+          "section": "9 · Post-market monitoring plan",
+          "requirement": "Monitoring plan"
+        }
+      },
+      {
+        "from": {
+          "section": "5 · Post-market monitoring plan",
+          "requirement": "Logs kept and retention period"
+        },
+        "to": {
+          "section": "9 · Post-market monitoring plan",
+          "requirement": "Logs kept and retention period"
+        }
+      },
+      {
+        "from": {
+          "section": "6 · Standards and conformity",
+          "requirement": "Harmonised standards applied"
+        },
+        "to": {
+          "section": "7 · Standards applied",
+          "requirement": "Harmonised standards applied"
+        }
+      },
+      {
+        "from": {
+          "section": "6 · Standards and conformity",
+          "requirement": "Conformity assessment route"
+        },
+        "to": {
+          "section": "8 · EU declaration of conformity",
+          "requirement": "Conformity assessment route"
+        }
       }
     ]
   },
@@ -240,7 +384,7 @@
     "sections": [
       {
         "title": "Identification",
-        "legalRef": "Annex V(1–3)",
+        "legalRef": "Annex V(1–2)",
         "rows": [
           {
             "requirement": "System name, type and identifier",
@@ -255,19 +399,12 @@
             "area": "setup.members",
             "source": "members",
             "example": "Acme Financial Operations B.V., Keizersgracht 241, Amsterdam."
-          },
-          {
-            "requirement": "Annex III classification",
-            "where": "Govern › AI Systems",
-            "area": "govern.aiSystems",
-            "source": "aiSystem.annex3",
-            "example": "Annex III 5(b) — creditworthiness and access to essential private services."
           }
         ]
       },
       {
         "title": "Statement of conformity",
-        "legalRef": "Annex V(4–6)",
+        "legalRef": "Annex V(3–6)",
         "rows": [
           {
             "requirement": "Declaration",
@@ -289,7 +426,13 @@
             "area": "",
             "source": "",
             "example": "ISO/IEC 42001:2023 for the management system. No harmonised standard applied in full."
-          },
+          }
+        ]
+      },
+      {
+        "title": "Notified body",
+        "legalRef": "Annex V(7)",
+        "rows": [
           {
             "requirement": "Notified body and certificate",
             "where": "",
@@ -301,7 +444,7 @@
       },
       {
         "title": "Signature",
-        "legalRef": "Annex V(7)",
+        "legalRef": "Annex V(8)",
         "rows": [
           {
             "requirement": "Place and date of issue",
@@ -316,8 +459,47 @@
             "area": "",
             "source": "",
             "example": "Marta Kowalska, Governance Co-ordinator — signature captured on the published record."
+          },
+          {
+            "requirement": "On whose behalf it is signed",
+            "example": "For and on behalf of Acme Financial Operations B.V."
           }
         ]
+      },
+      {
+        "title": "Supporting information",
+        "legalRef": "Not part of Annex V",
+        "rows": [
+          {
+            "requirement": "Annex III classification",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.annex3",
+            "example": "Annex III 5(b) — creditworthiness and access to essential private services."
+          }
+        ]
+      }
+    ],
+    "renamed": [
+      {
+        "from": {
+          "section": "Identification",
+          "requirement": "Annex III classification"
+        },
+        "to": {
+          "section": "Supporting information",
+          "requirement": "Annex III classification"
+        }
+      },
+      {
+        "from": {
+          "section": "Statement of conformity",
+          "requirement": "Notified body and certificate"
+        },
+        "to": {
+          "section": "Notified body",
+          "requirement": "Notified body and certificate"
+        }
       }
     ]
   },
@@ -346,6 +528,10 @@
             "example": "Acme Financial Operations B.V. · governance@acme.example."
           },
           {
+            "requirement": "Person submitting the entry on the provider's behalf",
+            "example": "Marta Kowalska, Governance Co-ordinator, for the provider."
+          },
+          {
             "requirement": "Authorised representative in the Union",
             "where": "",
             "area": "",
@@ -365,19 +551,42 @@
             "area": "govern.aiSystems",
             "source": "aiSystem.purpose",
             "example": "Confirmation of automated decisions above a monetary threshold by a named human co-ordinator."
-          },
-          {
-            "requirement": "Annex III point relied on",
-            "where": "Govern › AI Systems",
-            "area": "govern.aiSystems",
-            "source": "aiSystem.annex3",
-            "example": "Annex III 5(b)."
           }
         ]
       },
       {
-        "title": "Availability and status",
-        "legalRef": "Annex VIII A(6–9)",
+        "title": "Description",
+        "legalRef": "Annex VIII A(6)",
+        "rows": [
+          {
+            "requirement": "Data and inputs used, and the system's operating logic",
+            "where": "Govern › AI Systems › Art. 13",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.transparency.inputData",
+            "example": "Reads eleven mapped customer fields; flags any automated decision above €5,000 for a named co-ordinator to confirm."
+          }
+        ]
+      },
+      {
+        "title": "Status and certificates",
+        "legalRef": "Annex VIII A(7)–(9)",
+        "rows": [
+          {
+            "requirement": "Status",
+            "where": "Publish › Change log",
+            "area": "publish.changelog",
+            "source": "publish.status",
+            "example": "On the market since 14 Jul 2026."
+          },
+          {
+            "requirement": "Notified body certificate and the body that issued it",
+            "example": "Not applicable — Annex VI internal control."
+          }
+        ]
+      },
+      {
+        "title": "Availability and documents",
+        "legalRef": "Annex VIII A(10)–(12)",
         "rows": [
           {
             "requirement": "Member States where the system is available",
@@ -385,13 +594,6 @@
             "area": "",
             "source": "",
             "example": "Netherlands, Ireland, Belgium."
-          },
-          {
-            "requirement": "Status",
-            "where": "Publish › Change log",
-            "area": "publish.changelog",
-            "source": "publish.status",
-            "example": "On the market since 14 Jul 2026."
           },
           {
             "requirement": "Copy of the EU declaration of conformity",
@@ -408,6 +610,71 @@
             "example": "Link to the published instruction set, v1.3."
           }
         ]
+      },
+      {
+        "title": "Supporting information",
+        "legalRef": "Not part of Annex VIII Section A",
+        "rows": [
+          {
+            "requirement": "Annex III point relied on",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.annex3",
+            "example": "Annex III 5(b)."
+          }
+        ]
+      }
+    ],
+    "renamed": [
+      {
+        "from": {
+          "section": "Provider and system entry",
+          "requirement": "Annex III point relied on"
+        },
+        "to": {
+          "section": "Supporting information",
+          "requirement": "Annex III point relied on"
+        }
+      },
+      {
+        "from": {
+          "section": "Availability and status",
+          "requirement": "Status"
+        },
+        "to": {
+          "section": "Status and certificates",
+          "requirement": "Status"
+        }
+      },
+      {
+        "from": {
+          "section": "Availability and status",
+          "requirement": "Member States where the system is available"
+        },
+        "to": {
+          "section": "Availability and documents",
+          "requirement": "Member States where the system is available"
+        }
+      },
+      {
+        "from": {
+          "section": "Availability and status",
+          "requirement": "Copy of the EU declaration of conformity"
+        },
+        "to": {
+          "section": "Availability and documents",
+          "requirement": "Copy of the EU declaration of conformity"
+        }
+      },
+      {
+        "from": {
+          "section": "Availability and status",
+          "requirement": "Electronic instructions for use"
+        },
+        "to": {
+          "section": "Availability and documents",
+          "requirement": "Electronic instructions for use"
+        }
       }
     ]
   },
@@ -415,13 +682,13 @@
     "key": "art72",
     "icon": "line-chart",
     "color": "#0d9488",
-    "name": "Post-market monitoring report",
+    "name": "Post-market monitoring record",
     "art": "Art. 72",
     "role": "Provider",
     "risk": "High-risk",
     "channel": "Held on file",
     "recipient": "Held by the provider; the plan and its findings go to the authority on request",
-    "cadence": "Per reporting period, against the monitoring plan",
+    "cadence": "Continuous, against the provider's post-market monitoring plan (Art. 72(3)); no periodic report to an authority",
     "blurb": "What the system actually did in the period, read straight out of Manage: volume, accuracy, overrides, incidents and the corrective action that followed.",
     "sections": [
       {
@@ -544,7 +811,7 @@
     "risk": "High-risk",
     "channel": "Market surveillance authority",
     "recipient": "Market surveillance authority of the Member State where the incident occurred",
-    "cadence": "15 days from awareness — 10 days if a person died, 2 days for widespread infringement or critical infrastructure",
+    "cadence": "Immediately, and at the latest 15 days from awareness — 10 days if a person died, 2 days for a widespread infringement or critical infrastructure",
     "blurb": "One report per serious incident, opened from the incident record in Manage and carrying the response already logged against it.",
     "sections": [
       {
@@ -582,8 +849,18 @@
         ]
       },
       {
-        "title": "Persons affected and harm",
+        "title": "Report type",
         "legalRef": "Art. 73(5)",
+        "rows": [
+          {
+            "requirement": "Initial report to be completed, or complete report",
+            "example": "Initial report — filed within the two days; the causal analysis follows in the complete report."
+          }
+        ]
+      },
+      {
+        "title": "Persons affected and harm",
+        "legalRef": "Art. 3(49) · Art. 73(1)",
         "rows": [
           {
             "requirement": "Number and categories of persons affected",
@@ -610,7 +887,7 @@
       },
       {
         "title": "Response",
-        "legalRef": "Art. 73(6–7)",
+        "legalRef": "Art. 73(6)",
         "rows": [
           {
             "requirement": "Immediate measures taken",
@@ -653,7 +930,7 @@
     "role": "Provider",
     "risk": "High-risk",
     "channel": "Deployers, distributors and authority",
-    "recipient": "Distributors, deployers, the authorised representative and the market surveillance authority",
+    "recipient": "Distributors, deployers, importers and the authorised representative; the market surveillance authority and the notified body where the system presents a risk under Art. 79(1)",
     "cadence": "Whenever a system on the market is found not to conform",
     "blurb": "What was found, what was done about it and who was told — assembled from the incident, the tasks that closed it and the change log.",
     "sections": [
@@ -708,6 +985,192 @@
             "area": "",
             "source": "",
             "example": "19 Aug 2026, 16:20."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "art17",
+    "icon": "clipboard-check",
+    "color": "#0f7a4a",
+    "name": "Quality management system",
+    "art": "Art. 17",
+    "role": "Provider",
+    "risk": "High-risk",
+    "channel": "Held on file",
+    "recipient": "Held by the provider; documented as policies, procedures and instructions and shown to the authority on request",
+    "cadence": "Kept current for as long as the system is on the market",
+    "blurb": "The written system the provider runs to keep each high-risk system compliant: strategy, design control, testing, data management, risk, monitoring, incident reporting and who is accountable.",
+    "sections": [
+      {
+        "title": "Strategy and design",
+        "legalRef": "Art. 17(1)(a)–(c)",
+        "rows": [
+          {
+            "requirement": "Strategy for regulatory compliance, including how modifications are managed",
+            "example": "Compliance strategy v2, approved by the governance board; every change goes through the change log and a re-assessment trigger."
+          },
+          {
+            "requirement": "Design, design control and design verification",
+            "example": "Design reviews at each version, recorded against the requirements in the technical documentation."
+          },
+          {
+            "requirement": "Development, quality control and quality assurance",
+            "example": "Peer review on every automation change; release checklist signed before publishing."
+          }
+        ]
+      },
+      {
+        "title": "Testing, standards and data",
+        "legalRef": "Art. 17(1)(d)–(f)",
+        "rows": [
+          {
+            "requirement": "Examination, test and validation before, during and after development",
+            "example": "Validation on a held-out sample before each release; monthly accuracy sampling in operation."
+          },
+          {
+            "requirement": "Technical specifications and standards applied",
+            "example": "ISO/IEC 42001 for the management system; no harmonised standard applied in full."
+          },
+          {
+            "requirement": "Data management: collection, analysis, labelling, storage, filtering, retention",
+            "example": "Data handling procedure DH-03 covers the eleven mapped fields from intake to deletion."
+          }
+        ]
+      },
+      {
+        "title": "Risk, monitoring and incidents",
+        "legalRef": "Art. 17(1)(g)–(i)",
+        "rows": [
+          {
+            "requirement": "Risk management system under Art. 9",
+            "example": "The risk registry and its review cycle, as described in the technical documentation."
+          },
+          {
+            "requirement": "Post-market monitoring under Art. 72",
+            "example": "Monitoring plan v1, its rules routed to owners in Manage."
+          },
+          {
+            "requirement": "Reporting serious incidents under Art. 73",
+            "example": "Incident procedure IR-02: triage, the Art. 73 question on resolution, the report from Comply."
+          }
+        ]
+      },
+      {
+        "title": "Communication, records and accountability",
+        "legalRef": "Art. 17(1)(j)–(m)",
+        "rows": [
+          {
+            "requirement": "Communication with authorities, notified bodies, other operators and customers",
+            "example": "Named regulatory contact and the co-operation log."
+          },
+          {
+            "requirement": "Record-keeping of all relevant documentation",
+            "example": "Document register with ten-year retention for the technical documentation and declarations."
+          },
+          {
+            "requirement": "Resource management, including security of supply",
+            "example": "Model provider and hosting contracts reviewed yearly; fallback model configured."
+          },
+          {
+            "requirement": "Accountability framework naming management and staff responsibilities",
+            "example": "RACI for the system: owner, co-ordinator, reviewer and governance board."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "art18",
+    "icon": "clipboard-list",
+    "color": "#4f46e5",
+    "name": "Documentation and log keeping",
+    "art": "Art. 18 · Art. 19",
+    "role": "Provider",
+    "risk": "High-risk",
+    "channel": "Held on file",
+    "recipient": "Held by the provider at the disposal of the national competent authorities",
+    "cadence": "Documentation for ten years after the system is placed on the market; logs at least six months",
+    "blurb": "What the provider keeps, and for how long: the technical documentation, the quality management system, notified-body decisions and the declaration for ten years, and the logs the system generates for at least six months.",
+    "sections": [
+      {
+        "title": "Documentation kept for ten years",
+        "legalRef": "Art. 18(1)",
+        "rows": [
+          {
+            "requirement": "Technical documentation (Art. 11)",
+            "example": "Each version's technical documentation, kept in Comply › EU AI Act."
+          },
+          {
+            "requirement": "Quality management system documentation (Art. 17)",
+            "example": "QMS manual and procedures, versioned in the document register."
+          },
+          {
+            "requirement": "Changes approved by notified bodies",
+            "example": "Not applicable — no notified body involved."
+          },
+          {
+            "requirement": "Decisions and other documents issued by notified bodies",
+            "example": "Not applicable — no notified body involved."
+          },
+          {
+            "requirement": "EU declaration of conformity (Art. 47)",
+            "example": "DoC-2026-0031 and every later declaration."
+          }
+        ]
+      },
+      {
+        "title": "Automatically generated logs",
+        "legalRef": "Art. 19(1)",
+        "rows": [
+          {
+            "requirement": "Logs kept while under the provider's control",
+            "example": "Operational log of every decision and confirmation, held in the project's event log."
+          },
+          {
+            "requirement": "Retention period of at least six months",
+            "example": "Twelve months, unless Union or national law requires otherwise."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "art22",
+    "icon": "contact",
+    "color": "#5e6772",
+    "name": "Authorised representative",
+    "art": "Art. 22",
+    "role": "Provider",
+    "risk": "High-risk",
+    "trigger": "Only for a provider established outside the Union",
+    "channel": "Held on file",
+    "recipient": "The authorised representative, who presents the mandate to the market surveillance authority on request",
+    "cadence": "Before the system is made available in the Union, then while the mandate lasts",
+    "blurb": "For a provider outside the Union: the written mandate that appoints a representative in the Union, the tasks it gives them, and what happens if the mandate ends.",
+    "sections": [
+      {
+        "title": "Mandate",
+        "legalRef": "Art. 22(1)–(3)",
+        "rows": [
+          {
+            "requirement": "Representative appointed by written mandate",
+            "example": "Not applicable — the provider is established in the Union."
+          },
+          {
+            "requirement": "Tasks the mandate gives the representative",
+            "example": "Not applicable — the provider is established in the Union."
+          }
+        ]
+      },
+      {
+        "title": "Ending the mandate",
+        "legalRef": "Art. 22(4)",
+        "rows": [
+          {
+            "requirement": "Mandate ended and the authority told, with the reasons",
+            "example": "Not applicable — the provider is established in the Union."
           }
         ]
       }
@@ -817,7 +1280,13 @@
             "area": "",
             "source": "",
             "example": "Not yet notified. This is due before the system is first used."
-          },
+          }
+        ]
+      },
+      {
+        "title": "Data protection impact assessment",
+        "legalRef": "Art. 27(4)",
+        "rows": [
           {
             "requirement": "Data protection impact assessment relied on",
             "where": "Govern › DPIA",
@@ -826,6 +1295,18 @@
             "example": "DPIA of 3 Jun 2026 reused for the data-protection elements, as Art. 27(4) permits."
           }
         ]
+      }
+    ],
+    "renamed": [
+      {
+        "from": {
+          "section": "Notification",
+          "requirement": "Data protection impact assessment relied on"
+        },
+        "to": {
+          "section": "Data protection impact assessment",
+          "requirement": "Data protection impact assessment relied on"
+        }
       }
     ]
   },
@@ -852,20 +1333,6 @@
             "area": "govern.aiSystems",
             "source": "aiSystem.oversight.who",
             "example": "Two duty managers and one security lead, each with the authority to override or stop the system."
-          },
-          {
-            "requirement": "Access rights held by those persons",
-            "where": "Build › End-user roles",
-            "area": "build.roles",
-            "source": "roles",
-            "example": "Duty Manager and Security Lead roles carry the override permission; no other role in the project can dispatch or stop a response."
-          },
-          {
-            "requirement": "Authentication required to exercise oversight",
-            "where": "",
-            "area": "",
-            "source": "",
-            "example": "MFA required at sign-in and again before a confirmation is recorded, so an override is attributable to a named person."
           },
           {
             "requirement": "Competence, training and support",
@@ -936,6 +1403,68 @@
             "example": "On request, the duty manager gives the role of the system in the decision and the main elements of the output."
           }
         ]
+      },
+      {
+        "title": "Informing affected persons",
+        "legalRef": "Art. 26(11)",
+        "rows": [
+          {
+            "requirement": "People subject to decisions told that a high-risk AI system is used",
+            "example": "Applicants are told on the decision letter that a high-risk AI system assists the decision and a person confirms it."
+          }
+        ]
+      },
+      {
+        "title": "Registration of use",
+        "legalRef": "Art. 26(8) · Art. 49(3)",
+        "rows": [
+          {
+            "requirement": "Use registered in the EU database, where the deployer is a public authority or acts for one",
+            "example": "Not applicable — the deployer is a private company."
+          }
+        ]
+      },
+      {
+        "title": "Supporting evidence",
+        "legalRef": "Not required by Art. 26",
+        "rows": [
+          {
+            "requirement": "Access rights held by those persons",
+            "where": "Build › End-user roles",
+            "area": "build.roles",
+            "source": "roles",
+            "example": "Duty Manager and Security Lead roles carry the override permission; no other role in the project can dispatch or stop a response."
+          },
+          {
+            "requirement": "Authentication required to exercise oversight",
+            "where": "",
+            "area": "",
+            "source": "",
+            "example": "MFA required at sign-in and again before a confirmation is recorded, so an override is attributable to a named person."
+          }
+        ]
+      }
+    ],
+    "renamed": [
+      {
+        "from": {
+          "section": "Human oversight",
+          "requirement": "Access rights held by those persons"
+        },
+        "to": {
+          "section": "Supporting evidence",
+          "requirement": "Access rights held by those persons"
+        }
+      },
+      {
+        "from": {
+          "section": "Human oversight",
+          "requirement": "Authentication required to exercise oversight"
+        },
+        "to": {
+          "section": "Supporting evidence",
+          "requirement": "Authentication required to exercise oversight"
+        }
       }
     ]
   },
@@ -994,7 +1523,7 @@
       },
       {
         "title": "Scoring and prediction",
-        "legalRef": "Art. 5(1)(c)–(d)",
+        "legalRef": "Art. 5(1)(c)(i)–(ii) · (d)",
         "rows": [
           {
             "requirement": "Social scoring across unrelated contexts",
@@ -1004,7 +1533,7 @@
             "example": "No. The score uses transaction fields from a single context and is not carried to any other decision about the person."
           },
           {
-            "requirement": "Detrimental treatment unrelated to the context of collection",
+            "requirement": "Treatment unjustified or disproportionate to the behaviour or its gravity",
             "where": "Govern › AI Systems",
             "area": "govern.aiSystems",
             "source": "aiSystem.prohibited.c",
@@ -1031,7 +1560,7 @@
             "example": "None. No facial image database is built or used, and no scraped source is permitted."
           },
           {
-            "requirement": "Emotion inference in the workplace or education",
+            "requirement": "Emotion inference in the workplace or education, other than for medical or safety reasons",
             "where": "Govern › AI Systems",
             "area": "govern.aiSystems",
             "source": "aiSystem.prohibited.f",
@@ -1045,7 +1574,7 @@
             "example": "None. The feeds detect a person-shaped presence and do not categorise anyone."
           },
           {
-            "requirement": "Real-time remote biometric identification in publicly accessible spaces",
+            "requirement": "Real-time remote biometric identification in publicly accessible spaces for law enforcement, beyond the three strictly necessary objectives",
             "where": "Govern › AI Systems",
             "area": "govern.aiSystems",
             "source": "aiSystem.prohibited.h",
@@ -1079,6 +1608,38 @@
             "example": "On any change of intended purpose, any new input source, and at each version."
           }
         ]
+      }
+    ],
+    "renamed": [
+      {
+        "from": {
+          "section": "Scoring and prediction",
+          "requirement": "Detrimental treatment unrelated to the context of collection"
+        },
+        "to": {
+          "section": "Scoring and prediction",
+          "requirement": "Treatment unjustified or disproportionate to the behaviour or its gravity"
+        }
+      },
+      {
+        "from": {
+          "section": "Biometrics and inference",
+          "requirement": "Emotion inference in the workplace or education"
+        },
+        "to": {
+          "section": "Biometrics and inference",
+          "requirement": "Emotion inference in the workplace or education, other than for medical or safety reasons"
+        }
+      },
+      {
+        "from": {
+          "section": "Biometrics and inference",
+          "requirement": "Real-time remote biometric identification in publicly accessible spaces"
+        },
+        "to": {
+          "section": "Biometrics and inference",
+          "requirement": "Real-time remote biometric identification in publicly accessible spaces for law enforcement, beyond the three strictly necessary objectives"
+        }
       }
     ]
   },
@@ -1285,7 +1846,7 @@
     "risk": "Limited risk",
     "channel": "Shown to the people affected",
     "recipient": "The people exposed to the system; the record is held on file",
-    "cadence": "At first exposure and kept current; applicable from 2 August 2026",
+    "cadence": "At first exposure and kept current; applies since 2 August 2026",
     "blurb": "The disclosures a deployer owes at limited risk: telling people when emotion recognition or biometric categorisation is used on them, and labelling deepfakes and AI-generated public-interest text.",
     "sections": [
       {
@@ -1539,7 +2100,7 @@
     "risk": "Limited risk",
     "channel": "Held on file",
     "recipient": "Held on file; the disclosure itself is shown to the people who interact with the system",
-    "cadence": "Kept current while the system is in use",
+    "cadence": "Kept current while the system is in use; systems placed on the market before 2 August 2026 mark synthetic output by 2 December 2026 (Art. 50(2))",
     "blurb": "Where the “you are dealing with an AI system” disclosure appears, in what words, and what marking is applied to anything the system generates.",
     "sections": [
       {
