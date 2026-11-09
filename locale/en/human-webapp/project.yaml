@@ -2227,12 +2227,12 @@ console:
       notifyRolesPlaceholder: Choose roles whose holders are told
       notifyBy: Notify by
       channels:
-        app: In @Human
+        app: In {'@'}Human
         email: Email
       notifyNote:
-        app: Told in @Human, once each, with a link to the request.
+        app: Told in {'@'}Human, once each, with a link to the request.
         email: Told by email, once each, with a link to the request.
-        app_email: Told in @Human and by email, once each, with a link to the request.
+        app_email: Told in {'@'}Human and by email, once each, with a link to the request.
       message: Message
       messagePlaceholder: What the people told read; left empty, it names the rule that filed the request
       files:

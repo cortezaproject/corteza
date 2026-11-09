@@ -806,18 +806,13 @@ data-sources:
       description: The model identifier, connection type and connection parameters the data access layer uses to reach this data source.
       form:
         model-ident:
-          description:
-            'Identifier can contain placeholders like {{module}} (replaced with module handle) and/or {{namespace}} (replace with namespace handle).
-
-            When set it is used as a default for modules without configure ident.
-
-            '
+          description: "Identifier can contain placeholders like {'{'}{'{'}module{'}'}{'}'} (replaced with module handle) and/or {'{'}{'{'}namespace{'}'}{'}'} (replace with namespace handle).\nWhen set it is used as a default for modules without configure ident.\n"
           label: Default table or container name
           placeholder: compose_record
         params:
-          description: 'Data source parameters, e.g.: {"dsn": "postgres://user:pass@host:port/dbname"}'
+          description: "Data source parameters, e.g.: {'{'}\"dsn\": \"postgres://user:pass{'@'}host:port/dbname\"{'}'}"
           label: Data source parameters
-          placeholder: postgres://user:pass@host:port/dbname
+          placeholder: "postgres://user:pass{'@'}host:port/dbname"
         type:
           description: Type of the data source and parameter, e.g. corteza::dal:connection:dsn
           label: Data source and parameter type
