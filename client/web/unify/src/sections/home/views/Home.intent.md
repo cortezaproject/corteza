@@ -61,8 +61,8 @@ The applications are in the topbar's app selector.
     once its time has passed). Each part is a link to the first thing it
     names, in medium weight and underlined on hover; late reads in orange. With nothing
     waiting it says so, or how much was done today;
-  - the day line, from an hour before the day's first thing (now included)
-    to an hour after its last, at least eight hours and within the day,
+  - the day line, from half an hour before the day's first thing (now
+    included) to half an hour after its last, on the half hour, at least eight hours and within the day,
     inset from the ends of its track: every second, third or fourth hour
     inside it above it as the locale writes a time, the time now as a tick, and on it
     a pin per thing late (its kind's tile at its deadline, or the line's

@@ -138,26 +138,27 @@ describe('dayLine', () => {
       ['mrem', 'due'],
       ['rdue', 'due'],
     ])
-    // From an hour before the 5:52 deadline to an hour after the 16:52 one.
-    expect([line.start, line.end]).toEqual([4, 18])
+    // From half an hour before the 5:52 deadline to half an hour after the
+    // 16:52 one, on the half hour.
+    expect([line.start, line.end]).toEqual([5, 17.5])
     expect(line.pins[0].share).toBe(0)
-    expect(line.pins[1].share).toBeCloseTo((5 + 52 / 60 - 4) / 14, 3)
+    expect(line.pins[1].share).toBeCloseTo(52 / 60 / 12.5, 3)
     expect(line.pins[2].item).toMatchObject({ kind: 'request', row: { request: { ref: 'R-9' } } })
-    expect(line.now).toBeCloseTo((8 + 52 / 60 - 4) / 14, 3)
+    expect(line.now).toBeCloseTo((3 + 52 / 60) / 12.5, 3)
     expect(line.pins.every(p => p.share >= 0 && p.share <= 1)).toBe(true)
   })
 })
 
 describe('lineSpan', () => {
-  it('runs from an hour before the first thing to an hour after the last', () => {
-    expect(lineSpan([9.5, 13, 16.2])).toEqual({ start: 8, end: 18 })
+  it('runs from half an hour before the first thing to half an hour after the last', () => {
+    expect(lineSpan([9.5, 13, 16.2])).toEqual({ start: 9, end: 17 })
   })
   it('follows a night shift and stays within the day', () => {
     expect(lineSpan([0.5, 6, 23.5])).toEqual({ start: 0, end: 24 })
-    expect(lineSpan([19, 22.5])).toEqual({ start: 16, end: 24 })
+    expect(lineSpan([19, 22.5])).toEqual({ start: 15.5, end: 24 })
   })
   it('spans at least eight hours', () => {
-    expect(lineSpan([12])).toEqual({ start: 8, end: 16 })
+    expect(lineSpan([12])).toEqual({ start: 7.5, end: 15.5 })
   })
 })
 

@@ -38,8 +38,8 @@
       </h1>
     </div>
 
-    <!-- The day, from an hour before its first thing to an hour after its
-         last: hours above the line; under it what is late,
+    <!-- The day, from half an hour before its first thing to half an hour
+         after its last: hours above the line; under it what is late,
          what has a time today and what was done today, each where it falls -->
     <div
       v-if="!sentence.nothing || line.pins.length"
@@ -218,15 +218,14 @@ const pieces = computed(() => {
 })
 
 const pct = share => `${Math.round(share * 1000) / 10}%`
-// The hours inside the line's span, every second, third or fourth as the
-// span is long, as the locale writes a time ("3:00 PM", "15:00"); the hour
-// of padding at either end goes unlabelled.
+// The whole hours inside the line's span, every second, third or fourth as
+// the span is long, as the locale writes a time ("3:00 PM", "15:00").
 const hours = computed(() => {
   const { start, end } = props.line
   const span = end - start
   const step = span <= 10 ? 2 : span <= 16 ? 3 : 4
   const out = []
-  for (let h = start + 1; h < end; h++) {
+  for (let h = Math.floor(start) + 1; h < end; h++) {
     if (h % step) continue
     const d = new Date(props.now)
     d.setHours(h, 0, 0, 0)

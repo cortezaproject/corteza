@@ -92,8 +92,9 @@ instance up for someone who can, a once-only welcome for everyone else.
     Requests waiting on someone else (`waiting_customer`, `third_party`, or a
     paused clock) go apart. What the person put off goes after the rest,
     keeping its tier.
-  - `dayLine`: the hours the line spans (`lineSpan`: an hour before the
-    first thing on it, now included, to an hour after the last, at least
+  - `dayLine`: the hours the line spans (`lineSpan`: half an hour before
+    the first thing on it, now included, to half an hour after the last, on
+    the half hour, at least
     eight hours, within the day) and a pin for each thing late, due today
     or done today with its state, drawn apart from the pin before it;
     `labelLanes`: which of two lanes each label takes from where it spans,

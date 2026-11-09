@@ -115,12 +115,12 @@ export function labelLanes(spans, gap = 12) {
   })
 }
 
-// The hours a day line spans: an hour before the earliest of `times` to an
-// hour after the latest (hours since midnight), at least `min` hours, within
-// midnight to midnight.
+// The hours a day line spans: half an hour before the earliest of `times` to
+// half an hour after the latest (hours since midnight), on the half hour, at
+// least `min` hours, within midnight to midnight.
 export function lineSpan(times, min = 8) {
-  let start = Math.max(0, Math.floor(Math.min(...times)) - 1)
-  let end = Math.min(24, Math.ceil(Math.max(...times)) + 1)
+  let start = Math.max(0, Math.floor(Math.min(...times) * 2) / 2 - 0.5)
+  let end = Math.min(24, Math.ceil(Math.max(...times) * 2) / 2 + 0.5)
   while (end - start < min) {
     if (start > 0) start--
     if (end - start < min && end < 24) end++
