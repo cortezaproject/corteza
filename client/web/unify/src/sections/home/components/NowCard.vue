@@ -215,7 +215,6 @@ const latest = computed(() => {
 <style scoped>
 .home-now {
   background-color: var(--p-content-background);
-  border: 1.5px solid color-mix(in srgb, var(--p-primary-color) 45%, var(--p-content-border-color));
   border-radius: var(--p-border-radius-xl);
   box-shadow: 0 22px 44px -30px color-mix(in srgb, var(--p-primary-color) 60%, transparent);
 }
