@@ -5,7 +5,7 @@
     :class="[
       active ? 'border-primary ring-1 ring-primary' : 'border-surface',
       clickable
-        ? 'cursor-pointer transition hover:shadow-md hover:border-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+        ? 'group cursor-pointer transition hover:shadow-md hover:border-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
         : '',
     ]"
     :type="tag === 'button' ? 'button' : undefined"
@@ -22,7 +22,8 @@
         :subtitle="subtitle"
         :icon="icon"
         :hue="hue"
-        :tile="tile"
+        :tile="active ? 'solid' : tile"
+        :lift="clickable && !active && tile === 'soft'"
       >
         <template v-if="$slots.icon" #icon><slot name="icon" /></template>
         <template v-if="$slots.title" #title><slot name="title" /></template>
@@ -99,7 +100,8 @@ import CEntityLabel from './CEntityLabel.vue'
 // way, and so does a `menu` slot: a control at the top right, after the
 // pills, typically a three-dot button opening the item's menu. A clickable
 // card ends its footer with a chevron, after the actions and after a footer
-// of its own.
+// of its own. The icon tile is soft at rest, fading to solid while a
+// clickable card is hovered, and solid on the active card.
 defineOptions({ name: 'CCard' })
 
 export type CardTile = 'solid' | 'soft'
@@ -111,7 +113,7 @@ const props = withDefaults(
     icon?: string
     // Hue of the icon tile, from utils/hues.
     hue?: string
-    // `solid` is a filled tile with a white icon, `soft` a light tint.
+    // `soft` a light tint, `solid` a filled tile with a white icon.
     tile?: CardTile
     meta?: string
     clickable?: boolean
@@ -122,7 +124,7 @@ const props = withDefaults(
     subtitle: '',
     icon: '',
     hue: 'gray',
-    tile: 'solid',
+    tile: 'soft',
     meta: '',
     clickable: false,
     active: false,

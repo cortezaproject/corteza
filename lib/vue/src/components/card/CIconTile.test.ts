@@ -27,4 +27,18 @@ describe('CIconTile', () => {
     expect(soft.classes()).not.toContain('bg-blue-50')
     expect(tile().classes()).toEqual(expect.arrayContaining(['bg-blue-600', 'text-white']))
   })
+
+  it('draws a lift tile soft, filling it while its group is hovered', () => {
+    const lift = mount(CIconTile, { props: { icon: 'pi pi-folder', hue: 'blue', lift: true } })
+    expect(lift.classes()).toEqual(
+      expect.arrayContaining([
+        'bg-blue-100',
+        'text-blue-700',
+        'group-hover:bg-blue-600',
+        'group-hover:text-white',
+        'transition-colors',
+      ]),
+    )
+    expect(lift.classes()).not.toContain('bg-blue-600')
+  })
 })

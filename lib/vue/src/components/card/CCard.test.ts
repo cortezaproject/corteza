@@ -80,19 +80,47 @@ describe('CCard', () => {
     expect(w.html()).not.toContain('truncate')
   })
 
-  it('tints the tile with the named hue, solid or soft', () => {
-    const solid = mount(CCard, { props: { icon: 'pi pi-database', hue: 'indigo' } })
+  it('tints the tile with the named hue, soft unless asked for solid', () => {
+    const soft = mount(CCard, { props: { icon: 'pi pi-lock', hue: 'teal' } })
+    expect(part(soft, 'tile').classes()).toEqual(
+      expect.arrayContaining(['bg-teal-100', 'text-teal-700']),
+    )
+    expect(part(soft, 'tile').classes()).not.toContain('bg-teal-600')
+
+    const solid = mount(CCard, { props: { icon: 'pi pi-database', hue: 'indigo', tile: 'solid' } })
     expect(part(solid, 'tile').classes()).toEqual(
       expect.arrayContaining(['bg-indigo-600', 'text-white']),
     )
 
-    const soft = mount(CCard, { props: { icon: 'pi pi-lock', hue: 'teal', tile: 'soft' } })
-    expect(part(soft, 'tile').classes()).toEqual(
-      expect.arrayContaining(['bg-teal-100', 'text-teal-700']),
+    const unknown = mount(CCard, { props: { icon: 'pi pi-lock', hue: 'chartreuse' } })
+    expect(part(unknown, 'tile').classes()).toContain('bg-gray-200')
+  })
+
+  // A list's cards rest in the tint, as the menu's idle rows do; hovering
+  // one that opens fills its tile, and the active one is filled.
+  it('fills the tile of a clickable card on hover, and of the active card', () => {
+    const idle = mount(CCard, { props: { icon: 'pi pi-bolt', hue: 'red' } })
+    expect(idle.classes()).not.toContain('group')
+    expect(part(idle, 'tile').classes()).not.toContain('group-hover:bg-red-500')
+
+    const open = mount(CCard, { props: { icon: 'pi pi-bolt', hue: 'red', clickable: true } })
+    expect(open.classes()).toContain('group')
+    expect(part(open, 'tile').classes()).toEqual(
+      expect.arrayContaining([
+        'bg-red-100',
+        'group-hover:bg-red-500',
+        'group-hover:text-white',
+        'transition-colors',
+      ]),
     )
 
-    const unknown = mount(CCard, { props: { icon: 'pi pi-lock', hue: 'chartreuse' } })
-    expect(part(unknown, 'tile').classes()).toContain('bg-gray-500')
+    const active = mount(CCard, {
+      props: { icon: 'pi pi-bolt', hue: 'red', clickable: true, active: true },
+    })
+    expect(part(active, 'tile').classes()).toEqual(
+      expect.arrayContaining(['bg-red-500', 'text-white']),
+    )
+    expect(part(active, 'tile').classes()).not.toContain('bg-red-100')
   })
 
   it('passes attributes such as data-test-id to the root', () => {

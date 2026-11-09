@@ -86,7 +86,7 @@ test.describe.serial('icons picked in an editor', () => {
     await page.goto(`/projects/${projectID}/build/roles`)
     await appReady(page)
     const card = byTestId(page, `eur-card-${endUserRoleID}`)
-    await expect(card.locator('[data-icon-tile]').first()).toHaveClass(/bg-purple-600/, {
+    await expect(card.locator('[data-icon-tile]').first()).toHaveClass(/(^| )bg-purple-100( |$)/, {
       timeout: 30000,
     })
     await card.click()
@@ -101,7 +101,7 @@ test.describe.serial('icons picked in an editor', () => {
 
     await byTestId(page, 'eur-back').click()
     const tile = byTestId(page, `eur-card-${endUserRoleID}`).locator('[data-icon-tile]').first()
-    await expect(tile).toHaveClass(/bg-orange-500/)
+    await expect(tile).toHaveClass(/(^| )bg-orange-100( |$)/)
     await expect(tile.locator('i')).toHaveClass(/pi-shopping-cart/)
     expect(crashes).toEqual([])
   })
@@ -125,7 +125,7 @@ test.describe.serial('icons picked in an editor', () => {
 
     await byTestId(page, 'ac-back').click()
     const tile = byTestId(page, `ac-card-${clientID}`).locator('[data-icon-tile]').first()
-    await expect(tile).toHaveClass(/bg-teal-600/, { timeout: 30000 })
+    await expect(tile).toHaveClass(/(^| )bg-teal-100( |$)/, { timeout: 30000 })
     await expect(tile.locator('i')).toHaveClass(/pi-building/)
     expect(crashes).toEqual([])
   })

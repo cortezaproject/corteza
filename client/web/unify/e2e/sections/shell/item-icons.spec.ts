@@ -80,7 +80,7 @@ test.describe.serial('item icons', () => {
       page.locator(`[data-test-id="ag-card-${id}"] [data-entity-part="tile"]`)
     await page.goto(`/projects/${projectID}/build/agents`)
     await appReady(page)
-    await expect(cardTile(iconAgentID)).toHaveClass(/bg-rose-700/, { timeout: 30000 })
+    await expect(cardTile(iconAgentID)).toHaveClass(/(^| )bg-rose-100( |$)/, { timeout: 30000 })
     await expect(cardTile(iconAgentID).locator('i')).toHaveClass(/pi-bolt/)
     await expect(cardTile(plainAgentID).locator('i')).toHaveClass(/pi-sparkles/)
 
@@ -88,7 +88,7 @@ test.describe.serial('item icons', () => {
     await api.system('agentUpdate', { ...stored, agentID: iconAgentID, status: 'inactive' })
     await page.reload()
     await appReady(page)
-    await expect(cardTile(iconAgentID)).toHaveClass(/bg-gray-500/, { timeout: 30000 })
+    await expect(cardTile(iconAgentID)).toHaveClass(/(^| )bg-gray-200( |$)/, { timeout: 30000 })
     await expect(cardTile(iconAgentID).locator('i')).toHaveClass(/pi-bolt/)
     expect(crashes).toEqual([])
   })

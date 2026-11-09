@@ -25,8 +25,18 @@ describe('hues', () => {
   it('gives every hue every part', () => {
     for (const name of Object.keys(HUES)) {
       expect(Object.keys(hue(name)).sort(), name).toEqual(
-        ['bg', 'border', 'pill', 'ring', 'solid', 'stroke', 'text', 'tint'].sort(),
+        ['bg', 'border', 'lift', 'pill', 'ring', 'solid', 'stroke', 'text', 'tint'].sort(),
       )
+    }
+  })
+
+  it('lifts every hue to its solid tile on group hover', () => {
+    for (const name of Object.keys(HUES)) {
+      const { solid, lift } = hue(name)
+      const hovered = solid
+        .split(' ')
+        .map(c => (c.startsWith('dark:') ? `dark:group-hover:${c.slice(5)}` : `group-hover:${c}`))
+      expect(lift.split(' '), name).toEqual(hovered)
     }
   })
 

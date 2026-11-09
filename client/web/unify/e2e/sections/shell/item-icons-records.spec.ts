@@ -138,7 +138,7 @@ test.describe('icons picked on project records', () => {
 
       await byTestId(page, 'panel-back').click()
       const tile = byTestId(page, `${k.prefix}-card-${id}`).locator('[data-icon-tile]').first()
-      await expect(tile).toHaveClass(/bg-teal-600/, { timeout: 30000 })
+      await expect(tile).toHaveClass(/(^| )bg-teal-100( |$)/, { timeout: 30000 })
       await expect(tile.locator('i')).toHaveClass(/pi-shield/)
       expect(crashes).toEqual([])
     })
