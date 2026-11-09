@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { dayLine, doneToday, labelLanes, queue, sentence, sinceLabel, waitsOnOthers } from './today'
+import {
+  dayLine,
+  doneToday,
+  labelLanes,
+  lineSpan,
+  queue,
+  sentence,
+  sinceLabel,
+  waitsOnOthers,
+} from './today'
 import { workRequests } from './yourWork'
 
 // Monday 9 November 2026, 08:52 local time.
@@ -110,6 +119,7 @@ describe('dayLine', () => {
   it('puts late, due and done work on the line', () => {
     const { items } = queue({
       rows: rows([
+        raw('older', { left: -12 }),
         raw('late', { left: -3 }),
         raw('due', { left: 8 }),
         raw('tomorrow', { left: 30 }),
@@ -122,15 +132,32 @@ describe('dayLine', () => {
     ]
     const line = dayLine({ items, done, now: NOW })
     expect(line.pins.map(p => [p.key, p.state])).toEqual([
+      ['rolder', 'late'],
       ['rlate', 'late'],
       ['done-r9', 'done'],
       ['mrem', 'due'],
       ['rdue', 'due'],
     ])
+    // From an hour before the 5:52 deadline to an hour after the 16:52 one.
+    expect([line.start, line.end]).toEqual([4, 18])
     expect(line.pins[0].share).toBe(0)
-    expect(line.pins[1].item).toMatchObject({ kind: 'request', row: { request: { ref: 'R-9' } } })
-    expect(line.now).toBeCloseTo(52 / 600, 3)
+    expect(line.pins[1].share).toBeCloseTo((5 + 52 / 60 - 4) / 14, 3)
+    expect(line.pins[2].item).toMatchObject({ kind: 'request', row: { request: { ref: 'R-9' } } })
+    expect(line.now).toBeCloseTo((8 + 52 / 60 - 4) / 14, 3)
     expect(line.pins.every(p => p.share >= 0 && p.share <= 1)).toBe(true)
+  })
+})
+
+describe('lineSpan', () => {
+  it('runs from an hour before the first thing to an hour after the last', () => {
+    expect(lineSpan([9.5, 13, 16.2])).toEqual({ start: 8, end: 18 })
+  })
+  it('follows a night shift and stays within the day', () => {
+    expect(lineSpan([0.5, 6, 23.5])).toEqual({ start: 0, end: 24 })
+    expect(lineSpan([19, 22.5])).toEqual({ start: 16, end: 24 })
+  })
+  it('spans at least eight hours', () => {
+    expect(lineSpan([12])).toEqual({ start: 8, end: 16 })
   })
 })
 

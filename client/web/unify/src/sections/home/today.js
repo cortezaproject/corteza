@@ -115,45 +115,48 @@ export function labelLanes(spans, gap = 12) {
   })
 }
 
-// The day line from `start` to `end` o'clock: where now is, and on it what
-// is late (at its deadline, or the line's start when that was earlier), what
-// has a time today, and what was done today (when it was done), each with
-// its state, left to right.
-export function dayLine({ items = [], done = [], now = Date.now(), start = 8, end = 18 }) {
-  const from = startOfDay(now).getTime() + start * 36e5
-  const to = startOfDay(now).getTime() + end * 36e5
-  const share = at => Math.min(1, Math.max(0, (at - from) / (to - from)))
+// The hours a day line spans: an hour before the earliest of `times` to an
+// hour after the latest (hours since midnight), at least `min` hours, within
+// midnight to midnight.
+export function lineSpan(times, min = 8) {
+  let start = Math.max(0, Math.floor(Math.min(...times)) - 1)
+  let end = Math.min(24, Math.ceil(Math.max(...times)) + 1)
+  while (end - start < min) {
+    if (start > 0) start--
+    if (end - start < min && end < 24) end++
+  }
+  return { start, end }
+}
+
+// The day line: the hours it spans (lineSpan over now and everything on it),
+// where now is, and on it what is late (at its deadline, or the line's start
+// when that was before today), what has a time today, and what was done
+// today (when it was done), each with its state, left to right.
+export function dayLine({ items = [], done = [], now = Date.now() }) {
+  const midnight = startOfDay(now).getTime()
   const has = at => at !== undefined && at !== null && !Number.isNaN(at)
   const pins = [
-    ...items
-      .filter(i => i.tier === 0)
-      .map(i => ({
-        key: i.key,
-        at: i.at,
-        share: has(i.at) ? share(i.at) : 0,
-        state: 'late',
-        item: i,
-      })),
+    ...items.filter(i => i.tier === 0).map(i => ({ key: i.key, at: i.at, state: 'late', item: i })),
     ...items
       .filter(i => i.tier !== 0 && has(i.at) && sameDay(i.at, now))
-      .map(i => ({ key: i.key, at: i.at, share: share(i.at), state: 'due', item: i })),
+      .map(i => ({ key: i.key, at: i.at, state: 'due', item: i })),
     ...done
       .filter(d => has(d.at))
-      .map(d => ({
-        key: `done-${d.key}`,
-        at: d.at,
-        share: share(d.at),
-        state: 'done',
-        item: asQueued(d),
-      })),
-  ].sort((a, b) => a.share - b.share || a.at - b.at)
+      .map(d => ({ key: `done-${d.key}`, at: d.at, state: 'done', item: asQueued(d) })),
+  ]
+  const hour = at => (at - midnight) / 36e5
+  const today = pins.filter(p => has(p.at) && sameDay(p.at, now)).map(p => hour(p.at))
+  const { start, end } = lineSpan([hour(now), ...today])
+  const share = at => Math.min(1, Math.max(0, (hour(at) - start) / (end - start)))
+  for (const pin of pins) pin.share = has(pin.at) ? share(pin.at) : 0
+  pins.sort((a, b) => a.share - b.share || a.at - b.at)
   // Where each dot is drawn: its share, or just right of the dot before it.
   let prev = -Infinity
   for (const pin of pins) {
     pin.pos = Math.min(1, Math.max(pin.share, prev + 0.024))
     prev = pin.pos
   }
-  return { now: share(now), pins }
+  return { start, end, now: share(now), pins }
 }
 
 // The sentence about the day, as an opening and up to three parts, in order:

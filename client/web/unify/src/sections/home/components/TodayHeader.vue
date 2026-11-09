@@ -38,14 +38,15 @@
       </h1>
     </div>
 
-    <!-- The day from 08 to 18: hours above the line; under it what is late,
+    <!-- The day, from an hour before its first thing to an hour after its
+         last: hours above the line; under it what is late,
          what has a time today and what was done today, each where it falls -->
     <div
       v-if="!sentence.nothing || line.pins.length"
       class="relative h-[86px] min-w-0"
       data-test-id="home-today-line"
     >
-      <!-- The track runs past 08 and 18 so a dot at either end sits on it -->
+      <!-- The track runs past the span's ends so a dot there sits on it -->
       <div
         class="absolute inset-x-0 top-[29px] h-[3px] rounded bg-surface-200 dark:bg-surface-700"
       />
@@ -155,7 +156,7 @@ import { labelLanes } from '../today'
 import { itemRoute } from '../yourWork'
 
 // The top of Today: the date, the sentence about the day with each thing it
-// names a link to it, and the day line from 08 to 18 with what is late, due
+// names a link to it, and the day line with what is late, due
 // and done on it.
 const props = defineProps({
   sentence: { type: Object, required: true },
@@ -217,18 +218,26 @@ const pieces = computed(() => {
 })
 
 const pct = share => `${Math.round(share * 1000) / 10}%`
-// The line's hours, as the locale writes a time ("8:00 AM", "08:00").
-const hours = computed(() =>
-  [8, 10, 12, 14, 16, 18].map(h => {
+// The hours inside the line's span, every second, third or fourth as the
+// span is long, as the locale writes a time ("3:00 PM", "15:00"); the hour
+// of padding at either end goes unlabelled.
+const hours = computed(() => {
+  const { start, end } = props.line
+  const span = end - start
+  const step = span <= 10 ? 2 : span <= 16 ? 3 : 4
+  const out = []
+  for (let h = start + 1; h < end; h++) {
+    if (h % step) continue
     const d = new Date(props.now)
     d.setHours(h, 0, 0, 0)
-    return { label: time(d), share: (h - 8) / 10 }
-  }),
-)
+    out.push({ label: time(d), share: (h - start) / span })
+  }
+  return out
+})
 
 // Each label's lane under the line, from where it actually spans: one that
 // fits in neither lane is left out, and its pin keeps its tooltip.
-// How far 08 and 18 sit in from the track's ends, in pixels.
+// How far the span's ends sit in from the track's ends, in pixels.
 const INSET = 16
 const lineEl = ref(null)
 const labelEls = []

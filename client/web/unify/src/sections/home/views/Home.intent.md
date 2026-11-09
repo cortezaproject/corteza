@@ -61,10 +61,12 @@ The applications are in the topbar's app selector.
     once its time has passed). Each part is a link to the first thing it
     names, in medium weight and underlined on hover; late reads in orange. With nothing
     waiting it says so, or how much was done today;
-  - the day line from 08 to 18, inset from the ends of its track: the hours
-    above it as the locale writes a time, the time now as a tick, and on it
-    a pin per thing late (its kind's tile at its deadline or the line's
-    start, its label in orange), due today (its kind's tile, faded once past) and
+  - the day line, from an hour before the day's first thing (now included)
+    to an hour after its last, at least eight hours and within the day,
+    inset from the ends of its track: every second, third or fourth hour
+    inside it above it as the locale writes a time, the time now as a tick, and on it
+    a pin per thing late (its kind's tile at its deadline, or the line's
+    start when that was before today, its label in orange), due today (its kind's tile, faded once past) and
     done today (a green square check, when it was done); each pin opens its
     item and names it in a tooltip, its label under the line in one of two
     lanes by its measured width (a label that fits in neither is left out,
