@@ -12,6 +12,13 @@ export default {
       name: 'home',
       component: () => import('./views/Home.vue'),
       meta: { section: 'home' },
+      // The conversation that used to open in the page lives on the
+      // Assistant's own page.
+      beforeEnter: to => {
+        if (to.query.chat !== '1') return true
+        const { chat: _chat, ...query } = to.query
+        return { path: '/assistant', query }
+      },
     },
   ],
   sidebar: null,

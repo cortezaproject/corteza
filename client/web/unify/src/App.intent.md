@@ -20,17 +20,17 @@ from the section's declaration — App.vue must know no section specifics.
 
 ## UX capabilities
 
-- Topbar (app menu, search when discovery enabled, profile menu incl. section-contributed items, theme switch).
+- Topbar (app menu, search when discovery enabled, the assistant's drawer button while the Assistant application opens (`sections/assistant/access.js`), profile menu incl. section-contributed items, theme switch).
 - Branding follows the theme: the loader logo and the chrome read `useBrandLogo` against the app's current theme; the tab icon and desktop-notification icon read it against the OS colour scheme (`useOsColorScheme`), because the browser draws those on its own chrome.
 - Per-section left sidebar: only when the section declares one; expand state remembered per section in localStorage, first visit uses `sidebarExpandedByDefault`; routes opt out via `meta.hideSidebar`.
-- Global overlays: app-list sidebar, notifications, agent sidebar, workflow prompts, permissions dialog, toasts, confirm dialog.
+- Global overlays: app-list sidebar, notifications, agent sidebar (only while the Assistant opens), workflow prompts, permissions dialog, toasts, confirm dialog.
 - Disabled-app gate: section whose registry application is disabled shows the "app disabled" screen instead of content. One exception: a switched-off custom application stays open, as a preview, to whoever may change its page (`canManageSourceOnApplication`) — the rule is `previewsSwitchedOffApp` in `sections/app/preview.js`.
 
 ## Data touched
 
 - Stores: applications, notifications, presence, rightSidebar, workflowPrompts, rbac, users, namespaces (all from lib/vue). The websocket's `onOpen` hands the presence store a sender, so what the tab has open is declared on every (re)connect; `presence` and `resource.changed` messages go to that store before the shell's own dispatch, and `agentRun` messages (one of the person's assistant runs starting or ending, on any screen) to the agent chat store, which also re-reads the runs in progress on every (re)connect; and `CLiveChangeStrip` sits between the topbar and the page. The shell keeps the tab's presence place — screen (the route path) and container (the section's `presenceContainer`) — and mounts the one `CPresencePill` in the topbar's tools slot.
 - `$Settings` (`ui.topbar`, `discovery.enabled`), `$Auth`, websocket, event bus.
-- Provides `$appIconMap`; agent context = route context + active section + `screen` (the page title and what open screens describe of themselves through `useAgentScreen`) (+ section `agentContext` enrichment).
+- Provides `$appIconMap`, `$appReachable`, and `$search` (`available`, `open()`: the topbar's search, for a screen to open); agent context = route context + active section + `screen` (the page title and what open screens describe of themselves through `useAgentScreen`) (+ section `agentContext` enrichment).
 
 ## When changing this
 

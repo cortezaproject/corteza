@@ -45,13 +45,7 @@
           <template #tools>
             <CPresencePill />
           </template>
-          <template
-            v-if="
-              $Settings.get('discovery.enabled', false) &&
-              $Settings.get('ui.topbar.showSearch', true)
-            "
-            #right-tools
-          >
+          <template v-if="searchAvailable" #right-tools>
             <Button
               v-tooltip.bottom="$t('navigation.search.label')"
               icon="pi pi-search"
@@ -111,7 +105,7 @@
 
     <CPrompts />
     <CNotificationSidebar />
-    <CAgentSidebar :context-provider="agentContextProvider" />
+    <CAgentSidebar v-if="assistantOpen" :context-provider="agentContextProvider" />
     <CPermissionsDialog />
     <CTopbarSearch
       ref="searchRef"
@@ -134,6 +128,7 @@
 import { homeHref } from '@/router'
 import { sectionById } from '@/sections'
 import { previewsSwitchedOffApp } from '@/sections/app/preview'
+import { useAssistantOpen } from '@/sections/assistant/access'
 import { appDescription } from '@/sections/home/builtinApps'
 import {
   components,
@@ -214,7 +209,12 @@ const namespaceStore = useNamespaceStore()
 const moduleStore = useModuleStore()
 provide('$appIconMap', appIconMap)
 // The app menu offers exactly what the router's section gate will admit.
-provide('$appReachable', useAppReachable())
+const appReachable = useAppReachable()
+provide('$appReachable', appReachable)
+
+// The drawer and its topbar button exist only while the Assistant application
+// opens for the person.
+const assistantOpen = useAssistantOpen(appReachable)
 
 const route = useRoute()
 
@@ -248,6 +248,7 @@ const topbarHomeURL = computed(() => homeHref())
 const topbarSettings = computed(() => ({
   ...$Settings.get('ui.topbar', {}),
   ...(activeSection.value?.topbar || {}),
+  ...(assistantOpen.value ? {} : { hideAgentSidebar: true }),
 }))
 
 // Agent context carries the active section so the agent sees where the user is;
@@ -348,6 +349,13 @@ watch(activeSection, section => section?.preload?.(), { immediate: true })
 
 // --- Shell state -------------------------------------------------------------
 const searchRef = ref(null)
+
+// The search, when the instance has it, for any screen to open (Home's box in
+// place of Ask).
+const searchAvailable = computed(
+  () => $Settings.get('discovery.enabled', false) && $Settings.get('ui.topbar.showSearch', true),
+)
+provide('$search', { available: searchAvailable, open: () => searchRef.value?.open() })
 const loading = ref(true)
 let realtimeClient
 

@@ -12,6 +12,8 @@ tests:
   - client/web/unify/e2e/sections/home/home-app.spec.ts
   - client/web/unify/e2e/sections/home/home-setup.spec.ts
   - client/web/unify/e2e/sections/home/home-today.spec.ts
+  - client/web/unify/e2e/sections/assistant/assistant-app.spec.ts
+  - client/web/unify/src/sections/home/chatRedirect.test.js
   - client/web/unify/src/sections/home/askPresets.test.js
   - client/web/unify/src/sections/home/band.test.js
   - client/web/unify/src/sections/home/builtinApps.test.js
@@ -32,7 +34,9 @@ The landing page of the unified app at `/`, the same page for everyone: Today,
 the person's work day — what waits on them in the order to do it, the one
 thing first, with the assistant, what changed while they were away and their
 recent conversations beside it; the assistant takes the work's place when
-nothing waits, and a conversation goes on in the page once asked. While the
+nothing waits, and asking opens the Assistant's page (/assistant). All of
+the assistant is there only while the Assistant application opens for the
+person; without it the search takes Ask's place, when the instance has one. While the
 setup checklist is up it is the whole page. At the top one band changes
 with who the person is and where they and the instance stand: setting the
 instance up for someone who can, a once-only welcome for everyone else.
@@ -40,7 +44,8 @@ instance up for someone who can, a once-only welcome for everyone else.
 ## Map
 
 - `index.js` — section registration: single `home` route at `/`, no gate (a
-  user with no applications lands here), no sidebar. The topbar hides the home button and the assistant button, which this page
+  user with no applications lands here), no sidebar; `/?chat=1`, where the
+  conversation used to open in the page, redirects to `/assistant`. The topbar hides the home button and the assistant button, which this page
   makes redundant; the app selector (whose tile menu picks the person's home
   application and orders the list) and notifications stay.
 - `views/Home.vue` — the page (see `views/Home.intent.md`).
@@ -64,7 +69,7 @@ instance up for someone who can, a once-only welcome for everyone else.
     instance that predates this sees it once too.
   - `welcomeStarters`: up to four — what is waiting on them, then Projects and
     Service Desk, then the other openable applications in menu order, and Ask
-    Human when an assistant agent is available.
+    Human when the Assistant opens and an assistant agent is available.
 - `askPresets.js` — the Ask bar's presets in groups (get around, build,
   automate, set up Human), each naming the resource kind it is about (its
   icon in the menu, from `resourceKind`, and on its chip, the glyph in the hue of the admin
@@ -123,7 +128,7 @@ instance up for someone who can, a once-only welcome for everyone else.
   every step, the essential ones still open, and "Continue setup"),
   `WelcomeCard`, and
   `StarterButtons` (the welcome's places to go, also the guide's last page);
-  Today's `TodayHeader`, `NowCard` with `NowActions`, `ThenList`, `SinceAway` and `AskBox`.
+  Today's `TodayHeader`, `NowCard` with `NowActions`, `ThenList`, `SinceAway`, `AskBox` and `HomeSearchBox` (Ask's place without the Assistant).
 - `components/wizard/` — the setup guide: `WelcomeWizard` is a dialog of one
   fixed height that walks a welcome page and then each step the person may
   do, with Back, Skip (Next once a step is done) and Finish later (not on the
@@ -145,7 +150,7 @@ instance up for someone who can, a once-only welcome for everyone else.
 ## Data touched
 
 - `useApplicationsStore` (the welcome's starters, the Ask presets, and
-  whether Service Desk can be opened); `useNotificationsStore` (loads unread
+  whether Service Desk and the Assistant can be opened); `useNotificationsStore` (loads unread
   notifications when the store holds none yet; opening one marks it read);
   Today reads the Service Desk list (`workerID`, open statuses; and resolved
   ones with `resolvedAfter`), the gate requests, each project's roles, a
@@ -161,7 +166,8 @@ instance up for someone who can, a once-only welcome for everyone else.
 ## When changing this
 
 - The Ask box never runs the assistant itself: it queues the question and
-  opens the page's conversation, whose `CAgentChat` sends it
-  (`lib/vue/src/components/agent`).
+  opens the Assistant's page, whose `CAgentChat` sends it
+  (`lib/vue/src/components/agent`). Whether the assistant is offered at all is
+  `sections/assistant/access.js`, the rule the shell's drawer follows too.
 - The wizard writes only through the admin APIs its steps' permissions already
   gate; it holds no rule of its own about what a setting means.

@@ -12,6 +12,7 @@ tests:
   - client/web/unify/e2e/sections/home/home-app.spec.ts
   - client/web/unify/e2e/sections/home/home-setup.spec.ts
   - client/web/unify/e2e/sections/home/home-today.spec.ts
+  - client/web/unify/e2e/sections/assistant/assistant-app.spec.ts
 ---
 
 # Home view
@@ -108,14 +109,18 @@ The applications are in the topbar's app selector.
   comes first (`liveSuggestions`): summarise the most urgent request when one
   is late or near, what waits for approval, what is about to breach; random
   presets drawn once per visit fill the rest.
-- Asking, typed or a suggestion, queues the question and turns the page into
-  the conversation (`?chat=1`): the box slides down to the foot of the page
-  while the rest fades (at once under reduced motion), then `CAgentChat` fades
-  in at the Ask box's width, its conversation list beside it on the left (open
-  from the start from a 1100 px window, as in the drawer, in room the page
-  keeps for it), which sends the queued question as a new conversation. Its ✕, or the
-  browser's Back, returns to the page; a page loaded on `?chat=1` opens the
-  latest conversation. The drawer and this chat share the same conversations.
+- Asking, typed or a suggestion, queues the question and opens the
+  Assistant's page (`/assistant`, `sections/assistant`): the box slides down
+  to the foot of the page while the rest fades (at once under reduced motion),
+  then the page opens on that question, whose chat sends it as a new
+  conversation. A refused page brings the box back. The drawer and that page
+  share the same conversations.
+- Ask, its presets, Continue, the welcome's Ask starter and the Now card's
+  draft are there only while the Assistant opens for the person
+  (`sections/assistant/access.js`: switched on and admitted). Without it the
+  search box (`components/HomeSearchBox`) takes Ask's place, the same size
+  and as large when nothing waits, and opens the shell's search; an instance
+  without search shows neither.
 - Since: the unread notifications, one row per thing they are about
   (`CNotificationsDigest` grouped, three rows), headed by how far back they go
   (this morning, earlier today, yesterday, a weekday, a date); opening a row
@@ -123,7 +128,7 @@ The applications are in the topbar's app selector.
   all opens the notifications sidebar.
 - Continue: the three newest conversations across the agents the drawer
   offers (`sidebarAgents`, read here since the topbar's assistant button is
-  not on Home), each with when, opening in the middle.
+  not on Home), each with when, opening on the Assistant's page.
 
 ## Routes
 
@@ -134,8 +139,7 @@ query.
 ## When changing this
 
 - The page scrolls as a whole inside the shell; the panels have no scroller of
-  their own. The conversation fills the page's height instead, and its chat
-  owns the scroller.
+  their own.
 - The greeting is a `div`: the topbar is the page's only `header`.
 - Today reads afresh on each visit and after each action, and stores nothing
   on the server of its own: "since you were away" is the unread

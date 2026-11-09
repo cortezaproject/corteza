@@ -1,40 +1,5 @@
 <template>
-  <!-- The conversation, once a question is asked or a recent one opened -->
-  <div
-    v-if="chatting"
-    class="home-chat-in flex h-full flex-col px-4 py-4 md:px-8"
-    data-test-id="home-chat"
-  >
-    <!-- The Ask box's width; from 1100 px the conversation list, open from
-         the start, sits in the room kept on its left. -->
-    <div
-      class="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col min-[1100px]:max-w-[calc(56rem+288px)] min-[1100px]:pl-[288px]"
-    >
-      <div class="home-panel flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-        <CAgentChat
-          :translations="chatTranslations"
-          list-placement="beside"
-          :auto-resume="resumeOnOpen"
-        >
-          <template #actions>
-            <Button
-              v-tooltip.bottom="{ value: $t('home.chat.close'), showDelay: 500 }"
-              icon="pi pi-times"
-              severity="secondary"
-              variant="text"
-              rounded
-              size="small"
-              :aria-label="$t('home.chat.close')"
-              data-test-id="home-chat-close"
-              @click="closeChat"
-            />
-          </template>
-        </CAgentChat>
-      </div>
-    </div>
-  </div>
-
-  <div v-else ref="pageEl" class="h-full overflow-y-auto" :class="{ 'home-leaving': leaving }">
+  <div ref="pageEl" class="h-full overflow-y-auto" :class="{ 'home-leaving': leaving }">
     <div
       class="mx-auto flex min-h-full w-full flex-col px-4 py-6 md:px-8"
       :class="setupOnly ? 'max-w-5xl' : 'max-w-6xl'"
@@ -137,8 +102,10 @@
             @go="go"
           />
 
-          <!-- The question, the width of the page; larger when nothing waits -->
+          <!-- The question, the width of the page; larger when nothing waits.
+               Without the Assistant, the search takes its place. -->
           <AskBox
+            v-if="assistantOpen"
             ref="composer"
             v-model="question"
             :hero="idle"
@@ -147,6 +114,7 @@
             :slide="slide"
             @ask="ask"
           />
+          <HomeSearchBox v-else-if="search?.available.value" :hero="idle" @open="search.open()" />
 
           <div
             class="grid items-start gap-5"
@@ -218,10 +186,8 @@
 
 <script setup>
 import {
-  CAgentChat,
   CONCERN_HUES,
   components,
-  makeAgentChatTranslations,
   sidebarAgents,
   resolveAppUrl,
   hue,
@@ -247,6 +213,8 @@ import { useToday } from '../composables/useToday'
 import { dayLine, sentence } from '../today'
 import { itemRoute } from '../yourWork'
 import AskBox from '../components/AskBox.vue'
+import HomeSearchBox from '../components/HomeSearchBox.vue'
+import { useAssistantOpen } from '../../assistant/access'
 import NowCard from '../components/NowCard.vue'
 import SetupChecklist from '../components/SetupChecklist.vue'
 import SetupReminder from '../components/SetupReminder.vue'
@@ -289,33 +257,26 @@ const homeUnavailable = computed(() =>
 )
 
 // ── Ask ──────────────────────────────────────────────────────
-// A question turns the page into the conversation (`?chat=1`), whose chat
-// sends it as a new conversation; the drawer shares the same conversations.
+// A question opens the Assistant's page (/assistant), whose chat sends it as
+// a new conversation; the drawer shares the same conversations. The page
+// shows what was asked or chosen here rather than the latest conversation.
 const question = ref('')
 const router = useRouter()
-const chatTranslations = computed(() => makeAgentChatTranslations(t, 'agent.sidebar.'))
-const chatting = computed(() => route.query.chat === '1')
-// A page loaded on the conversation picks up the latest one; one opened from
-// here already holds what it shows.
-const resumeOnOpen = ref(chatting.value)
 
 function openChat() {
-  resumeOnOpen.value = false
-  if (!chatting.value) router.push({ query: { ...route.query, chat: '1' } })
-}
-function closeChat() {
-  const { chat: _chat, ...rest } = route.query
-  router.push({ query: rest })
+  return router.push({ path: '/assistant', state: { resume: false } })
 }
 
 // Presets this person can act on (askPresets.js): two on the box, picked in
 // an order drawn once per visit, and all of them in the menu beside.
 const presets = computed(() =>
-  askPresets({
-    can: (resource, op) => rbac.can(resource, op),
-    openSteps: steps.value.filter(s => !s.done).map(s => s.key),
-    canOpenApp,
-  }),
+  !assistantOpen.value
+    ? []
+    : askPresets({
+        can: (resource, op) => rbac.can(resource, op),
+        openSteps: steps.value.filter(s => !s.done).map(s => s.key),
+        canOpenApp,
+      }),
 )
 const ranks = {}
 const rank = key => (ranks[key] ??= Math.random())
@@ -380,8 +341,9 @@ async function ask(text = question.value) {
   if (!prompt || leaving.value) return
   agentStore.queuePrompt(prompt)
   await slideDown()
-  openChat()
   question.value = ''
+  await openChat()
+  // Still here when the page was refused: the box comes back.
   leaving.value = false
   slide.value = 0
 }
@@ -421,7 +383,7 @@ function when(at) {
 }
 
 const recent = computed(() =>
-  agentIDs.value
+  (assistantOpen.value ? agentIDs.value : [])
     .flatMap(agentID =>
       agentStore.getHistory(agentID).map(conv => ({
         key: String(conv.aiConversationID),
@@ -451,7 +413,6 @@ const notifications = useNotificationsStore()
 const openInApp = useOpenNotification()
 
 onMounted(async () => {
-  loadAgents()
   if (notifications.notifications.length) return
   try {
     await notifications.fetchNotifications({ unreadOnly: true })
@@ -488,6 +449,12 @@ watch(
 )
 
 const openable = app => app.enabled && ($appReachable ? $appReachable(app) : true)
+
+// The Assistant's page, the Ask box, its presets and the conversations to go
+// on with exist only while the Assistant application opens for the person.
+const assistantOpen = useAssistantOpen($appReachable || (() => true))
+watch(assistantOpen, open => open && loadAgents(), { immediate: true })
+const search = inject('$search', null)
 const canOpenApp = url =>
   applications.unifyOnly.some(
     a =>
@@ -561,7 +528,7 @@ const starters = computed(() =>
     apps: applications.unifyOnly,
     openable,
     unread: notifications.unreadCount,
-    canAsk: agentStore.availableAgents.length > 0,
+    canAsk: assistantOpen.value && agentStore.availableAgents.length > 0,
   }),
 )
 
@@ -634,21 +601,6 @@ function start(starter) {
 }
 .home-leaving .home-fade {
   opacity: 0;
-}
-
-.home-chat-in {
-  animation: home-chat-in 220ms ease-out;
-}
-@keyframes home-chat-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-chat-in {
-    animation: none;
-  }
 }
 
 /* The band's cards (setup, welcome) are the page's one tinted panel. */

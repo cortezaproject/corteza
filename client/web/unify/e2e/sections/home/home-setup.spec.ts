@@ -120,17 +120,18 @@ test('the setup guide opens for an administrator with essential steps open', asy
   await expect(page.getByRole('menuitem', { name: 'Help me set up outgoing email' })).toBeVisible()
   await page.keyboard.press('Escape')
 
-  // Asking turns the page into the conversation and back; the run itself is
-  // refused here, so no model is called and nothing is stored.
+  // Asking opens the Assistant's page on the question, and Back returns; the
+  // run itself is refused here, so no model is called and nothing is stored.
   await page.route(/\/api\/system\/agents\/\d+\/exec/, route =>
     route.fulfill({ status: 503, json: { error: { message: 'stubbed' } } }),
   )
   const input = page.locator('#home-ask-input')
   await input.fill('Hello from the home page')
   await input.press('Enter')
-  await expect(page).toHaveURL(/chat=1/)
-  await expect(byTestId(page, 'home-chat')).toContainText('Hello from the home page')
-  await byTestId(page, 'home-chat-close').click()
-  await expect(page).not.toHaveURL(/chat=1/)
-  await expect(byTestId(page, 'home-ask')).toBeVisible()
+  await expect(page).toHaveURL(/\/assistant$/)
+  await expect(byTestId(page, 'assistant')).toContainText('Hello from the home page')
+  // Back is Home again, mounted afresh: this spec's user reads as new on
+  // every load (freshSetup), so what Home shows from here is not asserted.
+  await page.goBack()
+  await expect(page).toHaveURL(/\/\?stay=1$/)
 })

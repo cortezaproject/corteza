@@ -57,7 +57,7 @@
         />
         <Button
           size="small"
-          v-if="agentID"
+          v-if="assistantOpen && agentID"
           :label="busy === 'draft' ? $t('home.today.act.drafting') : $t('home.today.act.draft')"
           icon="pi pi-sparkles"
           severity="secondary"
@@ -129,6 +129,7 @@ import { useAgentChatStore } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { requestFromApi, requestPayload } from '../../project/config/requests'
+import { useAssistantOpen } from '../../assistant/access'
 
 // What the person can do about the Now item without leaving Home: a note to
 // a request's team (Human drafts one on ask) and starting a new request; a
@@ -206,7 +207,9 @@ const start = () =>
     'startFailed',
   )
 
-// The assistant the drawer would open.
+// The assistant the drawer would open, while the Assistant application opens
+// for the person.
+const assistantOpen = useAssistantOpen(inject('$appReachable', null) || (() => true))
 const agentID = computed(() => agents.activeAgentID || agents.availableAgents[0]?.agentID || '')
 
 // Human writes a first draft of the note from the request and its latest
