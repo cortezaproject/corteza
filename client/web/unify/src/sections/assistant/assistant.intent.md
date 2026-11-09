@@ -33,8 +33,10 @@ assistant and stand or fall with it.
   the roles that open every application open it, anyone else is granted it).
 - `/assistant` (`assistant`): the conversation list in the section sidebar
   (`CAgentConversations`, open on a first visit), the chat beside it
-  (`CAgentChat` with `listPlacement: 'none'`) with its messages and composer
-  in a column at most 860 px wide. Opened on its own it picks up the latest
+  (`CAgentChat` with `listPlacement: 'none'`) on the page's own background,
+  in a centred column at most 860 px wide, not in a panel. Its header (the
+  open conversation and its agent) is the topbar's title (`headerTo`). The
+  assistant's replies are in the surface colour (`chat-reply`). Opened on its own it picks up the latest
   conversation; opened from Home (`history.state.resume === false`) it shows
   the question asked or the conversation chosen there. The topbar's drawer
   button is hidden here.

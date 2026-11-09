@@ -54,6 +54,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   full timestamp as its tooltip, a reply adding how long it took; a day line
   ("Today", "Yesterday", a date) comes before the first timed message and
   wherever the day changes.
+  Every reply's bubble (stored, live, thinking) carries `chat-reply`, the hook
+  a host recolours it by (the Assistant page: the surface colour).
   Every reply has a ⋯ menu: Copy (its Markdown as written) and Copy as plain
   text, with "Copied" beside the time for two seconds. With `retryable`, the
   last reply's menu adds Ask again while nothing runs, which emits `retry`
@@ -82,7 +84,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   the store; `firstQuestion` and `conversationName`.
 - `CAgentConversations.vue` — that list on its own, over the drawer's agents,
   always open, for a host that shows it beside a chat of its own (the
-  Assistant page's sidebar).
+  Assistant page's sidebar). Its rows name no agent; the chat's header does. Each
+  row is one line that fades out at its end (`singleLine`), the whole name in
+  a tooltip after half a second.
 - `CConversationTabs.vue` — multi-conversation tab strip, for the agent editor's chat column.
 - `translations.ts` — `AgentChatTranslations` contract + `makeAgentChatTranslations(t, prefix)`.
 - `sidebarAgents.ts` — which agents the drawer offers: switched on, and listing one of the person's roles; a shipped agent (`meta.system`) listing none is for everyone signed in. The agent is chosen at New chat, never switched in the header.
@@ -103,7 +107,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   starts folded and slides the list over the chat's own left side; a pick,
   Escape or a click outside closes it again. `none` (the Assistant
   application's page) shows no list and no ☰: the host shows
-  `CAgentConversations` beside it.
+  `CAgentConversations` beside it. `headerTo` names an element outside the
+  chat that shows its header instead (the Assistant page: the shell's topbar
+  title), at the size of a page title.
 - APIs arrive via inject (`$SystemAPI`, `$Auth`), never imports.
 - CAgentChat runs a turn through `agentExecStream` when the injected client
   has it. The run is kept on its conversation in the store (`run`), so closing

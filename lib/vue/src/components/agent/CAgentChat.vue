@@ -1,46 +1,65 @@
 <template>
   <div ref="rootEl" class="relative flex flex-col min-h-0 flex-1">
-    <!-- Header: the open conversation, and the agent it is with -->
-    <div class="flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0">
-      <CIconTile v-bind="RESOURCE_KINDS['system:agent']" tile="soft" size="sm" />
-      <div class="flex-1 min-w-0" data-testid="agent-chat-title">
-        <span
-          v-if="visibleAgents.length === 0"
-          class="font-semibold text-base text-color whitespace-normal break-words block"
-        >
-          {{ translations.noAgents }}
-        </span>
-        <template v-else>
-          <span class="text-item-title block">
-            {{ chatTitle }}
-          </span>
-          <span class="text-caption block" data-testid="agent-chat-agent">
-            {{ activeAgentLabel }}
-          </span>
-        </template>
-      </div>
-      <!-- Brings the folded conversation list back -->
-      <Button
-        v-if="
-          listPlacement !== 'none' &&
-          agentStore.activeAgentID &&
-          visibleAgents.length > 0 &&
-          !listShown
+    <!-- Header: the open conversation, and the agent it is with; in the
+         element `headerTo` names (the shell's topbar title) when given -->
+    <Teleport :to="headerTo || 'body'" :disabled="!headerTo" defer>
+      <div
+        :class="
+          headerTo
+            ? 'flex items-center gap-3 min-w-0'
+            : 'flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0'
         "
-        icon="pi pi-bars"
-        severity="secondary"
-        variant="text"
-        rounded
-        size="small"
-        class="!w-8 !h-8 shrink-0"
-        :aria-label="translations.list.show"
-        :aria-expanded="false"
-        v-tooltip.bottom="{ value: translations.list.show, showDelay: 500 }"
-        data-testid="agent-list-toggle"
-        @click="toggleList"
-      />
-      <slot name="actions" />
-    </div>
+      >
+        <CIconTile
+          v-bind="RESOURCE_KINDS['system:agent']"
+          tile="soft"
+          :size="headerTo ? 'md' : 'sm'"
+        />
+        <div class="flex-1 min-w-0" data-testid="agent-chat-title">
+          <span
+            v-if="visibleAgents.length === 0"
+            class="font-semibold text-base text-color whitespace-normal break-words block"
+          >
+            {{ translations.noAgents }}
+          </span>
+          <template v-else>
+            <span
+              :class="
+                headerTo
+                  ? 'block max-w-2xl whitespace-normal break-words text-lg font-semibold leading-tight text-color'
+                  : 'text-item-title block'
+              "
+            >
+              {{ chatTitle }}
+            </span>
+            <span class="text-caption block" data-testid="agent-chat-agent">
+              {{ activeAgentLabel }}
+            </span>
+          </template>
+        </div>
+        <!-- Brings the folded conversation list back -->
+        <Button
+          v-if="
+            listPlacement !== 'none' &&
+            agentStore.activeAgentID &&
+            visibleAgents.length > 0 &&
+            !listShown
+          "
+          icon="pi pi-bars"
+          severity="secondary"
+          variant="text"
+          rounded
+          size="small"
+          class="!w-8 !h-8 shrink-0"
+          :aria-label="translations.list.show"
+          :aria-expanded="false"
+          v-tooltip.bottom="{ value: translations.list.show, showDelay: 500 }"
+          data-testid="agent-list-toggle"
+          @click="toggleList"
+        />
+        <slot name="actions" />
+      </div>
+    </Teleport>
 
     <!-- The person's conversations. In the drawer the list stays beside it,
          over the page; in a page block it slides over the chat; with 'none'
@@ -215,6 +234,12 @@ const props = defineProps({
   listPlacement: {
     type: String as () => 'beside' | 'over' | 'none',
     default: 'over',
+  },
+  // The selector of an element outside the chat that shows its header (the
+  // Assistant page puts it in the shell's topbar title); none keeps it on top.
+  headerTo: {
+    type: String,
+    default: '',
   },
   // When true, on first mount lazily load and hydrate the most recent past
   // conversation for the active agent into the (single) tab.

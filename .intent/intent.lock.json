@@ -127,7 +127,7 @@
       "t": "2026-11-05"
     },
     "client/web/unify/e2e/sections/assistant/assistant-app.spec.ts": {
-      "h": "43672c5807fc",
+      "h": "5dc6d994d741",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-09"
     },
@@ -1232,7 +1232,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/assistant/views/Assistant.vue": {
-      "h": "decdf1313d5d",
+      "h": "dd54ad1efd8e",
       "doc": "client/web/unify/src/sections/assistant/assistant.intent.md",
       "t": "2026-11-09"
     },
@@ -4282,7 +4282,7 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/agent/CAgentChat.list.test.ts": {
-      "h": "0ba032daa79e",
+      "h": "26425fc79fb3",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-09"
     },
@@ -4302,7 +4302,7 @@
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "fc9c95870fbf",
+      "h": "4a7f5a5ab973",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-09"
     },
@@ -4312,7 +4312,7 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentConversations.vue": {
-      "h": "d7df2557e2f9",
+      "h": "3dfc90636061",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-09"
     },
@@ -4342,12 +4342,12 @@
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "8bbd606d4b61",
+      "h": "59b29005146f",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CConversationList.vue": {
-      "h": "ce208ce31c2a",
+      "h": "b9bbdb408170",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-09"
     },

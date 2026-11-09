@@ -59,6 +59,13 @@ test('Ask on Home opens the Assistant page with the question', async ({ page }) 
   await expect(page.locator('[data-testid="agent-list-toggle"]')).toHaveCount(0)
   await expect(drawerButton(page)).toHaveCount(0)
 
+  // Each conversation is one line; its whole name shows on a held hover.
+  const row = page
+    .locator('[data-test-id="assistant-list"] [data-testid="agent-list-item"]')
+    .filter({ hasText: 'Which of my requests are late?' })
+  await row.hover()
+  await expect(page.locator('.p-tooltip')).toContainText('Which of my requests are late?')
+
   // The drawer is back on any other screen.
   await page.goto('/agentic/')
   await expect(drawerButton(page)).toBeVisible({ timeout: 20000 })

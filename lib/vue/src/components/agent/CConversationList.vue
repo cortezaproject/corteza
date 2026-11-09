@@ -40,9 +40,12 @@
         <div
           v-for="item in group.items"
           :key="item.key"
-          class="group mx-1.5 flex items-start gap-2 rounded-border px-2 py-1.5 cursor-pointer"
+          class="group relative mx-1.5 flex items-start gap-2 rounded-border px-2 py-1.5 cursor-pointer"
           :class="item.active ? 'bg-highlight' : 'hover:bg-emphasis'"
-          :title="item.question && item.question !== item.label ? item.question : undefined"
+          :title="
+            !singleLine && item.question && item.question !== item.label ? item.question : undefined
+          "
+          v-tooltip.right="singleLine ? { value: item.label, showDelay: 500 } : undefined"
           data-testid="agent-list-item"
           role="button"
           tabindex="0"
@@ -78,7 +81,16 @@
             />
           </span>
           <div class="flex-1 min-w-0">
-            <div class="text-sm whitespace-normal break-words">{{ item.label }}</div>
+            <div
+              class="text-sm"
+              :class="
+                singleLine
+                  ? 'conversation-fade overflow-hidden whitespace-nowrap'
+                  : 'whitespace-normal break-words'
+              "
+            >
+              {{ item.label }}
+            </div>
             <div v-if="item.agentLabel" class="text-caption">
               {{ item.agentLabel }}
             </div>
@@ -91,7 +103,10 @@
             rounded
             size="small"
             class="!w-6 !h-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-            :class="menuItem?.key === item.key ? '!opacity-100' : ''"
+            :class="[
+              menuItem?.key === item.key ? '!opacity-100' : '',
+              singleLine ? '!absolute right-1.5 top-1 !bg-[var(--p-content-background)]' : '',
+            ]"
             :aria-label="labels.moreActions"
             aria-haspopup="true"
             data-testid="agent-list-actions"
@@ -171,6 +186,12 @@ const props = defineProps({
     type: Array as () => { id: string; label: string }[],
     default: () => [],
   },
+  // Each row on one line, fading out at its end, the whole name in a tooltip
+  // (the Assistant page's sidebar); otherwise names wrap.
+  singleLine: {
+    type: Boolean,
+    default: false,
+  },
   // The icon that folds the list away, pointing where it goes; none for a
   // list that stays.
   collapseIcon: {
@@ -248,3 +269,10 @@ function onNew(event: Event) {
   else emit('new', props.agents[0]?.id)
 }
 </script>
+
+<style scoped>
+/* A name longer than its row fades out instead of being cut with an ellipsis. */
+.conversation-fade {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+</style>

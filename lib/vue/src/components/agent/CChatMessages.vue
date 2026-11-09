@@ -63,7 +63,7 @@
                 'px-3.5 py-2.5 rounded-2xl text-sm leading-normal transition-all duration-200',
                 msg.role === 'user'
                   ? 'max-w-[85%] rounded-br-sm bg-primary text-primary-contrast break-words [overflow-wrap:anywhere]'
-                  : 'max-w-[92%] rounded-bl-sm bg-emphasis text-color',
+                  : 'chat-reply max-w-[92%] rounded-bl-sm bg-emphasis text-color',
                 msg.traceIndex !== undefined ? 'cursor-pointer' : '',
                 msg.traceIndex !== undefined && ['agent', 'assistant'].includes(msg.role)
                   ? 'hover:shadow-md'
@@ -159,7 +159,7 @@
       <!-- The run going on: its steps, reasoning and reply as they happen -->
       <div v-if="run" class="flex flex-col items-start" data-test-id="chat-live">
         <div
-          class="max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-emphasis text-color text-sm leading-normal flex flex-col gap-2"
+          class="chat-reply max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-emphasis text-color text-sm leading-normal flex flex-col gap-2"
         >
           <div
             v-if="!hideReasoning"
@@ -219,7 +219,7 @@
       <!-- Thinking bubble, for a chat that does not stream its runs -->
       <div v-else-if="executing" class="flex items-start">
         <div
-          class="bg-emphasis text-color shadow-sm p-3 rounded-xl flex items-center gap-2 text-sm"
+          class="chat-reply bg-emphasis text-color shadow-sm p-3 rounded-xl flex items-center gap-2 text-sm"
         >
           <ProgressSpinner style="width: 16px; height: 16px" strokeWidth="4" />
           <span class="text-muted-color">{{ thinkingLabel }}</span>

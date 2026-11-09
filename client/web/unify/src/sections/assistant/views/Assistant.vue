@@ -1,14 +1,15 @@
 <template>
-  <div
-    class="flex h-full min-h-0 flex-col bg-[var(--p-content-background)]"
-    data-test-id="assistant"
-  >
-    <CAgentChat
-      class="assistant-chat"
-      :translations="translations"
-      list-placement="none"
-      :auto-resume="resume"
-    />
+  <!-- The chat on the page's own background, in a readable column; its
+       header (the conversation and its agent) is the topbar's title. -->
+  <div class="assistant-page flex h-full min-h-0 flex-col px-4" data-test-id="assistant">
+    <div class="mx-auto flex min-h-0 w-full max-w-[860px] flex-1 flex-col">
+      <CAgentChat
+        :translations="translations"
+        list-placement="none"
+        header-to="#topbar-title"
+        :auto-resume="resume"
+      />
+    </div>
   </div>
 </template>
 
@@ -26,10 +27,8 @@ const resume = window.history.state?.resume !== false
 </script>
 
 <style scoped>
-/* On a wide page the messages and the composer keep a readable column,
-   centred under the header. */
-.assistant-chat :deep(.overflow-y-auto),
-.assistant-chat :deep(.shrink-0.pb-3) {
-  padding-inline: max(1rem, calc((100% - 860px) / 2));
+/* Replies stand out from the page in the surface colour, as cards do. */
+.assistant-page :deep(.chat-reply) {
+  background-color: var(--p-content-background);
 }
 </style>

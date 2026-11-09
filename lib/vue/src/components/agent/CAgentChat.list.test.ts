@@ -213,3 +213,51 @@ describe('CAgentChat with the list beside it in the host', () => {
     aside.unmount()
   })
 })
+
+// The Assistant page shows the chat's header in the shell's topbar title.
+describe('CAgentChat header elsewhere', () => {
+  it('puts the conversation and its agent in the element headerTo names', async () => {
+    const host = document.createElement('div')
+    host.id = 'topbar-title-host'
+    document.body.appendChild(host)
+    const { w } = mountDrawer({
+      history: { '1': [stored('7', 'Which page am I on?')] },
+      props: { listPlacement: 'none', headerTo: '#topbar-title-host', autoResume: true },
+    })
+    await flushPromises()
+
+    expect(host.querySelector('[data-testid="agent-chat-title"]')?.textContent).toContain(
+      'Which page am I on?',
+    )
+    expect(w.find('[data-testid="agent-chat-title"]').exists()).toBe(false)
+    w.unmount()
+    host.remove()
+  })
+})
+
+// The Assistant's sidebar rows name the conversation only, whichever agent.
+describe('CAgentConversations rows', () => {
+  it('names no agent, even with several', async () => {
+    const { w, api } = mountDrawer({
+      agents: [assistant, analyst],
+      history: { '1': [stored('7', 'First question')], '2': [stored('8', 'Second question')] },
+      props: { listPlacement: 'none' },
+    })
+    const aside = mount(CAgentConversations, {
+      props: { translations },
+      global: { provide: { $SystemAPI: api } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const rowsText = aside.findAll('[data-testid="agent-list-item"]').map(r => r.text())
+    expect(rowsText).toHaveLength(2)
+    expect(rowsText.join(' ')).not.toMatch(/Assistant|Analyst/)
+    // One line each, fading at the end; the whole name is a tooltip, not a title.
+    const row = aside.find('[data-testid="agent-list-item"]')
+    expect(row.find('.conversation-fade').classes()).toContain('whitespace-nowrap')
+    expect(row.attributes('title')).toBeUndefined()
+    aside.unmount()
+    w.unmount()
+  })
+})
