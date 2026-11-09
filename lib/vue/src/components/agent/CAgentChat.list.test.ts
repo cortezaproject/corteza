@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import CAgentChat from './CAgentChat.vue'
 import CAgentConversations from './CAgentConversations.vue'
 import { makeAgentChatTranslations } from './translations'
+import { useAgentChatStore } from '../../stores/useAgentChatStore'
 
 // The real one asks through PrimeVue's confirm dialog; here it confirms at once.
 vi.mock('../../composables/useConfirmDelete', () => ({
@@ -211,6 +212,31 @@ describe('CAgentChat with the list beside it in the host', () => {
     await flushPromises()
     expect(w.find('[data-testid="agent-chat-title"]').text()).toContain('Which page am I on?')
     aside.unmount()
+  })
+
+  // No drawer is open on the page; a reply landing in the conversation it
+  // shows is still seen, and one landing elsewhere is not.
+  it('counts a reply landing in the conversation it shows as seen', async () => {
+    const { w } = mountDrawer({
+      history: { '1': [stored('7', 'Which page am I on?'), stored('8', 'Another question')] },
+      props: { listPlacement: 'none', autoResume: true },
+    })
+    await flushPromises()
+    const store = useAgentChatStore()
+    const shown = String((store.getConversation('1') as any).conversationID)
+    const other = shown === '7' ? '8' : '7'
+
+    const finished = (id: string) => ({
+      '@type': 'agentRun',
+      '@value': { state: 'finished', conversationID: id, agentID: '1' },
+    })
+    store.handleRealtime(finished(shown))
+    store.handleRealtime(finished(other))
+    await flushPromises()
+
+    expect(store.unseen[shown]).toBeUndefined()
+    expect(store.unseen[other]).toBe(true)
+    w.unmount()
   })
 })
 

@@ -4282,7 +4282,7 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/agent/CAgentChat.list.test.ts": {
-      "h": "26425fc79fb3",
+      "h": "db4684a5fd44",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-09"
     },
@@ -4302,7 +4302,7 @@
       "t": "2026-11-06"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "4a7f5a5ab973",
+      "h": "a1c6cc26e17d",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-09"
     },

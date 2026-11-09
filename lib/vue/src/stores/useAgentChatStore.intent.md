@@ -31,7 +31,7 @@ conversation ID, from `syncRunning` and the `agentRun` websocket messages
 `handleRealtime` takes), `unseenReply` (a run ended while the agent drawer was
 closed; `markSeen` clears it), `unseen` (by conversation ID, a run that ended
 while that conversation was not the one on screen in an open drawer;
-`markConversationSeen` clears it) and `anyRunning`. A conversation tab showing a
+`markConversationSeen` clears it, and a mounted chat showing it does) and `anyRunning`. A conversation tab showing a
 run carries it as `run` while it goes. `attachRunning(agentID)` opens each of
 the agent's runs no tab here shows and `followRun` reads its stream from the
 start; `stopRun` asks the server to stop one, or, before it has a

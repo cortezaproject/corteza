@@ -649,12 +649,17 @@ function onNewChat(chosen?: string) {
 
 const onDeleteItem = (item: any) => list.remove(item)
 
-// The open conversation's reply has been seen.
+// The conversation a mounted chat shows is seen, a reply that lands in it
+// included.
 watch(
-  () => (activeConversation.value as any)?.conversationID,
-  id => {
-    if (id) agentStore.markConversationSeen(String(id))
+  () => {
+    const id = (activeConversation.value as any)?.conversationID
+    return id && agentStore.unseen[String(id)] ? String(id) : ''
   },
+  id => {
+    if (id) agentStore.markConversationSeen(id)
+  },
+  { immediate: true },
 )
 
 // Over a page block's chat, Escape or a press outside the list closes it.

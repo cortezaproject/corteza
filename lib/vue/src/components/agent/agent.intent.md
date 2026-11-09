@@ -22,6 +22,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 - `CAgentChat.vue` — the full chat: a header naming the open conversation
   (its title, else its first question, else "New chat") over its agent's
   name, with no agent picker; the conversation list; messages; composer.
+  While mounted, the conversation it shows counts as seen, a reply landing
+  in it included, wherever the chat is.
 - `CConversationList.vue` — the person's conversations with every agent the
   chat offers, grouped Today / Yesterday / Earlier, newest first: each row its
   title (its whole first question, wrapped, until it has one; the question on
