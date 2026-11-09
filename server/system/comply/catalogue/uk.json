@@ -1085,6 +1085,38 @@
             "example": "Right to complain to the ICO stated in the response; the financial ombudsman route is not yet named in the notice."
           }
         ]
+      },
+      {
+        "title": "Data protection complaints",
+        "legalRef": "DPA 2018 s.164A",
+        "rows": [
+          {
+            "requirement": "Complaints procedure, with a way to complain electronically",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Complaints policy v2: complaints by the web form or by email, acknowledged within 30 days, the outcome given without undue delay."
+          },
+          {
+            "requirement": "Complaints received and acknowledged within 30 days",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "complaints",
+            "example": "Two complaints: PRV-31 acknowledged on day 3, PRV-34 on day 12."
+          },
+          {
+            "requirement": "Enquiries made and the complainant kept informed",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "example": "PRV-31: the claims team's notes reviewed; the complainant updated on 14 and 28 July."
+          },
+          {
+            "requirement": "Outcome given without undue delay",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "example": "PRV-31 upheld on 2 August: the correction was made and confirmed in writing."
+          }
+        ]
       }
     ]
   }

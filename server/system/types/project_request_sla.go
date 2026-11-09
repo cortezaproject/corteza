@@ -3,6 +3,7 @@ package types
 import (
 	"maps"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -41,6 +42,7 @@ var (
 		"subject_access":        SLAStatutory30,
 		"erasure":               SLAStatutory30,
 		"breach":                SLAStatutory72,
+		"complaints":            SLAStandard,
 		"corrective_actions":    SLADueDate,
 		"fixes":                 SLADueDate,
 		"work_items":            SLADueDate,
@@ -60,6 +62,10 @@ var (
 	// ProjectRequestSLAWarn is the share of a target after which a clock is
 	// near its breach.
 	ProjectRequestSLAWarn = 0.75
+
+	// ComplaintAckMins is the longest a data protection complaint waits for
+	// its acknowledgement: 30 days (UK DPA 2018 s.164A).
+	ComplaintAckMins = 30 * 24 * 60
 
 	// SLAClocks are a request's clocks, in the order they run out.
 	SLAClocks = []string{SLAClockRespond, SLAClockResolve}
@@ -141,9 +147,11 @@ func (r *ProjectRequest) FillSLA(sla DeskSLASettings) {
 
 // ApplySLA brings its clocks up to date with the change from old at now: a
 // resume moves its deadlines later by the pause, the first status after New
-// is its first response, and a new queue, priority, due date or receipt time
-// sets its targets again, keeping the time it already stood paused.
+// is its first response, and a new queue, priority, due date, receipt time or
+// extension sets its targets again, keeping the time it already stood paused.
+// A statutory request's due date is written to its statutory_due_at field.
 func (r *ProjectRequest) ApplySLA(old *ProjectRequest, now time.Time, sla DeskSLASettings) {
+	defer r.syncStatutoryDue()
 	defer r.SetSLAWarnAt(sla)
 	if old == nil {
 		r.Meta.SLAPolicy, r.RespondBy, r.ResolveBy, r.RespondedAt, r.PausedAt = "", nil, nil, nil, nil
@@ -181,7 +189,7 @@ func (r *ProjectRequest) ApplySLA(old *ProjectRequest, now time.Time, sla DeskSL
 	}
 
 	if r.Queue != old.Queue || r.Priority != old.Priority || !sameTime(r.DueAt, old.DueAt) ||
-		r.Meta.Fields["received_at"] != old.Meta.Fields["received_at"] {
+		r.Meta.Fields["received_at"] != old.Meta.Fields["received_at"] || r.Extended() != old.Extended() {
 		// Measured under the old targets, including a pause that just ended.
 		served := *old
 		served.RespondBy, served.ResolveBy = r.RespondBy, r.ResolveBy
@@ -322,7 +330,14 @@ func (r *ProjectRequest) setSLATargets(sla DeskSLASettings, respondShift, resolv
 		return
 	}
 	if policy == SLAStatutory30 {
-		t[1] = int(oneMonthAfter(start).Sub(start).Minutes())
+		months := 1
+		if r.Extended() {
+			months = 3
+		}
+		t[1] = int(monthsAfter(start, months).Sub(start).Minutes())
+	}
+	if r.Queue == "complaints" {
+		t[0] = min(t[0], ComplaintAckMins)
 	}
 	r.Meta.RespondMins, r.Meta.ResolveMins = t[0], t[1]
 	respond := start.Add(time.Duration(t[0])*time.Minute + respondShift)
@@ -330,13 +345,67 @@ func (r *ProjectRequest) setSLATargets(sla DeskSLASettings, respondShift, resolv
 	r.RespondBy, r.ResolveBy = &respond, &resolve
 }
 
-// oneMonthAfter is the same date and time a calendar month after t, or the
+// monthsAfter is the same date and time n calendar months after t, or the
 // last day of that month when it has no such date (Regulation 1182/71
 // Art. 3(2)(c)).
-func oneMonthAfter(t time.Time) time.Time {
-	first := time.Date(t.Year(), t.Month()+1, 1, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), t.Location())
+func monthsAfter(t time.Time, n int) time.Time {
+	first := time.Date(t.Year(), t.Month()+time.Month(n), 1, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), t.Location())
 	last := first.AddDate(0, 1, -1).Day()
 	return first.AddDate(0, 0, min(t.Day(), last)-1)
+}
+
+// The privacy request fields recording a two-month extension (GDPR Art.
+// 12(3)): when the person was told, and the reasons they were given.
+const (
+	ExtensionToldField    = "extension_told_at"
+	ExtensionReasonsField = "extension_reasons"
+)
+
+// ExtensionNamed reports whether it names any part of an extension.
+func (r ProjectRequest) ExtensionNamed() bool {
+	f := r.Meta.Fields
+	return strings.TrimSpace(f[ExtensionToldField]) != "" || strings.TrimSpace(f[ExtensionReasonsField]) != ""
+}
+
+// ExtensionComplete reports whether it names both when the person was told
+// of an extension and why.
+func (r ProjectRequest) ExtensionComplete() bool {
+	_, ok := parseFieldTime(r.Meta.Fields[ExtensionToldField])
+	return ok && strings.TrimSpace(r.Meta.Fields[ExtensionReasonsField]) != ""
+}
+
+// ExtensionLate reports whether the extension it names was told after the
+// first month from receipt, when the request can no longer be extended.
+func (r ProjectRequest) ExtensionLate() bool {
+	t, ok := parseFieldTime(r.Meta.Fields[ExtensionToldField])
+	return ok && t.After(monthsAfter(r.AwareAt(), 1))
+}
+
+// Extended reports whether a one-month request runs to three months from
+// receipt: the person was told of the extension, with its reasons, within
+// the first month.
+func (r ProjectRequest) Extended() bool {
+	return ProjectRequestQueuePolicies[r.Queue] == SLAStatutory30 && r.ExtensionComplete() && !r.ExtensionLate()
+}
+
+// syncStatutoryDue writes a statutory request's due date, as its clock has
+// it, to its statutory_due_at field.
+func (r *ProjectRequest) syncStatutoryDue() {
+	if r.Type != ProjectRequestPrivacy {
+		return
+	}
+	switch r.Meta.SLAPolicy {
+	case SLAStatutory30, SLAStatutory72:
+	default:
+		return
+	}
+	if r.ResolveBy == nil {
+		return
+	}
+	if r.Meta.Fields == nil {
+		r.Meta.Fields = map[string]string{}
+	}
+	r.Meta.Fields["statutory_due_at"] = r.ResolveBy.UTC().Format(time.RFC3339)
 }
 
 // slaShifts are how far each deadline was moved later by pauses.

@@ -1227,7 +1227,7 @@ func ProjectRequestErrMissingRegulatoryAnswer(mm ...*projectRequestActionProps) 
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("resolving this request needs its regulatory question answered", nil),
+		p.Format("resolving this request needs its regulatory questions answered, with the reasons and the rights told when it is not wholly fulfilled", nil),
 
 		errors.Meta("type", "missingRegulatoryAnswer"),
 		errors.Meta("resource", "system:project-request"),
@@ -1238,6 +1238,72 @@ func ProjectRequestErrMissingRegulatoryAnswer(mm ...*projectRequestActionProps) 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.missingRegulatoryAnswer"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrExtensionIncomplete returns "system:project-request.extensionIncomplete" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrExtensionIncomplete(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an extension needs both the date the person was told and the reasons they were given", nil),
+
+		errors.Meta("type", "extensionIncomplete"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.extensionIncomplete"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrExtensionLate returns "system:project-request.extensionLate" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrExtensionLate(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a request can be extended only when the person is told within the first month of its receipt", nil),
+
+		errors.Meta("type", "extensionLate"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.extensionLate"),
 
 		errors.StackSkip(1),
 	)

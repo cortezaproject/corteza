@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -216,8 +217,14 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 		if err = svc.check(ctx, p, new); err != nil {
 			return err
 		}
-		if new.Resolved() && !new.RegulatoryAnswered() {
-			return ProjectRequestErrMissingRegulatoryAnswer()
+		if new.Resolved() {
+			sys, err := svc.systemOf(ctx, new)
+			if err != nil {
+				return err
+			}
+			if !new.RegulatoryAnswered(sys) {
+				return ProjectRequestErrMissingRegulatoryAnswer()
+			}
 		}
 		new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
 		if err = svc.insert(ctx, p, new); err != nil {
@@ -228,6 +235,7 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 	}()
 	if err == nil && res.Resolved() {
 		svc.fileRegulatoryReport(ctx, res)
+		svc.fileBreachAssessment(ctx, res)
 	}
 	err = svc.recordAction(ctx, aProps, ProjectRequestActionCreate, err)
 	if err == nil {
@@ -298,6 +306,8 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		}
 
 		upd.Type = res.Type
+		// Its clocks are measured from when it was raised.
+		upd.CreatedAt = res.CreatedAt
 		if upd.Queue == "" {
 			upd.Queue = res.Queue
 		}
@@ -306,8 +316,14 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		if err = svc.check(ctx, p, upd); err != nil {
 			return err
 		}
-		if upd.Resolved() && !res.Resolved() && !upd.RegulatoryAnswered() {
-			return ProjectRequestErrMissingRegulatoryAnswer()
+		if upd.Resolved() && !res.Resolved() {
+			sys, err := svc.systemOf(ctx, upd)
+			if err != nil {
+				return err
+			}
+			if !upd.RegulatoryAnswered(sys) {
+				return ProjectRequestErrMissingRegulatoryAnswer()
+			}
 		}
 		if upd.Resolved() && !res.Resolved() {
 			if blocked, err := svc.blockedByBacklog(ctx, res); err != nil {
@@ -358,6 +374,7 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		svc.takeOffAssignee(ctx, old, res)
 		if res.Resolved() && !old.Resolved() {
 			svc.fileRegulatoryReport(ctx, res)
+			svc.fileBreachAssessment(ctx, res)
 		}
 	}
 
@@ -405,6 +422,82 @@ func (svc *projectRequest) fileRegulatoryReport(ctx context.Context, r *types.Pr
 	}
 }
 
+// systemOf is the AI system r is about, nil when it names none or the one it
+// names is gone.
+func (svc *projectRequest) systemOf(ctx context.Context, r *types.ProjectRequest) (*types.ProjectAiSystem, error) {
+	if r.AiSystemID == 0 {
+		return nil, nil
+	}
+	sys, err := store.LookupProjectAiSystemByID(ctx, svc.store, r.AiSystemID)
+	if errors.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if sys.DeletedAt != nil {
+		return nil, nil
+	}
+	return sys, nil
+}
+
+// fileBreachAssessment opens the breach assessment an incident owes once it
+// is resolved saying personal data was affected, unless it has one: a
+// privacy request under it, received when the incident was detected, so GDPR
+// Art. 33's 72 hours run from then. It is filed for whoever resolved the
+// incident, whatever they may edit in Privacy. The incident stays resolved
+// when that fails; the failure is logged.
+func (svc *projectRequest) fileBreachAssessment(ctx context.Context, inc *types.ProjectRequest) {
+	if inc.Type != types.ProjectRequestIncident || inc.Meta.Fields[types.PersonalDataField] != "yes" {
+		return
+	}
+	if _, err := svc.openBreachAssessment(ctx, inc); err != nil && svc.log != nil {
+		svc.log.Warn("could not open the breach assessment of a resolved incident",
+			zap.Uint64("requestID", inc.ID), zap.Error(err))
+	}
+}
+
+func (svc *projectRequest) openBreachAssessment(ctx context.Context, inc *types.ProjectRequest) (res *types.ProjectRequest, err error) {
+	set, _, err := store.SearchProjectRequests(ctx, svc.store, types.ProjectRequestFilter{
+		ProjectID: inc.ProjectID,
+		ParentID:  inc.ID,
+		Type:      types.ProjectRequestPrivacy,
+		Test:      filter.StateInclusive,
+	})
+	if err != nil || len(set) > 0 {
+		return nil, err
+	}
+	p, err := loadProject(ctx, svc.store, inc.LastVersion())
+	if err != nil {
+		return nil, err
+	}
+	new := &types.ProjectRequest{
+		ProjectID:   inc.ProjectID,
+		RevisionID:  p.ID,
+		Test:        inc.Test,
+		ParentID:    inc.ID,
+		Type:        types.ProjectRequestPrivacy,
+		Title:       "Personal data breach: " + inc.Title,
+		Description: fmt.Sprintf("Opened by %s, resolved as having affected personal data. GDPR Art. 33's 72 hours run from when the incident was detected.", inc.Ref()),
+		Status:      types.ProjectRequestStatusNew,
+		Priority:    inc.Priority,
+		Source:      "automation",
+		Untriaged:   true,
+		CreatedBy:   inc.UpdatedBy,
+	}
+	new.Meta.Impact, new.Meta.Urgency = inc.Meta.Impact, inc.Meta.Urgency
+	new.Meta.Fields = map[string]string{
+		"privacy_request_type": "breach_assessment",
+		"received_at":          inc.AwareAt().UTC().Format("2006-01-02T15:04"),
+	}
+	if new.CreatedBy == 0 {
+		new.CreatedBy = inc.CreatedBy
+	}
+	aProps := &projectRequestActionProps{projectRequest: new, new: new}
+	err = svc.insert(ctx, p, new)
+	return new, svc.recordAction(ctx, aProps, ProjectRequestActionCreate, err)
+}
+
 // RootOf is the root of the chain projectID belongs to.
 func (svc *projectRequest) RootOf(ctx context.Context, projectID uint64) uint64 {
 	return rootProjectID(ctx, svc.store, projectID)
@@ -427,6 +520,19 @@ func (svc *projectRequest) check(ctx context.Context, p *types.Project, r *types
 	}
 	if r.Resolved() && r.Meta.Resolution == "" {
 		return ProjectRequestErrMissingResolution()
+	}
+	if r.ExtensionNamed() {
+		// Measured from its receipt, or from now for one not yet raised.
+		at := *r
+		if at.CreatedAt.IsZero() {
+			at.CreatedAt = *now()
+		}
+		switch {
+		case !at.ExtensionComplete():
+			return ProjectRequestErrExtensionIncomplete()
+		case at.ExtensionLate():
+			return ProjectRequestErrExtensionLate()
+		}
 	}
 
 	allowed := types.ProjectRequestFields[r.Type]
@@ -470,14 +576,15 @@ func (svc *projectRequest) check(ctx context.Context, p *types.Project, r *types
 	return nil
 }
 
-// checkBacklogParent checks the request a new backlog item is raised under:
-// a readable request of the same chain and kind (live or test) that is not a
-// backlog item itself.
+// checkBacklogParent checks the request a new one is raised under: a
+// readable request of the same chain and kind (live or test), which for a
+// backlog item is any request but a backlog item, and for a breach
+// assessment an incident.
 func (svc *projectRequest) checkBacklogParent(ctx context.Context, new *types.ProjectRequest) error {
 	if new.ParentID == 0 {
 		return nil
 	}
-	if new.Type != types.ProjectRequestBacklog {
+	if new.Type != types.ProjectRequestBacklog && !new.IsBreachAssessment() {
 		return ProjectRequestErrInvalidBacklogParent()
 	}
 	parent, err := store.LookupProjectRequestByID(ctx, svc.store, new.ParentID)
@@ -487,7 +594,8 @@ func (svc *projectRequest) checkBacklogParent(ctx context.Context, new *types.Pr
 	if err != nil {
 		return err
 	}
-	if parent.DeletedAt != nil || parent.ProjectID != new.ProjectID || parent.Test != new.Test || parent.Type == types.ProjectRequestBacklog {
+	if parent.DeletedAt != nil || parent.ProjectID != new.ProjectID || parent.Test != new.Test || parent.Type == types.ProjectRequestBacklog ||
+		(new.IsBreachAssessment() && parent.Type != types.ProjectRequestIncident) {
 		return ProjectRequestErrInvalidBacklogParent()
 	}
 	if !svc.ac.CanReadProjectRequest(ctx, parent) {

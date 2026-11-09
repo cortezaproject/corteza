@@ -309,15 +309,101 @@ func TestProjectRequest_AwareAt(t *testing.T) {
 	require.Equal(t, time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC), prv.AwareAt())
 }
 
-// A serious incident names its Art. 73 case before it is resolved; a "no", or
-// a request whose type asks nothing, needs nothing more.
+// An extension told within the first month, with its reasons, runs a
+// one-month request to three months from receipt; one told later, or without
+// reasons, does not.
+func TestProjectRequestSLA_Extension(t *testing.T) {
+	received := time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
+	r := &ProjectRequest{Type: ProjectRequestPrivacy, Queue: "subject_access", Priority: "medium", Status: "in_progress", CreatedAt: received}
+	r.ApplySLA(nil, received, DeskSLASettings{})
+	require.Equal(t, time.Date(2026, 12, 2, 9, 0, 0, 0, time.UTC), *r.ResolveBy)
+	require.Equal(t, "2026-12-02T09:00:00Z", r.Meta.Fields["statutory_due_at"])
+
+	extend := func(told, reasons string) {
+		t.Helper()
+		old := r.Clone()
+		r.Meta.Fields = map[string]string{ExtensionToldField: told, ExtensionReasonsField: reasons}
+		r.ApplySLA(old, received.Add(time.Hour), DeskSLASettings{})
+	}
+	extend("2026-11-20T10:00", "Records span three claim systems")
+	require.True(t, r.Extended())
+	require.Equal(t, time.Date(2027, 2, 2, 9, 0, 0, 0, time.UTC), *r.ResolveBy, "two further months")
+	require.Equal(t, "2027-02-02T09:00:00Z", r.Meta.Fields["statutory_due_at"])
+
+	extend("2026-12-05T10:00", "Records span three claim systems")
+	require.True(t, r.ExtensionLate())
+	require.False(t, r.Extended())
+	require.Equal(t, time.Date(2026, 12, 2, 9, 0, 0, 0, time.UTC), *r.ResolveBy, "told after the first month, it extends nothing")
+
+	extend("2026-11-20T10:00", "")
+	require.False(t, r.ExtensionComplete())
+	require.False(t, r.Extended(), "an extension gives its reasons")
+}
+
+// A data protection complaint is routed to Complaints and runs the desk's
+// targets by priority, its first response never later than 30 days.
+func TestProjectRequestSLA_Complaint(t *testing.T) {
+	r := &ProjectRequest{Type: ProjectRequestPrivacy, Priority: "low", Status: ProjectRequestStatusNew, CreatedAt: slaT0,
+		Meta: ProjectRequestMeta{Fields: map[string]string{"privacy_request_type": "complaint"}}}
+	r.Queue = r.Route()
+	require.Equal(t, "complaints", r.Queue)
+	r.ApplySLA(nil, slaT0, DeskSLASettings{})
+	require.Equal(t, SLAStandard, r.Meta.SLAPolicy)
+	require.Equal(t, slaT0.Add(8*time.Hour), *r.RespondBy)
+
+	slow := DeskSLASettings{Targets: map[string][2]int{"low": {40 * 24 * 60, 50 * 24 * 60}}}
+	r.ApplySLA(nil, slaT0, slow)
+	require.Equal(t, slaT0.Add(30*24*time.Hour), *r.RespondBy, "acknowledged within 30 days (DPA 2018 s.164A)")
+	require.Equal(t, slaT0.Add(50*24*time.Hour), *r.ResolveBy)
+}
+
+// An incident asks whether personal data was affected when it is a privacy
+// or security incident or names affected data, and Art. 73 unless its system
+// is classified as neither high-risk nor prohibited; a breach assessment asks
+// Art. 33; a data subject's request its outcome; a complaint nothing.
+func TestProjectRequest_RegulatoryChecks(t *testing.T) {
+	inc := func(f map[string]string) ProjectRequest {
+		return ProjectRequest{Type: ProjectRequestIncident, Meta: ProjectRequestMeta{Fields: f}}
+	}
+	sys := func(class string) *ProjectAiSystem { return &ProjectAiSystem{RiskClass: class} }
+
+	require.Equal(t, []string{SeriousIncidentField}, inc(nil).RegulatoryChecks(nil))
+	require.Equal(t, []string{PersonalDataField, SeriousIncidentField}, inc(map[string]string{"incident_category": "privacy"}).RegulatoryChecks(nil))
+	require.Equal(t, []string{PersonalDataField, SeriousIncidentField}, inc(map[string]string{"incident_category": "security"}).RegulatoryChecks(sys("")))
+	require.Equal(t, []string{PersonalDataField}, inc(map[string]string{"affected_data_categories": "Contact details"}).RegulatoryChecks(sys(AiSystemMinimal)))
+	require.Empty(t, inc(map[string]string{"incident_category": "availability"}).RegulatoryChecks(sys(AiSystemLimited)))
+	require.Equal(t, []string{SeriousIncidentField}, inc(nil).RegulatoryChecks(sys(AiSystemHigh)))
+	require.Equal(t, []string{SeriousIncidentField}, inc(nil).RegulatoryChecks(sys(AiSystemProhibited)))
+
+	prv := func(kind string) ProjectRequest {
+		return ProjectRequest{Type: ProjectRequestPrivacy, Meta: ProjectRequestMeta{Fields: map[string]string{"privacy_request_type": kind}}}
+	}
+	require.Equal(t, []string{BreachNotificationField}, prv("breach_assessment").RegulatoryChecks(nil))
+	require.Equal(t, []string{PrivacyOutcomeField}, prv("objection").RegulatoryChecks(nil))
+	require.Empty(t, prv("complaint").RegulatoryChecks(nil))
+	require.Empty(t, ProjectRequest{Type: ProjectRequestTask}.RegulatoryChecks(nil))
+}
+
+// A serious incident names its Art. 73 case before it is resolved, and a
+// data subject's request not wholly fulfilled its reasons and that the person
+// was told their rights; a "no", or a request whose type asks nothing, needs
+// nothing more.
 func TestProjectRequest_RegulatoryAnswered(t *testing.T) {
 	inc := func(f map[string]string) ProjectRequest {
 		return ProjectRequest{Type: ProjectRequestIncident, Meta: ProjectRequestMeta{Fields: f}}
 	}
-	require.False(t, inc(nil).RegulatoryAnswered())
-	require.True(t, inc(map[string]string{SeriousIncidentField: "no"}).RegulatoryAnswered())
-	require.False(t, inc(map[string]string{SeriousIncidentField: "yes"}).RegulatoryAnswered())
-	require.True(t, inc(map[string]string{SeriousIncidentField: "yes", SeriousIncidentCaseField: "death"}).RegulatoryAnswered())
-	require.True(t, ProjectRequest{Type: ProjectRequestTask}.RegulatoryAnswered())
+	require.False(t, inc(nil).RegulatoryAnswered(nil))
+	require.True(t, inc(map[string]string{SeriousIncidentField: "no"}).RegulatoryAnswered(nil))
+	require.False(t, inc(map[string]string{SeriousIncidentField: "yes"}).RegulatoryAnswered(nil))
+	require.True(t, inc(map[string]string{SeriousIncidentField: "yes", SeriousIncidentCaseField: "death"}).RegulatoryAnswered(nil))
+	require.True(t, ProjectRequest{Type: ProjectRequestTask}.RegulatoryAnswered(nil))
+
+	prv := func(f map[string]string) ProjectRequest {
+		f["privacy_request_type"] = "access"
+		return ProjectRequest{Type: ProjectRequestPrivacy, Meta: ProjectRequestMeta{Fields: f}}
+	}
+	require.True(t, prv(map[string]string{PrivacyOutcomeField: "fulfilled"}).RegulatoryAnswered(nil))
+	require.False(t, prv(map[string]string{PrivacyOutcomeField: "partly_fulfilled", "refusal_reasons": "Third parties' data"}).RegulatoryAnswered(nil))
+	require.True(t, prv(map[string]string{PrivacyOutcomeField: "partly_fulfilled", "refusal_reasons": "Third parties' data", "rights_told": "yes"}).RegulatoryAnswered(nil))
+	require.False(t, prv(map[string]string{PrivacyOutcomeField: "refused", "rights_told": "yes"}).RegulatoryAnswered(nil))
 }

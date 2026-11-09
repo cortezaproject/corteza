@@ -433,6 +433,9 @@ func TestProjectSubmission_BreachOpensItsRecord(t *testing.T) {
 		upd := *r
 		upd.Status, upd.Meta.Resolution = "resolved", "Access revoked and the list recalled"
 		upd.Meta.Fields = map[string]string{"privacy_request_type": kind, types.BreachNotificationField: art33}
+		if kind != "breach_assessment" {
+			upd.Meta.Fields[types.PrivacyOutcomeField] = "fulfilled"
+		}
 		r, err = requests.Update(ctx, &upd)
 		require.NoError(t, err)
 		return r
@@ -492,4 +495,31 @@ func TestProjectSubmission_LogsNameTheRef(t *testing.T) {
 		require.Len(t, words, 2, a.action)
 		require.Equal(t, "DRAFT-0003", words[1], a.action)
 	}
+}
+
+// A serious incident about a system held only as its deployer is reported to
+// its provider first, as its report's due note says (Art. 26(5)).
+func TestProjectSubmission_DeployerReportsToProviderFirst(t *testing.T) {
+	ctx := context.Background()
+	subs, _, s, root, rev, _ := newTestSubmissionService(t)
+	subs.ac = &submissionAC{edit: false}
+	requests := &projectRequest{store: s, ac: &requestAC{edit: true}, submissions: subs}
+
+	sys := &types.ProjectAiSystem{ID: nextID(), ProjectID: rev.ID, Handle: "bought-screener", RiskClass: types.AiSystemHigh,
+		Meta: types.ProjectAiSystemMeta{Classification: &types.ProjectAiSystemClassification{Role: "deployer"}}}
+	require.NoError(t, store.CreateProjectAiSystem(ctx, s, sys))
+
+	r, err := requests.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "Wrong refusal", AiSystemID: sys.ID})
+	require.NoError(t, err)
+	upd := *r
+	upd.Status, upd.Meta.Resolution = "resolved", "Supplier patched the threshold"
+	upd.Meta.Fields = map[string]string{types.SeriousIncidentField: "yes", types.SeriousIncidentCaseField: "other"}
+	_, err = requests.Update(ctx, &upd)
+	require.NoError(t, err)
+
+	set, _, err := store.SearchProjectSubmissions(ctx, s, types.ProjectSubmissionFilter{ProjectID: root.ID, RequestID: r.ID})
+	require.NoError(t, err)
+	require.Len(t, set, 1)
+	require.Contains(t, set[0].Meta.DueNote, "tell the provider first")
+	require.Contains(t, set[0].Meta.DueNote, "Art. 26(5)")
 }

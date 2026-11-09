@@ -176,7 +176,12 @@ func (h *projectHandler) registerRequestTools() {
 					mergeNote+" A field sent empty in 'fields' is removed; fields not sent keep their value. Resolving an "+
 					"incident answered serious_incident_art73 yes opens its draft EU AI Act Art. 73 report in Comply "+
 					"(system_project_submission_*) once, due from detected_at by serious_incident_case, which a yes "+
-					"must name: widespread (an infringement or critical infrastructure) 2 days, death 10, other 15."+requestEditNote,
+					"must name: widespread (an infringement or critical infrastructure) 2 days, death 10, other 15. Art. 73 is asked only "+
+					"when the incident's AI system is high-risk, prohibited or unclassified, or none is linked. A privacy or security "+
+					"incident, or one naming affected_data_categories, answers personal_data_affected; yes opens a breach assessment "+
+					"under it, received at its detected_at. A data subject's privacy request answers privacy_outcome; partly_fulfilled "+
+					"or refused also needs refusal_reasons and rights_told yes (GDPR Art. 12(4)). An extension (Art. 12(3)) sends "+
+					"extension_told_at, within a month of received_at, with extension_reasons; statutory_due_at is set from the clock."+requestEditNote,
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
 			mcp.WithString("requestID", mcp.Required(), mcp.Description("Request ID as a string.")),

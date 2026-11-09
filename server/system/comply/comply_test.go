@@ -137,7 +137,8 @@ func TestSources(t *testing.T) {
 		"submissions.iso_42001":  "1 submission: 1 approved",
 		"submissions.gdpr":       "1 submission: 1 closed",
 		"submissions.uk":         "1 submission: 1 assured",
-		"privacyRequests":        "2 privacy requests, 1 resolved: PRV-0005 Access to my file and PRV-0006 Exported list",
+		"privacyRequests":        "3 privacy requests, 1 resolved: PRV-0005 Access to my file, PRV-0007 Complaint about a refusal and PRV-0006 Exported list",
+		"complaints":             "1 complaint, 0 acknowledged within 30 days: PRV-0007 Complaint about a refusal",
 		"breaches":               "1 breach, 1 notifiable: PRV-0006 Exported list",
 		"members":                "2 members: Marta Kowalska (Governance owner) and Ana Novak (Builder)",
 		"users":                  "40 end-users",
@@ -281,6 +282,9 @@ func fullFacts() *Facts {
 			{Type: types.ProjectRequestTask, RefNo: 2, AiSystemID: 99, Title: "Other system's task"},
 			{Type: types.ProjectRequestTask, RefNo: 3, Title: "Retrain threshold"},
 			{Type: types.ProjectRequestPrivacy, RefNo: 5, Title: "Access to my file"},
+			{Type: types.ProjectRequestPrivacy, RefNo: 7, Title: "Complaint about a refusal", Meta: types.ProjectRequestMeta{
+				Fields: map[string]string{"privacy_request_type": "complaint"},
+			}},
 			{Type: types.ProjectRequestPrivacy, RefNo: 6, Title: "Exported list", Status: types.ProjectRequestStatusResolved, Meta: types.ProjectRequestMeta{
 				Fields: map[string]string{"privacy_request_type": "breach_assessment", types.BreachNotificationField: "yes"},
 			}},

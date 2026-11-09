@@ -220,7 +220,7 @@ describe('STAGES', () => {
       ['approvals', ['gate_approvals']],
       ['incidents', ['first_line', 'ai_behaviour', 'problems']],
       ['features', ['feature_requests']],
-      ['privacy', ['subject_access', 'erasure', 'breach']],
+      ['privacy', ['subject_access', 'erasure', 'breach', 'complaints']],
       ['tasks', ['operational_tasks']],
       ['reviews', ['oversight_reviews', 'post_incident_reviews']],
       ['backlog', ['corrective_actions', 'fixes', 'work_items']],

@@ -10,7 +10,8 @@ import {
   fieldGroups,
   isOpen,
   OPEN_STATUSES,
-  regulatoryCheck,
+  regulatoryChecks,
+  asksArt73,
   requestFromApi,
   requestMatches,
   requestPayload,
@@ -272,13 +273,57 @@ it('lists newest first', () => {
   expect(set[0].createdAt).toBe('2026-10-22')
 })
 
-it('asks Art. 73 of an incident and Art. 33 of a breach assessment only', () => {
-  expect(regulatoryCheck('incident')).toBe('serious_incident_art73')
-  expect(regulatoryCheck('privacy_request', { privacy_request_type: 'breach_assessment' })).toBe(
-    'authority_notification_art33',
-  )
-  expect(regulatoryCheck('privacy_request', { privacy_request_type: 'access' })).toBe('')
-  expect(regulatoryCheck('task')).toBe('')
+it('asks each request the questions the law puts to it before it is resolved', () => {
+  expect(regulatoryChecks('incident')).toEqual(['serious_incident_art73'])
+  expect(regulatoryChecks('incident', { incident_category: 'privacy' })).toEqual([
+    'personal_data_affected',
+    'serious_incident_art73',
+  ])
+  expect(
+    regulatoryChecks(
+      'incident',
+      { affected_data_categories: 'Contact details' },
+      { riskClass: 'minimal' },
+    ),
+  ).toEqual(['personal_data_affected'])
+  expect(
+    regulatoryChecks('incident', { incident_category: 'availability' }, { riskClass: 'limited' }),
+  ).toEqual([])
+  expect(asksArt73(null)).toBe(true)
+  expect(asksArt73({ riskClass: '' })).toBe(true)
+  expect(asksArt73({ riskClass: 'high' })).toBe(true)
+  expect(asksArt73({ riskClass: 'prohibited' })).toBe(true)
+  expect(asksArt73({ riskClass: 'not-high' })).toBe(false)
+  expect(
+    regulatoryChecks('privacy_request', { privacy_request_type: 'breach_assessment' }),
+  ).toEqual(['authority_notification_art33'])
+  expect(regulatoryChecks('privacy_request', { privacy_request_type: 'access' })).toEqual([
+    'privacy_outcome',
+  ])
+  expect(regulatoryChecks('privacy_request', { privacy_request_type: 'complaint' })).toEqual([])
+  expect(regulatoryChecks('task')).toEqual([])
+})
+
+it('resolves a request not wholly fulfilled only with its reasons and the rights told', () => {
+  const access = f => ({ privacy_request_type: 'access', ...f })
+  expect(regulatoryAnswered('privacy_request', access({}))).toBe(false)
+  expect(regulatoryAnswered('privacy_request', access({ privacy_outcome: 'fulfilled' }))).toBe(true)
+  expect(
+    regulatoryAnswered(
+      'privacy_request',
+      access({ privacy_outcome: 'refused', refusal_reasons: 'Unfounded' }),
+    ),
+  ).toBe(false)
+  expect(
+    regulatoryAnswered(
+      'privacy_request',
+      access({
+        privacy_outcome: 'partly_fulfilled',
+        refusal_reasons: 'Third parties',
+        rights_told: 'yes',
+      }),
+    ),
+  ).toBe(true)
 })
 
 it('asks a serious incident its Art. 73 case, and resolves only once it is named', () => {

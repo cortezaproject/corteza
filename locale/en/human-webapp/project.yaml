@@ -684,6 +684,7 @@ console:
       subjectAccess: Subject access
       erasure: Erasure and rectification
       breach: Breach assessment
+      complaints: Data protection complaints
     tasks:
       operationalTasks: Operational tasks
     reviews:
@@ -706,6 +707,7 @@ console:
       subjectAccess: Requests under GDPR Articles 15 to 22 other than erasure and rectification — access, restriction, portability and objection.
       erasure: GDPR Art. 16–17 requests.
       breach: Possible personal data breaches. The authority is told within 72 hours if notification is required.
+      complaints: Complaints about how personal data is handled. Under UK DPA 2018 s.164A each is acknowledged within 30 days.
     tasks:
       operationalTasks: Planned and follow-up work.
     reviews:
@@ -2637,6 +2639,7 @@ console:
       backlog: Backlog
       progress: '{done} of {count} done'
       requiredPill: Required
+      breach: Breach assessment
     tabs:
       open: Open
       unassigned: Unassigned
@@ -2712,6 +2715,17 @@ console:
         serious_incident_art73: Is this a serious incident under EU AI Act Art. 73?
         serious_incident_case: Which case under Art. 73 is it?
         authority_notification_art33: Must the supervisory authority be notified under GDPR Art. 33?
+        personal_data_affected: Was personal data affected?
+        privacy_outcome: What was the outcome of the request?
+        seriousDefinition: 'EU AI Act Art. 3(49): an incident or malfunction of an AI system that directly or indirectly leads to a person''s death or serious harm to their health, a serious and irreversible disruption of critical infrastructure, an infringement of Union law obligations protecting fundamental rights, or serious harm to property or the environment.'
+        breachNote: Resolving opens a linked breach assessment in the Privacy queue, received at the time this incident was detected, so the 72-hour clock of GDPR Art. 33 starts from then.
+        refusalReasons: The reasons given to the person for not acting on the request in full
+        rightsTold: Told the person they can complain to a supervisory authority and seek a judicial remedy (GDPR Art. 12(4))
+        deployerNote: As a deployer, report the serious incident to the provider first (EU AI Act Art. 26(5)).
+        outcomes:
+          fulfilled: Fulfilled
+          partly_fulfilled: Partly fulfilled
+          refused: Refused
         cases:
           widespread: A widespread infringement, or a serious and irreversible disruption of critical infrastructure
           death: A person died
@@ -2723,6 +2737,8 @@ console:
         answered:
           serious_incident_art73: 'Serious incident under EU AI Act Art. 73: {answer}'
           authority_notification_art33: 'Supervisory authority to be notified under GDPR Art. 33: {answer}'
+          personal_data_affected: 'Personal data affected: {answer}'
+          privacy_outcome: 'Outcome: {answer}'
       actions:
         start: Start work
         resolve: Resolve
@@ -2809,6 +2825,8 @@ console:
       allFields: 'All canonical fields ({count} more)'
       commonOnly: Show the common fields only
       notSet: Not set
+      dueFromClock: Set when the request is received
+      dueHint: One month from receipt (GDPR Art. 12(3)), three months once an extension is recorded in time.
     groups:
       envelope: Request envelope
       classification: Classification
@@ -2878,6 +2896,12 @@ console:
       identity_verification_status: Identity verification
       received_at: Received at
       statutory_due_at: Statutory due date
+      extension_told_at: Person told of the extension at
+      extension_reasons: Reasons given for the extension
+      privacy_outcome: Outcome
+      refusal_reasons: Reasons for not acting in full
+      rights_told: Told of the right to complain and to a judicial remedy
+      personal_data_affected: Personal data affected
       data_categories: Data categories
       authority_notification_art33: Supervisory authority notified under GDPR Art. 33
       review_type: Review type
@@ -2974,6 +2998,17 @@ console:
         portability: Portability
         objection: Objection
         breach_assessment: Breach assessment
+        complaint: Data protection complaint
+      privacy_outcome:
+        fulfilled: Fulfilled
+        partly_fulfilled: Partly fulfilled
+        refused: Refused
+      personal_data_affected:
+        'no': 'No'
+        'yes': 'Yes'
+      rights_told:
+        'no': 'No'
+        'yes': 'Yes'
       legal_regime:
         gdpr: GDPR
         uk_gdpr: UK GDPR

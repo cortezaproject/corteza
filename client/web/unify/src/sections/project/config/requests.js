@@ -211,6 +211,7 @@ export const FIELD_GROUPS = {
             'portability',
             'objection',
             'breach_assessment',
+            'complaint',
           ],
         },
         { key: 'legal_regime', options: ['gdpr', 'uk_gdpr', 'eprivacy', 'ccpa_cpra', 'other'] },
@@ -238,7 +239,9 @@ export const FIELD_GROUPS = {
       key: 'legalTiming',
       fields: [
         { key: 'received_at', kind: 'datetime' },
-        { key: 'statutory_due_at', kind: 'datetime' },
+        { key: 'statutory_due_at', kind: 'due' },
+        { key: 'extension_told_at', kind: 'datetime' },
+        { key: 'extension_reasons', kind: 'text', perRequest: true },
       ],
     },
     {
@@ -328,16 +331,36 @@ export const FIELD_GROUPS = {
   ],
 }
 
-// The field that names what kind of request of its type one is.
-// The field a request must answer before it is resolved: whether an incident
-// is a serious incident under EU AI Act Art. 73, and whether a breach
-// assessment must be notified under GDPR Art. 33. Empty when its type asks
-// neither.
-export const regulatoryCheck = (type, fields = {}) => {
-  if (type === 'incident') return 'serious_incident_art73'
-  if (type === 'privacy_request' && fields.privacy_request_type === 'breach_assessment')
-    return 'authority_notification_art33'
-  return ''
+// Whether an incident about system asks the EU AI Act Art. 73 question: one
+// about a high-risk or prohibited system, or one not linked to a system or
+// about one not yet classified, as a serious incident cannot then be ruled
+// out.
+export const asksArt73 = system =>
+  !system || ['', 'high', 'prohibited'].includes(system.riskClass || '')
+
+// The fields a request answers before it is resolved, in the order they are
+// asked, system being the AI system it is about: an incident whether personal
+// data was affected, when it is a privacy or security incident or names
+// affected data, and whether it is a serious incident under EU AI Act Art. 73
+// as asksArt73 says; a breach assessment whether it must be notified under
+// GDPR Art. 33; a data subject's request how it was answered (GDPR Art.
+// 12(4)). None for other requests.
+export const regulatoryChecks = (type, fields = {}, system = null) => {
+  if (type === 'incident') {
+    const out = []
+    if (
+      ['privacy', 'security'].includes(fields.incident_category) ||
+      (fields.affected_data_categories || '').trim()
+    )
+      out.push('personal_data_affected')
+    if (asksArt73(system)) out.push('serious_incident_art73')
+    return out
+  }
+  if (type === 'privacy_request') {
+    if (fields.privacy_request_type === 'breach_assessment') return ['authority_notification_art33']
+    if (fields.privacy_request_type !== 'complaint') return ['privacy_outcome']
+  }
+  return []
 }
 
 // A serious incident's Art. 73 cases, by the days its report is due after
@@ -345,22 +368,29 @@ export const regulatoryCheck = (type, fields = {}) => {
 // 73(3)), a death (Art. 73(4)), any other (Art. 73(2)).
 export const ART73_CASES = { widespread: 2, death: 10, other: 15 }
 
+// How a data subject's request was answered; anything short of fulfilled
+// gives its reasons and tells the person their rights (GDPR Art. 12(4)).
+export const PRIVACY_OUTCOMES = ['fulfilled', 'partly_fulfilled', 'refused']
+
 // The follow-up a regulatory answer asks before the request is resolved: a
 // serious incident's Art. 73 case. Empty when it asks none.
 export const regulatoryFollowUp = (type, fields = {}) =>
-  regulatoryCheck(type, fields) === 'serious_incident_art73' &&
-  fields.serious_incident_art73 === 'yes'
-    ? 'serious_incident_case'
-    : ''
+  type === 'incident' && fields.serious_incident_art73 === 'yes' ? 'serious_incident_case' : ''
 
-// Whether the request has answered what it must before it is resolved: its
-// regulatory question, and the follow-up that answer asks.
-export const regulatoryAnswered = (type, fields = {}) => {
-  const key = regulatoryCheck(type, fields)
-  const follow = regulatoryFollowUp(type, fields)
-  return (!key || !!fields[key]) && (!follow || !!fields[follow])
-}
+// Whether the request has answered what regulatoryChecks asks before it is
+// resolved: a serious incident names its Art. 73 case too, and a request not
+// wholly fulfilled its reasons and that the person was told their rights.
+export const regulatoryAnswered = (type, fields = {}, system = null) =>
+  regulatoryChecks(type, fields, system).every(key => {
+    const answer = fields[key]
+    if (!answer) return false
+    if (key === 'serious_incident_art73' && answer === 'yes') return !!fields.serious_incident_case
+    if (key === 'privacy_outcome' && answer !== 'fulfilled')
+      return !!(fields.refusal_reasons || '').trim() && fields.rights_told === 'yes'
+    return true
+  })
 
+// The field that names what kind of request of its type one is.
 export const CATEGORY_FIELD = {
   incident: 'incident_category',
   feature_request: 'category',
@@ -370,11 +400,15 @@ export const CATEGORY_FIELD = {
   issue_backlog: 'issue_type',
 }
 
+// Whether a template may preset a field: never a moment, a date the clock
+// sets or what only one request can say.
+const inTemplate = f => !['datetime', 'due'].includes(f.kind) && !f.perRequest
+
 // A type's field groups; for a template, without the fields only a filed
 // request can know.
 export const fieldGroups = (type, template = false) =>
   (FIELD_GROUPS[type] || [])
-    .map(g => (template ? { ...g, fields: g.fields.filter(f => f.kind !== 'datetime') } : g))
+    .map(g => (template ? { ...g, fields: g.fields.filter(inTemplate) } : g))
     .filter(g => g.fields.length)
 
 // How many fields the folded groups hold.
@@ -466,6 +500,7 @@ export const requestFromApi = raw => ({
   test: !!raw.test,
   type: raw.type || '',
   revisionID: id(raw.revisionID),
+  lastRevisionID: id(raw.lastRevisionID),
   versions: strings(raw.versions),
   archived: !!raw.archived,
   title: raw.title || '',

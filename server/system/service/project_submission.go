@@ -208,8 +208,16 @@ func (svc *projectSubmission) Generate(ctx context.Context, in SubmissionGenerat
 type regulatoryReport struct {
 	regime, obligation string
 	// due is how long after awareness the report is due, and dueNote why,
-	// by the case the request names.
-	due func(fields map[string]string) (time.Duration, string)
+	// by the case the request names and the role its AI system is held in.
+	due func(fields map[string]string, deployer bool) (time.Duration, string)
+}
+
+const art73Deployer = "As a deployer, tell the provider first, then the importer or distributor and the market surveillance authority, immediately (Art. 26(5)). "
+
+// deployerOnly reports whether the organisation holds sys only as its
+// deployer.
+func deployerOnly(sys *types.ProjectAiSystem) bool {
+	return sys != nil && sys.Meta.Classification != nil && sys.Meta.Classification.Role == "deployer"
 }
 
 const art73Initial = "; an initial report may be incomplete and completed later (Art. 73(5))"
@@ -220,36 +228,51 @@ const art73Initial = "; an initial report may be incomplete and completed later 
 var regulatoryReports = map[string]regulatoryReport{
 	types.SeriousIncidentField: {
 		regime: types.ComplyRegimeEuAiAct, obligation: "art73",
-		due: func(fields map[string]string) (time.Duration, string) {
+		due: func(fields map[string]string, deployer bool) (time.Duration, string) {
+			lead := ""
+			if deployer {
+				lead = art73Deployer
+			}
 			switch fields[types.SeriousIncidentCaseField] {
 			case "widespread":
-				return 2 * 24 * time.Hour, "2 days from awareness, for a widespread infringement or a serious and irreversible disruption of critical infrastructure (Art. 73(3))" + art73Initial
+				return 2 * 24 * time.Hour, lead + "2 days from awareness, for a widespread infringement or a serious and irreversible disruption of critical infrastructure (Art. 73(3))" + art73Initial
 			case "death":
-				return 10 * 24 * time.Hour, "10 days from awareness, as a person died (Art. 73(4))" + art73Initial
+				return 10 * 24 * time.Hour, lead + "10 days from awareness, as a person died (Art. 73(4))" + art73Initial
 			}
-			return 15 * 24 * time.Hour, "15 days from awareness (Art. 73(2))" + art73Initial
+			return 15 * 24 * time.Hour, lead + "15 days from awareness (Art. 73(2))" + art73Initial
 		},
 	},
 	types.BreachNotificationField: {
 		regime: types.ComplyRegimeGdpr, obligation: "gdpr_breach",
-		due: func(map[string]string) (time.Duration, string) {
+		due: func(map[string]string, bool) (time.Duration, string) {
 			return 72 * time.Hour, "72 hours from awareness to the supervisory authority, with the reasons for any delay past them (Art. 33(1)); the people affected without undue delay where the risk to them is high (Art. 34)"
 		},
 	},
 }
 
 // FileRegulatoryReport opens the draft report request r owes once it is
-// resolved answering its regulatory question yes, unless one is open
-// already: an incident's Art. 73 report, a breach assessment's Art. 33
+// resolved answering a regulatory question it was asked yes, unless one is
+// open already: an incident's Art. 73 report, a breach assessment's Art. 33
 // record. The obligation follows from the request, so it is filed for whoever
 // resolved it whatever they may edit in Comply; its rows are read as far as
 // they may read. A test request files nothing.
 func (svc *projectSubmission) FileRegulatoryReport(ctx context.Context, r *types.ProjectRequest) (*types.ProjectSubmission, error) {
-	field := r.RegulatoryCheck()
-	rep, ok := regulatoryReports[field]
-	if !ok || r.Test || !r.Resolved() || r.Meta.Fields[field] != "yes" {
+	if r.Test || !r.Resolved() {
 		return nil, nil
 	}
+	sys, err := svc.aiSystemOf(ctx, r.RevisionID, r.AiSystemID)
+	if err != nil {
+		return nil, err
+	}
+	for _, field := range r.RegulatoryChecks(sys) {
+		if rep, ok := regulatoryReports[field]; ok && r.Meta.Fields[field] == "yes" {
+			return svc.fileRegulatoryReport(ctx, r, rep, sys)
+		}
+	}
+	return nil, nil
+}
+
+func (svc *projectSubmission) fileRegulatoryReport(ctx context.Context, r *types.ProjectRequest, rep regulatoryReport, sys *types.ProjectAiSystem) (*types.ProjectSubmission, error) {
 	set, _, err := store.SearchProjectSubmissions(ctx, svc.store, types.ProjectSubmissionFilter{
 		ProjectID: r.ProjectID, RequestID: r.ID, Regime: rep.regime, Obligation: rep.obligation,
 	})
@@ -260,11 +283,7 @@ func (svc *projectSubmission) FileRegulatoryReport(ctx context.Context, r *types
 		return set[0], nil
 	}
 
-	sys, err := svc.aiSystemOf(ctx, r.RevisionID, r.AiSystemID)
-	if err != nil {
-		return nil, err
-	}
-	dueIn, dueNote := rep.due(r.Meta.Fields)
+	dueIn, dueNote := rep.due(r.Meta.Fields, deployerOnly(sys))
 	in := SubmissionGenerate{
 		ProjectID:  r.RevisionID,
 		RequestID:  r.ID,

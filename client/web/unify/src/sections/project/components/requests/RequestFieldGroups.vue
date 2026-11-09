@@ -33,6 +33,17 @@
           :data-test-id="`${idPrefix}-field-${f.key}`"
           @update:model-value="set(f.key, $event)"
         />
+        <p
+          v-else-if="f.kind === 'due'"
+          :id="`${idPrefix}-field-${f.key}`"
+          class="min-h-9 flex flex-col justify-center text-sm"
+          :data-test-id="`${idPrefix}-field-${f.key}`"
+        >
+          <span class="text-color">
+            {{ formatDate(modelValue[f.key], locale) || $t(`${T}.record.dueFromClock`) }}
+          </span>
+          <span class="text-caption">{{ $t(`${T}.record.dueHint`) }}</span>
+        </p>
         <InputText
           v-else
           :id="`${idPrefix}-field-${f.key}`"
@@ -50,10 +61,13 @@
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { fieldGroups } from '../../config/requests'
+import { formatDate } from '../../utils/time'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 const { CInputSelect } = components
+const { locale } = useI18n()
 
 // The canonical fields a request type adds to the envelope, group by group,
 // each group a full-width row of its own inside the caller's grid. Folded groups show once `showAll` is set, or while

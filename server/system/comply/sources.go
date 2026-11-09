@@ -133,6 +133,7 @@ var sources = map[string]source{
 
 	"incidents":       requestsText(types.ProjectRequestIncident, "incident", "incidents"),
 	"privacyRequests": requestsText(types.ProjectRequestPrivacy, "privacy request", "privacy requests"),
+	"complaints":      complaintsText,
 	"breaches":        breachesText,
 	"reviews":         requestsText(types.ProjectRequestReview, "review", "reviews"),
 	"tasks":           requestsText(types.ProjectRequestTask, "task", "tasks"),
@@ -475,6 +476,26 @@ func requestsText(kind, one, many string) source {
 		}
 		return fmt.Sprintf("%s, %d resolved: %s", countText(len(refs), one, many), resolved, listText(refs, maxListed))
 	}
+}
+
+// complaintsText is the chain's data protection complaints, with how many
+// were acknowledged within the 30 days UK DPA 2018 s.164A allows.
+func complaintsText(f *Facts) string {
+	var refs []string
+	inTime := 0
+	for _, r := range f.Requests {
+		if r.Type != types.ProjectRequestPrivacy || r.Meta.Fields["privacy_request_type"] != "complaint" {
+			continue
+		}
+		refs = append(refs, r.Ref()+" "+r.Title)
+		if r.RespondedAt != nil && !r.RespondedAt.After(r.AwareAt().Add(time.Duration(types.ComplaintAckMins)*time.Minute)) {
+			inTime++
+		}
+	}
+	if len(refs) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s, %d acknowledged within 30 days: %s", countText(len(refs), "complaint", "complaints"), inTime, listText(refs, maxListed))
 }
 
 // breachesText is the chain's breach assessments, each with whether it had to

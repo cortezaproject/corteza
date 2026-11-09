@@ -110,7 +110,11 @@
           <p v-else class="text-sm text-muted-color" data-test-id="request-parent-gone">
             {{ $t(`${T}.family.parentGone`) }}
           </p>
-          <div class="flex flex-col gap-0.5" data-test-id="request-parent-required">
+          <div
+            v-if="draft.type === 'issue_backlog'"
+            class="flex flex-col gap-0.5"
+            data-test-id="request-parent-required"
+          >
             <span :class="LABEL">{{ $t(`${T}.family.required`) }}</span>
             <span class="text-item-title">
               {{ $t(`${T}.family.${draft.blocksParent ? 'blocks' : 'blocksNot'}`) }}
@@ -162,6 +166,25 @@
             <i class="pi pi-inbox text-xs" />
             {{ fromLine }}
           </span>
+        </section>
+
+        <section v-if="breachAssessments.length" :class="CARD" data-test-id="request-breach">
+          <PartHeading :title="$t(`${T}.family.breach`)" />
+          <ul class="flex flex-col gap-1.5">
+            <li v-for="r in breachAssessments" :key="r.id">
+              <RouterLink
+                :to="requestRoute(r)"
+                class="flex flex-wrap items-center gap-2 rounded-lg border border-surface px-3 py-2 text-sm transition-colors hover:bg-emphasis"
+                :data-test-id="`request-breach-${r.id}`"
+              >
+                <span class="font-semibold text-color">{{ r.ref }}</span>
+                <span class="flex-1 min-w-0 text-color whitespace-normal break-words">
+                  {{ r.title }}
+                </span>
+                <CPill :tone="STATUS_TONE[r.status]">{{ statusLabel(r.status) }}</CPill>
+              </RouterLink>
+            </li>
+          </ul>
         </section>
 
         <section v-if="backlog.length" :class="CARD" data-test-id="request-backlog">
@@ -545,37 +568,80 @@
             </div>
             <template v-if="editable">
               <div
-                v-if="resolving && regulatoryKey"
-                class="flex flex-col gap-2 rounded-lg border border-surface p-3"
+                v-if="resolving && regulatoryKeys.length"
+                class="flex flex-col gap-3 rounded-lg border border-surface p-3"
                 data-test-id="request-regulatory"
               >
                 <span class="text-item-title">{{ $t(`${T}.status.regulatory.title`) }}</span>
-                <span class="text-body">
-                  {{ $t(`${T}.status.regulatory.${regulatoryKey}`) }}
-                </span>
-                <CSegmented
-                  option-value="key"
-                  :model-value="draft.fields[regulatoryKey] || ''"
-                  :options="answerOptions"
-                  class="self-start"
-                  :test-id="`request-regulatory-${regulatoryKey}`"
-                  @update:model-value="answerRegulatory"
-                />
-                <template v-if="followUpKey">
-                  <span class="text-body">
-                    {{ $t(`${T}.status.regulatory.${followUpKey}`) }}
+                <div v-for="key in regulatoryKeys" :key="key" class="flex flex-col gap-2">
+                  <span class="text-body">{{ $t(`${T}.status.regulatory.${key}`) }}</span>
+                  <span v-if="key === 'serious_incident_art73'" class="text-caption">
+                    {{ $t(`${T}.status.regulatory.seriousDefinition`) }}
                   </span>
-                  <CInputChoices
-                    buttons
-                    layout="column"
-                    :model-value="draft.fields[followUpKey] || null"
-                    :options="caseOptions"
-                    :data-test-id="`request-regulatory-${followUpKey}`"
-                    @update:model-value="
-                      draft.fields = { ...draft.fields, [followUpKey]: $event || '' }
-                    "
+                  <CSegmented
+                    option-value="key"
+                    :model-value="draft.fields[key] || ''"
+                    :options="key === 'privacy_outcome' ? outcomeOptions : answerOptions"
+                    class="self-start"
+                    :test-id="`request-regulatory-${key}`"
+                    @update:model-value="answerRegulatory(key, $event)"
                   />
-                </template>
+                  <span
+                    v-if="key === 'personal_data_affected' && draft.fields[key] === 'yes'"
+                    class="text-caption"
+                    data-test-id="request-regulatory-breach-note"
+                  >
+                    {{ $t(`${T}.status.regulatory.breachNote`) }}
+                  </span>
+                  <template v-if="key === 'serious_incident_art73' && followUpKey">
+                    <span class="text-body">
+                      {{ $t(`${T}.status.regulatory.${followUpKey}`) }}
+                    </span>
+                    <CInputChoices
+                      buttons
+                      layout="column"
+                      :model-value="draft.fields[followUpKey] || null"
+                      :options="caseOptions"
+                      :data-test-id="`request-regulatory-${followUpKey}`"
+                      @update:model-value="
+                        draft.fields = { ...draft.fields, [followUpKey]: $event || '' }
+                      "
+                    />
+                    <span
+                      v-if="linkedSystem?.classification?.role === 'deployer'"
+                      class="text-caption"
+                      data-test-id="request-regulatory-deployer-note"
+                    >
+                      {{ $t(`${T}.status.regulatory.deployerNote`) }}
+                    </span>
+                  </template>
+                  <template
+                    v-if="
+                      key === 'privacy_outcome' &&
+                      draft.fields[key] &&
+                      draft.fields[key] !== 'fulfilled'
+                    "
+                  >
+                    <MarkdownTextarea
+                      :model-value="draft.fields.refusal_reasons || ''"
+                      rows="2"
+                      auto-resize
+                      :placeholder="$t(`${T}.status.regulatory.refusalReasons`)"
+                      data-test-id="request-regulatory-refusal_reasons"
+                      @update:model-value="
+                        draft.fields = { ...draft.fields, refusal_reasons: $event }
+                      "
+                    />
+                    <CCheckbox
+                      :model-value="draft.fields.rights_told === 'yes'"
+                      :label="$t(`${T}.status.regulatory.rightsTold`)"
+                      data-test-id="request-regulatory-rights_told"
+                      @update:model-value="
+                        draft.fields = { ...draft.fields, rights_told: $event ? 'yes' : '' }
+                      "
+                    />
+                  </template>
+                </div>
               </div>
               <MarkdownTextarea
                 v-if="resolving"
@@ -609,8 +675,13 @@
               class="text-sm text-color"
               :source="draft.resolution"
             />
-            <p v-if="answeredLine" class="text-body" data-test-id="request-regulatory-answer">
-              {{ answeredLine }}
+            <p
+              v-for="a in answeredLines"
+              :key="a.key"
+              class="text-body"
+              :data-test-id="`request-regulatory-answer-${a.key}`"
+            >
+              {{ a.line }}
             </p>
           </section>
 
@@ -762,10 +833,11 @@ import {
   CATEGORY_FIELD,
   isResolved,
   PRIORITY_TONE,
-  regulatoryCheck,
+  regulatoryChecks,
   regulatoryFollowUp,
   regulatoryAnswered,
   ART73_CASES,
+  PRIVACY_OUTCOMES,
   requestFromApi,
   requestPayload,
   requestSnapshot,
@@ -819,6 +891,7 @@ const props = defineProps({
 const emit = defineEmits(['saved', 'back'])
 
 const {
+  CCheckbox,
   CInputChoices,
   CInputSelect,
   CInputTags,
@@ -988,8 +1061,8 @@ const resolving = computed(() => draft.value?.status === 'in_progress')
 
 // The regulatory question the request answers before it is resolved, and
 // the answer once given; resolving waits for both it and the note.
-const regulatoryKey = computed(() =>
-  draft.value ? regulatoryCheck(draft.value.type, draft.value.fields) : '',
+const regulatoryKeys = computed(() =>
+  draft.value ? regulatoryChecks(draft.value.type, draft.value.fields, linkedSystem.value) : [],
 )
 const answerOptions = computed(() =>
   ['no', 'yes'].map(key => ({ key, label: t(`${T}.status.regulatory.answers.${key}`) })),
@@ -1007,24 +1080,41 @@ const caseOptions = computed(() =>
     testId: `request-regulatory-serious_incident_case-${value}`,
   })),
 )
-// An answer that asks no follow-up drops the follow-up's earlier answer.
-const answerRegulatory = answer => {
-  const fields = { ...draft.value.fields, [regulatoryKey.value]: answer }
+const outcomeOptions = computed(() =>
+  PRIVACY_OUTCOMES.map(key => ({ key, label: t(`${T}.status.regulatory.outcomes.${key}`) })),
+)
+// An answer drops what only an earlier answer asked: a serious incident's
+// case, a refusal's reasons and rights.
+const answerRegulatory = (key, answer) => {
+  const fields = { ...draft.value.fields, [key]: answer }
   if (!regulatoryFollowUp(draft.value.type, fields)) delete fields.serious_incident_case
+  if (key === 'privacy_outcome' && answer === 'fulfilled') {
+    delete fields.refusal_reasons
+    delete fields.rights_told
+  }
   draft.value.fields = fields
 }
-const answeredLine = computed(() => {
-  const key = regulatoryKey.value
-  const answer = key && draft.value.fields[key]
-  if (!answer || resolving.value) return ''
-  const line = t(`${T}.status.regulatory.answered.${key}`, {
-    answer: t(`${T}.status.regulatory.answers.${answer}`),
-  })
-  const kind = followUpKey.value && draft.value.fields[followUpKey.value]
-  return kind ? `${line} · ${t(`${T}.status.regulatory.cases.${kind}`)}` : line
+// The answers given, one line each, once the request is no longer resolving.
+const answeredLines = computed(() => {
+  if (resolving.value || !draft.value) return []
+  return regulatoryKeys.value
+    .filter(key => draft.value.fields[key])
+    .map(key => {
+      const answer = draft.value.fields[key]
+      const label =
+        key === 'privacy_outcome'
+          ? t(`${T}.status.regulatory.outcomes.${answer}`)
+          : t(`${T}.status.regulatory.answers.${answer}`)
+      let line = t(`${T}.status.regulatory.answered.${key}`, { answer: label })
+      const kind = key === 'serious_incident_art73' && draft.value.fields.serious_incident_case
+      if (kind) line = `${line} · ${t(`${T}.status.regulatory.cases.${kind}`)}`
+      return { key, line }
+    })
 })
 const mayResolve = computed(
-  () => !!draft.value.resolution.trim() && regulatoryAnswered(draft.value.type, draft.value.fields),
+  () =>
+    !!draft.value.resolution.trim() &&
+    regulatoryAnswered(draft.value.type, draft.value.fields, linkedSystem.value),
 )
 
 const stepAt = computed(() => STEPS.indexOf(STEP_OF[draft.value.status] || draft.value.status))
@@ -1033,6 +1123,10 @@ const stepAt = computed(() => STEPS.indexOf(STEP_OF[draft.value.status] || draft
 
 const scenarios = ref([])
 const systems = ref([])
+// The AI system the request is about, as loaded; null when it names none.
+const linkedSystem = computed(() =>
+  draft.value?.aiSystemID ? systems.value.find(s => s.id === draft.value.aiSystemID) || null : null,
+)
 
 // The scenarios and AI systems of the version the request was raised on.
 const loadRefs = async () => {
@@ -1203,12 +1297,15 @@ const requestRoute = r =>
 // The request a backlog item belongs to, while it is readable, and the backlog
 // items of any other request.
 const parent = ref(null)
-const backlog = ref([])
+const children = ref([])
+// Its backlog items, and the breach assessment its incident opened.
+const backlog = computed(() => children.value.filter(r => r.type === 'issue_backlog'))
+const breachAssessments = computed(() => children.value.filter(r => r.type === 'privacy_request'))
 const backlogDone = computed(() => backlog.value.filter(r => isResolved(r.status)).length)
 
 const loadFamily = async () => {
   parent.value = null
-  backlog.value = []
+  children.value = []
   const d = draft.value
   if (!d?.id) return
   if (d.parentID) {
@@ -1220,11 +1317,11 @@ const loadFamily = async () => {
   }
   const list = await $SystemAPI.projectRequestList({
     projectID: projectID.value,
-    versionID: String(d.revisionID),
+    versionID: String(d.lastRevisionID || d.revisionID),
     parentID: d.id,
     limit: 100,
   })
-  backlog.value = (list?.set || []).map(requestFromApi)
+  children.value = (list?.set || []).map(requestFromApi)
 }
 
 watch(
@@ -1238,7 +1335,7 @@ watch(
 const reports = ref([])
 
 watch(
-  () => draft.value?.id && regulatoryKey.value && `${draft.value.id}:${draft.value.status}`,
+  () => draft.value?.id && regulatoryKeys.value.length && `${draft.value.id}:${draft.value.status}`,
   async key => {
     reports.value = []
     if (!key) return

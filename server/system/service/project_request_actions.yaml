@@ -172,7 +172,15 @@ errors:
     severity: warning
 
   - error: missingRegulatoryAnswer
-    message: "resolving this request needs its regulatory question answered"
+    message: "resolving this request needs its regulatory questions answered, with the reasons and the rights told when it is not wholly fulfilled"
+    severity: warning
+
+  - error: extensionIncomplete
+    message: "an extension needs both the date the person was told and the reasons they were given"
+    severity: warning
+
+  - error: extensionLate
+    message: "a request can be extended only when the person is told within the first month of its receipt"
     severity: warning
 
   - error: openBacklogItems

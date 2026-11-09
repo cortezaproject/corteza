@@ -3,6 +3,7 @@ package types
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/filter"
@@ -97,7 +98,7 @@ var (
 	ProjectRequestQueues = map[string][]string{
 		ProjectRequestIncident: {"first_line", "ai_behaviour", "problems"},
 		ProjectRequestFeature:  {"feature_requests"},
-		ProjectRequestPrivacy:  {"subject_access", "erasure", "breach"},
+		ProjectRequestPrivacy:  {"subject_access", "erasure", "breach", "complaints"},
 		ProjectRequestTask:     {"operational_tasks"},
 		ProjectRequestReview:   {"oversight_reviews", "post_incident_reviews"},
 		ProjectRequestBacklog:  {"corrective_actions", "fixes", "work_items"},
@@ -123,6 +124,7 @@ var (
 			"affected_data_categories": nil,
 			"serious_incident_art73":   {"no", "yes"},
 			"serious_incident_case":    {"widespread", "death", "other"},
+			"personal_data_affected":   {"no", "yes"},
 		},
 		ProjectRequestFeature: {
 			"category": {
@@ -158,7 +160,7 @@ var (
 		ProjectRequestPrivacy: {
 			"privacy_request_type": {
 				"access", "erasure", "rectification", "restriction", "portability",
-				"objection", "breach_assessment",
+				"objection", "breach_assessment", "complaint",
 			},
 			"legal_regime":                 {"gdpr", "uk_gdpr", "eprivacy", "ccpa_cpra", "other"},
 			"legal_basis":                  nil,
@@ -167,6 +169,11 @@ var (
 			"identity_verification_status": {"not_started", "pending_evidence", "verified", "failed"},
 			"received_at":                  nil,
 			"statutory_due_at":             nil,
+			"extension_told_at":            nil,
+			"extension_reasons":            nil,
+			"privacy_outcome":              {"fulfilled", "partly_fulfilled", "refused"},
+			"refusal_reasons":              nil,
+			"rights_told":                  {"no", "yes"},
 			"data_categories":              nil,
 			"authority_notification_art33": {"no", "yes"},
 		},
@@ -255,19 +262,75 @@ const (
 // (Art. 73(4)), or any other (Art. 73(2)).
 const SeriousIncidentCaseField = "serious_incident_case"
 
-// RegulatoryAnswered reports whether the request has answered the regulatory
-// question its type asks before it is resolved, and, for a serious incident,
-// which Art. 73 case it is.
-func (r ProjectRequest) RegulatoryAnswered() bool {
-	key := r.RegulatoryCheck()
-	if key == "" {
+// PersonalDataField is the incident field answering whether personal data
+// was affected, a yes opening a breach assessment under it;
+// PrivacyOutcomeField the privacy request's, how it was answered.
+const (
+	PersonalDataField   = "personal_data_affected"
+	PrivacyOutcomeField = "privacy_outcome"
+)
+
+// AsksArt73 reports whether an incident about sys asks the EU AI Act Art. 73
+// question: one about a high-risk or prohibited system, or one not linked to
+// a system or about a system not yet classified, as a serious incident
+// cannot then be ruled out.
+func AsksArt73(sys *ProjectAiSystem) bool {
+	if sys == nil {
 		return true
 	}
-	answer := r.Meta.Fields[key]
-	if key == SeriousIncidentField && answer == "yes" {
-		return r.Meta.Fields[SeriousIncidentCaseField] != ""
+	switch sys.RiskClass {
+	case "", AiSystemHigh, AiSystemProhibited:
+		return true
 	}
-	return answer != ""
+	return false
+}
+
+// RegulatoryChecks are the fields a request answers before it is resolved,
+// in the order they are asked, sys being the AI system it is about: an
+// incident whether personal data was affected, when it is a privacy or
+// security incident or names affected data, and whether it is a serious
+// incident under EU AI Act Art. 73 as AsksArt73 says; a breach assessment
+// whether it must be notified under GDPR Art. 33; a data subject's request
+// how it was answered (GDPR Art. 12(4)). None for other requests.
+func (r ProjectRequest) RegulatoryChecks(sys *ProjectAiSystem) []string {
+	f := r.Meta.Fields
+	switch {
+	case r.Type == ProjectRequestIncident:
+		var out []string
+		if c := f["incident_category"]; c == "privacy" || c == "security" || strings.TrimSpace(f["affected_data_categories"]) != "" {
+			out = append(out, PersonalDataField)
+		}
+		if AsksArt73(sys) {
+			out = append(out, SeriousIncidentField)
+		}
+		return out
+	case r.IsBreachAssessment():
+		return []string{BreachNotificationField}
+	case r.Type == ProjectRequestPrivacy && f["privacy_request_type"] != "complaint":
+		return []string{PrivacyOutcomeField}
+	}
+	return nil
+}
+
+// RegulatoryAnswered reports whether the request has answered what
+// RegulatoryChecks asks before it is resolved: a serious incident names its
+// Art. 73 case too, and a request not wholly fulfilled its reasons and that
+// the person was told their right to complain and to a judicial remedy
+// (GDPR Art. 12(4)).
+func (r ProjectRequest) RegulatoryAnswered(sys *ProjectAiSystem) bool {
+	f := r.Meta.Fields
+	for _, key := range r.RegulatoryChecks(sys) {
+		switch answer := f[key]; {
+		case answer == "":
+			return false
+		case key == SeriousIncidentField && answer == "yes" && f[SeriousIncidentCaseField] == "":
+			return false
+		case key == PrivacyOutcomeField && answer != "fulfilled" &&
+			(strings.TrimSpace(f["refusal_reasons"]) == "" || f["rights_told"] != "yes"):
+			return false
+		}
+	}
+	return true
 }
 
 // AwareAt is when the request's organisation became aware of what it
@@ -288,20 +351,6 @@ func (r ProjectRequest) AwareAt() time.Time {
 // personal data breach.
 func (r ProjectRequest) IsBreachAssessment() bool {
 	return r.Type == ProjectRequestPrivacy && r.Meta.Fields["privacy_request_type"] == "breach_assessment"
-}
-
-// RegulatoryCheck is the field a request must answer before it is resolved:
-// whether an incident is a serious incident under EU AI Act Art. 73, and
-// whether a breach assessment must be notified under GDPR Art. 33. Empty
-// when its type asks neither.
-func (r ProjectRequest) RegulatoryCheck() string {
-	switch {
-	case r.Type == ProjectRequestIncident:
-		return SeriousIncidentField
-	case r.IsBreachAssessment():
-		return BreachNotificationField
-	}
-	return ""
 }
 
 // ParseProjectRequestFields reads the fields of a request from their JSON
@@ -331,6 +380,8 @@ func (r *ProjectRequest) Route() string {
 			return "erasure"
 		case "breach_assessment":
 			return "breach"
+		case "complaint":
+			return "complaints"
 		}
 	case ProjectRequestReview:
 		if field["review_type"] == "post_incident" {

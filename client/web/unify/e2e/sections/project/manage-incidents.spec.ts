@@ -185,7 +185,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
       },
     })
     await page.reload()
-    await expect(byTestId(page, 'request-regulatory-answer')).toHaveText(
+    await expect(byTestId(page, 'request-regulatory-answer-serious_incident_art73')).toHaveText(
       'Serious incident under EU AI Act Art. 73: No',
     )
     expect(resolved.resolvedAt).toBeTruthy()

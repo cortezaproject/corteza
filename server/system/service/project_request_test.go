@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strconv"
 	"testing"
@@ -145,7 +146,13 @@ func TestProjectRequest_TypeFields(t *testing.T) {
 		r, err := raise(typ, want.fields)
 		require.NoError(t, err, typ)
 		require.Equal(t, want.ref, r.Ref())
-		require.Equal(t, want.fields, r.Meta.Fields)
+		got := maps.Clone(r.Meta.Fields)
+		if typ == types.ProjectRequestPrivacy {
+			require.Equal(t, r.ResolveBy.UTC().Format(time.RFC3339), got["statutory_due_at"], "a statutory due date is the clock's, whatever was sent")
+			delete(got, "statutory_due_at")
+			delete(want.fields, "statutory_due_at")
+		}
+		require.Equal(t, want.fields, got)
 	}
 
 	for _, c := range []struct {
@@ -250,9 +257,12 @@ func TestProjectRequest_BlockedByItsBacklog(t *testing.T) {
 	require.NoError(t, resolve(), "the optional item still open does not block")
 }
 
-// An incident is resolved only once the Art. 73 question is answered, with its
-// case when it is a serious incident, and a breach assessment only once the
-// Art. 33 one is; other requests ask neither.
+// An incident is resolved only once its questions are answered, Art. 73's
+// with its case when it is a serious incident, unless its system is not
+// high-risk, and personal data's when it is a privacy or security incident; a
+// breach assessment only once Art. 33's is, and a data subject's request
+// once its outcome is, a refusal with its reasons and the rights told; other
+// requests ask nothing.
 func TestProjectRequest_RegulatoryCheck(t *testing.T) {
 	ctx := context.Background()
 	s := newTestWorkItemStore(t)
@@ -268,7 +278,7 @@ func TestProjectRequest_RegulatoryCheck(t *testing.T) {
 		upd.Status, upd.Meta.Resolution = "resolved", "Done"
 		return svc.Update(ctx, &upd)
 	}
-	const unanswered = "resolving this request needs its regulatory question answered"
+	const unanswered = "resolving this request needs its regulatory questions answered, with the reasons and the rights told when it is not wholly fulfilled"
 
 	_, err := resolve(types.ProjectRequestIncident, nil)
 	requireErrMessage(t, err, unanswered)
@@ -285,9 +295,33 @@ func TestProjectRequest_RegulatoryCheck(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = resolve(types.ProjectRequestPrivacy, map[string]string{"privacy_request_type": "access"})
+	requireErrMessage(t, err, unanswered)
+	_, err = resolve(types.ProjectRequestPrivacy, map[string]string{"privacy_request_type": "access", "privacy_outcome": "fulfilled"})
 	require.NoError(t, err, "only a breach assessment asks Art. 33")
+	refused := map[string]string{"privacy_request_type": "access", "privacy_outcome": "refused", "refusal_reasons": "Manifestly unfounded"}
+	_, err = resolve(types.ProjectRequestPrivacy, refused)
+	requireErrMessage(t, err, unanswered)
+	refused["rights_told"] = "yes"
+	_, err = resolve(types.ProjectRequestPrivacy, refused)
+	require.NoError(t, err, "a refusal gives its reasons and tells the person their rights")
+	_, err = resolve(types.ProjectRequestPrivacy, map[string]string{"privacy_request_type": "complaint"})
+	require.NoError(t, err, "a complaint is not a data subject's request")
 	_, err = resolve(types.ProjectRequestTask, nil)
 	require.NoError(t, err)
+
+	_, err = resolve(types.ProjectRequestIncident, map[string]string{"incident_category": "security", "serious_incident_art73": "no"})
+	requireErrMessage(t, err, unanswered)
+	_, err = resolve(types.ProjectRequestIncident, map[string]string{"incident_category": "security", "serious_incident_art73": "no", "personal_data_affected": "no"})
+	require.NoError(t, err, "a security incident says whether personal data was affected")
+
+	minimal := &types.ProjectAiSystem{ID: nextID(), ProjectID: rev.ID, RiskClass: types.AiSystemMinimal}
+	require.NoError(t, store.CreateProjectAiSystem(ctx, s, minimal))
+	r, err := svc.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", AiSystemID: minimal.ID})
+	require.NoError(t, err)
+	upd := *r
+	upd.Status, upd.Meta.Resolution = "resolved", "Done"
+	_, err = svc.Update(ctx, &upd)
+	require.NoError(t, err, "Art. 73 is not asked of an incident about a minimal-risk system")
 
 	_, err = svc.Create(ctx, &types.ProjectRequest{
 		ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", Status: "resolved",
@@ -514,4 +548,89 @@ func TestProjectRequest_SLAHot(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, set, 1)
 	require.Equal(t, late.ID, set[0].ID)
+}
+
+// Resolving an incident that affected personal data opens one breach
+// assessment under it, received when the incident was detected, so its 72
+// hours run from then; resolving it again opens no second, and "no" opens
+// none.
+func TestProjectRequest_PersonalDataOpensBreachAssessment(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true}}
+
+	detected := time.Now().UTC().Add(-6 * time.Hour).Truncate(time.Minute)
+	raise := func(affected string) *types.ProjectRequest {
+		t.Helper()
+		r, err := svc.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "Export link left public",
+			Meta: types.ProjectRequestMeta{Fields: map[string]string{"incident_category": "security", "detected_at": detected.Format(time.RFC3339)}}})
+		require.NoError(t, err)
+		upd := *r
+		upd.Status, upd.Meta.Resolution = "resolved", "Link revoked"
+		upd.Meta.Fields = map[string]string{"incident_category": "security", "detected_at": detected.Format(time.RFC3339),
+			types.PersonalDataField: affected, types.SeriousIncidentField: "no"}
+		r, err = svc.Update(ctx, &upd)
+		require.NoError(t, err)
+		return r
+	}
+	children := func(r *types.ProjectRequest) types.ProjectRequestSet {
+		t.Helper()
+		set, _, err := store.SearchProjectRequests(ctx, s, types.ProjectRequestFilter{ProjectID: r.ProjectID, ParentID: r.ID, Test: filter.StateInclusive})
+		require.NoError(t, err)
+		return set
+	}
+
+	inc := raise("yes")
+	set := children(inc)
+	require.Len(t, set, 1)
+	ba := set[0]
+	require.True(t, ba.IsBreachAssessment())
+	require.Equal(t, "breach", ba.Queue)
+	require.Equal(t, inc.Test, ba.Test)
+	require.Equal(t, "Personal data breach: Export link left public", ba.Title)
+	require.Equal(t, detected, ba.AwareAt(), "received when the incident was detected")
+	require.Equal(t, detected.Add(72*time.Hour), *ba.ResolveBy, "72 hours from the detection")
+
+	reopened := *inc
+	reopened.Status = "assigned"
+	r, err := svc.Update(ctx, &reopened)
+	require.NoError(t, err)
+	again := *r
+	again.Status = "resolved"
+	_, err = svc.Update(ctx, &again)
+	require.NoError(t, err)
+	require.Len(t, children(inc), 1, "resolving it again opens no second")
+
+	require.Empty(t, children(raise("no")))
+}
+
+// An extension names both when the person was told and why, and is told
+// within the first month of receipt.
+func TestProjectRequest_Extension(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true, areas: []string{"manage.privacy"}}}
+
+	received := time.Date(2026, 8, 10, 9, 0, 0, 0, time.UTC)
+	r, err := svc.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestPrivacy, Title: "Access to claim records",
+		Meta: types.ProjectRequestMeta{Fields: map[string]string{"privacy_request_type": "access", "received_at": received.Format(time.RFC3339)}}})
+	require.NoError(t, err)
+
+	extend := func(told time.Time, reasons string) (*types.ProjectRequest, error) {
+		upd := *r
+		upd.Meta.Fields = map[string]string{"privacy_request_type": "access", "received_at": received.Format(time.RFC3339),
+			types.ExtensionToldField: told.Format(time.RFC3339), types.ExtensionReasonsField: reasons}
+		return svc.Update(ctx, &upd)
+	}
+	_, err = extend(time.Date(2026, 8, 20, 10, 0, 0, 0, time.UTC), "")
+	requireErrMessage(t, err, "an extension needs both the date the person was told and the reasons they were given")
+	_, err = extend(time.Date(2026, 9, 12, 10, 0, 0, 0, time.UTC), "Records span three claim systems")
+	requireErrMessage(t, err, "a request can be extended only when the person is told within the first month of its receipt")
+
+	r, err = extend(time.Date(2026, 8, 20, 10, 0, 0, 0, time.UTC), "Records span three claim systems")
+	require.NoError(t, err)
+	require.True(t, r.Extended())
+	require.Equal(t, time.Date(2026, 11, 10, 9, 0, 0, 0, time.UTC), *r.ResolveBy, "three months from receipt")
 }

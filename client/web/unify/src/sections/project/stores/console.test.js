@@ -368,6 +368,7 @@ describe('useConsoleStore', () => {
       'privacy.subjectAccess': 0,
       'privacy.erasure': 0,
       'privacy.breach': 0,
+      'privacy.complaints': 0,
       'reviews.oversightReviews': 0,
       'reviews.postIncidentReviews': 0,
       'backlog.correctiveActions': 0,

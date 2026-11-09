@@ -120,6 +120,7 @@ export const QUEUES = {
     ['subjectAccess', 'pi-user'],
     ['erasure', 'pi-eraser'],
     ['breach', 'pi-exclamation-circle'],
+    ['complaints', 'pi-comments'],
   ],
   tasks: [['operationalTasks', 'pi-check-square']],
   reviews: [
