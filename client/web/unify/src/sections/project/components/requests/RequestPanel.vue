@@ -36,9 +36,6 @@
             <span class="font-mono text-sm text-muted-color" data-test-id="request-context-ref">
               {{ draft.ref }}
             </span>
-            <CTypeChip :icon="categoryIcon" data-test-id="request-context-type">
-              {{ kindLabel }}
-            </CTypeChip>
             <CPill :tone="PRIORITY_TONE[priority]" data-test-id="request-context-priority">
               {{ $t(`${T}.priorities.${priority}`) }}
             </CPill>
@@ -763,7 +760,7 @@ import {
 } from '../../config/requests'
 import { STATUS_TONE as REPORT_TONE, regimeByKey, submissionFromApi } from '../../config/comply'
 import { classFor, LEVELS, priorityFor } from '../../config/sla'
-import { queuesOf, stageByKey } from '../../config/stages'
+import { queuesOf } from '../../config/stages'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useConsoleStore } from '../../stores/console'
@@ -804,8 +801,7 @@ const props = defineProps({
 
 const emit = defineEmits(['saved', 'back'])
 
-const { CInputSelect, CInputTags, CInputUser, CPill, CSaveConflictDialog, CSegmented, CTypeChip } =
-  components
+const { CInputSelect, CInputTags, CInputUser, CPill, CSaveConflictDialog, CSegmented } = components
 
 const T = 'project.console.requests'
 const PRIVACY = 'privacy_request'
@@ -1378,10 +1374,6 @@ function confirmTriage() {
   draft.value.untriaged = false
   saving.save()
 }
-
-const categoryIcon = computed(
-  () => stageByKey('manage').sections.find(s => s.key === typeSection(draft.value.type))?.icon,
-)
 
 const facts = computed(() => {
   const d = draft.value
