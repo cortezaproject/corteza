@@ -2,7 +2,7 @@
 layout: home
 
 hero:
-  name: Human
+  name: '@Human'
   text: Build the apps your work runs on.
   tagline: Data models, pages, automations and AI agents in one open platform. Start in ten minutes, then go as deep as you need.
   actions:
@@ -10,7 +10,7 @@ hero:
       text: Quickstart
       link: /get-started/quickstart
     - theme: alt
-      text: What is Human?
+      text: What is @Human?
       link: /get-started/
 
 features:

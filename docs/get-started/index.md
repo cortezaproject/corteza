@@ -1,11 +1,11 @@
 ---
-title: What is Human
+title: What is @Human
 description: An open platform for building business apps, automations and AI agents.
 ---
 
-# What is Human
+# What is @Human
 
-Human is an open platform for building the software a team runs on: the data it
+@Human is an open platform for building the software a team runs on: the data it
 keeps, the screens people work in, the automations that move work along, and
 the AI agents that help with it. You assemble these in the browser, and they
 all share one permission model.
@@ -36,8 +36,8 @@ never do more than the person it acts for.
 
 ## Where to go next
 
-- [**Quickstart**](./quickstart): run Human with Docker and sign in.
+- [**Quickstart**](./quickstart): run @Human with Docker and sign in.
 - [**Core concepts**](./concepts): the handful of terms the rest of these docs use.
 - [**How building works**](./building): how data, pages, automation and agents
   fit together.
-- [**The platform**](/platform/): each part of Human in more detail.
+- [**The platform**](/platform/): each part of @Human in more detail.

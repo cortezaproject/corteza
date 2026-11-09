@@ -5,12 +5,12 @@ description: What a chatbot is, the journey of steps it takes visitors through, 
 
 # Chatbots
 
-A **chatbot** is a chat widget for people outside Human, such as visitors to
+A **chatbot** is a chat widget for people outside @Human, such as visitors to
 your website. Where an [agent](./agents) is open-ended, a chatbot follows a
 **journey**: a fixed sequence of steps that can greet the visitor, collect
 details, ask for consent and then hand them to an agent for a live
 conversation. At any point in a conversation the visitor can ask for a person,
-and an operator in Human can take over.
+and an operator in @Human can take over.
 
 You build chatbots in the **Chatbot** application.
 
@@ -44,7 +44,7 @@ a name, a handle and a type:
 | **Conversation**   | A live conversation with an **Agent**, optionally opened with an initial prompt.                           |
 
 The agent in a **Conversation** step must have **Enable System Invocation** on
-and a **Service Account** set, because no Human user is present: the agent acts
+and a **Service Account** set, because no @Human user is present: the agent acts
 as that service account. See [Agents](./agents#invocation).
 
 Every step can run a TAQ around it. A **Before automation** runs before the

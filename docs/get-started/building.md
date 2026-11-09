@@ -1,6 +1,6 @@
 ---
 title: How building works
-description: How data, pages, automation, agents and permissions fit together when you build on Human.
+description: How data, pages, automation, agents and permissions fit together when you build on @Human.
 ---
 
 <script setup>
@@ -9,7 +9,7 @@ import LayerStack from '../.vitepress/theme/components/diagrams/LayerStack.vue'
 
 # How building works
 
-Everything you build on Human is made from the same few layers. You rarely use
+Everything you build on @Human is made from the same few layers. You rarely use
 all of them at once, and you can add each one later. This page explains what
 each layer is for and how they connect.
 
@@ -82,7 +82,7 @@ never do more than that person can.
 
 ## Next
 
-- [The platform](/platform/): each part of Human in more detail.
+- [The platform](/platform/): each part of @Human in more detail.
 - [Core concepts](./concepts): the vocabulary in one place.
 - [Expressions](/reference/expressions/): the formula language for fields and
   roles.

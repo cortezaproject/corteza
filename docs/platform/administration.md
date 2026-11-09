@@ -11,7 +11,7 @@ import PermissionOrder from '../.vitepress/theme/components/diagrams/PermissionO
 
 The **Admin Area** is where an instance is configured as a whole: who can sign
 in, what they may do, which applications they see, which models and external
-services Human can reach, and what has happened. You find it under **Admin
+services @Human can reach, and what has happened. You find it under **Admin
 Area** in the menu.
 
 The Admin Area's sidebar is grouped into **System**, **Compose**,
@@ -40,7 +40,7 @@ and come back if it is restored.
 Some roles are not assigned by hand:
 
 - **Context roles** apply to a user only in relation to a particular resource.
-  Human ships with **Owner**, **Creator**, **Updater** and **Deleter**, which
+  @Human ships with **Owner**, **Creator**, **Updater** and **Deleter**, which
   apply to the user who owns, created, last updated or deleted a record,
   and **Agent Creator**, which applies to the agent that created a resource.
   They let you say, for example, "people may edit the records they own".
@@ -72,7 +72,7 @@ module or _execute_ on a TAQ. Each role can have a rule for each operation:
 | **Inherit** | No rule; the decision is left to other rules and roles. |
 
 A rule can apply to every resource of a kind (every module) or to one resource
-(this module). When Human checks an operation, it decides like this:
+(this module). When @Human checks an operation, it decides like this:
 
 <PermissionOrder />
 
@@ -84,7 +84,7 @@ own permissions button, for rules that apply to that resource alone. The grid
 can also evaluate permissions for a user or a combination of roles, to see
 what they would actually be allowed to do.
 
-Everything in Human is checked this way, including what TAQs and agents do:
+Everything in @Human is checked this way, including what TAQs and agents do:
 they act as a user and get that user's permissions. The
 [permissions reference](/reference/permissions/) lists every operation.
 
@@ -102,7 +102,7 @@ Anthropic, Mistral or OpenAI-compatible endpoint and its API key. See
 
 ## Connections and data sources
 
-- **Connections** link Human to external services. A configured connection can
+- **Connections** link @Human to external services. A configured connection can
   add its operations as TAQ steps and its webhook events as TAQ triggers, so
   automations can work with that service. See [Automation](./automation).
 - **Data Sources** are external databases that module records can be stored
@@ -112,12 +112,12 @@ Anthropic, Mistral or OpenAI-compatible endpoint and its API key. See
 ## Sign-in and integration
 
 - **Auth Clients** are OAuth2 clients: other applications allowed to
-  authenticate against Human.
+  authenticate against @Human.
 - **Auth Settings** covers how people sign in: internal accounts, password
   rules, multi-factor authentication and external identity providers.
-- **Integration Gateway** defines custom API endpoints on Human, each a chain
+- **Integration Gateway** defines custom API endpoints on @Human, each a chain
   of filters that process the request, with a profiler to inspect traffic.
-- **Messaging Queues** configures the message queues used by Human's event
+- **Messaging Queues** configures the message queues used by @Human's event
   bus and automation.
 
 ## Email and templates

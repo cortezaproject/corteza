@@ -1,11 +1,11 @@
 ---
 title: Federation
-description: Share records between two Human servers — turning federation on, pairing servers, exposing a module, mapping it on the receiving side, the read access a peer needs, and how syncing behaves.
+description: Share records between two @Human servers — turning federation on, pairing servers, exposing a module, mapping it on the receiving side, the read access a peer needs, and how syncing behaves.
 ---
 
 # Federation
 
-**Federation** lets two Human servers share records. One server **exposes** a
+**Federation** lets two @Human servers share records. One server **exposes** a
 module, choosing which of its fields to share. The other server **maps** that
 module onto one of its own modules and from then on receives its records:
 new ones are created, changed ones updated and deleted ones removed.
@@ -130,7 +130,7 @@ once the exposed fields match again.
 
 ## Setting it up through MCP
 
-An AI client connected to [Human's MCP server](./agents#human-as-an-mcp-server)
+An AI client connected to [@Human's MCP server](./agents#human-as-an-mcp-server)
 can do every step above except turning federation on, which stays in the
 server's environment. The `system_federation_*` tools create a node, make its
 pairing link, pair with a link from the other server and confirm the pair;

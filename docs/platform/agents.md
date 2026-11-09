@@ -7,7 +7,7 @@ description: LLM providers, what an agent is made of, how tool access works, and
 
 An **agent** is a language model given a job: instructions, knowledge about
 your domain and data, and a set of tools it may call to look things up or make
-changes in Human. People chat with agents, and TAQs and chatbots can run them.
+changes in @Human. People chat with agents, and TAQs and chatbots can run them.
 You build agents in the **Agentic** application.
 
 Whoever runs an agent, **it only ever does what that person is already allowed
@@ -33,16 +33,16 @@ People who can edit a provider also see its **Usage**: every call agents made
 through it, counted in the tokens the provider reported, by model and by agent,
 with a **Tokens, 30 days** column on the provider list.
 
-## The Human Assistant
+## The @Human Assistant
 
-Human ships with one agent, the **Human Assistant**, offered in the Assistant on
+@Human ships with one agent, the **@Human Assistant**, offered in the Assistant on
 every screen. It can use every tool the person asking could use themselves:
 reads run straight away, and anything that changes data asks first. Each
 question carries what is open on screen — the record, page, TAQ, workflow,
 agent, chatbot, project, user or role — so "this" means what the person is
 looking at.
 
-The Human Assistant is updated with each release and cannot be edited or
+The @Human Assistant is updated with each release and cannot be edited or
 deleted. An admin can switch it off with **Status**, choose who sees it with
 **Agent Sidebar Roles** (with no roles listed, everyone signed in does), and
 pick the **LLM Provider**, **Model** and **Effort** it runs with — needed when
@@ -92,13 +92,13 @@ sit above the sections; only active agents can be invoked.
   such as "Stay on topic". They are instructions to the model, not
   enforcement: what must never happen also needs a check in Govern › Runtime
   enforcement.
-- **Platform rules**: instructions Human adds to every agent's prompt —
+- **Platform rules**: instructions @Human adds to every agent's prompt —
   ground answers in what tools returned, cite the record an answer came from,
   and confirm deletes in the chat. Each is on unless you turn it off.
 - **Handle** and **Labels**.
 
 **Inspect › Prompt** shows exactly what the model was given on the latest
-turn: your prompt and rules together with everything Human adds. It is stored
+turn: your prompt and rules together with everything @Human adds. It is stored
 with the conversation, so a conversation reopened from **History** shows the
 prompt it ran with.
 
@@ -138,7 +138,7 @@ for one reply, and a **Timeout**.
 An agent you create needs a provider and a model; with no AI provider added
 yet, the provider field says so and links to adding one. A shipped agent may
 leave both empty: it is given the provider marked as the default once there is
-one, and an empty model is the provider's default model, or else the one Human
+one, and an empty model is the provider's default model, or else the one @Human
 recommends for that kind of provider. With **Temperature** off the agent sends
 none and the model's default applies; models that do not take a temperature
 are sent none either way. The conversation budget counts what the conversation spends,
@@ -146,7 +146,7 @@ each token weighed by what it costs against a fresh input token on that model:
 on Claude an output token counts five times, one read from the prompt cache a
 tenth (a twentieth on Opus 5.5, a fortieth on Fable 5.1) and one written to it
 a quarter more; OpenAI's reasoning models count output six times, Mistral three
-times, and a provider Human does not know four times. A provider's own weights can be set through
+times, and a provider @Human does not know four times. A provider's own weights can be set through
 the API, in its `config.profile` (`outputWeight`, `cacheReadWeight`,
 `cacheWriteWeight`).
 
@@ -156,7 +156,7 @@ model's own default applies. Models that do not reason ignore it.
 
 A conversation that grows close to what the model can take in is summarised,
 and continues from the summary. Some providers do this themselves; for the
-rest Human writes the summary.
+rest @Human writes the summary.
 
 ### Safety
 
@@ -173,7 +173,7 @@ up in Govern › Runtime enforcement.
 
 ## Tools and their modes
 
-The tools are the same operations Human offers over MCP: finding and changing
+The tools are the same operations @Human offers over MCP: finding and changing
 records, reading and changing the data model, pages and charts, running TAQs,
 managing users and roles, and more. They are grouped by subject:
 
@@ -218,7 +218,7 @@ Once saved, an agent can be tested in the chat beside the editor.
   model call the agent made, guard checks and conversation titles included,
   over 7 days to a year:
   input, cache reads, cache writes and output, per day, by model and by
-  conversation. Tokens are counted as the provider reported them; Human shows
+  conversation. Tokens are counted as the provider reported them; @Human shows
   no prices.
 
 ## Where agents run
@@ -229,19 +229,19 @@ Once saved, an agent can be tested in the chat beside the editor.
 | **An Agent Chat block** | A chat with chosen agents on any page. Needs user chat invocation. See [Namespaces and data](./namespaces#pages-layouts-and-blocks).                          |
 | **A TAQ**               | The **Prompt Agent** step runs an agent and passes its answer on. It runs as the TAQ does and does not need system invocation.                                |
 | **A chatbot**           | A **Conversation** step in a chatbot's journey. Needs system invocation and a service account. See [Chatbots](./chatbots).                                    |
-| **An MCP client**       | A client connected to [Human's MCP server](#human-as-an-mcp-server) can run an agent as the signed-in user. Needs user chat invocation.                       |
+| **An MCP client**       | A client connected to [@Human's MCP server](#human-as-an-mcp-server) can run an agent as the signed-in user. Needs user chat invocation.                      |
 
 In each case the agent acts with the permissions of whoever invoked it: the
 person chatting, the user the TAQ runs as, or the chatbot agent's service
 account. An agent cannot start another agent directly; to chain agents, use
 **Prompt Agent** steps in a TAQ.
 
-## Human as an MCP server
+## @Human as an MCP server
 
-Human is also an MCP (Model Context Protocol) server. An AI client that speaks
-MCP can connect to Human, sign in as a Human user and use the same tools agents
+@Human is also an MCP (Model Context Protocol) server. An AI client that speaks
+MCP can connect to @Human, sign in as a @Human user and use the same tools agents
 use, under that user's permissions. Nothing an MCP client does goes around
-Human's permission checks.
+@Human's permission checks.
 
 ## Permissions
 

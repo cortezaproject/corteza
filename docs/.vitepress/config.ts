@@ -2,8 +2,8 @@ import { defineConfig } from 'vitepress'
 import llmstxt, { copyOrDownloadAsMarkdownButtons } from 'vitepress-plugin-llms'
 
 export default defineConfig({
-  title: 'Human Docs',
-  description: 'Build apps, automations and AI agents on Human.',
+  title: '@Human Docs',
+  description: 'Build apps, automations and AI agents on @Human.',
   cleanUrls: true,
   // Quickstart points at the reader's own local instance.
   ignoreDeadLinks: 'localhostLinks',
@@ -31,12 +31,12 @@ export default defineConfig({
 
   vite: {
     plugins: [
-      llmstxt({ title: 'Human', description: 'Build apps, automations and AI agents on Human.' }),
+      llmstxt({ title: '@Human', description: 'Build apps, automations and AI agents on @Human.' }),
     ],
   },
 
   themeConfig: {
-    logo: { light: '/logo.svg', dark: '/logo-dark.svg', alt: 'Human' },
+    logo: { light: '/logo.svg', dark: '/logo-dark.svg', alt: '@Human' },
     siteTitle: false,
 
     nav: [
@@ -49,7 +49,7 @@ export default defineConfig({
       {
         text: 'Get started',
         items: [
-          { text: 'What is Human', link: '/get-started/' },
+          { text: 'What is @Human', link: '/get-started/' },
           { text: 'Quickstart', link: '/get-started/quickstart' },
           { text: 'Core concepts', link: '/get-started/concepts' },
           { text: 'How building works', link: '/get-started/building' },

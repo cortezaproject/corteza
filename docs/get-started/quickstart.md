@@ -1,16 +1,16 @@
 ---
 title: Quickstart
-description: Run Human with Docker Compose and sign in as the administrator.
+description: Run @Human with Docker Compose and sign in as the administrator.
 ---
 
 # Quickstart
 
-Run Human on your machine with Docker and sign in as the administrator. It
+Run @Human on your machine with Docker and sign in as the administrator. It
 takes about five minutes.
 
 You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 
-## 1. Start Human
+## 1. Start @Human
 
 Save this as `docker-compose.yml` in an empty folder, or
 [download it](/docker-compose.yml).
@@ -28,7 +28,7 @@ The first start creates the database and takes a minute. Once
 [http://localhost:8080](http://localhost:8080).
 
 ::: tip What is in the file
-One container runs the Human server and serves the web app, another runs
+One container runs the @Human server and serves the web app, another runs
 PostgreSQL, and a third, Corredor, runs automation scripts. Files people upload
 are kept in the `data` volume. Every setting is an
 [environment variable](/reference/environment).

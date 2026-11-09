@@ -1,5 +1,5 @@
 <template>
-  <figure class="dg layer-stack" aria-label="The layers you build with in Human">
+  <figure class="dg layer-stack" aria-label="The layers you build with in @Human">
     <div class="access">
       <span class="name">People and access</span>
       <span class="what">roles and permissions, applied to every layer below</span>

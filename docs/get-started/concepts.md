@@ -1,6 +1,6 @@
 ---
 title: Core concepts
-description: The terms the rest of the Human docs use, and how they fit together.
+description: The terms the rest of the @Human docs use, and how they fit together.
 ---
 
 <script setup>
@@ -45,7 +45,7 @@ Chart block.
 steps, and the gateways and iterators that shape its flow. TAQs are drawn on a
 canvas in the **Automation (TAQ)** app.
 
-Human also includes a separate **Workflows** designer. It is switched off on new
+@Human also includes a separate **Workflows** designer. It is switched off on new
 instances, and these docs cover TAQs.
 
 **Trigger.** What starts an automation: a record being created or changed, a
@@ -87,7 +87,7 @@ through a lifecycle from _Draft_ to _Published_.
 
 ## Applications
 
-**Application.** An entry in the menu on the home page. Human ships with
+**Application.** An entry in the menu on the home page. @Human ships with
 applications for its own tools, and administrators can add their own under
 **Admin Area → System → Applications**, pointing at any URL, including one of your
 namespaces.

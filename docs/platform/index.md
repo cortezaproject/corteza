@@ -1,11 +1,11 @@
 ---
 title: The platform
-description: A map of Human's parts — home, namespaces, automation, agents, chatbots, projects, administration and federation — and how they relate.
+description: A map of @Human's parts — home, namespaces, automation, agents, chatbots, projects, administration and federation — and how they relate.
 ---
 
 # The platform
 
-Human is one web app with several parts. Each part is an application in the
+@Human is one web app with several parts. Each part is an application in the
 menu on the home screen, and each is gated by the same role-based permissions.
 This page is a map. Every section links to a page that explains that part in
 more depth.
@@ -22,7 +22,7 @@ in the menu is decided by the application registry and by each person's roles.
 
 ## Namespaces and data
 
-A namespace is one app built in Human: its modules (the kinds of records it
+A namespace is one app built in @Human: its modules (the kinds of records it
 keeps), the records themselves, and the pages, blocks and charts people work
 in. Builders design namespaces in their admin panel; end users only see the
 pages. [Namespaces and data →](./namespaces)
@@ -43,7 +43,7 @@ chatbots can run them. An agent never does more than the person it acts for.
 
 ## Chatbots
 
-A chatbot is a chat widget for visitors outside Human. It walks each visitor
+A chatbot is a chat widget for visitors outside @Human. It walks each visitor
 through a journey of steps, one of which can be a conversation with an agent,
 and can hand the conversation to a human operator. [Chatbots →](./chatbots)
 
@@ -61,7 +61,7 @@ providers, connections, email and the audit log.
 
 ## Federation
 
-Federation shares records between two Human servers: one exposes a module, the
+Federation shares records between two @Human servers: one exposes a module, the
 other maps it onto a module of its own and receives its records as they are
 created, changed and deleted. [Federation →](./federation)
 

@@ -8,7 +8,7 @@ description: The home screen, the app menu, the application registry behind it, 
 The home screen at `/` is the first thing a signed-in person sees. It puts
 three things side by side: the applications they can open, the Assistant, and
 their notifications. The two outer columns can be resized by dragging, and
-Human remembers the widths in that browser.
+@Human remembers the widths in that browser.
 
 ## The three columns
 
@@ -20,13 +20,13 @@ Human remembers the widths in that browser.
 
 <Screenshot name="home" alt="The home screen: the app menu, the Assistant with a sales agent, and notifications" />
 
-Everywhere else in Human the same three things are reachable from the top bar.
+Everywhere else in @Human the same three things are reachable from the top bar.
 The home screen shows them inline instead.
 
 In the Assistant a reply appears as the agent writes it. Above it, one line per
 tool the agent uses shows whether that step worked, and a collapsed
 **Thinking** section holds the model's reasoning when it gives one. **Stop**
-ends a run part way; a link to a screen of Human opens it in place.
+ends a run part way; a link to a screen of @Human opens it in place.
 
 ## The app menu
 
@@ -52,7 +52,7 @@ order is saved on the server, so it changes for everyone.
 ## Applications
 
 Each menu entry is an **application**: a record in the application registry,
-kept under **Admin Area → System → Applications**. Human ships with
+kept under **Admin Area → System → Applications**. @Human ships with
 applications for its own parts, and administrators can add their own that point
 at any URL, including one of your namespaces.
 
@@ -71,12 +71,12 @@ Two permissions decide what a person gets:
 - **access** decides whether they can open it. An entry they can see but not
   open is shown greyed out, like a disabled one.
 
-If someone follows a link into a part of Human they have no access to, they
+If someone follows a link into a part of @Human they have no access to, they
 land on the home screen with a message naming the address they asked for and
 telling them to ask an administrator for access. This gate is a convenience, not the security
 boundary: every request behind it checks its own permissions.
 
-Human also ships two applications that are switched off and unlisted on new
+@Human also ships two applications that are switched off and unlisted on new
 instances. One of them is **Workflows**, a separate automation designer; these docs cover
 TAQs.
 
@@ -95,7 +95,7 @@ or panel you can:
   **Mark all as read**,
 - **Mute notifications**,
 - **Enable desktop notifications**, so your browser shows one when a
-  notification arrives while you are not looking at Human.
+  notification arrives while you are not looking at @Human.
 
 ## Where to go next
 

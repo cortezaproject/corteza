@@ -3,9 +3,9 @@ url: /get-started.md
 description: An open platform for building business apps, automations and AI agents.
 ---
 
-# What is Human
+# What is @Human
 
-Human is an open platform for building the software a team runs on: the data it
+@Human is an open platform for building the software a team runs on: the data it
 keeps, the screens people work in, the automations that move work along, and
 the AI agents that help with it. You assemble these in the browser, and they
 all share one permission model.
@@ -36,27 +36,27 @@ never do more than the person it acts for.
 
 ## Where to go next
 
-* [**Quickstart**](./quickstart): run Human with Docker and sign in.
+* [**Quickstart**](./quickstart): run @Human with Docker and sign in.
 * [**Core concepts**](./concepts): the handful of terms the rest of these docs use.
 * [**How building works**](./building): how data, pages, automation and agents
   fit together.
-* [**The platform**](/platform/): each part of Human in more detail.
+* [**The platform**](/platform/): each part of @Human in more detail.
 
 ---
 
 ---
 url: /get-started/quickstart.md
-description: Run Human with Docker Compose and sign in as the administrator.
+description: Run @Human with Docker Compose and sign in as the administrator.
 ---
 
 # Quickstart
 
-Run Human on your machine with Docker and sign in as the administrator. It
+Run @Human on your machine with Docker and sign in as the administrator. It
 takes about five minutes.
 
 You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 
-## 1. Start Human
+## 1. Start @Human
 
 Save this as `docker-compose.yml` in an empty folder, or
 [download it](/docker-compose.yml).
@@ -122,7 +122,7 @@ The first start creates the database and takes a minute. Once
 <http://localhost:8080>.
 
 ::: tip What is in the file
-One container runs the Human server and serves the web app, another runs
+One container runs the @Human server and serves the web app, another runs
 PostgreSQL, and a third, Corredor, runs automation scripts. Files people upload
 are kept in the `data` volume. Every setting is an
 [environment variable](/reference/environment).
@@ -191,7 +191,7 @@ docker compose down -v   # stop and delete all data
 
 ---
 url: /get-started/concepts.md
-description: The terms the rest of the Human docs use, and how they fit together.
+description: The terms the rest of the @Human docs use, and how they fit together.
 ---
 
 # Core concepts
@@ -230,7 +230,7 @@ Chart block.
 steps, and the gateways and iterators that shape its flow. TAQs are drawn on a
 canvas in the **Automation (TAQ)** app.
 
-Human also includes a separate **Workflows** designer. It is switched off on new
+@Human also includes a separate **Workflows** designer. It is switched off on new
 instances, and these docs cover TAQs.
 
 **Trigger.** What starts an automation: a record being created or changed, a
@@ -272,7 +272,7 @@ through a lifecycle from *Draft* to *Published*.
 
 ## Applications
 
-**Application.** An entry in the menu on the home page. Human ships with
+**Application.** An entry in the menu on the home page. @Human ships with
 applications for its own tools, and administrators can add their own under
 **Admin Area → System → Applications**, pointing at any URL, including one of your
 namespaces.
@@ -283,12 +283,12 @@ namespaces.
 url: /get-started/building.md
 description: >-
   How data, pages, automation, agents and permissions fit together when you
-  build on Human.
+  build on @Human.
 ---
 
 # How building works
 
-Everything you build on Human is made from the same few layers. You rarely use
+Everything you build on @Human is made from the same few layers. You rarely use
 all of them at once, and you can add each one later. This page explains what
 each layer is for and how they connect.
 
@@ -359,7 +359,7 @@ never do more than that person can.
 
 ## Next
 
-* [The platform](/platform/): each part of Human in more detail.
+* [The platform](/platform/): each part of @Human in more detail.
 * [Core concepts](./concepts): the vocabulary in one place.
 * [Expressions](/reference/expressions/): the formula language for fields and
   roles.
@@ -369,8 +369,8 @@ never do more than that person can.
 ---
 url: /get-started/glossary.md
 description: >-
-  Every term Human uses, what it means, where it appears in the web app, and the
-  name the API and MCP tools use for it.
+  Every term @Human uses, what it means, where it appears in the web app, and
+  the name the API and MCP tools use for it.
 ---
 
 # Glossary
@@ -432,35 +432,35 @@ term read on screen can be found in the API without guessing.
 
 ## Everything else
 
-| Term                | Meaning                                                                                                                                                                                                                                                              | In the web app                                               | API / MCP prefix    |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------- |
-| **Project**         | A governed bundle of related resources that moves from Draft to Published. A **revision** is a new draft copy of a published project.                                                                                                                                | Projects                                                     | project tools       |
-| **Reminder**        | A dated note to one user, shown in the web app and dismissable or snoozable.                                                                                                                                                                                         | Reminders                                                    | `system_reminder`   |
-| **Theme**           | The light and dark colour and logo settings of the instance.                                                                                                                                                                                                         | Admin Area → Theming                                         | `system_theme`      |
-| **Label**           | A catalogue entry with a name, a colour and an icon that resources carry to be grouped and filtered. Global labels go on any resource; a project's own only on its resources.                                                                                        | Admin Area → System → Labels, project Setup → Labels         | `system_label`      |
-| **Record revision** | The history of one record's values, when the module keeps it. Unrelated to a project revision.                                                                                                                                                                       | Record page → Revisions block                                | part of the record  |
-| **Event log**       | The read-only audit trail of who did what, through which agent and client, and what each event caused.                                                                                                                                                               | Admin Area → Event log                                       | `actionlog` (API)   |
-| **Federation**      | Sharing records between two Human servers: a **node** is one server's record of the other, an **exposed** module is what this server sends a node, a **shared** module what a node sends this server, and a **mapping** says which local module its records land in. | Admin Area → Federation, module editor → Federation Settings | `system_federation` |
+| Term                | Meaning                                                                                                                                                                                                                                                               | In the web app                                               | API / MCP prefix    |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------- |
+| **Project**         | A governed bundle of related resources that moves from Draft to Published. A **revision** is a new draft copy of a published project.                                                                                                                                 | Projects                                                     | project tools       |
+| **Reminder**        | A dated note to one user, shown in the web app and dismissable or snoozable.                                                                                                                                                                                          | Reminders                                                    | `system_reminder`   |
+| **Theme**           | The light and dark colour and logo settings of the instance.                                                                                                                                                                                                          | Admin Area → Theming                                         | `system_theme`      |
+| **Label**           | A catalogue entry with a name, a colour and an icon that resources carry to be grouped and filtered. Global labels go on any resource; a project's own only on its resources.                                                                                         | Admin Area → System → Labels, project Setup → Labels         | `system_label`      |
+| **Record revision** | The history of one record's values, when the module keeps it. Unrelated to a project revision.                                                                                                                                                                        | Record page → Revisions block                                | part of the record  |
+| **Event log**       | The read-only audit trail of who did what, through which agent and client, and what each event caused.                                                                                                                                                                | Admin Area → Event log                                       | `actionlog` (API)   |
+| **Federation**      | Sharing records between two @Human servers: a **node** is one server's record of the other, an **exposed** module is what this server sends a node, a **shared** module what a node sends this server, and a **mapping** says which local module its records land in. | Admin Area → Federation, module editor → Federation Settings | `system_federation` |
 
 ## Names that mean something else
 
 * **Automation** on its own is a TAQ. "Automation (Workflows)" named the old designer in an earlier version; the docs now say **Workflows**.
 * **App** is informal for what a namespace holds. **Application** is the menu entry.
 * **Action log** is the event log's earlier name; the API, the `action-log.read` permission and the `ACTIONLOG_*` environment variables keep it.
-* **Corteza** is the project Human grew from; a `corteza::` prefix in a resource name is that history, not a separate product.
+* **Corteza** is the project @Human grew from; a `corteza::` prefix in a resource name is that history, not a separate product.
 
 ---
 
 ---
 url: /platform.md
 description: >-
-  A map of Human's parts — home, namespaces, automation, agents, chatbots,
+  A map of @Human's parts — home, namespaces, automation, agents, chatbots,
   projects, administration and federation — and how they relate.
 ---
 
 # The platform
 
-Human is one web app with several parts. Each part is an application in the
+@Human is one web app with several parts. Each part is an application in the
 menu on the home screen, and each is gated by the same role-based permissions.
 This page is a map. Every section links to a page that explains that part in
 more depth.
@@ -477,7 +477,7 @@ in the menu is decided by the application registry and by each person's roles.
 
 ## Namespaces and data
 
-A namespace is one app built in Human: its modules (the kinds of records it
+A namespace is one app built in @Human: its modules (the kinds of records it
 keeps), the records themselves, and the pages, blocks and charts people work
 in. Builders design namespaces in their admin panel; end users only see the
 pages. [Namespaces and data →](./namespaces)
@@ -498,7 +498,7 @@ chatbots can run them. An agent never does more than the person it acts for.
 
 ## Chatbots
 
-A chatbot is a chat widget for visitors outside Human. It walks each visitor
+A chatbot is a chat widget for visitors outside @Human. It walks each visitor
 through a journey of steps, one of which can be a conversation with an agent,
 and can hand the conversation to a human operator. [Chatbots →](./chatbots)
 
@@ -516,7 +516,7 @@ providers, connections, email and the audit log.
 
 ## Federation
 
-Federation shares records between two Human servers: one exposes a module, the
+Federation shares records between two @Human servers: one exposes a module, the
 other maps it onto a module of its own and receives its records as they are
 created, changed and deleted. [Federation →](./federation)
 
@@ -548,7 +548,7 @@ description: >-
 The home screen at `/` is the first thing a signed-in person sees. It puts
 three things side by side: the applications they can open, the Assistant, and
 their notifications. The two outer columns can be resized by dragging, and
-Human remembers the widths in that browser.
+@Human remembers the widths in that browser.
 
 ## The three columns
 
@@ -558,13 +558,13 @@ Human remembers the widths in that browser.
 | **Assistant**     | A chat with the agents your roles are allowed to see. Conversations are kept, and you can start new ones.          |
 | **Notifications** | Messages addressed to you, split into **Unread** and **All**, with actions to mark them read, delete or mute them. |
 
-Everywhere else in Human the same three things are reachable from the top bar.
+Everywhere else in @Human the same three things are reachable from the top bar.
 The home screen shows them inline instead.
 
 In the Assistant a reply appears as the agent writes it. Above it, one line per
 tool the agent uses shows whether that step worked, and a collapsed
 **Thinking** section holds the model's reasoning when it gives one. **Stop**
-ends a run part way; a link to a screen of Human opens it in place.
+ends a run part way; a link to a screen of @Human opens it in place.
 
 ## The app menu
 
@@ -590,7 +590,7 @@ order is saved on the server, so it changes for everyone.
 ## Applications
 
 Each menu entry is an **application**: a record in the application registry,
-kept under **Admin Area → System → Applications**. Human ships with
+kept under **Admin Area → System → Applications**. @Human ships with
 applications for its own parts, and administrators can add their own that point
 at any URL, including one of your namespaces.
 
@@ -609,12 +609,12 @@ Two permissions decide what a person gets:
 * **access** decides whether they can open it. An entry they can see but not
   open is shown greyed out, like a disabled one.
 
-If someone follows a link into a part of Human they have no access to, they
+If someone follows a link into a part of @Human they have no access to, they
 land on the home screen with a message naming the address they asked for and
 telling them to ask an administrator for access. This gate is a convenience, not the security
 boundary: every request behind it checks its own permissions.
 
-Human also ships two applications that are switched off and unlisted on new
+@Human also ships two applications that are switched off and unlisted on new
 instances. One of them is **Workflows**, a separate automation designer; these docs cover
 TAQs.
 
@@ -633,7 +633,7 @@ or panel you can:
   **Mark all as read**,
 * **Mute notifications**,
 * **Enable desktop notifications**, so your browser shows one when a
-  notification arrives while you are not looking at Human.
+  notification arrives while you are not looking at @Human.
 
 ## Where to go next
 
@@ -648,12 +648,12 @@ or panel you can:
 url: /platform/namespaces.md
 description: >-
   Namespaces, modules and fields, records, pages and blocks, charts, and how
-  people use an app built in Human.
+  people use an app built in @Human.
 ---
 
 # Namespaces and data
 
-Apps in Human are built in **namespaces**. A namespace holds one app's data
+Apps in @Human are built in **namespaces**. A namespace holds one app's data
 model, its records and the pages people use to work with them. You find them
 under **Namespaces** in the menu.
 
@@ -689,7 +689,7 @@ and lists), a type, and whether it is **Multi** (holds several values) or
 | **Email**             | An email address.                                  |
 | **URL**               | A web address.                                     |
 | **File**              | Uploaded files.                                    |
-| **User**              | A person who can sign in to Human.                 |
+| **User**              | A person who can sign in to @Human.                |
 | **Record**            | A link to a record in another module.              |
 | **Location**          | A point on a map.                                  |
 
@@ -801,7 +801,7 @@ description: >-
 
 # Automation (TAQ)
 
-Automations in Human are **TAQs**, short for **Trigger Action Query**. A TAQ is
+Automations in @Human are **TAQs**, short for **Trigger Action Query**. A TAQ is
 a flow drawn on a canvas: one or more **triggers** start it, **steps** do the
 work, and **branches** and **loops** decide which steps run and how often. You
 build TAQs in the **Automation (TAQ)** application.
@@ -939,7 +939,7 @@ run completed or failed and how long it took. Nodes that ran are highlighted, al
 taken, and selecting a node shows its **Input**, **Scope** and **Output** for
 that run, including any error.
 
-Human has no screen that lists past executions. The trace is available for runs
+@Human has no screen that lists past executions. The trace is available for runs
 started from the builder.
 
 ## Permissions
@@ -951,7 +951,7 @@ them.
 
 ## Workflows
 
-Human also contains a separate designer, **Workflows**. It is switched off on
+@Human also contains a separate designer, **Workflows**. It is switched off on
 new instances, and these docs cover TAQs.
 
 ## Where to go next
@@ -973,7 +973,7 @@ description: >-
 
 An **agent** is a language model given a job: instructions, knowledge about
 your domain and data, and a set of tools it may call to look things up or make
-changes in Human. People chat with agents, and TAQs and chatbots can run them.
+changes in @Human. People chat with agents, and TAQs and chatbots can run them.
 You build agents in the **Agentic** application.
 
 Whoever runs an agent, **it only ever does what that person is already allowed
@@ -999,16 +999,16 @@ People who can edit a provider also see its **Usage**: every call agents made
 through it, counted in the tokens the provider reported, by model and by agent,
 with a **Tokens, 30 days** column on the provider list.
 
-## The Human Assistant
+## The @Human Assistant
 
-Human ships with one agent, the **Human Assistant**, offered in the Assistant on
+@Human ships with one agent, the **@Human Assistant**, offered in the Assistant on
 every screen. It can use every tool the person asking could use themselves:
 reads run straight away, and anything that changes data asks first. Each
 question carries what is open on screen — the record, page, TAQ, workflow,
 agent, chatbot, project, user or role — so "this" means what the person is
 looking at.
 
-The Human Assistant is updated with each release and cannot be edited or
+The @Human Assistant is updated with each release and cannot be edited or
 deleted. An admin can switch it off with **Status**, choose who sees it with
 **Agent Sidebar Roles** (with no roles listed, everyone signed in does), and
 pick the **LLM Provider**, **Model** and **Effort** it runs with — needed when
@@ -1056,13 +1056,13 @@ sit above the sections; only active agents can be invoked.
   such as "Stay on topic". They are instructions to the model, not
   enforcement: what must never happen also needs a check in Govern › Runtime
   enforcement.
-* **Platform rules**: instructions Human adds to every agent's prompt —
+* **Platform rules**: instructions @Human adds to every agent's prompt —
   ground answers in what tools returned, cite the record an answer came from,
   and confirm deletes in the chat. Each is on unless you turn it off.
 * **Handle** and **Labels**.
 
 **Inspect › Prompt** shows exactly what the model was given on the latest
-turn: your prompt and rules together with everything Human adds. It is stored
+turn: your prompt and rules together with everything @Human adds. It is stored
 with the conversation, so a conversation reopened from **History** shows the
 prompt it ran with.
 
@@ -1102,7 +1102,7 @@ for one reply, and a **Timeout**.
 An agent you create needs a provider and a model; with no AI provider added
 yet, the provider field says so and links to adding one. A shipped agent may
 leave both empty: it is given the provider marked as the default once there is
-one, and an empty model is the provider's default model, or else the one Human
+one, and an empty model is the provider's default model, or else the one @Human
 recommends for that kind of provider. With **Temperature** off the agent sends
 none and the model's default applies; models that do not take a temperature
 are sent none either way. The conversation budget counts what the conversation spends,
@@ -1110,7 +1110,7 @@ each token weighed by what it costs against a fresh input token on that model:
 on Claude an output token counts five times, one read from the prompt cache a
 tenth (a twentieth on Opus 5.5, a fortieth on Fable 5.1) and one written to it
 a quarter more; OpenAI's reasoning models count output six times, Mistral three
-times, and a provider Human does not know four times. A provider's own weights can be set through
+times, and a provider @Human does not know four times. A provider's own weights can be set through
 the API, in its `config.profile` (`outputWeight`, `cacheReadWeight`,
 `cacheWriteWeight`).
 
@@ -1120,7 +1120,7 @@ model's own default applies. Models that do not reason ignore it.
 
 A conversation that grows close to what the model can take in is summarised,
 and continues from the summary. Some providers do this themselves; for the
-rest Human writes the summary.
+rest @Human writes the summary.
 
 ### Safety
 
@@ -1137,7 +1137,7 @@ up in Govern › Runtime enforcement.
 
 ## Tools and their modes
 
-The tools are the same operations Human offers over MCP: finding and changing
+The tools are the same operations @Human offers over MCP: finding and changing
 records, reading and changing the data model, pages and charts, running TAQs,
 managing users and roles, and more. They are grouped by subject:
 
@@ -1182,7 +1182,7 @@ Once saved, an agent can be tested in the chat beside the editor.
   model call the agent made, guard checks and conversation titles included,
   over 7 days to a year:
   input, cache reads, cache writes and output, per day, by model and by
-  conversation. Tokens are counted as the provider reported them; Human shows
+  conversation. Tokens are counted as the provider reported them; @Human shows
   no prices.
 
 ## Where agents run
@@ -1193,19 +1193,19 @@ Once saved, an agent can be tested in the chat beside the editor.
 | **An Agent Chat block** | A chat with chosen agents on any page. Needs user chat invocation. See [Namespaces and data](./namespaces#pages-layouts-and-blocks).                          |
 | **A TAQ**               | The **Prompt Agent** step runs an agent and passes its answer on. It runs as the TAQ does and does not need system invocation.                                |
 | **A chatbot**           | A **Conversation** step in a chatbot's journey. Needs system invocation and a service account. See [Chatbots](./chatbots).                                    |
-| **An MCP client**       | A client connected to [Human's MCP server](#human-as-an-mcp-server) can run an agent as the signed-in user. Needs user chat invocation.                       |
+| **An MCP client**       | A client connected to [@Human's MCP server](#human-as-an-mcp-server) can run an agent as the signed-in user. Needs user chat invocation.                      |
 
 In each case the agent acts with the permissions of whoever invoked it: the
 person chatting, the user the TAQ runs as, or the chatbot agent's service
 account. An agent cannot start another agent directly; to chain agents, use
 **Prompt Agent** steps in a TAQ.
 
-## Human as an MCP server
+## @Human as an MCP server
 
-Human is also an MCP (Model Context Protocol) server. An AI client that speaks
-MCP can connect to Human, sign in as a Human user and use the same tools agents
+@Human is also an MCP (Model Context Protocol) server. An AI client that speaks
+MCP can connect to @Human, sign in as a @Human user and use the same tools agents
 use, under that user's permissions. Nothing an MCP client does goes around
-Human's permission checks.
+@Human's permission checks.
 
 ## Permissions
 
@@ -1224,12 +1224,12 @@ description: >-
 
 # Chatbots
 
-A **chatbot** is a chat widget for people outside Human, such as visitors to
+A **chatbot** is a chat widget for people outside @Human, such as visitors to
 your website. Where an [agent](./agents) is open-ended, a chatbot follows a
 **journey**: a fixed sequence of steps that can greet the visitor, collect
 details, ask for consent and then hand them to an agent for a live
 conversation. At any point in a conversation the visitor can ask for a person,
-and an operator in Human can take over.
+and an operator in @Human can take over.
 
 You build chatbots in the **Chatbot** application.
 
@@ -1261,7 +1261,7 @@ a name, a handle and a type:
 | **Conversation**   | A live conversation with an **Agent**, optionally opened with an initial prompt.                           |
 
 The agent in a **Conversation** step must have **Enable System Invocation** on
-and a **Service Account** set, because no Human user is present: the agent acts
+and a **Service Account** set, because no @Human user is present: the agent acts
 as that service account. See [Agents](./agents#invocation).
 
 Every step can run a TAQ around it. A **Before automation** runs before the
@@ -1333,7 +1333,7 @@ Chatbots and their sessions have their own permissions, listed in the
 
 ---
 url: /platform/projects.md
-description: What a project is in Human.
+description: What a project is in @Human.
 ---
 
 # Projects
@@ -1356,7 +1356,7 @@ description: >-
 
 The **Admin Area** is where an instance is configured as a whole: who can sign
 in, what they may do, which applications they see, which models and external
-services Human can reach, and what has happened. You find it under **Admin
+services @Human can reach, and what has happened. You find it under **Admin
 Area** in the menu.
 
 The Admin Area's sidebar is grouped into **System**, **Compose**,
@@ -1385,7 +1385,7 @@ and come back if it is restored.
 Some roles are not assigned by hand:
 
 * **Context roles** apply to a user only in relation to a particular resource.
-  Human ships with **Owner**, **Creator**, **Updater** and **Deleter**, which
+  @Human ships with **Owner**, **Creator**, **Updater** and **Deleter**, which
   apply to the user who owns, created, last updated or deleted a record,
   and **Agent Creator**, which applies to the agent that created a resource.
   They let you say, for example, "people may edit the records they own".
@@ -1415,7 +1415,7 @@ module or *execute* on a TAQ. Each role can have a rule for each operation:
 | **Inherit** | No rule; the decision is left to other rules and roles. |
 
 A rule can apply to every resource of a kind (every module) or to one resource
-(this module). When Human checks an operation, it decides like this:
+(this module). When @Human checks an operation, it decides like this:
 
 Permissions are edited as a grid of roles against operations, where clicking a
 cell cycles it through allow, deny and inherit. There is one grid per
@@ -1425,7 +1425,7 @@ own permissions button, for rules that apply to that resource alone. The grid
 can also evaluate permissions for a user or a combination of roles, to see
 what they would actually be allowed to do.
 
-Everything in Human is checked this way, including what TAQs and agents do:
+Everything in @Human is checked this way, including what TAQs and agents do:
 they act as a user and get that user's permissions. The
 [permissions reference](/reference/permissions/) lists every operation.
 
@@ -1443,7 +1443,7 @@ Anthropic, Mistral or OpenAI-compatible endpoint and its API key. See
 
 ## Connections and data sources
 
-* **Connections** link Human to external services. A configured connection can
+* **Connections** link @Human to external services. A configured connection can
   add its operations as TAQ steps and its webhook events as TAQ triggers, so
   automations can work with that service. See [Automation](./automation).
 * **Data Sources** are external databases that module records can be stored
@@ -1453,12 +1453,12 @@ Anthropic, Mistral or OpenAI-compatible endpoint and its API key. See
 ## Sign-in and integration
 
 * **Auth Clients** are OAuth2 clients: other applications allowed to
-  authenticate against Human.
+  authenticate against @Human.
 * **Auth Settings** covers how people sign in: internal accounts, password
   rules, multi-factor authentication and external identity providers.
-* **Integration Gateway** defines custom API endpoints on Human, each a chain
+* **Integration Gateway** defines custom API endpoints on @Human, each a chain
   of filters that process the request, with a profiler to inspect traffic.
-* **Messaging Queues** configures the message queues used by Human's event
+* **Messaging Queues** configures the message queues used by @Human's event
   bus and automation.
 
 ## Email and templates
@@ -1512,14 +1512,14 @@ and the environment variables still call it the action log (`actionlog`).
 ---
 url: /platform/federation.md
 description: >-
-  Share records between two Human servers — turning federation on, pairing
+  Share records between two @Human servers — turning federation on, pairing
   servers, exposing a module, mapping it on the receiving side, the read access
   a peer needs, and how syncing behaves.
 ---
 
 # Federation
 
-**Federation** lets two Human servers share records. One server **exposes** a
+**Federation** lets two @Human servers share records. One server **exposes** a
 module, choosing which of its fields to share. The other server **maps** that
 module onto one of its own modules and from then on receives its records:
 new ones are created, changed ones updated and deleted ones removed.
@@ -1644,7 +1644,7 @@ once the exposed fields match again.
 
 ## Setting it up through MCP
 
-An AI client connected to [Human's MCP server](./agents#human-as-an-mcp-server)
+An AI client connected to [@Human's MCP server](./agents#human-as-an-mcp-server)
 can do every step above except turning federation on, which stays in the
 server's environment. The `system_federation_*` tools create a node, make its
 pairing link, pair with a link from the other server and confirm the pair;
@@ -1672,7 +1672,7 @@ description: >-
 
 # Expressions
 
-Human has a small expression language for the places where a value has to be
+@Human has a small expression language for the places where a value has to be
 computed or a condition tested. An expression is a single formula: it reads
 the variables the place provides, and produces one value.
 
@@ -1778,7 +1778,7 @@ has(lead.values, "discount") ? lead.values.discount : 0
 
 ## Types
 
-Values passed around inside Human, such as records, users and modules, have
+Values passed around inside @Human, such as records, users and modules, have
 named types with known properties. [Expression types](./types) lists them.
 
 ---
@@ -4128,14 +4128,14 @@ Run a workflow and return its results.
 
 ---
 url: /reference/mcp-tools.md
-description: Every tool Human's MCP server offers, with its risk level and parameters.
+description: Every tool @Human's MCP server offers, with its risk level and parameters.
 ---
 
 # MCP tools
 
-Human is an MCP (Model Context Protocol) server: an AI client that speaks MCP
-can connect to it, sign in as a Human user and call the tools on this page. The
-tools are the same operations Human's own [agents](/platform/agents) use. A
+@Human is an MCP (Model Context Protocol) server: an AI client that speaks MCP
+can connect to it, sign in as a @Human user and call the tools on this page. The
+tools are the same operations @Human's own [agents](/platform/agents) use. A
 tool only does what the signed-in user may do — every call goes through the
 same permission checks as the webapp, so a tool that reads records returns only
 the records that user can read.
@@ -4161,7 +4161,7 @@ namespace; permissions are what protect the data.
 
 ## Sign-in and limits
 
-A client signs in through Human's OAuth server with an access token of scope
+A client signs in through @Human's OAuth server with an access token of scope
 `api`; a request without one is refused before any tool is listed. A
 client that uses PKCE sends its challenge with the `S256` method — a
 `plain` challenge, or one sent without a method, is refused.
@@ -4187,7 +4187,7 @@ below and in the webapp's tool picker:
 
 To keep the tool list small, the server lists each tool with a one-sentence
 summary and without per-parameter descriptions. Two more tools, which belong to
-the MCP server rather than to any part of Human, return the full documentation
+the MCP server rather than to any part of @Human, return the full documentation
 shown on this page:
 
 * `human_tool_load` — Get the full documentation for tools you can already name, without searching. The tool list summarises every tool to one line and drops the per-parameter detail; this returns it in full. Call this before using any tool whose summary says to, and any time a call was rejected for arguments you are unsure about. Use human\_tool\_search instead when you know what you want to do but not what it is called.
@@ -4250,7 +4250,7 @@ Create a chart in a namespace. The config names the module it reports on and the
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `config` | string | Yes | JSON chart configuration. Canonical shape, counting records grouped by a Select field:{"colorScheme":"tableau.Tableau10","reports":\[{"moduleID":"\<id from compose\_module\_lookup>","filter":"","dimensions":\[{"field":"\<grouping field>","modifier":"(no grouping / buckets)","conditions":{}}],"metrics":\[{"field":"count","type":"doughnut"}]}]}A metric needs "field" and "type", and needs "aggregate" as well whenever "field" is anything other than "count":- "field":"count" counts records and takes no aggregate.- any other field is a numeric module field being reduced, so it MUST carry "aggregate": one of SUM, MAX, MIN, AVG. Summing an amount is {"field":"amount","aggregate":"SUM","type":"bar"}. Leaving it out is the single most common way to end up with a chart that renders "Metrics aggregate not defined" instead of data.- "type": pie, doughnut, bar, line, funnel, gauge, radar or scatter. This is also what shapes the chart, so a funnel is made by naming it here. A gauge additionally needs bands on its dimension: "meta":{"steps":\[{"value":0},{"value":50},{"value":100}]}.A dimension is what the metric is grouped by. "field" is a module field — a Select field groups well — and "modifier" is one of "(no grouping / buckets)" (the field's own values, and the default when omitted), DATE, WEEK, MONTH, QUARTER or YEAR, the last five for bucketing a date field.moduleID is the numeric ID from compose\_module\_lookup; a handle here leaves the chart with nothing to query."colorScheme" is optional and takes a "\<family>.\<Name>" key from the webapp's tables — brewer, office or tableau, e.g. "tableau.Tableau10". Omit it for the default palette. The number in a name is its swatch count and is part of the name, so guessing it is the usual way to get this wrong: "tableau.ClassicOrangeBlue13" exists, "tableau.ClassicOrangeBlue7" does not. An unknown name is refused here, with the near matches, because the webapp resolves it to no palette at all and the chart then draws its legend with no visible series.Custom chart — for a shape the types above cannot draw (heatmap, sankey, treemap, sunburst, stacked or mixed series, two dimensions): add "custom":{"option":{…}}, a raw ECharts option as plain JSON. Metric "type" is then not needed, and a report may have any number of dimensions. Report i's rows become dataset i, with columns dimension\_0..dimension\_{n-1} (dimension\_0 even with no dimensions), count, then each other metric's alias (alias, else lower(\<aggregate>\_\<field>), e.g. sum\_amount). A series reads report 0 unless it sets "datasetIndex", and binds columns with "encode": {"type":"bar","encode":{"x":"dimension\_0","y":"sum\_amount"}}. For a series that wants data rather than a dataset, put a shaper object where the data goes: {"$report":0,"as":"rows"|"nodes"|"links"|"tree"|"items"|"boxplot"|"values"|"frames"|"fraction", …} — the chart\_building skill has each one. Series split by a second dimension (stacked or grouped): put {"$report":0,"as":"series","index":"dimension\_0","split":"dimension\_1","value":"sum\_days","template":{"type":"bar","stack":"total"}} where the series go — one series per split value, named by its label, each zero-filled over every index value so stacks line up; never write a series per value by hand, since the webapp names split values by their labels, not the values the rows hold. Formatters are ECharts string templates; there is no JavaScript. Over report rows name a column with {@column}, e.g. "{b}: {@sum\_amount}": {c} prints the whole row ("\[object Object]") and suits only data a shaper supplied.Rows hold what the chart shows, not stored values: a Select dimension holds its option text, a Bool its trueLabel/falseLabel (else "Yes"/"No"), a Record the record's label; a missing value reads "(empty)". User and other dimensions stay raw. Date buckets read DATE "2026-01-07", WEEK the week number, MONTH "2026-01-01" (first of the month), QUARTER 1 to 4, YEAR "2026-01-01"; WEEK and QUARTER carry no year. A dataset filter transform compares against these values.Maps cannot draw: Human ships no map data (GeoJSON), so "geo", a "map" series and coordinateSystem "geo" are refused, as is a key a shaper does not take. A column the report does not have is refused with the columns it does have. A created, updated or looked-up custom chart returns "columns" and "sample": each report's first 5 rows exactly as the chart sees them, with "total" rows — read it before writing a filter or encode against real values. |
+| `config` | string | Yes | JSON chart configuration. Canonical shape, counting records grouped by a Select field:{"colorScheme":"tableau.Tableau10","reports":\[{"moduleID":"\<id from compose\_module\_lookup>","filter":"","dimensions":\[{"field":"\<grouping field>","modifier":"(no grouping / buckets)","conditions":{}}],"metrics":\[{"field":"count","type":"doughnut"}]}]}A metric needs "field" and "type", and needs "aggregate" as well whenever "field" is anything other than "count":- "field":"count" counts records and takes no aggregate.- any other field is a numeric module field being reduced, so it MUST carry "aggregate": one of SUM, MAX, MIN, AVG. Summing an amount is {"field":"amount","aggregate":"SUM","type":"bar"}. Leaving it out is the single most common way to end up with a chart that renders "Metrics aggregate not defined" instead of data.- "type": pie, doughnut, bar, line, funnel, gauge, radar or scatter. This is also what shapes the chart, so a funnel is made by naming it here. A gauge additionally needs bands on its dimension: "meta":{"steps":\[{"value":0},{"value":50},{"value":100}]}.A dimension is what the metric is grouped by. "field" is a module field — a Select field groups well — and "modifier" is one of "(no grouping / buckets)" (the field's own values, and the default when omitted), DATE, WEEK, MONTH, QUARTER or YEAR, the last five for bucketing a date field.moduleID is the numeric ID from compose\_module\_lookup; a handle here leaves the chart with nothing to query."colorScheme" is optional and takes a "\<family>.\<Name>" key from the webapp's tables — brewer, office or tableau, e.g. "tableau.Tableau10". Omit it for the default palette. The number in a name is its swatch count and is part of the name, so guessing it is the usual way to get this wrong: "tableau.ClassicOrangeBlue13" exists, "tableau.ClassicOrangeBlue7" does not. An unknown name is refused here, with the near matches, because the webapp resolves it to no palette at all and the chart then draws its legend with no visible series.Custom chart — for a shape the types above cannot draw (heatmap, sankey, treemap, sunburst, stacked or mixed series, two dimensions): add "custom":{"option":{…}}, a raw ECharts option as plain JSON. Metric "type" is then not needed, and a report may have any number of dimensions. Report i's rows become dataset i, with columns dimension\_0..dimension\_{n-1} (dimension\_0 even with no dimensions), count, then each other metric's alias (alias, else lower(\<aggregate>\_\<field>), e.g. sum\_amount). A series reads report 0 unless it sets "datasetIndex", and binds columns with "encode": {"type":"bar","encode":{"x":"dimension\_0","y":"sum\_amount"}}. For a series that wants data rather than a dataset, put a shaper object where the data goes: {"$report":0,"as":"rows"|"nodes"|"links"|"tree"|"items"|"boxplot"|"values"|"frames"|"fraction", …} — the chart\_building skill has each one. Series split by a second dimension (stacked or grouped): put {"$report":0,"as":"series","index":"dimension\_0","split":"dimension\_1","value":"sum\_days","template":{"type":"bar","stack":"total"}} where the series go — one series per split value, named by its label, each zero-filled over every index value so stacks line up; never write a series per value by hand, since the webapp names split values by their labels, not the values the rows hold. Formatters are ECharts string templates; there is no JavaScript. Over report rows name a column with {@column}, e.g. "{b}: {@sum\_amount}": {c} prints the whole row ("\[object Object]") and suits only data a shaper supplied.Rows hold what the chart shows, not stored values: a Select dimension holds its option text, a Bool its trueLabel/falseLabel (else "Yes"/"No"), a Record the record's label; a missing value reads "(empty)". User and other dimensions stay raw. Date buckets read DATE "2026-01-07", WEEK the week number, MONTH "2026-01-01" (first of the month), QUARTER 1 to 4, YEAR "2026-01-01"; WEEK and QUARTER carry no year. A dataset filter transform compares against these values.Maps cannot draw: @Human ships no map data (GeoJSON), so "geo", a "map" series and coordinateSystem "geo" are refused, as is a key a shaper does not take. A column the report does not have is refused with the columns it does have. A created, updated or looked-up custom chart returns "columns" and "sample": each report's first 5 rows exactly as the chart sees them, with "total" rows — read it before writing a filter or encode against real values. |
 | `name` | string | Yes | Chart name |
 | `namespace` | string | Yes | Namespace name, handle, slug, or ID (as string to prevent precision loss) |
 | `color` | string |  | Colour of the item's tile: one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Omit to leave it as it is; an empty string clears it, and the tile takes its concern's colour. |
@@ -4306,7 +4306,7 @@ Update an existing chart. A field you omit is left unchanged; passing an empty s
 | `chart` | string | Yes | Chart name, handle, or ID (as string to prevent precision loss) |
 | `namespace` | string | Yes | Namespace name, handle, slug, or ID (as string to prevent precision loss) |
 | `color` | string |  | Colour of the item's tile: one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Omit to leave it as it is; an empty string clears it, and the tile takes its concern's colour. |
-| `config` | string |  | JSON chart configuration. Canonical shape, counting records grouped by a Select field:{"colorScheme":"tableau.Tableau10","reports":\[{"moduleID":"\<id from compose\_module\_lookup>","filter":"","dimensions":\[{"field":"\<grouping field>","modifier":"(no grouping / buckets)","conditions":{}}],"metrics":\[{"field":"count","type":"doughnut"}]}]}A metric needs "field" and "type", and needs "aggregate" as well whenever "field" is anything other than "count":- "field":"count" counts records and takes no aggregate.- any other field is a numeric module field being reduced, so it MUST carry "aggregate": one of SUM, MAX, MIN, AVG. Summing an amount is {"field":"amount","aggregate":"SUM","type":"bar"}. Leaving it out is the single most common way to end up with a chart that renders "Metrics aggregate not defined" instead of data.- "type": pie, doughnut, bar, line, funnel, gauge, radar or scatter. This is also what shapes the chart, so a funnel is made by naming it here. A gauge additionally needs bands on its dimension: "meta":{"steps":\[{"value":0},{"value":50},{"value":100}]}.A dimension is what the metric is grouped by. "field" is a module field — a Select field groups well — and "modifier" is one of "(no grouping / buckets)" (the field's own values, and the default when omitted), DATE, WEEK, MONTH, QUARTER or YEAR, the last five for bucketing a date field.moduleID is the numeric ID from compose\_module\_lookup; a handle here leaves the chart with nothing to query."colorScheme" is optional and takes a "\<family>.\<Name>" key from the webapp's tables — brewer, office or tableau, e.g. "tableau.Tableau10". Omit it for the default palette. The number in a name is its swatch count and is part of the name, so guessing it is the usual way to get this wrong: "tableau.ClassicOrangeBlue13" exists, "tableau.ClassicOrangeBlue7" does not. An unknown name is refused here, with the near matches, because the webapp resolves it to no palette at all and the chart then draws its legend with no visible series.Custom chart — for a shape the types above cannot draw (heatmap, sankey, treemap, sunburst, stacked or mixed series, two dimensions): add "custom":{"option":{…}}, a raw ECharts option as plain JSON. Metric "type" is then not needed, and a report may have any number of dimensions. Report i's rows become dataset i, with columns dimension\_0..dimension\_{n-1} (dimension\_0 even with no dimensions), count, then each other metric's alias (alias, else lower(\<aggregate>\_\<field>), e.g. sum\_amount). A series reads report 0 unless it sets "datasetIndex", and binds columns with "encode": {"type":"bar","encode":{"x":"dimension\_0","y":"sum\_amount"}}. For a series that wants data rather than a dataset, put a shaper object where the data goes: {"$report":0,"as":"rows"|"nodes"|"links"|"tree"|"items"|"boxplot"|"values"|"frames"|"fraction", …} — the chart\_building skill has each one. Series split by a second dimension (stacked or grouped): put {"$report":0,"as":"series","index":"dimension\_0","split":"dimension\_1","value":"sum\_days","template":{"type":"bar","stack":"total"}} where the series go — one series per split value, named by its label, each zero-filled over every index value so stacks line up; never write a series per value by hand, since the webapp names split values by their labels, not the values the rows hold. Formatters are ECharts string templates; there is no JavaScript. Over report rows name a column with {@column}, e.g. "{b}: {@sum\_amount}": {c} prints the whole row ("\[object Object]") and suits only data a shaper supplied.Rows hold what the chart shows, not stored values: a Select dimension holds its option text, a Bool its trueLabel/falseLabel (else "Yes"/"No"), a Record the record's label; a missing value reads "(empty)". User and other dimensions stay raw. Date buckets read DATE "2026-01-07", WEEK the week number, MONTH "2026-01-01" (first of the month), QUARTER 1 to 4, YEAR "2026-01-01"; WEEK and QUARTER carry no year. A dataset filter transform compares against these values.Maps cannot draw: Human ships no map data (GeoJSON), so "geo", a "map" series and coordinateSystem "geo" are refused, as is a key a shaper does not take. A column the report does not have is refused with the columns it does have. A created, updated or looked-up custom chart returns "columns" and "sample": each report's first 5 rows exactly as the chart sees them, with "total" rows — read it before writing a filter or encode against real values. |
+| `config` | string |  | JSON chart configuration. Canonical shape, counting records grouped by a Select field:{"colorScheme":"tableau.Tableau10","reports":\[{"moduleID":"\<id from compose\_module\_lookup>","filter":"","dimensions":\[{"field":"\<grouping field>","modifier":"(no grouping / buckets)","conditions":{}}],"metrics":\[{"field":"count","type":"doughnut"}]}]}A metric needs "field" and "type", and needs "aggregate" as well whenever "field" is anything other than "count":- "field":"count" counts records and takes no aggregate.- any other field is a numeric module field being reduced, so it MUST carry "aggregate": one of SUM, MAX, MIN, AVG. Summing an amount is {"field":"amount","aggregate":"SUM","type":"bar"}. Leaving it out is the single most common way to end up with a chart that renders "Metrics aggregate not defined" instead of data.- "type": pie, doughnut, bar, line, funnel, gauge, radar or scatter. This is also what shapes the chart, so a funnel is made by naming it here. A gauge additionally needs bands on its dimension: "meta":{"steps":\[{"value":0},{"value":50},{"value":100}]}.A dimension is what the metric is grouped by. "field" is a module field — a Select field groups well — and "modifier" is one of "(no grouping / buckets)" (the field's own values, and the default when omitted), DATE, WEEK, MONTH, QUARTER or YEAR, the last five for bucketing a date field.moduleID is the numeric ID from compose\_module\_lookup; a handle here leaves the chart with nothing to query."colorScheme" is optional and takes a "\<family>.\<Name>" key from the webapp's tables — brewer, office or tableau, e.g. "tableau.Tableau10". Omit it for the default palette. The number in a name is its swatch count and is part of the name, so guessing it is the usual way to get this wrong: "tableau.ClassicOrangeBlue13" exists, "tableau.ClassicOrangeBlue7" does not. An unknown name is refused here, with the near matches, because the webapp resolves it to no palette at all and the chart then draws its legend with no visible series.Custom chart — for a shape the types above cannot draw (heatmap, sankey, treemap, sunburst, stacked or mixed series, two dimensions): add "custom":{"option":{…}}, a raw ECharts option as plain JSON. Metric "type" is then not needed, and a report may have any number of dimensions. Report i's rows become dataset i, with columns dimension\_0..dimension\_{n-1} (dimension\_0 even with no dimensions), count, then each other metric's alias (alias, else lower(\<aggregate>\_\<field>), e.g. sum\_amount). A series reads report 0 unless it sets "datasetIndex", and binds columns with "encode": {"type":"bar","encode":{"x":"dimension\_0","y":"sum\_amount"}}. For a series that wants data rather than a dataset, put a shaper object where the data goes: {"$report":0,"as":"rows"|"nodes"|"links"|"tree"|"items"|"boxplot"|"values"|"frames"|"fraction", …} — the chart\_building skill has each one. Series split by a second dimension (stacked or grouped): put {"$report":0,"as":"series","index":"dimension\_0","split":"dimension\_1","value":"sum\_days","template":{"type":"bar","stack":"total"}} where the series go — one series per split value, named by its label, each zero-filled over every index value so stacks line up; never write a series per value by hand, since the webapp names split values by their labels, not the values the rows hold. Formatters are ECharts string templates; there is no JavaScript. Over report rows name a column with {@column}, e.g. "{b}: {@sum\_amount}": {c} prints the whole row ("\[object Object]") and suits only data a shaper supplied.Rows hold what the chart shows, not stored values: a Select dimension holds its option text, a Bool its trueLabel/falseLabel (else "Yes"/"No"), a Record the record's label; a missing value reads "(empty)". User and other dimensions stay raw. Date buckets read DATE "2026-01-07", WEEK the week number, MONTH "2026-01-01" (first of the month), QUARTER 1 to 4, YEAR "2026-01-01"; WEEK and QUARTER carry no year. A dataset filter transform compares against these values.Maps cannot draw: @Human ships no map data (GeoJSON), so "geo", a "map" series and coordinateSystem "geo" are refused, as is a key a shaper does not take. A column the report does not have is refused with the columns it does have. A created, updated or looked-up custom chart returns "columns" and "sample": each report's first 5 rows exactly as the chart sees them, with "total" rows — read it before writing a filter or encode against real values. |
 | `description` | string |  | New note, stored with the chart as meta.description: what it shows and any caveat a reader should know. Markdown, shown formatted. An empty string clears it. |
 | `handle` | string |  | New handle |
 | `icon` | string |  | Icon of the item's tile in the section's navigation: one of pi pi-sparkles, pi pi-comments, pi pi-bolt, pi pi-sitemap, pi pi-microchip-ai, pi pi-send, pi pi-bell, pi pi-envelope, pi pi-inbox, pi pi-users, pi pi-user, pi pi-briefcase, pi pi-shield, pi pi-chart-line, pi pi-calendar, pi pi-clock, pi pi-book, pi pi-globe, pi pi-cog, pi pi-file, pi pi-heart, pi pi-box, pi pi-truck, pi pi-search, pi pi-home, pi pi-folder, pi pi-database, pi pi-table, pi pi-th-large, pi pi-list, pi pi-chart-bar, pi pi-shopping-cart, pi pi-wallet, pi pi-ticket, pi pi-check-square, pi pi-building, pi pi-building-columns, pi pi-map-marker, pi pi-flag, pi pi-lock, pi pi-sun, pi pi-window-maximize. Omit to leave it as it is; an empty string clears it, and the tile shows its kind's icon. |
@@ -4726,7 +4726,7 @@ Aggregate records server-side: sums, averages, extremes and counts, optionally g
 
 &#x20;Listed under `/api/mcp/usage`.
 
-Restore a soft-deleted record, reversing compose\_record\_delete. Deleting a record in Human only marks it deleted, so nothing was lost and the record comes back with its values intact. Requires the record ID. A deleted record is left out of every filtered listing and compose\_record\_lookup offers no includeDeleted-style filter — but fetching it directly by 'recordID' with compose\_record\_lookup does still return it, with 'deletedAt' set, which is how you confirm you have the right record before restoring it. Failing that, use the ID compose\_record\_delete reported. This restores one record per call. It writes to the record — the revision counter moves and undelete automation runs — so do not call it speculatively on a record that is not deleted.
+Restore a soft-deleted record, reversing compose\_record\_delete. Deleting a record in @Human only marks it deleted, so nothing was lost and the record comes back with its values intact. Requires the record ID. A deleted record is left out of every filtered listing and compose\_record\_lookup offers no includeDeleted-style filter — but fetching it directly by 'recordID' with compose\_record\_lookup does still return it, with 'deletedAt' set, which is how you confirm you have the right record before restoring it. Failing that, use the ID compose\_record\_delete reported. This restores one record per call. It writes to the record — the revision counter moves and undelete automation runs — so do not call it speculatively on a record that is not deleted.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -4764,7 +4764,7 @@ Create an AI agent. An agent's configuration is four objects — meta, behavior,
 | --- | --- | --- | --- |
 | `access` | string |  | JSON object: what the agent may reach. {"allow":\[{"namespaceID":"\<id>","moduleIDs":\[]}],"tools":\[{"name":"compose\_record\_lookup","permission":"always","description":"Read leads","allow":\[{"namespaceID":"\<id>","moduleIDs":\["\<id>"]}]},{"name":"taq\_\<taqID>","permission":"ask","description":"Escalate a ticket","context":{"overrides":{"queue":"urgent"}}},{"name":"workflow\_\<workflowID>","description":"Notify the owner"}]}. Access is deny-by-default: an agent whose 'tools' is EMPTY can call no tool at all — it still answers from its prompt and knowledge, but cannot look anything up or change anything. Granting a tool does not widen anything — an agent runs as the person who invoked it, so RBAC is the ceiling on every call and the agent can never do what that user could not. 'allow' on the access object itself scopes the whole agent to namespaces and modules however its tools were granted; that is the setting to use for "this agent is only for namespace X". Granting an agent system\_agent\_update lets it re-grant itself any tool, so treat that entry the way you would a permission change. Every name is checked against the registry when you write it, and an unknown one is refused with the near matches: the runtime resolves the allow-list as a whole, so a single typo would stop the agent running at all rather than cost it one tool. An entry's "moduleIDs" narrows it to those modules; leave it EMPTY to mean every module in that namespace, now and in future. Prefer empty unless you actually need to withhold a module: an enumerated list has to be edited on every tool entry each time a module is added, and until it is the agent cannot see the new module and nothing says so. Each entry may carry a "permission": "always" runs the tool unannounced, "ask" stops the run and puts it to the user (the exec call comes back with status "awaiting\_approval" and the pending call; send it again with that tool in "approvedTools" to carry on), and "deny" refuses it whatever the scope says. Omit it and the mode follows the tool's risk — reading always, anything that writes asks. An entry names ONE tool via "name", or a whole set via "group" plus "maxRisk" — {"group":"usage","maxRisk":"read","allow":\[{"namespaceID":"\<id>","moduleIDs":\[]}]} grants every read-only data tool in that namespace and picks up tools added later. "group" is "usage" (data and execution), "configuring" (schema and definitions) or "project" (building governed projects: the project itself, its governance registers and the tools scoped to it); "maxRisk" is "read", "write" or "destructive" and defaults to "read". Set one or the other, never both. A tool named in its own entry is governed by that entry alone, even where a group also covers it: its scope and permission replace the group's for that tool, so a named entry scoped to one namespace keeps the tool out of every other. Prefer a group: naming tools one at a time is what makes an agent tedious to set up and stale afterwards. A TAQ or workflow is granted as a tool of its own: an entry named "taq\_\<taqID>" or "workflow\_\<workflowID>" (the numeric ID, from automation\_taq\_lookup / automation\_workflow\_lookup) gives the agent a tool of that name whose inputs are the TAQ's onAgentic trigger input (else its scope) or the workflow's scope, and whose title is the automation's name. No group covers one, and such an entry takes no "group" or "maxRisk". Its "description" tells the model when to run it; "context.overrides" pins inputs (they leave the tool's schema and replace whatever the model sends) and "context.defaults" fills inputs the model leaves out. Running one writes, so with no "permission" it asks. automation\_taq\_exec and automation\_workflow\_exec run only a TAQ or workflow the agent also holds as such an entry, under that entry's pinned inputs; prefer the entry's own tool. |
 | `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","rules":\["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"platformRules":{"grounding":true,"citations":false,"confirmDeletes":true},"knowledgeBases":\["\<knowledgeBaseID>"]}. 'rules' are lines the runtime adds to the prompt under "Rules", one full sentence each, and the model is told to follow them in every answer; the console lists them on the agent. They are instructions to the model, not enforcement: nothing checks an answer against them, so a determined user may still talk the agent out of one. What must hold whatever the model does belongs in Govern › Runtime enforcement of the agent's project, and what the agent must never reach belongs out of its access. Put the never/always/must-not lines in 'rules' rather than a "Rules" part of 'systemPrompt'; 'systemPrompt' says what the agent does and how. 'platformRules' switches the runtime's own prompt blocks, each on unless set to false: 'grounding' (answer about platform data only from tool results, stop on a denied call), 'citations' (say which record or module an answer came from) and 'confirmDeletes' (confirm a delete with the user first). An unattended run (chatbot, automation) never gets citations or the confirm line. An agent of a project may name only that project's knowledge bases (system\_project\_knowledge\_base\_lookup) or global ones, and its "taq\_\<id>" / "workflow\_\<id>" tool entries only that project's TAQs and workflows or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
-| `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"\<id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"budget":200000,"outputTokens":8192}}. 'timeout' is a Go duration string; empty, a run has no deadline of its own. 'budget' is a cumulative, cost-weighted token budget for the whole conversation, not the model's context window — tokens the provider serves from its prompt cache count at a tenth, tokens written to it at 1.25 — checked after each iteration and across turns; 0 is no cap. 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' on create gives the agent the provider marked default (where its project permits it), and the agent reads back naming it; with no default it stays empty and the agent fails when it runs, as does any agent naming no provider. system\_llm\_provider\_lookup is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
+| `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"\<id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"budget":200000,"outputTokens":8192}}. 'timeout' is a Go duration string; empty, a run has no deadline of its own. 'budget' is a cumulative, cost-weighted token budget for the whole conversation, not the model's context window — tokens the provider serves from its prompt cache count at a tenth, tokens written to it at 1.25 — checked after each iteration and across turns; 0 is no cap. 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' on create gives the agent the provider marked default (where its project permits it), and the agent reads back naming it; with no default it stays empty and the agent fails when it runs, as does any agent naming no provider. system\_llm\_provider\_lookup is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one @Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | URL-friendly identifier, unique across agents. Use snake\_case (lowercase letters, digits, underscores). |
 | `labels` | string |  | JSON array of label keys from the label catalogue, e.g. \["gdpr","high-priority"]: the labels the resource carries afterwards, replacing the ones it had. Omit to leave them as they are; \[] removes them all. Only catalogue keys are accepted: system\_label\_lookup lists them (the global labels, and inside a project its own as well), system\_label\_create adds one. Bookkeeping keys the platform keeps on a resource are never changed. |
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":\["\<roleID>"],"icon":"pi pi-inbox","color":"violet"}. 'short' is the name a person sees and is required — an agent has no separate name field. 'description' is Markdown, shown formatted. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. 'icon' and 'color' draw the agent's tile in the Agents navigation: 'icon' one of pi pi-sparkles, pi pi-comments, pi pi-bolt, pi pi-sitemap, pi pi-microchip-ai, pi pi-send, pi pi-bell, pi pi-envelope, pi pi-inbox, pi pi-users, pi pi-user, pi pi-briefcase, pi pi-shield, pi pi-chart-line, pi pi-calendar, pi pi-clock, pi pi-book, pi pi-globe, pi pi-cog, pi pi-file, pi pi-heart, pi pi-box, pi pi-truck, pi pi-search, pi pi-home, pi pi-folder, pi pi-database, pi pi-table, pi pi-th-large, pi pi-list, pi pi-chart-bar, pi pi-shopping-cart, pi pi-wallet, pi pi-ticket, pi pi-check-square, pi pi-building, pi pi-building-columns, pi pi-map-marker, pi pi-flag, pi pi-lock, pi pi-sun, pi pi-window-maximize, 'color' one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Without them the tile shows the agent icon in the AI colour. |
@@ -4833,7 +4833,7 @@ Change an existing agent. An agent's configuration is four objects — meta, beh
 | `agent` | string | Yes | Agent handle, or ID as a string to prevent precision loss. |
 | `access` | string |  | JSON object: what the agent may reach. {"allow":\[{"namespaceID":"\<id>","moduleIDs":\[]}],"tools":\[{"name":"compose\_record\_lookup","permission":"always","description":"Read leads","allow":\[{"namespaceID":"\<id>","moduleIDs":\["\<id>"]}]},{"name":"taq\_\<taqID>","permission":"ask","description":"Escalate a ticket","context":{"overrides":{"queue":"urgent"}}},{"name":"workflow\_\<workflowID>","description":"Notify the owner"}]}. Access is deny-by-default: an agent whose 'tools' is EMPTY can call no tool at all — it still answers from its prompt and knowledge, but cannot look anything up or change anything. Granting a tool does not widen anything — an agent runs as the person who invoked it, so RBAC is the ceiling on every call and the agent can never do what that user could not. 'allow' on the access object itself scopes the whole agent to namespaces and modules however its tools were granted; that is the setting to use for "this agent is only for namespace X". Granting an agent system\_agent\_update lets it re-grant itself any tool, so treat that entry the way you would a permission change. Every name is checked against the registry when you write it, and an unknown one is refused with the near matches: the runtime resolves the allow-list as a whole, so a single typo would stop the agent running at all rather than cost it one tool. An entry's "moduleIDs" narrows it to those modules; leave it EMPTY to mean every module in that namespace, now and in future. Prefer empty unless you actually need to withhold a module: an enumerated list has to be edited on every tool entry each time a module is added, and until it is the agent cannot see the new module and nothing says so. Each entry may carry a "permission": "always" runs the tool unannounced, "ask" stops the run and puts it to the user (the exec call comes back with status "awaiting\_approval" and the pending call; send it again with that tool in "approvedTools" to carry on), and "deny" refuses it whatever the scope says. Omit it and the mode follows the tool's risk — reading always, anything that writes asks. An entry names ONE tool via "name", or a whole set via "group" plus "maxRisk" — {"group":"usage","maxRisk":"read","allow":\[{"namespaceID":"\<id>","moduleIDs":\[]}]} grants every read-only data tool in that namespace and picks up tools added later. "group" is "usage" (data and execution), "configuring" (schema and definitions) or "project" (building governed projects: the project itself, its governance registers and the tools scoped to it); "maxRisk" is "read", "write" or "destructive" and defaults to "read". Set one or the other, never both. A tool named in its own entry is governed by that entry alone, even where a group also covers it: its scope and permission replace the group's for that tool, so a named entry scoped to one namespace keeps the tool out of every other. Prefer a group: naming tools one at a time is what makes an agent tedious to set up and stale afterwards. A TAQ or workflow is granted as a tool of its own: an entry named "taq\_\<taqID>" or "workflow\_\<workflowID>" (the numeric ID, from automation\_taq\_lookup / automation\_workflow\_lookup) gives the agent a tool of that name whose inputs are the TAQ's onAgentic trigger input (else its scope) or the workflow's scope, and whose title is the automation's name. No group covers one, and such an entry takes no "group" or "maxRisk". Its "description" tells the model when to run it; "context.overrides" pins inputs (they leave the tool's schema and replace whatever the model sends) and "context.defaults" fills inputs the model leaves out. Running one writes, so with no "permission" it asks. automation\_taq\_exec and automation\_workflow\_exec run only a TAQ or workflow the agent also holds as such an entry, under that entry's pinned inputs; prefer the entry's own tool. |
 | `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","rules":\["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"platformRules":{"grounding":true,"citations":false,"confirmDeletes":true},"knowledgeBases":\["\<knowledgeBaseID>"]}. 'rules' are lines the runtime adds to the prompt under "Rules", one full sentence each, and the model is told to follow them in every answer; the console lists them on the agent. They are instructions to the model, not enforcement: nothing checks an answer against them, so a determined user may still talk the agent out of one. What must hold whatever the model does belongs in Govern › Runtime enforcement of the agent's project, and what the agent must never reach belongs out of its access. Put the never/always/must-not lines in 'rules' rather than a "Rules" part of 'systemPrompt'; 'systemPrompt' says what the agent does and how. 'platformRules' switches the runtime's own prompt blocks, each on unless set to false: 'grounding' (answer about platform data only from tool results, stop on a denied call), 'citations' (say which record or module an answer came from) and 'confirmDeletes' (confirm a delete with the user first). An unattended run (chatbot, automation) never gets citations or the confirm line. An agent of a project may name only that project's knowledge bases (system\_project\_knowledge\_base\_lookup) or global ones, and its "taq\_\<id>" / "workflow\_\<id>" tool entries only that project's TAQs and workflows or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
-| `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"\<id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"budget":200000,"outputTokens":8192}}. 'timeout' is a Go duration string; empty, a run has no deadline of its own. 'budget' is a cumulative, cost-weighted token budget for the whole conversation, not the model's context window — tokens the provider serves from its prompt cache count at a tenth, tokens written to it at 1.25 — checked after each iteration and across turns; 0 is no cap. 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' on create gives the agent the provider marked default (where its project permits it), and the agent reads back naming it; with no default it stays empty and the agent fails when it runs, as does any agent naming no provider. system\_llm\_provider\_lookup is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
+| `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"\<id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"budget":200000,"outputTokens":8192}}. 'timeout' is a Go duration string; empty, a run has no deadline of its own. 'budget' is a cumulative, cost-weighted token budget for the whole conversation, not the model's context window — tokens the provider serves from its prompt cache count at a tenth, tokens written to it at 1.25 — checked after each iteration and across turns; 0 is no cap. 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' on create gives the agent the provider marked default (where its project permits it), and the agent reads back naming it; with no default it stays empty and the agent fails when it runs, as does any agent naming no provider. system\_llm\_provider\_lookup is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one @Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | New handle. Pass an empty string to clear it. |
 | `labels` | string |  | JSON array of label keys from the label catalogue, e.g. \["gdpr","high-priority"]: the labels the resource carries afterwards, replacing the ones it had. Omit to leave them as they are; \[] removes them all. Only catalogue keys are accepted: system\_label\_lookup lists them (the global labels, and inside a project its own as well), system\_label\_create adds one. Bookkeeping keys the platform keeps on a resource are never changed. |
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":\["\<roleID>"],"icon":"pi pi-inbox","color":"violet"}. 'short' is the name a person sees and is required — an agent has no separate name field. 'description' is Markdown, shown formatted. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. 'icon' and 'color' draw the agent's tile in the Agents navigation: 'icon' one of pi pi-sparkles, pi pi-comments, pi pi-bolt, pi pi-sitemap, pi pi-microchip-ai, pi pi-send, pi pi-bell, pi pi-envelope, pi pi-inbox, pi pi-users, pi pi-user, pi pi-briefcase, pi pi-shield, pi pi-chart-line, pi pi-calendar, pi pi-clock, pi pi-book, pi pi-globe, pi pi-cog, pi pi-file, pi pi-heart, pi pi-box, pi pi-truck, pi pi-search, pi pi-home, pi pi-folder, pi pi-database, pi pi-table, pi pi-th-large, pi pi-list, pi pi-chart-bar, pi pi-shopping-cart, pi pi-wallet, pi pi-ticket, pi pi-check-square, pi pi-building, pi pi-building-columns, pi pi-map-marker, pi pi-flag, pi pi-lock, pi pi-sun, pi pi-window-maximize, 'color' one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Without them the tile shows the agent icon in the AI colour. |
@@ -4952,11 +4952,11 @@ Store the HTML of a custom application — the whole document the app view rende
 | `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
 | `ask_automations` | string |  | When the viewer is asked before the app runs a workflow or TAQ: "once" per open page (the default), "always" before every run, or "never". Omit in patch mode to keep the stored setting. |
 | `ask_deletes` | string |  | When the viewer is asked before the app deletes records: "once" per open page (the default), "always" before every delete, or "never". Omit in patch mode to keep the stored setting. |
-| `ask_links` | string |  | With links on, whether the viewer is warned before a link in the app, or human.open(url), opens another site in a new tab: "always" (the default) or "never". Mail and phone links and links to Human itself never warn. Omit in patch mode to keep the stored setting. |
+| `ask_links` | string |  | With links on, whether the viewer is warned before a link in the app, or human.open(url), opens another site in a new tab: "always" (the default) or "never". Mail and phone links and links to @Human itself never warn. Omit in patch mode to keep the stored setting. |
 | `ask_writes` | string |  | When the viewer is asked before the app creates or changes records: "once" per open page (the default), "always" before every change, or "never". Omit in patch mode to keep the stored setting. |
-| `automations` | string |  | JSON array of handles of the workflows and TAQs the page may run with human.automation.run, e.g. \["close\_deal"]; each needs a manual (onManual) trigger. Each viewer is asked in Human before the app runs one (see ask\_automations), and every run is theirs, under their own permissions. Omit in patch mode to keep the stored list. |
-| `chatbots` | string |  | JSON array of handles of the chatbots the page may open with human.chatbot.open, e.g. \["support"]. Human shows the chatbot outside the sandbox, as its own widget, under that chatbot's own settings: it must be enabled and allow the Human site's origin. Omit in patch mode to keep the stored list. |
-| `deletes` | string |  | JSON array of the declared module handles the app may also delete records from with human.records.delete, e.g. \["Lead"]; every one must be in modules too. Each viewer is asked in Human, apart from changes, before the app deletes anything (see ask\_deletes), and deletes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
+| `automations` | string |  | JSON array of handles of the workflows and TAQs the page may run with human.automation.run, e.g. \["close\_deal"]; each needs a manual (onManual) trigger. Each viewer is asked in @Human before the app runs one (see ask\_automations), and every run is theirs, under their own permissions. Omit in patch mode to keep the stored list. |
+| `chatbots` | string |  | JSON array of handles of the chatbots the page may open with human.chatbot.open, e.g. \["support"]. @Human shows the chatbot outside the sandbox, as its own widget, under that chatbot's own settings: it must be enabled and allow the @Human site's origin. Omit in patch mode to keep the stored list. |
+| `deletes` | string |  | JSON array of the declared module handles the app may also delete records from with human.records.delete, e.g. \["Lead"]; every one must be in modules too. Each viewer is asked in @Human, apart from changes, before the app deletes anything (see ask\_deletes), and deletes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
 | `links` | boolean |  | Whether links in the app can be clicked: true opens a full https://, http://, mailto: or tel: link, and human.open(url), as the viewer would expect; false (the default) leaves every link doing nothing, so a page with such a link, or calling human.open, is refused. Omit in patch mode to keep the stored setting. |
 | `modules` | string |  | JSON array of module handles the app may query, as strings, e.g. \["Lead","Deal"]. This is the allowlist the bridge enforces; a module left out is refused at runtime. Omit in patch mode to keep the stored list. |
 | `namespace` | string |  | Handle of the compose namespace the app reads from. Omit in patch mode to keep the stored one. |
@@ -4964,7 +4964,7 @@ Store the HTML of a custom application — the whole document the app view rende
 | `old_string` | string |  | Patch mode: the exact text to replace, whitespace included. It must occur exactly once in the stored source — read it with system\_application\_source\_get first. |
 | `origins` | string |  | JSON array of exact https origins the page may load scripts, styles, fonts and images from besides https://cdnjs.cloudflare.com, e.g. \["https://cdn.jsdelivr.net","https://fonts.googleapis.com","https://fonts.gstatic.com"]. Scheme and host only, no path and no wildcard; a stylesheet's fonts need their own origin listed too. fetch and XMLHttpRequest stay blocked whatever is listed. In a project each must be a host of one of the version's approved content delivery networks (system\_project\_cdn\_lookup), and cdnjs is admitted only while the version has it on; any other host, listed or loaded in the source, is refused. Omit in patch mode to keep the stored list. |
 | `source` | string |  | The whole HTML document, replacing whatever is stored. Capped at the application's unify.sourceMaxSize (KB; 4 MB when unset); aim well under that. Cannot be combined with old\_string. |
-| `writes` | string |  | JSON array of the declared module handles the app may also create and change records in, e.g. \["Lead"]; every one must be in modules too. Leave it out for a read-only app. Each viewer is asked in Human before the app changes anything (see ask\_writes), and changes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
+| `writes` | string |  | JSON array of the declared module handles the app may also create and change records in, e.g. \["Lead"]; every one must be in modules too. Leave it out for a read-only app. Each viewer is asked in @Human before the app changes anything (see ask\_writes), and changes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
 
 ### `system_application_undelete` {#system\_application\_undelete}
 
@@ -5323,7 +5323,7 @@ Confirm a pairing request, on the server that made the pairing link. Once the ot
 Only available when [`FEDERATION_ENABLED`](/reference/environment#FEDERATION_ENABLED) is set.
 :::
 
-Create a federation node: this server's record of another Human server it is going to pair with. This is the first step of pairing, on the server that starts it. The node is created "pending"; next, system\_federation\_node\_pair\_uri on it makes the pairing link the other server's administrator pairs with. The server that receives a pairing link does not create its node with this tool — system\_federation\_node\_pair creates it from the link. 'baseURL' is the other server's federation address, its API base followed by /federation, e.g. https://crm.example.com/api/federation. This server's own address and name, the ones the pairing link carries, are not set here: they come from FEDERATION\_HOST and FEDERATION\_LABEL in this server's environment.
+Create a federation node: this server's record of another @Human server it is going to pair with. This is the first step of pairing, on the server that starts it. The node is created "pending"; next, system\_federation\_node\_pair\_uri on it makes the pairing link the other server's administrator pairs with. The server that receives a pairing link does not create its node with this tool — system\_federation\_node\_pair creates it from the link. 'baseURL' is the other server's federation address, its API base followed by /federation, e.g. https://crm.example.com/api/federation. This server's own address and name, the ones the pairing link carries, are not set here: they come from FEDERATION\_HOST and FEDERATION\_LABEL in this server's environment.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -5353,7 +5353,7 @@ Delete a federation node. Sync with that server stops: nothing more is sent to i
 Only available when [`FEDERATION_ENABLED`](/reference/environment#FEDERATION_ENABLED) is set.
 :::
 
-Look up a federation node by ID, or list the nodes. A node is this server's record of one other Human server it federates with — shares records with in one direction or both. Provide 'nodeID' to fetch one, which returns it whole; omit it to list, which returns a compact form (nodeID, name, baseURL, status, sharedNodeID, deletedAt). 'status' is where pairing stands: "pending" (created, waiting for the other server to pair), "pair\_requested" (the other server asked to pair; confirm it with system\_federation\_node\_confirm), "paired" (both sides agreed and sync runs) or "failed". Only a paired node syncs. Only nodes you may manage are returned. Soft-deleted nodes are hidden unless you set 'includeDeleted'. Exists only while FEDERATION\_ENABLED is set on this server.
+Look up a federation node by ID, or list the nodes. A node is this server's record of one other @Human server it federates with — shares records with in one direction or both. Provide 'nodeID' to fetch one, which returns it whole; omit it to list, which returns a compact form (nodeID, name, baseURL, status, sharedNodeID, deletedAt). 'status' is where pairing stands: "pending" (created, waiting for the other server to pair), "pair\_requested" (the other server asked to pair; confirm it with system\_federation\_node\_confirm), "paired" (both sides agreed and sync runs) or "failed". Only a paired node syncs. Only nodes you may manage are returned. Soft-deleted nodes are hidden unless you set 'includeDeleted'. Exists only while FEDERATION\_ENABLED is set on this server.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -5568,7 +5568,7 @@ Take permission rules off a role. The rule is deleted rather than set to 'deny':
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-List every permission that can be granted: each resource type, the shape of its resource string, and the operations valid on it. This is a fixed reference list built into Human — read-only, the same on every instance, and not something a caller adds to. Read it before system\_permission\_grant or system\_permission\_revoke. Both take a full RBAC resource string and an operation, neither is guessable, and a wrong one is refused by the server rather than stored — so this is the only place to get them right. Two mistakes it prevents: a shortened resource ('module/\*' instead of 'corteza::compose:module/\*/\*'), which the server rejects outright; and an operation looked for on the wrong resource type — 'record.create' is an operation on the module, not on the record, and letting a role into an application needs 'access' and 'read' together, on the application. The 'resource' field of each entry is the wildcard form covering every resource of that type. Replace the '\*' segments with real IDs to scope a rule to one thing: 'corteza::compose:module/511/512' is one module, 'corteza::compose:module/511/\*' is every module in namespace 511. Around 40 resource types across three components — four when federation is enabled — returned whole by default; 'component' and 'resourceType' narrow it.
+List every permission that can be granted: each resource type, the shape of its resource string, and the operations valid on it. This is a fixed reference list built into @Human — read-only, the same on every instance, and not something a caller adds to. Read it before system\_permission\_grant or system\_permission\_revoke. Both take a full RBAC resource string and an operation, neither is guessable, and a wrong one is refused by the server rather than stored — so this is the only place to get them right. Two mistakes it prevents: a shortened resource ('module/\*' instead of 'corteza::compose:module/\*/\*'), which the server rejects outright; and an operation looked for on the wrong resource type — 'record.create' is an operation on the module, not on the record, and letting a role into an application needs 'access' and 'read' together, on the application. The 'resource' field of each entry is the wildcard form covering every resource of that type. Replace the '\*' segments with real IDs to scope a rule to one thing: 'corteza::compose:module/511/512' is one module, 'corteza::compose:module/511/\*' is every module in namespace 511. Around 40 resource types across three components — four when federation is enabled — returned whole by default; 'component' and 'resourceType' narrow it.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -5586,7 +5586,7 @@ Create an AI agent. Scoped to a project: resolves the project's namespace and li
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `access` | string |  | JSON object: what the agent may reach. {"allow":\[{"namespaceID":"\<id>","moduleIDs":\[]}],"tools":\[{"name":"system\_project\_record\_lookup","permission":"always","description":"Read leads","allow":\[{"namespaceID":"\<id>","moduleIDs":\["\<id>"]}]},{"name":"taq\_\<taqID>","permission":"ask","description":"Escalate a ticket","context":{"overrides":{"queue":"urgent"}}},{"name":"workflow\_\<workflowID>","description":"Notify the owner"}]}. Access is deny-by-default: an agent whose 'tools' is EMPTY can call no tool at all — it still answers from its prompt and knowledge, but cannot look anything up or change anything. Granting a tool does not widen anything — an agent runs as the person who invoked it, so RBAC is the ceiling on every call and the agent can never do what that user could not. 'allow' on the access object itself scopes the whole agent to namespaces and modules however its tools were granted; that is the setting to use for "this agent is only for namespace X". Granting an agent system\_project\_agent\_update lets it re-grant itself any tool, so treat that entry the way you would a permission change. Every name is checked against the registry when you write it, and an unknown one is refused with the near matches: the runtime resolves the allow-list as a whole, so a single typo would stop the agent running at all rather than cost it one tool. An entry's "moduleIDs" narrows it to those modules; leave it EMPTY to mean every module in that namespace, now and in future. Prefer empty unless you actually need to withhold a module: an enumerated list has to be edited on every tool entry each time a module is added, and until it is the agent cannot see the new module and nothing says so. Each entry may carry a "permission": "always" runs the tool unannounced, "ask" stops the run and puts it to the user (the exec call comes back with status "awaiting\_approval" and the pending call; send it again with that tool in "approvedTools" to carry on), and "deny" refuses it whatever the scope says. Omit it and the mode follows the tool's risk — reading always, anything that writes asks. An entry names ONE tool via "name", or a whole set via "group" plus "maxRisk" — {"group":"usage","maxRisk":"read","allow":\[{"namespaceID":"\<id>","moduleIDs":\[]}]} grants every read-only data tool in that namespace and picks up tools added later. "group" is "usage" (data and execution), "configuring" (schema and definitions) or "project" (building governed projects: the project itself, its governance registers and the tools scoped to it); "maxRisk" is "read", "write" or "destructive" and defaults to "read". Set one or the other, never both. A tool named in its own entry is governed by that entry alone, even where a group also covers it: its scope and permission replace the group's for that tool, so a named entry scoped to one namespace keeps the tool out of every other. Prefer a group: naming tools one at a time is what makes an agent tedious to set up and stale afterwards. A TAQ or workflow is granted as a tool of its own: an entry named "taq\_\<taqID>" or "workflow\_\<workflowID>" (the numeric ID, from system\_project\_taq\_lookup / system\_project\_workflow\_lookup) gives the agent a tool of that name whose inputs are the TAQ's onAgentic trigger input (else its scope) or the workflow's scope, and whose title is the automation's name. No group covers one, and such an entry takes no "group" or "maxRisk". Its "description" tells the model when to run it; "context.overrides" pins inputs (they leave the tool's schema and replace whatever the model sends) and "context.defaults" fills inputs the model leaves out. Running one writes, so with no "permission" it asks. system\_project\_taq\_exec and system\_project\_workflow\_exec run only a TAQ or workflow the agent also holds as such an entry, under that entry's pinned inputs; prefer the entry's own tool. |
 | `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","rules":\["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"platformRules":{"grounding":true,"citations":false,"confirmDeletes":true},"knowledgeBases":\["\<knowledgeBaseID>"]}. 'rules' are lines the runtime adds to the prompt under "Rules", one full sentence each, and the model is told to follow them in every answer; the console lists them on the agent. They are instructions to the model, not enforcement: nothing checks an answer against them, so a determined user may still talk the agent out of one. What must hold whatever the model does belongs in Govern › Runtime enforcement of the agent's project, and what the agent must never reach belongs out of its access. Put the never/always/must-not lines in 'rules' rather than a "Rules" part of 'systemPrompt'; 'systemPrompt' says what the agent does and how. 'platformRules' switches the runtime's own prompt blocks, each on unless set to false: 'grounding' (answer about platform data only from tool results, stop on a denied call), 'citations' (say which record or module an answer came from) and 'confirmDeletes' (confirm a delete with the user first). An unattended run (chatbot, automation) never gets citations or the confirm line. An agent of a project may name only that project's knowledge bases (system\_project\_knowledge\_base\_lookup) or global ones, and its "taq\_\<id>" / "workflow\_\<id>" tool entries only that project's TAQs and workflows or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
-| `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"\<id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"budget":200000,"outputTokens":8192}}. 'timeout' is a Go duration string; empty, a run has no deadline of its own. 'budget' is a cumulative, cost-weighted token budget for the whole conversation, not the model's context window — tokens the provider serves from its prompt cache count at a tenth, tokens written to it at 1.25 — checked after each iteration and across turns; 0 is no cap. 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' on create gives the agent the provider marked default (where its project permits it), and the agent reads back naming it; with no default it stays empty and the agent fails when it runs, as does any agent naming no provider. system\_llm\_provider\_lookup is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
+| `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"\<id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"budget":200000,"outputTokens":8192}}. 'timeout' is a Go duration string; empty, a run has no deadline of its own. 'budget' is a cumulative, cost-weighted token budget for the whole conversation, not the model's context window — tokens the provider serves from its prompt cache count at a tenth, tokens written to it at 1.25 — checked after each iteration and across turns; 0 is no cap. 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' on create gives the agent the provider marked default (where its project permits it), and the agent reads back naming it; with no default it stays empty and the agent fails when it runs, as does any agent naming no provider. system\_llm\_provider\_lookup is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one @Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | URL-friendly identifier, unique across agents. Use snake\_case (lowercase letters, digits, underscores). |
 | `labels` | string |  | JSON array of label keys from the label catalogue, e.g. \["gdpr","high-priority"]: the labels the resource carries afterwards, replacing the ones it had. Omit to leave them as they are; \[] removes them all. Only catalogue keys are accepted: system\_project\_label\_lookup lists them (the global labels, and inside a project its own as well), system\_project\_label\_create adds one. Bookkeeping keys the platform keeps on a resource are never changed. |
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":\["\<roleID>"],"icon":"pi pi-inbox","color":"violet"}. 'short' is the name a person sees and is required — an agent has no separate name field. 'description' is Markdown, shown formatted. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. 'icon' and 'color' draw the agent's tile in the Agents navigation: 'icon' one of pi pi-sparkles, pi pi-comments, pi pi-bolt, pi pi-sitemap, pi pi-microchip-ai, pi pi-send, pi pi-bell, pi pi-envelope, pi pi-inbox, pi pi-users, pi pi-user, pi pi-briefcase, pi pi-shield, pi pi-chart-line, pi pi-calendar, pi pi-clock, pi pi-book, pi pi-globe, pi pi-cog, pi pi-file, pi pi-heart, pi pi-box, pi pi-truck, pi pi-search, pi pi-home, pi pi-folder, pi pi-database, pi pi-table, pi pi-th-large, pi pi-list, pi pi-chart-bar, pi pi-shopping-cart, pi pi-wallet, pi pi-ticket, pi pi-check-square, pi pi-building, pi pi-building-columns, pi pi-map-marker, pi pi-flag, pi pi-lock, pi pi-sun, pi pi-window-maximize, 'color' one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Without them the tile shows the agent icon in the AI colour. |
@@ -5659,7 +5659,7 @@ Change an existing agent. Scoped to a project: links what it creates to the proj
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `access` | string |  | JSON object: what the agent may reach. {"allow":\[{"namespaceID":"\<id>","moduleIDs":\[]}],"tools":\[{"name":"system\_project\_record\_lookup","permission":"always","description":"Read leads","allow":\[{"namespaceID":"\<id>","moduleIDs":\["\<id>"]}]},{"name":"taq\_\<taqID>","permission":"ask","description":"Escalate a ticket","context":{"overrides":{"queue":"urgent"}}},{"name":"workflow\_\<workflowID>","description":"Notify the owner"}]}. Access is deny-by-default: an agent whose 'tools' is EMPTY can call no tool at all — it still answers from its prompt and knowledge, but cannot look anything up or change anything. Granting a tool does not widen anything — an agent runs as the person who invoked it, so RBAC is the ceiling on every call and the agent can never do what that user could not. 'allow' on the access object itself scopes the whole agent to namespaces and modules however its tools were granted; that is the setting to use for "this agent is only for namespace X". Granting an agent system\_project\_agent\_update lets it re-grant itself any tool, so treat that entry the way you would a permission change. Every name is checked against the registry when you write it, and an unknown one is refused with the near matches: the runtime resolves the allow-list as a whole, so a single typo would stop the agent running at all rather than cost it one tool. An entry's "moduleIDs" narrows it to those modules; leave it EMPTY to mean every module in that namespace, now and in future. Prefer empty unless you actually need to withhold a module: an enumerated list has to be edited on every tool entry each time a module is added, and until it is the agent cannot see the new module and nothing says so. Each entry may carry a "permission": "always" runs the tool unannounced, "ask" stops the run and puts it to the user (the exec call comes back with status "awaiting\_approval" and the pending call; send it again with that tool in "approvedTools" to carry on), and "deny" refuses it whatever the scope says. Omit it and the mode follows the tool's risk — reading always, anything that writes asks. An entry names ONE tool via "name", or a whole set via "group" plus "maxRisk" — {"group":"usage","maxRisk":"read","allow":\[{"namespaceID":"\<id>","moduleIDs":\[]}]} grants every read-only data tool in that namespace and picks up tools added later. "group" is "usage" (data and execution), "configuring" (schema and definitions) or "project" (building governed projects: the project itself, its governance registers and the tools scoped to it); "maxRisk" is "read", "write" or "destructive" and defaults to "read". Set one or the other, never both. A tool named in its own entry is governed by that entry alone, even where a group also covers it: its scope and permission replace the group's for that tool, so a named entry scoped to one namespace keeps the tool out of every other. Prefer a group: naming tools one at a time is what makes an agent tedious to set up and stale afterwards. A TAQ or workflow is granted as a tool of its own: an entry named "taq\_\<taqID>" or "workflow\_\<workflowID>" (the numeric ID, from system\_project\_taq\_lookup / system\_project\_workflow\_lookup) gives the agent a tool of that name whose inputs are the TAQ's onAgentic trigger input (else its scope) or the workflow's scope, and whose title is the automation's name. No group covers one, and such an entry takes no "group" or "maxRisk". Its "description" tells the model when to run it; "context.overrides" pins inputs (they leave the tool's schema and replace whatever the model sends) and "context.defaults" fills inputs the model leaves out. Running one writes, so with no "permission" it asks. system\_project\_taq\_exec and system\_project\_workflow\_exec run only a TAQ or workflow the agent also holds as such an entry, under that entry's pinned inputs; prefer the entry's own tool. |
 | `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","rules":\["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"platformRules":{"grounding":true,"citations":false,"confirmDeletes":true},"knowledgeBases":\["\<knowledgeBaseID>"]}. 'rules' are lines the runtime adds to the prompt under "Rules", one full sentence each, and the model is told to follow them in every answer; the console lists them on the agent. They are instructions to the model, not enforcement: nothing checks an answer against them, so a determined user may still talk the agent out of one. What must hold whatever the model does belongs in Govern › Runtime enforcement of the agent's project, and what the agent must never reach belongs out of its access. Put the never/always/must-not lines in 'rules' rather than a "Rules" part of 'systemPrompt'; 'systemPrompt' says what the agent does and how. 'platformRules' switches the runtime's own prompt blocks, each on unless set to false: 'grounding' (answer about platform data only from tool results, stop on a denied call), 'citations' (say which record or module an answer came from) and 'confirmDeletes' (confirm a delete with the user first). An unattended run (chatbot, automation) never gets citations or the confirm line. An agent of a project may name only that project's knowledge bases (system\_project\_knowledge\_base\_lookup) or global ones, and its "taq\_\<id>" / "workflow\_\<id>" tool entries only that project's TAQs and workflows or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
-| `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"\<id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"budget":200000,"outputTokens":8192}}. 'timeout' is a Go duration string; empty, a run has no deadline of its own. 'budget' is a cumulative, cost-weighted token budget for the whole conversation, not the model's context window — tokens the provider serves from its prompt cache count at a tenth, tokens written to it at 1.25 — checked after each iteration and across turns; 0 is no cap. 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' on create gives the agent the provider marked default (where its project permits it), and the agent reads back naming it; with no default it stays empty and the agent fails when it runs, as does any agent naming no provider. system\_llm\_provider\_lookup is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
+| `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"\<id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"budget":200000,"outputTokens":8192}}. 'timeout' is a Go duration string; empty, a run has no deadline of its own. 'budget' is a cumulative, cost-weighted token budget for the whole conversation, not the model's context window — tokens the provider serves from its prompt cache count at a tenth, tokens written to it at 1.25 — checked after each iteration and across turns; 0 is no cap. 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' on create gives the agent the provider marked default (where its project permits it), and the agent reads back naming it; with no default it stays empty and the agent fails when it runs, as does any agent naming no provider. system\_llm\_provider\_lookup is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one @Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | New handle. Pass an empty string to clear it. |
 | `labels` | string |  | JSON array of label keys from the label catalogue, e.g. \["gdpr","high-priority"]: the labels the resource carries afterwards, replacing the ones it had. Omit to leave them as they are; \[] removes them all. Only catalogue keys are accepted: system\_project\_label\_lookup lists them (the global labels, and inside a project its own as well), system\_project\_label\_create adds one. Bookkeeping keys the platform keeps on a resource are never changed. |
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":\["\<roleID>"],"icon":"pi pi-inbox","color":"violet"}. 'short' is the name a person sees and is required — an agent has no separate name field. 'description' is Markdown, shown formatted. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. 'icon' and 'color' draw the agent's tile in the Agents navigation: 'icon' one of pi pi-sparkles, pi pi-comments, pi pi-bolt, pi pi-sitemap, pi pi-microchip-ai, pi pi-send, pi pi-bell, pi pi-envelope, pi pi-inbox, pi pi-users, pi pi-user, pi pi-briefcase, pi pi-shield, pi pi-chart-line, pi pi-calendar, pi pi-clock, pi pi-book, pi pi-globe, pi pi-cog, pi pi-file, pi pi-heart, pi pi-box, pi pi-truck, pi pi-search, pi pi-home, pi pi-folder, pi pi-database, pi pi-table, pi pi-th-large, pi pi-list, pi pi-chart-bar, pi pi-shopping-cart, pi pi-wallet, pi pi-ticket, pi pi-check-square, pi pi-building, pi pi-building-columns, pi pi-map-marker, pi pi-flag, pi pi-lock, pi pi-sun, pi pi-window-maximize, 'color' one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Without them the tile shows the agent icon in the AI colour. |
@@ -5860,18 +5860,18 @@ Store the HTML of a custom application — the whole document the app view rende
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `ask_automations` | string |  | When the viewer is asked before the app runs a workflow or TAQ: "once" per open page (the default), "always" before every run, or "never". Omit in patch mode to keep the stored setting. |
 | `ask_deletes` | string |  | When the viewer is asked before the app deletes records: "once" per open page (the default), "always" before every delete, or "never". Omit in patch mode to keep the stored setting. |
-| `ask_links` | string |  | With links on, whether the viewer is warned before a link in the app, or human.open(url), opens another site in a new tab: "always" (the default) or "never". Mail and phone links and links to Human itself never warn. Omit in patch mode to keep the stored setting. |
+| `ask_links` | string |  | With links on, whether the viewer is warned before a link in the app, or human.open(url), opens another site in a new tab: "always" (the default) or "never". Mail and phone links and links to @Human itself never warn. Omit in patch mode to keep the stored setting. |
 | `ask_writes` | string |  | When the viewer is asked before the app creates or changes records: "once" per open page (the default), "always" before every change, or "never". Omit in patch mode to keep the stored setting. |
-| `automations` | string |  | JSON array of handles of the workflows and TAQs the page may run with human.automation.run, e.g. \["close\_deal"]; each needs a manual (onManual) trigger. Each viewer is asked in Human before the app runs one (see ask\_automations), and every run is theirs, under their own permissions. Omit in patch mode to keep the stored list. |
-| `chatbots` | string |  | JSON array of handles of the chatbots the page may open with human.chatbot.open, e.g. \["support"]. Human shows the chatbot outside the sandbox, as its own widget, under that chatbot's own settings: it must be enabled and allow the Human site's origin. Omit in patch mode to keep the stored list. |
-| `deletes` | string |  | JSON array of the declared module handles the app may also delete records from with human.records.delete, e.g. \["Lead"]; every one must be in modules too. Each viewer is asked in Human, apart from changes, before the app deletes anything (see ask\_deletes), and deletes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
+| `automations` | string |  | JSON array of handles of the workflows and TAQs the page may run with human.automation.run, e.g. \["close\_deal"]; each needs a manual (onManual) trigger. Each viewer is asked in @Human before the app runs one (see ask\_automations), and every run is theirs, under their own permissions. Omit in patch mode to keep the stored list. |
+| `chatbots` | string |  | JSON array of handles of the chatbots the page may open with human.chatbot.open, e.g. \["support"]. @Human shows the chatbot outside the sandbox, as its own widget, under that chatbot's own settings: it must be enabled and allow the @Human site's origin. Omit in patch mode to keep the stored list. |
+| `deletes` | string |  | JSON array of the declared module handles the app may also delete records from with human.records.delete, e.g. \["Lead"]; every one must be in modules too. Each viewer is asked in @Human, apart from changes, before the app deletes anything (see ask\_deletes), and deletes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
 | `links` | boolean |  | Whether links in the app can be clicked: true opens a full https://, http://, mailto: or tel: link, and human.open(url), as the viewer would expect; false (the default) leaves every link doing nothing, so a page with such a link, or calling human.open, is refused. Omit in patch mode to keep the stored setting. |
 | `modules` | string |  | JSON array of module handles the app may query, as strings, e.g. \["Lead","Deal"]. This is the allowlist the bridge enforces; a module left out is refused at runtime. Omit in patch mode to keep the stored list. |
 | `new_string` | string |  | Patch mode: what old\_string becomes. Pass an empty string to delete the matched text. Required whenever old\_string is given. |
 | `old_string` | string |  | Patch mode: the exact text to replace, whitespace included. It must occur exactly once in the stored source — read it with system\_project\_application\_source\_get first. |
 | `origins` | string |  | JSON array of exact https origins the page may load scripts, styles, fonts and images from besides https://cdnjs.cloudflare.com, e.g. \["https://cdn.jsdelivr.net","https://fonts.googleapis.com","https://fonts.gstatic.com"]. Scheme and host only, no path and no wildcard; a stylesheet's fonts need their own origin listed too. fetch and XMLHttpRequest stay blocked whatever is listed. In a project each must be a host of one of the version's approved content delivery networks (system\_project\_cdn\_lookup), and cdnjs is admitted only while the version has it on; any other host, listed or loaded in the source, is refused. Omit in patch mode to keep the stored list. |
 | `source` | string |  | The whole HTML document, replacing whatever is stored. Capped at the application's unify.sourceMaxSize (KB; 4 MB when unset); aim well under that. Cannot be combined with old\_string. |
-| `writes` | string |  | JSON array of the declared module handles the app may also create and change records in, e.g. \["Lead"]; every one must be in modules too. Leave it out for a read-only app. Each viewer is asked in Human before the app changes anything (see ask\_writes), and changes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
+| `writes` | string |  | JSON array of the declared module handles the app may also create and change records in, e.g. \["Lead"]; every one must be in modules too. Leave it out for a read-only app. Each viewer is asked in @Human before the app changes anything (see ask\_writes), and changes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
 
 ### `system_project_application_undelete` {#system\_project\_application\_undelete}
 
@@ -6136,7 +6136,7 @@ Create a chart in a namespace. Scoped to a project: resolves the project's names
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `config` | string | Yes | JSON chart configuration. Canonical shape, counting records grouped by a Select field:{"colorScheme":"tableau.Tableau10","reports":\[{"moduleID":"\<id from system\_project\_module\_lookup>","filter":"","dimensions":\[{"field":"\<grouping field>","modifier":"(no grouping / buckets)","conditions":{}}],"metrics":\[{"field":"count","type":"doughnut"}]}]}A metric needs "field" and "type", and needs "aggregate" as well whenever "field" is anything other than "count":- "field":"count" counts records and takes no aggregate.- any other field is a numeric module field being reduced, so it MUST carry "aggregate": one of SUM, MAX, MIN, AVG. Summing an amount is {"field":"amount","aggregate":"SUM","type":"bar"}. Leaving it out is the single most common way to end up with a chart that renders "Metrics aggregate not defined" instead of data.- "type": pie, doughnut, bar, line, funnel, gauge, radar or scatter. This is also what shapes the chart, so a funnel is made by naming it here. A gauge additionally needs bands on its dimension: "meta":{"steps":\[{"value":0},{"value":50},{"value":100}]}.A dimension is what the metric is grouped by. "field" is a module field — a Select field groups well — and "modifier" is one of "(no grouping / buckets)" (the field's own values, and the default when omitted), DATE, WEEK, MONTH, QUARTER or YEAR, the last five for bucketing a date field.moduleID is the numeric ID from system\_project\_module\_lookup; a handle here leaves the chart with nothing to query."colorScheme" is optional and takes a "\<family>.\<Name>" key from the webapp's tables — brewer, office or tableau, e.g. "tableau.Tableau10". Omit it for the default palette. The number in a name is its swatch count and is part of the name, so guessing it is the usual way to get this wrong: "tableau.ClassicOrangeBlue13" exists, "tableau.ClassicOrangeBlue7" does not. An unknown name is refused here, with the near matches, because the webapp resolves it to no palette at all and the chart then draws its legend with no visible series.Custom chart — for a shape the types above cannot draw (heatmap, sankey, treemap, sunburst, stacked or mixed series, two dimensions): add "custom":{"option":{…}}, a raw ECharts option as plain JSON. Metric "type" is then not needed, and a report may have any number of dimensions. Report i's rows become dataset i, with columns dimension\_0..dimension\_{n-1} (dimension\_0 even with no dimensions), count, then each other metric's alias (alias, else lower(\<aggregate>\_\<field>), e.g. sum\_amount). A series reads report 0 unless it sets "datasetIndex", and binds columns with "encode": {"type":"bar","encode":{"x":"dimension\_0","y":"sum\_amount"}}. For a series that wants data rather than a dataset, put a shaper object where the data goes: {"$report":0,"as":"rows"|"nodes"|"links"|"tree"|"items"|"boxplot"|"values"|"frames"|"fraction", …} — the chart\_building skill has each one. Series split by a second dimension (stacked or grouped): put {"$report":0,"as":"series","index":"dimension\_0","split":"dimension\_1","value":"sum\_days","template":{"type":"bar","stack":"total"}} where the series go — one series per split value, named by its label, each zero-filled over every index value so stacks line up; never write a series per value by hand, since the webapp names split values by their labels, not the values the rows hold. Formatters are ECharts string templates; there is no JavaScript. Over report rows name a column with {@column}, e.g. "{b}: {@sum\_amount}": {c} prints the whole row ("\[object Object]") and suits only data a shaper supplied.Rows hold what the chart shows, not stored values: a Select dimension holds its option text, a Bool its trueLabel/falseLabel (else "Yes"/"No"), a Record the record's label; a missing value reads "(empty)". User and other dimensions stay raw. Date buckets read DATE "2026-01-07", WEEK the week number, MONTH "2026-01-01" (first of the month), QUARTER 1 to 4, YEAR "2026-01-01"; WEEK and QUARTER carry no year. A dataset filter transform compares against these values.Maps cannot draw: Human ships no map data (GeoJSON), so "geo", a "map" series and coordinateSystem "geo" are refused, as is a key a shaper does not take. A column the report does not have is refused with the columns it does have. A created, updated or looked-up custom chart returns "columns" and "sample": each report's first 5 rows exactly as the chart sees them, with "total" rows — read it before writing a filter or encode against real values. |
+| `config` | string | Yes | JSON chart configuration. Canonical shape, counting records grouped by a Select field:{"colorScheme":"tableau.Tableau10","reports":\[{"moduleID":"\<id from system\_project\_module\_lookup>","filter":"","dimensions":\[{"field":"\<grouping field>","modifier":"(no grouping / buckets)","conditions":{}}],"metrics":\[{"field":"count","type":"doughnut"}]}]}A metric needs "field" and "type", and needs "aggregate" as well whenever "field" is anything other than "count":- "field":"count" counts records and takes no aggregate.- any other field is a numeric module field being reduced, so it MUST carry "aggregate": one of SUM, MAX, MIN, AVG. Summing an amount is {"field":"amount","aggregate":"SUM","type":"bar"}. Leaving it out is the single most common way to end up with a chart that renders "Metrics aggregate not defined" instead of data.- "type": pie, doughnut, bar, line, funnel, gauge, radar or scatter. This is also what shapes the chart, so a funnel is made by naming it here. A gauge additionally needs bands on its dimension: "meta":{"steps":\[{"value":0},{"value":50},{"value":100}]}.A dimension is what the metric is grouped by. "field" is a module field — a Select field groups well — and "modifier" is one of "(no grouping / buckets)" (the field's own values, and the default when omitted), DATE, WEEK, MONTH, QUARTER or YEAR, the last five for bucketing a date field.moduleID is the numeric ID from system\_project\_module\_lookup; a handle here leaves the chart with nothing to query."colorScheme" is optional and takes a "\<family>.\<Name>" key from the webapp's tables — brewer, office or tableau, e.g. "tableau.Tableau10". Omit it for the default palette. The number in a name is its swatch count and is part of the name, so guessing it is the usual way to get this wrong: "tableau.ClassicOrangeBlue13" exists, "tableau.ClassicOrangeBlue7" does not. An unknown name is refused here, with the near matches, because the webapp resolves it to no palette at all and the chart then draws its legend with no visible series.Custom chart — for a shape the types above cannot draw (heatmap, sankey, treemap, sunburst, stacked or mixed series, two dimensions): add "custom":{"option":{…}}, a raw ECharts option as plain JSON. Metric "type" is then not needed, and a report may have any number of dimensions. Report i's rows become dataset i, with columns dimension\_0..dimension\_{n-1} (dimension\_0 even with no dimensions), count, then each other metric's alias (alias, else lower(\<aggregate>\_\<field>), e.g. sum\_amount). A series reads report 0 unless it sets "datasetIndex", and binds columns with "encode": {"type":"bar","encode":{"x":"dimension\_0","y":"sum\_amount"}}. For a series that wants data rather than a dataset, put a shaper object where the data goes: {"$report":0,"as":"rows"|"nodes"|"links"|"tree"|"items"|"boxplot"|"values"|"frames"|"fraction", …} — the chart\_building skill has each one. Series split by a second dimension (stacked or grouped): put {"$report":0,"as":"series","index":"dimension\_0","split":"dimension\_1","value":"sum\_days","template":{"type":"bar","stack":"total"}} where the series go — one series per split value, named by its label, each zero-filled over every index value so stacks line up; never write a series per value by hand, since the webapp names split values by their labels, not the values the rows hold. Formatters are ECharts string templates; there is no JavaScript. Over report rows name a column with {@column}, e.g. "{b}: {@sum\_amount}": {c} prints the whole row ("\[object Object]") and suits only data a shaper supplied.Rows hold what the chart shows, not stored values: a Select dimension holds its option text, a Bool its trueLabel/falseLabel (else "Yes"/"No"), a Record the record's label; a missing value reads "(empty)". User and other dimensions stay raw. Date buckets read DATE "2026-01-07", WEEK the week number, MONTH "2026-01-01" (first of the month), QUARTER 1 to 4, YEAR "2026-01-01"; WEEK and QUARTER carry no year. A dataset filter transform compares against these values.Maps cannot draw: @Human ships no map data (GeoJSON), so "geo", a "map" series and coordinateSystem "geo" are refused, as is a key a shaper does not take. A column the report does not have is refused with the columns it does have. A created, updated or looked-up custom chart returns "columns" and "sample": each report's first 5 rows exactly as the chart sees them, with "total" rows — read it before writing a filter or encode against real values. |
 | `name` | string | Yes | Chart name |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `color` | string |  | Colour of the item's tile: one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Omit to leave it as it is; an empty string clears it, and the tile takes its concern's colour. |
@@ -6192,7 +6192,7 @@ Update an existing chart. Scoped to a project: resolves the project's namespace 
 | `chart` | string | Yes | Chart name, handle, or ID (as string to prevent precision loss) |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `color` | string |  | Colour of the item's tile: one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Omit to leave it as it is; an empty string clears it, and the tile takes its concern's colour. |
-| `config` | string |  | JSON chart configuration. Canonical shape, counting records grouped by a Select field:{"colorScheme":"tableau.Tableau10","reports":\[{"moduleID":"\<id from system\_project\_module\_lookup>","filter":"","dimensions":\[{"field":"\<grouping field>","modifier":"(no grouping / buckets)","conditions":{}}],"metrics":\[{"field":"count","type":"doughnut"}]}]}A metric needs "field" and "type", and needs "aggregate" as well whenever "field" is anything other than "count":- "field":"count" counts records and takes no aggregate.- any other field is a numeric module field being reduced, so it MUST carry "aggregate": one of SUM, MAX, MIN, AVG. Summing an amount is {"field":"amount","aggregate":"SUM","type":"bar"}. Leaving it out is the single most common way to end up with a chart that renders "Metrics aggregate not defined" instead of data.- "type": pie, doughnut, bar, line, funnel, gauge, radar or scatter. This is also what shapes the chart, so a funnel is made by naming it here. A gauge additionally needs bands on its dimension: "meta":{"steps":\[{"value":0},{"value":50},{"value":100}]}.A dimension is what the metric is grouped by. "field" is a module field — a Select field groups well — and "modifier" is one of "(no grouping / buckets)" (the field's own values, and the default when omitted), DATE, WEEK, MONTH, QUARTER or YEAR, the last five for bucketing a date field.moduleID is the numeric ID from system\_project\_module\_lookup; a handle here leaves the chart with nothing to query."colorScheme" is optional and takes a "\<family>.\<Name>" key from the webapp's tables — brewer, office or tableau, e.g. "tableau.Tableau10". Omit it for the default palette. The number in a name is its swatch count and is part of the name, so guessing it is the usual way to get this wrong: "tableau.ClassicOrangeBlue13" exists, "tableau.ClassicOrangeBlue7" does not. An unknown name is refused here, with the near matches, because the webapp resolves it to no palette at all and the chart then draws its legend with no visible series.Custom chart — for a shape the types above cannot draw (heatmap, sankey, treemap, sunburst, stacked or mixed series, two dimensions): add "custom":{"option":{…}}, a raw ECharts option as plain JSON. Metric "type" is then not needed, and a report may have any number of dimensions. Report i's rows become dataset i, with columns dimension\_0..dimension\_{n-1} (dimension\_0 even with no dimensions), count, then each other metric's alias (alias, else lower(\<aggregate>\_\<field>), e.g. sum\_amount). A series reads report 0 unless it sets "datasetIndex", and binds columns with "encode": {"type":"bar","encode":{"x":"dimension\_0","y":"sum\_amount"}}. For a series that wants data rather than a dataset, put a shaper object where the data goes: {"$report":0,"as":"rows"|"nodes"|"links"|"tree"|"items"|"boxplot"|"values"|"frames"|"fraction", …} — the chart\_building skill has each one. Series split by a second dimension (stacked or grouped): put {"$report":0,"as":"series","index":"dimension\_0","split":"dimension\_1","value":"sum\_days","template":{"type":"bar","stack":"total"}} where the series go — one series per split value, named by its label, each zero-filled over every index value so stacks line up; never write a series per value by hand, since the webapp names split values by their labels, not the values the rows hold. Formatters are ECharts string templates; there is no JavaScript. Over report rows name a column with {@column}, e.g. "{b}: {@sum\_amount}": {c} prints the whole row ("\[object Object]") and suits only data a shaper supplied.Rows hold what the chart shows, not stored values: a Select dimension holds its option text, a Bool its trueLabel/falseLabel (else "Yes"/"No"), a Record the record's label; a missing value reads "(empty)". User and other dimensions stay raw. Date buckets read DATE "2026-01-07", WEEK the week number, MONTH "2026-01-01" (first of the month), QUARTER 1 to 4, YEAR "2026-01-01"; WEEK and QUARTER carry no year. A dataset filter transform compares against these values.Maps cannot draw: Human ships no map data (GeoJSON), so "geo", a "map" series and coordinateSystem "geo" are refused, as is a key a shaper does not take. A column the report does not have is refused with the columns it does have. A created, updated or looked-up custom chart returns "columns" and "sample": each report's first 5 rows exactly as the chart sees them, with "total" rows — read it before writing a filter or encode against real values. |
+| `config` | string |  | JSON chart configuration. Canonical shape, counting records grouped by a Select field:{"colorScheme":"tableau.Tableau10","reports":\[{"moduleID":"\<id from system\_project\_module\_lookup>","filter":"","dimensions":\[{"field":"\<grouping field>","modifier":"(no grouping / buckets)","conditions":{}}],"metrics":\[{"field":"count","type":"doughnut"}]}]}A metric needs "field" and "type", and needs "aggregate" as well whenever "field" is anything other than "count":- "field":"count" counts records and takes no aggregate.- any other field is a numeric module field being reduced, so it MUST carry "aggregate": one of SUM, MAX, MIN, AVG. Summing an amount is {"field":"amount","aggregate":"SUM","type":"bar"}. Leaving it out is the single most common way to end up with a chart that renders "Metrics aggregate not defined" instead of data.- "type": pie, doughnut, bar, line, funnel, gauge, radar or scatter. This is also what shapes the chart, so a funnel is made by naming it here. A gauge additionally needs bands on its dimension: "meta":{"steps":\[{"value":0},{"value":50},{"value":100}]}.A dimension is what the metric is grouped by. "field" is a module field — a Select field groups well — and "modifier" is one of "(no grouping / buckets)" (the field's own values, and the default when omitted), DATE, WEEK, MONTH, QUARTER or YEAR, the last five for bucketing a date field.moduleID is the numeric ID from system\_project\_module\_lookup; a handle here leaves the chart with nothing to query."colorScheme" is optional and takes a "\<family>.\<Name>" key from the webapp's tables — brewer, office or tableau, e.g. "tableau.Tableau10". Omit it for the default palette. The number in a name is its swatch count and is part of the name, so guessing it is the usual way to get this wrong: "tableau.ClassicOrangeBlue13" exists, "tableau.ClassicOrangeBlue7" does not. An unknown name is refused here, with the near matches, because the webapp resolves it to no palette at all and the chart then draws its legend with no visible series.Custom chart — for a shape the types above cannot draw (heatmap, sankey, treemap, sunburst, stacked or mixed series, two dimensions): add "custom":{"option":{…}}, a raw ECharts option as plain JSON. Metric "type" is then not needed, and a report may have any number of dimensions. Report i's rows become dataset i, with columns dimension\_0..dimension\_{n-1} (dimension\_0 even with no dimensions), count, then each other metric's alias (alias, else lower(\<aggregate>\_\<field>), e.g. sum\_amount). A series reads report 0 unless it sets "datasetIndex", and binds columns with "encode": {"type":"bar","encode":{"x":"dimension\_0","y":"sum\_amount"}}. For a series that wants data rather than a dataset, put a shaper object where the data goes: {"$report":0,"as":"rows"|"nodes"|"links"|"tree"|"items"|"boxplot"|"values"|"frames"|"fraction", …} — the chart\_building skill has each one. Series split by a second dimension (stacked or grouped): put {"$report":0,"as":"series","index":"dimension\_0","split":"dimension\_1","value":"sum\_days","template":{"type":"bar","stack":"total"}} where the series go — one series per split value, named by its label, each zero-filled over every index value so stacks line up; never write a series per value by hand, since the webapp names split values by their labels, not the values the rows hold. Formatters are ECharts string templates; there is no JavaScript. Over report rows name a column with {@column}, e.g. "{b}: {@sum\_amount}": {c} prints the whole row ("\[object Object]") and suits only data a shaper supplied.Rows hold what the chart shows, not stored values: a Select dimension holds its option text, a Bool its trueLabel/falseLabel (else "Yes"/"No"), a Record the record's label; a missing value reads "(empty)". User and other dimensions stay raw. Date buckets read DATE "2026-01-07", WEEK the week number, MONTH "2026-01-01" (first of the month), QUARTER 1 to 4, YEAR "2026-01-01"; WEEK and QUARTER carry no year. A dataset filter transform compares against these values.Maps cannot draw: @Human ships no map data (GeoJSON), so "geo", a "map" series and coordinateSystem "geo" are refused, as is a key a shaper does not take. A column the report does not have is refused with the columns it does have. A created, updated or looked-up custom chart returns "columns" and "sample": each report's first 5 rows exactly as the chart sees them, with "total" rows — read it before writing a filter or encode against real values. |
 | `description` | string |  | New note, stored with the chart as meta.description: what it shows and any caveat a reader should know. Markdown, shown formatted. An empty string clears it. |
 | `handle` | string |  | New handle |
 | `icon` | string |  | Icon of the item's tile in the section's navigation: one of pi pi-sparkles, pi pi-comments, pi pi-bolt, pi pi-sitemap, pi pi-microchip-ai, pi pi-send, pi pi-bell, pi pi-envelope, pi pi-inbox, pi pi-users, pi pi-user, pi pi-briefcase, pi pi-shield, pi pi-chart-line, pi pi-calendar, pi pi-clock, pi pi-book, pi pi-globe, pi pi-cog, pi pi-file, pi pi-heart, pi pi-box, pi pi-truck, pi pi-search, pi pi-home, pi pi-folder, pi pi-database, pi pi-table, pi pi-th-large, pi pi-list, pi pi-chart-bar, pi pi-shopping-cart, pi pi-wallet, pi pi-ticket, pi pi-check-square, pi pi-building, pi pi-building-columns, pi pi-map-marker, pi pi-flag, pi pi-lock, pi pi-sun, pi pi-window-maximize. Omit to leave it as it is; an empty string clears it, and the tile shows its kind's icon. |
@@ -6471,7 +6471,7 @@ Set which of a version's end-user roles a person holds, or record on their behal
 
 &#x20;Listed under `/api/mcp/project`.
 
-Register an external form in a draft project (Build › External Forms): a form end-users fill in that is built and hosted outside Human. Give its URL, whether it is public or behind sign-in, the project auth client it reaches the application through (system\_project\_auth\_client\_lookup; a sign-in form needs an authorization\_code client), the controls in place, who maintains it (a person is a member's userID from system\_project\_member\_lookup) and the repository and pinned ref of its source. Ask the user for each; never assume a control is in place. The result carries the form's four go-live requirements, each met or not: auth (a live auth client of the project, and for a sign-in form one a person signs in through — reason missing or machine), sec (every control its access requires — missing lists the rest), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+Register an external form in a draft project (Build › External Forms): a form end-users fill in that is built and hosted outside @Human. Give its URL, whether it is public or behind sign-in, the project auth client it reaches the application through (system\_project\_auth\_client\_lookup; a sign-in form needs an authorization\_code client), the controls in place, who maintains it (a person is a member's userID from system\_project\_member\_lookup) and the repository and pinned ref of its source. Ask the user for each; never assume a control is in place. The result carries the form's four go-live requirements, each met or not: auth (a live auth client of the project, and for a sign-in form one a person signs in through — reason missing or machine), sec (every control its access requires — missing lists the rest), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -6506,7 +6506,7 @@ Remove an external form from a draft project (Build › External Forms). The for
 
 &#x20;Listed under `/api/mcp/project`.
 
-Look up a project's external forms (Build › External Forms) — forms end-users fill in that are built and hosted outside Human and reach the application through one of the project's auth clients. Provide 'externalFormID' to fetch one in full (controls, maintainer, source, requirements); omit it to list the version's forms with each one's name, URL, access, auth client and the requirements still open. A form belongs to one version, so each version lists its own. The result carries the form's four go-live requirements, each met or not: auth (a live auth client of the project, and for a sign-in form one a person signs in through — reason missing or machine), sec (every control its access requires — missing lists the rest), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones.
+Look up a project's external forms (Build › External Forms) — forms end-users fill in that are built and hosted outside @Human and reach the application through one of the project's auth clients. Provide 'externalFormID' to fetch one in full (controls, maintainer, source, requirements); omit it to list the version's forms with each one's name, URL, access, auth client and the requirements still open. A form belongs to one version, so each version lists its own. The result carries the form's four go-live requirements, each met or not: auth (a live auth client of the project, and for a sign-in form one a person signs in through — reason missing or machine), sec (every control its access requires — missing lists the rest), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -7368,7 +7368,7 @@ Change a policy of a draft project. Only the arguments you send change; every ot
 
 &#x20;Listed under `/api/mcp/project`.
 
-Register a progressive web app in a draft project (Build › Progressive web apps): an app end-users install that is built and hosted outside Human. Give its start URL, whether it needs sign-in or is public, the project auth client it signs people in through (system\_project\_auth\_client\_lookup; authorization\_code only), everything it stores on the device and how each store is encrypted, the controls in place, who maintains it (a person is a member's userID from system\_project\_member\_lookup) and the repository and pinned ref of its source. Ask the user for each; never assume a store is encrypted or a control is in place. The result carries the app's four go-live requirements, each met or not: auth (a live auth client of the project people sign in through — reason missing or machine), sec (every store declared and encrypted and every control its access requires — missing lists the controls, plain the unencrypted stores, noStores whether none is declared), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+Register a progressive web app in a draft project (Build › Progressive web apps): an app end-users install that is built and hosted outside @Human. Give its start URL, whether it needs sign-in or is public, the project auth client it signs people in through (system\_project\_auth\_client\_lookup; authorization\_code only), everything it stores on the device and how each store is encrypted, the controls in place, who maintains it (a person is a member's userID from system\_project\_member\_lookup) and the repository and pinned ref of its source. Ask the user for each; never assume a store is encrypted or a control is in place. The result carries the app's four go-live requirements, each met or not: auth (a live auth client of the project people sign in through — reason missing or machine), sec (every store declared and encrypted and every control its access requires — missing lists the controls, plain the unencrypted stores, noStores whether none is declared), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -7386,7 +7386,7 @@ Register a progressive web app in a draft project (Build › Progressive web app
 | `sourceRef` | string |  | The pinned ref deployed: a tag or commit hash, not a branch. |
 | `sourceRepo` | string |  | The repository holding the app's source, e.g. a Git URL. |
 | `sourceVersion` | string |  | The version of the app's source that is deployed, e.g. "1.4.0". |
-| `stores` | string |  | Everything the app keeps on the device, as a JSON array of {"name", "kind", "encryption"}: kind indexeddb, cache (Cache Storage), local (local storage) or opfs; encryption session (AES-256-GCM, key from the Human session), device (AES-256-GCM, non-extractable device key) or none. An unencrypted store blocks go-live, and so does declaring none. The list is replaced whole. |
+| `stores` | string |  | Everything the app keeps on the device, as a JSON array of {"name", "kind", "encryption"}: kind indexeddb, cache (Cache Storage), local (local storage) or opfs; encryption session (AES-256-GCM, key from the @Human session), device (AES-256-GCM, non-extractable device key) or none. An unencrypted store blocks go-live, and so does declaring none. The list is replaced whole. |
 | `url` | string |  | The URL the app starts at: an absolute http(s) URL. |
 
 ### `system_project_pwa_delete` {#system\_project\_pwa\_delete}
@@ -7404,7 +7404,7 @@ Remove a progressive web app from a draft project (Build › Progressive web app
 
 &#x20;Listed under `/api/mcp/project`.
 
-Look up a project's progressive web apps (Build › Progressive web apps) — apps end-users install that are built and hosted outside Human and sign people in through one of the project's auth clients. Provide 'pwaID' to fetch one in full (stores, controls, maintainer, source, requirements); omit it to list the version's PWAs with each one's name, start URL, access, auth client and the requirements still open. A PWA belongs to one version, so each version lists its own. The result carries the app's four go-live requirements, each met or not: auth (a live auth client of the project people sign in through — reason missing or machine), sec (every store declared and encrypted and every control its access requires — missing lists the controls, plain the unencrypted stores, noStores whether none is declared), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones.
+Look up a project's progressive web apps (Build › Progressive web apps) — apps end-users install that are built and hosted outside @Human and sign people in through one of the project's auth clients. Provide 'pwaID' to fetch one in full (stores, controls, maintainer, source, requirements); omit it to list the version's PWAs with each one's name, start URL, access, auth client and the requirements still open. A PWA belongs to one version, so each version lists its own. The result carries the app's four go-live requirements, each met or not: auth (a live auth client of the project people sign in through — reason missing or machine), sec (every store declared and encrypted and every control its access requires — missing lists the controls, plain the unencrypted stores, noStores whether none is declared), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -7438,7 +7438,7 @@ Change a progressive web app of a draft project (Build › Progressive web apps)
 | `sourceRef` | string |  | The pinned ref deployed: a tag or commit hash. Empty clears it. |
 | `sourceRepo` | string |  | The repository holding the source. Empty clears it. |
 | `sourceVersion` | string |  | The deployed version of the source. Empty clears it. |
-| `stores` | string |  | Everything the app keeps on the device, as a JSON array of {"name", "kind", "encryption"}: kind indexeddb, cache (Cache Storage), local (local storage) or opfs; encryption session (AES-256-GCM, key from the Human session), device (AES-256-GCM, non-extractable device key) or none. An unencrypted store blocks go-live, and so does declaring none. The list is replaced whole. \[] clears it. |
+| `stores` | string |  | Everything the app keeps on the device, as a JSON array of {"name", "kind", "encryption"}: kind indexeddb, cache (Cache Storage), local (local storage) or opfs; encryption session (AES-256-GCM, key from the @Human session), device (AES-256-GCM, non-extractable device key) or none. An unencrypted store blocks go-live, and so does declaring none. The list is replaced whole. \[] clears it. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `url` | string |  | The URL the app starts at: an absolute http(s) URL. Empty clears it. |
 
@@ -7520,7 +7520,7 @@ Aggregate records server-side: sums, averages, extremes and counts, optionally g
 
 &#x20;Listed under `/api/mcp/project`.
 
-Restore a soft-deleted record, reversing system\_project\_record\_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. Deleting a record in Human only marks it deleted, so nothing was lost and the record comes back with its values intact. Requires the record ID. A deleted record is left out of every filtered listing and system\_project\_record\_lookup offers no includeDeleted-style filter — but fetching it directly by 'recordID' with system\_project\_record\_lookup does still return it, with 'deletedAt' set, which is how you confirm you have the right record before restoring it. Failing that, use the ID system\_project\_record\_delete reported. This restores one record per call. It writes to the record — the revision counter moves and undelete automation runs — so do not call it speculatively on a record that is not deleted. Records are the application's data, not its build: they are written on the live (active) version as well as on the draft.
+Restore a soft-deleted record, reversing system\_project\_record\_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. Deleting a record in @Human only marks it deleted, so nothing was lost and the record comes back with its values intact. Requires the record ID. A deleted record is left out of every filtered listing and system\_project\_record\_lookup offers no includeDeleted-style filter — but fetching it directly by 'recordID' with system\_project\_record\_lookup does still return it, with 'deletedAt' set, which is how you confirm you have the right record before restoring it. Failing that, use the ID system\_project\_record\_delete reported. This restores one record per call. It writes to the record — the revision counter moves and undelete automation runs — so do not call it speculatively on a record that is not deleted. Records are the application's data, not its build: they are written on the live (active) version as well as on the draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -8853,7 +8853,7 @@ Read Corredor server scripts and what their runs did. A server script is a JavaS
 
 &#x20;Listed under `/api/mcp/configuring` and `/api/mcp/project` and `/api/mcp/usage`.
 
-Read Human's own guidance on how to use its tools — the rules a tool's parameter list cannot state, written per topic rather than per tool. Call it with 'tool' BEFORE the first call to an unfamiliar tool: it returns the skills that apply to that tool, and skipping it is how a call succeeds and is quietly wrong. A page block added without reading page\_layout, for instance, is stored on the page and placed on no layout, so nothing renders it. Pass 'skill' to read one, or neither argument to list what exists as {name, description, tools}. A long skill keeps its detail in references, named in its text and in 'references': pass 'skill' with 'file' to read one before the work it covers. This is guidance, not configuration: nothing here changes the instance, and it is the same text for every caller. For a single tool's own full documentation, use human\_tool\_load instead — the two are complementary, and a skill spans the several tools a job actually takes.
+Read @Human's own guidance on how to use its tools — the rules a tool's parameter list cannot state, written per topic rather than per tool. Call it with 'tool' BEFORE the first call to an unfamiliar tool: it returns the skills that apply to that tool, and skipping it is how a call succeeds and is quietly wrong. A page block added without reading page\_layout, for instance, is stored on the page and placed on no layout, so nothing renders it. Pass 'skill' to read one, or neither argument to list what exists as {name, description, tools}. A long skill keeps its detail in references, named in its text and in 'references': pass 'skill' with 'file' to read one before the work it covers. This is guidance, not configuration: nothing here changes the instance, and it is the same text for every caller. For a single tool's own full documentation, use human\_tool\_load instead — the two are complementary, and a skill spans the several tools a job actually takes.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -8996,7 +8996,7 @@ Update a user group's handle, labels or parent links. Omit a field to leave it u
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Look up one user by ID, handle or email address, or list and filter the user accounts on this Human instance. Provide 'user' to fetch one, which returns the full record including meta and labels; omit it to list, which returns a compact form (userID, email, handle, name, kind, suspendedAt, deletedAt, labels) — fetch by ref when you need more than that. Listing hides deleted and suspended accounts unless you ask for them, and returns only ordinary users unless you set 'kind' or 'allKinds'. This is also the only way to obtain the numeric userID that system\_user\_undelete requires.
+Look up one user by ID, handle or email address, or list and filter the user accounts on this @Human instance. Provide 'user' to fetch one, which returns the full record including meta and labels; omit it to list, which returns a compact form (userID, email, handle, name, kind, suspendedAt, deletedAt, labels) — fetch by ref when you need more than that. Listing hides deleted and suspended accounts unless you ask for them, and returns only ordinary users unless you set 'kind' or 'allKinds'. This is also the only way to obtain the numeric userID that system\_user\_undelete requires.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -9079,7 +9079,7 @@ TAQs, workflows, triggers and the catalogues they are built from.
 
 &#x20;Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
-List the automation events Human can react to: every valid eventType and resourceType pair, with the properties each event carries and the constraints a trigger may narrow it by. This is a fixed reference list built into Human — read-only, the same on every instance, and not something a caller can add to. Read it before calling automation\_trigger\_create or automation\_trigger\_update: those need an eventType and resourceType that exist together, this is the only place they are written down, and a pair that is not in this list is stored without complaint and then never fires. It is also how you find what a workflow will receive when the event fires — the 'properties' of an entry are the variables put into the workflow's scope — and which constraint names the workflow editor will accept for that event. The whole catalogue is around 120 entries and is returned in full when you pass nothing, which is usually what you want. Pass 'resourceType' to narrow it: an exact value like "compose:record" returns just that resource's events, while a bare prefix like "compose" returns that resource and all of its sub-resources. There is no paging and no per-entry fetch — one call returns everything there is to know.
+List the automation events @Human can react to: every valid eventType and resourceType pair, with the properties each event carries and the constraints a trigger may narrow it by. This is a fixed reference list built into @Human — read-only, the same on every instance, and not something a caller can add to. Read it before calling automation\_trigger\_create or automation\_trigger\_update: those need an eventType and resourceType that exist together, this is the only place they are written down, and a pair that is not in this list is stored without complaint and then never fires. It is also how you find what a workflow will receive when the event fires — the 'properties' of an entry are the variables put into the workflow's scope — and which constraint names the workflow editor will accept for that event. The whole catalogue is around 120 entries and is returned in full when you pass nothing, which is usually what you want. Pass 'resourceType' to narrow it: an exact value like "compose:record" returns just that resource's events, while a bare prefix like "compose" returns that resource and all of its sub-resources. There is no paging and no per-entry fetch — one call returns everything there is to know.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -9449,8 +9449,8 @@ Search or list records you have access to. Use this when the user asks to find, 
 ---
 url: /reference/schemas.md
 description: >-
-  JSON Schema for the resources you define in Human — module, page, page layout,
-  block options, chart and TAQ — generated from the server's own types.
+  JSON Schema for the resources you define in @Human — module, page, page
+  layout, block options, chart and TAQ — generated from the server's own types.
 ---
 
 # Schemas
@@ -9570,7 +9570,7 @@ API base URL is internally prefixed with baseUrl
 
 **Type** `string`
 
-Human will directly serve these assets (static files).
+@Human will directly serve these assets (static files).
 When empty path is set (default value), embedded files are used.
 
 ### `HTTP_BASE_URL` {#HTTP\_BASE\_URL}
@@ -9585,7 +9585,7 @@ Base URL (prefix) for all routes (\<baseUrl>/auth, \<baseUrl>/api, ...)
 
 Comma separated list of origins allowed to make cross-origin requests (CORS).
 Each origin can contain one wildcard (https://\*.example.com).
-Human web applications served by this server do not need to be listed.
+@Human web applications served by this server do not need to be listed.
 When empty, requests from any origin are allowed.
 
 ### `DOMAIN` {#DOMAIN}
@@ -9662,8 +9662,8 @@ Username for the metrics endpoint.
 
 **Type** `bool` · **Default** true when LETSENCRYPT\_HOST is set, false otherwise
 
-Is SSL termination enabled in ingres, proxy or load balancer that is in front of Human?
-By default, Human checks for presence of LETSENCRYPT\_HOST environmental variable.
+Is SSL termination enabled in ingres, proxy or load balancer that is in front of @Human?
+By default, @Human checks for presence of LETSENCRYPT\_HOST environmental variable.
 This DOES NOT enable SSL termination in Corteza!
 
 ### `HTTP_ERROR_TRACING` {#HTTP\_ERROR\_TRACING}
@@ -9682,7 +9682,7 @@ Enable web console. When running in dev environment, web console is enabled by d
 
 Password for the web console endpoint. When running in dev environment, password is not required.
 
-Human intentionally sets default password to random chars to prevent security incidents.
+@Human intentionally sets default password to random chars to prevent security incidents.
 
 ### `HTTP_SERVER_WEB_CONSOLE_USERNAME` {#HTTP\_SERVER\_WEB\_CONSOLE\_USERNAME}
 
@@ -9957,7 +9957,7 @@ Generated secret will change if you change any of these variables.
 
 Handle for OAuth2 client used for automatic redirect from /auth/oauth2/go endpoint.
 
-This simplifies configuration for OAuth2 flow for Human Web applications as it removes
+This simplifies configuration for OAuth2 flow for @Human Web applications as it removes
 the need to supply redirection URL and client ID (oauth2/go endpoint does that internally)
 
 ### `AUTH_DEFAULT_REDIRECT_URIS` {#AUTH\_DEFAULT\_REDIRECT\_URIS}
@@ -10063,10 +10063,10 @@ Password security *should be enabled* on production environments to avoid securi
 
 **Type** `string`
 
-When set, Human creates one or more users with the configured values using provided email as a password.
+When set, @Human creates one or more users with the configured values using provided email as a password.
 It skips existing (email, handle). All new users are assigned to all bypass roles.
 
-When set in production, Human stops and reports an error
+When set in production, @Human stops and reports an error
 
 ### `AUTH_OAUTH2_REFRESH_TOKEN_LIFETIME` {#AUTH\_OAUTH2\_REFRESH\_TOKEN\_LIFETIME}
 
@@ -10123,7 +10123,7 @@ Session cookie path
 
 **Type** `bool` · **Default** follows HTTP\_SSL\_TERMINATED, which is true when LETSENCRYPT\_HOST is set
 
-Defaults to true when HTTPS is used. Human will try to guess the this setting by
+Defaults to true when HTTPS is used. @Human will try to guess the this setting by
 
 ### `AUTH_SESSION_LIFETIME` {#AUTH\_SESSION\_LIFETIME}
 
@@ -10307,7 +10307,7 @@ Maximum number of valid (not deleted, not suspended) users
 
 **Type** `bool`
 
-When enabled, Human reloads language files on every request
+When enabled, @Human reloads language files on every request
 Enable this for debugging or developing.
 
 ### `LOCALE_LANGUAGES` {#LOCALE\_LANGUAGES}
@@ -10470,8 +10470,8 @@ Location where uploaded files are stored.
 
 ## Provisioning
 
-Provisioning allows you to configure a Human instance when deployed.
-It occurs automatically after the Human server starts.
+Provisioning allows you to configure a @Human instance when deployed.
+It occurs automatically after the @Human server starts.
 
 ::: warning
 We recommend you to keep provisioning enabled as it simplifies version updates by updating the database and updating settings.
@@ -10807,7 +10807,7 @@ How many requests one signed-in user may send to the MCP endpoint (/api/mcp) per
 
 ### `AGENTIC_MCP_SERVER_NAME` {#AGENTIC\_MCP\_SERVER\_NAME}
 
-**Type** `string` · **Default** `Human MCP`
+**Type** `string` · **Default** `@Human MCP`
 
 MCP server name reported to clients.
 
@@ -10831,7 +10831,7 @@ url: /reference/permissions.md
 
 # Permissions
 
-Access in Human is granted to roles, per operation. Anything not granted is
+Access in @Human is granted to roles, per operation. Anything not granted is
 denied. Each component lists the operations it checks.
 
 * [System](./system)
@@ -11451,14 +11451,14 @@ Every operation is denied unless a role is granted it.
 ---
 url: /upgrading/corteza.md
 description: >-
-  Move a Corteza installation to Human by swapping the image on the same
+  Move a Corteza installation to @Human by swapping the image on the same
   database, and what changes when you do.
 ---
 
 # Upgrading from Corteza
 
-Human is built on Corteza and runs on an existing Corteza database. You
-upgrade by pointing your Docker Compose file at the Human image; Human
+@Human is built on Corteza and runs on an existing Corteza database. You
+upgrade by pointing your Docker Compose file at the @Human image; @Human
 upgrades the database the first time it starts.
 
 ## Before you start
@@ -11495,14 +11495,14 @@ Then start it with `docker compose up -d server`.
 
 ## Settings that changed
 
-| Corteza                    | Human                                                                           |
+| Corteza                    | @Human                                                                          |
 | -------------------------- | ------------------------------------------------------------------------------- |
 | `DISCOVERY_CORTEZA_DOMAIN` | `DISCOVERY_HUMAN_DOMAIN`. The old name is still read when the new one is unset. |
-| `HTTP_WEBAPP_LIST`         | Removed: Human serves one webapp. The setting is ignored.                       |
+| `HTTP_WEBAPP_LIST`         | Removed: @Human serves one webapp. The setting is ignored.                      |
 
 ## What happens on first boot
 
-* Human adds the tables and columns it needs. Nothing is dropped: records,
+* @Human adds the tables and columns it needs. Nothing is dropped: records,
   files, settings, passwords, roles and workflows stay as they were, and so do
   the permissions you set, apart from the change below.
 
@@ -11512,7 +11512,7 @@ Then start it with `docker compose up -d server`.
 
 * **Logged-in users no longer read compose data by default.** Corteza lets
   every logged-in user read every namespace, module, record, page and chart
-  through the Authenticated role. Human denies those permissions to that role,
+  through the Authenticated role. @Human denies those permissions to that role,
   so access comes from the roles you grant it to. Before you let users in,
   allow these operations to the roles that need them, under **Admin Area →
   Compose → Permissions** (see the
@@ -11527,21 +11527,21 @@ Then start it with `docker compose up -d server`.
   records without values.
 
 * Corteza's Reporter, Privacy and Jitsi applications are disabled and
-  unlisted, because Human does not serve them. Reports saved in Reporter stay
+  unlisted, because @Human does not serve them. Reports saved in Reporter stay
   in the database.
   If you serve Reporter or Jitsi elsewhere, enable it again under **Admin
   Area → System → Applications**; it stays enabled. The Privacy application
-  cannot be used with Human, which has no API for it.
+  cannot be used with @Human, which has no API for it.
 
 * **Data sensitivity levels and data privacy requests are no longer
   supported.** Their tables and rows stay in the database, untouched, but
-  Human does not read them:
+  @Human does not read them:
   * A sensitivity level set on a connection, module or field is ignored, so
-    Human no longer stops a module from being stored on a connection with a
+    @Human no longer stops a module from being stored on a connection with a
     lower level. Before you upgrade, check that no sensitive module relies on
     that check.
   * Privacy requests and their comments, and the Data Privacy Officer role's
-    access to them, are kept for your records only. Human has no screen or
+    access to them, are kept for your records only. @Human has no screen or
     API for them. GDPR Art. 12(3) gives one month to answer a request, so
     before you upgrade, close or export the open ones, and re-file any still
     running as a **Privacy request** in the project's **Manage** stage.
@@ -11561,9 +11561,9 @@ Then start it with `docker compose up -d server`.
 
 ## Roll back
 
-Stop Human, restore the database and the `/data` volume from your backup, and
+Stop @Human, restore the database and the `/data` volume from your backup, and
 switch the image back. Corteza also starts on the upgraded database without a
-restore, but it then keeps Human's roles, permissions and applications,
+restore, but it then keeps @Human's roles, permissions and applications,
 including the denied default read access.
 
 ## Corredor
@@ -11575,12 +11575,12 @@ their Corteza names and defaults. What changes is the container around them.
 ### 1. Switch the image
 
 Replace `cortezaproject/corteza-server-corredor` with
-`planetcrust/human-corredor`. Keep the service named `corredor`: the Human
+`planetcrust/human-corredor`. Keep the service named `corredor`: the @Human
 server looks for it at `corredor:80`, as Corteza did.
 
-### 2. Point Corredor at the Human server
+### 2. Point Corredor at the @Human server
 
-The Corredor image expects the Human server to be the `human` service in the
+The Corredor image expects the @Human server to be the `human` service in the
 same Compose file. Corteza named it `server`. Either rename the service to
 `human`, or keep `server` and set this on the `corredor` service:
 
@@ -11615,21 +11615,21 @@ versions there, or add a `package-lock.json`, if you need the ones your
 
 ### 4. Move client scripts for other webapps
 
-Corteza had a separate webapp for each area. Human has one, and it loads
+Corteza had a separate webapp for each area. @Human has one, and it loads
 client scripts only from these folders under `client-scripts/`:
 
-| Folder     | Holds scripts for                              |
-| ---------- | ---------------------------------------------- |
-| `compose/` | Namespaces, pages and records                  |
-| `admin/`   | The Admin Area                                 |
-| `unify/`   | Scripts that belong to no single part of Human |
+| Folder     | Holds scripts for                               |
+| ---------- | ----------------------------------------------- |
+| `compose/` | Namespaces, pages and records                   |
+| `admin/`   | The Admin Area                                  |
+| `unify/`   | Scripts that belong to no single part of @Human |
 
 Scripts in any other folder, such as one written for Corteza's workflow
 webapp, are not loaded. Move them into one of the three.
 
 ### 5. Enable Corredor on the server
 
-Set `CORREDOR_ENABLED=true` on the Human server, as in Corteza.
+Set `CORREDOR_ENABLED=true` on the @Human server, as in Corteza.
 
 ### Example
 

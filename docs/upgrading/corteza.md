@@ -1,12 +1,12 @@
 ---
 title: Upgrading from Corteza
-description: Move a Corteza installation to Human by swapping the image on the same database, and what changes when you do.
+description: Move a Corteza installation to @Human by swapping the image on the same database, and what changes when you do.
 ---
 
 # Upgrading from Corteza
 
-Human is built on Corteza and runs on an existing Corteza database. You
-upgrade by pointing your Docker Compose file at the Human image; Human
+@Human is built on Corteza and runs on an existing Corteza database. You
+upgrade by pointing your Docker Compose file at the @Human image; @Human
 upgrades the database the first time it starts.
 
 ## Before you start
@@ -43,14 +43,14 @@ Then start it with `docker compose up -d server`.
 
 ## Settings that changed
 
-| Corteza                    | Human                                                                           |
+| Corteza                    | @Human                                                                          |
 | -------------------------- | ------------------------------------------------------------------------------- |
 | `DISCOVERY_CORTEZA_DOMAIN` | `DISCOVERY_HUMAN_DOMAIN`. The old name is still read when the new one is unset. |
-| `HTTP_WEBAPP_LIST`         | Removed: Human serves one webapp. The setting is ignored.                       |
+| `HTTP_WEBAPP_LIST`         | Removed: @Human serves one webapp. The setting is ignored.                      |
 
 ## What happens on first boot
 
-- Human adds the tables and columns it needs. Nothing is dropped: records,
+- @Human adds the tables and columns it needs. Nothing is dropped: records,
   files, settings, passwords, roles and workflows stay as they were, and so do
   the permissions you set, apart from the change below.
 - It adds its own roles, such as Administrator, Owner and Project member, with
@@ -58,7 +58,7 @@ Then start it with `docker compose up -d server`.
   `human-webapp` sign-in client.
 - **Logged-in users no longer read compose data by default.** Corteza lets
   every logged-in user read every namespace, module, record, page and chart
-  through the Authenticated role. Human denies those permissions to that role,
+  through the Authenticated role. @Human denies those permissions to that role,
   so access comes from the roles you grant it to. Before you let users in,
   allow these operations to the roles that need them, under **Admin Area →
   Compose → Permissions** (see the
@@ -72,20 +72,20 @@ Then start it with `docker compose up -d server`.
   records without values.
 
 - Corteza's Reporter, Privacy and Jitsi applications are disabled and
-  unlisted, because Human does not serve them. Reports saved in Reporter stay
+  unlisted, because @Human does not serve them. Reports saved in Reporter stay
   in the database.
   If you serve Reporter or Jitsi elsewhere, enable it again under **Admin
   Area → System → Applications**; it stays enabled. The Privacy application
-  cannot be used with Human, which has no API for it.
+  cannot be used with @Human, which has no API for it.
 - **Data sensitivity levels and data privacy requests are no longer
   supported.** Their tables and rows stay in the database, untouched, but
-  Human does not read them:
+  @Human does not read them:
   - A sensitivity level set on a connection, module or field is ignored, so
-    Human no longer stops a module from being stored on a connection with a
+    @Human no longer stops a module from being stored on a connection with a
     lower level. Before you upgrade, check that no sensitive module relies on
     that check.
   - Privacy requests and their comments, and the Data Privacy Officer role's
-    access to them, are kept for your records only. Human has no screen or
+    access to them, are kept for your records only. @Human has no screen or
     API for them. GDPR Art. 12(3) gives one month to answer a request, so
     before you upgrade, close or export the open ones, and re-file any still
     running as a **Privacy request** in the project's **Manage** stage.
@@ -105,9 +105,9 @@ Then start it with `docker compose up -d server`.
 
 ## Roll back
 
-Stop Human, restore the database and the `/data` volume from your backup, and
+Stop @Human, restore the database and the `/data` volume from your backup, and
 switch the image back. Corteza also starts on the upgraded database without a
-restore, but it then keeps Human's roles, permissions and applications,
+restore, but it then keeps @Human's roles, permissions and applications,
 including the denied default read access.
 
 ## Corredor
@@ -119,12 +119,12 @@ their Corteza names and defaults. What changes is the container around them.
 ### 1. Switch the image
 
 Replace `cortezaproject/corteza-server-corredor` with
-`planetcrust/human-corredor`. Keep the service named `corredor`: the Human
+`planetcrust/human-corredor`. Keep the service named `corredor`: the @Human
 server looks for it at `corredor:80`, as Corteza did.
 
-### 2. Point Corredor at the Human server
+### 2. Point Corredor at the @Human server
 
-The Corredor image expects the Human server to be the `human` service in the
+The Corredor image expects the @Human server to be the `human` service in the
 same Compose file. Corteza named it `server`. Either rename the service to
 `human`, or keep `server` and set this on the `corredor` service:
 
@@ -159,21 +159,21 @@ versions there, or add a `package-lock.json`, if you need the ones your
 
 ### 4. Move client scripts for other webapps
 
-Corteza had a separate webapp for each area. Human has one, and it loads
+Corteza had a separate webapp for each area. @Human has one, and it loads
 client scripts only from these folders under `client-scripts/`:
 
-| Folder     | Holds scripts for                              |
-| ---------- | ---------------------------------------------- |
-| `compose/` | Namespaces, pages and records                  |
-| `admin/`   | The Admin Area                                 |
-| `unify/`   | Scripts that belong to no single part of Human |
+| Folder     | Holds scripts for                               |
+| ---------- | ----------------------------------------------- |
+| `compose/` | Namespaces, pages and records                   |
+| `admin/`   | The Admin Area                                  |
+| `unify/`   | Scripts that belong to no single part of @Human |
 
 Scripts in any other folder, such as one written for Corteza's workflow
 webapp, are not loaded. Move them into one of the three.
 
 ### 5. Enable Corredor on the server
 
-Set `CORREDOR_ENABLED=true` on the Human server, as in Corteza.
+Set `CORREDOR_ENABLED=true` on the @Human server, as in Corteza.
 
 ### Example
 

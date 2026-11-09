@@ -1,6 +1,6 @@
 ---
 title: Namespaces and data
-description: Namespaces, modules and fields, records, pages and blocks, charts, and how people use an app built in Human.
+description: Namespaces, modules and fields, records, pages and blocks, charts, and how people use an app built in @Human.
 ---
 
 <script setup>
@@ -9,7 +9,7 @@ import DataModel from '../.vitepress/theme/components/diagrams/DataModel.vue'
 
 # Namespaces and data
 
-Apps in Human are built in **namespaces**. A namespace holds one app's data
+Apps in @Human are built in **namespaces**. A namespace holds one app's data
 model, its records and the pages people use to work with them. You find them
 under **Namespaces** in the menu.
 
@@ -49,7 +49,7 @@ and lists), a type, and whether it is **Multi** (holds several values) or
 | **Email**             | An email address.                                  |
 | **URL**               | A web address.                                     |
 | **File**              | Uploaded files.                                    |
-| **User**              | A person who can sign in to Human.                 |
+| **User**              | A person who can sign in to @Human.                |
 | **Record**            | A link to a record in another module.              |
 | **Location**          | A point on a map.                                  |
 

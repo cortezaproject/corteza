@@ -1,5 +1,5 @@
 <template>
-  <figure class="dg perm-order" aria-label="How Human decides whether an operation is allowed">
+  <figure class="dg perm-order" aria-label="How @Human decides whether an operation is allowed">
     <ol class="steps">
       <li class="step">
         <span class="n">1</span>

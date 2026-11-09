@@ -9,7 +9,7 @@ import TaqFlow from '../.vitepress/theme/components/diagrams/TaqFlow.vue'
 
 # Automation (TAQ)
 
-Automations in Human are **TAQs**, short for **Trigger Action Query**. A TAQ is
+Automations in @Human are **TAQs**, short for **Trigger Action Query**. A TAQ is
 a flow drawn on a canvas: one or more **triggers** start it, **steps** do the
 work, and **branches** and **loops** decide which steps run and how often. You
 build TAQs in the **Automation (TAQ)** application.
@@ -151,7 +151,7 @@ run completed or failed and how long it took. Nodes that ran are highlighted, al
 taken, and selecting a node shows its **Input**, **Scope** and **Output** for
 that run, including any error.
 
-Human has no screen that lists past executions. The trace is available for runs
+@Human has no screen that lists past executions. The trace is available for runs
 started from the builder.
 
 ## Permissions
@@ -163,7 +163,7 @@ them.
 
 ## Workflows
 
-Human also contains a separate designer, **Workflows**. It is switched off on
+@Human also contains a separate designer, **Workflows**. It is switched off on
 new instances, and these docs cover TAQs.
 
 ## Where to go next

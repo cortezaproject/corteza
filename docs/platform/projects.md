@@ -1,6 +1,6 @@
 ---
 title: Projects
-description: What a project is in Human.
+description: What a project is in @Human.
 ---
 
 # Projects
