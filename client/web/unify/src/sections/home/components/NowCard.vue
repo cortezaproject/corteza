@@ -24,15 +24,8 @@
         >
           {{ title }}
         </h2>
-        <span
-          class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption"
-          data-test-id="home-now-kind"
-        >
-          <span>{{ chip.label }}</span>
-          <template v-if="rest">
-            <span aria-hidden="true">·</span>
-            <span>{{ rest }}</span>
-          </template>
+        <span class="text-caption" data-test-id="home-now-kind">
+          {{ [chip.label, rest].filter(Boolean).join(' · ') }}
         </span>
       </div>
     </div>

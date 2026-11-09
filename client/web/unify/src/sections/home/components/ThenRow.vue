@@ -8,13 +8,9 @@
     <CIconTile :icon="tile.icon" :hue="tile.hue" tile="soft" size="sm" />
     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
       <span class="whitespace-normal break-words text-item-title">{{ title }}</span>
-      <span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption">
-        <span>{{ tile.label }}</span>
-        <template v-if="sub">
-          <span aria-hidden="true">·</span>
-          <span>{{ sub }}</span>
-        </template>
-        <CPill v-if="pill" class="ml-0.5" :tone="pill.tone">{{ pill.text }}</CPill>
+      <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
+        <span>{{ [tile.label, sub].filter(Boolean).join(' · ') }}</span>
+        <CPill v-if="pill" :tone="pill.tone">{{ pill.text }}</CPill>
       </span>
     </span>
   </button>
