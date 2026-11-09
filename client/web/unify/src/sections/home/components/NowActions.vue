@@ -31,16 +31,29 @@
       />
     </template>
 
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center justify-end gap-2">
+      <Button
+        size="small"
+        :label="$t('home.today.act.notNow')"
+        severity="secondary"
+        variant="text"
+        :disabled="busy !== ''"
+        data-test-id="home-now-later"
+        @click="$emit('later', item)"
+      />
+
       <template v-if="item.kind === 'request'">
         <Button
           size="small"
-          :label="$t('home.today.act.post')"
-          icon="pi pi-send"
-          :disabled="!text.trim() || busy !== ''"
-          :loading="busy === 'post'"
-          data-test-id="home-now-post"
-          @click="post"
+          v-if="request.status === 'new'"
+          :label="$t('home.today.act.start')"
+          icon="pi pi-play"
+          severity="secondary"
+          variant="outlined"
+          :disabled="busy !== ''"
+          :loading="busy === 'start'"
+          data-test-id="home-now-start"
+          @click="start"
         />
         <Button
           size="small"
@@ -56,15 +69,12 @@
         />
         <Button
           size="small"
-          v-if="request.status === 'new'"
-          :label="$t('home.today.act.start')"
-          icon="pi pi-play"
-          severity="secondary"
-          variant="outlined"
-          :disabled="busy !== ''"
-          :loading="busy === 'start'"
-          data-test-id="home-now-start"
-          @click="start"
+          :label="$t('home.today.act.post')"
+          icon="pi pi-send"
+          :disabled="!text.trim() || busy !== ''"
+          :loading="busy === 'post'"
+          data-test-id="home-now-post"
+          @click="post"
         />
       </template>
 
@@ -82,12 +92,12 @@
       <template v-else>
         <Button
           size="small"
-          :label="$t('home.today.act.done')"
-          icon="pi pi-check"
+          :label="$t('home.today.act.snoozeTomorrow')"
+          severity="secondary"
+          variant="outlined"
           :disabled="busy !== ''"
-          :loading="busy === 'dismiss'"
-          data-test-id="home-now-done"
-          @click="dismiss"
+          data-test-id="home-now-snooze-tomorrow"
+          @click="snooze(tomorrowMorning())"
         />
         <Button
           size="small"
@@ -101,25 +111,14 @@
         />
         <Button
           size="small"
-          :label="$t('home.today.act.snoozeTomorrow')"
-          severity="secondary"
-          variant="outlined"
+          :label="$t('home.today.act.done')"
+          icon="pi pi-check"
           :disabled="busy !== ''"
-          data-test-id="home-now-snooze-tomorrow"
-          @click="snooze(tomorrowMorning())"
+          :loading="busy === 'dismiss'"
+          data-test-id="home-now-done"
+          @click="dismiss"
         />
       </template>
-
-      <Button
-        size="small"
-        class="ml-auto"
-        :label="$t('home.today.act.notNow')"
-        severity="secondary"
-        variant="text"
-        :disabled="busy !== ''"
-        data-test-id="home-now-later"
-        @click="$emit('later', item)"
-      />
     </div>
   </div>
 </template>
