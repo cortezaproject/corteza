@@ -2,7 +2,7 @@
   <section
     v-if="items.length"
     ref="region"
-    class="pointer-events-none fixed left-1/2 top-3 z-[1200] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2"
+    class="pointer-events-none fixed left-1/2 top-3 z-[1200] w-[min(48rem,calc(100vw-2rem))] -translate-x-1/2"
     :aria-label="$t('general.toasts')"
     data-toast-stack
     :data-expanded="expanded || undefined"
