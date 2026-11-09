@@ -2,8 +2,14 @@
   <div data-testid="app-topbar" class="header-navigation flex flex-wrap items-center p-2 !pr-3">
     <!-- Sidebar toggle + small logo -->
     <div v-if="!hideLogo && !sidebarExpanded">
-      <!-- When sidebar is disabled on this route, show only icon logo -->
-      <img v-if="sidebarDisabled" :src="iconLogo" class="h-10 w-10 p-2 object-contain" />
+      <!-- No sidebar on this route: the wordmark logo the sidebar would carry -->
+      <img
+        v-if="sidebarDisabled"
+        :src="logo"
+        data-testid="topbar-logo"
+        alt=""
+        class="h-10 w-auto max-w-48 py-1 px-2 object-contain"
+      />
 
       <!-- Normal mode: hamburger toggle only when collapsed -->
       <template v-else>
@@ -247,7 +253,7 @@ const visiblePageButtons = computed(() => {
   })
 })
 
-const iconLogo = useBrandLogo('icon')
+const logo = useBrandLogo('main')
 
 const profileMenuRef = ref()
 const profileMenu = ref()

@@ -5641,15 +5641,20 @@
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-08-13"
     },
+    "lib/vue/src/components/navigation/CTopbar.logo.test.ts": {
+      "h": "7a8074df1f0e",
+      "doc": "lib/vue/src/components/navigation/navigation.intent.md",
+      "t": "2026-11-09"
+    },
     "lib/vue/src/components/navigation/CTopbar.version.test.ts": {
       "h": "6dabd5dd739e",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-10-01"
     },
     "lib/vue/src/components/navigation/CTopbar.vue": {
-      "h": "d20a3f34a3f4",
+      "h": "0820cb5a96b5",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
-      "t": "2026-10-22"
+      "t": "2026-11-09"
     },
     "lib/vue/src/components/navigation/index.ts": {
       "h": "929828136c25",
