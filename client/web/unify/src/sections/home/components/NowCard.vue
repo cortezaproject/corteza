@@ -23,9 +23,17 @@
           data-test-id="home-now-title"
         >
           {{ title }}
+          <CEntityTag
+            v-if="project"
+            class="ml-1 align-middle"
+            :name="project.name"
+            :icon="project.icon"
+            :hue="project.hue"
+            data-test-id="home-now-project"
+          />
         </h2>
         <span class="text-caption" data-test-id="home-now-kind">
-          {{ [chip.label, subtitle].filter(Boolean).join(' · ') }}
+          {{ kindLine }}
         </span>
       </div>
     </div>
@@ -76,10 +84,11 @@ import { stageByKey } from '../../project/config/stages'
 import { useRoleText } from '../../project/composables/useRoleText'
 import RequestSlaClock from '../../project/components/requests/RequestSlaClock.vue'
 import { firstName } from '../greeting'
+import { projectOf } from '../today'
 import { itemRoute } from '../yourWork'
 import NowActions from './NowActions.vue'
 
-const { CIconTile } = components
+const { CEntityTag, CIconTile } = components
 
 // The one thing first on Today, with what the person needs to act on it: a
 // request's latest message and clock, an approval's signatures, a reminder's
@@ -87,6 +96,8 @@ const { CIconTile } = components
 const props = defineProps({
   item: { type: Object, required: true },
   names: { type: Object, default: () => ({}) },
+  // Projects by chain root, as useToday reads them.
+  projects: { type: Object, default: () => ({}) },
   now: { type: Number, required: true },
 })
 
@@ -134,7 +145,7 @@ const chip = computed(() => {
 })
 
 const title = computed(() => {
-  if (props.item.kind === 'request') return `${request.value.ref} · ${request.value.title}`
+  if (props.item.kind === 'request') return request.value.title
   if (props.item.kind === 'approval')
     return (
       markdownLine(approval.value.note) ||
@@ -192,6 +203,15 @@ watch(
     loadMessages(id)
   },
   { immediate: true },
+)
+
+const project = computed(() => projectOf(props.item, props.projects))
+
+// A request's reference, then the kind and what follows it.
+const kindLine = computed(() =>
+  [props.item.kind === 'request' && request.value.ref, chip.value.label, subtitle.value]
+    .filter(Boolean)
+    .join(' · '),
 )
 
 // Where the item is worked, opened from the card's corner.

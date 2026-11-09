@@ -190,3 +190,15 @@ export function doneToday({
   ]
   return out.sort((a, b) => b.at - a.at)
 }
+
+// The project a Today item belongs to, from projects by chain root (each a
+// name, icon and hue); null for a reminder or a project not among them.
+export function projectOf(item, projects = {}) {
+  const root =
+    item?.kind === 'request'
+      ? item.row?.request?.projectID
+      : item?.kind === 'approval'
+        ? item.approval?.projectID
+        : ''
+  return (root && projects[String(root)]) || null
+}

@@ -7,7 +7,17 @@
   >
     <CIconTile :icon="tile.icon" :hue="tile.hue" tile="soft" size="sm" />
     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span class="whitespace-normal break-words text-item-title">{{ title }}</span>
+      <span class="whitespace-normal break-words text-item-title">
+        {{ title }}
+        <CEntityTag
+          v-if="project"
+          class="ml-1 align-middle"
+          :name="project.name"
+          :icon="project.icon"
+          :hue="project.hue"
+          :data-test-id="`${testId}-project`"
+        />
+      </span>
       <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span class="text-caption">{{ sub }}</span>
         <CPill v-if="pill" :tone="pill.tone">{{ pill.text }}</CPill>
@@ -23,18 +33,21 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { typeSection } from '../../project/config/requests'
 import { firstName } from '../greeting'
+import { projectOf } from '../today'
 import { stageByKey } from '../../project/config/stages'
 import { useRoleText } from '../../project/composables/useRoleText'
 import { useSlaText } from '../../project/components/requests/useSla'
 
-const { CIconTile, CPill } = components
+const { CEntityTag, CIconTile, CPill } = components
 
-// One item of Today's queue as a row: its kind's soft icon tile, its title,
-// the kind with its status or who asked, and its time or priority in a pill
-// on that same line.
+// One item of Today's queue as a row: its kind's soft icon tile, its title
+// with its project after it, then a request's reference, the kind with its
+// status or who asked, and its time or priority in a pill on that same line.
 const props = defineProps({
   item: { type: Object, required: true },
   names: { type: Object, default: () => ({}) },
+  // Projects by chain root, as useToday reads them.
+  projects: { type: Object, default: () => ({}) },
   testId: { type: String, default: 'home-then-item' },
 })
 
@@ -77,7 +90,7 @@ function tileOf(item) {
 }
 
 function titleOf(item) {
-  if (item.kind === 'request') return `${item.row.request.ref} · ${item.row.request.title}`
+  if (item.kind === 'request') return item.row.request.title
   if (item.kind === 'approval')
     return (
       markdownLine(item.approval.note) ||
@@ -90,10 +103,13 @@ function titleOf(item) {
   )
 }
 
-// The kind by name, then its status or who asked.
+// A request's reference, the kind by name, then its status or who asked.
 function subOf(item) {
   const kind = tileOf(item).label
-  if (item.kind === 'request') return `${kind} · ${t(`${T}.statuses.${item.row.request.status}`)}`
+  if (item.kind === 'request') {
+    const r = item.row.request
+    return [r.ref, kind, t(`${T}.statuses.${r.status}`)].filter(Boolean).join(' · ')
+  }
   if (item.kind === 'approval') {
     const name = firstName(props.names[String(item.approval.requestedBy)])
     const when = day(item.approval.requestedAt)
@@ -126,4 +142,5 @@ const tile = computed(() => tileOf(props.item))
 const title = computed(() => titleOf(props.item))
 const sub = computed(() => subOf(props.item))
 const pill = computed(() => pillOf(props.item))
+const project = computed(() => projectOf(props.item, props.projects))
 </script>

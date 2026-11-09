@@ -153,7 +153,8 @@ instance up for someone who can, a once-only welcome for everyone else.
   whether Service Desk and the Assistant can be opened); `useNotificationsStore` (loads unread
   notifications when the store holds none yet; opening one marks it read);
   Today reads the Service Desk list (`workerID`, open statuses; and resolved
-  ones with `resolvedAfter`), the gate requests, each project's roles, a
+  ones with `resolvedAfter`), the gate requests, the project heads
+  (`headsOnly`, named by chain root as the Service Desk does), each project's roles, a
   request's messages, users by ID, and reminders (`assignedTo`,
   `scheduledUntil`). The Now card writes through the same APIs the Service
   Desk and approvals use: a request message, a request update (status only,

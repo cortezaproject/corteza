@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayLine, doneToday, queue, sentence, sinceLabel, waitsOnOthers } from './today'
+import { dayLine, doneToday, projectOf, queue, sentence, sinceLabel, waitsOnOthers } from './today'
 import { workRequests } from './yourWork'
 
 // Monday 9 November 2026, 08:52 local time.
@@ -201,5 +201,26 @@ describe('doneToday', () => {
       ],
     })
     expect(got.map(d => d.key)).toEqual(['av-g', 'mr', 'r1'])
+  })
+})
+
+describe('projectOf', () => {
+  const projects = { 9100: { name: 'Recruiting Portal', icon: 'pi pi-box', hue: 'teal' } }
+
+  it('names a request and an approval by their chain root', () => {
+    expect(projectOf({ kind: 'request', row: { request: { projectID: '9100' } } }, projects)).toBe(
+      projects[9100],
+    )
+    expect(projectOf({ kind: 'approval', approval: { projectID: 9100 } }, projects)).toBe(
+      projects[9100],
+    )
+  })
+
+  it('names nothing for a reminder or a project not among them', () => {
+    expect(projectOf({ kind: 'reminder', reminder: {} }, projects)).toBeNull()
+    expect(
+      projectOf({ kind: 'request', row: { request: { projectID: '1' } } }, projects),
+    ).toBeNull()
+    expect(projectOf({ kind: 'request', row: { request: { projectID: '9100' } } })).toBeNull()
   })
 })

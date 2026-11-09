@@ -227,7 +227,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/home/home-today.spec.ts": {
-      "h": "10605a83b8d5",
+      "h": "1cd2b9b3a870",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-09"
     },
@@ -2432,7 +2432,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/NowCard.vue": {
-      "h": "bc81a2871a49",
+      "h": "adeafcd97a9b",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -2467,12 +2467,12 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/components/ThenList.vue": {
-      "h": "b6c8443e1848",
+      "h": "d2e6a919725a",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/ThenRow.vue": {
-      "h": "8ec3acd3bb25",
+      "h": "34350dbbbc58",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -2537,9 +2537,9 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/composables/useToday.js": {
-      "h": "8a5c7a6d01b6",
+      "h": "6e40db27c915",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
-      "t": "2026-11-07"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/greeting.js": {
       "h": "c3b2022a5f84",
@@ -2557,17 +2557,17 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/today.js": {
-      "h": "68ef51bab54b",
+      "h": "2f11f9589b5a",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/today.test.js": {
-      "h": "b9bc2e907bb4",
+      "h": "b717abe7d673",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
-      "t": "2026-11-07"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "1be874c72e10",
+      "h": "ea28308381a4",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-09"
     },
