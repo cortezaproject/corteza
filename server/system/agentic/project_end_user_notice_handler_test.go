@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	sysTypes "github.com/crusttech/human/server/system/types"
@@ -18,8 +19,12 @@ func withNoticeWrites(t *testing.T) *[]string {
 	orig := projectNotice
 	t.Cleanup(func() { projectNotice = orig })
 
-	projectNotice.save = func(_ context.Context, projectID uint64, title, body string) (*sysTypes.ProjectPrivacyNoticeVersion, error) {
-		calls = append(calls, "save:"+title+":"+body)
+	projectNotice.save = func(_ context.Context, projectID uint64, title, body string, checklist []string) (*sysTypes.ProjectPrivacyNoticeVersion, error) {
+		ticks := "keep"
+		if checklist != nil {
+			ticks = fmt.Sprint(checklist)
+		}
+		calls = append(calls, "save:"+title+":"+body+":"+ticks)
 		return &sysTypes.ProjectPrivacyNoticeVersion{ID: 903, Number: 3, Title: title, Body: body}, nil
 	}
 	projectNotice.publish = func(_ context.Context, projectID uint64) (*sysTypes.ProjectPrivacyNoticeVersion, error) {
@@ -69,8 +74,21 @@ func TestProjectEndUserNoticeWrites(t *testing.T) {
 	_, err = reg.call(t, "system_project_end_user_notice_update", map[string]any{"projectID": pid(activeProjectID), "title": "x"})
 	require.ErrorContains(t, err, "body is required")
 
+	_, err = reg.call(t, "system_project_end_user_notice_update", map[string]any{
+		"projectID": pid(activeProjectID), "title": "Notice", "body": "b", "checklist": `["controller","rights"]`,
+	})
+	require.NoError(t, err)
+	_, err = reg.call(t, "system_project_end_user_notice_update", map[string]any{
+		"projectID": pid(activeProjectID), "title": "Notice", "body": "b", "checklist": "[]",
+	})
+	require.NoError(t, err, "an empty list clears the ticks")
+	_, err = reg.call(t, "system_project_end_user_notice_update", map[string]any{
+		"projectID": pid(activeProjectID), "title": "Notice", "body": "b", "checklist": `["gossip"]`,
+	})
+	require.ErrorContains(t, err, `checklist key "gossip"`)
+
 	_, err = reg.call(t, "system_project_end_user_notice_publish", map[string]any{"projectID": pid(activeProjectID)})
 	require.ErrorContains(t, err, "no draft")
 
-	assert.Equal(t, []string{"save:Privacy notice:We keep your email.", "publish"}, *calls)
+	assert.Equal(t, []string{"save:Privacy notice:We keep your email.:keep", "save:Notice:b:[controller rights]", "save:Notice:b:[]", "publish"}, *calls)
 }

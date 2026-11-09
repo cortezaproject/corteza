@@ -46,6 +46,9 @@ func (h *projectHandler) registerEndUserNotice() {
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(noticeProjectIDDoc)),
 			mcp.WithString("title", mcp.Required(), mcp.Description("Title of the notice, for example \"Privacy notice\".")),
 			mcp.WithString("body", mcp.Required(), mcp.Description("The whole text of the notice, in Markdown; it replaces the draft's text.")),
+			mcp.WithString("checklist", mcp.Description("JSON array of the GDPR Art. 13/14 contents the text covers, replacing the ticked set, e.g. [\"controller\",\"purposes\"]. "+
+				"Keys: controller, dpo, purposes, legitimate_interests, recipients, transfers, retention, rights, withdraw_consent, complaint, requirement, automated_decisions. "+
+				"A reminder for the author, not checked at publish. Omit to keep the draft's ticks; a new draft starts with the previous version's.")),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),
@@ -57,7 +60,7 @@ func (h *projectHandler) registerEndUserNotice() {
 		mcp.NewTool("system_project_end_user_notice_publish",
 			mcp.WithDescription(
 				"Publish the draft privacy notice version, making it the current one. Every end-user who has not "+
-					"accepted this version is asked to read and accept it the next time they open the application, "+
+					"acknowledged this version is asked to read and acknowledge it the next time they open the application, "+
 					"and cannot use it until they do — so publish only when the human says the text is final. "+
 					"Refused when there is no draft or the draft has no text. Works on any version.",
 			),

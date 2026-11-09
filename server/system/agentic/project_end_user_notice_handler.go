@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -19,11 +20,11 @@ import (
 // projectNotice are the calls the privacy notice tools make; a variable so
 // tests can stand in for the service.
 var projectNotice = struct {
-	save    func(ctx context.Context, projectID uint64, title, body string) (*sysTypes.ProjectPrivacyNoticeVersion, error)
+	save    func(ctx context.Context, projectID uint64, title, body string, checklist []string) (*sysTypes.ProjectPrivacyNoticeVersion, error)
 	publish func(ctx context.Context, projectID uint64) (*sysTypes.ProjectPrivacyNoticeVersion, error)
 }{
-	save: func(ctx context.Context, projectID uint64, title, body string) (*sysTypes.ProjectPrivacyNoticeVersion, error) {
-		return sysService.DefaultProject.SavePrivacyNoticeDraft(ctx, projectID, title, body)
+	save: func(ctx context.Context, projectID uint64, title, body string, checklist []string) (*sysTypes.ProjectPrivacyNoticeVersion, error) {
+		return sysService.DefaultProject.SavePrivacyNoticeDraft(ctx, projectID, title, body, checklist)
 	},
 	publish: func(ctx context.Context, projectID uint64) (*sysTypes.ProjectPrivacyNoticeVersion, error) {
 		return sysService.DefaultProject.PublishPrivacyNotice(ctx, projectID)
@@ -34,6 +35,7 @@ type noticeVersionItem struct {
 	Version     int        `json:"version"`
 	Title       string     `json:"title"`
 	Body        string     `json:"body,omitempty"`
+	Checklist   []string   `json:"checklist"`
 	Status      string     `json:"status"`
 	PublishedAt *time.Time `json:"publishedAt,omitempty"`
 	PublishedBy string     `json:"publishedBy,omitempty"`
@@ -45,7 +47,7 @@ func noticeItem(v *sysTypes.ProjectPrivacyNoticeVersion, withBody bool) *noticeV
 	if v == nil {
 		return nil
 	}
-	it := &noticeVersionItem{Version: v.Number, Title: v.Title, Status: "draft", PublishedAt: v.PublishedAt, UpdatedAt: v.UpdatedAt}
+	it := &noticeVersionItem{Version: v.Number, Title: v.Title, Checklist: sysTypes.PrivacyNoticeChecklistOf(v.Meta.Checklist), Status: "draft", PublishedAt: v.PublishedAt, UpdatedAt: v.UpdatedAt}
 	if v.Published() {
 		it.Status = "published"
 		it.PublishedBy = idStr(v.PublishedBy)
@@ -131,7 +133,21 @@ func (h *projectHandler) endUserNoticeUpdate(ctx context.Context, req mcp.CallTo
 		return nil, err
 	}
 
-	v, err := projectNotice.save(ctx, p.ID, strings.TrimSpace(title), body)
+	var checklist []string
+	present, err := toolkit.JSONArg(args, "checklist", "checklist", &checklist)
+	if err != nil {
+		return nil, toolkit.WithCode(err, toolkit.CodeInvalidArgument, "")
+	}
+	for _, k := range checklist {
+		if !slices.Contains(sysTypes.PrivacyNoticeChecklist, k) {
+			return nil, toolkit.WithCode(fmt.Errorf("checklist key %q is not one of %s", k, strings.Join(sysTypes.PrivacyNoticeChecklist, ", ")), toolkit.CodeInvalidArgument, "")
+		}
+	}
+	if present && checklist == nil {
+		checklist = []string{}
+	}
+
+	v, err := projectNotice.save(ctx, p.ID, strings.TrimSpace(title), body, checklist)
 	if err != nil {
 		return nil, toolkit.Errf("privacy notice update", err)
 	}
@@ -162,6 +178,6 @@ func (h *projectHandler) endUserNoticePublish(ctx context.Context, req mcp.CallT
 	return toolkit.JSONResultWith(map[string]any{
 		"projectID": idStr(p.ID),
 		"current":   noticeItem(v, false),
-		"note":      fmt.Sprintf("version %d is now current; every end-user who has not accepted it is asked to the next time they open the application", v.Number),
+		"note":      fmt.Sprintf("version %d is now current; every end-user who has not acknowledged it is asked to read and acknowledge it the next time they open the application", v.Number),
 	}, map[string]string{"url": projectSectionURL(p.ID, "build", "users")})
 }

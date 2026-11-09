@@ -1,11 +1,11 @@
 gate:
-  lead: Before you use this application, please read its privacy notice. You can use the application once you have accepted it.
+  lead: Before you use this application, please read its privacy notice. It tells you how your personal data is used. Acknowledging it records that you have read it; it is not consent to anything.
   version: Version {number} · published {date}
-  accept: Accept
-  decline: Decline
-  acceptFailed: Your acceptance couldn't be saved. Please try again.
-  changed: The privacy notice was updated while you were reading it. Please read the current version before you accept it.
-  declinedTitle: You declined the privacy notice
-  declinedBody: This application can only be used once you accept its privacy notice, so it stays closed for now. If you have questions about how your personal data is handled, contact the people who run this application. You can come back and accept the notice whenever you are ready.
-  impersonating: You are acting as this person. Accept lets you into the application in this tab, but does not record that they accepted the notice. Only they can accept it, the next time they sign in themselves.
+  accept: I have read this notice
+  decline: Not now
+  acceptFailed: Your acknowledgement couldn't be saved. Please try again.
+  changed: The privacy notice was updated while you were reading it. Please read the current version before you acknowledge it.
+  declinedTitle: You haven't acknowledged the privacy notice
+  declinedBody: This application can only be used once you have read and acknowledged its privacy notice, so it stays closed for now. If you have questions about how your personal data is handled, contact the people who run this application. You can come back and read the notice whenever you are ready.
+  impersonating: You are acting as this person. Acknowledging lets you into the application in this tab, but does not record that they read the notice. Only they can acknowledge it, the next time they sign in themselves.
   readAgain: Read the notice again

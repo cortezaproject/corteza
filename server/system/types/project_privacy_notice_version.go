@@ -1,8 +1,39 @@
 package types
 
 import (
+	"slices"
+
 	"github.com/crusttech/human/server/pkg/filter"
 )
+
+// PrivacyNoticeChecklist are the keys of what a notice tells the people it is
+// about (GDPR Art. 13 · 14), in the order the editor lists them.
+var PrivacyNoticeChecklist = []string{
+	"controller",           // 13(1)(a) · 14(1)(a)
+	"dpo",                  // 13(1)(b)
+	"purposes",             // 13(1)(c)
+	"legitimate_interests", // 13(1)(d)
+	"recipients",           // 13(1)(e)
+	"transfers",            // 13(1)(f)
+	"retention",            // 13(2)(a)
+	"rights",               // 13(2)(b)
+	"withdraw_consent",     // 13(2)(c)
+	"complaint",            // 13(2)(d)
+	"requirement",          // 13(2)(e)
+	"automated_decisions",  // 13(2)(f)
+}
+
+// PrivacyNoticeChecklistOf is keys with what is not a checklist key or is
+// repeated dropped, in the checklist's order; never nil.
+func PrivacyNoticeChecklistOf(keys []string) []string {
+	out := []string{}
+	for _, k := range PrivacyNoticeChecklist {
+		if slices.Contains(keys, k) {
+			out = append(out, k)
+		}
+	}
+	return out
+}
 
 const (
 	// PrivacyNoticeMethodSelf is an acceptance the end-user gave in the app.

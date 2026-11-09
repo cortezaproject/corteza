@@ -1680,6 +1680,9 @@
   "number": "int",
   "title": "string",
   "body": "string",
+  "meta": {
+  "checklist": "string"
+},
   "publishedAt": "time.Time",
   "publishedBy": "uint64",
   "createdAt": "time.Time",

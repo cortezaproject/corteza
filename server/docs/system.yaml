@@ -10722,6 +10722,11 @@ paths:
                                 body:
                                     type: string
                                     description: Text of the notice in Markdown
+                                checklist:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Keys of the notice contents ticked as covered by the text (types.PrivacyNoticeChecklist); kept when not sent
                                 title:
                                     type: string
                                     description: Title of the notice

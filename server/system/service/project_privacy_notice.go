@@ -28,15 +28,17 @@ func (svc *project) PrivacyNotice(ctx context.Context, projectID uint64) (*types
 	return privacyNoticeState(ctx, svc.store, p)
 }
 
-// SavePrivacyNoticeDraft writes the title and text of the draft version,
-// starting the next numbered version when there is no draft.
-func (svc *project) SavePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string) (out *types.ProjectPrivacyNoticeVersion, err error) {
+// SavePrivacyNoticeDraft writes the title, text and ticked checklist of the
+// draft version, starting the next numbered version when there is no draft.
+// A nil checklist keeps the draft's, and a new draft starts with the ticks of
+// the version before it.
+func (svc *project) SavePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string, checklist []string) (out *types.ProjectPrivacyNoticeVersion, err error) {
 	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
-	out, err = svc.savePrivacyNoticeDraft(ctx, projectID, title, body, aProps)
+	out, err = svc.savePrivacyNoticeDraft(ctx, projectID, title, body, checklist, aProps)
 	return out, svc.recordAction(ctx, aProps, ProjectActionSavePrivacyNotice, err)
 }
 
-func (svc *project) savePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string, aProps *projectActionProps) (*types.ProjectPrivacyNoticeVersion, error) {
+func (svc *project) savePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string, checklist []string, aProps *projectActionProps) (*types.ProjectPrivacyNoticeVersion, error) {
 	p, err := svc.noticeManageableProject(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -57,6 +59,9 @@ func (svc *project) savePrivacyNoticeDraft(ctx context.Context, projectID uint64
 
 	if d := st.Draft; d != nil {
 		d.Title, d.Body = title, body
+		if checklist != nil {
+			d.Meta.Checklist = types.PrivacyNoticeChecklistOf(checklist)
+		}
 		d.UpdatedAt, d.UpdatedBy = now(), by
 		return d, store.UpdateProjectPrivacyNoticeVersion(ctx, svc.store, d)
 	}
@@ -64,6 +69,9 @@ func (svc *project) savePrivacyNoticeDraft(ctx context.Context, projectID uint64
 	number := 1
 	if len(st.Versions) > 0 {
 		number = st.Versions[0].Number + 1
+		if checklist == nil {
+			checklist = st.Versions[0].Meta.Checklist
+		}
 	}
 
 	d := &types.ProjectPrivacyNoticeVersion{
@@ -73,6 +81,7 @@ func (svc *project) savePrivacyNoticeDraft(ctx context.Context, projectID uint64
 		Number:    number,
 		Title:     title,
 		Body:      body,
+		Meta:      types.ProjectPrivacyNoticeVersionMeta{Checklist: types.PrivacyNoticeChecklistOf(checklist)},
 		CreatedAt: *now(),
 		CreatedBy: by,
 	}

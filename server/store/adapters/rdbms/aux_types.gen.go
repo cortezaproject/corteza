@@ -1115,18 +1115,19 @@ type (
 
 	// auxProjectPrivacyNoticeVersion is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectPrivacyNoticeVersion struct {
-		ID          uint64     `db:"id"`
-		TenantID    uint64     `db:"tenant_id"`
-		ProjectID   uint64     `db:"project_id"`
-		Number      int        `db:"number"`
-		Title       string     `db:"title"`
-		Body        string     `db:"body"`
-		PublishedAt *time.Time `db:"published_at"`
-		PublishedBy uint64     `db:"published_by"`
-		CreatedAt   time.Time  `db:"created_at"`
-		CreatedBy   uint64     `db:"created_by"`
-		UpdatedAt   *time.Time `db:"updated_at"`
-		UpdatedBy   uint64     `db:"updated_by"`
+		ID          uint64                                     `db:"id"`
+		TenantID    uint64                                     `db:"tenant_id"`
+		ProjectID   uint64                                     `db:"project_id"`
+		Number      int                                        `db:"number"`
+		Title       string                                     `db:"title"`
+		Body        string                                     `db:"body"`
+		Meta        systemType.ProjectPrivacyNoticeVersionMeta `db:"meta"`
+		PublishedAt *time.Time                                 `db:"published_at"`
+		PublishedBy uint64                                     `db:"published_by"`
+		CreatedAt   time.Time                                  `db:"created_at"`
+		CreatedBy   uint64                                     `db:"created_by"`
+		UpdatedAt   *time.Time                                 `db:"updated_at"`
+		UpdatedBy   uint64                                     `db:"updated_by"`
 	}
 
 	// auxProjectPwa is an auxiliary structure used for transporting to/from RDBMS store
@@ -5487,6 +5488,7 @@ func (aux *auxProjectPrivacyNoticeVersion) encode(res *systemType.ProjectPrivacy
 	aux.Number = res.Number
 	aux.Title = res.Title
 	aux.Body = res.Body
+	aux.Meta = res.Meta
 	aux.PublishedAt = res.PublishedAt
 	aux.PublishedBy = res.PublishedBy
 	aux.CreatedAt = res.CreatedAt
@@ -5507,6 +5509,7 @@ func (aux auxProjectPrivacyNoticeVersion) decode() (res *systemType.ProjectPriva
 	res.Number = aux.Number
 	res.Title = aux.Title
 	res.Body = aux.Body
+	res.Meta = aux.Meta
 	res.PublishedAt = aux.PublishedAt
 	res.PublishedBy = aux.PublishedBy
 	res.CreatedAt = aux.CreatedAt
@@ -5527,6 +5530,7 @@ func (aux *auxProjectPrivacyNoticeVersion) scan(row scanner) error {
 		&aux.Number,
 		&aux.Title,
 		&aux.Body,
+		&aux.Meta,
 		&aux.PublishedAt,
 		&aux.PublishedBy,
 		&aux.CreatedAt,

@@ -31,6 +31,9 @@
     </PanelHeader>
 
     <PanelBody>
+      <CNotice tone="info" data-test-id="pn-not-consent">
+        {{ $t(`${BASE}.editor.notConsent`) }}
+      </CNotice>
       <CPanel>
         <CFormGroup input-id="pn-title" :label="`${$t(`${BASE}.editor.noticeTitle`)} *`">
           <InputText
@@ -40,22 +43,32 @@
             data-test-id="pn-editor-title"
           />
         </CFormGroup>
-        <CFormGroup
-          input-id="pn-body"
-          :label="$t(`${BASE}.editor.body`)"
-          :description="$t(`${BASE}.editor.bodyHint`)"
-        >
-          <MarkdownTextarea
-            id="pn-body"
-            v-model="form.body"
-            rows="14"
-            auto-resize
-            class="text-sm leading-relaxed"
-            :disabled="!canManage"
-            :placeholder="$t(`${BASE}.editor.bodyPlaceholder`)"
-            data-test-id="pn-editor-body"
+        <div class="flex flex-wrap items-start gap-6">
+          <CFormGroup
+            input-id="pn-body"
+            :label="$t(`${BASE}.editor.body`)"
+            :description="$t(`${BASE}.editor.bodyHint`)"
+            class="min-w-0"
+            style="flex: 999 1 26rem"
+          >
+            <MarkdownTextarea
+              id="pn-body"
+              v-model="form.body"
+              rows="14"
+              auto-resize
+              class="text-sm leading-relaxed"
+              :disabled="!canManage"
+              :placeholder="$t(`${BASE}.editor.bodyPlaceholder`)"
+              data-test-id="pn-editor-body"
+            />
+          </CFormGroup>
+          <NoticeChecklist
+            v-model="form.checklist"
+            :readonly="!canManage"
+            class="min-w-0"
+            style="flex: 1 1 16rem"
           />
-        </CFormGroup>
+        </div>
       </CPanel>
     </PanelBody>
   </div>
@@ -120,11 +133,20 @@
     />
     <PanelBody>
       <CPanel>
-        <MarkdownText
-          :source="version.body"
-          class="text-sm text-color leading-relaxed"
-          data-test-id="pn-read-body"
-        />
+        <div class="flex flex-wrap items-start gap-6">
+          <MarkdownText
+            :source="version.body"
+            class="text-sm text-color leading-relaxed min-w-0"
+            style="flex: 999 1 26rem"
+            data-test-id="pn-read-body"
+          />
+          <NoticeChecklist
+            :model-value="version.checklist"
+            readonly
+            class="min-w-0"
+            style="flex: 1 1 16rem"
+          />
+        </div>
       </CPanel>
     </PanelBody>
   </div>
@@ -151,6 +173,7 @@ import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import NoticeChecklist from './NoticeChecklist.vue'
 
 // The project's privacy notice open in its section's pane, by `item`: `edit`
 // is the draft of the next version, with Save and, once saved, Publish;
@@ -166,7 +189,7 @@ defineEmits(['close', 'open'])
 
 const BASE = 'project.console.endUsers.notice'
 
-const { CPanel, CPill } = components
+const { CNotice, CPanel, CPill } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const confirm = useConfirm()
@@ -204,12 +227,16 @@ const versionMeta = v => {
 // What the editor opens on: the draft, else the current version, else blank.
 const from = computed(() => notice.value.draft || notice.value.current || null)
 
-const form = reactive({ title: '', body: '' })
+const form = reactive({ title: '', body: '', checklist: [] })
 const status = ref('idle')
 const savedAt = ref(null)
 
 const load = () =>
-  Object.assign(form, { title: from.value?.title || '', body: from.value?.body || '' })
+  Object.assign(form, {
+    title: from.value?.title || '',
+    body: from.value?.body || '',
+    checklist: [...(from.value?.checklist || [])],
+  })
 
 watch(() => [props.item, from.value?.id], load, { immediate: true })
 
@@ -228,7 +255,11 @@ const save = async () => {
   if (!form.title.trim() || status.value === 'saving') return
   status.value = 'saving'
   try {
-    await store.savePrivacyNoticeDraft(props.project, { title: form.title.trim(), body: form.body })
+    await store.savePrivacyNoticeDraft(props.project, {
+      title: form.title.trim(),
+      body: form.body,
+      checklist: form.checklist,
+    })
     load()
     status.value = 'saved'
     savedAt.value = new Date()

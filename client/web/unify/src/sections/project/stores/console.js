@@ -655,8 +655,13 @@ export const useConsoleStore = defineStore('project-console', () => {
   }
 
   // Writes the title and text of the notice's next version, as its draft.
-  async function savePrivacyNoticeDraft(project, { title, body }) {
-    await $SystemAPI.projectSavePrivacyNoticeDraft({ projectID: project.projectID, title, body })
+  async function savePrivacyNoticeDraft(project, { title, body, checklist }) {
+    await $SystemAPI.projectSavePrivacyNoticeDraft({
+      projectID: project.projectID,
+      title,
+      body,
+      checklist,
+    })
     await loadPrivacyNotice(project)
     await nameNoticePeople(rootOf(project))
   }

@@ -2299,7 +2299,7 @@ Read a project's privacy notice: the text its end-users accept before they use t
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Publish the draft privacy notice version, making it the current one. Every end-user who has not accepted this version is asked to read and accept it the next time they open the application, and cannot use it until they do — so publish only when the human says the text is final. Refused when there is no draft or the draft has no text. Works on any version.
+Publish the draft privacy notice version, making it the current one. Every end-user who has not acknowledged this version is asked to read and acknowledge it the next time they open the application, and cannot use it until they do — so publish only when the human says the text is final. Refused when there is no draft or the draft has no text. Works on any version.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2316,6 +2316,7 @@ Write the draft of a project's next privacy notice version: its title and Markdo
 | `body` | string | Yes | The whole text of the notice, in Markdown; it replaces the draft's text. |
 | `projectID` | string | Yes | Project ID as a string. Any version works, published ones included; the notice is shared by every version. |
 | `title` | string | Yes | Title of the notice, for example "Privacy notice". |
+| `checklist` | string |  | JSON array of the GDPR Art. 13/14 contents the text covers, replacing the ticked set, e.g. ["controller","purposes"]. Keys: controller, dpo, purposes, legitimate_interests, recipients, transfers, retention, rights, withdraw_consent, complaint, requirement, automated_decisions. A reminder for the author, not checked at publish. Omit to keep the draft's ticks; a new draft starts with the previous version's. |
 
 ### `system_project_end_user_remove` {#system_project_end_user_remove}
 

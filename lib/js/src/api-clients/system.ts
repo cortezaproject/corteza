@@ -12566,7 +12566,7 @@ export default class System {
 
   // Save the draft of the next privacy notice version, starting one when there is none
   async projectSavePrivacyNoticeDraft(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, title, body } = (a as KV) || {}
+    const { projectID, title, body, checklist } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -12583,6 +12583,7 @@ export default class System {
     cfg.data = {
       title,
       body,
+      checklist,
     }
     return this.api()
       .request(cfg)

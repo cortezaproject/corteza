@@ -60,6 +60,27 @@ export const newEndUserPayload = (projectID, { name, email, roleIDs, privacyAcce
 
 const idOf = v => (v && v !== '0' ? String(v) : '')
 
+// What a privacy notice tells the people it is about (GDPR Art. 13 · 14),
+// by the key a version's ticked checklist stores and the point it cites.
+export const NOTICE_CHECKLIST = [
+  { key: 'controller', ref: '13(1)(a) · 14(1)(a)' },
+  { key: 'dpo', ref: '13(1)(b)' },
+  { key: 'purposes', ref: '13(1)(c)' },
+  { key: 'legitimate_interests', ref: '13(1)(d)' },
+  { key: 'recipients', ref: '13(1)(e)' },
+  { key: 'transfers', ref: '13(1)(f)' },
+  { key: 'retention', ref: '13(2)(a)' },
+  { key: 'rights', ref: '13(2)(b)' },
+  { key: 'withdraw_consent', ref: '13(2)(c)' },
+  { key: 'complaint', ref: '13(2)(d)' },
+  { key: 'requirement', ref: '13(2)(e)' },
+  { key: 'automated_decisions', ref: '13(2)(f)' },
+]
+
+// keys as the checklist holds them: known ones only, in its order.
+export const noticeChecklist = keys =>
+  NOTICE_CHECKLIST.map(i => i.key).filter(k => (keys || []).includes(k))
+
 // A privacy notice version as the console shows it.
 export const toNoticeVersion = raw =>
   raw
@@ -68,6 +89,7 @@ export const toNoticeVersion = raw =>
         number: Number(raw.number) || 0,
         title: raw.title || '',
         body: raw.body || '',
+        checklist: noticeChecklist(raw.meta?.checklist),
         publishedAt: raw.publishedAt || '',
         publishedBy: idOf(raw.publishedBy),
         createdBy: idOf(raw.createdBy),
@@ -130,7 +152,8 @@ export const needsToAccept = person => person?.privacy?.state === 'pending'
 // Whether the notice editor's form differs from what it opened with.
 export const noticeChanged = (form, from) =>
   String(form?.title || '').trim() !== String(from?.title || '').trim() ||
-  String(form?.body || '') !== String(from?.body || '')
+  String(form?.body || '') !== String(from?.body || '') ||
+  noticeChecklist(form?.checklist).join() !== noticeChecklist(from?.checklist).join()
 
 // The items of a person's menu, in order: act as them, suspend or unsuspend
 // their account, remove them from the project. `user` is their directory

@@ -127,6 +127,7 @@ var (
 		fix_2026_11_06_addTitleOnAiConversations,
 		fix_2026_11_06_classifyProjectRequests,
 		fix_2026_11_09_restateStatutoryClocksOnProjectRequests,
+		fix_2026_11_09_addMetaOnProjectPrivacyNoticeVersions,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -670,6 +671,12 @@ func fix_2026_10_08_addDescriptionOnChatbots(ctx context.Context, s *Store) erro
 
 // A chatbot picks its tile's icon and hue. Existing rows get neither, and draw
 // their kind's icon in its concern's hue.
+// A privacy notice version keeps the contents its author ticked as covered.
+// Existing versions have none ticked.
+func fix_2026_11_09_addMetaOnProjectPrivacyNoticeVersions(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.ProjectPrivacyNoticeVersion.Ident, systemModel.ProjectPrivacyNoticeVersion.Attributes.FindByIdent("Meta"))
+}
+
 func fix_2026_11_05_addIconAndColorOnChatbots(ctx context.Context, s *Store) error {
 	for _, ident := range []string{"icon", "color"} {
 		err := addColumn(ctx, s, systemModel.Chatbot.Ident,

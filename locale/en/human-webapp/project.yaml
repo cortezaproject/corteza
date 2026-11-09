@@ -130,7 +130,7 @@ console:
       setConnections: Connections changed
       savePrivacyNotice: Privacy notice draft saved
       publishPrivacyNotice: Privacy notice published
-      recordPrivacyAcceptance: Privacy notice acceptance recorded
+      recordPrivacyAcceptance: Privacy notice acknowledgement recorded
       createEndUser: End-user added
       publish: Version published
       createRevision: New draft started
@@ -5972,20 +5972,20 @@ console:
     saveFailed: The permission could not be saved
   endUsers:
     privacyStates:
-      pending: Needs to accept the current notice
-      accepted: Accepted the current notice
-      none: Never accepted a notice
+      pending: Needs to read and acknowledge the current notice
+      accepted: Acknowledged the current notice
+      none: Never acknowledged a notice
     search: Search end-users…
     new: New user
     count: 'No end-users | 1 end-user | {count} end-users'
-    acceptedCount: 'nobody has accepted the current notice (v{number}) | 1 accepted the current notice (v{number}) | {count} accepted the current notice (v{number})'
+    acceptedCount: 'nobody has acknowledged the current notice (v{number}) | 1 acknowledged the current notice (v{number}) | {count} acknowledged the current notice (v{number})'
     noNotice: no privacy notice published
-    privacyAccepted: Accepted v{number} on {date}
-    privacyPending: Hasn't accepted the current notice (v{number})
+    privacyAccepted: Acknowledged v{number} on {date}
+    privacyPending: Hasn't acknowledged the current notice (v{number})
     privacyNoNotice: No privacy notice published yet
-    privacyBySelf: Accepted by themselves in the application
+    privacyBySelf: Acknowledged by themselves in the application
     privacyRecordedBy: Recorded on their behalf by {name}
-    privacyLastAccepted: Last accepted v{number} on {date}
+    privacyLastAccepted: Last acknowledged v{number} on {date}
     noRoles: This version has no end-user roles yet. Define one under End-user roles, then add the people who hold it here.
     empty: Nobody holds an end-user role of this project yet. Add a user to give them access to the application.
     suspended: Suspended
@@ -6001,7 +6001,7 @@ console:
     unsuspendFailed: The account could not be unsuspended
     loadFailed: The end-users of this project version could not be loaded
     addFailed: The user could not be added to the project
-    saveFailed: The user's roles or privacy notice acceptance could not be saved
+    saveFailed: The user's roles or privacy notice acknowledgement could not be saved
     removeFailed: The user could not be removed from the project's end-user roles
     remove: Remove from the project
     removeHeader: Remove user from the project
@@ -6028,22 +6028,22 @@ console:
       roles: Roles
       rolesPlaceholder: Assign one or more roles
       privacy: Privacy notice
-      privacyNoNotice: No privacy notice is published yet. Publish one under Privacy notice; end-users then accept it themselves when they open the application.
-      recordOnBehalf: Record acceptance on their behalf
-      recordOnBehalfHint: Only for an acceptance of version {number} given outside the application, such as a signed paper copy. It is recorded as given on their behalf, by you. End-users otherwise accept the notice themselves when they open the application.
-      recordNote: How they accepted (optional)
+      privacyNoNotice: No privacy notice is published yet. Publish one under Privacy notice; end-users then read and acknowledge it themselves when they open the application.
+      recordOnBehalf: Record acknowledgement on their behalf
+      recordOnBehalfHint: Only for an acknowledgement of version {number} given outside the application, such as a signed paper copy. It is recorded as given on their behalf, by you. End-users otherwise read and acknowledge the notice themselves when they open the application.
+      recordNote: How they acknowledged it (optional)
       recordNotePlaceholder: Signed paper copy
       add: Add
       save: Save
     notice:
-      none: No privacy notice yet. Write the notice end-users must accept before they use the application, then publish it.
+      none: No privacy notice yet. Write the notice end-users read and acknowledge before they use the application, then publish it.
       currentPill: Current · v{number}
       draftPill: Draft · v{number}
       draftMeta: Not published yet · last edited {date}
       published: Published {date}
       publishedBy: Published {date} by {name}
       versionN: Version {number}
-      acceptedOf: 'No end-users yet | {ok} of 1 end-user accepted it | {ok} of {n} end-users accepted it'
+      acceptedOf: 'No end-users yet | {ok} of 1 end-user acknowledged it | {ok} of {n} end-users acknowledged it'
       read: Read
       write: Write the privacy notice
       edit: Edit the notice
@@ -6053,7 +6053,7 @@ console:
       versionCount: 'No versions | 1 version | {count} versions'
       publish: Publish notice version
       publishHeader: Publish version {number} of the privacy notice?
-      publishConfirm: Version {number} becomes the current privacy notice. Every end-user who hasn't accepted it is asked to read and accept it the next time they open the application, and can't use the application until they do.
+      publishConfirm: Version {number} becomes the current privacy notice. Every end-user who hasn't acknowledged it is asked to read and acknowledge it the next time they open the application, and can't use the application until they do.
       cancel: Cancel
       saveFailed: The privacy notice draft could not be saved
       publishFailed: The privacy notice version could not be published
@@ -6061,11 +6061,31 @@ console:
       editor:
         title: Privacy notice · draft of version {number}
         subtitle: What you save here is the draft of version {number}. End-users see it only once you publish it.
+        notConsent: The notice tells end-users how their personal data is used (GDPR Arts. 13–14). Acknowledging it records that they were shown it, not that they consent. Where processing relies on consent, ask for it separately.
         noticeTitle: Title
         body: Text
         bodyHint: 'Markdown: # for a heading, - for a list item, **bold**, [a link](https://…). Leave a blank line between paragraphs. End-users see it formatted.'
         bodyPlaceholder: Say what personal data the application collects, why, how long it is kept, who it is shared with and whom to contact.
         save: Save draft
+      checklist:
+        title: What GDPR Arts. 13–14 ask for
+        hint: Tick each item the text covers. It is a reminder for you; publishing does not check it.
+        readHint: What the author ticked as covered by this version's text.
+        count: '{n} of {total} covered'
+        art: 'Art. {ref}'
+        items:
+          controller: Who you are and how to reach you
+          dpo: Data protection officer, where there is one
+          purposes: Purposes and lawful basis
+          legitimate_interests: Legitimate interests, where they are the basis
+          recipients: Recipients of the data
+          transfers: Transfers outside the EEA and the safeguard relied on
+          retention: How long the data is kept
+          rights: Rights, and how to use them
+          withdraw_consent: Withdrawing consent, where consent is the basis
+          complaint: Complaining to a supervisory authority
+          requirement: Whether the data is required, and what follows if not
+          automated_decisions: Automated decisions, their logic and consequences
   authClients:
     search: Search auth clients…
     new: New auth client
@@ -7472,7 +7492,7 @@ console:
     history: "Every session an MCP client — Claude Desktop, Claude Code, a Claude.ai connector — opened against the {'@'}Human MCP server for this project: who authorised it, which tools it called, what changed, and where it is recorded. The server records tool calls, not the chat around them. Each new session opens a new card."
     policies: The written policies this project is governed by. Draft them here, number their clauses, and keep each one tied to the project version it applies to.
     sensitiveData: One entry per kind of sensitive data this project touches — what it is, whose it is, why it is processed, every place it appears, and how it is handled.
-    privacyNotice: The notice every end-user reads and accepts before they use the application, written from the sensitive data register. Publishing a new version asks everyone to accept it again. One notice, shared by Policies and Risk and Govern and by every version of the project.
+    privacyNotice: The notice every end-user reads and acknowledges before they use the application, written from the sensitive data register. Acknowledging it is not consent. Publishing a new version asks everyone to acknowledge it again. One notice, shared by Policies and Risk and Govern and by every version of the project.
     riskScenarios: What could go wrong, or go right, for the people this project affects. Drafted here from the policies and the project's purpose, re-evaluated in Govern; one shared register.
     agents: Add the AI agents that act within this project. Name each one here, then configure its behaviour, model and access in the agent builder.
     dataLayer: Define the modules (data tables) that hold your project's data, along with the fields on each. Everything in Build, Govern and Manage resolves back to what is defined here.

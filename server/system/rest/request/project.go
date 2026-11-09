@@ -403,6 +403,11 @@ type (
 		//
 		// Text of the notice in Markdown
 		Body string
+
+		// Checklist POST parameter
+		//
+		// Keys of the notice contents ticked as covered by the text (types.PrivacyNoticeChecklist); kept when not sent
+		Checklist []string
 	}
 
 	ProjectPublishPrivacyNotice struct {
@@ -2528,6 +2533,7 @@ func (r ProjectSavePrivacyNoticeDraft) Auditable() map[string]interface{} {
 		"projectID": r.ProjectID,
 		"title":     r.Title,
 		"body":      r.Body,
+		"checklist": r.Checklist,
 	}
 }
 
@@ -2544,6 +2550,11 @@ func (r ProjectSavePrivacyNoticeDraft) GetTitle() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectSavePrivacyNoticeDraft) GetBody() string {
 	return r.Body
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSavePrivacyNoticeDraft) GetChecklist() []string {
+	return r.Checklist
 }
 
 // Fill processes request and fills internal variables
@@ -2580,6 +2591,7 @@ func (r *ProjectSavePrivacyNoticeDraft) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
 		}
 	}
 
@@ -2603,6 +2615,13 @@ func (r *ProjectSavePrivacyNoticeDraft) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+
+		//if val, ok := req.Form["checklist[]"]; ok && len(val) > 0  {
+		//    r.Checklist, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
 	}
 
 	{

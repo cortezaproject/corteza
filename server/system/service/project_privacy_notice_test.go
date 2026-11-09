@@ -15,7 +15,7 @@ import (
 // publishes it.
 func publishNotice(t *testing.T, svc *project, ctx context.Context, projectID uint64, body string) *types.ProjectPrivacyNoticeVersion {
 	t.Helper()
-	_, err := svc.SavePrivacyNoticeDraft(ctx, projectID, "Privacy notice", body)
+	_, err := svc.SavePrivacyNoticeDraft(ctx, projectID, "Privacy notice", body, nil)
 	require.NoError(t, err)
 	v, err := svc.PublishPrivacyNotice(ctx, projectID)
 	require.NoError(t, err)
@@ -54,7 +54,7 @@ func TestProject_PrivacyNoticeVersions(t *testing.T) {
 	})
 
 	t.Run("a draft needs a title", func(t *testing.T) {
-		_, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "  ", "text")
+		_, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "  ", "text", nil)
 		require.ErrorContains(t, err, "title")
 	})
 
@@ -64,13 +64,13 @@ func TestProject_PrivacyNoticeVersions(t *testing.T) {
 	})
 
 	t.Run("editing writes one draft, v1, on the chain root", func(t *testing.T) {
-		d, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "")
+		d, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "", nil)
 		require.NoError(t, err)
 		require.Equal(t, 1, d.Number)
 		require.Equal(t, root.ID, d.ProjectID)
 		require.Equal(t, uint64(4242), d.CreatedBy)
 
-		again, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "We keep your email.")
+		again, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "We keep your email.", nil)
 		require.NoError(t, err)
 		require.Equal(t, d.ID, again.ID, "the same draft, edited")
 
@@ -82,14 +82,14 @@ func TestProject_PrivacyNoticeVersions(t *testing.T) {
 	})
 
 	t.Run("publishing a draft with no text is refused", func(t *testing.T) {
-		_, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", " \n ")
+		_, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", " \n ", nil)
 		require.NoError(t, err)
 		_, err = svc.PublishPrivacyNotice(ctx, live.ID)
 		require.ErrorContains(t, err, "no text")
 	})
 
 	t.Run("publishing makes the draft current", func(t *testing.T) {
-		_, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "We keep your email.")
+		_, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "We keep your email.", nil)
 		require.NoError(t, err)
 		v, err := svc.PublishPrivacyNotice(ctx, live.ID)
 		require.NoError(t, err)
@@ -104,7 +104,7 @@ func TestProject_PrivacyNoticeVersions(t *testing.T) {
 	})
 
 	t.Run("the next edit is v2, a draft beside the current v1", func(t *testing.T) {
-		d, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "We keep your email and phone.")
+		d, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "We keep your email and phone.", nil)
 		require.NoError(t, err)
 		require.Equal(t, 2, d.Number)
 
@@ -125,7 +125,7 @@ func TestProject_PrivacyNoticeVersions(t *testing.T) {
 
 	t.Run("someone who may manage no end-user role's members is refused", func(t *testing.T) {
 		denied := &project{store: s, ac: noRoleMembersAccess{}, services: svc.services}
-		_, err := denied.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "x")
+		_, err := denied.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "x", nil)
 		require.ErrorContains(t, err, "not allowed to manage")
 		_, err = denied.PublishPrivacyNotice(ctx, live.ID)
 		require.ErrorContains(t, err, "not allowed to manage")
@@ -257,4 +257,39 @@ func TestProject_PrivacyNoticeGate(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, gate(me).Required, "withdrawn, they are asked again")
 	})
+}
+
+// The draft keeps the contents its author ticked, in the checklist's order
+// and without unknown keys; a save that sends none keeps them, the next draft
+// starts with the version before it's, and nothing ticked holds up a publish.
+func TestProject_PrivacyNoticeChecklist(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := asUser(4242)
+	live := seedAgentProject(t, s, types.ProjectStatusActive)
+	seedRoleIn(t, s, live.ID)
+
+	d, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "We keep your email.", []string{"rights", "gossip", "controller", "rights"})
+	require.NoError(t, err)
+	require.Equal(t, []string{"controller", "rights"}, d.Meta.Checklist)
+
+	d, err = svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "We keep your email for a year.", nil)
+	require.NoError(t, err)
+	st, err := svc.PrivacyNotice(ctx, live.ID)
+	require.NoError(t, err)
+	require.Equal(t, []string{"controller", "rights"}, st.Draft.Meta.Checklist, "kept when none is sent, and read back from the store")
+
+	_, err = svc.PublishPrivacyNotice(ctx, live.ID)
+	require.NoError(t, err, "two of twelve ticked does not hold up a publish")
+
+	next, err := svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "We keep your email for a year.", nil)
+	require.NoError(t, err)
+	require.Equal(t, 2, next.Number)
+	require.Equal(t, []string{"controller", "rights"}, next.Meta.Checklist, "the next draft starts with the ticks of the version before it")
+
+	next, err = svc.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "We keep your email for a year.", []string{})
+	require.NoError(t, err)
+	require.Empty(t, next.Meta.Checklist, "an empty list clears the ticks")
+	st, err = svc.PrivacyNotice(ctx, live.ID)
+	require.NoError(t, err)
+	require.Equal(t, []string{"controller", "rights"}, st.Current.Meta.Checklist, "the published version keeps its own")
 }

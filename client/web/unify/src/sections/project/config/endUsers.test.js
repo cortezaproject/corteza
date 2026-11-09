@@ -8,6 +8,9 @@ import {
   needsToAccept,
   newEndUserPayload,
   noticeChanged,
+  noticeChecklist,
+  toNoticeVersion,
+  NOTICE_CHECKLIST,
   privacyStatus,
   roleChanges,
   toNotice,
@@ -176,6 +179,19 @@ describe('end-users', () => {
       const from = { title: 'Privacy notice', body: 'text' }
       expect(noticeChanged({ title: 'Privacy notice ', body: 'text' }, from)).toBe(false)
       expect(noticeChanged({ title: 'Privacy notice', body: 'text.' }, from)).toBe(true)
+      const ticked = { ...from, checklist: ['rights', 'controller'] }
+      expect(noticeChanged({ ...from, checklist: ['controller', 'rights'] }, ticked)).toBe(false)
+      expect(noticeChanged({ ...from, checklist: ['controller'] }, ticked)).toBe(true)
+    })
+
+    it('reads the ticked checklist of a version, known keys in order', () => {
+      const v = toNoticeVersion({
+        projectPrivacyNoticeVersionID: '5',
+        meta: { checklist: ['rights', 'gossip', 'controller'] },
+      })
+      expect(v.checklist).toEqual(['controller', 'rights'])
+      expect(toNoticeVersion({ projectPrivacyNoticeVersionID: '6' }).checklist).toEqual([])
+      expect(noticeChecklist(NOTICE_CHECKLIST.map(i => i.key))).toHaveLength(12)
     })
   })
 })
