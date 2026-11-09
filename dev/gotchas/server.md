@@ -127,6 +127,7 @@ Opening `/workflow/:id/edit` needs the application's `read` and `access`, `appli
 ## REST API
 
 - Collection endpoints need the trailing slash (`/system/users/`).
+  Not every one: a project is created by `POST /system/projects` without it, and the slashed path is a bare 405 that `api.sh --json` reports as `not_json`. The client's `<op>Endpoint()` in `lib/js/src/api-clients/system.ts` has the exact path.
 - Compose updates are `POST` to the resource path and `PUT` is a bare 405; system updates are `PUT`.
 - `*Undelete` handlers return `{success:{message:"OK"}}`, not the resource.
 - `PUT /system/users/{id}` is optimistically locked: GET, patch and PUT in one go.
