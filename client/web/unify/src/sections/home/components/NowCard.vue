@@ -19,7 +19,7 @@
       <CIconTile :icon="chip.icon" :hue="chip.hue" tile="soft" />
       <div class="flex min-w-0 flex-col gap-1">
         <h2
-          class="m-0 whitespace-normal break-words text-xl font-semibold leading-snug text-color"
+          class="m-0 whitespace-normal break-words font-semibold leading-snug text-color"
           data-test-id="home-now-title"
         >
           {{ title }}
