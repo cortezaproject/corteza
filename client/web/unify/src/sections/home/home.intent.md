@@ -92,8 +92,10 @@ instance up for someone who can, a once-only welcome for everyone else.
     Requests waiting on someone else (`waiting_customer`, `third_party`, or a
     paused clock) go apart. What the person put off goes after the rest,
     keeping its tier.
-  - `dayLine`: the late count, and a pin for each thing with a time today
-    that is not late, placed between 08 and 18.
+  - `dayLine`: a pin for each thing late, due today or done today, placed
+    between 08 and 18 with its state, drawn apart from the pin before it;
+    `labelLanes`: which of two lanes each label takes from where it spans,
+    measured on screen by `TodayHeader`.
   - `sentence`: the opening and the parts (see `views/Home.intent.md`).
   - `sinceLabel`: how far back the oldest unread update goes.
   - `doneToday`: requests the person works resolved today, gates they signed

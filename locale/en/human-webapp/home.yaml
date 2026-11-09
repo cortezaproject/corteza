@@ -202,9 +202,11 @@ today:
     startFailed: The request could not be started
   continue: Continue
   doneCount: One thing done today. | {count} things done today.
-  doneToday: Done today
-  late: '{n} late'
   latest: Latest message · {when}
+  pin:
+    late: '{name}, late'
+    due: '{name}, at {time}'
+    done: '{name}, done at {time}'
   number:
     '0': zero
     '1': one

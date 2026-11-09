@@ -509,7 +509,9 @@ const daySentence = computed(() =>
     names: today.names.value,
   }),
 )
-const line = computed(() => dayLine({ items: today.work.value.items, now: today.now.value }))
+const line = computed(() =>
+  dayLine({ items: today.work.value.items, done: today.done.value, now: today.now.value }),
+)
 // Nothing waits on the person: the question takes the work's place.
 const idle = computed(() => !today.work.value.items.length)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayLine, doneToday, queue, sentence, sinceLabel, waitsOnOthers } from './today'
+import { dayLine, doneToday, labelLanes, queue, sentence, sinceLabel, waitsOnOthers } from './today'
 import { workRequests } from './yourWork'
 
 // Monday 9 November 2026, 08:52 local time.
@@ -105,7 +105,9 @@ describe('queue', () => {
 })
 
 describe('dayLine', () => {
-  it('puts what has a time today on the line and counts late work before it', () => {
+  // Late work at its deadline (the line's start when that was earlier), what
+  // has a time today, and what was done today, left to right with its state.
+  it('puts late, due and done work on the line', () => {
     const { items } = queue({
       rows: rows([
         raw('late', { left: -3 }),
@@ -115,11 +117,34 @@ describe('dayLine', () => {
       reminders: [reminder('rem', 2.13)],
       now: NOW,
     })
-    const line = dayLine({ items, now: NOW })
-    expect(line.late).toBe(1)
-    expect(line.pins.map(p => p.key)).toEqual(['mrem', 'rdue'])
+    const done = [
+      { kind: 'resolved', key: 'r9', at: NOW - 0.5 * H, request: { requestID: '9', ref: 'R-9' } },
+    ]
+    const line = dayLine({ items, done, now: NOW })
+    expect(line.pins.map(p => [p.key, p.state])).toEqual([
+      ['rlate', 'late'],
+      ['done-r9', 'done'],
+      ['mrem', 'due'],
+      ['rdue', 'due'],
+    ])
+    expect(line.pins[0].share).toBe(0)
+    expect(line.pins[1].item).toMatchObject({ kind: 'request', row: { request: { ref: 'R-9' } } })
     expect(line.now).toBeCloseTo(52 / 600, 3)
     expect(line.pins.every(p => p.share >= 0 && p.share <= 1)).toBe(true)
+  })
+})
+
+describe('labelLanes', () => {
+  // A long label pushes the next into the second lane until it ends.
+  it('puts a label that would overlap into the next free lane, else none', () => {
+    const lanes = labelLanes([
+      { left: 0, right: 300 },
+      { left: 200, right: 260 },
+      { left: 250, right: 320 },
+      { left: 290, right: 400 },
+      { left: 320, right: 380 },
+    ])
+    expect(lanes).toEqual([0, 1, -1, 1, 0])
   })
 })
 
@@ -201,5 +226,16 @@ describe('doneToday', () => {
       ],
     })
     expect(got.map(d => d.key)).toEqual(['av-g', 'mr', 'r1'])
+  })
+})
+
+describe('dayLine dots', () => {
+  it('draws a dot that would cover the one before it just right of it', () => {
+    const done = [
+      { kind: 'dismissed', key: 'm1', at: NOW, reminder: { reminderID: '1' } },
+      { kind: 'dismissed', key: 'm2', at: NOW, reminder: { reminderID: '2' } },
+    ]
+    const [a, b] = dayLine({ done, now: NOW }).pins
+    expect(b.pos).toBeCloseTo(a.pos + 0.012, 5)
   })
 })

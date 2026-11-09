@@ -218,9 +218,13 @@ test('today says what waits, puts the late request first and opens it', async ({
   await expect(byTestId(page, 'home-greeting')).toContainText(
     'One request is late, Maja is waiting for your signature, and two things are due today.',
   )
-  await expect(byTestId(page, 'home-today-late')).toHaveText('1 late')
-  await expect(byTestId(page, 'home-today-pin')).toHaveCount(2)
-  await expect(byTestId(page, 'home-today-done')).toContainText('1')
+  // The day line: the late request, what is due today and what was done.
+  const pin = (state: string) =>
+    page.locator(`[data-test-id="home-today-pin"][data-state="${state}"]`)
+  await expect(pin('late')).toHaveCount(1)
+  await expect(pin('due')).toHaveCount(2)
+  await expect(pin('done')).toHaveCount(1)
+  await expect(pin('late')).toHaveAttribute('aria-label', 'INC-9001, late')
 
   // Now: the breached request, with its latest message.
   // Under the title: the kind, the reference, then the rest.

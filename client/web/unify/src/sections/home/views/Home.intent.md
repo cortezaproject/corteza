@@ -61,10 +61,13 @@ The applications are in the topbar's app selector.
     once its time has passed). Each part is a link to the first thing it
     names, in medium weight and underlined on hover; late reads in orange. With nothing
     waiting it says so, or how much was done today;
-  - the day line from 08 to 18: the late count before it, a pin per thing
-    with a time today (labels kept apart, a crowded pin keeps only its dot,
-    and on a phone every pin does),
-    the time now, and the ticks and count of what was done today.
+  - the day line from 08 to 18: the hours above it, the time now as a
+    tick, and on it a pin per thing late (orange, at its deadline or the
+    line's start), due today (dark, faded once past) and done today (green
+    with a check, when it was done); each pin opens its item and names it
+    in a tooltip, its label under the line in one of two lanes, by its
+    measured width (a label that fits in neither is left out and its pin
+    keeps its dot, and on a phone every pin does).
 - Under the header, the Ask box the width of the page. Under that, on the
   left (`lg` and up; one column under it, the work first):
   - **Now** (`components/NowCard`): the first thing in the queue, its kind's

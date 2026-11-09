@@ -38,85 +38,87 @@
       </h1>
     </div>
 
-    <!-- The day: late work before the line, what has a time today on it -->
+    <!-- The day from 08 to 18: hours above the line; under it what is late,
+         what has a time today and what was done today, each where it falls -->
     <div
       v-if="!sentence.nothing || line.pins.length"
-      class="grid grid-cols-[auto_1fr_auto] items-center gap-4"
+      ref="lineEl"
+      class="relative h-[76px] min-w-0"
       data-test-id="home-today-line"
     >
-      <CPill :tone="line.late ? 'orange' : 'neutral'" data-test-id="home-today-late">
-        {{ $t('home.today.late', { n: line.late }) }}
-      </CPill>
-      <div class="relative h-12 min-w-0">
-        <div
-          class="absolute inset-x-0 top-[23px] h-0.5 rounded bg-surface-200 dark:bg-surface-700"
-        />
-        <div
-          class="absolute left-0 top-[23px] h-0.5 rounded bg-primary opacity-60"
-          :style="{ width: pct(line.now) }"
-        />
+      <template v-for="h in hours" :key="h.label">
         <span
-          v-for="h in hours"
-          :key="h.label"
-          class="absolute top-8 -translate-x-1/2 text-[10px] tabular-nums text-muted-color"
+          class="absolute top-0 text-[10px] tabular-nums text-muted-color"
+          :class="h.share === 0 ? '' : h.share === 1 ? '-translate-x-full' : '-translate-x-1/2'"
           :style="{ left: pct(h.share) }"
         >
           {{ h.label }}
         </span>
-        <template v-for="pin in pins" :key="pin.key">
-          <button
-            type="button"
-            class="absolute top-[19px] h-2.5 w-2.5 -translate-x-1/2 cursor-pointer rounded-full border-2 border-surface-500 bg-[var(--p-content-background)] p-0"
-            :aria-label="pinLabel(pin)"
-            data-test-id="home-today-pin"
-            :style="{ left: pct(pin.share) }"
-            @click="$emit('go', pin.item)"
-          />
-          <span
-            v-if="pin.labelled"
-            class="pointer-events-none absolute top-0 hidden whitespace-nowrap text-[11px] text-color sm:inline"
-            :class="
-              pin.share > 0.85 ? '-translate-x-full' : pin.share < 0.15 ? '' : '-translate-x-1/2'
-            "
-            :style="{ left: pct(pin.share) }"
-          >
-            <span class="text-muted-color">{{ time(pin.at) }}</span>
-            {{ pinName(pin.item) }}
-          </span>
-        </template>
         <span
-          class="absolute top-[16px] h-4 w-4 -translate-x-1/2 rounded-full bg-primary ring-4 ring-primary-100 dark:ring-primary-900"
-          :style="{ left: pct(line.now) }"
-          data-test-id="home-today-now"
+          class="absolute top-[20px] h-[5px] w-px -translate-x-1/2 bg-surface-300 dark:bg-surface-600"
+          :style="{ left: pct(h.share) }"
         />
-      </div>
-      <span class="flex items-center gap-2 text-caption" data-test-id="home-today-done">
-        {{ $t('home.today.doneToday') }}
-        <span class="flex gap-0.5">
-          <i
-            v-for="d in done.slice(0, 6)"
-            :key="d.key"
-            class="pi pi-check grid h-3.5 w-3.5 place-items-center rounded-full bg-green-600 text-[8px] text-white"
-            aria-hidden="true"
-          />
+      </template>
+      <div class="absolute inset-x-0 top-[26px] h-0.5 rounded bg-surface-200 dark:bg-surface-700" />
+      <div
+        class="absolute left-0 top-[26px] h-0.5 rounded bg-surface-300 dark:bg-surface-600"
+        :style="{ width: pct(line.now) }"
+      />
+      <span
+        class="absolute top-[17px] h-5 w-0.5 -translate-x-1/2 rounded bg-primary"
+        :style="{ left: pct(line.now) }"
+        data-test-id="home-today-now"
+      />
+      <template v-for="(pin, i) in line.pins" :key="pin.key">
+        <button
+          v-tooltip.top="pinLabel(pin)"
+          type="button"
+          class="absolute top-[21px] grid h-3 w-3 -translate-x-1/2 cursor-pointer place-items-center rounded-full border-0 p-0 ring-2 ring-[var(--p-content-background)]"
+          :class="[DOT[pin.state], pin.state === 'due' && pin.at < now ? 'opacity-50' : '']"
+          :aria-label="pinLabel(pin)"
+          :data-state="pin.state"
+          data-test-id="home-today-pin"
+          :style="{ left: pct(pin.pos) }"
+          @click="$emit('go', pin.item)"
+        >
+          <i v-if="pin.state === 'done'" class="pi pi-check text-[7px] text-white" />
+        </button>
+        <span
+          :ref="el => (labelEls[i] = el)"
+          class="pointer-events-none absolute hidden gap-1 whitespace-nowrap text-[11px] sm:flex"
+          :class="[
+            lanes[i] === 1 ? 'top-[58px]' : 'top-[40px]',
+            lanes[i] === undefined || lanes[i] < 0 ? 'invisible' : '',
+            pin.pos > 0.92 ? '-translate-x-full' : pin.pos < 0.08 ? '' : '-translate-x-1/2',
+            pin.state === 'late'
+              ? 'text-[var(--p-orange-700)] dark:text-[var(--p-orange-400)]'
+              : pin.state === 'done'
+                ? 'text-muted-color'
+                : 'text-color',
+          ]"
+          :style="{ left: pct(pin.pos) }"
+        >
+          <span v-if="pin.state !== 'late'" class="tabular-nums text-muted-color">
+            {{ time(pin.at) }}
+          </span>
+          {{ pinName(pin.item) }}
         </span>
-        <span class="tabular-nums">{{ done.length }}</span>
-      </span>
+      </template>
     </div>
   </div>
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoleText } from '../../project/composables/useRoleText'
 import { firstName } from '../greeting'
+import { labelLanes } from '../today'
 import { itemRoute } from '../yourWork'
 
-const { CPill } = components
-
 // The top of Today: the date, the sentence about the day with each thing it
-// names a link to it, and the day line from 08 to 18.
+// names a link to it, and the day line from 08 to 18 with what is late, due
+// and done on it.
 const props = defineProps({
   sentence: { type: Object, required: true },
   line: { type: Object, required: true },
@@ -128,6 +130,7 @@ const props = defineProps({
 defineEmits(['go'])
 
 const { t, locale } = useI18n()
+const { stageName } = useRoleText()
 
 const first = computed(() => firstName(props.name))
 const doneCount = computed(() => props.done.length)
@@ -180,22 +183,49 @@ const hours = [8, 10, 12, 14, 16, 18].map(h => ({
   share: (h - 8) / 10,
 }))
 
-// A pin's label shows when it has room: one too close to the last labelled
-// pin keeps only its dot, and on a phone every pin does.
-const pins = computed(() => {
-  let last = -1
-  return props.line.pins.map(pin => {
-    const labelled = last < 0 || pin.share - last >= 0.14
-    if (labelled) last = pin.share
-    return { ...pin, labelled }
-  })
+// Each label's lane under the line, from where it actually spans: one that
+// fits in neither lane is left out, and its pin keeps its tooltip.
+const lineEl = ref(null)
+const labelEls = []
+const lanes = ref([])
+function placeLabels() {
+  const width = lineEl.value?.clientWidth || 0
+  lanes.value = labelLanes(
+    props.line.pins.map((pin, i) => {
+      const w = labelEls[i]?.offsetWidth || 0
+      const x = pin.pos * width
+      const left = pin.pos < 0.08 ? x : pin.pos > 0.92 ? x - w : x - w / 2
+      return { left, right: left + w }
+    }),
+  )
+}
+watch(
+  () => props.line.pins,
+  () => nextTick(placeLabels),
+  { immediate: true },
+)
+const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(placeLabels)
+watch(lineEl, (el, was) => {
+  if (was) resize?.unobserve(was)
+  if (el) resize?.observe(el)
 })
+onBeforeUnmount(() => resize?.disconnect())
 
-const pinName = item =>
-  item.kind === 'request'
-    ? item.row.request.ref
-    : item.reminder?.payload?.title || t('home.today.reminderUntitled')
-const pinLabel = pin => `${time(pin.at)} ${pinName(pin.item)}`
+// A pin's dot by its state: late in orange, due in the text colour, done in
+// green with a check.
+const DOT = {
+  late: 'bg-[var(--p-orange-500)]',
+  due: 'bg-surface-600 dark:bg-surface-300',
+  done: 'bg-green-600',
+}
+
+const pinName = item => {
+  if (item.kind === 'request') return item.row.request.ref
+  if (item.kind === 'approval') return stageName(item.approval.gate)
+  return item.reminder?.payload?.title || t('home.today.reminderUntitled')
+}
+const pinLabel = pin =>
+  t(`home.today.pin.${pin.state}`, { name: pinName(pin.item), time: time(pin.at) })
 </script>
 
 <style scoped>

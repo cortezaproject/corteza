@@ -94,21 +94,66 @@ export function queue({ rows = [], approvals = [], reminders = [], later = [], n
   return { items, waiting }
 }
 
-// The day line from `start` to `end` o'clock: where now is, and what has a
-// time today, as a share of the line. Late requests are not on it; they are
-// the count before it.
-export function dayLine({ items = [], now = Date.now(), start = 8, end = 18 }) {
+// A finished item as the queue holds it, so it opens where it is worked.
+const asQueued = d =>
+  d.kind === 'resolved'
+    ? { kind: 'request', key: d.key, row: { request: d.request } }
+    : d.kind === 'signed'
+      ? { kind: 'approval', key: d.key, approval: d.approval }
+      : { kind: 'reminder', key: d.key, reminder: d.reminder }
+
+// Which of two label lanes under the line each label takes, given where it
+// spans ({ left, right }, in pixels) and left to right: the first lane whose
+// last label ends at least `gap` before it, else none (-1), and its pin keeps
+// only its tooltip.
+export function labelLanes(spans, gap = 12) {
+  const last = [-Infinity, -Infinity]
+  return spans.map(({ left, right }) => {
+    const lane = last.findIndex(end => left - end >= gap)
+    if (lane >= 0) last[lane] = right
+    return lane
+  })
+}
+
+// The day line from `start` to `end` o'clock: where now is, and on it what
+// is late (at its deadline, or the line's start when that was earlier), what
+// has a time today, and what was done today (when it was done), each with
+// its state, left to right.
+export function dayLine({ items = [], done = [], now = Date.now(), start = 8, end = 18 }) {
   const from = startOfDay(now).getTime() + start * 36e5
   const to = startOfDay(now).getTime() + end * 36e5
   const share = at => Math.min(1, Math.max(0, (at - from) / (to - from)))
-  const pins = items
-    .filter(i => i.at !== undefined && i.at !== null && i.tier !== 0 && sameDay(i.at, now))
-    .map(i => ({ key: i.key, at: i.at, share: share(i.at), item: i }))
-  return {
-    late: items.filter(i => i.tier === 0).length,
-    now: share(now),
-    pins,
+  const has = at => at !== undefined && at !== null && !Number.isNaN(at)
+  const pins = [
+    ...items
+      .filter(i => i.tier === 0)
+      .map(i => ({
+        key: i.key,
+        at: i.at,
+        share: has(i.at) ? share(i.at) : 0,
+        state: 'late',
+        item: i,
+      })),
+    ...items
+      .filter(i => i.tier !== 0 && has(i.at) && sameDay(i.at, now))
+      .map(i => ({ key: i.key, at: i.at, share: share(i.at), state: 'due', item: i })),
+    ...done
+      .filter(d => has(d.at))
+      .map(d => ({
+        key: `done-${d.key}`,
+        at: d.at,
+        share: share(d.at),
+        state: 'done',
+        item: asQueued(d),
+      })),
+  ].sort((a, b) => a.share - b.share || a.at - b.at)
+  // Where each dot is drawn: its share, or just right of the dot before it.
+  let prev = -Infinity
+  for (const pin of pins) {
+    pin.pos = Math.min(1, Math.max(pin.share, prev + 0.012))
+    prev = pin.pos
   }
+  return { now: share(now), pins }
 }
 
 // The sentence about the day, as an opening and up to three parts, in order:
