@@ -197,6 +197,7 @@ test.describe.serial('an EU AI Act report generated from the project', () => {
   })
 
   test('a serious incident opens its draft report', async ({ page, api }) => {
+    const detected = new Date(Math.floor(Date.now() / 1000 - 2 * 24 * 3600) * 1000)
     const incident = await api.system('projectRequestCreate', {
       projectID,
       type: 'incident',
@@ -213,7 +214,11 @@ test.describe.serial('an EU AI Act report generated from the project', () => {
       aiSystemID: systemID,
       status: 'resolved',
       resolution: 'Threshold corrected and the applicant re-reviewed.',
-      fields: { serious_incident_art73: 'yes' },
+      fields: {
+        serious_incident_art73: 'yes',
+        serious_incident_case: 'death',
+        detected_at: detected.toISOString().slice(0, 19) + 'Z',
+      },
     })
 
     const { set } = await api.system('projectSubmissionList', {
@@ -222,6 +227,9 @@ test.describe.serial('an EU AI Act report generated from the project', () => {
     })
     expect(set).toHaveLength(1)
     expect(set[0]).toMatchObject({ obligation: 'art73', status: 'draft', ref: 'DRAFT-0002' })
+    // A death is reported within 10 days of the incident being detected.
+    expect(new Date(set[0].dueAt).getTime()).toBe(detected.getTime() + 10 * 24 * 3600 * 1000)
+    expect(set[0].meta.dueNote).toContain('Art. 73(4)')
 
     // The ticket links to its report, and the report back to the ticket.
     await open(

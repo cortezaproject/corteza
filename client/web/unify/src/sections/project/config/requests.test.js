@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   adviceUsable,
+  ART73_CASES,
+  regulatoryAnswered,
+  regulatoryFollowUp,
   blankRequest,
   byNewest,
   CATEGORY_FIELD,
@@ -276,4 +279,26 @@ it('asks Art. 73 of an incident and Art. 33 of a breach assessment only', () => 
   )
   expect(regulatoryCheck('privacy_request', { privacy_request_type: 'access' })).toBe('')
   expect(regulatoryCheck('task')).toBe('')
+})
+
+it('asks a serious incident its Art. 73 case, and resolves only once it is named', () => {
+  expect(ART73_CASES).toEqual({ widespread: 2, death: 10, other: 15 })
+  expect(regulatoryFollowUp('incident', { serious_incident_art73: 'yes' })).toBe(
+    'serious_incident_case',
+  )
+  expect(regulatoryFollowUp('incident', { serious_incident_art73: 'no' })).toBe('')
+  expect(regulatoryFollowUp('privacy_request', { privacy_request_type: 'breach_assessment' })).toBe(
+    '',
+  )
+
+  expect(regulatoryAnswered('incident', {})).toBe(false)
+  expect(regulatoryAnswered('incident', { serious_incident_art73: 'no' })).toBe(true)
+  expect(regulatoryAnswered('incident', { serious_incident_art73: 'yes' })).toBe(false)
+  expect(
+    regulatoryAnswered('incident', {
+      serious_incident_art73: 'yes',
+      serious_incident_case: 'death',
+    }),
+  ).toBe(true)
+  expect(regulatoryAnswered('task')).toBe(true)
 })

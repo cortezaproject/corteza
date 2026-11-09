@@ -207,21 +207,34 @@ func (svc *projectSubmission) Generate(ctx context.Context, in SubmissionGenerat
 
 type regulatoryReport struct {
 	regime, obligation string
-	due                time.Duration
-	dueNote            string
+	// due is how long after awareness the report is due, and dueNote why,
+	// by the case the request names.
+	due func(fields map[string]string) (time.Duration, string)
 }
+
+const art73Initial = "; an initial report may be incomplete and completed later (Art. 73(5))"
 
 // regulatoryReports are the reports a resolved request opens when it answers
 // its regulatory question yes, by that question's field: a serious incident's
-// Art. 73 report, a notifiable breach's Art. 33 record.
+// Art. 73 report, due by its case, and a notifiable breach's Art. 33 record.
 var regulatoryReports = map[string]regulatoryReport{
 	types.SeriousIncidentField: {
-		regime: types.ComplyRegimeEuAiAct, obligation: "art73", due: 15 * 24 * time.Hour,
-		dueNote: "15 days from awareness (Art. 73(2)); 10 if a person died, 2 for a widespread infringement or critical infrastructure",
+		regime: types.ComplyRegimeEuAiAct, obligation: "art73",
+		due: func(fields map[string]string) (time.Duration, string) {
+			switch fields[types.SeriousIncidentCaseField] {
+			case "widespread":
+				return 2 * 24 * time.Hour, "2 days from awareness, for a widespread infringement or a serious and irreversible disruption of critical infrastructure (Art. 73(3))" + art73Initial
+			case "death":
+				return 10 * 24 * time.Hour, "10 days from awareness, as a person died (Art. 73(4))" + art73Initial
+			}
+			return 15 * 24 * time.Hour, "15 days from awareness (Art. 73(2))" + art73Initial
+		},
 	},
 	types.BreachNotificationField: {
-		regime: types.ComplyRegimeGdpr, obligation: "gdpr_breach", due: 72 * time.Hour,
-		dueNote: "72 hours from awareness to the supervisory authority (Art. 33(1)); the people affected without undue delay where the risk to them is high (Art. 34)",
+		regime: types.ComplyRegimeGdpr, obligation: "gdpr_breach",
+		due: func(map[string]string) (time.Duration, string) {
+			return 72 * time.Hour, "72 hours from awareness to the supervisory authority, with the reasons for any delay past them (Art. 33(1)); the people affected without undue delay where the risk to them is high (Art. 34)"
+		},
 	},
 }
 
@@ -251,19 +264,20 @@ func (svc *projectSubmission) FileRegulatoryReport(ctx context.Context, r *types
 	if err != nil {
 		return nil, err
 	}
+	dueIn, dueNote := rep.due(r.Meta.Fields)
 	in := SubmissionGenerate{
 		ProjectID:  r.RevisionID,
 		RequestID:  r.ID,
 		Regime:     rep.regime,
 		Obligation: rep.obligation,
 		Scope:      r.Ref() + " · " + r.Title,
-		DueNote:    rep.dueNote,
+		DueNote:    dueNote,
 		Status:     types.SubmissionDraft,
 	}
 	if sys != nil {
 		in.AiSystemID = sys.ID
 	}
-	due := r.CreatedAt.Add(rep.due)
+	due := r.AwareAt().Add(dueIn)
 	in.DueAt = &due
 	return svc.generate(ctx, in, false)
 }

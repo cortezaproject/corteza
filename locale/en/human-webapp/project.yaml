@@ -701,7 +701,7 @@ console:
     features:
       featureRequests: Requests for new or changed capability. Accepted ones become backlog in the Draft.
     privacy:
-      subjectAccess: GDPR Art. 15 access requests.
+      subjectAccess: Requests under GDPR Articles 15 to 22 other than erasure and rectification — access, restriction, portability and objection.
       erasure: GDPR Art. 16–17 requests.
       breach: Possible personal data breaches. The authority is told within 72 hours if notification is required.
     tasks:
@@ -2381,15 +2381,15 @@ console:
         noEscalate: Nobody named
         percent: '{n}% of the target'
         pauseCustomer: Pause while waiting on the customer
-        pauseCustomerHint: The clocks stop while the request waits for the requester to reply.
+        pauseCustomerHint: The clocks stop while the request waits for the requester to reply. A breach's 72 hours never stop.
         pauseThirdParty: Pause while waiting on a third party
-        pauseThirdPartyHint: The clocks stop while a supplier or another organisation acts. A request already waiting keeps its pause until it moves on.
+        pauseThirdPartyHint: The clocks stop while a supplier or another organisation acts. A request already waiting keeps its pause until it moves on. Statutory privacy clocks never stop for a third party.
         calendar: Targets are counted around the clock, nights and weekends included.
         fixed: Statutory and due-date policies
         locked: Fixed
         fixedWhy:
-          statutory_30d: GDPR Art. 12(3) — subject access, erasure and rectification are answered within one month.
-          statutory_72h: GDPR Art. 33 — a personal data breach is assessed for notification within 72 hours of becoming aware.
+          statutory_30d: GDPR Art. 12(3) — requests under Articles 15 to 22 are answered within one calendar month of receipt, extendable by two further months where necessary. The clock stops only while waiting on the data subject.
+          statutory_72h: GDPR Art. 33(1) — a personal data breach is notified to the supervisory authority within 72 hours of becoming aware of it, unless it is unlikely to result in a risk to people; a later notification gives the reasons for the delay. The clock never stops.
           due_date: Corrective actions, fixes and work items run to the due date set on each item.
       log:
         lead: Every save of the desk settings, newest first, with who made it, when, what it changed and why.
@@ -2708,7 +2708,13 @@ console:
       regulatory:
         title: Before it can be resolved
         serious_incident_art73: Is this a serious incident under EU AI Act Art. 73?
+        serious_incident_case: Which case under Art. 73 is it?
         authority_notification_art33: Must the supervisory authority be notified under GDPR Art. 33?
+        cases:
+          widespread: A widespread infringement, or a serious and irreversible disruption of critical infrastructure
+          death: A person died
+          other: Any other serious incident
+        caseDue: Report due within {days} days of detection
         answers:
           'no': 'No'
           'yes': 'Yes'
@@ -2732,7 +2738,7 @@ console:
       title: Service level
       policies:
         standard: Standard · targets by priority · counted around the clock
-        statutory_30d: Statutory · 30 calendar days
+        statutory_30d: Statutory · one calendar month
         statutory_72h: Statutory · 72 hours
         due_date: Due date · no service level clock
       clocks:
@@ -2845,6 +2851,7 @@ console:
       affected_users: Affected users
       affected_data_categories: Affected data categories
       serious_incident_art73: Serious incident under EU AI Act Art. 73
+      serious_incident_case: Case under EU AI Act Art. 73
       category: Category
       product_area: Product area
       component: Component
@@ -2922,6 +2929,10 @@ console:
         agent: Agent
         manual_review: Manual review
         third_party: Third party
+      serious_incident_case:
+        widespread: Widespread infringement or critical infrastructure
+        death: A person died
+        other: Other serious incident
       category:
         safeguard: Safeguard
         oversight_control: Oversight control

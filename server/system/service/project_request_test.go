@@ -250,8 +250,9 @@ func TestProjectRequest_BlockedByItsBacklog(t *testing.T) {
 	require.NoError(t, resolve(), "the optional item still open does not block")
 }
 
-// An incident is resolved only once the Art. 73 question is answered, and a
-// breach assessment only once the Art. 33 one is; other requests ask neither.
+// An incident is resolved only once the Art. 73 question is answered, with its
+// case when it is a serious incident, and a breach assessment only once the
+// Art. 33 one is; other requests ask neither.
 func TestProjectRequest_RegulatoryCheck(t *testing.T) {
 	ctx := context.Background()
 	s := newTestWorkItemStore(t)
@@ -272,6 +273,8 @@ func TestProjectRequest_RegulatoryCheck(t *testing.T) {
 	_, err := resolve(types.ProjectRequestIncident, nil)
 	requireErrMessage(t, err, unanswered)
 	_, err = resolve(types.ProjectRequestIncident, map[string]string{"serious_incident_art73": "yes"})
+	requireErrMessage(t, err, unanswered)
+	_, err = resolve(types.ProjectRequestIncident, map[string]string{"serious_incident_art73": "yes", "serious_incident_case": "other"})
 	require.NoError(t, err)
 
 	breach := map[string]string{"privacy_request_type": "breach_assessment"}

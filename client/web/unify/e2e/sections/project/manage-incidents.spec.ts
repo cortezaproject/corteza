@@ -154,7 +154,18 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
       'Is this a serious incident under EU AI Act Art. 73?',
     )
     await expect(byTestId(page, 'request-action-resolve')).toBeDisabled()
+    await byTestId(page, 'request-regulatory-serious_incident_art73-yes').click()
+    await expect(byTestId(page, 'request-regulatory')).toContainText(
+      'Which case under Art. 73 is it?',
+    )
+    await expect(byTestId(page, 'request-regulatory-serious_incident_case-death')).toContainText(
+      'Report due within 10 days of detection',
+    )
+    await expect(byTestId(page, 'request-action-resolve')).toBeDisabled()
+    await byTestId(page, 'request-regulatory-serious_incident_case-death').click()
+    await expect(byTestId(page, 'request-action-resolve')).toBeEnabled()
     await byTestId(page, 'request-regulatory-serious_incident_art73-no').click()
+    await expect(byTestId(page, 'request-regulatory-serious_incident_case-death')).toHaveCount(0)
     await expect(byTestId(page, 'request-action-resolve')).toBeEnabled()
     await byTestId(page, 'request-resolution').fill('')
     await expect(byTestId(page, 'request-action-resolve')).toBeDisabled()
@@ -321,6 +332,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     )
     await byTestId(page, 'request-resolution').fill('Restored the tickets from the backup.')
     await byTestId(page, 'request-regulatory-serious_incident_art73-yes').click()
+    await byTestId(page, 'request-regulatory-serious_incident_case-other').click()
     await byTestId(page, 'request-action-resolve').click()
     await expect(byTestId(page, 'request-status-pill')).toHaveText('Resolved')
     await expect

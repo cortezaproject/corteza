@@ -216,7 +216,7 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 		if err = svc.check(ctx, p, new); err != nil {
 			return err
 		}
-		if new.Resolved() && !regulatoryAnswered(new) {
+		if new.Resolved() && !new.RegulatoryAnswered() {
 			return ProjectRequestErrMissingRegulatoryAnswer()
 		}
 		new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
@@ -306,7 +306,7 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		if err = svc.check(ctx, p, upd); err != nil {
 			return err
 		}
-		if upd.Resolved() && !res.Resolved() && !regulatoryAnswered(upd) {
+		if upd.Resolved() && !res.Resolved() && !upd.RegulatoryAnswered() {
 			return ProjectRequestErrMissingRegulatoryAnswer()
 		}
 		if upd.Resolved() && !res.Resolved() {
@@ -509,13 +509,6 @@ func (svc *projectRequest) blockedByBacklog(ctx context.Context, r *types.Projec
 		},
 	})
 	return len(set) > 0, err
-}
-
-// regulatoryAnswered reports whether the request has answered the
-// regulatory question its type asks before it is resolved.
-func regulatoryAnswered(r *types.ProjectRequest) bool {
-	key := r.RegulatoryCheck()
-	return key == "" || r.Meta.Fields[key] != ""
 }
 
 // normalizeProjectRequest trims what was typed and drops empty fields and

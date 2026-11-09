@@ -340,6 +340,27 @@ export const regulatoryCheck = (type, fields = {}) => {
   return ''
 }
 
+// A serious incident's Art. 73 cases, by the days its report is due after
+// awareness: a widespread infringement or critical infrastructure (Art.
+// 73(3)), a death (Art. 73(4)), any other (Art. 73(2)).
+export const ART73_CASES = { widespread: 2, death: 10, other: 15 }
+
+// The follow-up a regulatory answer asks before the request is resolved: a
+// serious incident's Art. 73 case. Empty when it asks none.
+export const regulatoryFollowUp = (type, fields = {}) =>
+  regulatoryCheck(type, fields) === 'serious_incident_art73' &&
+  fields.serious_incident_art73 === 'yes'
+    ? 'serious_incident_case'
+    : ''
+
+// Whether the request has answered what it must before it is resolved: its
+// regulatory question, and the follow-up that answer asks.
+export const regulatoryAnswered = (type, fields = {}) => {
+  const key = regulatoryCheck(type, fields)
+  const follow = regulatoryFollowUp(type, fields)
+  return (!key || !!fields[key]) && (!follow || !!fields[follow])
+}
+
 export const CATEGORY_FIELD = {
   incident: 'incident_category',
   feature_request: 'category',

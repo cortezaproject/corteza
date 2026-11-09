@@ -30,11 +30,11 @@ func TestProjectRequestSLA_Targets(t *testing.T) {
 	sar.ApplySLA(nil, slaT0, DeskSLASettings{})
 	received := time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC)
 	require.Equal(t, received.Add(24*time.Hour), *sar.RespondBy)
-	require.Equal(t, received.Add(30*24*time.Hour), *sar.ResolveBy)
+	require.Equal(t, time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC), *sar.ResolveBy, "one calendar month")
 
 	sar.Meta.Fields["received_at"] = "2026-11-05T09:00"
 	sar.ApplySLA(nil, slaT0, DeskSLASettings{})
-	require.Equal(t, slaT0.Add(30*24*time.Hour), *sar.ResolveBy, "a receipt after it was raised is not its start")
+	require.Equal(t, time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC), *sar.ResolveBy, "a receipt after it was raised is not its start")
 
 	breach := slaRequest("breach", "low", ProjectRequestStatusNew)
 	breach.ApplySLA(nil, slaT0, DeskSLASettings{})
@@ -254,4 +254,70 @@ func TestProjectRequestSLA_Told(t *testing.T) {
 	fresh := r.Clone()
 	fresh.ApplySLA(nil, slaT0, sla)
 	require.Nil(t, fresh.Meta.SLATold, "a new request has been told nothing")
+}
+
+// A one-month request is due on the same date a calendar month after its
+// receipt, or on the last day of that month when it has no such date.
+func TestProjectRequestSLA_CalendarMonth(t *testing.T) {
+	for _, c := range []struct{ received, due string }{
+		{"2027-01-31T09:00", "2027-02-28T09:00"},
+		{"2028-01-31T09:00", "2028-02-29T09:00"},
+		{"2027-03-15T09:00", "2027-04-15T09:00"},
+		{"2027-03-31T16:30", "2027-04-30T16:30"},
+		{"2027-12-31T09:00", "2028-01-31T09:00"},
+	} {
+		raised, _ := parseFieldTime(c.received)
+		r := &ProjectRequest{Queue: "subject_access", Priority: "medium", Status: ProjectRequestStatusNew, CreatedAt: raised}
+		r.ApplySLA(nil, raised, DeskSLASettings{})
+		due, _ := parseFieldTime(c.due)
+		require.Equal(t, due, *r.ResolveBy, "received %s", c.received)
+	}
+}
+
+// A breach's 72 hours never stop; a one-month request stops only while it
+// waits on the data subject; a standard request stops for either wait.
+func TestProjectRequestSLA_StatutoryPauses(t *testing.T) {
+	for _, c := range []struct {
+		queue, status string
+		paused        bool
+	}{
+		{"breach", "waiting_customer", false},
+		{"breach", "waiting_third_party", false},
+		{"subject_access", "waiting_customer", true},
+		{"subject_access", "waiting_third_party", false},
+		{"erasure", "waiting_third_party", false},
+		{"first_line", "waiting_third_party", true},
+	} {
+		r := slaRequest(c.queue, "high", ProjectRequestStatusNew)
+		r.ApplySLA(nil, slaT0, DeskSLASettings{})
+		old := r.Clone()
+		r.Status = c.status
+		r.ApplySLA(old, slaT0.Add(time.Hour), DeskSLASettings{})
+		require.Equal(t, c.paused, r.PausedAt != nil, "%s on %s", c.queue, c.status)
+	}
+}
+
+// An incident's awareness is its detection, a privacy request's its receipt,
+// when either is earlier than the request was raised.
+func TestProjectRequest_AwareAt(t *testing.T) {
+	inc := &ProjectRequest{Type: ProjectRequestIncident, CreatedAt: slaT0, Meta: ProjectRequestMeta{Fields: map[string]string{"detected_at": "2026-11-01T08:00", "received_at": "2026-10-01T08:00"}}}
+	require.Equal(t, time.Date(2026, 11, 1, 8, 0, 0, 0, time.UTC), inc.AwareAt())
+	inc.Meta.Fields["detected_at"] = "2026-11-04T08:00"
+	require.Equal(t, slaT0, inc.AwareAt(), "a detection after it was raised is not its awareness")
+
+	prv := &ProjectRequest{Type: ProjectRequestPrivacy, CreatedAt: slaT0, Meta: ProjectRequestMeta{Fields: map[string]string{"received_at": "2026-11-02T10:00"}}}
+	require.Equal(t, time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC), prv.AwareAt())
+}
+
+// A serious incident names its Art. 73 case before it is resolved; a "no", or
+// a request whose type asks nothing, needs nothing more.
+func TestProjectRequest_RegulatoryAnswered(t *testing.T) {
+	inc := func(f map[string]string) ProjectRequest {
+		return ProjectRequest{Type: ProjectRequestIncident, Meta: ProjectRequestMeta{Fields: f}}
+	}
+	require.False(t, inc(nil).RegulatoryAnswered())
+	require.True(t, inc(map[string]string{SeriousIncidentField: "no"}).RegulatoryAnswered())
+	require.False(t, inc(map[string]string{SeriousIncidentField: "yes"}).RegulatoryAnswered())
+	require.True(t, inc(map[string]string{SeriousIncidentField: "yes", SeriousIncidentCaseField: "death"}).RegulatoryAnswered())
+	require.True(t, ProjectRequest{Type: ProjectRequestTask}.RegulatoryAnswered())
 }

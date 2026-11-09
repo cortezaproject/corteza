@@ -334,23 +334,32 @@ func TestProjectSubmission_NotCopiedOnBranch(t *testing.T) {
 }
 
 // Resolving an incident as a serious incident opens its draft Art. 73 report
-// once, for whoever resolved it; "no", or a test incident, opens none.
+// once, for whoever resolved it, due by its case from when it was detected;
+// "yes" without a case does not resolve, and "no", or a test incident, opens
+// none.
 func TestProjectSubmission_SeriousIncidentOpensItsReport(t *testing.T) {
 	ctx := context.Background()
 	subs, _, s, root, rev, sys := newTestSubmissionService(t)
 	subs.ac = &submissionAC{edit: false}
 	requests := &projectRequest{store: s, ac: &requestAC{edit: true}, submissions: subs}
 
-	raise := func(title, art73 string) *types.ProjectRequest {
+	resolve := func(title string, fields map[string]string) (*types.ProjectRequest, error) {
 		t.Helper()
 		r, err := requests.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: title, AiSystemID: sys.ID})
 		require.NoError(t, err)
 		upd := *r
 		upd.Status, upd.Meta.Resolution = "resolved", "Threshold corrected"
-		upd.Meta.Fields = map[string]string{types.SeriousIncidentField: art73}
-		r, err = requests.Update(ctx, &upd)
+		upd.Meta.Fields = fields
+		return requests.Update(ctx, &upd)
+	}
+	raise := func(title string, fields map[string]string) *types.ProjectRequest {
+		t.Helper()
+		r, err := resolve(title, fields)
 		require.NoError(t, err)
 		return r
+	}
+	serious := func(kind string) map[string]string {
+		return map[string]string{types.SeriousIncidentField: "yes", types.SeriousIncidentCaseField: kind}
 	}
 	reports := func(r *types.ProjectRequest) types.ProjectSubmissionSet {
 		t.Helper()
@@ -359,8 +368,8 @@ func TestProjectSubmission_SeriousIncidentOpensItsReport(t *testing.T) {
 		return set
 	}
 
-	serious := raise("Wrong refusal", "yes")
-	set := reports(serious)
+	other := raise("Wrong refusal", serious("other"))
+	set := reports(other)
 	require.Len(t, set, 1, "opened though the person resolving it cannot edit Comply")
 	sub := set[0]
 	require.Equal(t, "art73", sub.Obligation)
@@ -368,10 +377,27 @@ func TestProjectSubmission_SeriousIncidentOpensItsReport(t *testing.T) {
 	require.Equal(t, rev.ID, sub.RevisionID)
 	require.Equal(t, sys.ID, sub.AiSystemID)
 	require.Equal(t, "INC-0001 · Wrong refusal", sub.Meta.Scope)
-	require.Equal(t, serious.CreatedAt.Add(15*24*time.Hour), *sub.DueAt)
+	require.Equal(t, other.CreatedAt.Add(15*24*time.Hour), *sub.DueAt)
+	require.Contains(t, sub.Meta.DueNote, "Art. 73(2)")
+	require.Contains(t, sub.Meta.DueNote, "Art. 73(5)")
 	require.Equal(t, "INC-0001 · Wrong refusal", sub.Row("The serious incident", "Incident record").Sourced)
 
-	reopened := *serious
+	detected := time.Now().UTC().Add(-48 * time.Hour).Truncate(time.Second)
+	died := serious("death")
+	died["detected_at"] = detected.Format(time.RFC3339)
+	death := reports(raise("Dosage advice", died))[0]
+	require.Equal(t, detected.Add(10*24*time.Hour), *death.DueAt, "10 days from detection, not from when it was raised")
+	require.Contains(t, death.Meta.DueNote, "Art. 73(4)")
+
+	wide := raise("Grid controller tripped", serious("widespread"))
+	widespread := reports(wide)[0]
+	require.Equal(t, wide.CreatedAt.Add(2*24*time.Hour), *widespread.DueAt)
+	require.Contains(t, widespread.Meta.DueNote, "Art. 73(3)")
+
+	_, err := resolve("Case not named", map[string]string{types.SeriousIncidentField: "yes"})
+	require.Error(t, err, "a serious incident names its Art. 73 case before it is resolved")
+
+	reopened := *other
 	reopened.Status = "assigned"
 	r, err := requests.Update(ctx, &reopened)
 	require.NoError(t, err)
@@ -379,11 +405,11 @@ func TestProjectSubmission_SeriousIncidentOpensItsReport(t *testing.T) {
 	again.Status = "resolved"
 	_, err = requests.Update(ctx, &again)
 	require.NoError(t, err)
-	require.Len(t, reports(serious), 1, "resolving it again opens no second report")
+	require.Len(t, reports(other), 1, "resolving it again opens no second report")
 
-	require.Empty(t, reports(raise("Slow reply", "no")))
+	require.Empty(t, reports(raise("Slow reply", map[string]string{types.SeriousIncidentField: "no"})))
 
-	test := *serious
+	test := *other
 	test.ID, test.Test = nextID(), true
 	got, err := subs.FileRegulatoryReport(ctx, &test)
 	require.NoError(t, err)
@@ -391,7 +417,7 @@ func TestProjectSubmission_SeriousIncidentOpensItsReport(t *testing.T) {
 }
 
 // Resolving a breach assessment as notifiable under Art. 33 opens its draft
-// GDPR breach record once, due 72 hours from when it was raised; "no", or
+// GDPR breach record once, due 72 hours from becoming aware; "no", or
 // another privacy request, opens none.
 func TestProjectSubmission_BreachOpensItsRecord(t *testing.T) {
 	ctx := context.Background()
@@ -432,6 +458,17 @@ func TestProjectSubmission_BreachOpensItsRecord(t *testing.T) {
 	require.Equal(t, "Access revoked and the list recalled", rec.Row("Assessment and notification", "Measures taken and proposed").Sourced)
 
 	require.Empty(t, reports(raise("Lost laptop, encrypted", "breach_assessment", "no")))
+
+	received := time.Now().UTC().Add(-24 * time.Hour).Truncate(time.Second)
+	late, err := requests.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestPrivacy, Title: "Misaddressed letter",
+		Meta: types.ProjectRequestMeta{Fields: map[string]string{"privacy_request_type": "breach_assessment", "received_at": received.Format(time.RFC3339)}}})
+	require.NoError(t, err)
+	upd := *late
+	upd.Status, upd.Meta.Resolution = "resolved", "Recipient confirmed deletion"
+	upd.Meta.Fields = map[string]string{"privacy_request_type": "breach_assessment", "received_at": received.Format(time.RFC3339), types.BreachNotificationField: "yes"}
+	late, err = requests.Update(ctx, &upd)
+	require.NoError(t, err)
+	require.Equal(t, received.Add(72*time.Hour), *reports(late)[0].DueAt, "72 hours from becoming aware, not from when it was raised")
 	require.Empty(t, reports(raise("Copy of my data", "access", "yes")), "only a breach assessment asks Art. 33")
 }
 

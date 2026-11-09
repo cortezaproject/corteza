@@ -122,6 +122,7 @@ var (
 			"affected_users":           nil,
 			"affected_data_categories": nil,
 			"serious_incident_art73":   {"no", "yes"},
+			"serious_incident_case":    {"widespread", "death", "other"},
 		},
 		ProjectRequestFeature: {
 			"category": {
@@ -247,6 +248,41 @@ const (
 	SeriousIncidentField    = "serious_incident_art73"
 	BreachNotificationField = "authority_notification_art33"
 )
+
+// SeriousIncidentCaseField is the incident field naming which Art. 73 case a
+// serious incident is: a widespread infringement or a serious and
+// irreversible disruption of critical infrastructure (Art. 73(3)), a death
+// (Art. 73(4)), or any other (Art. 73(2)).
+const SeriousIncidentCaseField = "serious_incident_case"
+
+// RegulatoryAnswered reports whether the request has answered the regulatory
+// question its type asks before it is resolved, and, for a serious incident,
+// which Art. 73 case it is.
+func (r ProjectRequest) RegulatoryAnswered() bool {
+	key := r.RegulatoryCheck()
+	if key == "" {
+		return true
+	}
+	answer := r.Meta.Fields[key]
+	if key == SeriousIncidentField && answer == "yes" {
+		return r.Meta.Fields[SeriousIncidentCaseField] != ""
+	}
+	return answer != ""
+}
+
+// AwareAt is when the request's organisation became aware of what it
+// reports: an incident's detection or a privacy request's receipt when it
+// names an earlier time than the request was raised, else when it was raised.
+func (r ProjectRequest) AwareAt() time.Time {
+	field := "received_at"
+	if r.Type == ProjectRequestIncident {
+		field = "detected_at"
+	}
+	if t, ok := parseFieldTime(r.Meta.Fields[field]); ok && t.Before(r.CreatedAt) {
+		return t
+	}
+	return r.CreatedAt
+}
 
 // IsBreachAssessment tells whether r is a privacy request assessing a
 // personal data breach.

@@ -105,10 +105,16 @@ func (s DeskSLASettings) Pauses(status string) bool {
 
 // SLAPaused reports whether its clocks are stopped: it waits on someone else
 // under a policy that runs a clock, and the desk pauses for that wait. A due
-// date does not move.
+// date does not move, a breach's 72 hours never stop (GDPR Art. 33(1)), and
+// a one-month request stops only while it waits on the data subject.
 func (r ProjectRequest) SLAPaused(sla DeskSLASettings) bool {
-	p := ProjectRequestQueuePolicies[r.Queue]
-	return p != "" && p != SLADueDate && sla.Pauses(r.Status)
+	switch ProjectRequestQueuePolicies[r.Queue] {
+	case "", SLADueDate, SLAStatutory72:
+		return false
+	case SLAStatutory30:
+		return r.Status == "waiting_customer" && sla.Pauses(r.Status)
+	}
+	return sla.Pauses(r.Status)
 }
 
 // FillSLA gives a request raised before service levels the clocks it would
@@ -315,10 +321,22 @@ func (r *ProjectRequest) setSLATargets(sla DeskSLASettings, respondShift, resolv
 	if !ok {
 		return
 	}
+	if policy == SLAStatutory30 {
+		t[1] = int(oneMonthAfter(start).Sub(start).Minutes())
+	}
 	r.Meta.RespondMins, r.Meta.ResolveMins = t[0], t[1]
 	respond := start.Add(time.Duration(t[0])*time.Minute + respondShift)
 	resolve := start.Add(time.Duration(t[1])*time.Minute + resolveShift)
 	r.RespondBy, r.ResolveBy = &respond, &resolve
+}
+
+// oneMonthAfter is the same date and time a calendar month after t, or the
+// last day of that month when it has no such date (Regulation 1182/71
+// Art. 3(2)(c)).
+func oneMonthAfter(t time.Time) time.Time {
+	first := time.Date(t.Year(), t.Month()+1, 1, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), t.Location())
+	last := first.AddDate(0, 1, -1).Day()
+	return first.AddDate(0, 0, min(t.Day(), last)-1)
 }
 
 // slaShifts are how far each deadline was moved later by pauses.
@@ -336,14 +354,12 @@ func (r ProjectRequest) slaShifts() (respond, resolve time.Duration) {
 	return
 }
 
-// slaStart is when its clocks started: a statutory request's receipt when it
-// names an earlier one, else when it was raised.
+// slaStart is when its clocks started: a statutory request's awareness,
+// else when it was raised.
 func (r ProjectRequest) slaStart() time.Time {
 	switch ProjectRequestQueuePolicies[r.Queue] {
 	case SLAStatutory30, SLAStatutory72:
-		if t, ok := parseFieldTime(r.Meta.Fields["received_at"]); ok && t.Before(r.CreatedAt) {
-			return t
-		}
+		return r.AwareAt()
 	}
 	return r.CreatedAt
 }

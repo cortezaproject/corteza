@@ -559,8 +559,23 @@
                   :options="answerOptions"
                   class="self-start"
                   :test-id="`request-regulatory-${regulatoryKey}`"
-                  @update:model-value="draft.fields = { ...draft.fields, [regulatoryKey]: $event }"
+                  @update:model-value="answerRegulatory"
                 />
+                <template v-if="followUpKey">
+                  <span class="text-body">
+                    {{ $t(`${T}.status.regulatory.${followUpKey}`) }}
+                  </span>
+                  <CInputChoices
+                    buttons
+                    layout="column"
+                    :model-value="draft.fields[followUpKey] || null"
+                    :options="caseOptions"
+                    :data-test-id="`request-regulatory-${followUpKey}`"
+                    @update:model-value="
+                      draft.fields = { ...draft.fields, [followUpKey]: $event || '' }
+                    "
+                  />
+                </template>
               </div>
               <MarkdownTextarea
                 v-if="resolving"
@@ -748,6 +763,9 @@ import {
   isResolved,
   PRIORITY_TONE,
   regulatoryCheck,
+  regulatoryFollowUp,
+  regulatoryAnswered,
+  ART73_CASES,
   requestFromApi,
   requestPayload,
   requestSnapshot,
@@ -800,7 +818,15 @@ const props = defineProps({
 
 const emit = defineEmits(['saved', 'back'])
 
-const { CInputSelect, CInputTags, CInputUser, CPill, CSaveConflictDialog, CSegmented } = components
+const {
+  CInputChoices,
+  CInputSelect,
+  CInputTags,
+  CInputUser,
+  CPill,
+  CSaveConflictDialog,
+  CSegmented,
+} = components
 
 const T = 'project.console.requests'
 const PRIVACY = 'privacy_request'
@@ -968,18 +994,37 @@ const regulatoryKey = computed(() =>
 const answerOptions = computed(() =>
   ['no', 'yes'].map(key => ({ key, label: t(`${T}.status.regulatory.answers.${key}`) })),
 )
+// The follow-up the answer asks: a serious incident's Art. 73 case, each with
+// the days its report is due in.
+const followUpKey = computed(() =>
+  draft.value ? regulatoryFollowUp(draft.value.type, draft.value.fields) : '',
+)
+const caseOptions = computed(() =>
+  Object.entries(ART73_CASES).map(([value, days]) => ({
+    value,
+    label: t(`${T}.status.regulatory.cases.${value}`),
+    hint: t(`${T}.status.regulatory.caseDue`, { days }),
+    testId: `request-regulatory-serious_incident_case-${value}`,
+  })),
+)
+// An answer that asks no follow-up drops the follow-up's earlier answer.
+const answerRegulatory = answer => {
+  const fields = { ...draft.value.fields, [regulatoryKey.value]: answer }
+  if (!regulatoryFollowUp(draft.value.type, fields)) delete fields.serious_incident_case
+  draft.value.fields = fields
+}
 const answeredLine = computed(() => {
   const key = regulatoryKey.value
   const answer = key && draft.value.fields[key]
   if (!answer || resolving.value) return ''
-  return t(`${T}.status.regulatory.answered.${key}`, {
+  const line = t(`${T}.status.regulatory.answered.${key}`, {
     answer: t(`${T}.status.regulatory.answers.${answer}`),
   })
+  const kind = followUpKey.value && draft.value.fields[followUpKey.value]
+  return kind ? `${line} · ${t(`${T}.status.regulatory.cases.${kind}`)}` : line
 })
 const mayResolve = computed(
-  () =>
-    !!draft.value.resolution.trim() &&
-    (!regulatoryKey.value || !!draft.value.fields[regulatoryKey.value]),
+  () => !!draft.value.resolution.trim() && regulatoryAnswered(draft.value.type, draft.value.fields),
 )
 
 const stepAt = computed(() => STEPS.indexOf(STEP_OF[draft.value.status] || draft.value.status))

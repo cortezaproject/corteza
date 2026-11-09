@@ -7,14 +7,13 @@
 export const WARN = 0.75
 
 // The standard policy's first response and resolution targets in minutes,
-// by priority, unless the desk sets others; the law's are fixed.
+// by priority, unless the desk sets others.
 export const DEFAULT_TARGETS = {
   critical: [15, 240],
   high: [30, 480],
   medium: [240, 1440],
   low: [480, 4800],
 }
-export const STATUTORY_TARGETS = { statutory_30d: [1440, 43200], statutory_72h: [60, 4320] }
 
 // The levels a request's impact and urgency take, highest first.
 export const LEVELS = ['high', 'medium', 'low']
