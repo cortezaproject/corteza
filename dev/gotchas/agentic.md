@@ -62,6 +62,14 @@ No `invocation` object: sidebar visibility follows `meta.sidebarRoles` (a chat b
 
 In a project session every description, `human_tool_load`/`human_tool_search` result, skill body and hint names the `system_project_*` tool instead of the generic one (`Registry.SetGroupToolNames`); data in results is never rewritten. Write descriptions with generic names and check with `mcp.py --group project schema <tool>`. Skills (`system/agentic/skills/library/*.md`, or `<name>/SKILL.md` with reference files beside it) have strict frontmatter checked by `server/tests/mcp`, and `TestLibraryDisclosesProgressively` holds a skill's own text to 500 lines and 20 KB.
 
+## A new project tool trips four registry tests
+
+A new `system_project_*` tool needs, besides its handler: its risk in `TestProjectHandlerRegistersTools` (`system/agentic/project_handler_test.go`); for a `*_lookup`, `limit` and `pageCursor` with `nextPageCursor` in the result (`TestLookupContract`, `tests/mcp`); a trigger in a skill's front matter, usually `project_setup` (`TestEveryProjectGovernanceToolLoadsASkill`); and its family's console section in `system/service/mcp_tool_sections.go`, or a place in `McpToolsWithoutSection` (`TestEveryProjectToolHasAHistorySection`). Then regenerate `TOOLS.md` (`-run TestToolsMatrix -update`) and `mcp-tools.gen.md` (`make docs-reference`).
+
+## MCP History records at the server's outermost middleware
+
+`pkg/mcpkit/record.go` sits outside `errorsAsResults`, so it reads a refusal (`forbidden`, `risk_capped`, `unauthenticated` → denied) and any other error (→ failed) from the result the client gets. A call is recorded only with a transport session and a valid identity; the stdio dev server has neither. Each call runs under its session's action-log trace, which is what a session's "what changed" and the event log's `traceID` filter read; a test that builds an `MCPServer` without `SetRecorder` records nothing and changes no trace.
+
 ## A tool call's args carry the IDs the policy check resolved
 
 In `executeTools`, `policy.MapValues(call.Args)` is the same map, not a copy, so the `namespaceID`/`moduleID` the compose check resolves land in `call.Args` — and in `ToolCallInfo.Args`, the pending approval's args and the exec response's `toolCalls`. Something that needs what the model itself sent reads the `sent` clone taken before the check.
