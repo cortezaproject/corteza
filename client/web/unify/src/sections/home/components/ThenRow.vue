@@ -1,22 +1,18 @@
 <template>
   <button
     type="button"
-    class="grid cursor-pointer grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 border-0 border-t border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis sm:grid-cols-[auto_1fr_auto]"
+    class="flex cursor-pointer items-center gap-3 border-0 border-t border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
     :data-test-id="testId"
     @click="$emit('go', item)"
   >
     <CIconTile :icon="tile.icon" :hue="tile.hue" tile="soft" size="sm" />
-    <span class="flex min-w-0 flex-col">
+    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
       <span class="whitespace-normal break-words text-item-title">{{ title }}</span>
-      <span class="text-caption">{{ sub }}</span>
+      <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span class="text-caption">{{ sub }}</span>
+        <CPill v-if="pill" :tone="pill.tone">{{ pill.text }}</CPill>
+      </span>
     </span>
-    <CPill
-      v-if="pill"
-      class="col-start-2 justify-self-start sm:col-start-auto sm:justify-self-end"
-      :tone="pill.tone"
-    >
-      {{ pill.text }}
-    </CPill>
   </button>
 </template>
 
@@ -34,7 +30,8 @@ import { useSlaText } from '../../project/components/requests/useSla'
 const { CIconTile, CPill } = components
 
 // One item of Today's queue as a row: its kind's soft icon tile, its title,
-// the kind with its status or who asked, and its time or priority in a pill.
+// the kind with its status or who asked, and its time or priority in a pill
+// on that same line.
 const props = defineProps({
   item: { type: Object, required: true },
   names: { type: Object, default: () => ({}) },
