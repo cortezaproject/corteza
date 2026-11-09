@@ -85,12 +85,16 @@ The applications are in the topbar's app selector.
       the gate's settings ask for no evidence;
     - a reminder: **Done**, or moved to in an hour or to 9:00 tomorrow;
     - any of them: **Not now** puts it after everything else for the browser
-      session, and the button opens it where it is worked: the request's
-      Service Desk panel, the gate request's, a reminder's link.
+      session.
+
+    The card's top right corner opens it where it is worked: the request's
+    Service Desk panel, the gate request's, a reminder's link.
+
   - **Then** (`components/ThenList`): the rest of the queue in order, each a
     row with its kind's soft icon tile, title, the kind with its status or
     who asked, and its time or priority in a pill; requests waiting on someone else (a customer, a third
     party, or a paused clock) folded under a count with Show.
+
 - On the right: what changed while the person was away
   (`components/SinceAway`), then Continue.
 - With nothing in the queue the Ask box (`components/AskBox`) is larger and

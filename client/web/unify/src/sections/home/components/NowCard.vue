@@ -5,6 +5,18 @@
         {{ $t('home.today.now') }}
       </span>
       <CPill :tone="reason.tone" data-test-id="home-now-reason">{{ reason.text }}</CPill>
+      <Button
+        v-if="openTo"
+        size="small"
+        class="ml-auto"
+        :label="openLabel"
+        severity="secondary"
+        variant="text"
+        icon="pi pi-arrow-up-right"
+        icon-pos="right"
+        data-test-id="home-now-open"
+        @click="$emit('go', item)"
+      />
     </div>
 
     <div class="flex items-start gap-3">
@@ -54,13 +66,7 @@
       }}
     </div>
 
-    <NowActions
-      :item="item"
-      :messages="messages"
-      @go="$emit('go', $event)"
-      @later="$emit('later', $event)"
-      @done="done"
-    />
+    <NowActions :item="item" :messages="messages" @later="$emit('later', $event)" @done="done" />
   </section>
 </template>
 
@@ -75,6 +81,7 @@ import { useRoleText } from '../../project/composables/useRoleText'
 import RequestSlaClock from '../../project/components/requests/RequestSlaClock.vue'
 import { useSlaText } from '../../project/components/requests/useSla'
 import { firstName } from '../greeting'
+import { itemRoute } from '../yourWork'
 import NowActions from './NowActions.vue'
 
 const { CIconTile, CPill } = components
@@ -206,6 +213,18 @@ watch(
     loadMessages(id)
   },
   { immediate: true },
+)
+
+// Where the item is worked, opened from the card's corner.
+const openTo = computed(() => itemRoute(props.item))
+const openLabel = computed(() =>
+  t(
+    {
+      request: 'home.today.openRequest',
+      approval: 'home.today.openApproval',
+      reminder: 'home.today.openReminder',
+    }[props.item.kind],
+  ),
 )
 
 // A note just posted shows as the latest message.

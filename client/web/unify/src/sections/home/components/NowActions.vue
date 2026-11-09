@@ -110,28 +110,16 @@
         />
       </template>
 
-      <div class="ml-auto flex flex-wrap items-center gap-2">
-        <Button
-          size="small"
-          :label="$t('home.today.act.notNow')"
-          severity="secondary"
-          variant="text"
-          :disabled="busy !== ''"
-          data-test-id="home-now-later"
-          @click="$emit('later', item)"
-        />
-        <Button
-          size="small"
-          v-if="openTo"
-          :label="openLabel"
-          severity="secondary"
-          variant="outlined"
-          icon="pi pi-arrow-up-right"
-          icon-pos="right"
-          data-test-id="home-now-open"
-          @click="$emit('go', item)"
-        />
-      </div>
+      <Button
+        size="small"
+        class="ml-auto"
+        :label="$t('home.today.act.notNow')"
+        severity="secondary"
+        variant="text"
+        :disabled="busy !== ''"
+        data-test-id="home-now-later"
+        @click="$emit('later', item)"
+      />
     </div>
   </div>
 </template>
@@ -142,18 +130,17 @@ import { useAgentChatStore } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { requestFromApi, requestPayload } from '../../project/config/requests'
-import { itemRoute } from '../yourWork'
 
 // What the person can do about the Now item without leaving Home: a note to
 // a request's team (Human drafts one on ask) and starting a new request; a
 // signature on a gate request; a reminder done or snoozed; and putting any of
-// them off. `done` asks Home to read Today again.
+// them off (`later`). `done` asks Home to read Today again.
 const props = defineProps({
   item: { type: Object, required: true },
   messages: { type: Array, default: () => [] },
 })
 
-const emit = defineEmits(['go', 'later', 'done'])
+const emit = defineEmits(['later', 'done'])
 
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
@@ -173,17 +160,6 @@ watch(
     text.value = ''
     busy.value = ''
   },
-)
-
-const openTo = computed(() => itemRoute(props.item))
-const openLabel = computed(() =>
-  t(
-    {
-      request: 'home.today.openRequest',
-      approval: 'home.today.openApproval',
-      reminder: 'home.today.openReminder',
-    }[props.item.kind],
-  ),
 )
 
 async function act(name, call, success, failure) {
