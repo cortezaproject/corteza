@@ -6472,7 +6472,7 @@ console:
     personalToken: Personal access token
     noScopes: Not stated on the token
     toolCallsValue: '{calls} · {writes}'
-    article12Link: 'trace {id}'
+    article12Trace: trace
     article12Hint: Opens Manage › Event log, filtered to this session
   cdns:
     search: Search CDNs…

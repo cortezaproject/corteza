@@ -33,7 +33,7 @@
       <CEmptyState data-test-id="mcp-session-failed">{{ $t(`${BASE}.loadFailed`) }}</CEmptyState>
     </PanelBody>
 
-    <PanelBody v-else class="flex flex-col gap-4">
+    <PanelBody v-else wide-aside class="flex flex-col gap-4">
       <CPanel data-test-id="mcp-session-calls">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span :class="LABEL" class="flex-1">{{ $t(`${BASE}.toolCalls`) }}</span>
@@ -100,11 +100,11 @@
       <template #aside>
         <div class="flex flex-col gap-4 min-w-0" data-test-id="mcp-session-aside">
           <CPanel data-test-id="mcp-session-facts">
-            <dl class="flex flex-col gap-2.5 m-0">
+            <dl :class="FACTS">
               <div
                 v-for="f in facts"
                 :key="f.key"
-                class="flex flex-col gap-0.5"
+                :class="FACT"
                 :data-test-id="`mcp-fact-${f.key}`"
               >
                 <dt :class="LABEL">{{ $t(`${BASE}.facts.${f.key}`) }}</dt>
@@ -118,14 +118,17 @@
                     class="text-primary hover:underline"
                     data-test-id="mcp-fact-article12-link"
                   >
-                    {{ f.value }}
-                    <i class="pi pi-arrow-up-right text-xs" aria-hidden="true" />
+                    {{ $t(`${BASE}.article12Trace`) }}
+                    <span class="whitespace-nowrap">
+                      {{ f.value }}
+                      <i class="pi pi-arrow-up-right text-xs" aria-hidden="true" />
+                    </span>
                   </router-link>
                   <template v-else>{{ f.value }}</template>
                   <span v-if="f.hint" class="block text-caption font-sans">{{ f.hint }}</span>
                 </dd>
               </div>
-              <div v-if="sections.length" class="flex flex-col gap-1.5">
+              <div v-if="sections.length" :class="FACT">
                 <dt :class="LABEL">{{ $t(`${BASE}.sectionsTouched`) }}</dt>
                 <dd class="m-0 flex flex-wrap gap-1.5">
                   <CTypeChip v-for="c in sections" :key="c.key" :icon="c.icon" :label="c.label" />
@@ -135,33 +138,35 @@
           </CPanel>
 
           <CPanel data-test-id="mcp-session-changes">
-            <span :class="LABEL">{{ $t(`${BASE}.changes`) }}</span>
-            <span
-              v-if="!changes.length"
-              class="text-sm text-muted-color"
-              data-test-id="mcp-session-no-changes"
-            >
-              {{ $t(`${BASE}.noChangesMade`) }}
-            </span>
-            <ul v-else class="flex flex-col gap-2 list-none m-0 p-0">
-              <li
-                v-for="c in changes"
-                :key="c.actionID"
-                class="flex items-start gap-2 text-sm text-color"
-                data-test-id="mcp-session-change"
+            <div :class="FACTS">
+              <span :class="LABEL">{{ $t(`${BASE}.changes`) }}</span>
+              <span
+                v-if="!changes.length"
+                class="text-sm text-muted-color"
+                data-test-id="mcp-session-no-changes"
               >
-                <i
-                  class="pi text-xs mt-1"
-                  :class="
-                    c.error
-                      ? 'pi-times text-red-700 dark:text-red-400'
-                      : 'pi-check text-green-700 dark:text-green-400'
-                  "
-                  aria-hidden="true"
-                />
-                <span class="whitespace-normal break-words">{{ c.text }}</span>
-              </li>
-            </ul>
+                {{ $t(`${BASE}.noChangesMade`) }}
+              </span>
+              <ul v-else class="flex flex-col gap-2 list-none m-0 p-0">
+                <li
+                  v-for="c in changes"
+                  :key="c.actionID"
+                  class="flex items-start gap-2 text-sm text-color"
+                  data-test-id="mcp-session-change"
+                >
+                  <i
+                    class="pi text-xs mt-1"
+                    :class="
+                      c.error
+                        ? 'pi-times text-red-700 dark:text-red-400'
+                        : 'pi-check text-green-700 dark:text-green-400'
+                    "
+                    aria-hidden="true"
+                  />
+                  <span class="whitespace-normal break-words">{{ c.text }}</span>
+                </li>
+              </ul>
+            </div>
           </CPanel>
         </div>
       </template>
@@ -196,6 +201,9 @@ defineEmits(['back'])
 
 const BASE = 'project.console.mcpHistory'
 const LABEL = 'text-sm font-semibold uppercase tracking-wide text-muted-color'
+// Facts as rows, each label beside its value.
+const FACTS = 'grid grid-cols-[10.5rem_minmax(0,1fr)] gap-x-4 gap-y-2.5 items-baseline m-0'
+const FACT = 'grid grid-cols-subgrid col-span-2 items-baseline'
 
 const { CCardGrid, CEmptyState, CPanel, CPill, CTypeChip } = components
 const { t, locale } = useI18n()
@@ -247,7 +255,7 @@ const facts = computed(() => {
     { key: 'toolCalls', value: t(`${BASE}.toolCallsValue`, { calls: s.callCount, writes }) },
     {
       key: 'article12',
-      value: t(`${BASE}.article12Link`, { id: s.traceID }),
+      value: s.traceID,
       mono: true,
       hint: t(`${BASE}.article12Hint`),
       to: {

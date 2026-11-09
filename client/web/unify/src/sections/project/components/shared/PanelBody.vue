@@ -5,6 +5,7 @@
       :class="{
         'panel-body__row--aside': !!$slots.aside,
         'panel-body__row--fill-aside': !!$slots.aside && fillAside,
+        'panel-body__row--wide-aside': !!$slots.aside && wideAside,
       }"
       data-panel-body-row
     >
@@ -30,13 +31,15 @@ import { computed, useAttrs } from 'vue'
 // or up to 1296px less the rail's room once 1549px wide), and an optional
 // `aside` column of side cards, 320px to 480px wide, beside it; below 880px
 // the aside stacks under the main column. `asideFirst` puts the aside before
-// it. `fillAside` lets the aside grow past 480px to the body's edge. A class
+// it. `fillAside` lets the aside grow past 480px to the body's edge;
+// `wideAside` splits the row 3 : 2, the aside at least 400px. A class
 // lands on the main column; other attributes on the body.
 defineOptions({ inheritAttrs: false })
 
 defineProps({
   asideFirst: { type: Boolean, default: false },
   fillAside: { type: Boolean, default: false },
+  wideAside: { type: Boolean, default: false },
 })
 
 const attrs = useAttrs()
@@ -81,6 +84,17 @@ const rest = computed(() => {
   .panel-body__column,
   .panel-body__row--aside > .panel-body__column {
     width: min(1296px, 100% - 525px);
+  }
+}
+@container (min-width: 880px) {
+  .panel-body__row--wide-aside > .panel-body__column {
+    flex: 3 1 0;
+    min-width: 0;
+  }
+  .panel-body__row--wide-aside > .panel-body__aside {
+    flex: 2 1 0;
+    min-width: 400px;
+    max-width: none;
   }
 }
 </style>
