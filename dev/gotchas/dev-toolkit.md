@@ -289,3 +289,7 @@ Any `action` but `fill` is a click: a `waitFor` or `press` step clicks its selec
 ## `dev_e2e_run` saves no `shot()` screenshots
 
 A spec's `shot(page, name)` writes only when `SHOT_DIR` is set, and `dev_e2e_run` does not set it. For a demo screenshot of what a spec drives, run that test directly from the checkout's `client/web/unify`: `SHOT_DIR=<dir> npx playwright test e2e/<spec> -g "<test>"`. `.env.e2e` holds `E2E_BASE_URL`, so in a worktree the run reaches the worktree's own webapp.
+
+### A `.go` write restarts a worktree's server mid-e2e
+
+The worktree server rebuilds and restarts on any `.go` write (about 15 s), whatever the edit is for, including a teeth check's temporary mutation. An e2e run in flight against that worktree then sees requests fail or an auth bounce. Do Go teeth checks before or after an e2e run, never during one, and re-run a spec that failed in that window before believing it.

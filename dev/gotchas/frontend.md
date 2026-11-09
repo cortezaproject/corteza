@@ -245,3 +245,7 @@ At the e2e viewport (1280×720) the Admin › Event log table is already at its 
 ### A notification's `config` is keyed by its kind on the wire
 
 The API sends `config: { simple: { title, link } }` (keyed by `kind`), and `system.Notification` (`lib/js/src/system/types/notification.ts`) unwraps it to `config.title`. A mocked `/api/system/notification/` response written in the unwrapped shape renders rows with no title and no link, and nothing fails until a test reads the text.
+
+### A section sidebar's content is unmounted while it is folded
+
+`CSidebar` is a PrimeVue `Drawer`, which renders its content only while visible. A `<Teleport>` aimed at an element inside a section's sidebar therefore loses its target whenever the sidebar folds, or on a first visit to a section whose sidebar starts folded. The page then throws `Cannot read properties of null (reading 'emitsOptions')` and stops rendering half-way. Put the content in the sidebar component itself, sharing state through a store or a composable (the Assistant's conversation list is `CAgentConversations` over `useConversationList`), never a teleport from the page.
