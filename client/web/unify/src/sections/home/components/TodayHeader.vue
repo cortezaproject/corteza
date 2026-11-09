@@ -6,7 +6,7 @@
         class="m-0 max-w-4xl whitespace-normal break-words text-2xl font-normal leading-snug text-color md:text-[1.7rem]"
         data-test-id="home-greeting"
       >
-        <span>{{ $t(`home.today.opening.${sentence.opening}`, { name: firstName }) }}</span>
+        <span>{{ $t(`home.today.opening.${sentence.opening}`, { name: first }) }}</span>
         {{ ' ' }}
         <template v-if="sentence.nothing">
           <span class="text-muted-color" data-test-id="home-today-nothing">
@@ -110,6 +110,7 @@
 import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { firstName } from '../greeting'
 import { itemRoute } from '../yourWork'
 
 const { CPill } = components
@@ -128,7 +129,7 @@ defineEmits(['go'])
 
 const { t, locale } = useI18n()
 
-const firstName = computed(() => props.name.trim().split(/\s+/)[0] || props.name)
+const first = computed(() => firstName(props.name))
 const doneCount = computed(() => props.done.length)
 
 const when = computed(() =>

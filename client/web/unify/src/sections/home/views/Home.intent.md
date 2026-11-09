@@ -50,7 +50,8 @@ The applications are in the topbar's app selector.
   swaps under the person. Its header (`components/TodayHeader`):
   - the date and time in the UI locale;
   - the sentence (`sentence` in `today.js`): an opening by time of day with
-    the first name (name, else handle, else email) — "Nearly there" with one
+    the first name (`firstName` in `greeting.js`: the first word after any
+    titles ending in a full stop, of the name, else handle, else email) — "Nearly there" with one
     thing left after 15:00, "You're clear" with nothing left and something
     done today — then up to three parts, joined the way the locale lists
     things: how many requests are late, who waits on the person's signature

@@ -19,6 +19,7 @@ tests:
   - client/web/unify/src/sections/home/components/SetupChecklist.test.js
   - client/web/unify/src/sections/home/components/SetupReminder.test.js
   - client/web/unify/src/sections/home/components/wizard/WelcomeWizard.test.js
+  - client/web/unify/src/sections/home/greeting.test.js
   - client/web/unify/src/sections/home/today.test.js
   - client/web/unify/src/sections/home/yourWork.test.js
 ---
@@ -75,6 +76,9 @@ instance up for someone who can, a once-only welcome for everyone else.
   per visit. `liveSuggestions` puts what waits first: summarise the most
   urgent request (late or near), what waits for approval, what is about to
   breach (more than one urgent).
+- `greeting.js` — the name Home greets a person by (`greetingName`) and the
+  first name a sentence calls them by (`firstName`: the first word after any
+  titles), tested (`greeting.test.js`).
 - `today.js` — Today's rules, pure and tested (`today.test.js`):
   - `queue`: one list of requests, gate requests and reminders, in tiers —
     a request past its deadline (longest late first), a gate request waiting

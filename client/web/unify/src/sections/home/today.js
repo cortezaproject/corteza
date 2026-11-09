@@ -2,6 +2,7 @@
 // the label over what changed while the person was away, and what they have
 // done today. Pure; useToday.js feeds it and the components draw it.
 
+import { firstName } from './greeting'
 import { PRIORITIES } from '../project/config/requests'
 
 const DAY = 864e5
@@ -109,11 +110,6 @@ export function dayLine({ items = [], now = Date.now(), start = 8, end = 18 }) {
     pins,
   }
 }
-
-const firstName = name =>
-  String(name || '')
-    .trim()
-    .split(/\s+/)[0] || ''
 
 // The sentence about the day, as an opening and up to three parts, in order:
 // what is late, who waits on the person, and what is due today. Without any,

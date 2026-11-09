@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { greetingName } from './greeting'
+import { firstName, greetingName } from './greeting'
 
 describe('greetingName', () => {
   it('is the full name, titles included', () => {
@@ -12,5 +12,20 @@ describe('greetingName', () => {
     expect(greetingName({ email: 'j@x.dev' })).toBe('j@x.dev')
     expect(greetingName({})).toBe('')
     expect(greetingName(undefined)).toBe('')
+  })
+})
+
+describe('firstName', () => {
+  it('is the first word after any titles', () => {
+    expect(firstName('dipl. inž. rač. in inf. Jože')).toBe('Jože')
+    expect(firstName('Dr. Ana Horvat')).toBe('Ana')
+    expect(firstName('Maja Kovač')).toBe('Maja')
+  })
+
+  it('keeps a name that is only titles or a single word, and nothing as nothing', () => {
+    expect(firstName('jfortun')).toBe('jfortun')
+    expect(firstName('Prof.')).toBe('Prof.')
+    expect(firstName('')).toBe('')
+    expect(firstName(undefined)).toBe('')
   })
 })
