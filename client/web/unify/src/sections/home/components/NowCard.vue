@@ -1,7 +1,7 @@
 <template>
   <section class="home-now flex flex-col gap-3 px-4 pb-4" data-test-id="home-now">
     <div class="flex h-10 items-center gap-2">
-      <span class="text-xs font-semibold uppercase tracking-widest text-primary">
+      <span class="text-xs font-semibold uppercase tracking-widest text-muted-color">
         {{ $t('home.today.now') }}
       </span>
       <Button
