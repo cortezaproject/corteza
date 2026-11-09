@@ -193,7 +193,7 @@ test.describe.serial('the service desk', () => {
       await expect(page).toHaveURL(/[?&]panel=\d+/)
       const requestID = new URL(page.url()).searchParams.get('panel') || ''
       await expect(byTestId(page, `queue-count-${QUEUE[section]}`)).toHaveText('1')
-      await expect(byTestId(page, 'panel-subtitle')).toHaveText(`${ref} · ${category}`)
+      await expect(byTestId(page, 'panel-subtitle')).toHaveText(`${category} · ${ref}`)
       expect(await api.system('projectRequestRead', { projectID, requestID })).toMatchObject({
         ref,
         type,

@@ -24,7 +24,8 @@
       @back="$emit('back')"
       @save="saving.save"
     >
-      <template v-if="draft.id" #tags>
+      <template v-if="draft.id" #description>
+        <span class="max-sm:hidden mx-1" aria-hidden="true">·</span>
         <CPill :tone="PRIORITY_TONE[priority]" data-test-id="request-header-priority">
           {{ $t(`${T}.priorities.${priority}`) }}
         </CPill>
@@ -1265,7 +1266,7 @@ const headerLine = computed(() => {
   if (!d.id) return t(`${T}.newSubtitle`, { kind: props.kindLabel.toLowerCase() })
   const key = CATEGORY_FIELD[d.type]
   const category = key && d.fields[key]
-  return [d.ref, category ? valueLabel(key, category) : props.kindLabel].join(' · ')
+  return [category ? valueLabel(key, category) : props.kindLabel, d.ref].join(' · ')
 })
 
 const fromLine = computed(() =>
