@@ -18,7 +18,6 @@
       :subtitle="w(`context.note`)"
       :icon="regime.icon"
       hue="blue"
-      tile="soft"
       data-test-id="comply-context"
     >
       <template v-if="wide" #aside>

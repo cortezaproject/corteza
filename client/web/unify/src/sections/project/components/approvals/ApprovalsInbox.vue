@@ -125,7 +125,6 @@
         :subtitle="r.sub"
         :icon="r.stage?.icon"
         :hue="r.stage?.hue || 'gray'"
-        tile="soft"
         clickable
         :data-test-id="`approval-card-${r.id}`"
         :data-state="r.state"

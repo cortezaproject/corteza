@@ -103,7 +103,6 @@
             :subtitle="signedLine(g)"
             :icon="stageByKey(g.stage)?.icon"
             :hue="stageByKey(g.stage)?.hue || 'gray'"
-            tile="soft"
             clickable
             :data-test-id="`gate-card-${g.key}`"
             @click="open(g.key)"
