@@ -23,7 +23,13 @@
       :error="saveError"
       @back="$emit('back')"
       @save="saving.save"
-    />
+    >
+      <template v-if="draft.id" #tags>
+        <CPill :tone="PRIORITY_TONE[priority]" data-test-id="request-header-priority">
+          {{ $t(`${T}.priorities.${priority}`) }}
+        </CPill>
+      </template>
+    </PanelHeader>
 
     <PanelBody fill-aside>
       <div class="flex flex-col gap-4 min-w-0">
@@ -32,11 +38,6 @@
         </p>
 
         <section v-if="draft.id" :class="CARD" data-test-id="request-context">
-          <div class="flex flex-wrap items-center gap-2">
-            <CPill :tone="PRIORITY_TONE[priority]" data-test-id="request-context-priority">
-              {{ $t(`${T}.priorities.${priority}`) }}
-            </CPill>
-          </div>
           <dl
             class="grid gap-x-4 gap-y-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))]"
             data-test-id="request-facts"
