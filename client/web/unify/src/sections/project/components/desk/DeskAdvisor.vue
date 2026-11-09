@@ -16,6 +16,14 @@
       <CNotice v-if="!advisor.on" tone="neutral" data-test-id="desk-advisor-off">
         {{ waiting == null ? $t(`${S}.offPlain`) : $t(`${S}.off`, { count: waiting }, waiting) }}
       </CNotice>
+      <CInputToggleCard
+        :model-value="advisor.privacy"
+        :label="$t(`${S}.privacy`)"
+        :description="$t(`${S}.privacyHint`)"
+        :disabled="!editable"
+        data-test-id="desk-advisor-privacy"
+        @update:model-value="set({ privacy: $event })"
+      />
       <div class="flex flex-wrap gap-4">
         <CFormGroup
           input-id="desk-advisor-provider"

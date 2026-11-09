@@ -2329,6 +2329,7 @@ console:
         review: '{queue} next review: {from} → {to}'
         matrix: 'Impact {impact} × urgency {urgency}: {from} → {to}'
         advisorOn: 'Triage advisor: {from} → {to}'
+        advisorPrivacy: 'Triage advisor on privacy requests: {from} → {to}'
         advisorProvider: 'Triage advisor provider: {from} → {to}'
         advisorModel: 'Triage advisor model: {from} → {to}'
         normalDays: 'Normal change decision target: {from} → {to}'
@@ -2348,10 +2349,12 @@ console:
         hint: An AI model reads each request as it arrives in Triage and recommends its queue, impact, urgency and who should work it, with why. Nothing changes until a person accepts the recommendation or classifies the request themselves.
         'on': Recommend how to triage each request
         onHint: Off, the requests wait in Triage for a person to classify them, with no recommendation.
+        privacy: Advise on privacy requests
+        privacyHint: Off, privacy requests and breach assessments are never sent to the model and wait in Triage for a person. On, they are sent like any other request. A data subject's name and contact method are never sent either way.
         offPlain: The advisor is off. Requests filed outside the desk wait in Triage without a recommendation.
         'off': 'The advisor is off. Requests filed outside the desk wait in Triage without a recommendation. Nothing is waiting there now. | The advisor is off. Requests filed outside the desk wait in Triage without a recommendation. 1 request is waiting there now. | The advisor is off. Requests filed outside the desk wait in Triage without a recommendation. {count} requests are waiting there now.'
         provider: LLM provider
-        providerHint: The provider the advisor runs on. The default provider follows whichever provider is the instance's default at the time.
+        providerHint: The provider the advisor runs on. The default provider follows whichever provider is the instance's default at the time, so changing the instance's default changes who processes the requests the advisor reads.
         default: Default provider
         defaultOf: 'Default provider (now {name})'
         gone: A provider that is no longer active
@@ -2360,7 +2363,7 @@ console:
         modelOfDefault: On the default provider, the advisor uses that provider's own model. Pick a provider to choose another.
         ownModel: The provider's own model
         notes:
-          sent: "The model is sent the request's type, title, description and fields, its type's queues, and the names and project roles of the project's members."
+          sent: "The model is sent the request's type, title, description and fields, except a data subject's name and contact method; its type's queues; and the names and project roles of the project's members, never their email addresses. The provider processes that data for you: check its terms, how long it keeps what it is sent, whether it trains on it and where it runs, and name it in the record of processing activities and the privacy notice."
           permits: "A project that does not permit the provider gets no recommendation; its requests say why. A project permits providers in its Setup › AI Providers."
           usage: The tokens each recommendation uses are recorded against the request's project, as triage.
       sla:
@@ -2579,6 +2582,7 @@ console:
         not_permitted: Gave no recommendation, as the project does not permit its LLM provider
         failed: Gave no recommendation, as the LLM provider could not be reached in time
         unusable: Gave no recommendation it could use
+        privacy_off: Gave no recommendation, as the advisor does not read privacy requests
       impact: 'Impact set to {level}'
       urgency: 'Urgency set to {level}'
       now: 'now {priority}'
@@ -2694,6 +2698,7 @@ console:
         not_permitted: The triage advisor gave no recommendation, because this project does not permit its LLM provider. The project permits providers in its Setup › AI Providers.
         failed: The triage advisor could not be reached or did not answer in time.
         unusable: The triage advisor's answer named no queue, level or member this request could have.
+        privacy_off: The triage advisor does not read privacy requests, so this one was not sent to it. An administrator can switch that on in the desk settings, under Intake.
       whyTitle: Why another priority
       whyAsk: "This request was triaged at {priority}; the triage advisor recommended {recommended}. Record why, for whoever reviews the advisor's recommendations."
       whyPlaceholder: What made the recommended priority wrong

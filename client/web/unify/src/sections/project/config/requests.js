@@ -472,7 +472,7 @@ export const blankRequest = (type, revisionID = '') => ({
 
 // The triage advisor's recommendation: queue, impact, urgency, owner, why
 // and the priority they gave; or, with `error`, why there is none
-// (no_provider, not_permitted, failed, unusable).
+// (no_provider, not_permitted, failed, unusable, privacy_off).
 export const adviceFromApi = a =>
   a
     ? {

@@ -211,7 +211,15 @@ describe("the desk's service level settings", () => {
       { field: 'advisor.providerID', old: '', new: '7' },
       { field: 'advisor.model', old: '', new: 'small' },
     ])
-    expect(advisorSettings(undefined)).toEqual({ on: false, providerID: '', model: '' })
+    expect(advisorSettings(undefined)).toEqual({
+      on: false,
+      privacy: false,
+      providerID: '',
+      model: '',
+    })
+    expect(deskChanges(off, { ...off, advisor: { privacy: true } })).toEqual([
+      { field: 'advisor.privacy', old: 'false', new: 'true' },
+    ])
   })
 })
 

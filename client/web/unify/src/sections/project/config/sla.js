@@ -79,10 +79,11 @@ export const durationToMinutes = value => {
   return Math.round(total)
 }
 
-// The triage advisor's settings with what is missing filled in: off, on the
-// default provider and its own model.
+// The triage advisor's settings with what is missing filled in: off, not
+// reading privacy requests, on the default provider and its own model.
 export const advisorSettings = (a = {}) => ({
   on: !!a?.on,
+  privacy: !!a?.privacy,
   providerID: String(a?.providerID || ''),
   model: String(a?.model || ''),
 })
@@ -132,6 +133,7 @@ export const deskChanges = (old, next) => {
   }
   const [x, y] = [advisorSettings(old.advisor), advisorSettings(next.advisor)]
   add('advisor.on', x.on, y.on)
+  add('advisor.privacy', x.privacy, y.privacy)
   add('advisor.providerID', x.providerID, y.providerID)
   add('advisor.model', x.model, y.model)
   const [m, n] = [approvalTargets(old.approvals), approvalTargets(next.approvals)]

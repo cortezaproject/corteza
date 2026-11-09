@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -115,6 +117,9 @@ func (svc *projectRequest) advise(ctx context.Context, ID uint64) (*types.Projec
 // none.
 func (svc *projectRequest) recommend(ctx context.Context, r *types.ProjectRequest) *types.ProjectRequestAdvice {
 	settings := advisorSettings()
+	if r.Type == types.ProjectRequestPrivacy && !settings.Privacy {
+		return &types.ProjectRequestAdvice{Error: types.ProjectRequestAdvicePrivacyOff}
+	}
 	provider, err := advisorProvider(ctx, svc.store, settings)
 	if err != nil || provider == nil {
 		return &types.ProjectRequestAdvice{Error: types.ProjectRequestAdviceNoProvider}
@@ -147,7 +152,9 @@ func (svc *projectRequest) recommend(ctx context.Context, r *types.ProjectReques
 	out.Model = resp.Model
 
 	if !readAdvice(resp.Text, r.Type, people, out) {
-		logger.Default().Warn("triage advisor answer unusable", zap.Uint64("requestID", r.ID), zap.String("answer", clipText(resp.Text, 2000)))
+		sum := sha256.Sum256([]byte(resp.Text))
+		logger.Default().Warn("triage advisor answer unusable", zap.Uint64("requestID", r.ID),
+			zap.Int("answerLength", len(resp.Text)), zap.String("answerSha256", hex.EncodeToString(sum[:])[:12]))
 		*out = types.ProjectRequestAdvice{ProviderID: out.ProviderID, Model: out.Model, Error: types.ProjectRequestAdviceUnusable}
 		return out
 	}
@@ -209,10 +216,14 @@ func (svc *projectRequest) advisablePeople(ctx context.Context, r *types.Project
 		if err != nil || u.DeletedAt != nil || u.SuspendedAt != nil {
 			continue
 		}
-		out = append(out, advisablePerson{ID: u.ID, Name: firstNonEmpty(u.Name, u.Handle, u.Email), Role: string(m.Role)})
+		out = append(out, advisablePerson{ID: u.ID, Name: firstNonEmpty(u.Name, u.Handle, "person "+strconv.Itoa(len(out)+1)), Role: string(m.Role)})
 	}
 	return out, nil
 }
+
+// adviceWithheld are the fields the advisor is never sent: who a privacy
+// request is about and how to reach them.
+var adviceWithheld = []string{"data_subject_name", "contact_method"}
 
 // adviceQuestion is the request as the advisor reads it.
 func (svc *projectRequest) adviceQuestion(ctx context.Context, r *types.ProjectRequest, people []advisablePerson) string {
@@ -230,7 +241,9 @@ func (svc *projectRequest) adviceQuestion(ctx context.Context, r *types.ProjectR
 	}
 	keys := make([]string, 0, len(r.Meta.Fields))
 	for k := range r.Meta.Fields {
-		keys = append(keys, k)
+		if !slices.Contains(adviceWithheld, k) {
+			keys = append(keys, k)
+		}
 	}
 	slices.Sort(keys)
 	for _, k := range keys {

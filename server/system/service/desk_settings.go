@@ -160,6 +160,7 @@ func advisorChanges(o, n types.DeskAdvisorSettings) (cc []types.DeskSettingChang
 		}
 	}
 	add("advisor.on", fmt.Sprint(o.On), fmt.Sprint(n.On))
+	add("advisor.privacy", fmt.Sprint(o.Privacy), fmt.Sprint(n.Privacy))
 	add("advisor.providerID", o.ProviderID, n.ProviderID)
 	add("advisor.model", o.Model, n.Model)
 	return

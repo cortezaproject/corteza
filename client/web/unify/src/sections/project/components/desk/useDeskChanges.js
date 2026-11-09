@@ -65,6 +65,8 @@ export const useDeskChanges = () => {
       })
     if (part === 'advisor' && key === 'on')
       return t(`${S}.changes.advisorOn`, { from: onOff(old), to: onOff(next) })
+    if (part === 'advisor' && key === 'privacy')
+      return t(`${S}.changes.advisorPrivacy`, { from: onOff(old), to: onOff(next) })
     if (part === 'advisor' && key === 'providerID')
       return t(`${S}.changes.advisorProvider`, { from: provider(old), to: provider(next) })
     if (part === 'advisor')

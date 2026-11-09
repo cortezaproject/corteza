@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 	"testing"
 	"time"
@@ -11,10 +12,12 @@ import (
 
 	"github.com/crusttech/human/server/pkg/actionlog"
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/store"
 	agenticRuntime "github.com/crusttech/human/server/system/agentic/runtime"
 	"github.com/crusttech/human/server/system/types"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 // adviceFixture is a project chain with one member, an LLM provider its
@@ -205,4 +208,62 @@ func TestProjectRequest_AdviceOnTheDefaultProvider(t *testing.T) {
 	require.Empty(t, adv.Error)
 	require.Equal(t, f.provider.ID, f.asked[0].Config.ProviderID)
 	require.Empty(t, f.asked[0].Config.Model, "the provider's own model")
+}
+
+// A privacy request goes to the model only when the desk lets the advisor
+// read privacy requests, and then without who it is about or how to reach
+// them; a member is named to the model by name or handle, never by email.
+func TestProjectRequest_AdvicePrivacy(t *testing.T) {
+	f := newAdviceFixture(t)
+	f.answer = `{"queue":"subject_access","impact":"low","urgency":"medium","why":"One person's access request."}`
+	f.svc.ac = &requestAC{edit: true, areas: []string{"manage.privacy"}}
+	raise := func() *types.ProjectRequest {
+		r, err := f.svc.Create(f.as, &types.ProjectRequest{
+			ProjectID: f.rev.ID, Type: types.ProjectRequestPrivacy, Title: "Copy of my data", Untriaged: true,
+			Meta: types.ProjectRequestMeta{Fields: map[string]string{
+				"privacy_request_type": "access", "legal_regime": "gdpr",
+				"data_subject_name": "Ana Novak", "contact_method": "ana.novak@example.test",
+			}},
+		})
+		require.NoError(t, err)
+		stored, err := store.LookupProjectRequestByID(context.Background(), f.s, r.ID)
+		require.NoError(t, err)
+		return stored
+	}
+
+	require.Equal(t, types.ProjectRequestAdvicePrivacyOff, raise().Meta.Advice.Error)
+	require.Empty(t, f.asked, "nothing is sent while the desk keeps privacy requests from the advisor")
+
+	f.member.Name, f.member.Handle = "", ""
+	require.NoError(t, store.UpdateUser(context.Background(), f.s, f.member))
+	CurrentSettings.Desk.Advisor.Privacy = true
+	require.Equal(t, "subject_access", raise().Meta.Advice.Queue)
+	require.Len(t, f.asked, 1)
+	asked := f.asked[0].History[0].Content
+	require.Contains(t, asked, "privacy request type: access")
+	require.Contains(t, asked, strconv.FormatUint(f.member.ID, 10)+": person 1 (builder)")
+	for _, never := range []string{"Ana Novak", "ana.novak", "data subject name", "contact method", f.member.Email} {
+		require.NotContains(t, asked, never)
+	}
+}
+
+// An answer the advisor cannot use is logged by its length and a hash, never
+// its text, which may repeat what the request said.
+func TestProjectRequest_AdviceUnusableLog(t *testing.T) {
+	f := newAdviceFixture(t)
+	f.answer = "The caller, Ana Novak, wants first line."
+	core, logs := observer.New(zap.WarnLevel)
+	defer func(l *zap.Logger) { logger.SetDefault(l) }(logger.Default())
+	logger.SetDefault(zap.New(core))
+
+	require.Equal(t, types.ProjectRequestAdviceUnusable, f.raise(t, true).Meta.Advice.Error)
+	got := logs.FilterMessage("triage advisor answer unusable").All()
+	require.Len(t, got, 1)
+	fields := got[0].ContextMap()
+	require.NotContains(t, fields, "answer")
+	require.Equal(t, int64(len(f.answer)), fields["answerLength"])
+	require.Len(t, fields["answerSha256"], 12)
+	for _, v := range fields {
+		require.NotContains(t, fmt.Sprint(v), "Ana Novak")
+	}
 }
