@@ -89,7 +89,8 @@ test('a workflow prompt is a card ahead of the messages', async ({ page }) => {
   })
 
   const first = page.locator('[data-toast]').first()
-  await expect(first).toHaveAttribute('data-toast', 'prompt')
+  await expect(first).toHaveAttribute('data-toast-prompt', '')
+  await expect(first).toHaveAttribute('data-toast', 'info')
   await expect(first.locator('[data-toast-title]')).toHaveText('Approve the discount?')
   await expect(first).toContainText('Quote approval asks you.')
   await expect(first.getByRole('button', { name: 'Ok' })).toBeVisible()

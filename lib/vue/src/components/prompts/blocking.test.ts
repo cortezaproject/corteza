@@ -116,11 +116,38 @@ describe('a toast workflow prompt', () => {
     const [first] = stack.ordered
     expect(first).toMatchObject({
       id: 'prompt:1',
-      kind: 'prompt',
+      kind: 'info',
       title: 'Approve the import',
       leads: true,
     })
     expect(first.bind?.()).toMatchObject({ payload: store.value.prompts[0].payload, size: 'small' })
+  })
+
+  it('shows the severity of its variant, else of its button, else info', () => {
+    const withVars = (stateID: string, vars: Record<string, unknown>) => ({
+      ...alert(stateID, `Prompt ${stateID}`, false, '2026-11-03T10:00:00Z'),
+      payload: {
+        title: v(`Prompt ${stateID}`),
+        message: v('m'),
+        ...Object.fromEntries(Object.entries(vars).map(([k, x]) => [k, v(x)])),
+      },
+    })
+    store.value.prompts = [
+      withVars('1', { buttonVariant: 'danger' }),
+      withVars('2', { variant: 'success', buttonVariant: 'danger' }),
+      withVars('3', { buttonVariant: 'warning' }),
+      withVars('4', {}),
+      withVars('5', { buttonVariant: 'dark' }),
+    ]
+    mount(CPromptToast, { global })
+    const kinds = Object.fromEntries(useToastStackStore().items.map(it => [it.id, it.kind]))
+    expect(kinds).toEqual({
+      'prompt:1': 'error',
+      'prompt:2': 'success',
+      'prompt:3': 'warn',
+      'prompt:4': 'info',
+      'prompt:5': 'info',
+    })
   })
 
   it('cancels the workflow when its card is closed', () => {

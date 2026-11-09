@@ -67,7 +67,7 @@ describe('useToastStackStore', () => {
   it('puts leading items first, then the newest first', () => {
     const stack = useToastStackStore()
     stack.push({ kind: 'success', title: 'one' })
-    stack.push({ id: 'p', kind: 'prompt', title: 'answer me', leads: true })
+    stack.push({ id: 'p', kind: 'info', title: 'answer me', leads: true })
     stack.push({ kind: 'error', title: 'two' })
 
     expect(stack.ordered.map(it => it.title)).toEqual(['answer me', 'two', 'one'])
@@ -90,8 +90,8 @@ describe('useToastStackStore', () => {
 
   it('never merges an item that renders its own component', () => {
     const stack = useToastStackStore()
-    stack.push({ kind: 'prompt', title: 'Approve?', component: { render: () => null } })
-    stack.push({ kind: 'prompt', title: 'Approve?', component: { render: () => null } })
+    stack.push({ kind: 'info', title: 'Approve?', component: { render: () => null } })
+    stack.push({ kind: 'info', title: 'Approve?', component: { render: () => null } })
     expect(stack.items).toHaveLength(2)
   })
 })

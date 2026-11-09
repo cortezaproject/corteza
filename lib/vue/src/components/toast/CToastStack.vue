@@ -35,6 +35,7 @@
           class="overflow-hidden !shadow-lg transition-[height] duration-300 ease-out motion-reduce:transition-none"
           :style="{ height: !expanded && i > 0 ? `${frontHeight}px` : undefined }"
           :data-toast="item.kind"
+          :data-toast-prompt="item.component ? '' : undefined"
         >
           <template #title>
             <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -105,7 +106,6 @@ const KIND: Record<ToastKind, { icon: string; hue: string }> = {
   error: { icon: 'pi pi-exclamation-circle', hue: 'red' },
   warn: { icon: 'pi pi-exclamation-triangle', hue: 'amber' },
   info: { icon: 'pi pi-info-circle', hue: 'blue' },
-  prompt: { icon: 'pi pi-sitemap', hue: 'violet' },
   notification: { icon: 'pi pi-bell', hue: 'indigo' },
 }
 

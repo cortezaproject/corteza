@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useToastStackStore } from '../../stores/useToastStackStore'
 import { useWorkflowPromptsStore } from '../../stores/useWorkflowPromptsStore'
 import definitions from './kinds'
-import { isBlocking, pVal } from './utils'
+import { isBlocking, promptToastKind, pVal } from './utils'
 
 const props = defineProps({
   hideToasts: {
@@ -97,7 +97,7 @@ watch(
       if (stack.items.some(it => it.id === id)) return
       stack.push({
         id,
-        kind: 'prompt',
+        kind: promptToastKind(entry.prompt.payload),
         title: getTitle(entry.prompt),
         leads: !entry.passive,
         component: entry.component,

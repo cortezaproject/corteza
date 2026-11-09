@@ -132,7 +132,7 @@ describe('CToastStack', () => {
   it('renders a prompt card ahead of newer messages, with its component inside', async () => {
     const { stack } = mountStack()
     stack.push({
-      kind: 'prompt',
+      kind: 'info',
       title: 'Approve?',
       leads: true,
       component: {
@@ -146,7 +146,7 @@ describe('CToastStack', () => {
     stack.push({ kind: 'success', title: 'Saved' })
     await nextTick()
 
-    expect(cards()[0].attributes('data-toast')).toBe('prompt')
+    expect(cards()[0].attributes('data-toast-prompt')).toBe('')
     expect(cards()[0].find('[data-prompt-body]').text()).toBe('body')
   })
 })

@@ -15,6 +15,22 @@ export function isBlocking(prompt: { payload?: automation.Vars } | undefined): b
   return v === true || v === 'true'
 }
 
+const TOAST_KINDS: Record<string, 'success' | 'warn' | 'error'> = {
+  success: 'success',
+  warning: 'warn',
+  danger: 'error',
+}
+
+// The severity a prompt's card shows: its variant, else the variant of its
+// alert or confirm button, and info for any other.
+export function promptToastKind(vars: automation.Vars): 'success' | 'warn' | 'error' | 'info' {
+  const variant =
+    pVal<string>(vars, 'variant') ??
+    pVal<string>(vars, 'buttonVariant') ??
+    pVal<string>(vars, 'confirmButtonVariant')
+  return (variant && TOAST_KINDS[variant]) || 'info'
+}
+
 export function pType(vars: automation.Vars, k: string, def?: string): string | undefined {
   if (vars && vars[k] && vars[k]['@type'] !== undefined) {
     return vars[k]['@type']
