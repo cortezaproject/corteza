@@ -227,6 +227,11 @@ const ACTIONS: Action[] = [
 </script>
 
 <style>
+/* Text in the form field's colour, as every other input draws it. */
+.c-markdown-editor-content {
+  color: var(--p-form-field-color);
+}
+
 .c-markdown-editor-content .tiptap {
   outline: none;
   min-height: inherit;
