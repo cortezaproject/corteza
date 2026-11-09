@@ -150,16 +150,26 @@
                 @see-all="rightSidebar.open('notifications')"
               />
 
-              <!-- The newest conversations, one click from going on -->
+              <!-- The newest conversations, one click from going on; each
+                   marked while its run goes, when it failed, or when a reply
+                   landed that nobody has seen -->
               <section
                 v-if="recent.length"
                 class="home-panel flex flex-col overflow-hidden"
                 data-test-id="home-recent"
               >
-                <div class="flex h-10 items-center px-4">
+                <div class="flex h-10 items-center gap-2 px-4">
                   <span class="text-xs font-semibold uppercase tracking-widest text-muted-color">
                     {{ $t('home.today.continue') }}
                   </span>
+                  <Button
+                    size="small"
+                    class="ml-auto !p-0"
+                    :label="$t('home.today.open')"
+                    variant="link"
+                    data-test-id="home-recent-open"
+                    @click="router.push('/assistant')"
+                  />
                 </div>
                 <button
                   v-for="item in recent"
@@ -172,6 +182,26 @@
                   <i class="pi pi-comment mt-1 text-xs text-muted-color" aria-hidden="true" />
                   <span class="min-w-0 flex-1 whitespace-normal break-words text-body">
                     {{ item.label }}
+                  </span>
+                  <span class="mt-1 grid h-4 w-3 shrink-0 place-items-center">
+                    <i
+                      v-if="item.running"
+                      class="pi pi-spin pi-spinner text-xs text-primary"
+                      :aria-label="recentLabels.working"
+                      data-test-id="home-recent-running"
+                    />
+                    <i
+                      v-else-if="item.failed"
+                      class="pi pi-exclamation-triangle text-xs text-red-600"
+                      :aria-label="recentLabels.failed"
+                      data-test-id="home-recent-failed"
+                    />
+                    <span
+                      v-else-if="item.unseen"
+                      class="h-2 w-2 rounded-full bg-primary"
+                      :aria-label="recentLabels.newReply"
+                      data-test-id="home-recent-unseen"
+                    />
                   </span>
                   <span class="text-caption">{{ item.when }}</span>
                 </button>
@@ -191,10 +221,12 @@ import {
   sidebarAgents,
   resolveAppUrl,
   hue,
+  makeAgentChatTranslations,
   resourceKind,
   useAgentChatStore,
   useApplicationsStore,
   useBrandLogo,
+  useConversationList,
   useNotificationsStore,
   useOpenNotification,
   useRBACStore,
@@ -369,11 +401,6 @@ watch(
   { immediate: true },
 )
 
-const firstQuestion = conv =>
-  String((conv.messages || []).find(m => m.role === 'user' && m.content)?.content || '')
-    .replace(/\s+/g, ' ')
-    .trim()
-
 function when(at) {
   const d = new Date(at)
   if (Number.isNaN(d.getTime())) return ''
@@ -382,25 +409,24 @@ function when(at) {
     : d.toLocaleDateString(locale.value, { day: 'numeric', month: 'short' })
 }
 
+// The Assistant list's own rows (useConversationList), newest first; one
+// asked but not stored yet counts as newest.
+const conversations = useConversationList({
+  agents: () => (assistantOpen.value ? agentStore.availableAgents : []),
+  translations: () => makeAgentChatTranslations(t, 'agent.sidebar.'),
+})
+const recentLabels = conversations.labels
+
 const recent = computed(() =>
-  (assistantOpen.value ? agentIDs.value : [])
-    .flatMap(agentID =>
-      agentStore.getHistory(agentID).map(conv => ({
-        key: String(conv.aiConversationID),
-        agentID,
-        conv,
-        label: conv.title || firstQuestion(conv) || t('home.recent.untitled'),
-        at: conv.updatedAt || conv.createdAt,
-      })),
-    )
-    .sort((a, b) => new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime())
+  [...conversations.items.value]
+    .map(item => ({ ...item, at: item.time ? new Date(item.time).getTime() : Infinity }))
+    .sort((a, b) => b.at - a.at)
     .slice(0, 3)
-    .map(item => ({ ...item, when: when(item.at) })),
+    .map(item => ({ ...item, when: Number.isFinite(item.at) ? when(item.at) : '' })),
 )
 
 function openRecent(item) {
-  agentStore.setActiveAgentID(item.agentID)
-  agentStore.openConversationFromHistory(item.agentID, item.conv)
+  conversations.pick(item)
   openChat()
 }
 

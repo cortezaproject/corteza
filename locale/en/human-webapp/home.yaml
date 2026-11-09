@@ -46,8 +46,6 @@ greeting:
   afternoon: Good afternoon
   evening: Good evening
   morning: Good morning
-recent:
-  untitled: New conversation
 saveError: Your choice could not be saved
 search:
   placeholder: Search records, people and applications…

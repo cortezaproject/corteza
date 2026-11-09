@@ -2567,7 +2567,7 @@
       "t": "2026-11-07"
     },
     "client/web/unify/src/sections/home/views/Home.vue": {
-      "h": "833af2353617",
+      "h": "1be874c72e10",
       "doc": "client/web/unify/src/sections/home/views/Home.intent.md",
       "t": "2026-11-09"
     },
@@ -4372,7 +4372,7 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/index.ts": {
-      "h": "1846b0e3522a",
+      "h": "ee93ed62baeb",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-11-09"
     },
@@ -6232,7 +6232,7 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "6b2516f5f1a0",
+      "h": "197a2af5d9c1",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-11-09"
     },

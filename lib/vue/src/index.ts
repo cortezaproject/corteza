@@ -165,6 +165,7 @@ export {
   CChatMessages,
   CConversationTabs,
   makeAgentChatTranslations,
+  useConversationList,
 } from './components'
 export type { AgentChatTranslations } from './components/agent/translations'
 export { sidebarAgents } from './components/agent/sidebarAgents'

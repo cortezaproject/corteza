@@ -128,7 +128,11 @@ The applications are in the topbar's app selector.
   all opens the notifications sidebar.
 - Continue: the three newest conversations across the agents the drawer
   offers (`sidebarAgents`, read here since the topbar's assistant button is
-  not on Home), each with when, opening on the Assistant's page.
+  not on Home), as the Assistant's list has them (`useConversationList`),
+  each with when and that list's marker: a spinner while its run goes, ⚠
+  when its last turn did not finish, a dot for a reply nobody has seen. A
+  row opens its conversation on the Assistant's page; Open in the header
+  opens the page on its latest one.
 
 ## Routes
 

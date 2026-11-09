@@ -83,7 +83,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   the stored one replaces it.
 - `conversationList.ts` — `useConversationList`: the rows the list shows
   for a set of agents, and what picking, starting and deleting one does to
-  the store; `firstQuestion` and `conversationName`.
+  the store; `firstQuestion` and `conversationName`. Exported, for Home's
+  Continue.
 - `CAgentConversations.vue` — that list on its own, over the drawer's agents,
   always open, for a host that shows it beside a chat of its own (the
   Assistant page's sidebar). Its rows name no agent; the chat's header does. Each

@@ -161,7 +161,8 @@ instance up for someone who can, a once-only welcome for everyone else.
   runs the drawer's assistant once for a draft (`agentExec`, which keeps the
   conversation in the person's history); `useAgentChatStore` (the
   agents when it holds none, each agent's history, `queuePrompt`, opening a
-  past conversation) and `useRightSidebarStore` (opens `notifications`).
+  past conversation), `useConversationList` (Continue's rows) and
+  `useRightSidebarStore` (opens `notifications`).
 
 ## When changing this
 
