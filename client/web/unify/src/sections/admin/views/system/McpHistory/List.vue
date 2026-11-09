@@ -217,8 +217,8 @@ const fields = [
 ]
 
 const rangeOptions = [
-  { value: 'any', label: t(`${P}.filters.allTime`) },
   ...RANGES.map(([value]) => ({ value, label: t(`project.console.eventLog.ranges.${value}`) })),
+  { value: 'any', label: t(`${P}.filters.allTime`) },
 ]
 
 const statusOptions = MCP_STATUSES.map(value => ({ value, label: t(`${P}.status.${value}`) }))
