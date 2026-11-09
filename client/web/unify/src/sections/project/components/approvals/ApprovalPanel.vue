@@ -10,6 +10,12 @@
       :editable="isDraft"
       @back="$emit('close')"
     >
+      <template v-if="emergency" #description>
+        <span class="max-sm:hidden mx-1" aria-hidden="true">·</span>
+        <CTypeChip hue="red" filled icon="pi pi-bolt" data-test-id="approval-emergency">
+          {{ $t(`${INBOX}.emergency`) }}
+        </CTypeChip>
+      </template>
       <template #tags>
         <StatusPill :tone="TONE[item.state]" :icon="ICON[item.state]">
           {{ stateText }}
@@ -41,27 +47,13 @@
         </p>
 
         <section :class="CARD" data-test-id="approval-context">
-          <div class="flex flex-wrap items-center gap-2">
-            <CTypeChip :icon="stage?.icon" data-test-id="approval-context-type">
-              {{ $t(`${INBOX}.kind`) }}
-            </CTypeChip>
-            <CTypeChip
-              v-if="emergency"
-              hue="red"
-              filled
-              icon="pi pi-bolt"
-              data-test-id="approval-emergency"
-            >
-              {{ $t(`${INBOX}.emergency`) }}
-            </CTypeChip>
-          </div>
           <dl
             class="grid gap-x-4 gap-y-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))]"
             data-test-id="approval-facts"
           >
-            <div v-for="f in facts" :key="f.key" class="flex flex-col gap-0.5 min-w-0">
+            <div v-for="f in facts" :key="f.key" class="flex flex-col gap-1 min-w-0">
               <dt :class="LABEL">{{ f.label }}</dt>
-              <dd class="text-item-title" :data-test-id="`approval-fact-${f.key}`">
+              <dd :class="VALUE" :data-test-id="`approval-fact-${f.key}`">
                 {{ f.value }}
                 <span
                   v-if="f.clock"
@@ -261,7 +253,9 @@ const BASE = 'project.console.gates'
 const INBOX = 'project.console.approvals'
 
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
-const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
+// A field's label and a read-only value, as a form's own fields draw them.
+const LABEL = 'text-sm font-semibold uppercase tracking-wide text-muted-color'
+const VALUE = 'text-base text-color whitespace-normal break-words'
 const QUOTE = {
   back: 'border-red-300 dark:border-red-700',
   signed: 'border-green-300 dark:border-green-700',
@@ -312,9 +306,14 @@ const gate = computed(() => view.value?.gates.find(g => g.key === props.item.gat
 
 const gateLine = computed(() => t(`${BASE}.line.title`, { gate: gateTitle(props.item.gate) }))
 
-// The note's first line, else the gate; the gate goes under a note's title.
+// The note's first line, else the gate; under it the kind, then the gate
+// when a note took the title.
 const title = computed(() => markdownLine(props.item.note) || gateLine.value)
-const subtitle = computed(() => (markdownLine(props.item.note) ? gateLine.value : ''))
+const subtitle = computed(() =>
+  [t(`${INBOX}.kind`), markdownLine(props.item.note) ? gateLine.value : '']
+    .filter(Boolean)
+    .join(' · '),
+)
 
 const versionLabel = computed(() =>
   t(
