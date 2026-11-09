@@ -112,6 +112,10 @@ instance up for someone who can, a once-only welcome for everyone else.
   the Service Desk; their reminders up to the end of today, for everyone.
   `putOff` keeps what the person put off in `sessionStorage`
   (`home.today.later`).
+- `composables/useItemTile.js` — a Today item's kind as the Now card, the
+  After list and the day line draw it: its Service Desk section's icon and
+  hue for a request, the project's for an approval, the reminder's, and the
+  kind's name.
 - `composables/useInstanceSetup.js` — the instance facts, each read only with
   its step's permission: an LLM provider exists, `smtp.servers` has a host,
   `auth.internal.signup.enabled` (never stored reads as closed) and

@@ -2432,7 +2432,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/NowCard.vue": {
-      "h": "0b192e032442",
+      "h": "cf37da8ad977",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -2472,7 +2472,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/ThenRow.vue": {
-      "h": "64a375da2a22",
+      "h": "b13b65ed2599",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -2525,6 +2525,11 @@
       "h": "4d0f8446c792",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-06"
+    },
+    "client/web/unify/src/sections/home/composables/useItemTile.js": {
+      "h": "278635e794e5",
+      "doc": "client/web/unify/src/sections/home/home.intent.md",
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/composables/useOnboarding.js": {
       "h": "b9e0465beb07",

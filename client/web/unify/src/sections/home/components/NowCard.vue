@@ -68,13 +68,12 @@
 
 <script setup>
 import { markdownLine } from '@planetcrust/human-js'
-import { components, resourceKind } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { typeSection } from '../../project/config/requests'
-import { stageByKey } from '../../project/config/stages'
 import { useRoleText } from '../../project/composables/useRoleText'
 import RequestSlaClock from '../../project/components/requests/RequestSlaClock.vue'
+import { useItemTile } from '../composables/useItemTile'
 import { firstName } from '../greeting'
 import { itemRoute } from '../yourWork'
 import NowActions from './NowActions.vue'
@@ -95,6 +94,7 @@ const emit = defineEmits(['go', 'later', 'done'])
 const $SystemAPI = inject('$SystemAPI')
 const { t, locale } = useI18n()
 const { stageName } = useRoleText()
+const tileOf = useItemTile()
 
 const T = 'project.console.requests'
 const request = computed(() => props.item.row?.request || {})
@@ -110,28 +110,7 @@ const day = at =>
     minute: '2-digit',
   })
 
-const MANAGE = stageByKey('manage').sections
-const chip = computed(() => {
-  if (props.item.kind === 'request') {
-    const cat = MANAGE.find(s => s.key === typeSection(request.value.type))
-    return {
-      icon: cat?.icon || resourceKind('system:project-request')?.icon,
-      hue: cat?.hue || 'gray',
-      label: t(`${T}.kinds.${request.value.type}`),
-    }
-  }
-  if (props.item.kind === 'approval')
-    return {
-      icon: resourceKind('system:project')?.icon,
-      hue: 'violet',
-      label: stageName(approval.value.gate),
-    }
-  return {
-    icon: resourceKind('system:reminder')?.icon || 'pi pi-clock',
-    hue: 'amber',
-    label: t('home.today.reminder'),
-  }
-})
+const chip = computed(() => tileOf(props.item))
 
 const title = computed(() => {
   if (props.item.kind === 'request') return request.value.title

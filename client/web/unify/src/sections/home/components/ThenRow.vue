@@ -19,14 +19,13 @@
 
 <script setup>
 import { markdownLine } from '@planetcrust/human-js'
-import { components, resourceKind } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { typeSection } from '../../project/config/requests'
 import { firstName } from '../greeting'
-import { stageByKey } from '../../project/config/stages'
 import { useRoleText } from '../../project/composables/useRoleText'
 import { useSlaText } from '../../project/components/requests/useSla'
+import { useItemTile } from '../composables/useItemTile'
 
 const { CIconTile, CPill } = components
 
@@ -45,39 +44,14 @@ defineEmits(['go'])
 
 const { t, locale } = useI18n()
 const { stageName } = useRoleText()
+const tileOf = useItemTile()
 const { duration } = useSlaText()
 
 const T = 'project.console.requests'
-const MANAGE = stageByKey('manage').sections
 
 const time = at =>
   new Date(at).toLocaleTimeString(locale.value, { hour: 'numeric', minute: '2-digit' })
 const day = at => new Date(at).toLocaleDateString(locale.value, { weekday: 'long' })
-
-// The kind's icon and hue, as its Service Desk section or stage shows it,
-// and its name.
-function tileOf(item) {
-  if (item.kind === 'request') {
-    const r = item.row.request
-    const cat = MANAGE.find(s => s.key === typeSection(r.type))
-    return {
-      icon: cat?.icon || resourceKind('system:project-request')?.icon,
-      hue: cat?.hue || 'gray',
-      label: t(`${T}.kinds.${r.type}`),
-    }
-  }
-  if (item.kind === 'approval')
-    return {
-      icon: resourceKind('system:project')?.icon,
-      hue: 'violet',
-      label: stageName(item.approval.gate),
-    }
-  return {
-    icon: resourceKind('system:reminder')?.icon || 'pi pi-clock',
-    hue: 'amber',
-    label: t('home.today.reminder'),
-  }
-}
 
 function titleOf(item) {
   if (item.kind === 'request') return item.row.request.title
