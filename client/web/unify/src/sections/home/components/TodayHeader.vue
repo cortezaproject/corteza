@@ -82,7 +82,6 @@
             type="button"
             class="absolute top-[18.5px] -translate-x-1/2 cursor-pointer rounded-md border-0 bg-transparent p-0 transition-transform"
             :class="[
-              pin.state === 'late' ? 'ring-2 ring-[var(--p-orange-500)]' : '',
               pin.state === 'due' && pin.at < now && hovered !== pin.key ? 'opacity-50' : '',
               hovered === pin.key ? 'z-10 scale-125' : '',
             ]"

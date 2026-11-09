@@ -63,8 +63,8 @@ The applications are in the topbar's app selector.
     waiting it says so, or how much was done today;
   - the day line from 08 to 18, inset from the ends of its track: the hours
     above it as the locale writes a time, the time now as a tick, and on it
-    a pin per thing late (its kind's tile ringed in orange, at its deadline
-    or the line's start), due today (its kind's tile, faded once past) and
+    a pin per thing late (its kind's tile at its deadline or the line's
+    start, its label in orange), due today (its kind's tile, faded once past) and
     done today (a green square check, when it was done); each pin opens its
     item and names it in a tooltip, its label under the line in one of two
     lanes by its measured width (a label that fits in neither is left out,
