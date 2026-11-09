@@ -120,14 +120,13 @@
               lanes[i] === 1 ? 'top-[66px]' : 'top-[48px]',
               hovered === pin.key ? 'underline underline-offset-2' : '',
               lanes[i] === undefined || lanes[i] < 0 ? 'invisible' : '',
-              pin.pos > 0.92 ? '-translate-x-full' : pin.pos < 0.08 ? '' : '-translate-x-1/2',
               pin.state === 'late'
                 ? 'text-[var(--p-orange-700)] dark:text-[var(--p-orange-400)]'
                 : pin.state === 'done'
                   ? 'text-muted-color'
                   : 'text-color',
             ]"
-            :style="{ left: pct(pin.pos) }"
+            :style="labelStyle(pin)"
             aria-hidden="true"
             data-test-id="home-today-pin-label"
             @click="$emit('go', pin.item)"
@@ -234,6 +233,18 @@ const hours = computed(() => {
   return out
 })
 
+// Where a label sits against its pin, in pixels from the pin's centre: under
+// the middle of it, or near either end of the line flush with the tile's
+// outer edge so the text lines up with the icon.
+const TILE = 24
+const labelShift = (pin, w) => (pin.pos < 0.08 ? -TILE / 2 : pin.pos > 0.92 ? TILE / 2 - w : -w / 2)
+const labelStyle = pin => ({
+  left: pct(pin.pos),
+  transform: `translateX(${
+    pin.pos < 0.08 ? `-${TILE / 2}px` : pin.pos > 0.92 ? `calc(-100% + ${TILE / 2}px)` : '-50%'
+  })`,
+})
+
 // Each label's lane under the line, from where it actually spans: one that
 // fits in neither lane is left out, and its pin keeps its tooltip.
 // How far the span's ends sit in from the track's ends, in pixels.
@@ -250,7 +261,7 @@ function placeLabels() {
     props.line.pins.map((pin, i) => {
       const w = labelEls[i]?.offsetWidth || 0
       const x = pin.pos * width
-      const left = pin.pos < 0.08 ? x : pin.pos > 0.92 ? x - w : x - w / 2
+      const left = x + labelShift(pin, w)
       return { left, right: left + w }
     }),
   )

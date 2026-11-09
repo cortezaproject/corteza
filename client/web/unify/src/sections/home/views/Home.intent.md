@@ -68,7 +68,8 @@ The applications are in the topbar's app selector.
     a pin per thing late (its kind's tile at its deadline, or the line's
     start when that was before today, its label in orange), due today (its kind's tile, faded once past) and
     done today (a green square check, when it was done); each pin opens its
-    item and names it in a tooltip, its label under the line in one of two
+    item and names it in a tooltip, its label under the line (centred on
+    its pin, or near either end flush with the tile's outer edge) in one of two
     lanes by its measured width (a label that fits in neither is left out,
     and on a phone every one is), and a pin and its label answer each
     other's hover.
