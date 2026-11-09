@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { join, dirname, relative } from 'node:path'
+import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import yaml from 'js-yaml'
 
@@ -14,7 +14,6 @@ import yaml from 'js-yaml'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '../../../..')
-const self = relative(root, fileURLToPath(import.meta.url))
 
 // vue-i18n's own compiler, reached through vue-i18n so it is the same version.
 const fromVueI18n = createRequire(createRequire(import.meta.url).resolve('vue-i18n'))
@@ -24,19 +23,19 @@ const { baseCompile } = createRequire(fromVueI18n.resolve('@intlify/core-base'))
 
 const BARE = /(?<![@\w}])Human(?!\w)/g
 
-// "Human" meaning a person, not the product.
-const PERSON =
-  /^(-readable|-written|-facing|\s+[Oo]versight|\s+Dignity|\s+[Rr]eview|\s+Time Released|\s+Attention Freed|\s+Rights|\s+intervention|\s+override|\s+fallback)/
-
-// Files where "Human:" is the chat-transcript role label a prompt injection opens with.
-const ROLE_LABEL = new Set([
-  'server/pkg/inputguard/patterns.go',
-  'server/pkg/inputguard/inputguard_test.go',
-  'server/system/agentic/guard/builtin_test.go',
-])
-
-// Third-party code.
-const SKIPPED = /^extra\/|(^|\/)vendor\/|(^|\/)node_modules\//
+// The exceptions, shared with dev_commit_create's check: words that make
+// "Human" a person, files where "Human:" is a prompt's role label, and what is
+// not ours to rename.
+const rules = JSON.parse(readFileSync(join(root, 'dev/mcp/tools/brand-name.json'), 'utf8'))
+const escape = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const PERSON = new RegExp(
+  `^(${rules.person.map(w => (w.startsWith('-') ? escape(w) : `\\s+${escape(w)}`)).join('|')})`,
+)
+const ROLE_LABEL = new Set(rules.roleLabelFiles)
+const skipped = f =>
+  rules.checkerFiles.includes(f) ||
+  rules.skippedRoots.some(r => f.startsWith(r)) ||
+  f.split('/').some(seg => rules.skippedSegments.includes(seg))
 
 function bareMentions(file, text) {
   const found = []
@@ -69,7 +68,7 @@ describe('the product name', () => {
       maxBuffer: 1e8,
     })
       .split('\0')
-      .filter(f => f && f !== self && !SKIPPED.test(f))
+      .filter(f => f && !skipped(f))
 
     const found = []
     for (const file of files) {

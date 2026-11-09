@@ -1,0 +1,30 @@
+{
+  "person": [
+    "-readable",
+    "-written",
+    "-facing",
+    "oversight",
+    "Oversight",
+    "Dignity",
+    "review",
+    "Review",
+    "Time Released",
+    "Attention Freed",
+    "Rights",
+    "intervention",
+    "override",
+    "fallback"
+  ],
+  "roleLabelFiles": [
+    "server/pkg/inputguard/patterns.go",
+    "server/pkg/inputguard/inputguard_test.go",
+    "server/system/agentic/guard/builtin_test.go"
+  ],
+  "skippedRoots": ["extra/"],
+  "skippedSegments": ["vendor", "node_modules"],
+  "checkerFiles": [
+    "dev/mcp/tools/brandname.go",
+    "dev/mcp/tools/brandname_test.go",
+    "client/web/unify/src/brand-name.test.js"
+  ]
+}

@@ -112,8 +112,9 @@ in CI; `check --changed` is the scoped form.
   docs, prompts, comments, dev notes. In a webapp message it is
   `{'@'}Human` (vue-i18n reserves `@`), and a YAML or frontmatter value that
   starts with `@` is quoted. The word meaning a person (oversight, dignity,
-  review) keeps its plain form.
-  `client/web/unify/src/brand-name.test.js` holds both.
+  review) keeps its plain form, listed in `dev/mcp/tools/brand-name.json`.
+  `client/web/unify/src/brand-name.test.js` holds both, and
+  `dev_commit_create` warns on a commit that adds either.
 - **Square chips name a type, rounded pills a status**: what kind of thing
   something is (a field type, a record page's module, a kind) is a square
   `CTypeChip`; a state it is in (Hidden, Draft, Active, Enabled) is a rounded

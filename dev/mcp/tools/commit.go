@@ -59,7 +59,8 @@ func registerCommit(reg *mcpkit.Registry, root string) {
 					"attribution of any kind, formatting applied before staging. It refuses rather than fixing "+
 					"a message for you, because the subject is the author's to write, and warns rather than "+
 					"refuses where only judgement can tell (unrelated changes sharing a commit, an intent "+
-					"change missing from one). The two halves it cannot check, from that same section: commit "+
+					"change missing from one, an added line naming the product other than @Human or putting "+
+					"a raw @ in a webapp message). The two halves it cannot check, from that same section: commit "+
 					"without being asked but only once nothing on the issue is still open, and push nothing.",
 			),
 			mcp.WithString("subject", mcp.Required(), mcp.Description(
@@ -171,6 +172,7 @@ func commit(ctx context.Context, root string, in commitInput) (*mcp.CallToolResu
 
 	out.Warnings = append(out.Warnings, checkAtomic(out.Files)...)
 	out.Warnings = append(out.Warnings, checkIntentPaired(ctx, root, out.Files)...)
+	out.Warnings = append(out.Warnings, checkBrandName(ctx, root, out.Files)...)
 
 	message := in.Subject
 	if in.Body != "" {
