@@ -7,20 +7,23 @@
   >
     <CIconTile :icon="tile.icon" :hue="tile.hue" tile="soft" size="sm" />
     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span class="whitespace-normal break-words text-item-title">
-        {{ title }}
-        <CEntityTag
-          v-if="project"
-          class="ml-1 align-middle"
-          :name="project.name"
-          :icon="project.icon"
-          :hue="project.hue"
-          :data-test-id="`${testId}-project`"
-        />
-      </span>
-      <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span class="text-caption">{{ sub }}</span>
-        <CPill v-if="pill" :tone="pill.tone">{{ pill.text }}</CPill>
+      <span class="whitespace-normal break-words text-item-title">{{ title }}</span>
+      <span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption">
+        <span>{{ tile.label }}</span>
+        <template v-if="project">
+          <span aria-hidden="true">·</span>
+          <CEntityTag
+            :name="project.name"
+            :icon="project.icon"
+            :hue="project.hue"
+            :data-test-id="`${testId}-project`"
+          />
+        </template>
+        <template v-if="sub">
+          <span aria-hidden="true">·</span>
+          <span>{{ sub }}</span>
+        </template>
+        <CPill v-if="pill" class="ml-0.5" :tone="pill.tone">{{ pill.text }}</CPill>
       </span>
     </span>
   </button>
@@ -40,9 +43,9 @@ import { useSlaText } from '../../project/components/requests/useSla'
 
 const { CEntityTag, CIconTile, CPill } = components
 
-// One item of Today's queue as a row: its kind's soft icon tile, its title
-// with its project after it, then a request's reference, the kind with its
-// status or who asked, and its time or priority in a pill on that same line.
+// One item of Today's queue as a row: its kind's soft icon tile and title,
+// and under the title the kind, its project, a request's reference with its
+// status or who asked for an approval, and its time or priority in a pill.
 const props = defineProps({
   item: { type: Object, required: true },
   names: { type: Object, default: () => ({}) },
@@ -103,12 +106,11 @@ function titleOf(item) {
   )
 }
 
-// A request's reference, the kind by name, then its status or who asked.
+// After the kind and project: a request's reference and status, or who asked.
 function subOf(item) {
-  const kind = tileOf(item).label
   if (item.kind === 'request') {
     const r = item.row.request
-    return [r.ref, kind, t(`${T}.statuses.${r.status}`)].filter(Boolean).join(' · ')
+    return [r.ref, t(`${T}.statuses.${r.status}`)].filter(Boolean).join(' · ')
   }
   if (item.kind === 'approval') {
     const name = firstName(props.names[String(item.approval.requestedBy)])
@@ -116,9 +118,9 @@ function subOf(item) {
     const asked = name
       ? t('home.today.reason.approval', { name, when })
       : t('home.today.reason.approvalNoName', { when })
-    return `${kind} · ${asked}`
+    return asked
   }
-  return kind
+  return ''
 }
 
 function pillOf(item) {

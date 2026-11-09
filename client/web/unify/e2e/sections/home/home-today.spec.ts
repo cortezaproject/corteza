@@ -233,12 +233,12 @@ test('today says what waits, puts the late request first and opens it', async ({
   await expect(byTestId(page, 'home-today-done')).toContainText('1')
 
   // Now: the breached request, with its latest message.
-  // The title, then its project; the reference leads the line under it.
-  await expect(byTestId(page, 'home-now-title')).toHaveText(
-    /^INC-9001 title\s*Recruiting Portal\s*$/,
-  )
+  // Under the title: the kind, its project, the reference, then the rest.
+  await expect(byTestId(page, 'home-now-title')).toHaveText('INC-9001 title')
   await expect(byTestId(page, 'home-now-project')).toHaveText('Recruiting Portal')
-  await expect(byTestId(page, 'home-now-kind')).toContainText('INC-9001 · Incident')
+  await expect(byTestId(page, 'home-now-kind')).toHaveText(
+    /^Incident\s*·\s*Recruiting Portal\s*·\s*INC-9001 · Assigned/,
+  )
   await expect(byTestId(page, 'home-now-sla-9001-state')).toContainText('Breached')
   await expect(byTestId(page, 'home-now')).not.toContainText('Past its deadline')
   await expect(byTestId(page, 'home-now-latest')).toContainText(
@@ -266,7 +266,7 @@ test('today says what waits, puts the late request first and opens it', async ({
   const waitingRow = byTestId(page, 'home-then-waiting-item')
   await expect(waitingRow).toHaveCount(1)
   await expect(waitingRow).toContainText('INC-9004')
-  await expect(waitingRow).toContainText('Incident ·')
+  await expect(waitingRow).toContainText(/Incident\s*·\s*Recruiting Portal\s*·\s*INC-9004/)
 
   // The Ask box names what waits.
   await expect(byTestId(page, 'home-ask-suggestion').first()).toContainText('Summarise INC-9001')
@@ -366,9 +366,7 @@ test('the Now card acts in place and puts things off', async ({ page }) => {
 
   // Not now: the next thing comes up, the request goes to the end of Then.
   await byTestId(page, 'home-now-later').click()
-  await expect(byTestId(page, 'home-now-title')).toHaveText(
-    /^Ready for sign-off\s*Recruiting Portal\s*$/,
-  )
+  await expect(byTestId(page, 'home-now-title')).toHaveText('Ready for sign-off')
   await expect(byTestId(page, 'home-now-kind')).toContainText('Asked by Maja')
   await expect(byTestId(page, 'home-then-item').last()).toContainText('INC-9001')
 

@@ -23,17 +23,25 @@
           data-test-id="home-now-title"
         >
           {{ title }}
-          <CEntityTag
-            v-if="project"
-            class="ml-1 align-middle"
-            :name="project.name"
-            :icon="project.icon"
-            :hue="project.hue"
-            data-test-id="home-now-project"
-          />
         </h2>
-        <span class="text-caption" data-test-id="home-now-kind">
-          {{ kindLine }}
+        <span
+          class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption"
+          data-test-id="home-now-kind"
+        >
+          <span>{{ chip.label }}</span>
+          <template v-if="project">
+            <span aria-hidden="true">·</span>
+            <CEntityTag
+              :name="project.name"
+              :icon="project.icon"
+              :hue="project.hue"
+              data-test-id="home-now-project"
+            />
+          </template>
+          <template v-if="rest">
+            <span aria-hidden="true">·</span>
+            <span>{{ rest }}</span>
+          </template>
         </span>
       </div>
     </div>
@@ -207,11 +215,9 @@ watch(
 
 const project = computed(() => projectOf(props.item, props.projects))
 
-// A request's reference, then the kind and what follows it.
-const kindLine = computed(() =>
-  [props.item.kind === 'request' && request.value.ref, chip.value.label, subtitle.value]
-    .filter(Boolean)
-    .join(' · '),
+// After the kind and project: a request's reference, then the rest.
+const rest = computed(() =>
+  [props.item.kind === 'request' && request.value.ref, subtitle.value].filter(Boolean).join(' · '),
 )
 
 // Where the item is worked, opened from the card's corner.
