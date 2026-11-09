@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-full px-2 pb-4" data-test-id="project-sidebar">
+  <div class="flex flex-col h-full px-3 pb-4" data-test-id="project-sidebar">
     <CGroupedNav
       class="flex-1"
       :groups="groups"

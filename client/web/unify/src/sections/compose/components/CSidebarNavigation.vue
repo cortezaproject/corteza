@@ -2,7 +2,7 @@
   <!-- The nav scrolls its own rows under a search box that stays put; the admin
        panel sits at the foot while the pages leave room and travels with them
        once they do not. -->
-  <div class="flex flex-col min-h-0 px-2 pb-4">
+  <div class="flex flex-col min-h-0 px-3 pb-4">
     <CGroupedNav
       class="flex-1"
       :groups="groups"

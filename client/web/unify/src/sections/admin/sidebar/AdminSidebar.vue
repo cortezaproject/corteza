@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-full overflow-y-auto px-2 pb-4">
+  <div class="flex flex-col h-full overflow-y-auto px-3 pb-4">
     <CGroupedNav :groups="groups" :current="current" />
   </div>
 </template>
