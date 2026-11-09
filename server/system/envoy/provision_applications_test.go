@@ -32,5 +32,5 @@ func TestProvisionApplicationsDescribed(t *testing.T) {
 		require.NotEmpty(t, app.Meta.Description, "%s has no description", app.Name)
 		require.True(t, groups[app.Unify.Group], "%s has group %q", app.Name, app.Unify.Group)
 	}
-	require.Equal(t, 7, listed, "the listed built-in applications")
+	require.Equal(t, 8, listed, "the listed built-in applications")
 }

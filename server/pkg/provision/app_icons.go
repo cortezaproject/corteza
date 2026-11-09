@@ -15,16 +15,17 @@ type appTile struct{ icon, color string }
 // builtinAppTiles are the tiles of the shipped applications, by their URL, in
 // the hue of the area each opens (lib/vue CONCERN_HUES and RESOURCE_KINDS).
 var builtinAppTiles = map[string]appTile{
-	"home":     {"pi pi-home", "blue"},
-	"project":  {"pi pi-folder", "blue"},
-	"desk":     {"pi pi-ticket", "amber"},
-	"agentic":  {"pi pi-sparkles", "violet"},
-	"chatbot":  {"pi pi-comments", "violet"},
-	"taq":      {"pi pi-bolt", "orange"},
-	"workflow": {"pi pi-sitemap", "orange"},
-	"compose":  {"pi pi-box", "indigo"},
-	"admin":    {"pi pi-cog", "slate"},
-	"one":      {"pi pi-th-large", "teal"},
+	"home":      {"pi pi-home", "blue"},
+	"project":   {"pi pi-folder", "blue"},
+	"desk":      {"pi pi-ticket", "amber"},
+	"assistant": {"pi pi-sparkles", "violet"},
+	"agentic":   {"pi pi-sparkles", "violet"},
+	"chatbot":   {"pi pi-comments", "violet"},
+	"taq":       {"pi pi-bolt", "orange"},
+	"workflow":  {"pi pi-sitemap", "orange"},
+	"compose":   {"pi pi-box", "indigo"},
+	"admin":     {"pi pi-cog", "slate"},
+	"one":       {"pi pi-th-large", "teal"},
 }
 
 var defaultAppTile = appTile{types.DefaultApplicationIcon, types.DefaultApplicationColor}

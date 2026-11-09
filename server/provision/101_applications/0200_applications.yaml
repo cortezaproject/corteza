@@ -36,6 +36,19 @@ applications:
       url: desk/
       group: run
 
+  - name: Assistant
+    (envoy): { skipIf: '!missing' }
+    meta:
+      icon: pi pi-sparkles
+      color: violet
+      description: Ask questions and get work done with your AI assistant
+    enabled: true
+    weight: 2
+    unify:
+      listed: true
+      url: assistant/
+      group: run
+
   - name: Agentic
     (envoy): { skipIf: '!missing' }
     meta:
