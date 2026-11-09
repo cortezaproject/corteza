@@ -31,7 +31,7 @@ given `open` on it with `system_project_permission_allow`, alongside `app` →
 To change an app later, read it with `system_application_source_get` (for a
 project's app, `system_project_application_source_get`, and patch it with
 `system_project_application_source_set`) and send a patch: `old_string`
-copied exactly from what came back, with `new_string`. Somebody may have edited the page in Human since you wrote it, so patch what
+copied exactly from what came back, with `new_string`. Somebody may have edited the page in @Human since you wrote it, so patch what
 the source tool returns rather than what you remember sending.
 `old_string` must match exactly once, so include the surrounding lines. Sending
 the whole file again is right only for a rewrite.
@@ -62,7 +62,7 @@ declares.
 5. Give the user the link.
 
 A public page is written like any other, with three differences: there is no
-viewer (`human.user()` answers null, so nothing greets or picks by it), no Human
+viewer (`human.user()` answers null, so nothing greets or picks by it), no @Human
 around it (`records.open` and `navigate` are refused, so the page finishes on
 its own, with a thank-you state), and nothing asks before a change (the page's
 own button is the visitor's agreement, so its label says what happens).

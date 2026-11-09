@@ -168,14 +168,14 @@ func TestSearchMatching(t *testing.T) {
 
 // TestSearchRanking pins the three defects measured against the live surface:
 // a one-letter word matched every tool, ties fell through to alphabetical order
-// so automation_* always won, and a word Human does not use could not reach the
+// so automation_* always won, and a word @Human does not use could not reach the
 // tool that answers it however the description was written.
 func TestSearchRanking(t *testing.T) {
 	m := searchFixture(t)
 
 	t.Run("a keyword reaches a tool whose name does not contain the word", func(t *testing.T) {
 		got := names(m.searchTools("dashboard", Scope{}))
-		require.NotEmpty(t, got, "a word Human does not use must still find the tool that answers it")
+		require.NotEmpty(t, got, "a word @Human does not use must still find the tool that answers it")
 		assert.Equal(t, "compose_chart_create", got[0])
 	})
 

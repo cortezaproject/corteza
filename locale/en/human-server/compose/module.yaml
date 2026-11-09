@@ -7,7 +7,7 @@ errors:
   nameNotUnique: name not unique
   fieldNameReserved: field name reserved
   fieldNameInvalid: The field name {{field}} holds a dash or a dot, which record filters can't name. Use letters, digits and underscores.
-  fieldKindUnknown: "The field {{field}} has the type {{kind}}, which Human does not have. Use one of: {{kinds}}."
+  fieldKindUnknown: "The field {{field}} has the type {{kind}}, which @Human does not have. Use one of: {{kinds}}."
   defaultSchemaAlteration: "The fields {{fields}} would need their own columns in the shared record table, which can't be added. Leave their data store encoding at the default (JSON), or move the module to its own data store."
   fieldLocked: The field {{field}} already has records saved in it, here or in the project's live version, so its name, its type and the module it links to can't be changed. Add a new field instead.
   optionValuesUnmoved: Records hold the option {{option}} of the field {{field}}, which this change removes. Say where their values go, another option or cleared, in the field's optionMoves.

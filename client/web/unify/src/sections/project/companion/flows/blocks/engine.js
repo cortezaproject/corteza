@@ -215,7 +215,7 @@ export const duplicateOf = r =>
       (b.moduleID || (r.spec.module === 'page' ? r.page.moduleID : '')) === r.module.moduleID,
   )
 
-// The issues Human's own block class finds in `options`; empty when the block
+// The issues @Human's own block class finds in `options`; empty when the block
 // would render.
 export const blockIssues = (kind, options) =>
   compose.PageBlockMaker({ kind, options: JSON.parse(JSON.stringify(options || {})) }).validate()
@@ -298,7 +298,7 @@ export const partsOf = (r, made) =>
     : [{ title: r.title, w: r.a.w, options: r.spec.options(r, made) }]
 
 // What keeps the block from being added: a dependency it cannot do without,
-// then what its own answers leave wrong, then what Human's block class still
+// then what its own answers leave wrong, then what @Human's block class still
 // finds. Empty when it can be added.
 export const gateOf = (r, step = 0) => {
   if (r.blocked.length) return r.blocked[0].gate || r.blocked[0].value

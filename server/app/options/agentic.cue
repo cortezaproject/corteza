@@ -11,7 +11,7 @@ agentic: schema.#optionsGroup & {
 	options: {
 		mcp_server_name: {
 			description:  "MCP server name reported to clients."
-			defaultValue: "Human MCP"
+			defaultValue: "@Human MCP"
 		}
 		mcp_server_version: {
 			description:  "MCP server version reported to clients."

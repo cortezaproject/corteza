@@ -1,5 +1,5 @@
 {{- define "md" -}}
-{{- $s := . | replace "{PRODUCT_NAME}" "Human" -}}
+{{- $s := . | replace "{PRODUCT_NAME}" "@Human" -}}
 {{- $s = regexReplaceAll "(?m)^\t+" $s "" -}}
 {{- $s = regexReplaceAll "(?m)^\\[ ?NOTE ?\\]\\n====\\n" $s "::: info\n" -}}
 {{- $s = regexReplaceAll "(?m)^\\[ ?TIP ?\\]\\n====\\n" $s "::: tip\n" -}}

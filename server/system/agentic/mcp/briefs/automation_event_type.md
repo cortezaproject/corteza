@@ -1,7 +1,7 @@
 # Brief: `automation_event_type`
 
 Tool file: `server/automation/agentic/event_type_tools.go`
-Handler:   `server/automation/agentic/event_type_handler.go`
+Handler: `server/automation/agentic/event_type_handler.go`
 Group: `configuring` · Package: `automation/agentic`
 
 **One tool: `automation_event_type_lookup`. Risk `read`. There is nothing else
@@ -23,12 +23,12 @@ Both parameters are ignored. There is no filter, no paging, no identity.
 Consequences, all of which the tool must respect rather than paper over:
 
 - No `create`, `update`, `delete` or `undelete`. Event types are defined by
-  Human's own code; a caller cannot add one. Do not write these tools and do not
+  @Human's own code; a caller cannot add one. Do not write these tools and do not
   hint in the description that new event types can be registered.
 - No §8.6 question to answer. The data is a compile-time constant, identical
   for every caller, and reveals nothing about the instance. It is
   authorization-neutral, which is why a read tool is safe despite the service
-  having no checks — the *reason* matters, so record it rather than just
+  having no checks — the _reason_ matters, so record it rather than just
   asserting "passes".
 - No `limit` or `pageCursor`. §8.1's paging rule assumes a store that can page;
   this is a fixed in-memory slice. Declaring a cursor would advertise paging

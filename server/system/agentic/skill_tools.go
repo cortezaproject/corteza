@@ -12,7 +12,7 @@ func (h *skillHandler) register() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_skill_lookup",
 			mcp.WithDescription(
-				"Read Human's own guidance on how to use its tools — the rules a tool's parameter list "+
+				"Read @Human's own guidance on how to use its tools — the rules a tool's parameter list "+
 					"cannot state, written per topic rather than per tool. "+
 					"Call it with 'tool' BEFORE the first call to an unfamiliar tool: it returns the "+
 					"skills that apply to that tool, and skipping it is how a call succeeds and is "+

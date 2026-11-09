@@ -1,8 +1,8 @@
 /**
- * Vue 3 Type Declarations for Human
+ * Vue 3 Type Declarations for @Human
  *
  * This file provides TypeScript type augmentations for Vue's global properties
- * and component definitions used throughout the Human applications.
+ * and component definitions used throughout the @Human applications.
  */
 
 // Asset module declarations
@@ -122,29 +122,29 @@ declare module 'vue' {
   }
 }
 
-// Extend Window interface for Human configuration
+// Extend Window interface for @Human configuration
 declare global {
   interface Window {
     /**
-     * Human API base URL
+     * @Human API base URL
      * Set in public/config.js
      * @example 'https://human.example.com/api'
      */
     HumanAPI?: string
 
     /**
-     * Human Auth URL (optional, auto-derived from HumanAPI if not set)
+     * @Human Auth URL (optional, auto-derived from HumanAPI if not set)
      * @example 'https://human.example.com/auth'
      */
     HumanAuth?: string
 
     /**
-     * Human websocket URL (optional, auto-derived from HumanAPI if not set)
+     * @Human websocket URL (optional, auto-derived from HumanAPI if not set)
      */
     HumanWebsocket?: string
 
     /**
-     * Human Webapp base URL (optional)
+     * @Human Webapp base URL (optional)
      * Used for constructing callback URLs
      */
     HumanWebapp?: string

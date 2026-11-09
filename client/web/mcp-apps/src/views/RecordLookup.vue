@@ -27,7 +27,7 @@ const { t } = useI18n()
 const bridge = inject<McpApp>(mcpAppKey)!
 
 // The webapp's viewers for the kinds whose value renders without reaching
-// Human's API, which the sandboxed view has no access to.
+// @Human's API, which the sandboxed view has no access to.
 const viewers: Record<string, unknown> = {
   Bool: CFieldBoolViewer,
   DateTime: CFieldDateTimeViewer,

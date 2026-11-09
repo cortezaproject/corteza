@@ -32,7 +32,7 @@ import {
 const { t } = useI18n()
 const bridge = inject<McpApp>(mcpAppKey)!
 
-// The webapp's editors for the kinds that edit without reaching Human's API.
+// The webapp's editors for the kinds that edit without reaching @Human's API.
 // String is edited here in plain inputs; see isReadOnly for rich text.
 const editors: Record<string, unknown> = {
   Bool: CFieldBoolEditor,

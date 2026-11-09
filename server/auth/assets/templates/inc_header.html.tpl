@@ -16,7 +16,7 @@
 	<link href="/custom.css" rel="stylesheet">
 	<link href="{{ links.AuthAssets }}/style.css?{{ buildtime }}" rel="stylesheet">
 
-	<title>Human</title>
+	<title>@Human</title>
 	<style>
 		body {
 			font-size: 1rem !important;

@@ -69,11 +69,11 @@ const userMessages = (store: any) =>
 describe('CAgentChat queued question', () => {
   it('sends a question queued before the chat opened', async () => {
     const { store, mountChat } = setup()
-    store.queuePrompt('  What can I do in Human?  ')
+    store.queuePrompt('  What can I do in @Human?  ')
     mountChat()
     await flushPromises()
 
-    expect(userMessages(store)).toEqual(['What can I do in Human?'])
+    expect(userMessages(store)).toEqual(['What can I do in @Human?'])
     expect(globalThis.fetch).toHaveBeenCalledTimes(1)
     expect(store.queuedPrompt).toBe('')
   })

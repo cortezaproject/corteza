@@ -29,7 +29,7 @@ FSWATCH     = /usr/local/bin/fswatch
 # fswatch is intentionally left out...
 BINS         = $(GOCRITIC) $(MOCKGEN) $(GOTEST) $(STATICCHECK) $(PROTOGEN)
 
-# Human's tools
+# @Human's tools
 HUMAN_BINS = $(CODEGEN) $(JSONTPLEXEC)
 
 

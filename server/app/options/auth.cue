@@ -146,7 +146,7 @@ auth: schema.#optionsGroup & {
 			type:          "bool"
 			defaultGoExpr: "isSecure()"
 			defaultNote:   "follows HTTP_SSL_TERMINATED, which is true when LETSENCRYPT_HOST is set"
-			description:   "Defaults to true when HTTPS is used. Human will try to guess the this setting by"
+			description:   "Defaults to true when HTTPS is used. @Human will try to guess the this setting by"
 		}
 		session_lifetime: {
 			type: "time.Duration"
@@ -228,7 +228,7 @@ auth: schema.#optionsGroup & {
 			description: """
 				Handle for OAuth2 client used for automatic redirect from /auth/oauth2/go endpoint.
 
-				This simplifies configuration for OAuth2 flow for Human Web applications as it removes
+				This simplifies configuration for OAuth2 flow for @Human Web applications as it removes
 				the need to supply redirection URL and client ID (oauth2/go endpoint does that internally)
 
 				"""
@@ -271,10 +271,10 @@ auth: schema.#optionsGroup & {
 		}
 		provision_super_user: {
 			description: """
-				When set, Human creates one or more users with the configured values using provided email as a password.
+				When set, @Human creates one or more users with the configured values using provided email as a password.
 				It skips existing (email, handle). All new users are assigned to all bypass roles.
 
-				When set in production, Human stops and reports an error
+				When set in production, @Human stops and reports an error
 				"""
 		}
 	}

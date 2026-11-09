@@ -20,18 +20,18 @@ tests:
 
 ## Responsibility
 
-The single registry of tools Human exposes to LLM agents, and the HTTP
+The single registry of tools @Human exposes to LLM agents, and the HTTP
 (streamable MCP) transport in front of it.
 
-Everything an agent can do to Human passes through here. Tool _implementations_
+Everything an agent can do to @Human passes through here. Tool _implementations_
 live beside the services they call — `compose/agentic`, `automation/agentic`,
 `system/agentic` — and register at boot.
 
 The machinery those registrations use — the registry, the tagging vocabulary,
 scope, the slim listing and the HTTP server — lives in `server/pkg/mcpkit`,
 shared with the developer MCP under `dev/`. **`mcpkit` may not import anything
-from Human's domain**, and `pkg/mcpkit/boundary_test.go` enforces that. What
-stays in this package is what does know about Human: the tool families, the
+from @Human's domain**, and `pkg/mcpkit/boundary_test.go` enforces that. What
+stays in this package is what does know about @Human: the tool families, the
 policy that classifies them, and the registry the agentic runtime talks to.
 
 `CONVENTIONS.md` alongside this file is the authoring spec every tool is written
@@ -44,7 +44,7 @@ Here:
 
 - `Registry` (`registry.go`) — `mcpkit.Registry` plus `GetTools`, which projects
   into the agentic runtime's own `Tool` type. That projection is the one thing
-  that cannot live in `mcpkit`, because `mcpkit` cannot name a Human type;
+  that cannot live in `mcpkit`, because `mcpkit` cannot name a @Human type;
   `mcpkit.Registry.Select` is the neutral seam it builds on.
 
 In `server/pkg/mcpkit`:
@@ -64,13 +64,13 @@ In `server/pkg/mcpkit`:
 - `errors.go` — every handler error leaves as an `isError` result
   `{"error": {code, message, next}}`. The code comes from the error itself
   (`toolkit.Coded`), else from `ClassifyError` here, which reads the `type`
-  meta of Human's generated action errors and the error kinds; else `failed`.
+  meta of @Human's generated action errors and the error kinds; else `failed`.
 
 ## Two consumers, one set of handlers
 
 | Surface    | Entry                               | Consumer                                    |
 | ---------- | ----------------------------------- | ------------------------------------------- |
-| In-process | `Registry.GetTools` / `ExecuteTool` | Human's own agentic runtime                 |
+| In-process | `Registry.GetTools` / `ExecuteTool` | @Human's own agentic runtime                |
 | HTTP       | `/api/mcp`                          | External MCP clients, primarily Claude Code |
 
 They share handler functions. Where they legitimately differ is recorded in
@@ -119,7 +119,7 @@ reach the store.
   case in `tests/mcp/errors_test.go`. Handlers keep returning plain errors;
   `toolkit.WithCode` is for the rare error whose next step only the handler
   knows.
-- Needing something from Human inside `mcpkit`: invert it. Expose a neutral seam
+- Needing something from @Human inside `mcpkit`: invert it. Expose a neutral seam
   there and project onto it here, as `GetTools` does over `Select`. Reaching for
   a domain import fails `TestNoDomainImports`, and would drag the server's whole
   object graph into the developer MCP's module.

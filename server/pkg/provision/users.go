@@ -19,19 +19,19 @@ func SystemUsers(ctx context.Context, log *zap.Logger, s store.Users) (uu []*typ
 	uu = types.UserSet{
 		&types.User{
 			Email:  "provision@human.local",
-			Name:   "Human Provisioner",
+			Name:   "@Human Provisioner",
 			Handle: auth.ProvisionUserHandle,
 			Kind:   types.SystemUser,
 		},
 		&types.User{
 			Email:  "service@human.local",
-			Name:   "Human Service",
+			Name:   "@Human Service",
 			Handle: auth.ServiceUserHandle,
 			Kind:   types.SystemUser,
 		},
 		&types.User{
 			Email:  "federation@human.local",
-			Name:   "Human Federation",
+			Name:   "@Human Federation",
 			Handle: auth.FederationUserHandle,
 			Kind:   types.SystemUser,
 		},

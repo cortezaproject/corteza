@@ -1155,7 +1155,7 @@ async function openHistoryChat(event) {
   }
 }
 
-// The rules Human adds to every agent's prompt. A rule the agent stores
+// The rules @Human adds to every agent's prompt. A rule the agent stores
 // nothing for is on; only an explicit false turns it off.
 const PLATFORM_RULES = ['grounding', 'citations', 'confirmDeletes']
 

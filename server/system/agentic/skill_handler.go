@@ -21,7 +21,7 @@ type skillHandler struct {
 //
 // The runtime injects a skill AFTER a tool has run, which corrects the next
 // call and not the one that was wrong. Over HTTP nothing injected anything at
-// all, so a client outside Human — the case this tool exists for — had no way
+// all, so a client outside @Human — the case this tool exists for — had no way
 // to reach the library. A tool is the way in that works on both surfaces,
 // because it is only text in a result.
 func SkillHandler(reg toolRegistrar, lib skills.Registry) *skillHandler {

@@ -240,7 +240,7 @@ drive('the console makes, edits and deletes a client, its secret shown once', as
   await page.open(url(S.draft), { until: tid('ac-shared') })
   check(
     'the shared client leads the register',
-    (await text(page, tid('ac-shared'))).includes('Human web app'),
+    (await text(page, tid('ac-shared'))).includes('@Human web app'),
   )
   check(
     'and does not open',

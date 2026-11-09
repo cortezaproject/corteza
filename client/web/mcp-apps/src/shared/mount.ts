@@ -25,7 +25,7 @@ function applyTheme(ctx?: McpUiHostContext) {
   return getTheme(theme)
 }
 
-// Mounts a view with Human's PrimeVue theme and translations, following the
+// Mounts a view with @Human's PrimeVue theme and translations, following the
 // host's light or dark, and connects it to the host. The connected App is
 // provided under mcpAppKey; results arrive through its ontoolresult.
 //

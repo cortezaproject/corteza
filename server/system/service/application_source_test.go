@@ -94,7 +94,7 @@ func TestApplicationSourceAllowsWhatOnlyResemblesARefusal(t *testing.T) {
 }
 
 // A link opens only when the app allows links: off, one that leaves the page
-// does nothing in Human, and so does human.open; a relative link never opens.
+// does nothing in @Human, and so does human.open; a relative link never opens.
 func TestApplicationLinks(t *testing.T) {
 	leaving := []string{
 		`<a href="https://example.com/docs?a=1" target="_blank">Docs</a>`,

@@ -136,7 +136,7 @@ describe('useSystemNotifications', () => {
     expect(FakeNotification.shown).toHaveLength(0)
   })
 
-  it('shows nothing while another Human tab has focus', async () => {
+  it('shows nothing while another @Human tab has focus', async () => {
     claim('another-tab', Date.now())
 
     await setup().receive(RECORD)

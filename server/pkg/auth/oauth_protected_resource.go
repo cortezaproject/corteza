@@ -27,7 +27,7 @@ const WellKnownProtectedResource = "/.well-known/oauth-protected-resource"
 //
 // This is deliberately not in pkg/mcpkit. That package is vendored into
 // dev/mcp, which speaks stdio and has no authorization server to discover, and
-// its locked contract keeps it free of anything that knows about Human.
+// its locked contract keeps it free of anything that knows about @Human.
 type OAuthProtectedResource struct {
 	// BasePath is where the protected surface is mounted, as an absolute path
 	// including any HTTP_BASE_URL prefix, e.g. "/api/mcp". Metadata is served

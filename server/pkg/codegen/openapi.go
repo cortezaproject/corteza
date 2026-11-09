@@ -88,7 +88,7 @@ func openAPIDoc(d *restDef) *oaDoc {
 	doc := &oaDoc{
 		OpenAPI: "3.0.3",
 		Info: oaInfo{
-			Title:       "Human " + export(app) + " API",
+			Title:       "@Human " + export(app) + " API",
 			Description: fmt.Sprintf(oaDescription, app),
 			Version:     "generated",
 		},

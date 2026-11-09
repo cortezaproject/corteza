@@ -1192,7 +1192,7 @@ func Observability() (o *ObservabilityOpt) {
 // This function is auto-generated
 func Agentic() (o *AgenticOpt) {
 	o = &AgenticOpt{
-		McpServerName:           "Human MCP",
+		McpServerName:           "@Human MCP",
 		McpServerVersion:        "v1",
 		McpRequestsPerMinute:    300,
 		WidgetSessionsPerMinute: 10,

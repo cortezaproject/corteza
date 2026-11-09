@@ -22,7 +22,7 @@ To: <rcpt@testing.example.com>
 Subject: Customer service contact info
 Message-ID: <1234@local.machine.example>
 
-Ola Human!
+Ola @Human!
 `,
 			wantOut: &MailMessage{
 				Date:    time.Time{},
@@ -38,7 +38,7 @@ Ola Human!
 						"Message-Id": []string{"<1234@local.machine.example>"},
 					},
 				},
-				RawBody: []byte(`Ola Human!`),
+				RawBody: []byte(`Ola @Human!`),
 			}},
 	}
 

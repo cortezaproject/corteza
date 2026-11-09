@@ -48,7 +48,7 @@ const draft = (p, answers = {}, modules = [student, course]) => ({
 })
 const R = (spec, p, answers, modules) => resolve(draft(p, answers, modules), spec, t)
 
-// Options that Human's own block class accepts as they are.
+// Options that @Human's own block class accepts as they are.
 const valid = (spec, options) => expect(blockIssues(spec.kind, options)).toEqual([])
 
 describe('Content', () => {

@@ -16,7 +16,7 @@ import (
 type (
 	// connection provides (pkg/dal.Connection) interface to HTTP implementation
 	//
-	// In other words: this allows Human to read Records from the REST API
+	// In other words: this allows @Human to read Records from the REST API
 	connection struct {
 		mux    sync.RWMutex
 		models map[string]*model

@@ -33,7 +33,7 @@ type (
 
 const (
 	systemDefaultPrimary = "#E56B5B"
-	systemDefaultName    = "Human"
+	systemDefaultName    = "@Human"
 )
 
 var (

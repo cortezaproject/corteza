@@ -4,7 +4,7 @@ import (
 	"github.com/crusttech/human/server/codegen/schema"
 )
 
-// One session an MCP client held with Human's MCP server: who authorised it,
+// One session an MCP client held with @Human's MCP server: who authorised it,
 // which client it was and what it was granted. Written on the session's first
 // tool call and touched by every later one; its calls are mcp_tool_call rows.
 mcp_session: {

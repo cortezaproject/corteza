@@ -23,7 +23,7 @@ const props = defineProps({
   },
 })
 
-// Use actual server-side issues from module.issues (matching Human behavior)
+// Use actual server-side issues from module.issues (matching @Human behavior)
 const issues = computed(() => {
   return props.module?.issues || []
 })

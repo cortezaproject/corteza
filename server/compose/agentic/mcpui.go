@@ -56,7 +56,7 @@ func registerUIResources(reg toolRegistrar) {
 
 type (
 	// recordView is what the record lookup page renders beside the records:
-	// the columns and where each record opens in Human.
+	// the columns and where each record opens in @Human.
 	recordView struct {
 		Module recordViewModule  `json:"module"`
 		Fields []recordViewField `json:"fields"`

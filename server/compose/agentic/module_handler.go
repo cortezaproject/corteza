@@ -604,7 +604,7 @@ func parseModuleConfig(raw interface{}) (cmpTypes.ModuleConfig, error) {
 func canonicalKind(f *cmpTypes.ModuleField) error {
 	kind, ok := cmpTypes.CanonicalModuleFieldKind(f.Kind)
 	if !ok {
-		return toolkit.WithCode(fmt.Errorf("field %q: kind %q is not one Human has; use one of %s",
+		return toolkit.WithCode(fmt.Errorf("field %q: kind %q is not one @Human has; use one of %s",
 			f.Name, f.Kind, strings.Join(cmpTypes.ModuleFieldKinds, ", ")), toolkit.CodeInvalidArgument, "")
 	}
 	f.Kind = kind

@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/crewjam/saml"
+	"github.com/crewjam/saml/samlsp"
 	"github.com/crusttech/human/server/auth/handlers"
 	"github.com/crusttech/human/server/auth/saml"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
-	s "github.com/crewjam/saml"
-	"github.com/crewjam/saml/samlsp"
 	"github.com/golang-jwt/jwt/v4"
 	"github.com/steinfletcher/apitest"
 	"go.uber.org/zap"
@@ -149,7 +149,7 @@ func TestAuthExternalSAMLSuccess(t *testing.T) {
 	cookies = append(cookies, cookieTokenIDPtoSPAfterLogin)
 
 	// once everything is set and the external authentication via
-	// internal Human services is done, redirect to default path (profile)
+	// internal @Human services is done, redirect to default path (profile)
 	t.Log("redirect to profile after session is created")
 
 	h.apiInit().

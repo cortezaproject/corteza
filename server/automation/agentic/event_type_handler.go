@@ -42,7 +42,7 @@ func EventTypeHandler(reg toolRegistrar) *eventTypeHandler {
 //
 // There is no authorization question to answer here, and the reason matters
 // rather than the conclusion: the catalogue is a compile-time constant of
-// Human's own code, identical for every caller, and says nothing about this
+// @Human's own code, identical for every caller, and says nothing about this
 // instance's data or configuration. There is nothing for a service to authorize.
 func (h *eventTypeHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	args, err := toolkit.Args(req)

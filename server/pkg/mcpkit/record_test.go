@@ -51,7 +51,7 @@ func recordTestServer(t *testing.T) (*MCPServer, *fakeRecorder) {
 			return nil, toolkit.WithCode(errors.New("not allowed to delete thing"), toolkit.CodeForbidden, "")
 		})
 
-	m := NewMCPServer(reg, "Human MCP", "2026.11")
+	m := NewMCPServer(reg, "@Human MCP", "2026.11")
 	m.SetRecorder(rec)
 	return m, rec
 }
@@ -92,7 +92,7 @@ func TestRecordCallsOutcomes(t *testing.T) {
 	assert.Equal(t, "risk_capped", rec.outcomes[4].ErrorCode)
 
 	assert.Equal(t, RiskWrite, rec.calls[1].Risk)
-	assert.Equal(t, "Human MCP", rec.calls[1].Session.ServerName)
+	assert.Equal(t, "@Human MCP", rec.calls[1].Session.ServerName)
 	assert.Equal(t, "2026.11", rec.calls[1].Session.ServerVersion)
 	assert.Equal(t, TransportStdio, rec.calls[1].Session.Transport)
 	assert.Equal(t, []string{"trace-1"}, rec.sawTrace, "the call runs under the context Begin returns")

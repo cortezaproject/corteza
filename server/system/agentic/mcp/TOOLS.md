@@ -11,7 +11,7 @@ tools are held to are in `CONVENTIONS.md`.
 
 This is the registry. Two more tools answer over HTTP and are deliberately
 not here — `human_tool_search` and `human_tool_load` belong to the transport
-rather than to Human, and are added to the MCP server directly
+rather than to @Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 

@@ -1,9 +1,9 @@
 ---
 name: product_guide
-description: What Human's own terms mean, where the main areas of the console are and how to do the common things in it by hand, for a person who asks.
+description: What @Human's own terms mean, where the main areas of the console are and how to do the common things in it by hand, for a person who asks.
 ---
 
-# Using the Human console
+# Using the @Human console
 
 The console is still changing, so this guide is short on purpose. A screen it
 does not name may exist, but do not describe one you have not been shown: say
@@ -32,7 +32,7 @@ open.
   pages and charts. Module: one kind of thing the app keeps, defined by its
   fields. Record: one entry in a module. Page: a screen in a namespace, made
   of blocks.
-- TAQ (Trigger Action Query): Human's automation, built from triggers,
+- TAQ (Trigger Action Query): @Human's automation, built from triggers,
   function steps, gateways and iterators. "Automation" alone means a TAQ.
 - Workflow: the separate, older automation designer, switched off on new
   instances. It is not a TAQ.

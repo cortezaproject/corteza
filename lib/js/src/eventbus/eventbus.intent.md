@@ -18,7 +18,7 @@ tests:
 
 ## Intention
 
-Client-side bus for Human events — runs in the browser, never on the corredor
+Client-side bus for @Human events — runs in the browser, never on the corredor
 server. Two flows: (1) corredor-built client-script bundles register handlers
 against it; (2) explicit server scripts are registered as wrapper handlers
 that forward execution to the API (and on to corredor).

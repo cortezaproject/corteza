@@ -21,7 +21,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// InitCLI function initializes basic Human subsystems
+// InitCLI function initializes basic @Human subsystems
 // and sets-up the command line interface
 func (app *HumanApp) InitCLI() {
 	var (
@@ -88,7 +88,7 @@ func (app *HumanApp) InitCLI() {
 		}
 
 		if err = app.Activate(ctx); err != nil {
-			cli.HandleError(fmt.Errorf("could not start Human: %w", err))
+			cli.HandleError(fmt.Errorf("could not start @Human: %w", err))
 			return nil
 		}
 

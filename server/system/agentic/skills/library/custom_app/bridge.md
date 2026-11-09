@@ -1,6 +1,6 @@
 # The bridge
 
-Human prefixes this same block to every app it renders, and the snippet is
+@Human prefixes this same block to every app it renders, and the snippet is
 written to be idempotent, so include it and the second copy is a no-op:
 
     window.human = window.human || (() => {
@@ -46,7 +46,7 @@ written to be idempotent, so include it and the second copy is a no-op:
         resize: height => call('resize', { height }) }
     })()
 
-Inside Human the shell's own copy is the one that runs; this one is what your
+Inside @Human the shell's own copy is the one that runs; this one is what your
 preview has, so every call the page makes has to be in it.
 
 It must stay a global property and never a `const` or `let` declaration: two
@@ -63,36 +63,36 @@ so the page throws before it draws anything. Never begin a line with `(` or `[`.
 
 Operations:
 
-| call                   | args                                                 | result                                       |
-| ---------------------- | ---------------------------------------------------- | -------------------------------------------- |
-| `human.records.list`   | `{module, filter?, sort?, limit?, pageCursor?}`      | `{records, refs, nextPageCursor}`            |
-| `human.records.read`   | `{module, recordID}`                                 | `{record, refs}`                             |
-| `human.records.report` | `{module, dimension, metrics?, filter?}`             | `{rows, refs}`                               |
-| `human.modules`        | —                                                    | the declared modules and their fields today  |
-| `human.user`           | —                                                    | `{userID, name, email}`                      |
-| `human.theme`          | —                                                    | `{dark, colors, vars}`                       |
-| `human.records.create` | `{module, values}`                                   | `{record}`                                   |
-| `human.records.update` | `{module, recordID, values}`                         | `{record}`                                   |
-| `human.download`       | `(name, text)`                                       | `true` — Human saves the file for the person |
-| `human.resize`         | `height`                                             | `true` — the shell resizes the frame         |
-| `human.context`        | —                                                    | where the page is shown — see below          |
-| `human.navigate`       | `{page}`, `{page, recordID}` or `{module, recordID}` | `true` — Human opens it                      |
-| `human.open`           | `url`                                                | `true`, or `false` when the person stays     |
-| `human.files.list`     | `{module, recordID, field}`                          | `[{attachmentID, name, mimetype, size}]`     |
-| `human.files.read`     | `{module, recordID, field, attachmentID?}`           | the file, with `dataURL`                     |
-| `human.automation.run` | `{automation, input?}`                               | `{ok: true, output?}`                        |
-| `human.chatbot.open`   | `{chatbot}`                                          | `true` — Human shows the chatbot             |
-| `human.chatbot.close`  | `{chatbot}`                                          | `true`                                       |
-| `human.refresh`        | —                                                    | `true` — the rest of the page catches up     |
-| `human.records.delete` | `{module, recordID}`                                 | `true`                                       |
-| `human.records.open`   | `{module, recordID, edit?}`                          | `true` — Human shows the record              |
-| `human.files.upload`   | `{module, recordID, field, name, dataURL}`           | the stored file                              |
-| `human.users.search`   | `{query, limit?}`                                    | `[{userID, name, email}]`                    |
-| `human.toast`          | `{message, severity?, title?}`                       | `true` — info, success, warn or error        |
-| `human.confirm`        | `{message, title?, accept?, reject?}`                | `true` or `false`                            |
-| `human.prompt`         | `{message, title?, value?}`                          | the text, or `null`                          |
-| `human.setTitle`       | `text`                                               | `true` — shown over the block or app title   |
-| `human.on`             | `(event, fn)`                                        | a function that stops listening              |
+| call                   | args                                                 | result                                        |
+| ---------------------- | ---------------------------------------------------- | --------------------------------------------- |
+| `human.records.list`   | `{module, filter?, sort?, limit?, pageCursor?}`      | `{records, refs, nextPageCursor}`             |
+| `human.records.read`   | `{module, recordID}`                                 | `{record, refs}`                              |
+| `human.records.report` | `{module, dimension, metrics?, filter?}`             | `{rows, refs}`                                |
+| `human.modules`        | —                                                    | the declared modules and their fields today   |
+| `human.user`           | —                                                    | `{userID, name, email}`                       |
+| `human.theme`          | —                                                    | `{dark, colors, vars}`                        |
+| `human.records.create` | `{module, values}`                                   | `{record}`                                    |
+| `human.records.update` | `{module, recordID, values}`                         | `{record}`                                    |
+| `human.download`       | `(name, text)`                                       | `true` — @Human saves the file for the person |
+| `human.resize`         | `height`                                             | `true` — the shell resizes the frame          |
+| `human.context`        | —                                                    | where the page is shown — see below           |
+| `human.navigate`       | `{page}`, `{page, recordID}` or `{module, recordID}` | `true` — @Human opens it                      |
+| `human.open`           | `url`                                                | `true`, or `false` when the person stays      |
+| `human.files.list`     | `{module, recordID, field}`                          | `[{attachmentID, name, mimetype, size}]`      |
+| `human.files.read`     | `{module, recordID, field, attachmentID?}`           | the file, with `dataURL`                      |
+| `human.automation.run` | `{automation, input?}`                               | `{ok: true, output?}`                         |
+| `human.chatbot.open`   | `{chatbot}`                                          | `true` — @Human shows the chatbot             |
+| `human.chatbot.close`  | `{chatbot}`                                          | `true`                                        |
+| `human.refresh`        | —                                                    | `true` — the rest of the page catches up      |
+| `human.records.delete` | `{module, recordID}`                                 | `true`                                        |
+| `human.records.open`   | `{module, recordID, edit?}`                          | `true` — @Human shows the record              |
+| `human.files.upload`   | `{module, recordID, field, name, dataURL}`           | the stored file                               |
+| `human.users.search`   | `{query, limit?}`                                    | `[{userID, name, email}]`                     |
+| `human.toast`          | `{message, severity?, title?}`                       | `true` — info, success, warn or error         |
+| `human.confirm`        | `{message, title?, accept?, reject?}`                | `true` or `false`                             |
+| `human.prompt`         | `{message, title?, value?}`                          | the text, or `null`                           |
+| `human.setTitle`       | `text`                                               | `true` — shown over the block or app title    |
+| `human.on`             | `(event, fn)`                                        | a function that stops listening               |
 
 - `module` is a handle and carries no namespace: the app reads the namespace it
   declared when it was deployed. A module it did not declare is refused with
@@ -148,7 +148,7 @@ createdAt, updatedAt}`. `values` is an object keyed by field name, multi-value
     keyed by field name, in the same shape reading gives you — `true`/`false`
     and numbers, not strings. An update changes only the fields it lists, and
     always exactly one record.
-  - Human asks the person once, while the app is open, before the first change.
+  - @Human asks the person once, while the app is open, before the first change.
     A refusal comes back as an error; say so in the page rather than retrying.
   - Every change runs as the person using the app, under their permissions, so
     a refusal from the server is theirs and its message is worth showing.
@@ -180,34 +180,34 @@ recordID, params}`. On a record page `recordID` is the record shown — read it
 - `human.automation.run({automation, input})` runs a workflow or TAQ the page
   declared in `automations`, by handle; it needs a manual (`onManual`)
   trigger. `input` is a flat object of strings, numbers and booleans, and on a
-  record page the record goes along. Human asks the person once before the
+  record page the record goes along. @Human asks the person once before the
   first run, apart from asking about changes, and it runs as them. The answer
   is `{ok: true}`, with `output` when the automation returns something: a
   TAQ's End step returns values by name (its Returns), a workflow returns the
   results its declared outputs name. On a public page that output reaches
   anyone with the link, so return only what the page shows.
-- `human.chatbot.open({chatbot})` shows a Human chatbot the page declared in
-  `chatbots`, as Human's own widget beside the page. It must be enabled and
-  allow the Human site's address in its allowed origins.
+- `human.chatbot.open({chatbot})` shows a @Human chatbot the page declared in
+  `chatbots`, as @Human's own widget beside the page. It must be enabled and
+  allow the @Human site's address in its allowed origins.
 - After a change succeeds — a create, an update, an automation run — the rest
   of the page reloads what it shows. Call `human.refresh()` after anything else
   that changes what other blocks show.
 - `human.records.delete({module, recordID})` soft-deletes one record of a
   module the page declared in `deletes` (every one must be in `modules`).
-  Human asks the person once before the first delete, apart from asking about
+  @Human asks the person once before the first delete, apart from asking about
   changes; confirm with `human.confirm` first if the page should say what it
   is about to remove.
 - `human.files.upload({module, recordID, field, name, dataURL})` stores a file
   in a record's File field — a module in `writes` — at most 10 MB. A
   single-value field then holds the new file instead of the old one.
-- `human.records.open({module, recordID})` shows the record in Human's own
+- `human.records.open({module, recordID})` shows the record in @Human's own
   record view, over the page where it can — the place for details the page
   does not draw itself.
 - `human.users.search({query})` finds people by name or email, at least two
   characters, for an assignee picker; write the chosen `userID` to a User
   field.
 - `human.toast`, `human.confirm`, `human.prompt` and `human.setTitle` show
-  plain text in Human, at most 500 characters.
+  plain text in @Human, at most 500 characters.
 - `human.on('theme', fn)` is called with `{dark, colors, vars}` when the person switches between light and dark; the `--human-*` properties are already updated by then.
 - `human.on('refresh', fn)` is called when something else on the page changed
   data — another block, an automation button — so the page reloads what it

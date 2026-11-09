@@ -1,6 +1,6 @@
 ---
 title: Schemas
-description: JSON Schema for the resources you define in Human — module, page, page layout, block options, chart and TAQ — generated from the server's own types.
+description: JSON Schema for the resources you define in @Human — module, page, page layout, block options, chart and TAQ — generated from the server's own types.
 ---
 
 # Schemas

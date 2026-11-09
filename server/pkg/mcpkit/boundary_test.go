@@ -13,7 +13,7 @@ import (
 //
 // mcpkit is shared between the configurator MCP, which is product code, and the
 // developer MCP under dev/, which is a separate Go module that must not drag
-// Human's domain — or its vendor tree — along with it. A single import of a
+// @Human's domain — or its vendor tree — along with it. A single import of a
 // compose or system package would make that module transitively depend on the
 // server's entire object graph, and the split would have bought nothing.
 //
@@ -57,7 +57,7 @@ func TestNoDomainImports(t *testing.T) {
 			}
 
 			t.Errorf(
-				"%s imports %s: mcpkit is shared with the developer MCP and may not depend on Human's domain. "+
+				"%s imports %s: mcpkit is shared with the developer MCP and may not depend on @Human's domain. "+
 					"If this package needs something from %s, invert it — expose a neutral seam here and let the "+
 					"domain side project onto it, the way Registry.Select does for the agentic runtime",
 				name, path, rel,

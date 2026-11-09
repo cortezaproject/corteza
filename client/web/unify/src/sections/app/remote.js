@@ -28,7 +28,7 @@ const REMOTE = [
   'users.search',
 ]
 
-// Operations with no Human around a public page to carry them out.
+// Operations with no @Human around a public page to carry them out.
 const UNAVAILABLE = ['records.open', 'navigate']
 
 // What a change needs from the person using the page, before it is sent: a

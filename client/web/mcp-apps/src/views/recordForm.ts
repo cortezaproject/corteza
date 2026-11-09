@@ -37,10 +37,10 @@ type ToolResult = {
   _meta?: Record<string, unknown>
 }
 
-// Kinds the form shows but cannot change: an upload or a map needs Human itself.
+// Kinds the form shows but cannot change: an upload or a map needs @Human itself.
 const readOnlyKinds = new Set(['File', 'Geometry'])
 
-// Rich text is edited in Human too: its editor alone would double the view.
+// Rich text is edited in @Human too: its editor alone would double the view.
 export function isReadOnly(f: FormField) {
   return readOnlyKinds.has(f.kind) || (f.kind === 'String' && !!f.options?.useRichTextEditor)
 }

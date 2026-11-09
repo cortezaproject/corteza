@@ -128,10 +128,10 @@ func TestParseModuleFieldsChecksTheKind(t *testing.T) {
 	require.Equal(t, "Bool", got[1].Kind)
 
 	_, err = parseModuleFields(`[{"name":"due","kind":"date"}]`)
-	require.ErrorContains(t, err, `field "due": kind "date" is not one Human has; use one of String, Number, Bool, DateTime`)
+	require.ErrorContains(t, err, `field "due": kind "date" is not one @Human has; use one of String, Number, Bool, DateTime`)
 
 	in, err := parseFieldEntries(`[{"name":"note","kind":"text"}]`)
 	require.NoError(t, err)
 	_, _, err = mergeModuleFields(cmpTypes.ModuleFieldSet{{Name: "item", Kind: "String"}}, in)
-	require.ErrorContains(t, err, `kind "text" is not one Human has`)
+	require.ErrorContains(t, err, `kind "text" is not one @Human has`)
 }

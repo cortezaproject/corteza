@@ -98,7 +98,7 @@ func upsert(ctx context.Context, s store.Agents, def Definition) (a *types.Agent
 	}
 
 	if existing.Meta.System != def.Handle {
-		return nil, false, fmt.Errorf("an agent of someone else's already has the handle %q; rename it so Human can ship its own", def.Handle)
+		return nil, false, fmt.Errorf("an agent of someone else's already has the handle %q; rename it so @Human can ship its own", def.Handle)
 	}
 
 	before := fingerprint(existing)

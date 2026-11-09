@@ -9,7 +9,7 @@ export const TITLE_EXCLUDE_ATTR = 'data-title-exclude'
 
 // Matches index.html's static <title>, so a route with no heading reads the
 // same before and after boot.
-export const BASE_TITLE = import.meta.env.VITE_APP_TITLE || 'Human'
+export const BASE_TITLE = import.meta.env.VITE_APP_TITLE || '@Human'
 
 function collect(node) {
   let out = ''

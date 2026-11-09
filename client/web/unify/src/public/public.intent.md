@@ -42,7 +42,7 @@ folder is only the document that shows it.
   public locale endpoint in the visitor's language, English otherwise.
 - The palette is the instance's saved one in the visitor's preferred colour
   scheme, applied to the shell's own chrome and handed to the page as the
-  `theme` it would get in Human.
+  `theme` it would get in @Human.
 - Confirm, prompt and toast are drawn by the shell, one question at a time; a
   download is saved by the shell, and a link the page opens is opened by it
   when the page declares `links` (warning first as it declares `askLinks`, in

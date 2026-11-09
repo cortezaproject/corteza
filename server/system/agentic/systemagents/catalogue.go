@@ -1,4 +1,4 @@
-// Package systemagents is the catalogue of agents that ship with Human, and the
+// Package systemagents is the catalogue of agents that ship with @Human, and the
 // provisioning that keeps each instance's copies in step with it.
 package systemagents
 
@@ -20,14 +20,14 @@ type Definition struct {
 //go:embed assistant.md
 var assistantPrompt string
 
-// AssistantHandle is the handle of the Human Assistant.
+// AssistantHandle is the handle of the @Human Assistant.
 const AssistantHandle = "human_assistant"
 
-// Catalogue is every agent Human ships.
+// Catalogue is every agent @Human ships.
 var Catalogue = []Definition{
 	{
 		Handle:      AssistantHandle,
-		Name:        "Human Assistant",
+		Name:        "@Human Assistant",
 		Description: "Helps with whatever is open on screen: explains it, finds things, changes them and builds what comes next. Anything that changes data asks first.",
 		Prompt:      assistantPrompt,
 		// Every tool the person could use themselves. Reads run without

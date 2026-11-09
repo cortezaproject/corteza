@@ -29,7 +29,7 @@ func (h *userHandler) register() {
 		mcp.NewTool("system_user_lookup",
 			mcp.WithDescription(
 				"Look up one user by ID, handle or email address, or list and filter the user accounts on "+
-					"this Human instance. Provide 'user' to fetch one, which returns the full record including "+
+					"this @Human instance. Provide 'user' to fetch one, which returns the full record including "+
 					"meta and labels; omit it to list, which returns a compact form (userID, email, handle, "+
 					"name, kind, suspendedAt, deletedAt, labels) — fetch by ref when you need more than that. "+
 					"Listing hides deleted and suspended accounts unless you ask for them, and returns only "+

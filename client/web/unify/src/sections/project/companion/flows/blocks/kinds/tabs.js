@@ -1,7 +1,7 @@
 import { tabbable } from '../deps'
 
 // Flow 6.21, Tabs: blocks already on the page, grouped into switchable tabs.
-// Human finds a tab's block among the blocks the page's layout places, so the
+// @Human finds a tab's block among the blocks the page's layout places, so the
 // wrapped blocks stay on the layout where they are, marked hidden so the page
 // draws them only inside the tabs.
 

@@ -59,7 +59,7 @@ function setupPrimeVue(app, theme, locale) {
   app.use(ConfirmationService)
   app.use(DialogService)
 
-  // Human toast wrapper
+  // @Human toast wrapper
   app.use(ToastPlugin)
 
   // Register common PrimeVue components globally

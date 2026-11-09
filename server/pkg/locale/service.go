@@ -256,7 +256,7 @@ func (svc *service) loadStatic(fp string) (err error) {
 
 		if len(aux) == 0 {
 			svc.log.Warn(
-				"no languages found in path, future versions of Human will require at least one language to be present",
+				"no languages found in path, future versions of @Human will require at least one language to be present",
 				zap.String("path", p),
 			)
 		}

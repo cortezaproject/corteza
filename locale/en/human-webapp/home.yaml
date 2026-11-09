@@ -24,9 +24,9 @@ ask:
     around: Get around
     automate: Automate
     build: Build
-    setup: Set up Human
+    setup: Set up {'@'}Human
   more: More suggestions
-  placeholder: Ask Human anything, or tell it what to do…
+  placeholder: Ask {'@'}Human anything, or tell it what to do…
   submit: Ask
   suggestions:
     aboutToBreach: Which of my requests are about to miss their service level, and what should I do first?
@@ -41,7 +41,7 @@ ask:
     summariseRequest: Summarise {ref} and what it needs from me next
     waitingApproval: What is waiting for my approval?
     weeklySummary: Send me a summary of open requests every Monday
-    whatCanIDo: What can I do in Human?
+    whatCanIDo: What can I do in {'@'}Human?
 greeting:
   afternoon: Good afternoon
   evening: Good evening
@@ -69,7 +69,7 @@ setup:
   lead: These steps are still open. They tick themselves as you go.
   open: Not done yet
   openGuide: Open the setup guide
-  pageLead: A few steps get Human ready for your team; once they are done, this page opens up with the assistant, your conversations and what needs your attention.
+  pageLead: A few steps get {'@'}Human ready for your team; once they are done, this page opens up with the assistant, your conversations and what needs your attention.
   progress: '{done} of {total} done'
   steps:
     aiProvider:
@@ -92,20 +92,20 @@ setup:
       action: Create
       title: Create your first project
       why: A project holds an application with its data, policies and risks.
-  title: Finish setting up Human
+  title: Finish setting up {'@'}Human
   welcomeLead: You are setting up this instance. These steps get it ready for your team; they tick themselves as you go, and you can come back to them any time.
-  welcomeTitle: Welcome to Human
+  welcomeTitle: Welcome to {'@'}Human
 welcome:
   dismiss: Close the welcome
-  lead: Here is where to start. You can ask Human what something is or how to do it at any time.
+  lead: Here is where to start. You can ask {'@'}Human what something is or how to do it at any time.
   noAccess: Your account is ready, but nothing has been shared with you yet. An administrator gives you access to applications and projects.
-  noAccessWho: Ask the person who invited you, or your organisation's Human administrator.
+  noAccessWho: Ask the person who invited you, or your organisation's {'@'}Human administrator.
   starters:
-    ask: Ask Human
+    ask: Ask {'@'}Human
     askHint: What can I do here?
     attention: '{count} things need you'
     attentionHint: Notifications waiting for you
-  title: Welcome to Human
+  title: Welcome to {'@'}Human
 wizard:
   aiProvider:
     connect: Connect the provider
@@ -115,13 +115,13 @@ wizard:
   back: Back
   close: Close
   done:
-    lead: Human is ready for your team. Everything you set up here can be changed later in Administration. Here are good places to start.
+    lead: "{'@'}Human is ready for your team. Everything you set up here can be changed later in Administration. Here are good places to start."
     title: You're set up
   email:
     check: Check the connection
     checked: The mail server answered. Save it to start sending email.
     done: Outgoing email is set up. You can change it under Administration › Email.
-    lead: Human sends invitations, password resets and email confirmations through your mail server. Enter its SMTP details.
+    lead: "{'@'}Human sends invitations, password resets and email confirmations through your mail server. Enter its SMTP details."
     save: Save the mail server
   finish: Finish
   finishLater: Finish later
@@ -163,7 +163,7 @@ wizard:
     noRole: No role
     remove: Remove this person
     role: Give them a role
-  title: Set up Human
+  title: Set up {'@'}Human
   welcome:
     later: Every step can be skipped. Whatever you skip stays on your home page as a checklist.
     lead: A few steps get this instance ready for your team. Here is what is ahead.
@@ -172,9 +172,9 @@ today:
   act:
     dismissed: Reminder marked as done
     done: Done
-    draft: Draft it with Human
-    draftEmpty: Human did not write a draft
-    draftFailed: Human could not draft the note
+    draft: Draft it with {'@'}Human
+    draftEmpty: "{'@'}Human did not write a draft"
+    draftFailed: "{'@'}Human could not draft the note"
     draftPrompt: |-
       Draft a short note for the team working on the service desk request {ref}, "{title}" (status: {status}).
       What was reported: {description}

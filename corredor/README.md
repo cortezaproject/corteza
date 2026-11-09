@@ -1,11 +1,11 @@
-# Human Corredor
+# @Human Corredor
 
-Corredor is Human's automation **script runner and bundler**. It loads server and
+Corredor is @Human's automation **script runner and bundler**. It loads server and
 client automation scripts from extension directories, parses their trigger and
 security definitions, executes server scripts on request, and packs client scripts
 into browser bundles with webpack.
 
-The Human server talks to Corredor over gRPC, using two services defined in
+The @Human server talks to Corredor over gRPC, using two services defined in
 [`def/protobuf/service-corredor.proto`](../def/protobuf/service-corredor.proto):
 
 - `ServerScripts` — `List`, `Exec`
@@ -24,7 +24,7 @@ pnpm --filter @planetcrust/human-corredor test:unit    # unit tests
 pnpm --filter @planetcrust/human-corredor lint:check   # lint
 ```
 
-Corredor needs to reach the Human API to start, so point it at a running server:
+Corredor needs to reach the @Human API to start, so point it at a running server:
 
 ```sh
 CORREDOR_EXEC_CSERVERS_API_HOST=localhost:1343 \
@@ -76,7 +76,7 @@ anything under `node_modules` are skipped.
 
 ## Environment
 
-Two variables are specific to Human:
+Two variables are specific to @Human:
 
 | Variable                              | Default               | Notes                                                                                                 |
 | ------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |

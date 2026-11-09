@@ -6,7 +6,7 @@ import (
 )
 
 // Event types are a reference catalogue, not a resource: they are defined by
-// Human's own code, identical on every instance, and there is nothing to create,
+// @Human's own code, identical on every instance, and there is nothing to create,
 // change or delete. Hence one read tool and no CRUD.
 //
 // It sits in the configuring group because it is read while configuring
@@ -25,9 +25,9 @@ func (h *eventTypeHandler) register() {
 	h.reg.RegisterTool(
 		mcp.NewTool("automation_event_type_lookup",
 			mcp.WithDescription(
-				"List the automation events Human can react to: every valid eventType and resourceType pair, "+
+				"List the automation events @Human can react to: every valid eventType and resourceType pair, "+
 					"with the properties each event carries and the constraints a trigger may narrow it by. "+
-					"This is a fixed reference list built into Human — read-only, the same on every instance, "+
+					"This is a fixed reference list built into @Human — read-only, the same on every instance, "+
 					"and not something a caller can add to. "+
 					"Read it before calling automation_trigger_create or automation_trigger_update: those need "+
 					"an eventType and resourceType that exist together, this is the only place they are written "+

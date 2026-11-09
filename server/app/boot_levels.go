@@ -114,7 +114,7 @@ func (app *HumanApp) Setup() (err error) {
 
 		if app.Opt.Auth.SessionLifetime < time.Hour {
 			log.Warn("AUTH_SESSION_LIFETIME is set to less then an hour, this might not be what you want." +
-				"When user logs-in without 'remember-me',  AUTH_SESSION_LIFETIME is used to set a maximum time before session is expired if user does not interacts with Human. " +
+				"When user logs-in without 'remember-me',  AUTH_SESSION_LIFETIME is used to set a maximum time before session is expired if user does not interacts with @Human. " +
 				"Recommended session lifetime value is between one hour (default) and a day")
 		}
 
@@ -1016,7 +1016,7 @@ func initValuestore(opt *options.Options) {
 }
 
 // humanEnvVars returns a set of environment variables that should be passed
-// through to Human for use in workflows and elsewhere.
+// through to @Human for use in workflows and elsewhere.
 func humanEnvVars() (vars map[string]string) {
 	vars = make(map[string]string, 2)
 

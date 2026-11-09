@@ -39,7 +39,7 @@ agentChat:
     noProvider: This agent can't answer yet because no AI provider is set up.
     providerBusy: The AI provider is busy right now. Try again in a minute.
     providerFailed: The AI provider didn't answer.
-    providerKey: The AI provider refused Human's key.
+    providerKey: The AI provider refused {'@'}Human's key.
     providerNotChosen: This agent can't answer yet because it has no AI provider chosen.
     timeout: The agent ran out of time (its limit is {limit}) before it finished.
     timeoutPlain: The agent ran out of time before it finished.

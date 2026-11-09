@@ -30,7 +30,7 @@ func responsesRequest(c call) map[string]any {
 		tools := make([]any, 0, len(c.tools))
 		for _, t := range c.tools {
 			// strict defaults to true here, and a strict schema must close
-			// every object and require every property; Human's tools do not.
+			// every object and require every property; @Human's tools do not.
 			tools = append(tools, map[string]any{
 				"type":        "function",
 				"name":        t.Name,

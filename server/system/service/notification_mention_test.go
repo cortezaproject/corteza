@@ -223,7 +223,7 @@ func TestNotification_MentionProvisionedTemplates(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "Ana mentioned you on Account", subject)
 	require.Contains(t, content, "<header>HEAD</header>")
-	require.Contains(t, content, "FOOT Human</footer>")
+	require.Contains(t, content, "FOOT @Human</footer>")
 	require.Contains(t, content, "You were mentioned")
 	require.Contains(t, content, `href="http://h/x"`)
 }

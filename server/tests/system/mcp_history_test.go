@@ -84,13 +84,13 @@ func (c *mcpClient) post(msg any) []byte {
 	return body
 }
 
-// mcpTestServer is Human's MCP server with the project tools, recording
+// mcpTestServer is @Human's MCP server with the project tools, recording
 // through the service's recorder, behind a route that names the caller.
 func (h helper) mcpTestServer() *httptest.Server {
 	reg := hmcp.NewRegistry()
 	agentic.ProjectBuildHandler(reg, nil)
 	agentic.ProjectHandler(reg)
-	m := hmcp.NewMCPServer(reg, "Human MCP", "test")
+	m := hmcp.NewMCPServer(reg, "@Human MCP", "test")
 	m.SetRecorder(service.DefaultMcpRecorder)
 
 	ident := auth.GetIdentityFromContext(h.secCtx())
@@ -148,7 +148,7 @@ func TestMcpHistoryRecordsASession(t *testing.T) {
 	}
 	require.Equal(t, []string{types.McpCallRead, types.McpCallWrite, types.McpCallFailed}, outcomes)
 	require.Equal(t, hmcp.TransportHTTP, got.Transport)
-	require.Equal(t, "Human MCP", got.ServerName)
+	require.Equal(t, "@Human MCP", got.ServerName)
 	require.Equal(t, draft.ID, got.LogProjectID, "the event log of the version the write named")
 	require.Contains(t, got.Calls[1].Args, `"name":"Intake"`)
 

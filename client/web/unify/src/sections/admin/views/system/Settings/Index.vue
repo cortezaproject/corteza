@@ -228,7 +228,7 @@
             >
               <InputText
                 v-model="settings['auth.multi-factor.totp.issuer']"
-                placeholder="Human"
+                placeholder="@Human"
                 class="w-full"
               />
             </CFormGroup>

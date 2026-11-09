@@ -16,7 +16,7 @@ tests:
 
 ## Intention
 
-The app chrome every Human app shares: topbar, sidebar shell + nav tree, app
+The app chrome every @Human app shares: topbar, sidebar shell + nav tree, app
 switcher, and toolbar. Behavior is driven by admin-configured `ui.*` settings
 so branding/visibility changes need no code.
 

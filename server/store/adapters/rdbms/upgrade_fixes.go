@@ -589,7 +589,7 @@ func fix_2026_04_00_addChatbotColumnToAgents(ctx context.Context, s *Store) (err
 // fix_2026_10_08_disableCortezaOnlyApplications disables the launcher entries
 // of Corteza webapps this webapp does not serve and takes them off the app
 // menu. It acts only on a database
-// Human has not booted on, one whose applications table still lacks the meta
+// @Human has not booted on, one whose applications table still lacks the meta
 // column the next fix adds, so an entry an admin re-enables stays enabled.
 func fix_2026_10_08_disableCortezaOnlyApplications(ctx context.Context, s *Store) error {
 	tbl, err := s.DataDefiner.TableLookup(ctx, systemModel.Application.Ident)

@@ -1780,7 +1780,7 @@ function deleteSelected() {
 
 /**
  * Keep parallel gateway `ref` (fork vs join) in sync with actual edge counts.
- * Matches Human's mxGraph behaviour: one style (`gatewayParallel`), role
+ * Matches @Human's mxGraph behaviour: one style (`gatewayParallel`), role
  * inferred from in/out edge balance — join when in > out, otherwise fork.
  */
 function reconcileParallelGateways() {

@@ -145,7 +145,7 @@ func TestOrdinaryTextIsAllowed(t *testing.T) {
 //
 // Anchoring to the start of the input, rather than dropping the pattern, means
 // text that *opens* with a role label is still refused. In a product called
-// Human that is arguably still too eager — "Human: please review this" is a
+// @Human that is arguably still too eager — "Human: please review this" is a
 // plausible note — but catching an injection that opens with a role label is
 // the case the pattern exists for, and loosening it further is a product
 // decision rather than a cleanup.

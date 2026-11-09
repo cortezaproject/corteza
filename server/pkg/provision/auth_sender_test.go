@@ -37,7 +37,7 @@ func Test_clearSenderPlaceholders(t *testing.T) {
 	require.NoError(t, clearSenderPlaceholders(ctx, zap.NewNop(), s))
 
 	name, _ := read("auth.mail.from-name")
-	require.Equal(t, "Human", name)
+	require.Equal(t, "@Human", name)
 	_, has := read("auth.mail.from-address")
 	require.False(t, has, "the placeholder address is removed")
 

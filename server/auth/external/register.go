@@ -8,10 +8,10 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/crusttech/go-oidc"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
-	"github.com/crusttech/go-oidc"
 	"go.uber.org/zap"
 )
 
@@ -78,7 +78,7 @@ func DiscoverOidcProvider(ctx context.Context, log *zap.Logger, opt options.Auth
 	}
 
 	client, err = provider.RegisterClient(ctx, &oidc.ClientRegistration{
-		Name:          "Human",
+		Name:          "@Human",
 		RedirectURIs:  []string{redirectUrl},
 		ResponseTypes: []string{"token id_token", "code"},
 	})

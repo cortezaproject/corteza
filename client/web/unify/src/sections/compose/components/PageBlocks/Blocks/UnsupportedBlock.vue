@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-// What stands in for a block whose kind has no renderer: a kind Human removed
+// What stands in for a block whose kind has no renderer: a kind @Human removed
 // says so by name, any other names its kind, and a block with no kind at all
 // shows the caller's own text.
 import { computed } from 'vue'

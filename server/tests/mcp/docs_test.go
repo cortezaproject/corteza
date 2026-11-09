@@ -78,7 +78,7 @@ func renderToolReference(t *testing.T) string {
 	var b strings.Builder
 	b.WriteString(`---
 title: MCP tools
-description: Every tool Human's MCP server offers, with its risk level and parameters.
+description: Every tool @Human's MCP server offers, with its risk level and parameters.
 outline: [2, 2]
 ---
 
@@ -86,9 +86,9 @@ outline: [2, 2]
 
 # MCP tools
 
-Human is an MCP (Model Context Protocol) server: an AI client that speaks MCP
-can connect to it, sign in as a Human user and call the tools on this page. The
-tools are the same operations Human's own [agents](/platform/agents) use. A
+@Human is an MCP (Model Context Protocol) server: an AI client that speaks MCP
+can connect to it, sign in as a @Human user and call the tools on this page. The
+tools are the same operations @Human's own [agents](/platform/agents) use. A
 tool only does what the signed-in user may do — every call goes through the
 same permission checks as the webapp, so a tool that reads records returns only
 the records that user can read.
@@ -114,7 +114,7 @@ namespace; permissions are what protect the data.
 
 ## Sign-in and limits
 
-A client signs in through Human's OAuth server with an access token of scope
+A client signs in through @Human's OAuth server with an access token of scope
 ` + "`api`" + `; a request without one is refused before any tool is listed. A
 client that uses PKCE sends its challenge with the ` + "`S256`" + ` method — a
 ` + "`plain`" + ` challenge, or one sent without a method, is refused.
@@ -140,7 +140,7 @@ below and in the webapp's tool picker:
 
 To keep the tool list small, the server lists each tool with a one-sentence
 summary and without per-parameter descriptions. Two more tools, which belong to
-the MCP server rather than to any part of Human, return the full documentation
+the MCP server rather than to any part of @Human, return the full documentation
 shown on this page:
 
 `)

@@ -2,7 +2,7 @@ import { textField } from '../engine'
 
 // Flow 6.4, Automation: a button that runs one of the project's TAQs by hand.
 // It never makes a TAQ; one that is switched off is offered disabled, since
-// Human refuses to run it.
+// @Human refuses to run it.
 
 const K = 'project.console.companion.blocks.kinds.Automation'
 

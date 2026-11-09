@@ -23,7 +23,7 @@ import (
 // that honours notifications/tools/list_changed and re-lists on one session. The
 // claude.ai connector does not: its search returned the full definitions and its
 // own note promised they were "now available", and every call then came back
-// "tool not found" from the client, having never reached Human at all. Returning
+// "tool not found" from the client, having never reached @Human at all. Returning
 // definitions inline was supposed to be the fallback for exactly that client,
 // and it is not one — a client that will not call an unlisted tool is not
 // helped by being handed its schema.
@@ -68,7 +68,7 @@ const loadHint = " IMPORTANT: call " + toolLoadName + " for this tool before usi
 // The copying is not incidental. mcp.Tool is a value, but InputSchema.Properties
 // is a map shared with the Registry, and so is every property inside it.
 // Stripping in place would delete those descriptions permanently — for every
-// later request, for human_tool_load, and for Human's own in-process agentic
+// later request, for human_tool_load, and for @Human's own in-process agentic
 // runtime, which reads the same tools. The first slim listing would quietly
 // destroy the documentation it exists to defer.
 func slimTool(t mcp.Tool) mcp.Tool {
@@ -202,7 +202,7 @@ func summarize(desc string) string {
 // Three tiers, because two were not enough. A name hit beats a keyword hit
 // beats a description hit: the name is what the tool *is*, a keyword is the
 // outside word for it, and a description mention is usually incidental. With
-// only name and description, a word Human does not use — "dashboard",
+// only name and description, a word @Human does not use — "dashboard",
 // "report", "permission" — could never outrank a tool that mentioned it in
 // passing, so the tie fell through to alphabetical order and the answer was
 // wrong in a way no amount of description editing could fix.
@@ -343,7 +343,7 @@ func searchTerms(query string) (terms, exact []string) {
 // Whole-name substring matching cannot tell "role" landing on the resource of
 // system_role_create from "ole" landing in the middle of a word. Splitting
 // first makes an exact segment hit — the common case, since callers use
-// Human's own nouns — outrank a partial one.
+// @Human's own nouns — outrank a partial one.
 func segmentScore(segments []string, term string) int {
 	best := 0
 	for _, seg := range segments {

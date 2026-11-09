@@ -7096,7 +7096,7 @@ console:
       minLength:
         label: Minimum length
         value: '{count} character | {count} character | {count} characters'
-        hint: Length beats complexity. Human recommends at least twelve characters with a second factor required of everyone; NIST SP 800-63B asks for at least eight with a second factor and fifteen without.
+        hint: Length beats complexity. {'@'}Human recommends at least twelve characters with a second factor required of everyone; NIST SP 800-63B asks for at least eight with a second factor and fifteen without.
       minNumCount: Digits
       minUpperCase: Upper-case letters
       minLowerCase: Lower-case letters

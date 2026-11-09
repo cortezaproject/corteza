@@ -422,7 +422,7 @@ onMounted(async () => {
       // their own types (e.g. compose handles 'reminder').
       $eventBus?.emit('realtime', msg)
       // Notification.* types are owned by the notifications store; a new one
-      // is also shown as a toast here, or by the OS while no Human tab has focus.
+      // is also shown as a toast here, or by the OS while no @Human tab has focus.
       if (notificationsStore.handleRealtime(msg)) {
         if (msg['@type'] === 'notification') {
           notificationToast.show(msg['@value'])

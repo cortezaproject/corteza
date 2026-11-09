@@ -1,4 +1,4 @@
-// The instance's palette for a theme: Human's defaults under what the
+// The instance's palette for a theme: @Human's defaults under what the
 // instance saved (ui.studio.themes). No PrimeVue and no Vue, so a page that
 // only needs the colours does not carry the component library.
 export type Theme = 'light' | 'dark'

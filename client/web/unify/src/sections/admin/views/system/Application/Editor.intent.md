@@ -31,7 +31,7 @@ how it presents in the unified shell (display name, URL, listed flag, logo).
   preview resolves through `resolveAppLogoUrl` + the built-in icon map;
   only custom logos are clearable — built-in default icons are not.
 - Delete, permissions, unsaved guard; create redirects to edit.
-- Kind: "a section of Human or a link" (`unify.kind` empty) or "custom app"
+- Kind: "a section of @Human or a link" (`unify.kind` empty) or "custom app"
   (`'custom'`, its own HTML page). A custom app's URL is shown locked at
   `app/<applicationID>` — the server stores exactly that on every update, and
   creating one saves twice, since only the second save has an ID to put in it.

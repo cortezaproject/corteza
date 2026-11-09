@@ -15,7 +15,7 @@ vocabulary.
    parses names — the structural test validates against this table.
 2. **Singular.** `queues` → `queue`. `lookup` already covers fetch-one and
    list, so a plural would imply a distinction that does not exist.
-3. **The table wins over the REST name.** Where Human's vocabulary differs from
+3. **The table wins over the REST name.** Where @Human's vocabulary differs from
    the generated REST resource, the vocabulary wins. One case today:
    `ngAutomation` → `taq`.
 
@@ -97,8 +97,8 @@ purpose.
 | `projectPolicy`            | `system_project_policy`             |                                                                                                                                                                                      |
 | `projectSensitiveData`     | `system_project_sensitive_data`     |                                                                                                                                                                                      |
 | `projectDpia`              | `system_project_dpia`               | Govern › DPIA: one processing operation for one purpose; its result is worked out from the screening answers                                                                         |
-| `projectExternalForm`      | `system_project_external_form`      | Build › External Forms: a form built outside Human, per version, reaching the application through a project auth client                                                              |
-| `projectPwa`               | `system_project_pwa`                | Build › Progressive web apps: an app built outside Human, per version, signing people in through a project auth client                                                               |
+| `projectExternalForm`      | `system_project_external_form`      | Build › External Forms: a form built outside @Human, per version, reaching the application through a project auth client                                                             |
+| `projectPwa`               | `system_project_pwa`                | Build › Progressive web apps: an app built outside @Human, per version, signing people in through a project auth client                                                              |
 | `projectKnowledgeRegister` | `system_project_knowledge_register` | Govern › Knowledge Bases' knowledge register; the Build knowledge base an entry governs is `system_project_knowledge_base`                                                           |
 | `projectRiskFramework`     | `system_project_risk_framework`     |                                                                                                                                                                                      |
 | `projectMember`            | `system_project_member`             | lookup, add, remove; the six roles' capability matrices are `system_project_member_role` (lookup, update, reset). Chain-wide: any version, no draft guard                            |

@@ -16,7 +16,7 @@ const roleSummary = "summary"
 const compactAt = 0.75
 
 const compactionPrompt = "You are summarising a conversation between a person and an assistant that " +
-	"works in the Human low-code platform, so the conversation can continue within the model's context window. " +
+	"works in the @Human low-code platform, so the conversation can continue within the model's context window. " +
 	"Write a summary the assistant can carry on from: what the person wants, what has been done, " +
 	"what is still to do, decisions and preferences stated, and every ID, handle, name and value " +
 	"the work depends on, exactly as they appeared. Leave out pleasantries and anything already superseded. " +

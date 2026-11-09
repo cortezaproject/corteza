@@ -88,7 +88,7 @@ func transportOf(ctx context.Context) string {
 	return TransportStdio
 }
 
-// unrecorded are the tools that read the catalogue, not Human's data.
+// unrecorded are the tools that read the catalogue, not @Human's data.
 var unrecorded = map[string]bool{toolSearchName: true, toolLoadName: true}
 
 // recordCalls records each call with how it ended. It is outermost, so it

@@ -11,7 +11,7 @@ NUMBITS   ?= 4096
 # $ make PASSPARSE=fff
 PASSPARSE        ?= demo-pass-parse-must-change!
 
-CA_SUBJ          ?= /O=Human/OU=Test/CN=localhost
+CA_SUBJ          ?= /O=@Human/OU=Test/CN=localhost
 CA_DIR           ?= ./ca
 CA_KEY           ?= $(CA_DIR)/private.key
 CA_CRT           ?= $(CA_DIR)/public.crt
@@ -19,7 +19,7 @@ CA_DAYS          ?= $(DAYS)
 CA_PASSPARSE     ?= $(PASSPARSE)
 CA_NUMBITS       ?= $(NUMBITS)
 
-SERVER_SUBJ      ?= /O=Human/OU=Server/CN=$(HOSTNAME)
+SERVER_SUBJ      ?= /O=@Human/OU=Server/CN=$(HOSTNAME)
 SERVER_DIR       ?= ./server
 SERVER_KEY       ?= $(SERVER_DIR)/private.key
 SERVER_CSR       ?= $(SERVER_DIR)/sign-req.csr
@@ -29,7 +29,7 @@ SERVER_DAYS      ?= $(DAYS)
 SERVER_PASSPARSE ?= $(PASSPARSE)
 SERVER_NUMBITS   ?= $(NUMBITS)
 
-CLIENT_SUBJ      ?= /O=Human/OU=Client/CN=$(HOSTNAME)
+CLIENT_SUBJ      ?= /O=@Human/OU=Client/CN=$(HOSTNAME)
 CLIENT_DIR       ?= ./client
 CLIENT_KEY       ?= $(CLIENT_DIR)/private.key
 CLIENT_CSR       ?= $(CLIENT_DIR)/sign-req.csr

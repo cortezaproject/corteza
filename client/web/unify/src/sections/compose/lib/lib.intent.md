@@ -28,7 +28,7 @@ test in isolation.
 
 ## Map
 
-- `record-filter.js` — record-list filter model ↔ Human QL. Escaping
+- `record-filter.js` — record-list filter model ↔ @Human QL. Escaping
   (`escapeQlString` — QL knows only `\'` and `\\`; LIKE patterns need double
   backslash escaping plus `%`/`_`), filter→SQL (`getRecordListFilterSql`,
   `getFieldFilter`), query→filter groups (`queryToFilter` honoring

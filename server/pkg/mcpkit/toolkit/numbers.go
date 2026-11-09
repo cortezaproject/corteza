@@ -8,7 +8,7 @@ import (
 )
 
 // RejectUnsafeNumbers refuses a decoded argument holding a number too large
-// for a JSON number to carry exactly. Human IDs are such numbers, so one sent
+// for a JSON number to carry exactly. @Human IDs are such numbers, so one sent
 // unquoted has already been rounded to a different ID by the time it is read.
 func RejectUnsafeNumbers(key string, v any) error {
 	path, found := j7s.UnsafeNumber(v)

@@ -7,7 +7,7 @@
 // evaluation of a lexical declaration is a SyntaxError that takes the page
 // with it.
 //
-// With no port inside 600 ms the page is running outside Human (an artifact
+// With no port inside 600 ms the page is running outside @Human (an artifact
 // preview), and calls fall back to whatever the page put in `window.SAMPLE`.
 export const BRIDGE_SCRIPT = `
 window.human = window.human || (function () {
@@ -16,7 +16,7 @@ window.human = window.human || (function () {
   var waiting = {}
   var listeners = {}
 
-  // Human's colours as --human-* custom properties and data-human-theme on
+  // @Human's colours as --human-* custom properties and data-human-theme on
   // the root, from the snapshot written into the page and every 'theme' event
   // after it. A page that does not use them looks the same either way.
   function applyTheme (theme) {

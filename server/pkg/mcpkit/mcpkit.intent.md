@@ -16,22 +16,22 @@ tests:
 
 ## Responsibility
 
-The transport-level machinery of an MCP server, with no knowledge of Human.
+The transport-level machinery of an MCP server, with no knowledge of @Human.
 
 Two servers are built on it: the configurator MCP (`server/system/agentic/mcp`),
-which is product code exposing Human to agents, and the developer MCP
+which is product code exposing @Human to agents, and the developer MCP
 (`dev/mcp`), a separate Go module that operates on this repository. They share
 the registry, the tagging vocabulary, scope, the slim listing, the error shape
 and both transports; they share nothing about what a tool does.
 
 ## Locked contracts
 
-- **No Human domain imports.** `pkg/` is allowed; anything under `compose/`,
+- **No @Human domain imports.** `pkg/` is allowed; anything under `compose/`,
   `system/`, `automation/` or `app/` is not. `boundary_test.go` enforces it, and
   the enforcement is verified to fail when violated rather than assumed to work.
 
   This is what keeps `dev/mcp`'s vendor tree at two packages instead of the
-  server's entire object graph. When something here needs a Human type, invert
+  server's entire object graph. When something here needs a @Human type, invert
   it: expose a neutral seam and let the domain side project onto it, the way
   `Registry.Select` returns `ToolDef` and `system/agentic/mcp` turns those into
   the agentic runtime's `rt.Tool`.
@@ -93,7 +93,7 @@ concludes the capability does not exist.
 
 ## Store / DAL usage
 
-None, and there cannot be any: the store is Human's, and this package may not
+None, and there cannot be any: the store is @Human's, and this package may not
 import it.
 
 ## When changing this

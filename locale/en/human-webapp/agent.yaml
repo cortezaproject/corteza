@@ -1,5 +1,5 @@
 editor:
-  builtIn: This agent ships with Human and is updated with each release. You can switch it off with the status switch beside its name, choose who sees it with Agent Sidebar Roles under Deployment (with no roles listed, everyone signed in sees it), and pick the provider, model and effort it runs with under Model & limits. To change what it does, create your own agent.
+  builtIn: This agent ships with {'@'}Human and is updated with each release. You can switch it off with the status switch beside its name, choose who sees it with Agent Sidebar Roles under Deployment (with no roles listed, everyone signed in sees it), and pick the provider, model and effort it runs with under Model & limits. To change what it does, create your own agent.
   budget:
     help: How many tokens the whole conversation may spend, added up across every turn. Tokens the provider serves from its prompt cache count at a tenth, because they cost about a tenth. Once the budget is spent the agent stops. Unlimited sets no budget
     label: Conversation budget
@@ -45,7 +45,7 @@ editor:
     out: out
     prompt: Prompt
     promptEmpty: The prompt the model is given shows here after the first message.
-    promptHelp: Exactly what the model was given as its instructions on the latest turn — the system prompt, the rules and what Human adds.
+    promptHelp: Exactly what the model was given as its instructions on the latest turn — the system prompt, the rules and what {'@'}Human adds.
     response: Response
     result: Result
     steps: '{count} step | {count} steps'
@@ -96,11 +96,11 @@ editor:
     access: Tools & access
     accessDescription: The namespace the agent works in and the tools it may call, including the TAQs and workflows it may run.
     deployment: Deployment
-    deploymentDescription: Who sees the agent in their sidebar, and everything in Human that calls it.
+    deploymentDescription: Who sees the agent in their sidebar, and everything in {'@'}Human that calls it.
     execution: Model & limits
     executionDescription: The LLM provider and model the agent runs on, with its temperature, conversation budget, response limit, iteration cap and timeout.
     instructions: Instructions
-    instructionsDescription: What people are told the agent does, the system prompt it runs on, the rules added to that prompt and the platform rules Human adds.
+    instructionsDescription: What people are told the agent does, the system prompt it runs on, the rules added to that prompt and the platform rules {'@'}Human adds.
     knowledgeBase: Knowledge
     knowledgeBaseDescription: Topics whose descriptions and module fields are given to the agent as context on every turn.
     safety: Safety
@@ -115,7 +115,7 @@ editor:
     grounding:
       help: Tells the agent to answer from what its tools returned, and to say so when they returned nothing.
       label: Ground answers in tool results
-    help: Instructions Human adds to the prompt of every agent. Each is on unless you turn it off here. Like the rules above, they are instructions to the model, not enforcement.
+    help: Instructions {'@'}Human adds to the prompt of every agent. Each is on unless you turn it off here. Like the rules above, they are instructions to the model, not enforcement.
     label: Platform rules
   provider:
     add: Add a provider
@@ -137,7 +137,7 @@ editor:
     label: Agent Sidebar Roles
   deployment:
     empty: Nothing uses this agent yet.
-    help: Every place in Human that puts this agent in front of people or calls it. Read only; change each in its own editor.
+    help: Every place in {'@'}Human that puts this agent in front of people or calls it. Read only; change each in its own editor.
     kinds:
       chatbot: Chatbot
       page: Page
@@ -190,7 +190,7 @@ editor:
       description: Typical conversations with a few tool calls
       label: Moderate
     providerDefault:
-      description: No cap set here. Human uses a cap suited to the model — 32,000 tokens on current Claude and OpenAI reasoning models — or the provider's own limit
+      description: No cap set here. {'@'}Human uses a cap suited to the model — 32,000 tokens on current Claude and OpenAI reasoning models — or the provider's own limit
       label: Provider default
     short:
       description: Brief answers of a paragraph or two
@@ -328,7 +328,7 @@ list:
     status: Status
   create: Create agent
   delete: Are you sure you want to delete this agent?
-  description: AI agents people can chat with right inside Human, from the ones built in to the ones you create.
+  description: AI agents people can chat with right inside {'@'}Human, from the ones built in to the ones you create.
   searchPlaceholder: Search for agents
   status:
     active: Active
@@ -367,7 +367,7 @@ sidebar:
     noProvider: This agent can't answer yet because no AI provider is set up.
     providerBusy: The AI provider is busy right now. Try again in a minute.
     providerFailed: The AI provider didn't answer.
-    providerKey: The AI provider refused Human's key.
+    providerKey: The AI provider refused {'@'}Human's key.
     providerNotChosen: This agent can't answer yet because it has no AI provider chosen.
     timeout: The agent ran out of time (its limit is {limit}) before it finished.
     timeoutPlain: The agent ran out of time before it finished.
@@ -417,8 +417,8 @@ sidebar:
     noProviderAdmin: This agent needs an AI provider before it can answer. Add one under [Administration → LLM providers](/admin/system/llm-providers).
     waiting: Waiting for an AI provider to be set up
   thinking: Thinking...
-  title: Human Assistant
-  workingTooltip: Human Assistant — working on your request
+  title: "{'@'}Human Assistant"
+  workingTooltip: "{'@'}Human Assistant — working on your request"
 tokenUsage:
   agentDescription: Every model call this agent made, the guard checks included, counted in the tokens its provider reported. Shown to people who can edit the agent.
   chartTitle: Tokens over time

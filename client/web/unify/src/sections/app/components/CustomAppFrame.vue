@@ -180,7 +180,7 @@ function userInfo() {
 // Declared module handles as a viewer reads them, by name where it is known.
 const moduleList = (handles = []) => handles.map(h => moduleNames.value[h] || h).join(', ')
 
-// One of Human's own confirm dialogs, resolving to the viewer's answer;
+// One of @Human's own confirm dialogs, resolving to the viewer's answer;
 // dismissing it is a refusal. One at a time, in the order asked, so a second
 // question never replaces one still open.
 let asked = Promise.resolve()
@@ -255,7 +255,7 @@ const askToDelete = consentGate(
     }),
 )
 
-// Chatbots the app opened, by handle. Each is Human's own widget, mounted in
+// Chatbots the app opened, by handle. Each is @Human's own widget, mounted in
 // the shell rather than the sandbox, under the chatbot's own settings — it
 // must be enabled and allow this site's origin. They go when the app does.
 const chatbots = new Map()
@@ -289,7 +289,7 @@ function closeChatbot(handle) {
   chatbots.get(handle)?.close()
 }
 
-// A confirm or prompt the app asked for, drawn by Human: the sandbox
+// A confirm or prompt the app asked for, drawn by @Human: the sandbox
 // suppresses the browser's own. One at a time; the answer goes back to the
 // call that asked.
 const asking = reactive({
@@ -326,7 +326,7 @@ const TOASTS = {
   error: (m, title) => $toast?.toastDanger?.(m, title || props.name || undefined),
 }
 
-// A record in Human's own record view: over the page, in the namespace's
+// A record in @Human's own record view: over the page, in the namespace's
 // record modal, when the app is shown on a page of that namespace; on its own
 // page otherwise.
 async function openRecord({ module, recordID, edit }) {
@@ -353,7 +353,7 @@ async function openRecord({ module, recordID, edit }) {
   await router.push(edit ? { path, query: { edit: '1' } } : path)
 }
 
-// A link the app opens: a page of this Human in the shell, as `navigate`
+// A link the app opens: a page of this @Human in the shell, as `navigate`
 // would; another site in a new tab, after the viewer agreed unless the app
 // says never to ask; a mail or phone number in the viewer's own app. Whether
 // it opened: the viewer may decline.
@@ -381,7 +381,7 @@ async function openLink({ url, kind }) {
   return true
 }
 
-// Tells the app something happened in Human, through its outer frame.
+// Tells the app something happened in @Human, through its outer frame.
 function notify(event, payload) {
   frameRef.value?.contentWindow?.postMessage(
     { type: 'human:event', event, payload },
@@ -630,7 +630,7 @@ async function build() {
   })
 }
 
-// Human switching between light and dark is sent on as a 'theme' event.
+// @Human switching between light and dark is sent on as a 'theme' event.
 let themeWatch = null
 
 onMounted(() => {

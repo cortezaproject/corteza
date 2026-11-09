@@ -52,7 +52,7 @@ func sampleCall(api string, profile Profile) call {
 	return call{
 		model:       "model-x",
 		profile:     profile,
-		system:      "You are Human's assistant.",
+		system:      "You are @Human's assistant.",
 		systemTail:  "\n\n[TOKEN: CT-1]",
 		history:     sampleHistory(api),
 		temperature: temp(0.2),
@@ -313,7 +313,7 @@ func TestSpendWeights(t *testing.T) {
 }
 
 // An agent that names no model, on a provider that names none, runs on the
-// model Human recommends for the provider's kind.
+// model @Human recommends for the provider's kind.
 func TestModelFor(t *testing.T) {
 	p := &sysTypes.LlmProvider{Provider: "mistral"}
 	assert.Equal(t, "zai-glm-5-3", modelFor(p, ""))

@@ -176,14 +176,14 @@ var profileRules = []profileRule{
 }
 
 // recommendedModels are what an agent runs on when neither it nor its provider
-// names a model — the case for every agent Human ships.
+// names a model — the case for every agent @Human ships.
 var recommendedModels = map[string]string{
 	"anthropic": "claude-sonnet-5-5",
 	"openai":    "gpt-5.4",
 	"mistral":   "zai-glm-5-3",
 }
 
-// RecommendedModel is the model Human uses for a provider kind when nothing
+// RecommendedModel is the model @Human uses for a provider kind when nothing
 // names one; "" for a kind it has no recommendation for.
 func RecommendedModel(provider string) string {
 	return recommendedModels[provider]

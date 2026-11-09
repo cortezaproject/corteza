@@ -1,6 +1,6 @@
 {
   "name": "@planetcrust/human-corredor",
-  "description": "Human automation script runner",
+  "description": "@Human automation script runner",
   "license": "Apache-2.0",
   "private": true,
   "main": "src/server.ts",

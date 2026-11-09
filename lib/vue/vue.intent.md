@@ -16,7 +16,7 @@ tests:
 
 ## Intention
 
-The shared Vue 3 library for all Human web apps: components, composables,
+The shared Vue 3 library for all @Human web apps: components, composables,
 Pinia stores, and app-bootstrap plugins that must behave identically across
 apps. Consumed as source (`main: src/index.ts`), no build step.
 

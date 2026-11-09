@@ -208,7 +208,7 @@ test.describe.serial('public custom apps', () => {
     expect(stored[0].values).toContainEqual({ name: 'email', value: 'grace@example.com' })
   })
 
-  test('the page reaches only what it declared, with no Human around it', async ({ page }) => {
+  test('the page reaches only what it declared, with no @Human around it', async ({ page }) => {
     const out = await probe(page, made.apps.probe.key)
     expect(out.live).toBe(true)
     expect(out.list.ok.records.map((r: any) => r.values.name)).toContain('Grace Visitor')

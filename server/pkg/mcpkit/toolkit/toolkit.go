@@ -120,7 +120,7 @@ func ReqRef(args map[string]any, key string) (string, error) {
 
 // ID parses a string-encoded uint64 identifier.
 //
-// Human IDs are uint64 and exceed JavaScript's safe integer range, so every ID
+// @Human IDs are uint64 and exceed JavaScript's safe integer range, so every ID
 // crosses the tool boundary as a string. Accepting a JSON number here would
 // silently truncate, which is close to impossible to diagnose downstream — so
 // a numeric argument is rejected rather than coerced.

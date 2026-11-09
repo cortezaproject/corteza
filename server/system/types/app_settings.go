@@ -232,7 +232,7 @@ type (
 					// Require fresh TOTP on every client authorization
 					// Strict bool
 
-					// TOTP issuer, defaults to "Human"
+					// TOTP issuer, defaults to "@Human"
 					Issuer string `json:"-"`
 				} `kv:"totp" json:"totp"`
 			} `json:"multiFactor" kv:"multi-factor"`
@@ -420,7 +420,7 @@ type (
 			// field labels, descriptions, ...)
 
 			// This is always a subset of all languages available
-			// in Human instance (LOCALE_LANGUAGES)
+			// in @Human instance (LOCALE_LANGUAGES)
 			//
 			// Note: later, we will enable this to contain languages
 			//       that are not part of LOCALE_LANGUAGES

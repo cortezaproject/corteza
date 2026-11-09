@@ -7,7 +7,7 @@ import { useOpenNotification } from './useOpenNotification'
 
 export type SystemNotificationPermission = NotificationPermission | 'unsupported'
 
-// The Human tab that has focus, if any, shared across tabs so an unfocused tab
+// The @Human tab that has focus, if any, shared across tabs so an unfocused tab
 // can tell that the user is looking at another one. The focused tab renews its
 // claim; one that stops being renewed belongs to a tab that is gone.
 export const FOCUSED_TAB_KEY = 'notificationsFocusedTab'
@@ -103,7 +103,7 @@ export function useSystemNotificationPermission() {
   return { permission, request }
 }
 
-// Mirrors an incoming notification as an OS notification while no Human tab
+// Mirrors an incoming notification as an OS notification while no @Human tab
 // has focus, unless muted or not permitted. `icon` resolves the image URL the
 // OS shows beside it.
 export function useSystemNotifications({

@@ -1,6 +1,6 @@
 ---
 name: federation
-description: Pairing two Human servers and sharing a module's records between them — the order the steps go in, which server each runs on, and the read grant without which records sync empty.
+description: Pairing two @Human servers and sharing a module's records between them — the order the steps go in, which server each runs on, and the read grant without which records sync empty.
 triggers:
   - system_federation_node_lookup
   - system_federation_node_create
@@ -19,7 +19,7 @@ triggers:
 
 # Federation
 
-Federation shares records between two Human servers. Call them **A**, the
+Federation shares records between two @Human servers. Call them **A**, the
 server that has the records, and **B**, the one that receives them. Every step
 below runs on one of the two, through that server's own MCP connection; a
 session connected to one server cannot do the other's half. When you hold only

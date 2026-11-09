@@ -460,7 +460,7 @@ describe('the handoff', () => {
 })
 
 describe('the palette', () => {
-  it('is the project’s colour, or Human’s navy', () => {
+  it('is the project’s colour, or @Human’s navy', () => {
     expect(projectInk({ meta: { color: 'teal' } })).toBe('#0d9488')
     expect(projectInk({ meta: { color: 'nope' } })).toBe('#09344E')
     expect(projectInk({})).toBe('#09344E')

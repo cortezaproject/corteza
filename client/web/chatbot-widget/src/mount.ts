@@ -19,7 +19,7 @@ export interface ChatbotHandle {
 }
 
 export interface MountOptions {
-  // Any URL on the Human origin the widget talks to; the API root is derived
+  // Any URL on the @Human origin the widget talks to; the API root is derived
   // from it, as it is from the script tag's own src.
   scriptSrc: string
   widgetKey: string

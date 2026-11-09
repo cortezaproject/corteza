@@ -12,7 +12,7 @@ export const TITLE_KINDS = ['String', 'Email', 'Url']
 
 export const NO_FIELD = '-'
 
-// The colour Human gives a feed it is not told one for.
+// The colour @Human gives a feed it is not told one for.
 export const FEED_COLOR = '#09344E'
 
 const places = r => fieldChoices(r.module, ['Geometry'])

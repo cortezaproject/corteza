@@ -139,7 +139,7 @@ function download(name, text) {
 }
 
 // A link the page opens: another site in a new tab, after the visitor agreed
-// unless the app says never to ask; a page of this Human in a new tab too,
+// unless the app says never to ask; a page of this @Human in a new tab too,
 // since none is around the page; a mail or phone number where it is.
 async function openLink({ url, kind }, askLinks) {
   if (kind === 'site' && askLinks !== 'never') {

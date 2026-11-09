@@ -7,7 +7,7 @@ import (
 )
 
 // Project external forms: the forms end-users fill in that are built and
-// hosted outside Human and reach the application through one of the project's
+// hosted outside @Human and reach the application through one of the project's
 // auth clients, the console's Build › External Forms. A form belongs to one
 // version, so writes go through requireDraftProject like the rest of Build.
 //
@@ -41,7 +41,7 @@ func (h *projectHandler) registerExternalForms() {
 		mcp.NewTool("system_project_external_form_lookup",
 			mcp.WithDescription(
 				"Look up a project's external forms (Build › External Forms) — forms end-users fill in that are built "+
-					"and hosted outside Human and reach the application through one of the project's auth clients. "+
+					"and hosted outside @Human and reach the application through one of the project's auth clients. "+
 					"Provide 'externalFormID' to fetch one in full (controls, maintainer, source, requirements); omit it "+
 					"to list the version's forms with each one's name, URL, access, auth client and the requirements "+
 					"still open. A form belongs to one version, so each version lists its own."+externalFormRequirementsDoc,
@@ -63,7 +63,7 @@ func (h *projectHandler) registerExternalForms() {
 		mcp.NewTool("system_project_external_form_create",
 			mcp.WithDescription(
 				"Register an external form in a draft project (Build › External Forms): a form end-users fill in that "+
-					"is built and hosted outside Human. Give its URL, whether it is public or behind sign-in, the "+
+					"is built and hosted outside @Human. Give its URL, whether it is public or behind sign-in, the "+
 					"project auth client it reaches the application through (system_project_auth_client_lookup; a "+
 					"sign-in form needs an authorization_code client), the controls in place, who maintains it "+
 					"(a person is a member's userID from system_project_member_lookup) and the repository and pinned "+

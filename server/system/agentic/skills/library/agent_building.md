@@ -93,16 +93,16 @@ Provider, model and temperature are stored as sent, unchecked.
 - Leaving `llmProviderID` out works where one provider is active — that one is
   used on each run. Where several are, the run fails naming them.
 - Leaving the model out runs the provider's `config.model`, or else the model
-  Human recommends for that kind of provider (Anthropic, OpenAI and Mistral
+  @Human recommends for that kind of provider (Anthropic, OpenAI and Mistral
   have one). For any other kind the run fails asking for one. The note returned
   when you write the agent says which model it will run on.
 
 So an agent that saved can still fail its first prompt, which is why the next
 step is not optional.
 
-## Human ships its own Assistant
+## @Human ships its own Assistant
 
-An agent whose `meta.system` is set ships with Human — the Human Assistant is
+An agent whose `meta.system` is set ships with @Human — the @Human Assistant is
 one. It is rewritten on every release: only its `status`,
 `meta.sidebarRoles` and `execution.model` (which provider and model it runs on)
 can change, and it cannot be deleted. To change what an

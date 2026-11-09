@@ -1,10 +1,10 @@
-// Package mcp is the Human side of the MCP surface: the tool families, the
+// Package mcp is the @Human side of the MCP surface: the tool families, the
 // policy that classifies them, and the registry the agentic runtime talks to.
 //
 // The transport-level machinery — the registry itself, tagging, scope,
 // progressive disclosure and the HTTP server — lives in pkg/mcpkit, which is
 // shared with the developer MCP under dev/ and may not import anything from
-// Human's domain. What stays here is what does know about Human.
+// @Human's domain. What stays here is what does know about @Human.
 package mcp
 
 import (
@@ -20,7 +20,7 @@ import (
 // Registry is mcpkit's registry plus the one thing that cannot live there: a
 // projection into the agentic runtime's own Tool type.
 //
-// mcpkit is shared with a server that knows nothing about Human, so it cannot
+// mcpkit is shared with a server that knows nothing about @Human, so it cannot
 // name rt.Tool. Embedding rather than wrapping keeps every registration and
 // execution method reachable, so this type is a drop-in wherever the registry
 // was passed before.
@@ -28,14 +28,14 @@ type Registry struct {
 	*mcpkit.Registry
 }
 
-// NewRegistry builds the Human registry.
+// NewRegistry builds the @Human registry.
 func NewRegistry() *Registry {
 	r := &Registry{Registry: mcpkit.NewRegistry()}
 	r.SetErrorClassifier(ClassifyError)
 	return r
 }
 
-// ClassifyError names the code a Human error carries on the wire.
+// ClassifyError names the code a @Human error carries on the wire.
 //
 // Generated action errors (NamespaceErrNotFound, ModuleErrNotAllowedToUpdate…)
 // are all KindInternal and tell their kind through the "type" meta, so that is

@@ -169,7 +169,7 @@ func (m *MCPServer) riskCeiling() server.ToolHandlerMiddleware {
 // registerMetaTools adds the search and load tools.
 //
 // They go straight onto the mcp-go server rather than into the Registry
-// because they are a property of this transport, not of Human: the in-process
+// because they are a property of this transport, not of @Human: the in-process
 // runtime scopes an agent with allowedTools and has no listing to shrink.
 // Keeping them out of the Registry also keeps them out of the coverage matrix,
 // where they would read as resources they are not.

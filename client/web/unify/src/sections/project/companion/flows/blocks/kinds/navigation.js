@@ -13,7 +13,7 @@ export const ITEM_SETS = ['visible', 'lists', 'picked']
 // order.
 const linkable = r => r.pages.filter(p => !p.moduleID)
 
-// Whether `p` has pages under it a dropdown would list: Human lists the
+// Whether `p` has pages under it a dropdown would list: @Human lists the
 // pages under it that are not record pages.
 const hasChildren = (r, p) => r.pages.some(c => c.selfID === p.pageID && !c.moduleID)
 

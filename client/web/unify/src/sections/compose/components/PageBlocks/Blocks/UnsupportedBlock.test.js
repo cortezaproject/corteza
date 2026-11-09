@@ -14,7 +14,7 @@ import UnsupportedBlock from './UnsupportedBlock.vue'
 const text = props => mount(UnsupportedBlock, { props }).text()
 
 describe('UnsupportedBlock', () => {
-  it('names a kind Human removed', () => {
+  it('names a kind @Human removed', () => {
     expect(text({ kind: 'SocialFeed' })).toBe('block.unsupported.SocialFeed')
     expect(text({ kind: 'Report' })).toBe('block.unsupported.Report')
   })

@@ -19,13 +19,13 @@ tool. Read it as a spec, not as background.
 
 ## 1. What this system is
 
-Human exposes its capabilities to LLM agents through a single MCP tool
+@Human exposes its capabilities to LLM agents through a single MCP tool
 registry (`mcp_registry.go`). That registry has two consumers:
 
-| Surface    | Path                                | Consumer                                                      |
-| ---------- | ----------------------------------- | ------------------------------------------------------------- |
-| In-process | `Registry.GetTools` / `ExecuteTool` | Human's own agentic runtime (agents, chatbots, magic buttons) |
-| HTTP       | `/api/mcp` (streamable)             | External MCP clients, primarily Claude Code                   |
+| Surface    | Path                                | Consumer                                                       |
+| ---------- | ----------------------------------- | -------------------------------------------------------------- |
+| In-process | `Registry.GetTools` / `ExecuteTool` | @Human's own agentic runtime (agents, chatbots, magic buttons) |
+| HTTP       | `/api/mcp` (streamable)             | External MCP clients, primarily Claude Code                    |
 
 Both surfaces call the same handler functions. Where they legitimately differ
 is documented in §2.3; where they differed by accident, that has been fixed.
@@ -37,12 +37,12 @@ so the fan-out is roughly 120 more.
 
 Four usage layers, **not** four servers:
 
-1. **Development** — changing Human's own code. Repo-side.
+1. **Development** — changing @Human's own code. Repo-side.
 2. **Configuring** — shaping the system: modules, pages, TAQs, workflows, roles.
 3. **Usage** — operating the configured system: records, running automations,
    chatbots, reports.
-4. **Connections** — third-party integrations. Human Brain is the catalog;
-   `connection` / `configuredConnection` already exist as Human resources.
+4. **Connections** — third-party integrations. @Human Brain is the catalog;
+   `connection` / `configuredConnection` already exist as @Human resources.
    Deferred.
 
 ---
@@ -192,7 +192,7 @@ three compose lookups) for ~1,442 tokens and pulled the rest in by search. It
 depends on the client honouring `notifications/tools/list_changed` and
 re-listing on one session. The claude.ai connector does not: the search returned
 full definitions and promised they were "now available", every subsequent call
-came back `Tool not found` **from the client**, and Human never saw a
+came back `Tool not found` **from the client**, and @Human never saw a
 `tools/call` at all. Returning definitions inline was supposed to be the
 fallback for precisely that client and is not one — a client that will not call
 an unlisted tool is not helped by being handed its schema. The failure reads to
@@ -231,7 +231,7 @@ deliberately absent from every tool description, because an agent using it pays
 40,482 tokens for a surface it can already call in full.
 
 The two meta-tools live on the mcp-go server, not in the `Registry`: they are a
-property of this transport, not of Human. The in-process runtime scopes an
+property of this transport, not of @Human. The in-process runtime scopes an
 agent with `allowedTools` and has no listing to shrink. This also keeps them
 out of the coverage matrix, where they would read as resources they are not —
 and out of the structural test, which asserts things about resource tools.
@@ -315,7 +315,7 @@ hand**:
 | `write`       | false    | false       | false      | false     |
 | `destructive` | false    | true        | true       | false     |
 
-`openWorld` is always false: every Human tool acts on this instance's own data.
+`openWorld` is always false: every @Human tool acts on this instance's own data.
 
 ### 4.2 Deletes are soft
 
@@ -368,7 +368,7 @@ exist" reads 569 lines to learn about 60 lines' worth. Across 58 resources
 that is ~17k lines of handler code wrapping perhaps 3k lines of actual spec.
 
 After the split, reading every `*_tools.go` gives a complete picture of the
-tool surface cheaply. This matters because Human is open source — an agent
+tool surface cheaply. This matters because @Human is open source — an agent
 working on the repo has the source available, and the source should be the best
 available specification.
 
@@ -488,7 +488,7 @@ one function, and `chart_handler.go` says config replaces wholesale while
 
 ### 8.3 IDs are strings
 
-Human IDs are `uint64` and exceed JavaScript's safe integer range. Every ID in
+@Human IDs are `uint64` and exceed JavaScript's safe integer range. Every ID in
 a tool schema is `WithString` and the description says so. Parse with
 `toolkit.ID`, which rejects a numeric argument — by the time a JSON number
 reaches the handler it has already lost precision, so coercing would launder a
@@ -627,7 +627,7 @@ h.reg.RegisterTool(
 )
 ```
 
-Human's package is imported as `hmcp`, because `mcp` is already bound to
+@Human's package is imported as `hmcp`, because `mcp` is already bound to
 mark3labs in every handler file and is needed there for
 `NewTool`/`WithString`/`CallToolRequest`.
 

@@ -589,7 +589,7 @@ func IsScopeExempt(tool string) bool {
 	return false
 }
 
-// buildResource constructs a Human resource identifier from the tool name and
+// buildResource constructs a @Human resource identifier from the tool name and
 // args. Missing or zero-value segments are replaced with "*". The second return
 // value reports whether the tool is known to this mapping at all.
 func buildResource(tool string, args ValueGetter) (string, bool) {

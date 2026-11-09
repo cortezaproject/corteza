@@ -136,7 +136,7 @@ func TestSystemTemplates_FederationInvite(t *testing.T) {
 
 	vars["ServerName"] = ""
 	subject = renderShipped(ctx, t, r, ids["federation_node_invite_subject"], vars)
-	require.Equal(t, "Invitation to pair with Human", strings.TrimSpace(subject))
+	require.Equal(t, "Invitation to pair with @Human", strings.TrimSpace(subject))
 }
 
 // TL;DR: a template rendered outside the system senders, as a workflow email
@@ -154,7 +154,7 @@ func TestSystemTemplates_WorkflowEmailGetsBranding(t *testing.T) {
 
 	out := renderShipped(ctx, t, r, wf.ID, map[string]interface{}{"values": map[string]interface{}{"Stage": "Won"}})
 	require.Regexp(t, `src="http://h\.test/(api/)?system/attachment/settings/7/original/ui\.main-logo"`, out)
-	require.Regexp(t, `>\s*Human\s*<`, out, "the sender name falls back to the built-in one")
+	require.Regexp(t, `>\s*@Human\s*<`, out, "the sender name falls back to the built-in one")
 	require.Contains(t, out, "Won")
 }
 

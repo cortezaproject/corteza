@@ -35,9 +35,9 @@ const PROBE = `
 })()
 </script>`
 
-// Every way a page can try to load another document. A link is Human's to
+// Every way a page can try to load another document. A link is @Human's to
 // open; anything else that would navigate the frame is stopped. __HUMAN__ is
-// this Human's own address.
+// this @Human's own address.
 const ELSEWHERE = 'https://example.com/e2e-custom-app-link'
 const LINKS = `
 <script>__BRIDGE__</script>
@@ -413,7 +413,7 @@ test.describe.serial('custom app gotchas', () => {
     expect(viewer.context().pages()).toHaveLength(tabs)
   })
 
-  // Clicks a way out and answers Human's warning, which names where the link
+  // Clicks a way out and answers @Human's warning, which names where the link
   // goes: 'stay', 'open', or nothing when the app never asks. The new tab, if
   // one opened.
   async function leaveBy(app: ReturnType<typeof appFrame>, id: string, answer?: 'stay' | 'open') {
@@ -443,7 +443,7 @@ test.describe.serial('custom app gotchas', () => {
 
     const tab = await leaveBy(app, 'site', 'open')
     await tab!.waitForURL(ELSEWHERE)
-    // The new tab cannot reach back to Human.
+    // The new tab cannot reach back to @Human.
     expect(await tab!.evaluate(() => window.opener)).toBeNull()
     await tab!.close()
     await expect(viewer.locator('iframe[srcdoc]')).toHaveCount(1)
@@ -489,7 +489,7 @@ test.describe.serial('custom app gotchas', () => {
     expect(viewer.context().pages()).toHaveLength(tabs)
   })
 
-  test('a link to a page of Human opens it in Human, without asking', async () => {
+  test('a link to a page of @Human opens it in @Human, without asking', async () => {
     test.skip(!apps.links, 'the links app was not created')
     const app = await open(`/app/${apps.links}`)
     await app.locator('#human').click()
@@ -498,7 +498,7 @@ test.describe.serial('custom app gotchas', () => {
     expect(new URL(viewer.url()).origin).toBe(new URL(BASE_URL).origin)
   })
 
-  // The sandbox saves no file of its own; Human does it for the app.
+  // The sandbox saves no file of its own; @Human does it for the app.
   test('an app hands the viewer a file', async () => {
     test.skip(!apps.links, 'the links app was not created')
     const app = await open(`/app/${apps.links}`)
@@ -521,7 +521,7 @@ test.describe.serial('custom app gotchas', () => {
     ).toBeVisible()
   })
 
-  // A change asks the person first: the dialog belongs to Human, outside the
+  // A change asks the person first: the dialog belongs to @Human, outside the
   // sandbox, so the app can neither draw it nor answer it.
   async function runWrites(page: Page, answer: RegExp) {
     await page.goto(`/app/${apps.writes}`)

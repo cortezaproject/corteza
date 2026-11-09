@@ -87,7 +87,7 @@ The applications are in the topbar's app selector.
     read again:
     - a request: a note to the people who work it, posted to its discussion
       (never shown to whoever raised it, which the box says); **Draft it with
-      Human** asks the drawer's assistant for a first draft from the request
+      @Human** asks the drawer's assistant for a first draft from the request
       and its five latest messages and puts it in the box to edit; **Start
       work** on a new request saves it as listed with In progress, its first
       response;

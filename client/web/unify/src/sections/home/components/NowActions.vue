@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-3" data-test-id="home-now-actions">
-    <!-- A request: a note to the people who work it, drafted by Human on ask -->
+    <!-- A request: a note to the people who work it, drafted by @Human on ask -->
     <template v-if="item.kind === 'request'">
       <Textarea
         v-model="text"
@@ -132,7 +132,7 @@ import { requestFromApi, requestPayload } from '../../project/config/requests'
 import { useAssistantOpen } from '../../assistant/access'
 
 // What the person can do about the Now item without leaving Home: a note to
-// a request's team (Human drafts one on ask) and starting a new request; a
+// a request's team (@Human drafts one on ask) and starting a new request; a
 // signature on a gate request; a reminder done or snoozed; and putting any of
 // them off (`later`). `done` asks Home to read Today again.
 const props = defineProps({
@@ -212,7 +212,7 @@ const start = () =>
 const assistantOpen = useAssistantOpen(inject('$appReachable', null) || (() => true))
 const agentID = computed(() => agents.activeAgentID || agents.availableAgents[0]?.agentID || '')
 
-// Human writes a first draft of the note from the request and its latest
+// @Human writes a first draft of the note from the request and its latest
 // messages; the person edits it before posting.
 async function draft() {
   busy.value = 'draft'

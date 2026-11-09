@@ -7,7 +7,7 @@ import (
 )
 
 // Project progressive web apps: apps end-users install that are built and
-// hosted outside Human and sign people in through one of the project's auth
+// hosted outside @Human and sign people in through one of the project's auth
 // clients, the console's Build › Progressive web apps. A PWA belongs to one
 // version, so writes go through requireDraftProject like the rest of Build.
 //
@@ -32,7 +32,7 @@ const (
 
 	pwaStoresDoc = "Everything the app keeps on the device, as a JSON array of {\"name\", \"kind\", \"encryption\"}: kind " +
 		"indexeddb, cache (Cache Storage), local (local storage) or opfs; encryption session (AES-256-GCM, key from the " +
-		"Human session), device (AES-256-GCM, non-extractable device key) or none. An unencrypted store blocks go-live, " +
+		"@Human session), device (AES-256-GCM, non-extractable device key) or none. An unencrypted store blocks go-live, " +
 		"and so does declaring none. The list is replaced whole."
 
 	pwaMaintainerTypeDoc = "Who maintains the app: person (a project member, in maintainerUserID), ai (an AI agent, " +
@@ -50,7 +50,7 @@ func (h *projectHandler) registerPwas() {
 		mcp.NewTool("system_project_pwa_lookup",
 			mcp.WithDescription(
 				"Look up a project's progressive web apps (Build › Progressive web apps) — apps end-users install that "+
-					"are built and hosted outside Human and sign people in through one of the project's auth clients. "+
+					"are built and hosted outside @Human and sign people in through one of the project's auth clients. "+
 					"Provide 'pwaID' to fetch one in full (stores, controls, maintainer, source, requirements); omit it "+
 					"to list the version's PWAs with each one's name, start URL, access, auth client and the requirements "+
 					"still open. A PWA belongs to one version, so each version lists its own."+pwaRequirementsDoc,
@@ -72,7 +72,7 @@ func (h *projectHandler) registerPwas() {
 		mcp.NewTool("system_project_pwa_create",
 			mcp.WithDescription(
 				"Register a progressive web app in a draft project (Build › Progressive web apps): an app end-users "+
-					"install that is built and hosted outside Human. Give its start URL, whether it needs sign-in or is "+
+					"install that is built and hosted outside @Human. Give its start URL, whether it needs sign-in or is "+
 					"public, the project auth client it signs people in through (system_project_auth_client_lookup; "+
 					"authorization_code only), everything it stores on the device and how each store is encrypted, the "+
 					"controls in place, who maintains it (a person is a member's userID from system_project_member_lookup) "+

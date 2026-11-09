@@ -617,7 +617,7 @@ func (svc *Service) prepare(ctx context.Context, config rt.LLMConfig) (call, err
 	// sent. Say which of the two places to set it instead.
 	model := modelFor(provider, config.Model)
 	if model == "" {
-		return call{}, fmt.Errorf("no model named for LLM provider %d (%s), and Human recommends none for that kind: set execution.model.model on the agent, or config.model on the provider", provider.ID, provider.Provider)
+		return call{}, fmt.Errorf("no model named for LLM provider %d (%s), and @Human recommends none for that kind: set execution.model.model on the agent, or config.model on the provider", provider.ID, provider.Provider)
 	}
 
 	profile := withEffort(ResolveProfile(provider.Provider, model, provider.Config.Profile), config.Effort)
@@ -660,7 +660,7 @@ func outputCap(agentCap int, p Profile) int {
 }
 
 // modelFor is the model a call goes to: the caller's, else the provider's,
-// else the one Human recommends for the provider's kind.
+// else the one @Human recommends for the provider's kind.
 func modelFor(provider *sysTypes.LlmProvider, model string) string {
 	switch {
 	case model != "":

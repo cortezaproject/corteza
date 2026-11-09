@@ -25,7 +25,7 @@ ENV CORREDOR_EXT_DEPENDENCIES_INSTALLER=npm
 ENV CORREDOR_EXT_SERVER_SCRIPTS_WATCH=false
 ENV CORREDOR_EXT_CLIENT_SCRIPTS_WATCH=false
 ENV CORREDOR_EXT_SEARCH_PATHS=/corredor/usr/*:/corredor/usr
-# The Human server as the "human" service on the same Compose network
+# The @Human server as the "human" service on the same Compose network
 ENV CORREDOR_EXEC_CSERVERS_API_BASEURL_TEMPLATE="http://human/api/{service}"
 
 # git for extensions with git dependencies, netcat for the healthcheck

@@ -12,7 +12,7 @@ import (
 // workflow runs.
 //
 // The eventType/resourceType pairs a trigger may use are a fixed catalogue in
-// Human's own code; automation_event_type_lookup is the only way to discover
+// @Human's own code; automation_event_type_lookup is the only way to discover
 // them, which is why every description here points at it.
 //
 // This file holds declarations only. Implementations are in trigger_handler.go,

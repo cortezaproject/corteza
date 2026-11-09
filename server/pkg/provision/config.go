@@ -115,7 +115,7 @@ func importConfig(ctx context.Context, log *zap.Logger, s store.Storer, paths st
 }
 
 // canImportConfig checks state of the store and
-// verifies if Human should be provisioned (ie config should be imported)
+// verifies if @Human should be provisioned (ie config should be imported)
 func canImportConfig(ctx context.Context, s store.Storer) (bool, error) {
 	rr, _, err := store.SearchRbacRules(ctx, s, rbac.RuleFilter{})
 	return len(rr) == 0, err

@@ -71,7 +71,7 @@ describe('topbar buttons while their panel is open', () => {
   it('tints the assistant button violet while the Assistant is open', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
-    useAgentChatStore().setAvailableAgents([{ agentID: '1', name: 'Human Assistant' }])
+    useAgentChatStore().setAvailableAgents([{ agentID: '1', name: '@Human Assistant' }])
     const wrapper = mount(CAgentSidebarButton, {
       global: {
         plugins: [pinia, PrimeVue],

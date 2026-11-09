@@ -123,7 +123,7 @@ API base URL is internally prefixed with baseUrl
 
 </div>
 
-Human will directly serve these assets (static files).
+@Human will directly serve these assets (static files).
 When empty path is set (default value), embedded files are used.
 
 ### `HTTP_BASE_URL` {#HTTP_BASE_URL}
@@ -146,7 +146,7 @@ Base URL (prefix) for all routes (&lt;baseUrl>/auth, &lt;baseUrl>/api, ...)
 
 Comma separated list of origins allowed to make cross-origin requests (CORS).
 Each origin can contain one wildcard (https://*.example.com).
-Human web applications served by this server do not need to be listed.
+@Human web applications served by this server do not need to be listed.
 When empty, requests from any origin are allowed.
 
 ### `DOMAIN` {#DOMAIN}
@@ -275,8 +275,8 @@ Username for the metrics endpoint.
 
 </div>
 
-Is SSL termination enabled in ingres, proxy or load balancer that is in front of Human?
-By default, Human checks for presence of LETSENCRYPT_HOST environmental variable.
+Is SSL termination enabled in ingres, proxy or load balancer that is in front of @Human?
+By default, @Human checks for presence of LETSENCRYPT_HOST environmental variable.
 This DOES NOT enable SSL termination in Corteza!
 
 ### `HTTP_ERROR_TRACING` {#HTTP_ERROR_TRACING}
@@ -307,7 +307,7 @@ Enable web console. When running in dev environment, web console is enabled by d
 
 Password for the web console endpoint. When running in dev environment, password is not required.
 
-Human intentionally sets default password to random chars to prevent security incidents.
+@Human intentionally sets default password to random chars to prevent security incidents.
 
 ### `HTTP_SERVER_WEB_CONSOLE_USERNAME` {#HTTP_SERVER_WEB_CONSOLE_USERNAME}
 
@@ -750,7 +750,7 @@ Generated secret will change if you change any of these variables.
 
 Handle for OAuth2 client used for automatic redirect from /auth/oauth2/go endpoint.
 
-This simplifies configuration for OAuth2 flow for Human Web applications as it removes
+This simplifies configuration for OAuth2 flow for @Human Web applications as it removes
 the need to supply redirection URL and client ID (oauth2/go endpoint does that internally)
 
 ### `AUTH_DEFAULT_REDIRECT_URIS` {#AUTH_DEFAULT_REDIRECT_URIS}
@@ -903,10 +903,10 @@ Password security *should be enabled* on production environments to avoid securi
 
 </div>
 
-When set, Human creates one or more users with the configured values using provided email as a password.
+When set, @Human creates one or more users with the configured values using provided email as a password.
 It skips existing (email, handle). All new users are assigned to all bypass roles.
 
-When set in production, Human stops and reports an error
+When set in production, @Human stops and reports an error
 
 ### `AUTH_OAUTH2_REFRESH_TOKEN_LIFETIME` {#AUTH_OAUTH2_REFRESH_TOKEN_LIFETIME}
 
@@ -995,7 +995,7 @@ Session cookie path
 
 </div>
 
-Defaults to true when HTTPS is used. Human will try to guess the this setting by
+Defaults to true when HTTPS is used. @Human will try to guess the this setting by
 
 ### `AUTH_SESSION_LIFETIME` {#AUTH_SESSION_LIFETIME}
 
@@ -1303,7 +1303,7 @@ Maximum number of valid (not deleted, not suspended) users
 
 </div>
 
-When enabled, Human reloads language files on every request
+When enabled, @Human reloads language files on every request
 Enable this for debugging or developing.
 
 ### `LOCALE_LANGUAGES` {#LOCALE_LANGUAGES}
@@ -1555,8 +1555,8 @@ Location where uploaded files are stored.
 
 ## Provisioning
 
-Provisioning allows you to configure a Human instance when deployed.
-It occurs automatically after the Human server starts.
+Provisioning allows you to configure a @Human instance when deployed.
+It occurs automatically after the @Human server starts.
 
 ::: warning
 We recommend you to keep provisioning enabled as it simplifies version updates by updating the database and updating settings.
@@ -2086,7 +2086,7 @@ How many requests one signed-in user may send to the MCP endpoint (/api/mcp) per
 
 <div class="env-meta">
 
-**Type** `string` · **Default** `Human MCP`
+**Type** `string` · **Default** `@Human MCP`
 
 </div>
 

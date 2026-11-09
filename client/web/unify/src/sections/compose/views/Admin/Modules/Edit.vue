@@ -844,7 +844,7 @@ async function loadModule() {
     module.value = new compose.Module({ ...m })
     capture()
 
-    // Auto-trigger schema alterations check if module has issues (matching Human behavior)
+    // Auto-trigger schema alterations check if module has issues (matching @Human behavior)
     if ((module.value.issues || []).length > 0) {
       checkSchemaAlterations()
     }

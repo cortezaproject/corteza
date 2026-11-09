@@ -264,7 +264,7 @@ func renameColumn(ctx context.Context, s *Store, table string, from, to string) 
 	return nil
 }
 
-// tableNames returns table names that Human creates
+// tableNames returns table names that @Human creates
 func tableNames() (tnames []string) {
 	humanModels := append(systemModels.Models(), composeModels.Models()...)
 	humanModels = append(humanModels, automationModels.Models()...)

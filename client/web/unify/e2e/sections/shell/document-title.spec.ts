@@ -9,7 +9,7 @@ import { expect, test } from '../../fixtures'
 // helper — comparing the helper against itself would pass with the mirroring
 // switched off.
 
-const BASE_TITLE = 'Human'
+const BASE_TITLE = '@Human'
 
 // One context walks every route, a full page load each; the default per-test
 // budget runs out mid-run.

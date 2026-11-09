@@ -1,4 +1,4 @@
-// Human API location
+// @Human API location
 window.HumanAPI = 'https://api.your-domain.tld'
 
 // HumanAuth can be autoconfigured by replacing /api with /auth in HumanAPI

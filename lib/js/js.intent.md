@@ -19,7 +19,7 @@ tests:
 
 ## Intention
 
-Framework-agnostic core library for all Human web clients: resource classes
+Framework-agnostic core library for all @Human web clients: resource classes
 (compose, system, automation), generated API clients, validation, formatting,
 the browser eventbus, and corredor scripting support. `lib/vue` and the web
 apps consume it (`workspace:*`); dependency is strictly one-way — nothing in

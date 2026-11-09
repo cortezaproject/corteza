@@ -11,12 +11,12 @@ describe('public shell', () => {
   })
 
   it('fills the locale string and falls back to its path', () => {
-    const bundle = { app: { public: { poweredBy: 'Powered by Human · goes to {name}' } } }
+    const bundle = { app: { public: { poweredBy: 'Powered by @Human · goes to {name}' } } }
     expect(translate(bundle, 'app.public.poweredBy', { name: 'Survey' })).toBe(
-      'Powered by Human · goes to Survey',
+      'Powered by @Human · goes to Survey',
     )
     expect(translate(bundle, 'app.public.missing')).toBe('app.public.missing')
-    expect(translate(bundle, 'app.public.poweredBy')).toBe('Powered by Human · goes to {name}')
+    expect(translate(bundle, 'app.public.poweredBy')).toBe('Powered by @Human · goes to {name}')
   })
 
   it('words a refused call by what the bridge answered', () => {

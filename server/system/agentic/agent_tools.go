@@ -41,7 +41,7 @@ var (
 		`'timeout' is a Go duration string; empty, a run has no deadline of its own. 'budget' is a cumulative, cost-weighted token budget for the whole conversation, not the model's context window — tokens the provider serves from its prompt cache count at a tenth, tokens written to it at 1.25 — checked after each iteration and across turns; 0 is no cap. 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. ` +
 		`'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. ` +
 		`Omitting 'llmProviderID' on create gives the agent the provider marked default (where its project permits it), and the agent reads back naming it; with no default it stays empty and the agent fails when it runs, as does any agent naming no provider. system_llm_provider_lookup is where an ID and a model name come from. ` +
-		`Omitting 'model' runs the provider's default model, or else the one Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. ` +
+		`Omitting 'model' runs the provider's default model, or else the one @Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. ` +
 		`Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given.`
 
 	agentAccessDoc = `JSON object: what the agent may reach. ` +

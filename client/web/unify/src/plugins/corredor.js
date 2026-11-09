@@ -11,7 +11,7 @@ import {
 import router from '../router'
 
 // Apps a manual script can be offered in. `compose` and `admin` are the Corteza
-// webapps this one merged; `unify` is Human's own bundle, for scripts that
+// webapps this one merged; `unify` is @Human's own bundle, for scripts that
 // belong to no single section.
 const apps = ['compose', 'admin', 'unify']
 

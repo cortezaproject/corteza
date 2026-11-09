@@ -18,7 +18,7 @@ export default function (): void {
       .replace('system', 'version')
   } else {
     log.error(
-      'Could not auto configure Corredor. Please, configure your Human API base URL by setting CORREDOR_EXEC_CSERVERS_API_HOST and/or CORREDOR_EXEC_CSERVERS_API_BASEURL_TEMPLATE env variables',
+      'Could not auto configure Corredor. Please, configure your @Human API base URL by setting CORREDOR_EXEC_CSERVERS_API_HOST and/or CORREDOR_EXEC_CSERVERS_API_BASEURL_TEMPLATE env variables',
     )
     throw new Error('Cannot run Corredor due to misconfiguration')
   }
@@ -26,11 +26,11 @@ export default function (): void {
   axios
     .get(versionEndpoint)
     .then(({ data: { response } }) => {
-      log.info(response, `Assuming valid Human API at ${csCtx.system.apiBaseURL}`)
+      log.info(response, `Assuming valid @Human API at ${csCtx.system.apiBaseURL}`)
     })
     .catch(r => {
       log.error(
-        `check your Human API settings: expecting valid response for ${versionEndpoint} got: ${r}`,
+        `check your @Human API settings: expecting valid response for ${versionEndpoint} got: ${r}`,
       )
     })
 

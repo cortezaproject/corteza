@@ -69,7 +69,7 @@ var senderPlaceholders = []struct {
 	name, was string
 	now       *string
 }{
-	{"auth.mail.from-name", "Corteza", ptr("Human")},
+	{"auth.mail.from-name", "Corteza", ptr("@Human")},
 	{"auth.mail.from-address", "info@example.tld", nil},
 }
 
@@ -108,7 +108,7 @@ func clearSenderPlaceholders(ctx context.Context, log *zap.Logger, s store.Store
 }
 
 // addAuthSuperUsers assigns BYPASS roles to users from AUTH_PROVISION_SUPER_USER value
-// When in Production, Human should stop and report an error.
+// When in Production, @Human should stop and report an error.
 func addAuthSuperUsers(ctx context.Context, log *zap.Logger, s store.Storer, authOpt options.AuthOpt) (err error) {
 	log.Info("provision start")
 	defer log.Info("provision end")
@@ -339,7 +339,7 @@ func defaultAuthClient(ctx context.Context, log *zap.Logger, s store.Storer, aut
 		ID:     id.Next(),
 		Handle: authOpt.DefaultClient,
 		Meta: &types.AuthClientMeta{
-			Name: "Human Web Applications",
+			Name: "@Human Web Applications",
 		},
 		ValidGrant: "authorization_code",
 		// without redirect URIs, client is limited to AUTH_DEFAULT_REDIRECT_URIS

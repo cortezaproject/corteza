@@ -4,7 +4,7 @@ import (
 	"github.com/crusttech/human/server/codegen/schema"
 )
 
-// One model call Human made: who it was for, which provider and model answered,
+// One model call @Human made: who it was for, which provider and model answered,
 // and the tokens the provider counted. Written by the agent runtime and never
 // changed; read back only as sums.
 llm_usage: {

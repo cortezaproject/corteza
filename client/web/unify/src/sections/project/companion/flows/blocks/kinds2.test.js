@@ -531,7 +531,7 @@ describe('Comment', () => {
     valid(comment, r.options)
   })
 
-  it('newest first is ascending in Human', () => {
+  it('newest first is ascending in @Human', () => {
     expect(R(comment, visitPage, { newest: true }).options.sortDirection).toBe('asc')
     expect(R(comment, visitPage, { newest: false }).options.sortDirection).toBe('desc')
   })

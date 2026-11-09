@@ -1,7 +1,7 @@
 import { fieldChoices, moduleField } from '../engine'
 
 // Flow 6.18, RecordOrganizer: a board of a module's records in columns, one
-// per value of a Select field. In Human one block is one column — the
+// per value of a Select field. In @Human one block is one column — the
 // records whose group field holds its value — so the board is one block per
 // value, side by side, over the same module; a card dragged between them
 // takes the value of the column it lands in.

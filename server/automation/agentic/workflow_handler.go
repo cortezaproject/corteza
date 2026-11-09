@@ -684,7 +684,7 @@ func noteMultipleEntryPoints(steps autoTypes.WorkflowStepSet, paths autoTypes.Wo
 
 // refuseNumericRef rejects an ID-or-handle reference passed as a JSON number.
 //
-// Human IDs exceed JavaScript's safe integer range, so by the time a numeric
+// @Human IDs exceed JavaScript's safe integer range, so by the time a numeric
 // argument reaches here it may already have been truncated; coercing it would
 // launder a corrupted value into the service layer. This is toolkit.ID's rule
 // applied to a param that toolkit.ID cannot parse, because a handle is not a

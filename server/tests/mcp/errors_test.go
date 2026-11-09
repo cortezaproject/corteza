@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestClassifyError pins how Human's own errors read on the wire. The
+// TestClassifyError pins how @Human's own errors read on the wire. The
 // generated action errors are all KindInternal, so the classifier has to read
 // their "type" meta; a wrong mapping here sends a model the wrong next step.
 func TestClassifyError(t *testing.T) {

@@ -122,7 +122,7 @@ func (h *AuthHandlers) mfaTotpConfigQR(req *request.AuthReq) (err error) {
 	}
 
 	if len(issuer) == 0 {
-		issuer = "Human"
+		issuer = "@Human"
 	}
 
 	account := req.AuthUser.User.Email

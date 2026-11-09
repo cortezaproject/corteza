@@ -21,7 +21,7 @@ type (
 )
 
 const (
-	// GroupDevelopment covers repo-level tooling: it operates on Human's source,
+	// GroupDevelopment covers repo-level tooling: it operates on @Human's source,
 	// not on a running instance. Currently empty; defined so L1 tooling has a
 	// home without a later retrofit.
 	GroupDevelopment Group = "development"
@@ -52,7 +52,7 @@ const (
 	// TAQ or workflow does.
 	RiskWrite Risk = "write"
 
-	// RiskDestructive removes. Deletes in Human are mostly soft and reversible
+	// RiskDestructive removes. Deletes in @Human are mostly soft and reversible
 	// via undelete, but a soft-deleted resource is invisible to every consumer,
 	// so the blast radius is real.
 	RiskDestructive Risk = "destructive"
@@ -119,7 +119,7 @@ func WithRisk(r Risk) mcp.ToolOption {
 		t.Annotations.ReadOnlyHint = mcp.ToBoolPtr(readOnly)
 		t.Annotations.DestructiveHint = mcp.ToBoolPtr(destructive)
 		t.Annotations.IdempotentHint = mcp.ToBoolPtr(idempotent)
-		// Every Human tool acts on this instance's own data, never on an open
+		// Every @Human tool acts on this instance's own data, never on an open
 		// world of external entities.
 		t.Annotations.OpenWorldHint = mcp.ToBoolPtr(false)
 	}
@@ -134,7 +134,7 @@ func WithRisk(r Risk) mcp.ToolOption {
 // reporting in passing, so the tie falls through to alphabetical order and the
 // right answer loses.
 //
-// Keywords are for vocabulary the user brings and Human does not use — the
+// Keywords are for vocabulary the user brings and @Human does not use — the
 // outside word for an inside thing. They are not a place to repeat the name, or
 // to broaden a tool into territory it does not cover: a keyword that wins a
 // query the tool cannot answer is worse than no match, because the caller acts

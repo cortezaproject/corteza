@@ -43,7 +43,7 @@ func waitingRoutes(log *zap.Logger, httpOpt options.HttpServerOpt) (r chi.Router
 	r.Get("/*", func(w http.ResponseWriter, r *http.Request) {
 		// Refresh the page in 15 seconds
 		w.Header().Set("Refresh", "15; url=/")
-		_, _ = fmt.Fprint(w, "Human server initializing\n\n")
+		_, _ = fmt.Fprint(w, "@Human server initializing\n\n")
 		if httpOpt.EnableHealthcheckRoute {
 			healthcheck.Defaults().Run(r.Context()).WriteTo(w)
 		}
@@ -153,7 +153,7 @@ func mountServiceHandlers(r chi.Router, log *zap.Logger, opt options.HttpServerO
 			} else {
 				// warn only in waiting state to avoid repeated log messages
 				if state == waiting {
-					// warn the user regardless of what environment Human is running in.
+					// warn the user regardless of what environment @Human is running in.
 					log.Warn("SECURITY RISK: web console is enabled and unprotected, set " +
 						"HTTP_SERVER_WEB_CONSOLE_USERNAME, HTTP_SERVER_WEB_CONSOLE_PASSWORD " +
 						"if not running in development environment!")

@@ -143,7 +143,7 @@ describe('dispatchRemote', () => {
     )
   })
 
-  it('has no Human around the page to open records or pages in', async () => {
+  it('has no @Human around the page to open records or pages in', async () => {
     const { ctx, calls } = shell()
     for (const op of ['records.open', 'navigate']) {
       await expect(dispatchRemote(op, {}, ctx)).rejects.toThrow(
@@ -221,7 +221,7 @@ describe('dispatchRemote', () => {
       expect(calls).toEqual([])
     })
 
-    it('opens records and pages in Human, and names the viewer', async () => {
+    it('opens records and pages in @Human, and names the viewer', async () => {
       const openRecord = vi.fn(async () => {})
       const navigate = vi.fn(async () => {})
       const user = vi.fn(() => ({ userID: '7', name: 'Ada' }))

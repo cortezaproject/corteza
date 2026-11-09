@@ -2,9 +2,9 @@
   "version": 1,
   "files": {
     "client/web/chatbot-widget/index.html": {
-      "h": "4c5122f3ef7a",
+      "h": "702f38793f47",
       "doc": "client/web/chatbot-widget/chatbot-widget.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-11-09"
     },
     "client/web/chatbot-widget/src/api.ts": {
       "h": "520c1c27c79e",
@@ -22,9 +22,9 @@
       "t": "2026-10-05"
     },
     "client/web/chatbot-widget/src/mount.ts": {
-      "h": "0487a61d0174",
+      "h": "e7163b07405b",
       "doc": "client/web/chatbot-widget/chatbot-widget.intent.md",
-      "t": "2026-10-05"
+      "t": "2026-11-09"
     },
     "client/web/chatbot-widget/src/styles.ts": {
       "h": "cadc46b7be70",
@@ -117,14 +117,14 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/app/gotchas.spec.ts": {
-      "h": "df966a5ebf77",
+      "h": "ca661086fff0",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-26"
+      "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/app/public.spec.ts": {
-      "h": "438e5fc2465c",
+      "h": "abebc01f1996",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-05"
+      "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/assistant/assistant-app.spec.ts": {
       "h": "5dc6d994d741",
@@ -227,7 +227,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/home/home-today.spec.ts": {
-      "h": "c5de98fa0846",
+      "h": "aa5de9a6b740",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-09"
     },
@@ -277,9 +277,9 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/shell/document-title.spec.ts": {
-      "h": "52129ec26368",
+      "h": "9bfe59bc2d05",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-19"
+      "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/taq/builder-blockers.spec.ts": {
       "h": "84be8464e953",
@@ -307,9 +307,9 @@
       "t": "2026-07-23"
     },
     "client/web/unify/index.html": {
-      "h": "b26fa0b9b84d",
+      "h": "9f231b567025",
       "doc": "client/web/unify/unify.intent.md",
-      "t": "2026-09-18"
+      "t": "2026-11-09"
     },
     "client/web/unify/playwright.config.ts": {
       "h": "0e481c3eb612",
@@ -327,7 +327,7 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "a3a7b82e9988",
+      "h": "056b335e2622",
       "doc": "client/web/unify/src/App.intent.md",
       "t": "2026-11-09"
     },
@@ -347,14 +347,14 @@
       "t": "2026-09-18"
     },
     "client/web/unify/src/plugins/corredor.js": {
-      "h": "c458c203a1b7",
+      "h": "988b6ef1d694",
       "doc": "client/web/unify/src/plugins/plugins.intent.md",
-      "t": "2026-09-23"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/plugins/index.js": {
-      "h": "ea368b29d634",
+      "h": "6ee0d6111353",
       "doc": "client/web/unify/src/plugins/plugins.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/plugins/setupAndAuthenticate.test.js": {
       "h": "59c949738f6e",
@@ -372,9 +372,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/public/main.js": {
-      "h": "b0ae9be8a70c",
+      "h": "73996a704688",
       "doc": "client/web/unify/src/public/public.intent.md",
-      "t": "2026-11-05"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/public/public.css": {
       "h": "810297b17001",
@@ -387,9 +387,9 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/public/shell.test.js": {
-      "h": "87c9901d537a",
+      "h": "42c14ad5f294",
       "doc": "client/web/unify/src/public/public.intent.md",
-      "t": "2026-10-12"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/router/index.js": {
       "h": "54a2e89fa7c8",
@@ -992,9 +992,9 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/views/system/Settings/Index.vue": {
-      "h": "0e15f8deec2f",
+      "h": "c080f0680744",
       "doc": "client/web/unify/src/sections/admin/views/system/Settings/Index.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/admin/views/system/Template/Editor.vue": {
       "h": "a4a2d7d14ed4",
@@ -1082,7 +1082,7 @@
       "t": "2026-08-28"
     },
     "client/web/unify/src/sections/agentic/views/Editor.vue": {
-      "h": "21afff17203d",
+      "h": "28335653af65",
       "doc": "client/web/unify/src/sections/agentic/views/Editor.intent.md",
       "t": "2026-11-09"
     },
@@ -1092,14 +1092,14 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/app/bridge.js": {
-      "h": "2d6bc056a692",
+      "h": "e9d94b70ba13",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
-      "t": "2026-10-26"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/app/bridge.test.js": {
-      "h": "4bf3c52a489d",
+      "h": "30a5dd08fac7",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
-      "t": "2026-11-02"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/app/components/CustomAppBuilder.vue": {
       "h": "bb4df18d7503",
@@ -1117,9 +1117,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/app/components/CustomAppFrame.vue": {
-      "h": "60b922e6e9cd",
+      "h": "8e07dd7a161c",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
-      "t": "2026-11-02"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/app/components/CustomAppPreview.vue": {
       "h": "a2fadb59665d",
@@ -1157,9 +1157,9 @@
       "t": "2026-10-06"
     },
     "client/web/unify/src/sections/app/host.js": {
-      "h": "8ee9945eda0c",
+      "h": "98ac2a5d3088",
       "doc": "client/web/unify/src/sections/app/host.intent.md",
-      "t": "2026-11-02"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/app/index.js": {
       "h": "51ca56861a3f",
@@ -1187,14 +1187,14 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/sections/app/remote.js": {
-      "h": "21dba28b97df",
+      "h": "4a2368915564",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
-      "t": "2026-10-12"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/app/remote.test.js": {
-      "h": "64d721fbfcc8",
+      "h": "5503f5e578e1",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
-      "t": "2026-10-12"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/app/views/AppView.vue": {
       "h": "671b1856b2e7",
@@ -1317,9 +1317,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/Admin/Module/ModuleIssues.vue": {
-      "h": "7fd1e9b63456",
+      "h": "37e0cb562265",
       "doc": "client/web/unify/src/sections/compose/components/Admin/Admin.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/compose/components/Admin/Module/ModuleTranslator.vue": {
       "h": "4d440097687e",
@@ -1572,9 +1572,9 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CalendarBlock.vue": {
-      "h": "e2e2437c1601",
+      "h": "4037779d168d",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CBulkRecordEditModal.test.js": {
       "h": "ed2e6a0bc9d8",
@@ -1742,9 +1742,9 @@
       "t": "2026-10-28"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordListBlock.vue": {
-      "h": "ab53336d60fc",
+      "h": "fa1a380b4aff",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordOrganizerBlock.vue": {
       "h": "475c99516f8c",
@@ -2087,9 +2087,9 @@
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/lib/record-filter.js": {
-      "h": "6ad099583c20",
+      "h": "c47e16609204",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/compose/lib/record-filter.test.ts": {
       "h": "46c363bb56b2",
@@ -2212,9 +2212,9 @@
       "t": "2026-10-30"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.vue": {
-      "h": "f7bdd5dd522a",
+      "h": "aa3cae63f521",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.intent.md",
-      "t": "2026-11-02"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/List.permissions.test.js": {
       "h": "253f80db39cf",
@@ -2417,7 +2417,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/NowActions.vue": {
-      "h": "857f11dec823",
+      "h": "b06d6569fd11",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -3142,9 +3142,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/workflow/components/FlowNodes/TriggerNode.vue": {
-      "h": "ea8ad1964396",
+      "h": "a16d93328b31",
       "doc": "client/web/unify/src/sections/workflow/components/FlowNodes/FlowNodes.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/workflow/components/FlowNodes/VisualNode.vue": {
       "h": "7a5c5ef31100",
@@ -3177,9 +3177,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/workflow/components/WorkflowEditor.vue": {
-      "h": "04271731cb5a",
+      "h": "e9169cf8280e",
       "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/workflow/composables/useNodePreview.js": {
       "h": "a9196c22aec0",
@@ -3187,14 +3187,14 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/workflow/composables/useWorkflowClipboard.js": {
-      "h": "6b2fad5edee2",
+      "h": "b812851fb64b",
       "doc": "client/web/unify/src/sections/workflow/composables/composables.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/workflow/composables/useWorkflowDnD.js": {
-      "h": "e789a5e1bcd6",
+      "h": "3271c95430fa",
       "doc": "client/web/unify/src/sections/workflow/composables/composables.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/workflow/composables/useWorkflowHighlight.js": {
       "h": "d90600ae7fb3",
@@ -3212,9 +3212,9 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/workflow/lib/codec.js": {
-      "h": "bd41f744b85c",
+      "h": "f535b1f75465",
       "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
-      "t": "2026-10-14"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/workflow/lib/codec.test.js": {
       "h": "aeb4d799eae8",
@@ -3262,9 +3262,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/workflow/lib/id.js": {
-      "h": "f8f09ed74bbf",
+      "h": "bc9bbc030cdd",
       "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/sections/workflow/lib/string.js": {
       "h": "13cca740857b",
@@ -3327,9 +3327,9 @@
       "t": "2026-09-23"
     },
     "client/web/unify/src/utils/documentTitle.js": {
-      "h": "1f4fcd136931",
+      "h": "9e3da5a83c4f",
       "doc": "client/web/unify/src/utils/utils.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-09"
     },
     "client/web/unify/src/utils/favicon.js": {
       "h": "5d8ca0e051f2",
@@ -3852,9 +3852,9 @@
       "t": "2026-07-23"
     },
     "lib/js/src/corredor/ctx.ts": {
-      "h": "12eabc1a4696",
+      "h": "fda62ab54b8a",
       "doc": "lib/js/src/corredor/corredor.intent.md",
-      "t": "2026-09-23"
+      "t": "2026-11-09"
     },
     "lib/js/src/corredor/exec.test.ts": {
       "h": "9ffc91d252fe",
@@ -3932,9 +3932,9 @@
       "t": "2026-07-23"
     },
     "lib/js/src/eventbus/eventbus.ts": {
-      "h": "5dd26dcc314b",
+      "h": "dc0610c80c2c",
       "doc": "lib/js/src/eventbus/eventbus.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-11-09"
     },
     "lib/js/src/eventbus/handlers.test.ts": {
       "h": "ee705894ed31",
@@ -4007,9 +4007,9 @@
       "t": "2026-10-26"
     },
     "lib/js/src/index.ts": {
-      "h": "ba96b898e4d2",
+      "h": "1e382269abaf",
       "doc": "lib/js/js.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-09"
     },
     "lib/js/src/markdown.test.ts": {
       "h": "1faaa485bba4",
@@ -4087,9 +4087,9 @@
       "t": "2026-08-13"
     },
     "lib/js/src/system/types/agent.ts": {
-      "h": "3edfa99d2a18",
+      "h": "a478844e9496",
       "doc": "lib/js/src/system/system.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-09"
     },
     "lib/js/src/system/types/application.test.ts": {
       "h": "540e5956ff31",
@@ -4287,9 +4287,9 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentChat.queue.test.ts": {
-      "h": "ba85876fbf47",
+      "h": "9620e591c03b",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentChat.setup.test.ts": {
       "h": "d16148e727c8",
@@ -4992,9 +4992,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/field/viewers/CFieldNumberViewer.vue": {
-      "h": "1d62ee3cfd28",
+      "h": "96964492132a",
       "doc": "lib/vue/src/components/field/field.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-09"
     },
     "lib/vue/src/components/field/viewers/CFieldRecordViewer.test.ts": {
       "h": "36b9a2d22e1a",
@@ -5457,9 +5457,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/input/CRichTextInput.vue": {
-      "h": "27f82c8bd976",
+      "h": "274a0e8e25e8",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-09"
     },
     "lib/vue/src/components/input/CRichTextInput/emoji/EmojiList.vue": {
       "h": "dd7ed7547637",
@@ -5837,9 +5837,9 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/prompts/kinds/index.ts": {
-      "h": "0bca57fbc597",
+      "h": "0d235d55aafb",
       "doc": "lib/vue/src/components/prompts/prompts.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-09"
     },
     "lib/vue/src/components/prompts/utils.ts": {
       "h": "521610a70877",
@@ -5922,9 +5922,9 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/composables/themeVariables.ts": {
-      "h": "ccc744db1cd1",
+      "h": "ecfc2a4b3b21",
       "doc": "lib/vue/src/composables/composables.intent.md",
-      "t": "2026-10-12"
+      "t": "2026-11-09"
     },
     "lib/vue/src/composables/useAgentRouteContextProvider.ts": {
       "h": "cd17fd067b77",
@@ -6252,9 +6252,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/plugins/auth.ts": {
-      "h": "2f75078b0b7f",
+      "h": "9635571fd760",
       "doc": "lib/vue/src/plugins/plugins.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-11-09"
     },
     "lib/vue/src/plugins/event-bus.ts": {
       "h": "4bef04a29b54",
@@ -6272,9 +6272,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/plugins/primevue-components.ts": {
-      "h": "667c81fbc7bc",
+      "h": "57a8f18e7762",
       "doc": "lib/vue/src/plugins/plugins.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-09"
     },
     "lib/vue/src/plugins/primevue-locale.test.ts": {
       "h": "e9ae5f1959d2",
@@ -6487,9 +6487,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/vue.d.ts": {
-      "h": "c69a48defd82",
+      "h": "ea42a01dea79",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-09-22"
+      "t": "2026-11-09"
     },
     "lib/vue/vitest.config.ts": {
       "h": "920b3566f74f",

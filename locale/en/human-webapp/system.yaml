@@ -334,7 +334,7 @@ applications:
         custom: Custom app (its own HTML page)
         description: A custom app shows its own HTML page; anything else opens a built-in section or a link.
         label: What this application opens
-        section: A section of Human or a link
+        section: A section of {'@'}Human or a link
       listed: Listed
       listedDescription: When listed, this application will be visible in the app selector for users to access
       name:
@@ -383,7 +383,7 @@ authclients:
       accessToken: Access token
       add: Add
       addRedirectURI: Add redirect URI
-      api: Allow client access to Human API on behalf of user
+      api: Allow client access to {'@'}Human API on behalf of user
       cUrl: Example cURL
       choose-date: Choose a date
       clientID: Client ID
@@ -483,7 +483,7 @@ authclients:
       state: State
       validGrant: Grant type
     default: Default
-    defaultHint: The client the Human web applications sign in through, named in the server configuration; it cannot be disabled.
+    defaultHint: The client the {'@'}Human web applications sign in through, named in the server configuration; it cannot be disabled.
     delete: Delete
     description: Let other applications sign people in here, or let machines call the API on their own, through OAuth2.
     filterForm:
@@ -1101,7 +1101,7 @@ queues:
       consumer: Consumer
       consumerOptions:
         eventbus: Event Bus
-        human: Human
+        human: "{'@'}Human"
         redis: Redis
         store: Store
       createdAt: Created at
@@ -1227,7 +1227,7 @@ roles:
       autoAssigned: Every session gets this role automatically; it cannot have members.
       bypass: Members of this role are allowed every operation, whatever the permissions say.
       contextual: Applies only when its expression matches the resource being accessed, instead of to fixed members.
-      system: Built into Human; it cannot be edited or deleted.
+      system: Built into {'@'}Human; it cannot be edited or deleted.
     loading: Loading roles
     members:
       automatic: automatic

@@ -199,7 +199,7 @@ func TestRiskDrivesAnnotations(t *testing.T) {
 		require.NotNil(t, tool.Annotations.OpenWorldHint, tool.Name)
 
 		assert.False(t, *tool.Annotations.OpenWorldHint,
-			"tool %q claims openWorld; every Human tool acts on this instance", tool.Name)
+			"tool %q claims openWorld; every @Human tool acts on this instance", tool.Name)
 
 		switch risk {
 		case hmcp.RiskRead:
@@ -224,7 +224,7 @@ func TestDescriptionsAreSubstantial(t *testing.T) {
 			"tool %q has a %d-char description; a caller without the repo has only this",
 			tool.Name, len(tool.Description))
 		assert.NotContains(t, tool.Description, "Corteza",
-			"tool %q says Corteza; the product is Human", tool.Name)
+			"tool %q says Corteza; the product is @Human", tool.Name)
 	}
 }
 
@@ -286,7 +286,7 @@ func TestUndeleteTakesWhatItsDeleteTakes(t *testing.T) {
 	}
 }
 
-// TestIDParamsAreDeclaredAsStrings enforces CONVENTIONS.md §8.3. Human IDs are
+// TestIDParamsAreDeclaredAsStrings enforces CONVENTIONS.md §8.3. @Human IDs are
 // uint64 and exceed JavaScript's safe integer range, so a numeric param would
 // silently truncate.
 func TestIDParamsAreDeclaredAsStrings(t *testing.T) {
@@ -579,7 +579,7 @@ func renderMatrix(t *testing.T, reg *hmcp.Registry) string {
 	b.WriteString("tools are held to are in `CONVENTIONS.md`.\n\n")
 	b.WriteString("This is the registry. Two more tools answer over HTTP and are deliberately\n")
 	b.WriteString("not here — `human_tool_search` and `human_tool_load` belong to the transport\n")
-	b.WriteString("rather than to Human, and are added to the MCP server directly\n")
+	b.WriteString("rather than to @Human, and are added to the MCP server directly\n")
 	b.WriteString("(`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them\n")
 	b.WriteString("too, so a live listing is two longer than this table.\n\n")
 

@@ -25,7 +25,7 @@ tests:
 
 ## Intention
 
-An application of kind `custom` is one HTML document, written outside Human —
+An application of kind `custom` is one HTML document, written outside @Human —
 by hand, or by an assistant over the MCP surface — and stored with the
 application. This
 section shows it at `/app/:applicationID` inside a sandbox that gives it no
@@ -37,7 +37,7 @@ application's page by `applicationID`, or the block's own `options.source` (see
 `PageBlocks.intent.md`) — through one component, `components/CustomAppFrame.vue`.
 
 The design goal is that a page previewed as a plain HTML artifact runs unchanged
-in Human, and that nothing an app author writes can reach the viewer's token.
+in @Human, and that nothing an app author writes can reach the viewer's token.
 
 Ruling: the boundary is for page source that does not come from a page editor's
 own hands — written over MCP, by an assistant, or brought in by an import.
@@ -107,7 +107,7 @@ a survey, a contact form, a small portal.
   dispatcher in `remote.js`.
 - A visitor is never asked anything before a change: pressing the page's own
   button is the agreement, and the shell's footer names whose data it is
-  ("Powered by Human · what you send on this page goes to <application>").
+  ("Powered by @Human · what you send on this page goes to <application>").
 - The settings are set in the page editors' Public access group
   (`components/CustomAppPublicAccess.vue`, in `CustomAppBuilder.vue`), for
   whoever holds `public.manage`. Beside them it shows what the run-as user —
@@ -215,7 +215,7 @@ shell as `{type: 'human:link'}`. The shell drops it unless the page declares
 is a way out of the sandbox that the viewer takes — whatever its address
 carries goes with it — so it is opt-in per page (`links`, off by default), and
 the shell opens only full `https`, `http`, `mailto` and `tel` addresses,
-another site in a new tab with no opener, after a Human warning that shows the
+another site in a new tab with no opener, after a @Human warning that shows the
 address unless the page declares `askLinks: never`; the frame itself still
 never navigates and `connect-src` stays `'none'`. The deploy guard refuses a
 link that leaves the page, and `human.open`, in a page that does not allow
@@ -232,7 +232,7 @@ every frame is an opaque origin of its own.
 
 ## Bridge
 
-The app talks to Human only through the bridge: one `MessagePort` to the
+The app talks to @Human only through the bridge: one `MessagePort` to the
 shell, whose data calls go on to one server bridge as the viewer or as a public
 app's run-as user. The transport, the contract version, every operation and
 the rule each is held to are `host.intent.md`; an operation is added there
@@ -290,12 +290,12 @@ first.
   inner window; do it only with a ruling in this doc. Declared
   origins and links the shell opens are the two such rulings so far (see What
   a page declares, and Sandbox).
-- What must reach Human over the network for the page (a chatbot, a file) is
+- What must reach @Human over the network for the page (a chatbot, a file) is
   done by the shell, never by opening the sandbox to it.
 
 ## Gotchas — where each kind is fixed
 
-A custom app that breaks in Human is sorted by what broke, and each kind has
+A custom app that breaks in @Human is sorted by what broke, and each kind has
 one home. A gotcha with no test in that home is not written down anywhere else.
 
 | Kind                                                                                     | Fixed in                                                                                                                 | Pinned by                                                                                                                                                                   |

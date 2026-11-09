@@ -150,7 +150,7 @@ export const PrimeVueComponentsPlugin: Plugin = {
     // Directives
     app.directive('tooltip', Tooltip)
 
-    // Human shared components
+    // @Human shared components
     app.component('CEditorActions', CEditorActions)
     app.component('CFormGroup', CFormGroup)
     app.component('CFormSection', CFormSection)

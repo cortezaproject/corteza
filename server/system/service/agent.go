@@ -201,7 +201,7 @@ func (svc *agent) beforeDelete(_ context.Context, res *types.Agent) error {
 	if res.Meta.System != "" {
 		return errors.New(
 			errors.KindInvalidData,
-			"this agent ships with Human and cannot be deleted; switch it off instead",
+			"this agent ships with @Human and cannot be deleted; switch it off instead",
 			errors.Meta("type", "systemAgent"),
 			errors.Meta("resource", "system:agent"),
 		)

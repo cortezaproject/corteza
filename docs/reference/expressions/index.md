@@ -5,7 +5,7 @@ description: The expression language used in field expressions, page conditions,
 
 # Expressions
 
-Human has a small expression language for the places where a value has to be
+@Human has a small expression language for the places where a value has to be
 computed or a condition tested. An expression is a single formula: it reads
 the variables the place provides, and produces one value.
 
@@ -111,5 +111,5 @@ has(lead.values, "discount") ? lead.values.discount : 0
 
 ## Types
 
-Values passed around inside Human, such as records, users and modules, have
+Values passed around inside @Human, such as records, users and modules, have
 named types with known properties. [Expression types](./types) lists them.

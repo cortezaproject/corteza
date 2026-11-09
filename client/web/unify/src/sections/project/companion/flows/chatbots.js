@@ -10,7 +10,7 @@ import { chatbotName, chatbotNameTaken, chatbotSlug } from '../../config/chatbot
 
 const BASE = 'project.console.companion.chatbots'
 
-// Step types as the journey offers them, and as Human stores them.
+// Step types as the journey offers them, and as @Human stores them.
 export const STEP_TYPES = ['static_message', 'form', 'conversation']
 export const FIELD_TYPES = ['text', 'email', 'number', 'textarea']
 
@@ -64,7 +64,7 @@ const POSITION_KEYS = { 'bottom-right': 'bottomRight', 'bottom-left': 'bottomLef
 export const SHAPES = ['circle', 'square']
 export const LAUNCHER_SIZES = [48, 56, 64]
 
-// Human's own chatbot colour, for a project without a colour of its own.
+// @Human's own chatbot colour, for a project without a colour of its own.
 export const DEFAULT_INK = '#09344E'
 
 // How long a Message step stays before the journey moves on.
@@ -84,7 +84,7 @@ const folded = text =>
 
 // --- the project's ink and the palettes ------------------------------------------
 
-// The project's colour as a hex: its hue's stroke, else Human's default.
+// The project's colour as a hex: its hue's stroke, else @Human's default.
 export const projectInk = project => {
   const color = project?.meta?.color
   return isHue(color) ? HUES[color].stroke : DEFAULT_INK

@@ -120,7 +120,7 @@ function mxStyleToHandles(style) {
  * If `baseStyle` is provided (an original Human-written style string like
  * "edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=1;exitY=0.5;..."), we splice
  * our canonical exit/entry values in, preserving any unknown properties so
- * data written by Human mxGraph clients survives the round-trip.
+ * data written by @Human mxGraph clients survives the round-trip.
  */
 function handlesToMxStyle(sourceHandle, targetHandle, baseStyle = '') {
   const src = HANDLE_TO_MX[sourceHandle] || HANDLE_TO_MX['source-bottom']
@@ -279,7 +279,7 @@ export function decodeWorkflow(workflow, triggers = []) {
     const vis = meta?.visual || {}
 
     // Fix #18: silently upgrade the deprecated `workflow` kind to `exec-workflow`.
-    // Human wrote this kind before the rename; data shape is identical, only
+    // @Human wrote this kind before the rename; data shape is identical, only
     // the string changed. We warn once per occurrence so the operator sees it.
     let stepKind = kind || ''
     if (stepKind === 'workflow') {
@@ -408,7 +408,7 @@ export function encodeWorkflow(nodes, edges) {
       // Build trigger visual edges (same format the render() method expects).
       // Fix #1: always re-emit canonical exit/entry coords derived from the
       // current handle IDs, but preserve any other properties present in the
-      // original Human style string (orthogonalEdgeStyle, strokeColor, …).
+      // original @Human style string (orthogonalEdgeStyle, strokeColor, …).
       const triggerEdges = outEdges.map(e => {
         const baseStyle = e.data?.style || ''
         const style =

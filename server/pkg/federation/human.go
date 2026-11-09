@@ -14,7 +14,7 @@ type (
 	}
 )
 
-// Build a default Human response
+// Build a default @Human response
 func (a EncoderAdapterHumanInternal) BuildStructure(w io.Writer, o options.FederationOpt, p interface{}) (interface{}, error) {
 	return ResponseWrapper{
 		Response: listModuleResponseHumanInternal{
@@ -23,7 +23,7 @@ func (a EncoderAdapterHumanInternal) BuildStructure(w io.Writer, o options.Feder
 		}}, nil
 }
 
-// Build a default Human response
+// Build a default @Human response
 func (a EncoderAdapterHumanInternal) BuildData(w io.Writer, o options.FederationOpt, p interface{}) (interface{}, error) {
 	return ResponseWrapper{
 		Response: listRecordResponseHumanInternal{

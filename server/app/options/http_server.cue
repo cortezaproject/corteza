@@ -125,8 +125,8 @@ HTTPServer: schema.#optionsGroup & {
 			defaultGoExpr: "isSecure()"
 			defaultNote:   "true when LETSENCRYPT_HOST is set, false otherwise"
 			description: """
-				Is SSL termination enabled in ingres, proxy or load balancer that is in front of Human?
-				By default, Human checks for presence of LETSENCRYPT_HOST environmental variable.
+				Is SSL termination enabled in ingres, proxy or load balancer that is in front of @Human?
+				By default, @Human checks for presence of LETSENCRYPT_HOST environmental variable.
 				This DOES NOT enable SSL termination in Corteza!
 				"""
 			env: "HTTP_SSL_TERMINATED"
@@ -136,7 +136,7 @@ HTTPServer: schema.#optionsGroup & {
 			description: """
 				Comma separated list of origins allowed to make cross-origin requests (CORS).
 				Each origin can contain one wildcard (https://*.example.com).
-				Human web applications served by this server do not need to be listed.
+				@Human web applications served by this server do not need to be listed.
 				When empty, requests from any origin are allowed.
 				"""
 			env: "HTTP_CORS_ALLOWED_ORIGINS"
@@ -144,7 +144,7 @@ HTTPServer: schema.#optionsGroup & {
 
 		assets_path: {
 			description: """
-				Human will directly serve these assets (static files).
+				@Human will directly serve these assets (static files).
 				When empty path is set (default value), embedded files are used.
 				"""
 		}
@@ -167,7 +167,7 @@ HTTPServer: schema.#optionsGroup & {
 			description: """
 				Password for the web console endpoint. When running in dev environment, password is not required.
 
-				Human intentionally sets default password to random chars to prevent security incidents.
+				@Human intentionally sets default password to random chars to prevent security incidents.
 				"""
 		}
 	}

@@ -141,11 +141,11 @@ func CheckApplicationSource(source string, origins []string, maxSize int) error 
 	}
 
 	if strings.Contains(source, "window.open(") {
-		return fmt.Errorf("the source calls window.open(), and the sandbox allows no new windows; open the address with human.open(url) instead and Human opens it in a new tab")
+		return fmt.Errorf("the source calls window.open(), and the sandbox allows no new windows; open the address with human.open(url) instead and @Human opens it in a new tab")
 	}
 
 	if downloadLink.MatchString(source) || downloadProperty.MatchString(source) {
-		return fmt.Errorf("the source offers a file through a download link, which the sandbox blocks; hand the file to human.download(name, text) instead and Human saves it")
+		return fmt.Errorf("the source offers a file through a download link, which the sandbox blocks; hand the file to human.download(name, text) instead and @Human saves it")
 	}
 
 	const listIt = "add its origin to the page's allowed origins, or "
@@ -189,7 +189,7 @@ var (
 
 // CheckApplicationLinks refuses a link the page could not follow: a relative
 // one always, since the app is one document, and any that leaves the page
-// unless the page allows links, since Human then opens none.
+// unless the page allows links, since @Human then opens none.
 func CheckApplicationLinks(source string, allowed bool) error {
 	const turnOn = "; turn on \"Allow clickable links\" for the app (links: true), or link only to #anchors within the page and show an email address or phone number as text"
 
@@ -200,28 +200,28 @@ func CheckApplicationLinks(source string, allowed bool) error {
 		}
 		if !linkOpens(href) {
 			return fmt.Errorf(
-				"the source links to %s; Human opens only a full address — https://, http://, mailto: or tel: — in a new tab, and the app is one document, so a link within it is a #anchor",
+				"the source links to %s; @Human opens only a full address — https://, http://, mailto: or tel: — in a new tab, and the app is one document, so a link within it is a #anchor",
 				href,
 			)
 		}
 		if !allowed {
-			return fmt.Errorf("the source links to %s, and this app's links cannot be clicked, so in Human it does nothing%s", href, turnOn)
+			return fmt.Errorf("the source links to %s, and this app's links cannot be clicked, so in @Human it does nothing%s", href, turnOn)
 		}
 	}
 
 	if !allowed && strings.Contains(source, "human.open(") {
-		return fmt.Errorf("the source calls human.open(), and this app's links cannot be clicked, so Human refuses it%s", turnOn)
+		return fmt.Errorf("the source calls human.open(), and this app's links cannot be clicked, so @Human refuses it%s", turnOn)
 	}
 
 	return nil
 }
 
-// linkSchemes are the links Human opens for a page: a site, in a new tab, and
+// linkSchemes are the links @Human opens for a page: a site, in a new tab, and
 // a mail or phone number, in the viewer's own app; `javascript:` is the page's
 // own handler.
 var linkSchemes = []string{"https:", "http:", "mailto:", "tel:", "javascript:"}
 
-// linkOpens reports whether a link's address is one Human opens for the page.
+// linkOpens reports whether a link's address is one @Human opens for the page.
 func linkOpens(href string) bool {
 	lower := strings.ToLower(href)
 	for _, scheme := range linkSchemes {

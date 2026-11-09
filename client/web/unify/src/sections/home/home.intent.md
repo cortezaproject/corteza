@@ -69,9 +69,9 @@ instance up for someone who can, a once-only welcome for everyone else.
     instance that predates this sees it once too.
   - `welcomeStarters`: up to four — what is waiting on them, then Projects and
     Service Desk, then the other openable applications in menu order, and Ask
-    Human when the Assistant opens and an assistant agent is available.
+    @Human when the Assistant opens and an assistant agent is available.
 - `askPresets.js` — the Ask bar's presets in groups (get around, build,
-  automate, set up Human), each naming the resource kind it is about (its
+  automate, set up @Human), each naming the resource kind it is about (its
   icon in the menu, from `resourceKind`, and on its chip, the glyph in the hue of the admin
   sidebar group that kind sits under, `CONCERN_HUES`, else the kind's own) and
   kept to whoever can act on it: building ones to `project.create`,

@@ -221,7 +221,7 @@ func (h *recordHandler) register() {
 	h.reg.RegisterTool(
 		mcp.NewTool("compose_record_undelete",
 			mcp.WithDescription(
-				"Restore a soft-deleted record, reversing compose_record_delete. Deleting a record in Human "+
+				"Restore a soft-deleted record, reversing compose_record_delete. Deleting a record in @Human "+
 					"only marks it deleted, so nothing was lost and the record comes back with its values "+
 					"intact. "+
 					"Requires the record ID. A deleted record is left out of every filtered listing and "+

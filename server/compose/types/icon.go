@@ -38,7 +38,7 @@ const (
 	// SRC contains raw SVG document
 	IconTypeInlineSvg IconType = "inline-svg" // source
 	// IconTypeAttachment "attachment"
-	// Reference (ID) to an existing attachment in local Human instance is expected
+	// Reference (ID) to an existing attachment in local @Human instance is expected
 	// This type and reference must be validated by the backend.
 	IconTypeAttachment IconType = "attachment" // type, Icon, name
 )

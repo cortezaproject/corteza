@@ -232,7 +232,7 @@ describe('one page in the builder', () => {
 })
 
 describe('the block palette', () => {
-  it('holds the blocks Human renders, SocialFeed left out', () => {
+  it('holds the blocks @Human renders, SocialFeed left out', () => {
     expect(BLOCKS.map(b => b.kind)).toEqual([
       'AgentChat',
       'Automation',

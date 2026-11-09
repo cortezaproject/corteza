@@ -160,7 +160,7 @@ func (h httpRequestHandler) makeRequest(ctx context.Context, args *httpRequestSe
 	}
 
 	if args.HeaderUserAgent == "" {
-		args.HeaderUserAgent = "Human-Automation-Client/" + version.Version
+		args.HeaderUserAgent = "@Human-Automation-Client/" + version.Version
 	}
 
 	args.Headers.Set("User-Agent", args.HeaderUserAgent)

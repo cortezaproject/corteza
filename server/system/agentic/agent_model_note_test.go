@@ -32,7 +32,7 @@ func TestAgentModelNote(t *testing.T) {
 	agent := &sysTypes.Agent{}
 	require.Contains(t, agentModelNote(ctx, agent), "names no LLM provider")
 
-	// A kind Human recommends a model for runs on it, and the note says which.
+	// A kind @Human recommends a model for runs on it, and the note says which.
 	agent.Execution.Model.LLMProviderID = 61
 	require.Contains(t, agentModelNote(ctx, agent), "runs on zai-glm-5-3")
 	require.NotContains(t, agentModelNote(ctx, agent), "cannot run")

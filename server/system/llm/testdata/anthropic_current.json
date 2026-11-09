@@ -86,7 +86,7 @@
       "cache_control": {
         "type": "ephemeral"
       },
-      "text": "You are Human's assistant.",
+      "text": "You are @Human's assistant.",
       "type": "text"
     },
     {

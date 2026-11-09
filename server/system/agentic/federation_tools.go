@@ -6,7 +6,7 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
-// Federation shares records between two Human servers: nodes are the servers
+// Federation shares records between two @Human servers: nodes are the servers
 // this one pairs with, exposed modules are what this server sends a node,
 // shared modules are what a node sends this server, and module mappings say
 // which local module a shared module's records land in.
@@ -27,7 +27,7 @@ func (h *federationHandler) register() {
 		mcp.NewTool("system_federation_node_lookup",
 			mcp.WithDescription(
 				"Look up a federation node by ID, or list the nodes. A node is this server's record of one "+
-					"other Human server it federates with — shares records with in one direction or both. "+
+					"other @Human server it federates with — shares records with in one direction or both. "+
 					"Provide 'nodeID' to fetch one, which returns it whole; omit it to list, which returns a "+
 					"compact form (nodeID, name, baseURL, status, sharedNodeID, deletedAt). "+
 					"'status' is where pairing stands: \"pending\" (created, waiting for the other server to "+
@@ -55,7 +55,7 @@ func (h *federationHandler) register() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_federation_node_create",
 			mcp.WithDescription(
-				"Create a federation node: this server's record of another Human server it is going to "+
+				"Create a federation node: this server's record of another @Human server it is going to "+
 					"pair with. This is the first step of pairing, on the server that starts it. The node is "+
 					"created \"pending\"; next, system_federation_node_pair_uri on it makes the pairing link "+
 					"the other server's administrator pairs with. "+

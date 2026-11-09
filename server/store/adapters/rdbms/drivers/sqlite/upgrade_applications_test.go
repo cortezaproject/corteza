@@ -88,7 +88,7 @@ func enabledApplications(t *testing.T, s *rdbms.Store) (names []string) {
 	return
 }
 
-// The first boot on a Corteza database disables and unlists the webapps Human
+// The first boot on a Corteza database disables and unlists the webapps @Human
 // does not serve; a later boot leaves alone whatever an admin turned back on.
 func TestUpgradeDisablesCortezaOnlyApplications(t *testing.T) {
 	ctx := context.Background()

@@ -341,7 +341,7 @@ test('the Now card acts in place and puts things off', async ({ page }) => {
   })
   const last = (path: RegExp) => calls.filter(c => path.test(c.path)).at(-1)
 
-  // Human drafts the note from the request; the person posts it.
+  // @Human drafts the note from the request; the person posts it.
   await byTestId(page, 'home-now-draft').click()
   await expect(byTestId(page, 'home-now-note')).toHaveValue('Check the import log first.')
   expect(last(/\/agents\/9700\/exec$/)?.body.input).toContain('INC-9001')

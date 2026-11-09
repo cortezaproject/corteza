@@ -895,13 +895,13 @@ export default {
       switch (true) {
         case !!HumanAuth:
           /**
-           * Human authentication endpoints location is set explicitly:
+           * @Human authentication endpoints location is set explicitly:
            */
           authURL = HumanAuth
           break
         case !!HumanAPI && /\/api$/.test(HumanAPI):
           /**
-           * Human API base-url is explicitly set and string ends with /api,
+           * @Human API base-url is explicitly set and string ends with /api,
            * do a leap of faith and replace it with /auth, so that
            * human.example.tld/api becomes human.example.tld/auth
            */
@@ -909,7 +909,7 @@ export default {
           break
         case !!HumanAPI:
           /**
-           * Human API base-url is explicitly set. Since it does not end with /api
+           * @Human API base-url is explicitly set. Since it does not end with /api
            * we will assume api is served directly on root of that domain and we'll just append the /auth suffix
            * so that human.example.tld becomes human.example.tld/auth
            */

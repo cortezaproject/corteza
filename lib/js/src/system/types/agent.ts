@@ -17,7 +17,7 @@ interface AgentBehaviorKnowledgeBase {
   [key: string]: unknown
 }
 
-// Instructions Human adds to every agent's prompt. A rule left out is on; only
+// Instructions @Human adds to every agent's prompt. A rule left out is on; only
 // an explicit false turns it off.
 interface AgentBehaviorPlatformRules {
   grounding?: boolean

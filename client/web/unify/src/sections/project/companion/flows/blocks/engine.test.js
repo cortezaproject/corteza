@@ -693,7 +693,7 @@ describe('revisions with a history', () => {
   })
 })
 
-describe("Human's own block check", () => {
+describe("@Human's own block check", () => {
   it('finds what an empty block lacks', () => {
     expect(blockIssues('Content', { body: '' }).map(i => i.option)).toEqual(['body'])
     expect(blockIssues('RecordList', { moduleID: '' }).map(i => i.option)).toEqual(['moduleID'])

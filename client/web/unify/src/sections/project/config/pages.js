@@ -6,7 +6,7 @@ import { pageBlock, withPagePreset } from '@planetcrust/human-vue'
 
 export const isID = id => !!id && String(id) !== NoID
 
-// The page blocks Human renders, in palette order, each with its kind's icon
+// The page blocks @Human renders, in palette order, each with its kind's icon
 // and hue and its default size on the 48-column grid.
 export const BLOCKS = [
   { kind: 'AgentChat', ...pageBlock('AgentChat'), w: 24, h: 30 },

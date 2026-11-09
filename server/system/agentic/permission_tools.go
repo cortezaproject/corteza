@@ -41,7 +41,7 @@ func (h *permissionHandler) register() {
 			mcp.WithDescription(
 				"List every permission that can be granted: each resource type, the shape of its resource "+
 					"string, and the operations valid on it. This is a fixed reference list built into "+
-					"Human — read-only, the same on every instance, and not something a caller adds to. "+
+					"@Human — read-only, the same on every instance, and not something a caller adds to. "+
 					"Read it before system_permission_grant or system_permission_revoke. Both take a full "+
 					"RBAC resource string and an operation, neither is guessable, and a wrong one is "+
 					"refused by the server rather than stored — so this is the only place to get them "+

@@ -21,7 +21,7 @@ login:
       - { Label: Google, Handle: google, Icon: google }
       - { Label: Facebook, Handle: facebook, Icon: facebook }
       - { Label: GitHub, Handle: github, Icon: github }
-      - { Label: Human, Handle: human, Icon: shield-lock }
+      - { Label: '@Human', Handle: human, Icon: shield-lock }
 
   Only external:
     settings:
@@ -31,7 +31,7 @@ login:
       - { Label: Google, Handle: google, Icon: google }
       - { Label: Facebook, Handle: facebook, Icon: facebook }
       - { Label: GitHub, Handle: github, Icon: github }
-      - { Label: Human, Handle: human, Icon: shield-lock }
+      - { Label: '@Human', Handle: human, Icon: shield-lock }
 
   Without signup and pass reset:
     settings:

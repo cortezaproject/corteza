@@ -88,11 +88,11 @@ export const NO_PEER_CONNECTIONS = `(function () {
 const SITE_SCHEMES = ['https:', 'http:']
 const APP_SCHEMES = ['mailto:', 'tel:']
 
-// The longest address an app may ask Human to open.
+// The longest address an app may ask @Human to open.
 export const MAX_LINK = 2048
 
 // What a link the app opens is: its full address, and whether it is a page of
-// this Human (`human`), another site (`site`) or a mail or phone number
+// this @Human (`human`), another site (`site`) or a mail or phone number
 // (`app`). A relative address or another scheme is refused.
 export function linkTarget(raw, origin) {
   const text = String(raw ?? '').trim()
@@ -107,7 +107,7 @@ export function linkTarget(raw, origin) {
   const shown = text.slice(0, 200)
   if (!url || ![...SITE_SCHEMES, ...APP_SCHEMES].includes(url.protocol)) {
     throw new Error(
-      `"${shown}" is not a link Human opens; give a full https://, http://, mailto: or tel: address`,
+      `"${shown}" is not a link @Human opens; give a full https://, http://, mailto: or tel: address`,
     )
   }
 
@@ -116,7 +116,7 @@ export function linkTarget(raw, origin) {
 }
 
 // Opens an address outside the sandbox, from the shell: a site in a new tab
-// that cannot reach back to Human, a mail or phone number where it is.
+// that cannot reach back to @Human, a mail or phone number where it is.
 export function openOutside(url, newTab) {
   const link = document.createElement('a')
   link.href = url
@@ -197,7 +197,7 @@ export function hostScriptSource({ origin }) {
 
     if (e.source === parent) {
       if (e.origin !== SHELL) return
-      // Something happened in Human the app may want to know about.
+      // Something happened in @Human the app may want to know about.
       if (data.type === 'human:event') {
         if (appPort) appPort.postMessage({ event: data.event, payload: data.payload })
         return
@@ -282,10 +282,10 @@ ${source}`
 
 const TOAST_SEVERITIES = ['info', 'success', 'warn', 'error']
 
-// The longest text an app puts in front of the viewer in Human's own chrome.
+// The longest text an app puts in front of the viewer in @Human's own chrome.
 export const MAX_TEXT = 500
 
-// Text an app shows in Human's chrome: plain, one value, bounded. Optional
+// Text an app shows in @Human's chrome: plain, one value, bounded. Optional
 // text may be empty; required text is refused when it is.
 function shortText(value, what, optional = false) {
   const text = value === undefined || value === null ? '' : String(value).trim()
@@ -477,7 +477,7 @@ export function describeField(field) {
   return out
 }
 
-// The shell's own operations: what an app asks of Human around it. Its data
+// The shell's own operations: what an app asks of @Human around it. Its data
 // calls go to the server bridge (remote.js), which answers them as the viewer
 // or as a public app's run-as user.
 // Operations after which what the rest of the page shows may be stale.

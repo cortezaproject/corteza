@@ -20,7 +20,7 @@ import (
 type (
 	// connection provides (pkg/dal.Connection) interface to RDBMS implementation
 	//
-	// In other words: this allows Human to read Records from the supported SQL databases
+	// In other words: this allows @Human to read Records from the supported SQL databases
 	connection struct {
 		mux    sync.RWMutex
 		models map[string]*model

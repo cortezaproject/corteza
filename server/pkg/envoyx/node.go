@@ -8,7 +8,7 @@ import (
 )
 
 type (
-	// Node is a wrapper around a Human resource for use within Envoy
+	// Node is a wrapper around a @Human resource for use within Envoy
 	Node struct {
 		Resource   resource
 		Datasource Datasource

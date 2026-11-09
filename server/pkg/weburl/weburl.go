@@ -1,4 +1,4 @@
-// Package weburl builds links into the Human webapp.
+// Package weburl builds links into the @Human webapp.
 //
 // It exists because a tool result that says what changed, and cannot say where
 // to go and look at it, leaves the caller guessing at a path. The guesses were

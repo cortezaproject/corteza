@@ -485,7 +485,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	}
 
 	// The shipped agents, once the roles they are granted to exist. A failure
-	// leaves Human running without them rather than not running.
+	// leaves @Human running without them rather than not running.
 	if err := systemagents.Provision(ctx, s, rbac.Global(), internalAuth.AuthenticatedRoles().IDs()); err != nil {
 		log.Error("could not provision system agents", zap.Error(err))
 	}

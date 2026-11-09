@@ -218,7 +218,7 @@ describe('in-page bridge', () => {
     expect(sandbox.human).toBe(first)
   })
 
-  it('outside Human, answers from the sample data the page provides', async () => {
+  it('outside @Human, answers from the sample data the page provides', async () => {
     // No port ever arrives: the handshake goes unanswered and its timer runs out.
     const sandbox = {
       setTimeout: fn => fn(),
@@ -275,7 +275,7 @@ describe('theme in the page', () => {
     return { props, attrs, connect }
   }
 
-  it("sets Human's colours on the root before the app draws", () => {
+  it("sets @Human's colours on the root before the app draws", () => {
     const { props, attrs } = page({
       dark: true,
       vars: { '--human-bg': '#27272a', '--human-text': '#fafafa' },
@@ -588,7 +588,7 @@ describe('shell calls', () => {
     await expect(dispatch('toast', {}, ctx)).rejects.toThrow('needs a message')
   })
 
-  it('asks the viewer through Human and hands back the answer', async () => {
+  it('asks the viewer through @Human and hands back the answer', async () => {
     const ctx = {
       ...context(),
       ask: vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce('Ana'),
@@ -598,7 +598,7 @@ describe('shell calls', () => {
     expect(ctx.ask.mock.calls[1]).toEqual(['prompt', { message: 'Name?', title: '', value: 'A' }])
   })
 
-  it('bounds what an app puts in Human chrome', async () => {
+  it('bounds what an app puts in @Human chrome', async () => {
     const ctx = { ...context(), setTitle: vi.fn() }
     await dispatch('title', { text: 'x'.repeat(900) }, ctx)
     expect(ctx.setTitle.mock.calls[0][0]).toHaveLength(500)
@@ -624,7 +624,7 @@ describe('shell calls', () => {
 describe('links', () => {
   const ORIGIN = 'https://human.test'
 
-  it('opens a full address, and says whether it is Human, a site or an app', () => {
+  it('opens a full address, and says whether it is @Human, a site or an app', () => {
     expect(linkTarget(' https://example.com/a?b=1 ', ORIGIN)).toEqual({
       url: 'https://example.com/a?b=1',
       kind: 'site',
@@ -645,7 +645,7 @@ describe('links', () => {
       '',
       undefined,
     ]) {
-      expect(() => linkTarget(bad, ORIGIN), String(bad)).toThrow('not a link Human opens')
+      expect(() => linkTarget(bad, ORIGIN), String(bad)).toThrow('not a link @Human opens')
     }
     expect(() => linkTarget(`https://example.com/${'a'.repeat(MAX_LINK)}`, ORIGIN)).toThrow(
       `at most ${MAX_LINK}`,

@@ -41,7 +41,7 @@ var (
 	}
 )
 
-const customChartNoMapData = "Human ships no map data (GeoJSON), so a map or a geo coordinate system draws nothing; " +
+const customChartNoMapData = "@Human ships no map data (GeoJSON), so a map or a geo coordinate system draws nothing; " +
 	"use a bar, treemap or heatmap over the region column instead"
 
 type customChartError struct {

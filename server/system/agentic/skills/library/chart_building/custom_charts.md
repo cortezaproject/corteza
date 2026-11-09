@@ -71,7 +71,7 @@ by Month` when bucketed), `count` as `Number of records`, a metric as
   `{"trigger":"axis"}` on bar and line charts so one hover lists every series
   at that x, and `{"trigger":"item"}` for pie, funnel, scatter, heatmap,
   treemap, sunburst and sankey.
-- **No maps.** Human ships no map data (GeoJSON), so `geo`, a `map` series and
+- **No maps.** @Human ships no map data (GeoJSON), so `geo`, a `map` series and
   `coordinateSystem: "geo"` are refused; draw regions as bars, a treemap or a
   heatmap.
 - **Six add-on series draw by name.** A `"type":"custom"` series with

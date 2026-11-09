@@ -1,7 +1,7 @@
 ---
 name: custom_app
-description: A custom app is one sandboxed HTML document, an application or a Custom block on a compose page — how to write one that runs in a preview and inside Human, how to deploy it, and why the data model comes before the page.
-announce: Asked to build a page, dashboard, report view or small app for someone — even just a preview or an HTML artifact that uses Human data — the skill custom_app decides what that page may contain, what to do when the data it needs does not exist yet, and a page written without it cannot be deployed into Human.
+description: A custom app is one sandboxed HTML document, an application or a Custom block on a compose page — how to write one that runs in a preview and inside @Human, how to deploy it, and why the data model comes before the page.
+announce: Asked to build a page, dashboard, report view or small app for someone — even just a preview or an HTML artifact that uses @Human data — the skill custom_app decides what that page may contain, what to do when the data it needs does not exist yet, and a page written without it cannot be deployed into @Human.
 triggers:
   - system_application_create
   - system_application_update
@@ -14,7 +14,7 @@ triggers:
 # Custom apps
 
 A custom app is one HTML file shown inside a sandboxed frame. The frame has no
-network, no storage and no login. Everything it knows about Human arrives
+network, no storage and no login. Everything it knows about @Human arrives
 through the `human` bridge. The same file must also run in your own preview,
 where there is no bridge — so every app carries sample data and says which mode
 it is in.
@@ -28,7 +28,7 @@ It reaches people one of two ways, and the file is the same either way:
 
 ## Whether it wants a custom app at all
 
-Human already shows records without one. A compose page lists them, filters and
+@Human already shows records without one. A compose page lists them, filters and
 sorts them, opens one to read or edit, and does it under the same permissions
 with nothing to maintain — so a request that amounts to "somewhere to see and
 enter these" is a compose page, and building a custom app for it is work
@@ -95,8 +95,8 @@ namespace builds outside it.
    `white`, `light`, `extra-light`, `body-bg`, `sidebar-bg`, `topbar-bg`, and
    `content-bg`, `text`, `text-muted`, `border` besides — so the palette you
    read is the palette you get back. Yours are the fallback.
-4. Decide light and dark. Human has both, and the person picks. To follow it,
-   colour the page only with the pairs Human sets on the root before your
+4. Decide light and dark. @Human has both, and the person picks. To follow it,
+   colour the page only with the pairs @Human sets on the root before your
    page draws, and again when the person switches: `--human-bg` with
    `--human-text` and `--human-text-muted` for the page, `--human-surface`
    with `--human-text` for cards, `--human-border`, `--human-primary` with
@@ -132,24 +132,24 @@ namespace builds outside it.
   `try` — the frame's origin is opaque and they throw. Keep state in variables.
 - No `alert`, `confirm`, `prompt` (the sandbox suppresses them; `confirm` always
   answers false), no `window.open`, no `<a download>`.
-  Use `human.toast`, `human.confirm` and `human.prompt` (Human draws them),
+  Use `human.toast`, `human.confirm` and `human.prompt` (@Human draws them),
   in-page detail panes, `human.open(url)` for an address a script opens, and
-  `human.download(name, text)` for an export — up to 5 MB of text, which Human
+  `human.download(name, text)` for an export — up to 5 MB of text, which @Human
   saves for the person.
 - Links do nothing unless the app allows them (`links: true`); without it a
   page with a link to another site, a mail address or a phone number, or a
   `human.open` call, is refused. Link only to `#anchors` then, and show an
   address or number as text. With `links: true` a link is a full address —
   `https://`, `http://`, `mailto:` or `tel:` — never a relative file, which
-  does not exist in Human: another site opens in a new tab, after the person
+  does not exist in @Human: another site opens in a new tab, after the person
   agreed unless `ask_links` is `never`; mail and phone links open the person's
-  own app. Open a Human page or record with `human.navigate`.
+  own app. Open a @Human page or record with `human.navigate`.
 
 `system_application_source_set` (and saving a page with a Custom block) refuses a document that breaks any rule above
 and says which; writing to them from the start saves the round trip.
 
 Asked for something in that list, build the page anyway with the nearest thing
-that works inside Human and say in one line what you did instead — an address
+that works inside @Human and say in one line what you did instead — an address
 shown as text rather than a mail link, a filter that resets when the page is
 closed. Do not stop to ask; a page that does most of it is worth more than a
 question.
@@ -162,6 +162,6 @@ question.
 
 Read one with system_skill_lookup {"skill": "custom_app", "file": "<name>"} before the work it covers.
 
-- `bridge` — the `human` bridge every app includes: the snippet, every operation with its arguments and results, and the preview mode with sample data. Read it before writing any code that reads or writes Human data.
+- `bridge` — the `human` bridge every app includes: the snippet, every operation with its arguments and results, and the preview mode with sample data. Read it before writing any code that reads or writes @Human data.
 - `deploying` — deploying the file as an application, an app for a project, and opening one to the public. Read it before creating or updating an application.
 - `compose_page` — putting the file on a compose page as a Custom block. Read it before adding one.

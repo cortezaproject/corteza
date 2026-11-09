@@ -21,7 +21,7 @@ func (SyncStructure) New() *SyncStructure {
 }
 
 // ReadExposedInternal gets the exposed module info and serves
-// the internal Human format of the structure
+// the internal @Human format of the structure
 func (ctrl SyncStructure) ReadExposedInternal(ctx context.Context, r *request.SyncStructureReadExposedInternal) (interface{}, error) {
 	return func(w http.ResponseWriter, req *http.Request) {
 		var (

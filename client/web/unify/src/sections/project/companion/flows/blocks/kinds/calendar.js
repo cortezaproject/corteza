@@ -18,7 +18,7 @@ export const TITLE_KINDS = ['String', 'Email', 'Url']
 // The choice of no end date, or of no title field.
 export const NO_FIELD = '-'
 
-// The colour Human gives a feed it is not told one for.
+// The colour @Human gives a feed it is not told one for.
 export const FEED_COLOR = '#09344E'
 
 const dates = r => fieldChoices(r.module, ['DateTime'])

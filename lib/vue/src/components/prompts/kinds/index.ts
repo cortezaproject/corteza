@@ -166,7 +166,7 @@ const definitions: Record<string, PromptDefinition> = {
       }
 
       window.setTimeout(() => {
-        // Human does not yet have record modal parity; modal falls back to same-tab navigation.
+        // @Human does not yet have record modal parity; modal falls back to same-tab navigation.
         if (openMode === 'newTab') {
           const resolved = this.$router.resolve(target)
           window.open(resolved.href, '_blank', 'noopener')

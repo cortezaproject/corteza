@@ -15,7 +15,7 @@ func TestGenericHTMLHeaderFooter(t *testing.T) {
 		Template:  bytes.NewBufferString(`<main>{{template "pp" .}}</main>`),
 		Header:    bytes.NewBufferString(`<header>{{.name}} {{template "pp" .}}</header>`),
 		Footer:    bytes.NewBufferString(`<footer>{{.name}}</footer>`),
-		Variables: map[string]interface{}{"name": "Human"},
+		Variables: map[string]interface{}{"name": "@Human"},
 		Partials: map[string]io.Reader{
 			"pp": bytes.NewBufferString(`{{define "pp"}}partial:{{.name}}{{end}}`),
 		},
@@ -28,7 +28,7 @@ func TestGenericHTMLHeaderFooter(t *testing.T) {
 
 	bb, _ := io.ReadAll(out)
 	got := string(bb)
-	want := `<header>Human partial:Human</header><main>partial:Human</main><footer>Human</footer>`
+	want := `<header>@Human partial:@Human</header><main>partial:@Human</main><footer>@Human</footer>`
 	if got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
