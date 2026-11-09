@@ -540,6 +540,7 @@ resourceList:
     range: '{from} – {to}'
     recordsPerPage: Per Page
     showing: '{from} - {to} of {count} {data}'
+    showingTotal: '{from} – {to} of {count}'
     single: No {data} | One {data} | {count} {data}
   status:
     label: Status

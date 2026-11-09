@@ -32,5 +32,18 @@ export default {
           translations: { ...translations, resourcePlural: 'roles' },
         }),
     },
+    {
+      name: 'A register held in the browser, sticky, on its second page',
+      render: () =>
+        h(CPagerBar, {
+          pagination: { page: 2, limit: 20, total: 64, prevPage: '1', nextPage: '3' },
+          perPageOptions: [20, 50, 100],
+          sticky: true,
+          translations: {
+            ...translations,
+            showingTotal: 'general.resourceList.pagination.showingTotal',
+          },
+        }),
+    },
   ],
 } satisfies GalleryEntry

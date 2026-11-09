@@ -22,6 +22,7 @@ tests:
   - lib/vue/src/composables/useUnsavedGuard.test.ts
   - lib/vue/src/composables/useUserResolver.test.ts
   - lib/vue/src/composables/useTheme.test.ts
+  - lib/vue/src/composables/useClientPages.test.ts
 ---
 
 # Shared composables
@@ -37,6 +38,7 @@ Sections use these instead of re-implementing per-app variants.
 - useAgentRouteContextProvider.ts — default route-snapshot context provider for CAgentSidebar; apps layer richer context on top.
 - useAgentScreen.ts — `useAgentScreen(describe)` registers what a mounted screen shows (kind, ID, name, small state) and `agentScreen()` reads every registration at question time; the shell sends it as context.screen.open.
 - useAgentTurn.ts — one agent turn for every chat: request assembly, the approval pause and resume, and — when the chat passes `stream` — `stop()` aborting the read, a stream that was aborted or rejects with `stopped` set reported through `onStopped` (not `onError`), and `onSettled` once the turn is over, however it ended. The server owns a streamed run: aborting the read does not stop it; a chat stops it through the conversation's stop route.
+- useClientPages.ts — `useClientPages(list, { limit, resetOn })`: First / Previous / Next pages over a list already in the browser, for `CPagerBar`. `rows` is the current page, `pagination` carries the total, `visible` is true while the list holds more than the smallest page. A change to what `resetOn` returns (a search, a filter) goes back to page 1; a list that shrinks under the page shows its new last page. A list read from the server a page at a time uses `useCursorPages` instead.
 - useConfirmDelete.ts — standardized PrimeVue delete-confirmation dialog (labels, severities).
 - useFileUpload.ts — drag-and-drop + FormData upload, either through an API client's axios instance (auth + base URL) or by raw fetch against an endpoint URL + token. Both treat an `error` payload as a failure whatever the HTTP status, because the API reports one under 200; the raw path asks for JSON and falls back to reading a plain-text error's first line.
 - useHistoryBack.ts — a Back that always lands somewhere: the previous screen when the history holds one, otherwise a fallback route the caller names.

@@ -5861,6 +5861,21 @@
       "doc": "lib/vue/src/components/prompts/prompts.intent.md",
       "t": "2026-08-13"
     },
+    "lib/vue/src/components/resource-list/CPagerBar.gallery.ts": {
+      "h": "351a02d0bf19",
+      "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
+      "t": "2026-11-09"
+    },
+    "lib/vue/src/components/resource-list/CPagerBar.test.ts": {
+      "h": "d86c21da8e6b",
+      "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
+      "t": "2026-11-09"
+    },
+    "lib/vue/src/components/resource-list/CPagerBar.vue": {
+      "h": "eb15101d933c",
+      "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
+      "t": "2026-11-09"
+    },
     "lib/vue/src/components/resource-list/CResourceList.state.test.ts": {
       "h": "1e9566384838",
       "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
@@ -5985,6 +6000,16 @@
       "h": "230936098e83",
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-09-25"
+    },
+    "lib/vue/src/composables/useClientPages.test.ts": {
+      "h": "26cdceacb00b",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-11-09"
+    },
+    "lib/vue/src/composables/useClientPages.ts": {
+      "h": "b3c2d925a229",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-11-09"
     },
     "lib/vue/src/composables/useConfirmDelete.ts": {
       "h": "31d2718d6132",
@@ -6252,7 +6277,7 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "197a2af5d9c1",
+      "h": "6db615bf5cc3",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-11-09"
     },

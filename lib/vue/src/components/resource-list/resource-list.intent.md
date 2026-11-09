@@ -11,6 +11,7 @@ touched-by:
   - client/web/unify/src/sections/chatbot/views/List.vue
 tests:
   - lib/vue/src/composables/useResourceList.test.ts
+  - lib/vue/src/components/resource-list/CPagerBar.test.ts
 ---
 
 # Resource list
@@ -30,6 +31,12 @@ composing a DataTable by hand.
   `page-change` ({ pageCursor, page, limit? }). The component fetches nothing.
 - Pagination is cursor-based: `pagination.prevPage`/`nextPage` cursors gate the
   buttons; empty cursor means first page. Per-page select emits a reset page-change.
+- `CPagerBar` is the paging row on its own (count, per page, First / Previous /
+  Next), for lists that are not a CResourceList. A list held whole in the
+  browser pages it through `useClientPages`, which gives it a total: with a
+  `showingTotal` translation the count reads "21 – 40 of 64" on every page.
+  `sticky` makes the row a flush CPanel pinned to the bottom of the scrolling
+  pane, settling under the list where the list ends.
 - Search box binds `filter[queryField]` (default `query`); hide via `hideSearch`.
 - `actionItems(row) => MenuItem[]` auto-appends a frozen, hover-revealed actions
   column with one centralized TieredMenu (recreated per open so anchoring never
