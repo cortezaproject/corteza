@@ -7,7 +7,7 @@
     :pt="{
       root: 'border-r border-surface',
       header: { class: 'items-start p-2 gap-3' },
-      content: 'p-2',
+      content: 'p-0',
       pcCloseButton: {
         root: {
           tabindex: -1,

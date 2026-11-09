@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col min-h-0">
+  <div class="flex flex-col min-h-0 px-2 pb-4">
     <CInputSearch
       id="namespace-nav-search"
       v-model="searchQuery"
