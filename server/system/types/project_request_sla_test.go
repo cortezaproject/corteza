@@ -407,3 +407,87 @@ func TestProjectRequest_RegulatoryAnswered(t *testing.T) {
 	require.True(t, prv(map[string]string{PrivacyOutcomeField: "partly_fulfilled", "refusal_reasons": "Third parties' data", "rights_told": "yes"}).RegulatoryAnswered(nil))
 	require.False(t, prv(map[string]string{PrivacyOutcomeField: "refused", "rights_told": "yes"}).RegulatoryAnswered(nil))
 }
+
+// oldClocks gives r the clocks it had under the thirty-day, always-pausing
+// rules: targets from received, resolveBy moved later by shift, paused since
+// pausedAt when that is set.
+func oldClocks(r *ProjectRequest, received time.Time, resolveMins int, shift time.Duration, pausedAt *time.Time) {
+	r.CreatedAt = received
+	r.Meta.SLAPolicy = ProjectRequestQueuePolicies[r.Queue]
+	r.Meta.RespondMins, r.Meta.ResolveMins = 24*60, resolveMins
+	if r.Meta.SLAPolicy == SLAStatutory72 {
+		r.Meta.RespondMins = 60
+	}
+	respond := received.Add(time.Duration(r.Meta.RespondMins) * time.Minute)
+	resolve := received.Add(time.Duration(resolveMins)*time.Minute + shift)
+	r.RespondBy, r.ResolveBy, r.PausedAt = &respond, &resolve, pausedAt
+	r.RespondedAt = &received
+}
+
+// An open statutory request timed before the calendar month and the no-pause
+// rules is restated once: a month from receipt keeping its past pauses, three
+// once extended, a breach's 72 hours from awareness with every pause dropped,
+// a third-party pause ended; a second restatement changes nothing.
+func TestProjectRequestSLA_RestateStatutory(t *testing.T) {
+	received := time.Date(2027, 1, 31, 9, 0, 0, 0, time.UTC)
+	month := time.Date(2027, 2, 28, 9, 0, 0, 0, time.UTC)
+	pausedAt := received.Add(5 * 24 * time.Hour)
+
+	for _, c := range []struct {
+		name, queue, status string
+		resolveMins         int
+		shift               time.Duration
+		paused              bool
+		extended            bool
+		resolveBy           time.Time
+		stillPaused         bool
+	}{
+		{"thirty days become a month", "subject_access", "in_progress", 30 * 24 * 60, 0, false, false, month, false},
+		{"past pauses are kept", "erasure", "in_progress", 30 * 24 * 60, 48 * time.Hour, false, false, month.Add(48 * time.Hour), false},
+		{"an extension gives three months", "subject_access", "in_progress", 30 * 24 * 60, 0, false, true, time.Date(2027, 4, 30, 9, 0, 0, 0, time.UTC), false},
+		{"a wait on the person stays paused", "subject_access", "waiting_customer", 30 * 24 * 60, 0, true, false, month, true},
+		{"a wait on a third party runs again", "subject_access", "waiting_third_party", 30 * 24 * 60, 0, true, false, month, false},
+		{"a breach drops every pause", "breach", "waiting_third_party", 72 * 60, 24 * time.Hour, true, false, received.Add(72 * time.Hour), false},
+	} {
+		r := slaRequest(c.queue, "medium", c.status)
+		r.Type = ProjectRequestPrivacy
+		r.Meta.Fields = map[string]string{"received_at": "2027-01-31T09:00"}
+		if c.extended {
+			r.Meta.Fields[ExtensionToldField] = "2027-02-10T09:00"
+			r.Meta.Fields[ExtensionReasonsField] = "Several systems hold the data."
+		}
+		var at *time.Time
+		if c.paused {
+			at = &pausedAt
+		}
+		oldClocks(r, received, c.resolveMins, c.shift, at)
+
+		require.True(t, r.RestateStatutory(DeskSLASettings{}), c.name)
+		require.Equal(t, c.resolveBy, *r.ResolveBy, c.name)
+		require.Equal(t, c.stillPaused, r.PausedAt != nil, c.name)
+		require.Equal(t, c.resolveBy.Format(time.RFC3339), r.Meta.Fields["statutory_due_at"], c.name)
+		if c.stillPaused {
+			require.Nil(t, r.SlaWarnAt, c.name)
+		} else {
+			require.NotNil(t, r.SlaWarnAt, c.name)
+		}
+
+		again := r.Clone()
+		require.False(t, again.RestateStatutory(DeskSLASettings{}), "%s: restated twice", c.name)
+		require.Equal(t, r.ResolveBy, again.ResolveBy, c.name)
+	}
+
+	// Resolved, standard and untimed requests are left alone.
+	done := slaRequest("subject_access", "medium", ProjectRequestStatusResolved)
+	oldClocks(done, received, 30*24*60, 0, nil)
+	require.False(t, done.RestateStatutory(DeskSLASettings{}))
+	require.Equal(t, received.Add(30*24*time.Hour), *done.ResolveBy)
+
+	std := slaRequest("first_line", "medium", "in_progress")
+	std.ApplySLA(nil, slaT0, DeskSLASettings{})
+	require.False(t, std.RestateStatutory(DeskSLASettings{}))
+
+	untimed := slaRequest("subject_access", "medium", "in_progress")
+	require.False(t, untimed.RestateStatutory(DeskSLASettings{}))
+	require.Nil(t, untimed.ResolveBy)
+}

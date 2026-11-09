@@ -145,6 +145,33 @@ func (r *ProjectRequest) FillSLA(sla DeskSLASettings) {
 	}
 }
 
+// RestateStatutory brings an open statutory request timed under earlier
+// rules onto the law's: a calendar month from receipt, three once extended,
+// keeping the time it already stood paused; a breach's 72 hours from
+// awareness, never paused. A one-month request paused on a third party runs
+// again with nothing added. It reports whether its clocks changed.
+func (r *ProjectRequest) RestateStatutory(sla DeskSLASettings) bool {
+	policy := ProjectRequestQueuePolicies[r.Queue]
+	if r.Resolved() || r.Meta.SLAPolicy != policy || (policy != SLAStatutory30 && policy != SLAStatutory72) {
+		return false
+	}
+	was := r.Clone()
+	respondShift, resolveShift := r.slaShifts()
+	if policy == SLAStatutory72 {
+		respondShift, resolveShift = 0, 0
+	}
+	if !r.SLAPaused(sla) {
+		r.PausedAt = nil
+	}
+	r.setSLATargets(sla, respondShift, resolveShift)
+	r.syncStatutoryDue()
+	r.SetSLAWarnAt(sla)
+	return !sameTime(r.RespondBy, was.RespondBy) || !sameTime(r.ResolveBy, was.ResolveBy) ||
+		!sameTime(r.PausedAt, was.PausedAt) || !sameTime(r.SlaWarnAt, was.SlaWarnAt) ||
+		r.Meta.RespondMins != was.Meta.RespondMins || r.Meta.ResolveMins != was.Meta.ResolveMins ||
+		r.Meta.Fields["statutory_due_at"] != was.Meta.Fields["statutory_due_at"]
+}
+
 // ApplySLA brings its clocks up to date with the change from old at now: a
 // resume moves its deadlines later by the pause, the first status after New
 // is its first response, and a new queue, priority, due date, receipt time or

@@ -126,6 +126,7 @@ var (
 		fix_2026_11_05_addIconAndColorOnChatbots,
 		fix_2026_11_06_addTitleOnAiConversations,
 		fix_2026_11_06_classifyProjectRequests,
+		fix_2026_11_09_restateStatutoryClocksOnProjectRequests,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -805,6 +806,42 @@ func fix_2026_11_03_addSlaWarnAtOnProjectRequests(ctx context.Context, s *Store)
 	}
 	for _, r := range set {
 		r.FillSLA(systemType.DeskSLASettings{})
+		if err = s.UpdateProjectRequest(ctx, r); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Open privacy requests on a statutory queue run the law's clocks: a calendar
+// month, three once extended, and a breach's 72 hours never paused. Those
+// timed under earlier rules are restated; the rest are left as they are, so
+// the fix changes nothing once they all are.
+func fix_2026_11_09_restateStatutoryClocksOnProjectRequests(ctx context.Context, s *Store) error {
+	if _, err := s.DataDefiner.TableLookup(ctx, systemModel.ProjectRequest.Ident); err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+	var sla systemType.DeskSLASettings
+	if v, err := s.LookupSettingValueByNameOwnedBy(ctx, "desk.sla", 0); err == nil && len(v.Value) > 0 {
+		_ = json.Unmarshal(v.Value, &sla)
+	} else if err != nil && !errors.IsNotFound(err) {
+		return err
+	}
+	set, _, err := s.SearchProjectRequests(ctx, systemType.ProjectRequestFilter{
+		Type:   systemType.ProjectRequestPrivacy,
+		Status: systemType.ProjectRequestOpenStatuses,
+		Test:   filter.StateInclusive,
+	})
+	if err != nil {
+		return err
+	}
+	for _, r := range set {
+		if !r.RestateStatutory(sla) {
+			continue
+		}
 		if err = s.UpdateProjectRequest(ctx, r); err != nil {
 			return err
 		}
