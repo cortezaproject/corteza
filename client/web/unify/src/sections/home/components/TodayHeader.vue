@@ -42,76 +42,115 @@
          what has a time today and what was done today, each where it falls -->
     <div
       v-if="!sentence.nothing || line.pins.length"
-      ref="lineEl"
-      class="relative h-[76px] min-w-0"
+      class="relative h-[86px] min-w-0"
       data-test-id="home-today-line"
     >
-      <template v-for="h in hours" :key="h.label">
-        <span
-          class="absolute top-0 text-[10px] tabular-nums text-muted-color"
-          :class="h.share === 0 ? '' : h.share === 1 ? '-translate-x-full' : '-translate-x-1/2'"
-          :style="{ left: pct(h.share) }"
-        >
-          {{ h.label }}
-        </span>
-        <span
-          class="absolute top-[20px] h-[5px] w-px -translate-x-1/2 bg-surface-300 dark:bg-surface-600"
-          :style="{ left: pct(h.share) }"
-        />
-      </template>
-      <div class="absolute inset-x-0 top-[26px] h-0.5 rounded bg-surface-200 dark:bg-surface-700" />
+      <!-- The track runs past 08 and 18 so a dot at either end sits on it -->
       <div
-        class="absolute left-0 top-[26px] h-0.5 rounded bg-surface-300 dark:bg-surface-600"
-        :style="{ width: pct(line.now) }"
+        class="absolute inset-x-0 top-[29px] h-[3px] rounded bg-surface-200 dark:bg-surface-700"
       />
-      <span
-        class="absolute top-[17px] h-5 w-0.5 -translate-x-1/2 rounded bg-primary"
-        :style="{ left: pct(line.now) }"
-        data-test-id="home-today-now"
+      <div
+        class="absolute left-0 top-[29px] h-[3px] rounded bg-surface-300 dark:bg-surface-600"
+        :style="{ width: `calc(${INSET}px + ${line.now} * (100% - ${2 * INSET}px))` }"
       />
-      <template v-for="(pin, i) in line.pins" :key="pin.key">
-        <button
-          v-tooltip.top="pinLabel(pin)"
-          type="button"
-          class="absolute top-[21px] grid h-3 w-3 -translate-x-1/2 cursor-pointer place-items-center rounded-full border-0 p-0 ring-2 ring-[var(--p-content-background)]"
-          :class="[DOT[pin.state], pin.state === 'due' && pin.at < now ? 'opacity-50' : '']"
-          :aria-label="pinLabel(pin)"
-          :data-state="pin.state"
-          data-test-id="home-today-pin"
-          :style="{ left: pct(pin.pos) }"
-          @click="$emit('go', pin.item)"
-        >
-          <i v-if="pin.state === 'done'" class="pi pi-check text-[7px] text-white" />
-        </button>
-        <span
-          :ref="el => (labelEls[i] = el)"
-          class="pointer-events-none absolute hidden gap-1 whitespace-nowrap text-[11px] sm:flex"
-          :class="[
-            lanes[i] === 1 ? 'top-[58px]' : 'top-[40px]',
-            lanes[i] === undefined || lanes[i] < 0 ? 'invisible' : '',
-            pin.pos > 0.92 ? '-translate-x-full' : pin.pos < 0.08 ? '' : '-translate-x-1/2',
-            pin.state === 'late'
-              ? 'text-[var(--p-orange-700)] dark:text-[var(--p-orange-400)]'
-              : pin.state === 'done'
-                ? 'text-muted-color'
-                : 'text-color',
-          ]"
-          :style="{ left: pct(pin.pos) }"
-        >
-          <span v-if="pin.state !== 'late'" class="tabular-nums text-muted-color">
-            {{ time(pin.at) }}
+      <div
+        ref="lineEl"
+        class="absolute inset-y-0"
+        :style="{ left: `${INSET}px`, right: `${INSET}px` }"
+      >
+        <template v-for="h in hours" :key="h.label">
+          <span
+            class="absolute top-0 whitespace-nowrap text-[11px] tabular-nums text-muted-color"
+            :class="h.share === 0 ? '' : h.share === 1 ? '-translate-x-full' : '-translate-x-1/2'"
+            :style="{ left: pct(h.share) }"
+          >
+            {{ h.label }}
           </span>
-          {{ pinName(pin.item) }}
-        </span>
-      </template>
+          <span
+            class="absolute top-[22px] h-1.5 w-px -translate-x-1/2 bg-surface-300 dark:bg-surface-600"
+            :style="{ left: pct(h.share) }"
+          />
+        </template>
+        <span
+          class="absolute top-[18px] h-6 w-0.5 -translate-x-1/2 rounded bg-primary"
+          :style="{ left: pct(line.now) }"
+          data-test-id="home-today-now"
+        />
+        <template v-for="(pin, i) in line.pins" :key="pin.key">
+          <button
+            v-tooltip.top="pinLabel(pin)"
+            type="button"
+            class="absolute top-[18.5px] -translate-x-1/2 cursor-pointer rounded-md border-0 bg-transparent p-0 transition-transform"
+            :class="[
+              pin.state === 'late' ? 'ring-2 ring-[var(--p-orange-500)]' : '',
+              pin.state === 'due' && pin.at < now && hovered !== pin.key ? 'opacity-50' : '',
+              hovered === pin.key ? 'z-10 scale-125' : '',
+            ]"
+            :aria-label="pinLabel(pin)"
+            :data-state="pin.state"
+            data-test-id="home-today-pin"
+            :style="{ left: pct(pin.pos) }"
+            @click="$emit('go', pin.item)"
+            @mouseenter="hovered = pin.key"
+            @mouseleave="hovered = ''"
+          >
+            <CIconTile
+              v-if="pin.state === 'done'"
+              icon="pi pi-check"
+              hue="green"
+              tile="solid"
+              size="xs"
+              class="!h-6 !w-6 [&_i]:!text-[0.75rem]"
+            />
+            <CIconTile
+              v-else
+              :icon="tileOf(pin.item).icon"
+              :hue="tileOf(pin.item).hue"
+              tile="soft"
+              size="xs"
+              class="!h-6 !w-6 [&_i]:!text-[0.75rem]"
+            />
+          </button>
+          <!-- The label opens the same item as its dot; the dot names it for a
+             screen reader, so the label is for the pointer only -->
+          <span
+            :ref="el => (labelEls[i] = el)"
+            class="absolute hidden cursor-pointer whitespace-nowrap text-xs sm:block"
+            :class="[
+              lanes[i] === 1 ? 'top-[66px]' : 'top-[48px]',
+              hovered === pin.key ? 'underline underline-offset-2' : '',
+              lanes[i] === undefined || lanes[i] < 0 ? 'invisible' : '',
+              pin.pos > 0.92 ? '-translate-x-full' : pin.pos < 0.08 ? '' : '-translate-x-1/2',
+              pin.state === 'late'
+                ? 'text-[var(--p-orange-700)] dark:text-[var(--p-orange-400)]'
+                : pin.state === 'done'
+                  ? 'text-muted-color'
+                  : 'text-color',
+            ]"
+            :style="{ left: pct(pin.pos) }"
+            aria-hidden="true"
+            data-test-id="home-today-pin-label"
+            @click="$emit('go', pin.item)"
+            @mouseenter="hovered = pin.key"
+            @mouseleave="hovered = ''"
+          >
+            <span v-if="pin.state !== 'late'" class="tabular-nums text-muted-color">
+              {{ time(pin.at) }}
+            </span>
+            {{ pinName(pin.item) }}
+          </span>
+        </template>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../project/composables/useRoleText'
+import { useItemTile } from '../composables/useItemTile'
 import { firstName } from '../greeting'
 import { labelLanes } from '../today'
 import { itemRoute } from '../yourWork'
@@ -131,6 +170,7 @@ defineEmits(['go'])
 
 const { t, locale } = useI18n()
 const { stageName } = useRoleText()
+const { CIconTile } = components
 
 const first = computed(() => firstName(props.name))
 const doneCount = computed(() => props.done.length)
@@ -178,16 +218,25 @@ const pieces = computed(() => {
 })
 
 const pct = share => `${Math.round(share * 1000) / 10}%`
-const hours = [8, 10, 12, 14, 16, 18].map(h => ({
-  label: String(h).padStart(2, '0'),
-  share: (h - 8) / 10,
-}))
+// The line's hours, as the locale writes a time ("8:00 AM", "08:00").
+const hours = computed(() =>
+  [8, 10, 12, 14, 16, 18].map(h => {
+    const d = new Date(props.now)
+    d.setHours(h, 0, 0, 0)
+    return { label: time(d), share: (h - 8) / 10 }
+  }),
+)
 
 // Each label's lane under the line, from where it actually spans: one that
 // fits in neither lane is left out, and its pin keeps its tooltip.
+// How far 08 and 18 sit in from the track's ends, in pixels.
+const INSET = 16
 const lineEl = ref(null)
 const labelEls = []
 const lanes = ref([])
+// The pin under the pointer, by key: its dot grows and its label underlines,
+// whichever of the two the pointer is on.
+const hovered = ref('')
 function placeLabels() {
   const width = lineEl.value?.clientWidth || 0
   lanes.value = labelLanes(
@@ -211,13 +260,7 @@ watch(lineEl, (el, was) => {
 })
 onBeforeUnmount(() => resize?.disconnect())
 
-// A pin's dot by its state: late in orange, due in the text colour, done in
-// green with a check.
-const DOT = {
-  late: 'bg-[var(--p-orange-500)]',
-  due: 'bg-surface-600 dark:bg-surface-300',
-  done: 'bg-green-600',
-}
+const tileOf = useItemTile()
 
 const pinName = item => {
   if (item.kind === 'request') return item.row.request.ref

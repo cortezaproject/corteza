@@ -227,7 +227,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/home/home-today.spec.ts": {
-      "h": "b564074d1a09",
+      "h": "c5de98fa0846",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-09"
     },
@@ -2477,7 +2477,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/components/TodayHeader.vue": {
-      "h": "6e8054ff657d",
+      "h": "06e4783e0b61",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
@@ -2562,12 +2562,12 @@
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/today.js": {
-      "h": "d1698418edff",
+      "h": "48de0a9b568f",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },
     "client/web/unify/src/sections/home/today.test.js": {
-      "h": "a91fef80c02c",
+      "h": "4f5ebcd9cea6",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
       "t": "2026-11-09"
     },

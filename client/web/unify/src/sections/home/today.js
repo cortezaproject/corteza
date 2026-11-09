@@ -150,7 +150,7 @@ export function dayLine({ items = [], done = [], now = Date.now(), start = 8, en
   // Where each dot is drawn: its share, or just right of the dot before it.
   let prev = -Infinity
   for (const pin of pins) {
-    pin.pos = Math.min(1, Math.max(pin.share, prev + 0.012))
+    pin.pos = Math.min(1, Math.max(pin.share, prev + 0.024))
     prev = pin.pos
   }
   return { now: share(now), pins }

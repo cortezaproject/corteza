@@ -236,6 +236,6 @@ describe('dayLine dots', () => {
       { kind: 'dismissed', key: 'm2', at: NOW, reminder: { reminderID: '2' } },
     ]
     const [a, b] = dayLine({ done, now: NOW }).pins
-    expect(b.pos).toBeCloseTo(a.pos + 0.012, 5)
+    expect(b.pos).toBeCloseTo(a.pos + 0.024, 5)
   })
 })

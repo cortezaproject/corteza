@@ -225,6 +225,16 @@ test('today says what waits, puts the late request first and opens it', async ({
   await expect(pin('due')).toHaveCount(2)
   await expect(pin('done')).toHaveCount(1)
   await expect(pin('late')).toHaveAttribute('aria-label', 'INC-9001, late')
+  // A dot and its label answer each other's hover.
+  const tskDot = page.locator('[data-test-id="home-today-pin"][aria-label^="TSK-9003"]')
+  const tskLabel = byTestId(page, 'home-today-pin-label').filter({ hasText: 'TSK-9003' })
+  await tskLabel.hover()
+  await expect(tskDot).toHaveClass(/scale-125/)
+  await page.mouse.move(0, 0)
+  await expect(tskDot).not.toHaveClass(/scale-125/)
+  await tskDot.hover()
+  await expect(tskLabel).toHaveClass(/underline/)
+  await page.mouse.move(0, 0)
 
   // Now: the breached request, with its latest message.
   // Under the title: the kind, the reference, then the rest.
