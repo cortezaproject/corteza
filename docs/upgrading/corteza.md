@@ -86,7 +86,9 @@ Then start it with `docker compose up -d server`.
     that check.
   - Privacy requests and their comments, and the Data Privacy Officer role's
     access to them, are kept for your records only. Human has no screen or
-    API for them.
+    API for them. GDPR Art. 12(3) gives one month to answer a request, so
+    before you upgrade, close or export the open ones, and re-file any still
+    running as a **Privacy request** in the project's **Manage** stage.
   - The usage disclosure written on a module or field stays in its stored
     configuration but is no longer read or returned. Record what the data is
     used for as the purpose of an entry in the project's **Policies and Risk
