@@ -4,6 +4,7 @@
     <div class="flex flex-wrap gap-2">
       <Button
         v-bind="vS('confirmButtonVariant', 'primary')"
+        :size="size"
         class="flex-1"
         :disabled="loading"
         :label="pVal('confirmButtonLabel', tF('general.label.yes', 'Yes'))"
@@ -11,6 +12,7 @@
       />
       <Button
         v-bind="vS('rejectButtonVariant', 'light')"
+        :size="size"
         class="flex-1"
         :disabled="loading"
         :label="pVal('rejectButtonLabel', tF('general.label.no', 'No'))"

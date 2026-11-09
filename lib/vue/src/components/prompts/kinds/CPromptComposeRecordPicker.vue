@@ -47,6 +47,7 @@
 
     <div class="flex justify-end">
       <Button
+        :size="size"
         :disabled="loading || !selectedRecordID"
         :label="pVal('buttonLabel', tF('general.label.submit', 'Submit'))"
         @click="$emit('submit', { value: encodeValue() })"

@@ -4,6 +4,7 @@
     <div class="flex justify-end">
       <Button
         v-bind="vS('buttonVariant', 'primary')"
+        :size="size"
         :disabled="loading"
         :label="pVal('buttonLabel', tF('general.label.ok', 'Ok'))"
         @click="$emit('submit', { confirmed: pRaw(undefined, true, 'Boolean') })"

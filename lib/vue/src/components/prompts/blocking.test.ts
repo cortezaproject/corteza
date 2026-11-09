@@ -120,7 +120,7 @@ describe('a toast workflow prompt', () => {
       title: 'Approve the import',
       leads: true,
     })
-    expect(first.bind?.()).toMatchObject({ payload: store.value.prompts[0].payload })
+    expect(first.bind?.()).toMatchObject({ payload: store.value.prompts[0].payload, size: 'small' })
   })
 
   it('cancels the workflow when its card is closed', () => {
