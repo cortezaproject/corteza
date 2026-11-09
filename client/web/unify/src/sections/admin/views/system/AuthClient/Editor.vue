@@ -524,7 +524,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: authClient.value?.meta?.icon,
     color: authClient.value?.meta?.color,
-    kindIcon: '',
     hue: resourceKind('system:auth-client').hue,
   }),
 )

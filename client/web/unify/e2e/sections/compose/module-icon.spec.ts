@@ -3,8 +3,8 @@ import { appReady, expect, test, watchForCrashes } from '../../fixtures'
 
 // A module's own icon and colour, picked in the module editor: stored in the
 // module's meta through the server, drawn on its row in the Compose drawer and
-// before the editor's title in the topbar. A module without one keeps the
-// module icon in the drawer and has no tile in the topbar.
+// before the editor's title in the topbar. A module without one has no tile in
+// either.
 //
 // Setup/teardown are hooks through the API, not tests: inside a serial block a
 // failing test skips the rest, and cleanup has to survive that.
@@ -13,8 +13,10 @@ const STAMP = Date.now()
 const SLUG = `e2e_module_icon_${STAMP}`
 const NAME = `e2e module icon ${STAMP}`
 
+const navRow = (page: Page, moduleID: string) =>
+  page.locator(`[data-nav-item="module-${moduleID}"]`)
 const navTile = (page: Page, moduleID: string) =>
-  page.locator(`[data-nav-item="module-${moduleID}"] [data-entity-part="tile"]`)
+  navRow(page, moduleID).locator('[data-entity-part="tile"]')
 const topbarTile = (page: Page) => page.locator('#topbar-title [data-topbar-part="tile"]')
 
 test.describe.serial('module icon', () => {
@@ -44,14 +46,11 @@ test.describe.serial('module icon', () => {
     if (namespaceID) await api.compose('namespaceDelete', { namespaceID }).catch(() => {})
   })
 
-  test('a module without an icon keeps the module icon in the drawer and none in the topbar', async ({
-    page,
-  }) => {
+  test('a module without an icon has no tile in the drawer or the topbar', async ({ page }) => {
     await page.goto(`/compose/namespace/${SLUG}/admin/modules/${moduleID}/edit`)
     await appReady(page)
-    await expect(navTile(page, moduleID).locator('i')).toHaveClass(/pi-database/, {
-      timeout: 30000,
-    })
+    await expect(navRow(page, moduleID)).toBeVisible({ timeout: 30000 })
+    await expect(navTile(page, moduleID)).toHaveCount(0)
     await expect(topbarTile(page)).toHaveCount(0)
   })
 

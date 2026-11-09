@@ -3,8 +3,8 @@ import { brandIconUrl } from '@planetcrust/human-js/src/automation/types/icon'
 
 // The navigation of a section that lists one kind of item: the section's own
 // screens in a group without a heading, then the items under the kind's name
-// with their count, by label. An item's tile is the icon and colour it picked,
-// else its kind's icon in the concern's hue.
+// with their count, by label. An item's tile is the icon and colour it picked;
+// an item that picked none has no tile.
 export function itemNavGroups({ screens, heading, hue, items }) {
   const sorted = [...items].sort((a, b) => a.label.localeCompare(b.label))
   return [
@@ -34,13 +34,14 @@ export function itemTile(icon, kindIcon) {
   }
 }
 
-// A row of the item group, tinted only by a colour the palette has.
-export function itemRow({ key, label, search, icon, color, kindIcon, labels, projectID, to }) {
+// A row of the item group: the icon the item picked, tinted only by a colour
+// the palette has; no tile without one.
+export function itemRow({ key, label, search, icon, color, labels, projectID, to }) {
   return {
     key,
     label,
     search: search || '',
-    ...itemTile(icon, kindIcon),
+    ...itemTile(icon, ''),
     hue: isHue(color) ? color : undefined,
     labels: labels || {},
     projectID,
@@ -50,8 +51,8 @@ export function itemRow({ key, label, search, icon, color, kindIcon, labels, pro
 
 // An item's tile in the topbar: what its drawer row draws, in its concern's
 // hue when it has no colour of its own.
-export function itemTopbarTile({ icon, color, kindIcon, hue }) {
-  return { image: '', ...itemTile(icon, kindIcon), hue: isHue(color) ? color : hue }
+export function itemTopbarTile({ icon, color, hue }) {
+  return { image: '', ...itemTile(icon, ''), hue: isHue(color) ? color : hue }
 }
 
 // An item's tile on a register card or row: its own icon and colour, else its

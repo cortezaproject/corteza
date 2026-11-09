@@ -11,7 +11,7 @@
 </template>
 
 <script setup>
-import { CONCERN_HUES, components, resourceKind, useAgentStore } from '@planetcrust/human-vue'
+import { CONCERN_HUES, components, useAgentStore } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -21,7 +21,6 @@ const { CGroupedNav } = components
 const { t } = useI18n()
 const route = useRoute()
 
-const kind = resourceKind('system:agent')
 const agentStore = useAgentStore()
 
 // The shell does global setup only; each section fetches what its own nav needs.
@@ -50,7 +49,6 @@ const groups = computed(() =>
         search: a.handle,
         icon: a.meta?.icon,
         color: a.meta?.color,
-        kindIcon: kind.icon,
         labels: a.labels,
         projectID: a.projectID,
         to: { name: 'agentic.edit', params: { agentID: a.agentID } },

@@ -156,7 +156,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: chatbot.value?.icon,
     color: chatbot.value?.color,
-    kindIcon: resourceKind('system:chatbot').icon,
     hue: CONCERN_HUES.ai,
   }),
 )

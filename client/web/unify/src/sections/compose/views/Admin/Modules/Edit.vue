@@ -669,7 +669,6 @@ const topbarTile = computed(() => {
   return itemTopbarTile({
     icon: saved?.meta?.icon,
     color: saved?.meta?.color,
-    kindIcon: '',
     hue: CONCERN_HUES.data,
   })
 })

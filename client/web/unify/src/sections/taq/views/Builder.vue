@@ -764,7 +764,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: editor.automation.value.meta?.icon,
     color: editor.automation.value.meta?.color,
-    kindIcon: '',
     hue: CONCERN_HUES.automation,
   }),
 )

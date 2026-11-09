@@ -892,7 +892,7 @@ import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { itemTopbarTile } from '@/utils/itemNav'
-import { CONCERN_HUES, resourceKind } from '@planetcrust/human-vue'
+import { CONCERN_HUES } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -967,7 +967,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: agent.value?.meta?.icon,
     color: agent.value?.meta?.color,
-    kindIcon: resourceKind('system:agent').icon,
     hue: CONCERN_HUES.ai,
   }),
 )

@@ -30,11 +30,11 @@ export function pageTile(page, baseURL = '') {
   return image ? { image } : {}
 }
 
-// A module's tile: the icon and colour it picked, else the module icon in the
-// Modules row's hue.
-export function moduleTile(module, moduleIcon) {
+// A module's tile: the icon and colour it picked; a module with no icon of its
+// own has no tile.
+export function moduleTile(module) {
   const { icon, color } = module?.meta || {}
-  return { icon: icon || moduleIcon, hue: isHue(color) ? color : undefined }
+  return icon ? { icon, hue: isHue(color) ? color : undefined } : {}
 }
 
 const pageLabel = p => p.title || p.handle || p.pageID
@@ -74,7 +74,7 @@ export function composeNavGroups({ slug, pages, modules, canManage, icons, label
           key: `module-${m.moduleID}`,
           label: m.name || m.handle || m.moduleID,
           search: m.handle || '',
-          ...moduleTile(m, icons.module),
+          ...moduleTile(m),
           to: { name: 'admin.modules.edit', params: { slug, moduleID: m.moduleID } },
         })),
       },

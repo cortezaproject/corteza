@@ -443,7 +443,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: chart.value?.meta?.icon,
     color: chart.value?.meta?.color,
-    kindIcon: '',
     hue: resourceKind('compose:chart').hue,
   }),
 )

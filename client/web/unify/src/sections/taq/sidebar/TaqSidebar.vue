@@ -51,8 +51,6 @@ const groups = computed(() =>
         search: a.handle,
         icon: a.meta?.icon,
         color: a.meta?.color,
-        // A TAQ shows only an icon of its own; the kind's heads All TAQs.
-        kindIcon: '',
         labels: a.labels,
         projectID: a.projectID,
         to: { name: 'taq.builder-edit', params: { id: a.automationID } },

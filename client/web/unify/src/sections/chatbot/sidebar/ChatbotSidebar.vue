@@ -21,7 +21,6 @@ const { CGroupedNav } = components
 const { t } = useI18n()
 const route = useRoute()
 
-const kind = resourceKind('system:chatbot')
 const sessionKind = resourceKind('system:chatbot-session')
 const chatbotStore = useChatbotStore()
 
@@ -57,7 +56,6 @@ const groups = computed(() =>
         search: c.handle,
         icon: c.icon,
         color: c.color,
-        kindIcon: kind.icon,
         labels: c.labels,
         to: { name: 'chatbot.edit', params: { chatbotID: c.chatbotID } },
       }),

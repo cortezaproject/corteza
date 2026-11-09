@@ -335,7 +335,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: application.value?.meta?.icon,
     color: application.value?.meta?.color,
-    kindIcon: '',
     hue: resourceKind('system:application').hue,
   }),
 )

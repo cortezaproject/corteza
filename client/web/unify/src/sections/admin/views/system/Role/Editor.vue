@@ -314,7 +314,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: role.value?.meta?.icon,
     color: role.value?.meta?.color,
-    kindIcon: '',
     hue: resourceKind('system:role').hue,
   }),
 )

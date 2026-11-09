@@ -11,7 +11,7 @@
 </template>
 
 <script setup>
-import { CONCERN_HUES, components, resourceKind, useWorkflowStore } from '@planetcrust/human-vue'
+import { CONCERN_HUES, components, useWorkflowStore } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -21,7 +21,6 @@ const { CGroupedNav } = components
 const { t } = useI18n()
 const route = useRoute()
 
-const kind = resourceKind('automation:workflow')
 const workflowStore = useWorkflowStore()
 
 // The shell does global setup only; each section fetches what its own nav
@@ -51,7 +50,6 @@ const groups = computed(() =>
         search: w.handle,
         icon: w.meta?.icon,
         color: w.meta?.color,
-        kindIcon: kind.icon,
         labels: w.labels,
         projectID: w.projectID,
         to: { name: 'workflow.edit', params: { workflowID: w.workflowID } },

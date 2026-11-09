@@ -3,8 +3,8 @@ import { byTestId, expect, test } from '../../fixtures'
 
 // Contract under test: the drawers of the agent, chatbot, TAQ and workflow
 // sections list their items under the kind's heading with a count, each row
-// the icon and colour picked in its editor, else the kind's icon in the
-// concern's hue; list headers take the section's hue. What is made here is
+// the icon and colour picked in its editor, and no tile for one that picked
+// none; list headers take the section's hue. What is made here is
 // deleted in `afterAll`.
 
 const STAMP = Date.now()
@@ -80,14 +80,14 @@ test.afterAll(async ({ api }) => {
   if (agentID) await api.system('agentDelete', { agentID }).catch(() => {})
 })
 
-test('a disabled workflow without an icon is its kind in orange; one picked shows after Save', async ({
+test('a workflow without an icon has no tile; one picked shows after Save', async ({
   page,
   api,
 }) => {
   await open(page, 'workflow')
   await page.goto(`/workflow/${workflowID}/edit`)
   await expect(row(page, workflowID)).toHaveAttribute('aria-current', 'page', { timeout: 30000 })
-  await expect(tile(page, workflowID)).toHaveClass(/bg-orange-500/)
+  await expect(tile(page, workflowID)).toHaveCount(0)
   const group = page.locator('[data-nav-group="items"]')
   await expect(group.locator('[data-nav-part="heading"]')).toContainText('Workflows')
 
@@ -160,7 +160,7 @@ test('a chatbot picks its icon in General; the drawer and the server keep it', a
   await open(page, 'chatbot')
   await page.goto(`/chatbot/${chatbotID}/edit`)
   await expect(row(page, chatbotID)).toHaveAttribute('aria-current', 'page', { timeout: 30000 })
-  await expect(tile(page, chatbotID)).toHaveClass(/bg-violet-600/)
+  await expect(tile(page, chatbotID)).toHaveCount(0)
   await page.locator('[data-test-id="item-icon-comments"]').click()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(tile(page, chatbotID).locator('i')).toHaveClass(/pi-comments/)
@@ -175,7 +175,7 @@ test('an agent picks its icon and colour beside its name; the drawer and the ser
   await open(page, 'agentic')
   await page.goto(`/agentic/${agentID}/edit`)
   await expect(row(page, agentID)).toHaveAttribute('aria-current', 'page', { timeout: 30000 })
-  await expect(tile(page, agentID)).toHaveClass(/bg-violet-600/)
+  await expect(tile(page, agentID)).toHaveCount(0)
 
   const picker = page.locator('[data-testid="agent-tile"]')
   await picker.locator('[data-test-id="item-icon-briefcase"]').click()

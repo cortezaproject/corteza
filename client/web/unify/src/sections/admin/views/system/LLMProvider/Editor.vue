@@ -276,7 +276,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: llmProvider.value?.meta?.icon,
     color: llmProvider.value?.meta?.color,
-    kindIcon: '',
     hue: resourceKind('system:llm-provider').hue,
   }),
 )

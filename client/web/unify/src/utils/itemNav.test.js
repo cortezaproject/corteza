@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardTile, itemNavGroups, itemRow, itemTile, ownOver } from './itemNav'
+import { cardTile, itemNavGroups, itemRow, itemTile, itemTopbarTile, ownOver } from './itemNav'
 
 const KIND = 'pi pi-sparkles'
 
@@ -30,7 +30,7 @@ describe('itemTile', () => {
 
 describe('itemRow', () => {
   it('tints a row only with a colour the palette has', () => {
-    const row = c => itemRow({ key: '1', label: 'A', color: c, kindIcon: KIND }).hue
+    const row = c => itemRow({ key: '1', label: 'A', icon: 'pi pi-inbox', color: c }).hue
     expect(row('orange')).toBe('orange')
     expect(row('chartreuse')).toBeUndefined()
     expect(row('')).toBeUndefined()
@@ -42,7 +42,6 @@ describe('itemRow', () => {
       label: 'Triage',
       search: 'triage_bot',
       icon: 'pi pi-inbox',
-      kindIcon: KIND,
       labels: { tier: 'gold' },
       projectID: '7',
       to: { name: 'x' },
@@ -56,6 +55,31 @@ describe('itemRow', () => {
       projectID: '7',
       to: { name: 'x' },
     })
+  })
+
+  it('has no tile for an item that picked no icon, and its logo alone for one with a logo', () => {
+    const tile = icon => {
+      const { icon: i, image } = itemRow({ key: '1', label: 'A', icon, color: 'teal' })
+      return { icon: i, image }
+    }
+    expect(tile(undefined)).toEqual({ icon: '', image: undefined })
+    expect(tile({ type: 'name', value: '' })).toEqual({ icon: '', image: undefined })
+    expect(tile({ type: 'url', value: 'https://x.test/a.png' })).toEqual({
+      icon: '',
+      image: 'https://x.test/a.png',
+    })
+  })
+})
+
+describe('itemTopbarTile', () => {
+  it("draws the item's own icon in its colour, else the concern's hue, and none without one", () => {
+    expect(itemTopbarTile({ icon: 'pi pi-bell', color: 'teal', hue: 'violet' })).toEqual({
+      image: '',
+      icon: 'pi pi-bell',
+      hue: 'teal',
+    })
+    expect(itemTopbarTile({ icon: 'pi pi-bell', hue: 'violet' }).hue).toBe('violet')
+    expect(itemTopbarTile({ icon: undefined, hue: 'violet' }).icon).toBe('')
   })
 })
 

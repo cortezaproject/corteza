@@ -43,16 +43,17 @@ describe('pageTile', () => {
 })
 
 describe('moduleTile', () => {
-  it("draws a module's own icon and colour, else the module icon in the row's hue", () => {
-    expect(moduleTile({ meta: { icon: 'pi pi-box', color: 'teal' } }, 'pi pi-database')).toEqual({
+  it("draws a module's own icon and colour, and nothing for a module without an icon", () => {
+    expect(moduleTile({ meta: { icon: 'pi pi-box', color: 'teal' } })).toEqual({
       icon: 'pi pi-box',
       hue: 'teal',
     })
-    expect(moduleTile({ meta: { color: 'nope' } }, 'pi pi-database')).toEqual({
-      icon: 'pi pi-database',
+    expect(moduleTile({ meta: { icon: 'pi pi-box', color: 'nope' } })).toEqual({
+      icon: 'pi pi-box',
       hue: undefined,
     })
-    expect(moduleTile({}, 'pi pi-database')).toEqual({ icon: 'pi pi-database', hue: undefined })
+    expect(moduleTile({ meta: { color: 'teal' } })).toEqual({})
+    expect(moduleTile({})).toEqual({})
   })
 })
 
@@ -92,11 +93,8 @@ describe('composeNavGroups', () => {
       ['admin-pages', undefined],
       ['charts', undefined],
     ])
-    expect(admin.items[0].children[0]).toMatchObject({
-      key: 'module-7',
-      search: 'account',
-      icon: 'pi pi-database',
-    })
+    expect(admin.items[0].children[0]).toMatchObject({ key: 'module-7', search: 'account' })
+    expect(admin.items[0].children[0].icon).toBeUndefined()
     expect(admin.items[0].children[1]).toMatchObject({
       key: 'module-8',
       icon: 'pi pi-briefcase',
