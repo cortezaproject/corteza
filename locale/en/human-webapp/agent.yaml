@@ -148,10 +148,10 @@ editor:
     loadFailed: Where this agent is used could not be loaded. Reload the page to try again.
     scenarios: 'Scenarios: {scenarios}'
   showThinking:
-    help: The chat shows what the agent thinks while it works, and under each reply. Off, its thinking stays hidden.
+    help: The chat shows what the agent thinks while it works, and under each reply.
     label: Show thinking in chat
   showToolUsage:
-    help: The chat lists each tool the agent calls, under the thought that led to it. Off, no tool is named in the chat.
+    help: The chat lists each tool the agent calls, under the thought that led to it.
     label: Show tool usage in chat
   split:
     chatPlaceholder: Save the agent to start chatting.
