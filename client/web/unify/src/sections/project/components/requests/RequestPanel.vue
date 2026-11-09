@@ -42,9 +42,9 @@
             class="grid gap-x-4 gap-y-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))]"
             data-test-id="request-facts"
           >
-            <div v-for="f in facts" :key="f.key" class="flex flex-col gap-0.5 min-w-0">
+            <div v-for="f in facts" :key="f.key" class="flex flex-col gap-1 min-w-0">
               <dt :class="LABEL">{{ $t(`${T}.facts.${f.key}`) }}</dt>
-              <dd class="text-item-title">
+              <dd :class="VALUE">
                 {{ f.value }}
               </dd>
             </div>
@@ -804,7 +804,9 @@ const { CInputSelect, CInputTags, CInputUser, CPill, CSaveConflictDialog, CSegme
 const T = 'project.console.requests'
 const PRIVACY = 'privacy_request'
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
-const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
+// A field's label and a read-only value, as the form's own fields draw them.
+const LABEL = 'text-sm font-semibold uppercase tracking-wide text-muted-color'
+const VALUE = 'text-base text-color whitespace-normal break-words'
 const CURRENT = hue('blue')
 const TRIAGE = hue('purple')
 
