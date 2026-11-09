@@ -24,20 +24,12 @@
           <img v-if="item.image" :src="item.image" alt="" class="h-4 w-4 object-contain" />
           <i v-else :class="item.icon" aria-hidden="true" />
         </span>
-        <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-          <span
-            class="text-sm whitespace-normal break-words"
-            :class="current ? 'text-primary' : 'text-muted-color'"
-            data-nav-part="label"
-          >
-            {{ item.label }}
-          </span>
-          <CLabelList
-            v-if="hasLabels"
-            :labels="item.labels"
-            :project-i-d="item.projectID"
-            data-nav-part="labels"
-          />
+        <span
+          class="flex-1 min-w-0 text-sm whitespace-normal break-words"
+          :class="current ? 'text-primary' : 'text-muted-color'"
+          data-nav-part="label"
+        >
+          {{ item.label }}
         </span>
       </component>
       <button
@@ -81,13 +73,12 @@
 <script setup lang="ts">
 import { computed, h, type FunctionalComponent } from 'vue'
 import { RouterLink } from 'vue-router'
-import CLabelList from '../label/CLabelList.vue'
 import type { GroupedNavItem } from './CGroupedNav.vue'
 import { hue, tile } from '../../utils/hues'
 
 // One row of a CGroupedNav and the rows nested under it, drawn as the project
 // sidebar draws its rows: a 28 px tile in the item's hue, else the one it
-// inherits, then the name in regular weight and any labels under it. The open
+// inherits, then the name in regular weight. The open
 // row is the theme's highlight with its tile solid; every other row is muted
 // with its tile soft. The tile
 // is the item's image, else its icon; an item with neither has no tile.
@@ -132,5 +123,4 @@ const tileClass = computed(() => {
   if (props.item.image) return 'bg-emphasis'
   return current.value ? tile(tint.value) : hue(tint.value).tint
 })
-const hasLabels = computed(() => Object.keys(props.item.labels || {}).length > 0)
 </script>

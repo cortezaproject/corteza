@@ -36,14 +36,13 @@ describe('itemRow', () => {
     expect(row('')).toBeUndefined()
   })
 
-  it('carries the handle for search and the labels under the name', () => {
+  it('carries the handle for search and no labels', () => {
     const r = itemRow({
       key: '1',
       label: 'Triage',
       search: 'triage_bot',
       icon: 'pi pi-inbox',
       labels: { tier: 'gold' },
-      projectID: '7',
       to: { name: 'x' },
     })
     expect(r).toMatchObject({
@@ -51,10 +50,9 @@ describe('itemRow', () => {
       label: 'Triage',
       search: 'triage_bot',
       icon: 'pi pi-inbox',
-      labels: { tier: 'gold' },
-      projectID: '7',
       to: { name: 'x' },
     })
+    expect(r).not.toHaveProperty('labels')
   })
 
   it('has no tile for an item that picked no icon, and its logo alone for one with a logo', () => {

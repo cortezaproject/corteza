@@ -36,15 +36,13 @@ export function itemTile(icon, kindIcon) {
 
 // A row of the item group: the icon the item picked, tinted only by a colour
 // the palette has; no tile without one.
-export function itemRow({ key, label, search, icon, color, labels, projectID, to }) {
+export function itemRow({ key, label, search, icon, color, to }) {
   return {
     key,
     label,
     search: search || '',
     ...itemTile(icon, ''),
     hue: isHue(color) ? color : undefined,
-    labels: labels || {},
-    projectID,
     to,
   }
 }

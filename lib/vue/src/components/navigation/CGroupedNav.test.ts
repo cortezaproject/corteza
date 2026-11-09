@@ -143,7 +143,6 @@ describe('CGroupedNav rows with more to them', () => {
           key: 'accounts',
           label: 'Accounts',
           icon: 'pi pi-building',
-          labels: { tier: '' },
           children: [
             {
               key: 'account',
@@ -172,10 +171,7 @@ describe('CGroupedNav rows with more to them', () => {
   const mountTree = (current = '') =>
     mount(CGroupedNav, {
       props: { groups: tree, current, searchPlaceholder: 'Search', noResultsLabel: 'Nothing' },
-      global: {
-        plugins: [router],
-        stubs: { CLabelList: { template: '<span data-stub-labels />' } },
-      },
+      global: { plugins: [router] },
     })
 
   const keys = (w: ReturnType<typeof mountTree>) =>
@@ -216,10 +212,9 @@ describe('CGroupedNav rows with more to them', () => {
     expect(keys(w)).toEqual(['accounts', 'contacts', 'modules'])
   })
 
-  it('draws labels under a row that has them, and an image in place of the icon', () => {
+  it('draws a row as its name alone, and an image in place of the icon', () => {
     const w = mountTree()
-    expect(w.find('[data-nav-item="accounts"] [data-stub-labels]').exists()).toBe(true)
-    expect(w.find('[data-nav-item="modules"] [data-stub-labels]').exists()).toBe(false)
+    expect(w.find('[data-nav-part="labels"]').exists()).toBe(false)
     expect(w.find('[data-nav-item="contacts"] img').attributes('src')).toBe('/logo.png')
   })
 

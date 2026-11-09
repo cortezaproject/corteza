@@ -54,8 +54,6 @@ const groups = computed(() =>
         label: p.name || t('project.list.untitled'),
         icon: p.meta?.icon,
         color: projectColor(p),
-        labels: p.labels,
-        projectID: String(p.projectID),
         to: { name: 'project.open', params: { projectId: String(p.projectID) } },
       }),
     ),

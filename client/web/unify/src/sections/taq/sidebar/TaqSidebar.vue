@@ -51,8 +51,6 @@ const groups = computed(() =>
         search: a.handle,
         icon: a.meta?.icon,
         color: a.meta?.color,
-        labels: a.labels,
-        projectID: a.projectID,
         to: { name: 'taq.builder-edit', params: { id: a.automationID } },
       }),
     ),

@@ -50,8 +50,6 @@ const groups = computed(() =>
         search: w.handle,
         icon: w.meta?.icon,
         color: w.meta?.color,
-        labels: w.labels,
-        projectID: w.projectID,
         to: { name: 'workflow.edit', params: { workflowID: w.workflowID } },
       }),
     ),

@@ -56,7 +56,6 @@ const groups = computed(() =>
         search: c.handle,
         icon: c.icon,
         color: c.color,
-        labels: c.labels,
         to: { name: 'chatbot.edit', params: { chatbotID: c.chatbotID } },
       }),
     ),

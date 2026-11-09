@@ -64,13 +64,11 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import CInputSearch from '../input/CInputSearch.vue'
 import CGroupedNavRow from './CGroupedNavRow.vue'
-import type { LabelSet } from '../label/labels'
 
 // A section's navigation drawn the way a project step's menu is: groups under
 // uncoloured uppercase headings, a count beside a heading that has one, each
 // row an icon tile in its group's hue (an item's own hue wins) with a rail
-// between the rows of a group. A row may carry labels under its name and rows
-// nested under it. The current row is the theme's highlight with a solid tile;
+// between the rows of a group. A row may carry rows nested under it. The current row is the theme's highlight with a solid tile;
 // every other tile is soft. An item with `to` is a router link, one without a
 // button that only emits `select`. With a search placeholder a search box
 // heads the nav: a match keeps the rows above it and everything under it, and
@@ -90,8 +88,6 @@ export interface GroupedNavItem {
   /** An image drawn in the tile in place of the icon. */
   image?: string
   to?: RouteLocationRaw
-  labels?: LabelSet
-  projectID?: string | number | null
   /** Greyed and inert: listed, but it cannot be opened. */
   disabled?: boolean
   /** Text the search matches besides the label, a handle say. */
