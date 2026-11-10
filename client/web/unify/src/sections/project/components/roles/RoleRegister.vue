@@ -24,9 +24,9 @@
           class="flex items-center gap-3 flex-wrap text-xs text-muted-color"
           data-test-id="roles-legend"
         >
-          <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1">
+          <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1.5">
             <span
-              class="rounded bg-[var(--p-button-success-background)] px-1 py-0.5 text-[0.625rem] font-bold leading-tight text-[var(--p-button-success-color)]"
+              class="size-[22px] shrink-0 grid place-items-center rounded-[3px] bg-[var(--p-button-success-background)] text-[0.625rem] font-bold leading-none text-[var(--p-button-success-color)]"
               aria-hidden="true"
             >
               {{ CAP_ABBR[cap] }}
