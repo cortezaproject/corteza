@@ -30,7 +30,7 @@ The unify vite server resolves `human-js`/`human-vue` to their TypeScript source
 
 ### A teeth mutation vite has not picked up passes
 
-Under WSL the primary's vite can keep serving the previous version of a file a script rewrote in place, so an e2e teeth run passes against code without the mutation. Before trusting the run, curl the module (`curl -s localhost:5173/src/<path>.vue | grep <mutated text>`); `touch` the file if it is not there yet.
+Under WSL the primary's vite can keep serving the previous version of a file a script rewrote in place, so an e2e teeth run passes against code without the mutation. Before trusting the run, curl the module (`curl -s localhost:5173/src/<path>.vue | grep <mutated text>`); `touch` the file if it is not there yet. The same holds the other way: a fix put back with `mv <file>.bak <file>` (in a worktree too) can leave the mutation served, so a screenshot after the teeth check shows the bug; `touch` the restored file.
 
 ### A `claude -p` user run reads its working directory
 
