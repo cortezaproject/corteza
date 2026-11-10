@@ -1,4 +1,4 @@
-import { STAGE_KEYS } from '../../config/projectRoles'
+import { sectionsOf, STAGE_KEYS } from '../../config/projectRoles'
 import {
   DEFAULT_REGIME,
   DEFAULT_SETTINGS,
@@ -10,12 +10,15 @@ import {
   REGIMES,
   regimeOf,
   REQUIRED_GATE,
+  sectionOfGate,
+  stageOfGate,
+  SUGGESTED_SECTION_GATES,
 } from '../../config/gates'
 
 // Flow 1.2, Approval Gates: a regime picks a gate set, the gates are switched
-// on or off by stage, the settings say who signs and how, and the
-// last step reads what the set leaves open against the project's roles.
-// Applying saves the gate set on the draft.
+// on or off by stage and, opened under it, by section; the settings say who
+// signs and how, and the last step reads what the set leaves open against the
+// project's roles. Applying saves the gate set on the draft.
 
 const BASE = 'project.console.gates.companion'
 const GATES = 'project.console.gates'
@@ -39,6 +42,8 @@ export const seedDraft = (view, roles, previous = {}) => {
   return {
     regime: previous.regime || regimeOf(keys) || DEFAULT_REGIME,
     keys,
+    // The stages whose sections show on the gates step: those with one gated.
+    open: previous.open || [...new Set(keys.filter(sectionOfGate).map(stageOfGate))],
     ...Object.fromEntries(SETTING_KEYS.map(k => [k, previous[k] ?? live[k] ?? ''])),
     roles: roles || [],
     live,
@@ -66,6 +71,12 @@ export const toggleGate = (draft, key) => {
   return {
     keys: orderGateKeys(keys.includes(key) ? keys.filter(k => k !== key) : [...keys, key]),
   }
+}
+
+// Shows or hides the sections of `stage` on the gates step.
+export const toggleOpen = (draft, stage) => {
+  const open = draft.open || []
+  return { open: open.includes(stage) ? open.filter(s => s !== stage) : [...open, stage] }
 }
 
 // Whether applying would change the version's gates.
@@ -100,29 +111,72 @@ const regimeCards = (t, draft) =>
     on: draft.regime === r.key,
   }))
 
+// One row per stage, its sections under it when opened: a section gate says
+// whether its stage's gate covers it too, and the sections whose risk is
+// concentrated are tagged as suggested.
 export const gateRows = (t, words, draft) => {
   const keys = draftKeys(draft)
+  const open = draft.open || []
   return STAGE_KEYS.map(stage => {
     const required = stage === REQUIRED_GATE
+    const stageOn = keys.includes(stage)
+    const name = words.stageName(stage)
+    const sections = sectionsOf(stage).map(section => `${stage}.${section}`)
+    const gated = sections.filter(k => keys.includes(k)).length
     return {
       key: stage,
-      label: words.stageName(stage),
+      label: required ? name : t(`${BASE}.gates.whole`, { stage: name }),
       note: `${t(`${GATES}.catalogue.${stage}.blurb`)} ${t(`${GATES}.catalogue.${stage}.basis`)}`,
-      tag: required ? t(`${BASE}.tags.required`) : '',
-      on: keys.includes(stage),
+      tag: required
+        ? t(`${BASE}.tags.required`)
+        : gated
+          ? t(`${BASE}.gates.sectionsGated`, { count: gated }, gated)
+          : '',
+      tagTone: required ? 'required' : 'neutral',
+      on: stageOn,
       locked: required,
+      ...(required
+        ? {}
+        : {
+            open: open.includes(stage),
+            openLabel: t(`${BASE}.gates.${open.includes(stage) ? 'close' : 'open'}`, {
+              stage: name,
+            }),
+            subs: sections.map(key => {
+              const on = keys.includes(key)
+              const suggested = SUGGESTED_SECTION_GATES.includes(key)
+              return {
+                key,
+                label: words.sectionName(sectionOfGate(key)),
+                note: stageOn
+                  ? t(`${BASE}.gates.${on ? 'alsoGated' : 'covered'}`, { stage: name })
+                  : suggested
+                    ? t(`${GATES}.catalogue.${key}.blurb`)
+                    : t(`${BASE}.gates.uncovered`, { stage: name }),
+                tag: suggested ? t(`${BASE}.tags.suggested`) : '',
+                tagTone: 'suggested',
+                on,
+              }
+            }),
+          }),
     }
   })
 }
 
 const gatesNote = (t, words, draft) => {
   const keys = draftKeys(draft)
-  if (!keys.includes('context') || !keys.includes('govern'))
+  const gatedIn = stage => keys.some(k => stageOfGate(k) === stage)
+  if (!gatedIn('context') || !gatedIn('govern'))
     return t(`${BASE}.gates.riskUngated`, {
       context: words.stageName('context'),
       govern: words.stageName('govern'),
     })
-  return t(`${BASE}.gates.count`, { count: keys.length }, keys.length)
+  const stages = keys.filter(k => !sectionOfGate(k)).length
+  const sections = keys.length - stages
+  return t(`${BASE}.gates.split`, {
+    stages: t(`${BASE}.gates.count`, { count: stages }, stages),
+    sections: t(`${BASE}.gates.sectionCount`, { count: sections }, sections),
+  })
 }
 
 const option = (value, label) => ({ value, label })
@@ -232,6 +286,7 @@ export const buildStep = (n, { draft, set, t, words }) => {
       props: { switches: gateRows(t, words, draft), note: gatesNote(t, words, draft) },
       on: {
         toggle: key => set(toggleGate(draft, key)),
+        open: stage => set(toggleOpen(draft, stage)),
       },
     }
 

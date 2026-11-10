@@ -5,6 +5,7 @@ import {
   expect,
   fillsOnHover,
   signIn,
+  shot,
   SIGNED_OUT,
   STORAGE_STATE,
   test,
@@ -20,6 +21,8 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // and the stage's menu lists it under its own heading with the gates' state.
 // A section's own gate is raised by one person and signed by another in a
 // band under the section's title, and its nav row and the Sign-off follow.
+// The companion's High-risk regime gates the suggested sections too, and a
+// stage opens onto its sections to gate one more.
 // The projects and members are made and removed here, through the API.
 
 const STAMP = Date.now()
@@ -99,6 +102,53 @@ test.describe('Setup › Approval Gates as a list', () => {
     await appReady(page)
     await expect(byTestId(page, 'signoff-none')).toBeVisible()
     await expect(byTestId(page, 'section-signoff')).toHaveCount(0)
+    expect(crashes).toEqual([])
+  })
+
+  test('the companion gates single sections inside a stage', async ({ page, api }) => {
+    const crashes = watchForCrashes(page)
+    await api.system('projectUpdateGates', { projectID, keys: ['comply'], quorum: 'all' })
+    await page.goto(`/projects/${projectID}/setup/gates`)
+    await appReady(page)
+    await byTestId(page, 'companion-open').click()
+    await byTestId(page, 'companion-card-segregated').click()
+    await byTestId(page, 'companion-continue').click()
+
+    const build = byTestId(page, 'companion-switch-build')
+    await expect(byTestId(page, 'companion-switch-build.dataLayer')).toHaveCount(0)
+    await byTestId(page, 'companion-switch-open-build').click()
+    await expect(byTestId(page, 'companion-switch-build.dataLayer')).toHaveAttribute(
+      'data-state',
+      'on',
+    )
+    await expect(byTestId(page, 'companion-switch-build.dataLayer')).toContainText('Suggested')
+    const pages = byTestId(page, 'companion-switch-build.pages')
+    await expect(pages).toHaveAttribute('data-state', 'off')
+    await pages.getByRole('switch').click()
+    await expect(pages).toHaveAttribute('data-state', 'on')
+    await expect(build).toContainText('3 sections gated')
+    await shot(page, 'gates-companion-sections')
+
+    await byTestId(page, 'companion-continue').click()
+    await byTestId(page, 'companion-continue').click()
+    await byTestId(page, 'companion-apply').click()
+    await expect
+      .poll(async () => (await api.system('projectGates', { projectID })).settings.keys)
+      .toEqual([
+        'setup',
+        'context',
+        'context.policies',
+        'build',
+        'build.dataLayer',
+        'build.agents',
+        'build.pages',
+        'govern',
+        'manage',
+        'comply',
+      ])
+    await expect(byTestId(page, 'gate-card-build.pages')).toContainText(
+      'Section gate · inside Build',
+    )
     expect(crashes).toEqual([])
   })
 })

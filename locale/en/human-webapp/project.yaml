@@ -438,6 +438,9 @@ console:
   gates:
     lead: Nothing on {project} reaches production until every gate below is signed for the version as it stands. Who may ask for a sign-off and who may give one is set on each role in "Project roles and members".
     counts: '{signed} of {total} gates signed'
+    kind:
+      stage: Category gate · blocks publication
+      section: Section gate · inside {stage}
     loadFailed: The approval gates could not be loaded.
     actionFailed: That did not go through. Try again, or reload the page.
     progress: '{n} of {of} signed'
@@ -588,6 +591,9 @@ console:
       category:
         label: Category gates
         note: Each of the six categories is signed by the roles that own it. The ISO 42001 baseline, and what an auditor looks for first.
+      segregated:
+        label: High-risk, segregated
+        note: Category gates plus a gate where the risk actually sits — personal-data fields, agent activation and policy changes.
     requests:
       progress: '{n} of {of} signed'
       by: Requested by {name} · {when}
@@ -611,6 +617,15 @@ console:
       gates:
         riskUngated: '"{context}" and "{govern}" carry the risk and oversight decisions — leaving either ungated means a high-risk change can publish unreviewed.'
         count: '{count} stage gated | {count} stages gated'
+        split: '{stages} · {sections}'
+        sectionCount: 'no single section gated | {count} single section gated | {count} single sections gated'
+        whole: '{stage} — the whole stage'
+        sectionsGated: '{count} section gated | {count} sections gated'
+        open: Gate single sections inside {stage}
+        close: Hide the sections in {stage}
+        covered: Covered by the {stage} gate. Gate it separately only if it needs a signature of its own.
+        alsoGated: Gated in its own right as well as by the {stage} gate.
+        uncovered: Not covered by any gate while {stage} has none of its own.
       steps:
         regime:
           label: Regime
@@ -619,10 +634,10 @@ console:
           blurb: Pick the regime closest to what this project carries. It fills in the gates; every one can be changed on the next step.
         gates:
           label: Gates
-          subtitle: Which stages carry a gate
+          subtitle: Which stages and sections carry a gate
           title: Which gates does this version carry?
-          blurb: Filled in from the {regime} regime. Switch on each stage that needs a signature before this version ships.
-          blurbOwn: The gates this version carries now. Switch on each stage that needs a signature before this version ships.
+          blurb: Filled in from the {regime} regime. Gate a whole stage, or open it and gate only the sections inside it that need a signature of their own.
+          blurbOwn: The gates this version carries now. Gate a whole stage, or open it and gate only the sections inside it that need a signature of their own.
         settings:
           label: Signing
           subtitle: Who signs, who asks, what is kept
@@ -642,8 +657,8 @@ console:
         gates:
           title: Why the Comply gate cannot be switched off
           plain: Somebody has to accept the residual risk of the system in writing, and that acceptance is the one record every regime asks for by name. The other gates say who reviewed the work; this one says who answers for it.
-          plainExtra: Gate the stages whose changes somebody has to answer for. Gating everything on a small project is how sign-off becomes a formality.
-          technical: A gate is a stage, signed by the roles appropriate to it unless one role is named for every gate.
+          plainExtra: Gate the stage where everything in it matters, and single sections where the risk is concentrated — a personal-data field, an agent with write access, a policy clause. Gating everything indiscriminately is how sign-off becomes a formality.
+          technical: A gate is a stage, or one section of it, signed by the roles appropriate to it unless one role is named for every gate. A section gate is signed in addition to its stage's, and a sign-off lapses only when what its gate covers changes; a section without roles of its own is signed by its stage's.
         settings:
           title: Why the quorum matters more than the names
           plain: One signature is a decision; two is a control. Where a change can affect somebody outside the organisation, the second signature is what stops one person being both the author and the authority.

@@ -22,9 +22,14 @@ const SIGNATORIES = {
 }
 
 // Regimes: a preset gate set each.
+// The sections whose risk is concentrated enough to suggest a gate of their
+// own: personal-data fields, agent activation and policy changes.
+export const SUGGESTED_SECTION_GATES = ['build.dataLayer', 'build.agents', 'context.policies']
+
 export const REGIMES = [
   { key: 'publication', keys: [REQUIRED_GATE] },
   { key: 'category', keys: [...STAGE_KEYS] },
+  { key: 'segregated', keys: [...STAGE_KEYS, ...SUGGESTED_SECTION_GATES] },
 ]
 
 export const DEFAULT_REGIME = 'category'
@@ -76,8 +81,13 @@ export const signatoriesOf = (key, settings) =>
 export const neededOf = (count, quorum) =>
   quorum === 'one' ? Math.min(1, count) : quorum === 'two' ? Math.min(2, count) : count
 
-// The regime a gate set reads as, so the companion opens where the project is.
-export const regimeOf = keys => (orderGateKeys(keys).length <= 1 ? 'publication' : 'category')
+// The regime a gate set reads as, so the companion opens where the project is:
+// any section gated reads as segregated.
+export const regimeOf = keys => {
+  const ordered = orderGateKeys(keys)
+  if (ordered.some(sectionOfGate)) return 'segregated'
+  return ordered.length <= 1 ? 'publication' : 'category'
+}
 
 // A gate's state as a pill tone and icon.
 export const GATE_STATE_TONE = {

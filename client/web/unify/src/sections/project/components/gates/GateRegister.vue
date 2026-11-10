@@ -103,10 +103,10 @@
                 lift
                 class="min-w-48"
                 size="sm"
-                :icon="stageByKey(g.stage)?.icon"
-                :hue="stageByKey(g.stage)?.hue || 'gray'"
+                :icon="lookOf(g)?.icon"
+                :hue="lookOf(g)?.hue || 'gray'"
                 :title="gateTitle(g.key)"
-                :subtitle="signedLine(g)"
+                :subtitle="kindOf(g)"
                 :data-test-id="`gate-row-${g.key}`"
               />
             </template>
@@ -153,9 +153,9 @@
             v-for="g in gateView.gates"
             :key="g.key"
             :title="gateTitle(g.key)"
-            :subtitle="signedLine(g)"
-            :icon="stageByKey(g.stage)?.icon"
-            :hue="stageByKey(g.stage)?.hue || 'gray'"
+            :subtitle="kindOf(g)"
+            :icon="lookOf(g)?.icon"
+            :hue="lookOf(g)?.hue || 'gray'"
             clickable
             :data-test-id="`gate-card-${g.key}`"
             @click="open(g.key)"
@@ -181,7 +181,7 @@
               </CTypeChip>
             </template>
             <template #meta>
-              <span :data-test-id="`gate-meta-${g.key}`">{{ metaOf(g, { beside: true }) }}</span>
+              <span :data-test-id="`gate-meta-${g.key}`">{{ footOf(g) }}</span>
             </template>
           </CCard>
         </CCardGrid>
@@ -285,6 +285,20 @@ watch(
 const statusIcon = state => STEP_ICON[state] || GATE_STATE_ICON[state] || 'pi pi-minus'
 
 const blurbOf = key => gateText(key, 'blurb')
+
+// What kind of gate it is: a stage's, which blocks publication, or one on a
+// section inside a stage.
+const kindOf = g =>
+  g.section ? t(`${BASE}.kind.section`, { stage: stageName(g.stage) }) : t(`${BASE}.kind.stage`)
+
+// A gate's icon and hue: its section's, or its stage's.
+const lookOf = g => {
+  const stage = stageByKey(g.stage)
+  return stage?.sections.find(s => s.key === g.section) || stage
+}
+
+// A card's footer: how far its signatures have come, and who brought it there.
+const footOf = g => [signedLine(g), metaOf(g, { beside: true })].filter(Boolean).join(' · ')
 
 const basisOf = key => gateText(key, 'basis')
 
