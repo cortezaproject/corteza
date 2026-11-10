@@ -1031,6 +1031,11 @@
       "doc": "client/web/unify/src/sections/admin/views/system/UserGroup/List.intent.md",
       "t": "2026-09-25"
     },
+    "client/web/unify/src/sections/admin/views/ui/Appearance/MapSearchSection.vue": {
+      "h": "92ae70c963d3",
+      "doc": "client/web/unify/src/sections/admin/views/ui/ui.intent.md",
+      "t": "2026-11-10"
+    },
     "client/web/unify/src/sections/agent-screen.test.js": {
       "h": "567d7bad8115",
       "doc": "client/web/unify/src/sections/sections.intent.md",
@@ -2695,6 +2700,11 @@
       "h": "fe3eeccab42c",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-10-29"
+    },
+    "client/web/unify/src/sections/taq/components/builder/form/inputs/CInputCalendarLocation.vue": {
+      "h": "b34b6eb26078",
+      "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
+      "t": "2026-11-10"
     },
     "client/web/unify/src/sections/taq/components/builder/form/inputs/CInputFieldValueMap.vue": {
       "h": "0e51cad61d62",
@@ -5552,14 +5562,14 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/map/CMap.test.ts": {
-      "h": "f3e7b01fd2f7",
+      "h": "238833f83d9f",
       "doc": "lib/vue/src/components/map/map.intent.md",
-      "t": "2026-08-14"
+      "t": "2026-11-10"
     },
     "lib/vue/src/components/map/CMap.vue": {
-      "h": "7561996d707d",
+      "h": "dffcdf6069dd",
       "doc": "lib/vue/src/components/map/map.intent.md",
-      "t": "2026-08-14"
+      "t": "2026-11-10"
     },
     "lib/vue/src/components/map/geo.test.ts": {
       "h": "f62082177f67",
@@ -5570,6 +5580,16 @@
       "h": "a30fb7d3ce27",
       "doc": "lib/vue/src/components/map/map.intent.md",
       "t": "2026-08-14"
+    },
+    "lib/vue/src/components/map/geosearch.test.ts": {
+      "h": "e73a96c079f9",
+      "doc": "lib/vue/src/components/map/map.intent.md",
+      "t": "2026-11-10"
+    },
+    "lib/vue/src/components/map/geosearch.ts": {
+      "h": "41c2bc63501e",
+      "doc": "lib/vue/src/components/map/map.intent.md",
+      "t": "2026-11-10"
     },
     "lib/vue/src/components/navigation/CAppList.group.test.ts": {
       "h": "f7ea9d86f25d",
@@ -6277,9 +6297,9 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "6db615bf5cc3",
+      "h": "0dd8bb2a0c30",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-10"
     },
     "lib/vue/src/libs/url.ts": {
       "h": "2ce73c48a4fa",

@@ -19,7 +19,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { OpenStreetMapProvider } from 'leaflet-geosearch'
+import { useGeoSearchProvider } from '@planetcrust/human-vue'
 
 // DynamicInput's fallthrough options/placeholder/complete-on-focus would
 // override this component's own search behavior; keep them off the AutoComplete.
@@ -33,7 +33,7 @@ defineProps({
 const emit = defineEmits(['update:modelValue'])
 const { t } = useI18n()
 
-const provider = new OpenStreetMapProvider()
+const provider = useGeoSearchProvider()
 const suggestions = ref([])
 const loading = ref(false)
 const error = ref('')
@@ -47,7 +47,7 @@ async function onSearch(event) {
   loading.value = true
   error.value = ''
   try {
-    const results = await provider.search({ query })
+    const results = await provider.value.search({ query })
     suggestions.value = Array.isArray(results) ? results : []
   } catch {
     suggestions.value = []

@@ -70,7 +70,7 @@ import { computed, ref, shallowRef, watch, onMounted, onBeforeUnmount, nextTick 
 import { useI18n } from 'vue-i18n'
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
-import { OpenStreetMapProvider } from 'leaflet-geosearch'
+import { useGeoSearchProvider } from './geosearch'
 import { parseBounds, parseLatLng, sameBounds, sameLatLng } from './geo'
 
 const { t: $t } = useI18n()
@@ -126,7 +126,7 @@ const zoomCeil = ref(18)
 const geoSearchQuery = ref('')
 const geoSearchResults = ref([])
 let searchTimeout = null
-const provider = new OpenStreetMapProvider()
+const provider = useGeoSearchProvider()
 
 const effectiveCenter = computed(() => parseLatLng(props.center) || [30, 30])
 const effectiveZoom = computed(() => props.zoom || 3)
@@ -353,7 +353,7 @@ function onGeoSearch() {
   }
   searchTimeout = setTimeout(async () => {
     try {
-      const results = await provider.search({ query: geoSearchQuery.value })
+      const results = await provider.value.search({ query: geoSearchQuery.value })
       geoSearchResults.value = results.map(r => ({
         label: r.label,
         lat: r.y,

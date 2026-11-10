@@ -59,9 +59,9 @@ settings:
         apiKey:
           label: API Key
           placeholder: Enter your API key
-        description: The service that looks up addresses and places when someone searches for a location on a map, and its API key.
+        description: The service that looks up addresses and places when someone searches for a place on a map or in a form, and its API key.
         provider:
-          description: Select the provider to use for location search in maps
+          description: Select the provider to use for place search in maps and forms
           label: Provider
         title: Geosearch
     title: User Interface Settings

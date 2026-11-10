@@ -24,6 +24,10 @@ component (historically deep-imported; fixed as an oversight).
 - `CMap.vue` — owns a leaflet map directly (`L.map()`, no wrapper library):
   OSM tile layer, geosearch box (leaflet-geosearch), PrimeVue zoom/locate
   controls, imperative marker/polygon rendering into a layerGroup.
+- `geosearch.ts` — the place-search provider named by the `ui.location`
+  setting (read through `$Settings`), OpenStreetMap when it names none it
+  knows. Exported from the package entry, so any place lookup outside a map
+  searches the same provider.
 - `geo.ts` — pure coordinate helpers: parse, normalise, compare, round a
   lat-lng or a bounds box, and walk a box's corners for drawing. Re-exported
   from the package entry as `mapGeo`, so whatever stores a map view stores it

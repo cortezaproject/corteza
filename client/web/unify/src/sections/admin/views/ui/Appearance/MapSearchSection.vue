@@ -63,7 +63,6 @@ const providerOptions = [
   { value: 'google', text: 'Google Maps', requiresApiKey: true },
   { value: 'locationiq', text: 'LocationIQ', requiresApiKey: true },
   { value: 'mapbox', text: 'Mapbox', requiresApiKey: true },
-  { value: 'pelias', text: 'Pelias', requiresApiKey: true },
 ]
 
 const requiresApiKey = computed(() => {

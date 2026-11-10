@@ -166,3 +166,40 @@ describe('CMap', () => {
     }
   })
 })
+
+describe('CMap geosearch', () => {
+  async function searchWith(settings: Record<string, unknown> | null) {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('[]', { headers: { 'content-type': 'application/json' } }))
+    const provide = settings
+      ? { $Settings: { get: (k: string, d?: unknown) => (k === 'ui.location' ? settings : d) } }
+      : {}
+    const wrapper = mount(CMap, {
+      props: { style: 'width: 400px; height: 300px' },
+      attachTo: document.body,
+      global: { provide },
+    })
+    await flushPromises()
+
+    const input = wrapper.find('input[name="c-map-geosearch"]')
+    await input.setValue('Ljubljana')
+    await new Promise(r => setTimeout(r, 350))
+    await flushPromises()
+
+    const url = String(fetchSpy.mock.calls[0]?.[0] ?? '')
+    fetchSpy.mockRestore()
+    wrapper.unmount()
+    return url
+  }
+
+  it('searches through the provider the ui.location setting names', async () => {
+    const url = await searchWith({ geoSearchProvider: 'esri', geoSearchApiKey: '' })
+    expect(url).toContain('geocode.arcgis.com')
+  })
+
+  it('searches OpenStreetMap when no settings are provided', async () => {
+    const url = await searchWith(null)
+    expect(url).toContain('nominatim.openstreetmap.org')
+  })
+})

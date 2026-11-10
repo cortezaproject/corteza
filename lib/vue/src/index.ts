@@ -152,6 +152,7 @@ export * as filters from './filters'
 
 // Coordinate helpers shared with anything that stores a map view
 export * as mapGeo from './components/map/geo'
+export { geoSearchProvider, useGeoSearchProvider } from './components/map/geosearch'
 
 // Export components
 export * as components from './components'
