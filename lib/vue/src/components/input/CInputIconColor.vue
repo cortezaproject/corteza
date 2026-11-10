@@ -1,12 +1,12 @@
 <template>
   <CFormSection :columns="2" class="col-span-full">
     <CFormGroup :label="iconLabel">
-      <div class="flex flex-wrap gap-1.5" :data-test-id="`${iconTestId}s`">
+      <div class="flex flex-wrap gap-1" :data-test-id="`${iconTestId}s`">
         <button
           v-if="allowNoneIcon"
           type="button"
           :disabled="disabled"
-          class="w-9 h-9 rounded-lg grid place-items-center border border-dashed transition-colors disabled:cursor-default"
+          class="w-7 h-7 rounded-md text-sm grid place-items-center border border-dashed transition-colors disabled:cursor-default"
           :class="
             !icon
               ? 'border-primary bg-emphasis text-color'
@@ -24,7 +24,7 @@
           :key="name"
           type="button"
           :disabled="disabled"
-          class="w-9 h-9 rounded-lg grid place-items-center border transition-colors disabled:cursor-default"
+          class="w-7 h-7 rounded-md text-sm grid place-items-center border transition-colors disabled:cursor-default"
           :class="
             name === icon
               ? isHue(color)
@@ -43,13 +43,13 @@
     </CFormGroup>
 
     <CFormGroup :label="colorLabel" :description="colorDisabled ? colorDisabledHint : ''">
-      <div class="flex flex-wrap items-center gap-2" :data-test-id="`${colorTestId}s`">
+      <div class="flex flex-wrap items-center gap-1.5" :data-test-id="`${colorTestId}s`">
         <button
           v-for="name in colors"
           :key="name || 'none'"
           type="button"
           :disabled="disabled || colorDisabled"
-          class="w-7 h-7 rounded-full border disabled:cursor-default disabled:opacity-40"
+          class="w-5 h-5 rounded-full border disabled:cursor-default disabled:opacity-40"
           :class="[
             name ? `${tile(name)} border-transparent` : 'bg-surface border-surface',
             name === (color || '') ? 'ring-2 ring-primary' : '',
