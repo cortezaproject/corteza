@@ -4,7 +4,6 @@
       class="panel-body__row"
       :class="{
         'panel-body__row--aside': !!$slots.aside,
-        'panel-body__row--fill-aside': !!$slots.aside && fillAside,
         'panel-body__row--wide-aside': !!$slots.aside && wideAside,
       }"
       data-panel-body-row
@@ -27,18 +26,16 @@ import { computed, useAttrs } from 'vue'
 
 // A panel's body under its PanelHeader, its cards flush with the header
 // card: a left-aligned main column as wide as a list page's container
-// (1392px, or 1296px once 1549px wide), and an optional `aside` column of
-// side cards, 320px to 480px wide, beside it; with an aside the main column
-// is a CEditorSections card column (up to 1296px less the rail's room once
-// 1549px wide). Below 880px the aside stacks under the main column. `asideFirst` puts the aside before
-// it. `fillAside` lets the aside grow past 480px to the body's edge;
-// `wideAside` splits the row 3 : 2, the aside at least 400px. A class
-// lands on the main column; other attributes on the body.
+// (1392px, or 1296px once 1549px wide; less the aside's minimum when one sits
+// beside it), and an optional `aside` column of
+// side cards beside it, at least 320px and filling the rest of the body;
+// below 880px the aside stacks under the main column. `asideFirst` puts the
+// aside before it; `wideAside` splits the row 3 : 2, the aside at least
+// 400px. A class lands on the main column; other attributes on the body.
 defineOptions({ inheritAttrs: false })
 
 defineProps({
   asideFirst: { type: Boolean, default: false },
-  fillAside: { type: Boolean, default: false },
   wideAside: { type: Boolean, default: false },
 })
 
@@ -73,11 +70,7 @@ const rest = computed(() => {
   .panel-body__aside {
     flex: 1 1 0;
     min-width: 320px;
-    max-width: 480px;
     align-self: stretch;
-  }
-  .panel-body__row--fill-aside > .panel-body__aside {
-    max-width: none;
   }
 }
 @container (min-width: 1549px) {
@@ -85,7 +78,7 @@ const rest = computed(() => {
     width: min(1296px, 100%);
   }
   .panel-body__row--aside > .panel-body__column {
-    width: min(1296px, 100% - 525px);
+    width: min(1296px, 100% - 1rem - 320px);
   }
 }
 @container (min-width: 880px) {
@@ -96,7 +89,6 @@ const rest = computed(() => {
   .panel-body__row--wide-aside > .panel-body__aside {
     flex: 2 1 0;
     min-width: 400px;
-    max-width: none;
   }
 }
 </style>

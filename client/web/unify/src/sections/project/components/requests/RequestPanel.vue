@@ -32,7 +32,7 @@
       </template>
     </PanelHeader>
 
-    <PanelBody fill-aside>
+    <PanelBody>
       <div class="flex flex-col gap-4 min-w-0">
         <p v-if="draft.archived" class="text-description" data-test-id="request-archived">
           {{ $t(`${T}.archivedNote`) }}

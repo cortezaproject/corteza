@@ -6,16 +6,12 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join, relative } from 'node:path'
 import PanelBody from './PanelBody.vue'
 
-// A panel's main cards take one column, as wide as an admin editor's cards at
-// the same width, with its side cards in an aside beside it; no panel or tab
-// caps its own.
+// A panel's main cards take one column, as wide as a list page's container at
+// the same width, with its side cards in an aside filling the rest; no panel
+// or tab caps its own.
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const COMPONENTS = join(HERE, '..')
-const EDITOR_SECTIONS = join(
-  HERE,
-  '../../../../../../../../lib/vue/src/components/editor/CEditorSections.vue',
-)
 const VIEW_CONTAINER = join(
   HERE,
   '../../../../../../../../lib/vue/src/components/CViewContainer.vue',
@@ -86,31 +82,33 @@ describe('PanelBody', () => {
     expect(w.find('[data-panel-body-row]').classes()).not.toContain('panel-body__row--aside')
   })
 
-  it('sizes its column with the card column rule of CEditorSections', () => {
-    const own = readFileSync(join(HERE, 'PanelBody.vue'), 'utf8')
-    const editor = readFileSync(EDITOR_SECTIONS, 'utf8')
-    for (const rule of [
-      'min(1392px, 100%)',
-      '@container (min-width: 1549px)',
-      'min(1296px, 100% - 525px)',
-    ]) {
-      expect(own).toContain(rule)
-      expect(editor).toContain(rule)
-    }
-  })
+  const style = () => readFileSync(join(HERE, 'PanelBody.vue'), 'utf8').split('<style>')[1]
+  const rule = (css, sel) =>
+    css
+      .match(new RegExp(`[{}]\\s*${sel}\\s*\\{([^}]*)\\}`))?.[1]
+      .trim()
+      .split(/\s*\n\s*/)
+  const from = (css, width) => css.slice(css.indexOf(`@container (min-width: ${width})`))
 
-  it('gives a body without an aside the width of a list page container', () => {
-    const style = readFileSync(join(HERE, 'PanelBody.vue'), 'utf8').split('<style>')[1]
+  it('sizes its main column by the list page container, with or without an aside', () => {
     const list = readFileSync(VIEW_CONTAINER, 'utf8')
     expect(list).toContain('max-width: 1392px')
     expect(list).toMatch(/@container \(min-width: 1549px\)[^@]*min\(1296px/)
-    const wide = style.slice(style.indexOf('@container (min-width: 1549px)'))
-    const rule = sel => wide.match(new RegExp(`[{}]\\s*${sel}\\s*\\{([^}]*)\\}`))?.[1].trim()
-    expect(style).toMatch(/\.panel-body__column \{\s*width: min\(1392px, 100%\);/)
-    expect(rule('\\.panel-body__column')).toBe('width: min(1296px, 100%);')
-    expect(rule('\\.panel-body__row--aside > \\.panel-body__column')).toBe(
-      'width: min(1296px, 100% - 525px);',
-    )
+    const css = style()
+    const main = '\\.panel-body__column'
+    const beside = '\\.panel-body__row--aside > \\.panel-body__column'
+    expect(rule(css, main)).toEqual(['width: min(1392px, 100%);'])
+    expect(rule(from(css, '880px'), beside)).toContain('width: min(1392px, 100% - 1rem - 320px);')
+    expect(rule(from(css, '1549px'), main)).toEqual(['width: min(1296px, 100%);'])
+    expect(rule(from(css, '1549px'), beside)).toEqual(['width: min(1296px, 100% - 1rem - 320px);'])
+    expect(css).not.toContain('525px')
+  })
+
+  it('lets the aside fill the rest of the body, at least 320px wide', () => {
+    const aside = rule(from(style(), '880px'), '\\.panel-body__aside')
+    expect(aside).toContain('flex: 1 1 0;')
+    expect(aside).toContain('min-width: 320px;')
+    expect(style()).not.toContain('max-width')
   })
 
   it('lays its cards flush with the header card, with no page padding', () => {
