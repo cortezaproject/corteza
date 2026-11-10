@@ -257,3 +257,7 @@ The API sends `config: { simple: { title, link } }` (keyed by `kind`), and `syst
 ### A DataTable's `row-class` is a function, never a string
 
 PrimeVue's `DataTable` calls `rowClass(row)` for every row, so `row-class="cursor-pointer"` throws `this.rowClass is not a function` and the list renders nothing. Pass `:row-class="() => 'cursor-pointer'"`, or `:row-class="r => …"` when it depends on the row. A unit test that mounts the list with `DataTable` registered (`global: { components: { Column, DataTable } }`) catches it; one that stubs the table does not.
+
+### A `width: 100%` column under `useGrowOnlyColumns` grows on every refetch
+
+The composable measures natural widths with the table at `max-content`, where a percentage column reads wider than its content, and holds that as the column's min-width — RecordListBlock's stretched last column gained 60px per sort. Any column given a percentage width must be passed as `flexible`, so it is never held.
