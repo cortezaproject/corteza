@@ -737,8 +737,8 @@ console:
   topbar:
     operations: Operations
     operationsHint: Open this project in the Service Desk or in Compliance
-    operationsDesk: Service Desk — this project's live requests
-    operationsCompliance: Compliance — what this project owes its regulators
+    operationsDesk: Service Desk
+    operationsCompliance: Compliance
     versions: Versions
     versionsOpen: 'Versions, {version} {state} is open'
     view: View

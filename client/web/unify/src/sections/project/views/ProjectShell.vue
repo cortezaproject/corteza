@@ -20,8 +20,6 @@
         data-title-exclude
         :versions="versions"
         :current="version"
-        :desk-route="deskRoute"
-        :compliance-route="complianceRoute"
         @versions="goVersions"
         @select-version="selectVersion"
       />
@@ -29,6 +27,7 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
+    <OperationsMenu v-if="project" :desk-route="deskRoute" :compliance-route="complianceRoute" />
     <ViewMenu
       v-if="project"
       :namespace-href="namespaceHref"
@@ -184,6 +183,7 @@ import SectionPlaceholder from '../components/SectionPlaceholder.vue'
 import SectionNav from '../components/SectionNav.vue'
 import StageBar from '../components/StageBar.vue'
 import TopbarActions from '../components/TopbarActions.vue'
+import OperationsMenu from '../components/OperationsMenu.vue'
 import ViewMenu from '../components/ViewMenu.vue'
 import CompanionModal from '../companion/CompanionModal.vue'
 import { useViewMode } from '../composables/useViewMode'

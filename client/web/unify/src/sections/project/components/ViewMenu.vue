@@ -18,10 +18,10 @@
         :href="item.url"
         target="_blank"
         rel="noopener"
-        class="flex items-center gap-2"
+        class="group flex items-center gap-2"
         :data-test-id="item.testId"
       >
-        <i :class="item.icon" />
+        <CIconTile :icon="item.tile.icon" :hue="item.tile.hue" size="sm" lift />
         <span>{{ item.label }}</span>
       </a>
     </template>
@@ -29,14 +29,17 @@
 </template>
 
 <script setup>
-import { resourceKind } from '@planetcrust/human-vue'
+import { components, ownTile, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { customAppName, isCustomApp, sortCustomApps } from '../config/customApps'
 
+const { CIconTile } = components
+
 // The topbar's View menu: where the project runs, each opened in a new tab —
-// the version's compose namespace and its custom apps, read as the menu opens.
+// the version's compose namespace and its custom apps, read as the menu opens,
+// each with its own tile.
 const props = defineProps({
   namespaceHref: { type: String, default: '' },
   projectId: { type: String, default: '' },
@@ -64,14 +67,14 @@ const open = event => {
 const items = computed(() => [
   {
     label: t('project.console.topbar.namespace'),
-    icon: resourceKind('compose:namespace').icon,
+    tile: resourceKind('compose:namespace'),
     url: props.namespaceHref || undefined,
     disabled: !props.namespaceHref,
     testId: 'topbar-view-namespace',
   },
   ...apps.value.map(a => ({
     label: customAppName(a) || t('project.console.topbar.customApp'),
-    icon: resourceKind('system:application').icon,
+    tile: ownTile(a.meta, 'system:application'),
     url: router.resolve(`/app/${a.applicationID}`).href,
     testId: `topbar-view-app-${a.applicationID}`,
   })),

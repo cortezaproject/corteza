@@ -1,19 +1,20 @@
 <template>
   <Button
     size="small"
-    :severity="active ? undefined : 'secondary'"
-    :variant="active ? undefined : 'outlined'"
+    severity="secondary"
+    class="version-picker"
     :aria-label="ariaLabel"
     :title="ariaLabel"
     data-test-id="version-picker"
     @click="onClick"
   >
     <template v-if="current">
-      <i :class="VERSION_ICON[current.state]" class="text-xs" />
-      <span class="whitespace-nowrap" data-test-id="topbar-version">
+      <span class="whitespace-nowrap font-semibold" data-test-id="topbar-version">
         {{ current.label }}
-        <span class="version-picker__state">· {{ stateLabel(current.state) }}</span>
       </span>
+      <StatusPill :tone="VERSION_TONE[current.state]" :icon="VERSION_ICON[current.state]">
+        {{ stateLabel(current.state) }}
+      </StatusPill>
     </template>
     <span v-else>{{ $t('project.console.topbar.versions') }}</span>
     <i v-if="active" class="pi pi-chevron-down text-xs" />
@@ -52,10 +53,9 @@ import { useI18n } from 'vue-i18n'
 import { VERSION_ICON, VERSION_TONE } from '../stores/console'
 import StatusPill from './StatusPill.vue'
 
-// The Versions button, labelled with the open version and its state. Outside
-// versions mode a click enters it; inside, it opens the list of every version
-// with its state, the live one reading "Current". Picking one emits it. In a
-// top bar narrower than 1000px the label keeps the version and its state icon.
+// The Versions button, labelled with the open version and its state's pill.
+// Outside versions mode a click enters it; inside, it opens the list of every
+// version with its state, the live one reading "Current". Picking one emits it.
 const props = defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
@@ -88,9 +88,16 @@ const pick = v => {
 </script>
 
 <style scoped>
-@container (max-width: 1000px) {
-  .version-picker__state {
-    display: none;
-  }
+/* The surface's own fill and border, as the top bar's selects draw them: it
+   stands off the bar without reading as a primary action. */
+.version-picker {
+  background: var(--p-content-background);
+  border-color: var(--p-content-border-color);
+  color: var(--p-text-color);
+}
+.version-picker:not(:disabled):hover {
+  background: var(--p-content-hover-background);
+  border-color: var(--p-content-border-color);
+  color: var(--p-text-color);
 }
 </style>
