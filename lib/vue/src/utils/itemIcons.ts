@@ -41,6 +41,7 @@ export const ITEM_ICONS = [
   'pi pi-wallet',
   'pi pi-ticket',
   'pi pi-check-square',
+  'pi pi-list-check',
   'pi pi-building',
   'pi pi-building-columns',
   'pi pi-map-marker',
