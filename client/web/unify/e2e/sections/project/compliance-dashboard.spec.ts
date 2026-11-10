@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test'
 import { byTestId, expect, test } from '../../fixtures'
 
-// The Service Desk's Compliance mode (desk/views/ComplianceShell.vue): one
+// The Compliance application (compliance/views/ComplianceShell.vue): one
 // project's Comply records as a ring per regime by status with what is still
 // to do, the items sourced and those needing a person, the latest activity
-// and the deadlines, overdue first. The Service desk / Compliance toggle tops
-// the menu, and the desk reopens on the mode used last. A record opens in
-// Comply; with every project picked, the dashboard asks for one.
+// and the deadlines, overdue first. A project's Operations menu opens it, and
+// the Service Desk no longer carries it. A record opens in Comply; with every
+// project picked, the dashboard asks for one.
 //
 // The project and its records are made and removed here, through the API as
 // the e2e administrator, who owns the project.
@@ -19,7 +19,7 @@ test.describe.serial('the Compliance dashboard', () => {
   let projectID = ''
   const ids: Record<string, string> = {}
 
-  const dashboard = (section = 'overview') => `/desk/compliance/${section}?project=${projectID}`
+  const dashboard = (section = 'overview') => `/compliance/${section}?project=${projectID}`
 
   // A first load can end on the home page; go again until `marker` shows.
   const open = async (page: Page, path: string, marker: string) => {
@@ -94,7 +94,7 @@ test.describe.serial('the Compliance dashboard', () => {
   test('a ring opens its regime, and a record opens in Comply', async ({ page }) => {
     await open(page, dashboard(), 'compliance-card-euAiAct')
     await byTestId(page, 'compliance-card-euAiAct').click()
-    await expect(page).toHaveURL(/\/desk\/compliance\/euAiAct\?/)
+    await expect(page).toHaveURL(/\/compliance\/euAiAct\?/)
     const list = byTestId(page, 'compliance-list-euAiAct')
     await expect(list.locator('[data-test-id^="compliance-row-"]')).toHaveCount(3)
     await expect(byTestId(page, 'compliance-open-comply')).toBeVisible()
@@ -104,25 +104,30 @@ test.describe.serial('the Compliance dashboard', () => {
     await expect(byTestId(page, 'comply-report')).toBeVisible()
   })
 
-  test('the desk reopens on the mode used last', async ({ page }) => {
-    await open(page, dashboard(), 'compliance-shell')
-    await byTestId(page, 'desk-mode-service').click()
-    await expect(byTestId(page, 'desk-shell')).toBeVisible()
-    await page.goto(`/desk?project=${projectID}`)
-    await expect(byTestId(page, 'desk-shell')).toBeVisible()
-    await expect(page).not.toHaveURL(/\/desk\/compliance/)
+  test('is an application of its own, opened from a project Operations menu', async ({ page }) => {
+    await open(page, `/desk?project=${projectID}`, 'desk-shell')
+    await expect(byTestId(page, 'desk-mode-compliance')).toHaveCount(0)
 
-    await byTestId(page, 'desk-mode-compliance').click()
-    await expect(byTestId(page, 'compliance-overview')).toBeVisible()
-    // Operations in the project's top bar reopens Compliance, on the project.
     await open(page, `/projects/${projectID}/setup`, 'topbar-operations')
     await byTestId(page, 'topbar-operations').click()
-    await expect(page).toHaveURL(new RegExp(`/desk/compliance/overview\\?project=${projectID}`))
+    await expect(byTestId(page, 'topbar-operations-desk')).toHaveAttribute(
+      'href',
+      new RegExp(`/desk\\?project=${projectID}$`),
+    )
+    await byTestId(page, 'topbar-operations-compliance').click()
+    await expect(page).toHaveURL(new RegExp(`/compliance/overview\\?project=${projectID}$`))
     await expect(byTestId(page, 'compliance-overview')).toBeVisible()
+
+    await byTestId(page, 'app-selector').click()
+    await expect(
+      page.locator('[data-test-id="app-tile-description"]', {
+        hasText: 'What each project owes its regulators',
+      }),
+    ).toBeVisible()
   })
 
   test('asks for a project when every project is picked', async ({ page }) => {
-    await open(page, '/desk/compliance', 'compliance-pick')
+    await open(page, '/compliance', 'compliance-pick')
     await expect(byTestId(page, 'compliance-overview')).toHaveCount(0)
   })
 })

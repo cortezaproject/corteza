@@ -724,7 +724,9 @@ console:
     archive: Archived
   topbar:
     operations: Operations
-    operationsHint: Open the Service Desk at this project's live requests
+    operationsHint: Open this project in the Service Desk or in Compliance
+    operationsDesk: Service Desk — this project's live requests
+    operationsCompliance: Compliance — what this project owes its regulators
     versions: Versions
     versionsOpen: 'Versions, {version} {state} is open'
     view: View
@@ -2240,9 +2242,6 @@ console:
         archive: "This version is archived: its rule records its firings as evidence and files nothing."
   compliance:
     title: Compliance
-    modes:
-      service: Service desk
-      compliance: Compliance
     groups:
       regimes: Regimes
       insights: Insights

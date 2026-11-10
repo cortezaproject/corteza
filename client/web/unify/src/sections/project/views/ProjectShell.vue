@@ -21,6 +21,7 @@
         :versions="versions"
         :current="version"
         :desk-route="deskRoute"
+        :compliance-route="complianceRoute"
         @versions="goVersions"
         @select-version="selectVersion"
       />
@@ -458,6 +459,13 @@ const goQueue = (key, queue) => go(stageKey.value, key, false, projectId.value, 
 // The Service Desk, showing this project's live requests.
 const deskRoute = computed(() => ({
   name: 'desk',
+  query: { project: store.rootOf(project.value) },
+}))
+
+// Compliance, showing what this project owes its regulators.
+const complianceRoute = computed(() => ({
+  name: 'compliance',
+  params: { section: 'overview' },
   query: { project: store.rootOf(project.value) },
 }))
 

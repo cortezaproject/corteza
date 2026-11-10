@@ -1,6 +1,6 @@
 // The Compliance dashboard: one project's Comply records under every regime
-// the viewer reads, read the way the Service Desk's Compliance mode shows
-// them. Everything here is a pure function of the records already listed.
+// the viewer reads, read the way the Compliance application shows them.
+// Everything here is a pure function of the records already listed.
 import { HUES } from '@planetcrust/human-vue'
 import { ATTENTION, REGIMES } from './comply'
 
@@ -163,29 +163,3 @@ export const COMPLIANCE = {
 }
 
 export const complianceSection = key => COMPLIANCE.sections.find(s => s.key === key) || null
-
-// The Service Desk's two modes, and the one used last on this browser.
-export const DESK_MODES = ['service', 'compliance']
-const MODE_KEY = 'human.desk.mode'
-
-const storage = () => {
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
-
-export const rememberedDeskMode = () => {
-  const v = storage()?.getItem(MODE_KEY)
-  return DESK_MODES.includes(v) ? v : 'service'
-}
-
-export const rememberDeskMode = mode => {
-  if (!DESK_MODES.includes(mode)) return
-  try {
-    storage()?.setItem(MODE_KEY, mode)
-  } catch {
-    // A browser that keeps nothing opens on the Service desk.
-  }
-}

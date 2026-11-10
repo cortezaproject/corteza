@@ -7,6 +7,7 @@ import agentic from './agentic'
 import app from './app'
 import assistant from './assistant'
 import chatbot from './chatbot'
+import compliance from './compliance'
 import compose from './compose'
 import desk from './desk'
 import dev from './dev'
@@ -26,6 +27,7 @@ export const sections = [
   chatbot,
   project,
   desk,
+  compliance,
   assistant,
   app,
   one,

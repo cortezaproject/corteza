@@ -8,14 +8,6 @@ export default {
   app: 'desk/',
   routes: [
     {
-      // The Compliance dashboard of the `project` in the query; `section` is
-      // the overview, a regime or an insight (config/compliance.js).
-      path: '/desk/compliance/:section?',
-      name: 'desk.compliance',
-      component: () => import('./views/ComplianceShell.vue'),
-      meta: { section: 'desk' },
-    },
-    {
       // `section` is a Manage section key; `project` and `version` in the
       // query filter the list, `sub` names a queue and `panel` an open ticket.
       path: '/desk/:section?',

@@ -36,6 +36,19 @@ applications:
       url: desk/
       group: run
 
+  - name: Compliance
+    (envoy): { skipIf: '!missing' }
+    meta:
+      icon: pi pi-list-check
+      color: rose
+      description: What each project owes its regulators, regime by regime
+    enabled: true
+    weight: 2
+    unify:
+      listed: true
+      url: compliance/
+      group: run
+
   - name: Assistant
     (envoy): { skipIf: '!missing' }
     meta:

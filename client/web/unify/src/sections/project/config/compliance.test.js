@@ -1,12 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   activityOf,
   COMPLIANCE,
   coverOf,
   deadlinesOf,
   gapsOf,
-  rememberDeskMode,
-  rememberedDeskMode,
   ringParts,
   ringStops,
   todoCount,
@@ -154,26 +152,5 @@ describe('the menu', () => {
       'insights.deadlines',
       'insights.gaps',
     ])
-  })
-})
-
-describe('the remembered desk mode', () => {
-  afterEach(() => window.localStorage.clear())
-
-  it('is the Service desk until another is picked', () => {
-    expect(rememberedDeskMode()).toBe('service')
-  })
-
-  it('is the last one picked', () => {
-    rememberDeskMode('compliance')
-    expect(rememberedDeskMode()).toBe('compliance')
-    rememberDeskMode('service')
-    expect(rememberedDeskMode()).toBe('service')
-  })
-
-  it('ignores a mode the desk does not have', () => {
-    rememberDeskMode('compliance')
-    rememberDeskMode('bogus')
-    expect(rememberedDeskMode()).toBe('compliance')
   })
 })

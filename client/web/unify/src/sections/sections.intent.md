@@ -33,7 +33,7 @@ consumes via a fixed contract; adding a section = drop a folder + register it in
 
 - `agent-screen.test.js` — every editor of something the Assistant works on registers a screen description.
 - `index.js` — section registry: ordered `sections` list, flattened `routes`, `sectionById()`.
-- `home`, `agentic`, `workflow`, `taq`, `admin`, `compose`, `chatbot`, `project`, `desk`, `assistant`, `app`, `one` — the sections (order = app-list order). `project` is WIP in parts; its locked contracts live in `project/project.intent.md`. `assistant` is the assistant's own application (see `assistant/assistant.intent.md`). `app` is the per-application section (see `app/app.intent.md`). `one` ships switched off (see Access).
+- `home`, `agentic`, `workflow`, `taq`, `admin`, `compose`, `chatbot`, `project`, `desk`, `compliance`, `assistant`, `app`, `one` — the sections (order = app-list order). `project` is WIP in parts; its locked contracts live in `project/project.intent.md`. `desk` (the Service Desk) and `compliance` (what a project owes its regulators) are applications of their own, opened like `project` to whoever works on some project. `assistant` is the assistant's own application (see `assistant/assistant.intent.md`). `app` is the per-application section (see `app/app.intent.md`). `one` ships switched off (see Access).
 - `dev` — developer tools, registered only when `import.meta.env.DEV`, so a production build neither routes nor bundles it. `/dev/blocks` is the gallery of lib/vue's blocks, read from the `*.gallery.ts` beside each; gated on the Admin application like any section, and offered in no menu.
 
 ## Access

@@ -26,11 +26,7 @@
     </Teleport>
 
     <div class="flex-1 min-h-0 flex flex-col lg:flex-row lg:gap-4 p-2 lg:p-4">
-      <SectionNav :stage="stage" :current="sectionKey" :counts="counts" @select="goSection">
-        <template #lead>
-          <DeskModeToggle mode="compliance" />
-        </template>
-      </SectionNav>
+      <SectionNav :stage="stage" :current="sectionKey" :counts="counts" @select="goSection" />
 
       <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
         <PaneHeader
@@ -108,8 +104,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import DeskModeToggle from '../components/DeskModeToggle.vue'
-import DeskProjectPicker from '../components/DeskProjectPicker.vue'
+import DeskProjectPicker from '../../desk/components/DeskProjectPicker.vue'
 import PaneHeader from '../../project/components/PaneHeader.vue'
 import SectionNav from '../../project/components/SectionNav.vue'
 import SectionPlaceholder from '../../project/components/SectionPlaceholder.vue'
@@ -121,15 +116,14 @@ import {
   complianceSection,
   deadlinesOf,
   gapsOf,
-  rememberDeskMode,
   todoCount,
 } from '../../project/config/compliance'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
 
 const { CEmptyState, CNotice } = components
 
-// The Service Desk's Compliance mode: what one project owes its regulators,
-// read from its Comply records under every regime the viewer reads. With no
+// The Compliance application: what one project owes its regulators, read
+// from its Comply records under every regime the viewer reads. With no
 // project picked it asks for one. A record opens in Comply.
 const C = 'project.console.compliance'
 
@@ -146,19 +140,18 @@ const { regimes, records, pending, failed, versionName, versionOf } =
   useComplianceRecords(projectFilter)
 
 onMounted(() => {
-  rememberDeskMode('compliance')
   if (!store.loaded) store.load().catch(() => {})
 })
 
 const setProject = project =>
   router.push({
-    name: 'desk.compliance',
+    name: 'compliance',
     params: route.params,
     query: project ? { project } : {},
   })
 
 const goSection = key =>
-  router.push({ name: 'desk.compliance', params: { section: key }, query: route.query })
+  router.push({ name: 'compliance', params: { section: key }, query: route.query })
 
 // No section, or an unknown one: the overview.
 watch(
@@ -166,7 +159,7 @@ watch(
   s => {
     if (!s)
       router.replace({
-        name: 'desk.compliance',
+        name: 'compliance',
         params: { section: 'overview' },
         query: route.query,
       })

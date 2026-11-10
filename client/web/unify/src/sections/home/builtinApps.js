@@ -12,6 +12,7 @@ const BUILTIN = {
   taq: 'build',
   workflow: 'build',
   desk: 'run',
+  compliance: 'run',
   assistant: 'run',
   one: 'run',
   admin: 'administer',

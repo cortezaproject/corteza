@@ -20,6 +20,7 @@ describe('appGroup', () => {
 
   it('places a built-in without one where it belongs', () => {
     expect(appGroup(app('desk/'))).toBe('run')
+    expect(appGroup(app('compliance/'))).toBe('run')
     expect(appGroup(app('admin/'))).toBe('administer')
     expect(appGroup(app('project/'))).toBe('build')
   })

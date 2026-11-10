@@ -268,6 +268,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     )
 
     await byTestId(page, 'topbar-operations').click()
+    await byTestId(page, 'topbar-operations-desk').click()
     await expect(page).toHaveURL(new RegExp(`/desk/[a-z]+\\?project=${projectID}$`))
     await byTestId(page, 'queue-firstLine').click()
     await expect(page).toHaveURL(new RegExp(`/desk/incidents\\?project=${projectID}`))

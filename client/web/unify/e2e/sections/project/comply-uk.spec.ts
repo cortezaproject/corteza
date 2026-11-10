@@ -119,7 +119,7 @@ test.describe.serial('UK evidence records', () => {
   })
 
   test('the Compliance dashboard rings the UK records', async ({ page }) => {
-    await open(page, `/desk/compliance/overview?project=${projectID}`, 'compliance-overview')
+    await open(page, `/compliance/overview?project=${projectID}`, 'compliance-overview')
     await expect(byTestId(page, 'compliance-card-uk')).toContainText('United Kingdom')
     await expect(byTestId(page, 'compliance-card-uk-todo')).toHaveText('1')
     await expect(byTestId(page, 'compliance-card-uk-ack')).toContainText('1')

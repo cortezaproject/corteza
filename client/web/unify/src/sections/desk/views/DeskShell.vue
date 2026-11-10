@@ -42,11 +42,7 @@
         @select="goSection"
         @select-sub="goSub"
         @select-queue="goQueue"
-      >
-        <template #lead>
-          <DeskModeToggle mode="service" />
-        </template>
-      </SectionNav>
+      />
 
       <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
         <PaneHeader
@@ -147,7 +143,6 @@ import {
 import { components, useRBACStore } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import DeskModeToggle from '../components/DeskModeToggle.vue'
 import DeskProjectPicker from '../components/DeskProjectPicker.vue'
 import DeskVersionPicker from '../components/DeskVersionPicker.vue'
 import PaneHeader from '../../project/components/PaneHeader.vue'
@@ -165,7 +160,6 @@ import {
 import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
 import { DESK, landingSection, paneLook, queueValue, subOf } from '../../project/config/stages'
-import { rememberDeskMode, rememberedDeskMode } from '../../project/config/compliance'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
 
 const { CEmptyState, CSegmented } = components
@@ -220,7 +214,6 @@ const setFilter = ({ project = projectFilter.value, version = versionFilter.valu
 }
 
 onMounted(() => {
-  if (sectionKey.value) rememberDeskMode('service')
   if (!store.loaded) store.load().catch(() => {})
   store.loadDeskSettings().catch(() => {})
 })
@@ -473,16 +466,12 @@ const goSub = key =>
 const goQueue = (key, queue) =>
   router.push({ name: 'desk', params: { section: key }, query: { ...filtersFor(key), sub: queue } })
 
-// No section: the Compliance dashboard when it was used last. An unknown
-// one, or none: the first, keeping the filters and any ticket the link opens.
+// An unknown section, or none: the first, keeping the filters and any ticket
+// the link opens.
 watch(
   section,
   s => {
     if (s) return
-    if (!sectionKey.value && !route.query.panel && rememberedDeskMode() === 'compliance') {
-      const { project } = route.query
-      return router.replace({ name: 'desk.compliance', query: project ? { project } : {} })
-    }
     const key = landingSection(DESK, sectionKey.value)
     if (key) router.replace({ name: 'desk', params: { section: key }, query: route.query })
   },
