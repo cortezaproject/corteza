@@ -7279,11 +7279,10 @@ console:
         unique: Unique
         sensitivity: Sensitivity
     tabs:
-      fields: Fields
+      basics: Basics
       sanitization: Sanitization
       validation: Validation
       formatting: Formatting
-      details: Details
     rules:
       flow:
         entered: Value entered

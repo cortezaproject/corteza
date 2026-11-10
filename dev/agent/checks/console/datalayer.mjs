@@ -48,10 +48,10 @@ const cardIds = page =>
       .map(id => id.replace('dl-card-', '')),
   )
 
-// A module's name and description sit on its Details tab; Fields is the one it
+// A module's name and description sit above its fields on Basics, the tab it
 // opens on.
-const details = page => page.click(tid('dl-tab-details'), { until: tid('dl-module-name') })
-const fieldsTab = page => page.click(tid('dl-tab-fields'), { until: tid('dl-fields') })
+const details = page => page.click(tid('dl-tab-basics'), { until: tid('dl-module-name') })
+const fieldsTab = page => page.click(tid('dl-tab-basics'), { until: tid('dl-fields') })
 
 const saveOn = page => page.raw.locator(`${tid('panel-head')} ${tid('panel-save')}`).isEnabled()
 
@@ -498,14 +498,20 @@ const typeExpr = async (page, scope, expr) => {
 const dialogRule = (tab, label, i) =>
   `${inDialog(`dl-field-rules-${tab}`)} ${tid(`dl-rule-${key(label)}-${i}`)}`
 
-drive('the record opens on Fields, with a count on every tab', async page => {
+drive('the record opens on Basics, with a count on every tab', async page => {
   const { projectID, first } = state()
-  await page.open(url(projectID, first), { until: tid('dl-tab-fields') })
+  await page.open(url(projectID, first), { until: tid('dl-tab-basics') })
   check(
-    'Fields is selected',
-    (await page.raw.getAttribute(tid('dl-tab-fields'), 'aria-selected')) === 'true',
+    'Basics is selected',
+    (await page.raw.getAttribute(tid('dl-tab-basics'), 'aria-selected')) === 'true',
   )
-  check('Fields counts 4', (await tabCount(page, 'fields')) === '4')
+  check(
+    'the details sit above the fields',
+    (await count(page, `${tid('dl-basics')} > ${tid('dl-details')} + ${tid('dl-fields')}`)) === 1,
+  )
+  check('no Details tab', (await count(page, tid('dl-tab-details'))) === 0)
+  check('field rows show no key', (await count(page, `${tid('dl-fields')} .font-mono`)) === 0)
+  check('Basics counts 4', (await tabCount(page, 'basics')) === '4')
   for (const key of ['sanitization', 'validation', 'formatting']) {
     check(`${key} counts 0`, (await tabCount(page, key)) === '0')
   }
@@ -518,6 +524,11 @@ drive('the record opens on Fields, with a count on every tab', async page => {
   check('no rules yet', (await count(page, tid('dl-rules-chip'))) === 0)
   check('every row can add one', (await count(page, tid('dl-rules-row-add'))) === 4)
   check('fields list hidden', (await count(page, tid('dl-fields'))) === 0)
+  check('details hidden', (await count(page, tid('dl-details'))) === 0)
+  check(
+    'rule rows keep the key',
+    (await count(page, `${tid('dl-rules-sanitization')} .font-mono`)) === 4,
+  )
 })
 
 drive('a sanitizer preset is one click and stores its expression', async page => {

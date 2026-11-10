@@ -43,58 +43,66 @@
 
     <PanelBody class="flex flex-col gap-4">
       <CompanionBanner flow="3.1" :project="project" />
-      <CPanel v-if="tab === 'details'" role="tabpanel" data-test-id="dl-details">
-        <div class="grid gap-4 md:grid-cols-2">
-          <CFormGroup input-id="dl-module-name" :label="$t('project.console.dataLayer.moduleName')">
-            <InputText
-              id="dl-module-name"
-              v-model="draft.module.name"
-              :disabled="!canEdit"
-              :invalid="!draft.module.name.trim()"
-              data-test-id="dl-module-name"
-            />
-          </CFormGroup>
-          <CFormGroup
-            input-id="dl-module-description"
-            :label="$t('project.console.dataLayer.moduleDescription')"
-            class="md:col-span-2"
-          >
-            <MarkdownTextarea
-              id="dl-module-description"
-              :html="false"
-              v-model="description"
-              :rows="2"
-              :disabled="!canEdit"
-              :placeholder="$t('project.console.dataLayer.moduleDescriptionPlaceholder')"
-              data-test-id="dl-module-description"
-            />
-          </CFormGroup>
-          <CFormGroup
-            :label="$t('general.resourceLabels.field.label')"
-            :description="$t('general.resourceLabels.field.help')"
-            class="md:col-span-2"
-            data-test-id="dl-module-labels"
-          >
-            <CInputLabel
-              v-model="draft.module.labels"
-              :projectID="project.projectID"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-          <div class="md:col-span-2 grid gap-4 md:grid-cols-2" data-test-id="dl-module-identity">
-            <ItemTileInput
-              :icon="draft.module.meta?.icon"
-              :color="draft.module.meta?.color"
-              :disabled="!canEdit"
-              test-id="dl-module"
-              @update:icon="setTile({ icon: $event })"
-              @update:color="setTile({ color: $event })"
-            />
+      <div
+        v-if="tab === 'basics'"
+        role="tabpanel"
+        class="flex flex-col gap-4"
+        data-test-id="dl-basics"
+      >
+        <CPanel data-test-id="dl-details">
+          <div class="grid gap-4 md:grid-cols-2">
+            <CFormGroup
+              input-id="dl-module-name"
+              :label="$t('project.console.dataLayer.moduleName')"
+            >
+              <InputText
+                id="dl-module-name"
+                v-model="draft.module.name"
+                :disabled="!canEdit"
+                :invalid="!draft.module.name.trim()"
+                data-test-id="dl-module-name"
+              />
+            </CFormGroup>
+            <CFormGroup
+              input-id="dl-module-description"
+              :label="$t('project.console.dataLayer.moduleDescription')"
+              class="md:col-span-2"
+            >
+              <MarkdownTextarea
+                id="dl-module-description"
+                :html="false"
+                v-model="description"
+                :rows="2"
+                :disabled="!canEdit"
+                :placeholder="$t('project.console.dataLayer.moduleDescriptionPlaceholder')"
+                data-test-id="dl-module-description"
+              />
+            </CFormGroup>
+            <CFormGroup
+              :label="$t('general.resourceLabels.field.label')"
+              :description="$t('general.resourceLabels.field.help')"
+              class="md:col-span-2"
+              data-test-id="dl-module-labels"
+            >
+              <CInputLabel
+                v-model="draft.module.labels"
+                :projectID="project.projectID"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+            <div class="md:col-span-2 grid gap-4 md:grid-cols-2" data-test-id="dl-module-identity">
+              <ItemTileInput
+                :icon="draft.module.meta?.icon"
+                :color="draft.module.meta?.color"
+                :disabled="!canEdit"
+                test-id="dl-module"
+                @update:icon="setTile({ icon: $event })"
+                @update:color="setTile({ color: $event })"
+              />
+            </div>
           </div>
-        </div>
-      </CPanel>
-      <CPanel flush v-else class="min-h-[28rem]">
-        <div v-if="tab === 'fields'" role="tabpanel" data-test-id="dl-fields">
+        </CPanel>
+        <CPanel flush data-test-id="dl-fields">
           <p v-if="!fields.length" class="px-4 py-3 text-sm text-muted-color">
             {{ $t('project.console.dataLayer.noFields') }}
           </p>
@@ -137,9 +145,10 @@
             @open="openField(f)"
             @sensitivity="sensitivityField = f"
           />
-        </div>
+        </CPanel>
+      </div>
+      <CPanel flush v-else class="min-h-[28rem]">
         <RuleTab
-          v-else
           role="tabpanel"
           :module="draft.module"
           :tab="tab"
@@ -236,9 +245,9 @@ import FieldSensitivityDialog from './FieldSensitivityDialog.vue'
 import RuleDialog from './RuleDialog.vue'
 import RuleTab from './RuleTab.vue'
 
-// One module of the Data Layer: its name, colour, description, labels and
-// icon, field count, relations and the version it belongs to, then its fields
-// and their sanitization, validation and formatting rules, a tab each. On an
+// One module of the Data Layer: its name, description, labels, icon and
+// colour above its fields on the Basics tab, then their sanitization,
+// validation and formatting rules, a tab each. On an
 // editable version all of it edits in place and Save writes the whole module.
 const props = defineProps({
   module: { type: compose.Module, required: true },
@@ -282,16 +291,15 @@ const draft = ref(wrap(props.module))
 const fields = computed(() => userFields(draft.value.module))
 const relations = computed(() => relationCount(draft.value.module))
 
-const tab = ref('fields')
+const tab = ref('basics')
 
 const tabs = computed(() => [
-  { key: 'fields', label: t('project.console.dataLayer.tabs.fields'), count: fields.value.length },
+  { key: 'basics', label: t('project.console.dataLayer.tabs.basics'), count: fields.value.length },
   ...RULE_TABS.map(key => ({
     key,
     label: t(`project.console.dataLayer.tabs.${key}`),
     count: ruleCount(draft.value.module, key),
   })),
-  { key: 'details', label: t('project.console.dataLayer.tabs.details') },
 ])
 
 // Saves the module, then gives fields that were new the IDs the server
@@ -379,7 +387,7 @@ watch(
     confirmed = false
     fixUses = null
     editing.value = ''
-    tab.value = 'fields'
+    tab.value = 'basics'
     saving.reset()
     readHasRecords()
   },

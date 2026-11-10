@@ -106,7 +106,7 @@ test.describe.serial('item icons', () => {
         return set.map((m: any) => m.meta?.icon)
       })
       .toEqual(['pi pi-database'])
-    await byTestId(page, 'dl-tab-details').click()
+    await byTestId(page, 'dl-tab-basics').click()
     await expect(byTestId(page, 'dl-module-icon-database')).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -117,7 +117,7 @@ test.describe.serial('item icons', () => {
     await byTestId(page, `dl-row-${moduleID}`)
       .or(byTestId(page, `dl-card-${moduleID}`))
       .click()
-    await byTestId(page, 'dl-tab-details').click()
+    await byTestId(page, 'dl-tab-basics').click()
     await byTestId(page, 'dl-module-icon-ticket').click()
     await byTestId(page, 'dl-module-color-teal').click()
     await byTestId(page, 'panel-save').click()

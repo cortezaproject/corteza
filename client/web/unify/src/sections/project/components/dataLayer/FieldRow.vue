@@ -19,9 +19,6 @@
         {{ label }}
         <span v-if="field.isRequired" class="text-red-500" data-test-id="dl-field-required">*</span>
       </span>
-      <span class="text-caption font-mono">
-        {{ field.name }}
-      </span>
     </span>
 
     <span class="flex flex-wrap items-center gap-1.5">
@@ -121,7 +118,7 @@ import StatusPill from '../StatusPill.vue'
 import KindChip from './KindChip.vue'
 import RelationChip from './RelationChip.vue'
 
-// One field of a module as a row of its table: label and key, kind and
+// One field of a module as a row of its table: label, kind and
 // Multiple, the module a relation points at or a Select's option labels, the
 // default value, the expression that calculates it, how it must be unique,
 // and its sensitivity level from the Sensitive Data Registry — Internal by
