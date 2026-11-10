@@ -3,9 +3,21 @@
     <CNotice v-if="!canEdit" tone="neutral" data-test-id="desk-settings-read-only">
       {{ $t(`${S}.readOnly`) }}
     </CNotice>
-    <div class="flex flex-wrap items-center gap-3">
-      <CSegmented v-model="tab" :options="tabs" option-value="key" test-id="desk-settings-tab" />
-    </div>
+    <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
+      <PanelTabs v-model="tab" :tabs="tabs" test-id="desk-settings" />
+    </Teleport>
+    <Teleport v-if="canEdit" :to="paneActions" :disabled="!paneActions" defer>
+      <SaveStatus :status="status" :saved-at="savedAt" :dirty="dirty" @retry="confirming = true" />
+      <Button
+        :label="$t(`${S}.save`)"
+        icon="pi pi-check"
+        size="small"
+        :disabled="!dirty"
+        :loading="status === 'saving'"
+        data-test-id="desk-settings-save"
+        @click="confirming = true"
+      />
+    </Teleport>
     <SectionLead :text="$t(`${S}.${tab}.lead`)" />
     <DeskSlaPolicies
       v-if="tab === 'sla'"
@@ -35,50 +47,49 @@
     />
     <DeskChangeLog v-else />
 
-    <CPanel
-      v-if="canEdit && changes.length"
-      class="sticky bottom-0"
-      data-test-id="desk-settings-save-bar"
+    <CDialog
+      v-model:visible="confirming"
+      :title="$t(`${S}.confirmTitle`, { count: changes.length }, changes.length)"
+      size="sm"
+      data-test-id="desk-settings-confirm-dialog"
     >
-      <div class="flex flex-col gap-3">
-        <span class="text-item-title">
-          {{ $t(`${S}.unsaved`, { count: changes.length }, changes.length) }}
-        </span>
+      <div class="flex flex-col gap-4">
         <ul class="m-0 pl-5 flex flex-col gap-0.5 text-sm" data-test-id="desk-settings-changes">
           <li v-for="c in changes" :key="c.field" class="whitespace-normal break-words">
             {{ changeText(c) }}
           </li>
         </ul>
-        <CFormGroup input-id="desk-settings-reason" :label="$t(`${S}.reason`)">
+        <CFormGroup input-id="desk-settings-reason" :label="`${$t(`${S}.reason`)} *`">
           <InputText
             id="desk-settings-reason"
             v-model="reason"
             :placeholder="$t(`${S}.reasonPlaceholder`)"
             fluid
+            autofocus
             data-test-id="desk-settings-reason"
           />
         </CFormGroup>
-        <div class="flex flex-wrap justify-end gap-2">
-          <Button
-            :label="$t(`${S}.discard`)"
-            severity="secondary"
-            outlined
-            size="small"
-            :disabled="saving"
-            data-test-id="desk-settings-discard"
-            @click="reset"
-          />
-          <Button
-            :label="$t(`${S}.save`)"
-            size="small"
-            :loading="saving"
-            :disabled="!reason.trim()"
-            data-test-id="desk-settings-save"
-            @click="save"
-          />
-        </div>
       </div>
-    </CPanel>
+      <template #footer>
+        <Button
+          :label="$t(`${S}.cancel`)"
+          severity="secondary"
+          variant="text"
+          size="small"
+          :disabled="status === 'saving'"
+          data-test-id="desk-settings-cancel"
+          @click="confirming = false"
+        />
+        <Button
+          :label="$t(`${S}.save`)"
+          size="small"
+          :loading="status === 'saving'"
+          :disabled="!reason.trim()"
+          data-test-id="desk-settings-confirm"
+          @click="save"
+        />
+      </template>
+    </CDialog>
   </div>
 </template>
 
@@ -88,6 +99,9 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { advisorSettings, approvalTargets, deskChanges, slaSettings } from '../../config/sla'
 import { useConsoleStore } from '../../stores/console'
+import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import PanelTabs from '../shared/PanelTabs.vue'
+import SaveStatus from '../shared/SaveStatus.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import DeskAdvisor from './DeskAdvisor.vue'
 import DeskApprovalTargets from './DeskApprovalTargets.vue'
@@ -98,14 +112,16 @@ import { useDeskChanges } from './useDeskChanges'
 
 // Desk settings: the service levels requests are raised with, the decision
 // targets of gate requests, who owns each queue, the triage advisor, and the
-// log of every change. Each tab edits one draft; the Save bar
-// lists what it changes and saves it with why, and the server logs it.
+// log of every change. Each tab edits one draft; Save, top right, opens a
+// dialog that lists what it changes and asks why, and the server logs both.
 // Whoever may manage the organisation's settings changes them; the rest of
 // the desk reads them.
-const { CNotice, CPanel, CSegmented } = components
+const { CDialog, CNotice } = components
 
 const S = 'project.console.desk.settings'
 const { t } = useI18n()
+const paneToolbar = inject('projectPaneToolbar', null)
+const paneActions = inject('projectPaneActions', null)
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
 const rbac = useRBACStore()
@@ -147,17 +163,26 @@ watch(
   () => !changes.value.length && reset(),
 )
 
-const saving = ref(false)
+const dirty = computed(() => canEdit.value && changes.value.length > 0)
+useUnsavedGuard(dirty)
+
+const confirming = ref(false)
+const status = ref('idle')
+const savedAt = ref(null)
+
 async function save() {
-  saving.value = true
+  if (status.value === 'saving' || !reason.value.trim()) return
+  status.value = 'saving'
   try {
     await store.saveDeskSettings({ ...draft.value, reason: reason.value.trim() })
     reset()
+    confirming.value = false
+    savedAt.value = new Date()
+    status.value = 'saved'
     tab.value = 'log'
   } catch (err) {
+    status.value = 'error'
     $toast?.toastErrorHandler(t(`${S}.saveFailed`))(err)
-  } finally {
-    saving.value = false
   }
 }
 

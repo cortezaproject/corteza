@@ -411,6 +411,7 @@ provide(
 const paneLead = ref(null)
 provide('projectPaneLead', paneLead)
 provide('projectPaneToolbar', '#pane-toolbar')
+provide('projectPaneActions', '#pane-actions')
 
 // The desk picks the version in its own scope, so a register offers none.
 provide('deskPicksVersion', true)

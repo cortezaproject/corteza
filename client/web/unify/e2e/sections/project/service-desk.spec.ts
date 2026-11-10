@@ -627,11 +627,12 @@ test.describe.serial('the Service Desk', () => {
       await shot(adminPage, 'service-desk-intake')
       await byTestId(adminPage, 'desk-advisor-on').click()
       await expect(byTestId(adminPage, 'desk-advisor-off')).toHaveCount(0)
+      await byTestId(adminPage, 'desk-settings-save').click()
       await expect(byTestId(adminPage, 'desk-settings-changes')).toHaveText(
         'Triage advisor: off → on',
       )
       await byTestId(adminPage, 'desk-settings-reason').fill('Recommend how to triage')
-      await byTestId(adminPage, 'desk-settings-save').click()
+      await byTestId(adminPage, 'desk-settings-confirm').click()
       await expect
         .poll(async () => (await api.system('settingsCurrent')).desk?.advisor?.on)
         .toBe(true)
@@ -727,12 +728,13 @@ test.describe.serial('the Service Desk', () => {
       await byTestId(adminPage, 'desk-queue-ai_behaviour-review').click()
       await adminPage.getByRole('option', { name: month }).click()
       // Nothing is saved until it says why.
+      await byTestId(adminPage, 'desk-settings-save').click()
       await expect(byTestId(adminPage, 'desk-settings-changes')).toContainText(
         `AI behaviour owner: none → ${name}`,
       )
-      await expect(byTestId(adminPage, 'desk-settings-save')).toBeDisabled()
+      await expect(byTestId(adminPage, 'desk-settings-confirm')).toBeDisabled()
       await byTestId(adminPage, 'desk-settings-reason').fill('Takes over AI behaviour')
-      await byTestId(adminPage, 'desk-settings-save').click()
+      await byTestId(adminPage, 'desk-settings-confirm').click()
       await expect
         .poll(async () => (await api.system('settingsCurrent')).desk?.queues?.ai_behaviour)
         .toMatchObject({ ownerID: userIDs[0] })
@@ -1024,16 +1026,18 @@ test.describe.serial('the Service Desk', () => {
       await open(adminPage, '/desk/deskSettings', 'desk-sla-high-resolve')
       await byTestId(adminPage, 'desk-sla-high-resolve-choice').click()
       await adminPage.getByRole('option', { name: '4 hours' }).click()
+      await byTestId(adminPage, 'desk-settings-save').click()
       await expect(byTestId(adminPage, 'desk-settings-changes')).toHaveText(
         'P2 · High Resolution: 8h → 4h',
       )
       await byTestId(adminPage, 'desk-settings-reason').fill('Aligned with the supplier contract')
-      await byTestId(adminPage, 'desk-settings-save').click()
+      await byTestId(adminPage, 'desk-settings-confirm').click()
       await expect(byTestId(adminPage, 'desk-log-0')).toContainText('P2 · High Resolution: 8h → 4h')
       await expect(byTestId(adminPage, 'desk-log-0-reason')).toHaveText(
         'Why: Aligned with the supplier contract',
       )
-      await expect(byTestId(adminPage, 'desk-settings-save-bar')).toHaveCount(0)
+      await expect(byTestId(adminPage, 'desk-settings-confirm-dialog')).toHaveCount(0)
+      await expect(byTestId(adminPage, 'desk-settings-save')).toBeDisabled()
       await shot(adminPage, 'service-desk-sla-settings')
       await admin.close()
 
@@ -1072,11 +1076,12 @@ test.describe.serial('the Service Desk', () => {
       )
       await byTestId(adminPage, 'desk-approval-emergencyHours').click()
       await adminPage.getByRole('option', { name: '2 hours' }).click()
+      await byTestId(adminPage, 'desk-settings-save').click()
       await expect(byTestId(adminPage, 'desk-settings-changes')).toHaveText(
         'Emergency change decision target: 4 hours → 2 hours',
       )
       await byTestId(adminPage, 'desk-settings-reason').fill('Releases go out the same morning')
-      await byTestId(adminPage, 'desk-settings-save').click()
+      await byTestId(adminPage, 'desk-settings-confirm').click()
       await expect(byTestId(adminPage, 'desk-log-0')).toContainText(
         'Emergency change decision target: 4 hours → 2 hours',
       )
@@ -1111,11 +1116,12 @@ test.describe.serial('the Service Desk', () => {
       await open(adminPage, '/desk/deskSettings', 'desk-sla-matrix-medium-medium')
       await byTestId(adminPage, 'desk-sla-matrix-medium-medium').click()
       await adminPage.getByRole('option', { name: 'P2 · High' }).click()
+      await byTestId(adminPage, 'desk-settings-save').click()
       await expect(byTestId(adminPage, 'desk-settings-changes')).toHaveText(
         'Impact Medium × urgency Medium: P3 · Medium → P2 · High',
       )
       await byTestId(adminPage, 'desk-settings-reason').fill('Medium work waits too long')
-      await byTestId(adminPage, 'desk-settings-save').click()
+      await byTestId(adminPage, 'desk-settings-confirm').click()
       await expect(byTestId(adminPage, 'desk-log-0')).toContainText(
         'Impact Medium × urgency Medium: P3 · Medium → P2 · High',
       )
@@ -1170,11 +1176,12 @@ test.describe.serial('the Service Desk', () => {
       await byTestId(adminPage, 'desk-sla-escalate').click()
       await adminPage.locator('.p-select-filter').fill(name)
       await adminPage.getByRole('option', { name }).click()
+      await byTestId(adminPage, 'desk-settings-save').click()
       await expect(byTestId(adminPage, 'desk-settings-changes')).toHaveText(
         `Escalate breaches to: none → ${name}`,
       )
       await byTestId(adminPage, 'desk-settings-reason').fill('On call this week')
-      await byTestId(adminPage, 'desk-settings-save').click()
+      await byTestId(adminPage, 'desk-settings-confirm').click()
       await expect(byTestId(adminPage, 'desk-log-0')).toContainText(
         `Escalate breaches to: none → ${name}`,
       )

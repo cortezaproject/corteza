@@ -2371,10 +2371,10 @@ console:
         queues: Queues
         intake: Intake
         log: Change log
-      unsaved: 'No unsaved changes | 1 unsaved change | {count} unsaved changes'
+      confirmTitle: 'Save changes | Save 1 change | Save {count} changes'
       reason: Why
       reasonPlaceholder: What makes this change right, kept with it in the change log
-      discard: Discard
+      cancel: Cancel
       save: Save changes
       changes:
         none: none
