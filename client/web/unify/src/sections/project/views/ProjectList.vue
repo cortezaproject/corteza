@@ -106,7 +106,20 @@
               </Column>
               <Column :header="$t('project.console.landing.columns.status')">
                 <template #body="{ data: p }">
-                  <StatusPill :tone="projectStatus(p).tone">{{ statusLabel(p) }}</StatusPill>
+                  <div class="flex flex-col items-start gap-1">
+                    <StatusPill :tone="projectStatus(p).tone">{{ statusLabel(p) }}</StatusPill>
+                    <span
+                      v-if="store.draftFor(p)"
+                      class="text-caption whitespace-nowrap"
+                      :data-test-id="`project-draft-${p.projectID}`"
+                    >
+                      {{
+                        $t('project.console.card.draftInProgress', {
+                          draft: versionLabel(store.draftFor(p)),
+                        })
+                      }}
+                    </span>
+                  </div>
                 </template>
               </Column>
               <Column :header="$t('project.console.landing.columns.members')">
@@ -188,6 +201,7 @@
               :project="p"
               :members="store.membersFor(p)"
               :last-action="store.lastActionOf(p)"
+              :draft="store.draftFor(p)"
               @open="openProject"
             />
           </CCardGrid>
@@ -330,7 +344,7 @@ import {
   projectStatus,
 } from '../config/projects'
 import { textMatches } from '../config/registerFilters'
-import { useConsoleStore } from '../stores/console'
+import { useConsoleStore, versionLabel } from '../stores/console'
 import { relativeTime } from '../utils/time'
 
 const projectKind = resourceKind('system:project')

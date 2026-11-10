@@ -89,11 +89,12 @@ test.describe.serial('Setup › Project Summary', () => {
     await removeProject(api, liveID, userIDs)
   })
 
-  test('the landing shows the live version and no Edit', async ({ page }) => {
+  test('the landing shows the live version, its draft and no Edit', async ({ page }) => {
     await page.goto('/projects')
     await expect(card(page)).toBeVisible({ timeout: 30000 })
     await expect(card(page)).toContainText(V1)
     await expect(card(page)).toContainText('Live v1')
+    await expect(card(page)).toContainText('v1 · v2 in draft')
     await expect(page.locator('[data-test-id^="project-edit-"]')).toHaveCount(0)
   })
 

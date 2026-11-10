@@ -732,7 +732,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   // directory. A chain whose action log the user cannot read goes by its own
   // row.
   async function load() {
-    const [{ set = [] }] = await Promise.all([
+    const [{ set = [] }, { set: headSet = [] }] = await Promise.all([
       $SystemAPI.projectList({
         liveOrHead: true,
         incMembers: true,
@@ -740,8 +740,14 @@ export const useConsoleStore = defineStore('project-console', () => {
         limit: 500,
         sort: 'createdAt DESC',
       }),
+      $SystemAPI.projectList({ headsOnly: true, limit: 500 }).catch(() => ({ set: [] })),
       loadUsers(),
     ])
+    draftsByRoot.value = Object.fromEntries(
+      headSet
+        .filter(h => h.status === 'draft')
+        .map(h => [rootOf(h), { projectID: String(h.projectID), revision: h.revision }]),
+    )
     const projects = set.map(absorb)
     const last = {}
     projects.forEach((project, i) => {
@@ -757,6 +763,15 @@ export const useConsoleStore = defineStore('project-console', () => {
   }
 
   const lastActionOf = project => lastActionByRoot.value[rootOf(project)] || ''
+
+  // Each chain's draft in progress, by root, as the landing last listed it.
+  const draftsByRoot = ref({})
+
+  // The draft being worked on beside the version shown, if there is one.
+  const draftFor = computed(() => project => {
+    const draft = draftsByRoot.value[rootOf(project)]
+    return draft && draft.projectID !== String(project?.projectID) ? draft : null
+  })
 
   // One project row for the shell, with its chain's revisions and members.
   async function fetchProject(id) {
@@ -873,6 +888,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     scopeCounts,
     orgMembers,
     versionsFor,
+    draftFor,
     hasVersions,
     manageCounts,
     rootOf,

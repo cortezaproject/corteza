@@ -4,7 +4,7 @@
     :icon="projectIcon(project)"
     :hue="projectColor(project)"
     :title="project.name"
-    :subtitle="versionLabel(project)"
+    :subtitle="versionLine"
     :data-test-id="`project-card-${project.projectID}`"
     @click="$emit('open', project)"
   >
@@ -55,13 +55,14 @@ const props = defineProps({
   project: { type: Object, required: true },
   members: { type: Array, default: () => [] },
   lastAction: { type: String, default: '' },
+  draft: { type: Object, default: null },
 })
 
 defineEmits(['open'])
 
 const { CAvatarStack, CCard, CLabelList, CMarkdownLine } = components
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const face = useProjectFace()
 
 const tone = computed(() => projectStatus(props.project).tone)
@@ -70,4 +71,14 @@ const statusLabel = computed(() => face.statusLabel(props.project))
 const people = computed(() => face.memberPeople(props.members))
 
 const changedAt = computed(() => lastChangeOf(props.project, props.lastAction))
+
+// The version shown, and the draft being worked on beside it.
+const versionLine = computed(() =>
+  props.draft
+    ? t('project.console.card.withDraft', {
+        version: versionLabel(props.project),
+        draft: versionLabel(props.draft),
+      })
+    : versionLabel(props.project),
+)
 </script>

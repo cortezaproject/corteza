@@ -96,7 +96,7 @@ describe('useConsoleStore', () => {
     const store = useConsoleStore()
     await store.load()
 
-    expect(api.projectList).toHaveBeenCalledTimes(1)
+    expect(api.projectList).toHaveBeenCalledTimes(2)
     expect(api.projectList).toHaveBeenCalledWith(
       expect.objectContaining({ liveOrHead: true, incMembers: true, incLastAction: true }),
     )
@@ -151,6 +151,28 @@ describe('useConsoleStore', () => {
       status: 'draft',
       meta: { short: 'Yard', description: '', domain: 'Logistics' },
     })
+  })
+
+  // The landing lists a chain's live row; its draft in progress comes from
+  // the chain's head, listed beside it.
+  it('knows the draft being worked on beside a live version', async () => {
+    api.projectList = vi.fn(({ headsOnly }) =>
+      Promise.resolve({
+        set: headsOnly
+          ? [
+              row('11', { rootProjectID: '10', revision: 1 }),
+              row('20', { status: 'active' }),
+              row('30'),
+            ]
+          : [row('10', { status: 'active' }), row('20', { status: 'active' }), row('30')],
+      }),
+    )
+    const store = useConsoleStore()
+    await store.load()
+
+    expect(store.draftFor(store.projectById('10'))).toEqual({ projectID: '11', revision: 1 })
+    expect(store.draftFor(store.projectById('20'))).toBeNull()
+    expect(store.draftFor(store.projectById('30')), 'a draft is not its own draft').toBeNull()
   })
 
   // A Summary save writes the version it is on, with its meta and labels.

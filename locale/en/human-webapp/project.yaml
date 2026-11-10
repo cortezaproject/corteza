@@ -768,6 +768,8 @@ console:
     loadFailed: The projects could not be loaded
   card:
     noDescription: No description yet.
+    withDraft: '{version} · {draft} in draft'
+    draftInProgress: '{draft} in draft'
     members: '0 members | 1 member | {count} members'
     updated: Updated {when}
     status:

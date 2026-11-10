@@ -75,6 +75,29 @@ describe('ProjectList', () => {
     expect(shownIDs(w, 'project-card-')).toEqual(['project-card-1', 'project-card-2'])
   })
 
+  // A live card names the draft being worked on beside it; a draft does not.
+  it('names the draft in progress of a live project on its card and its row', async () => {
+    api.projectList = vi.fn(({ headsOnly }) =>
+      Promise.resolve({
+        set: headsOnly
+          ? [project('11', 'Alpha', { rootProjectID: '10', revision: 1 }), project('2', 'Bravo')]
+          : [project('10', 'Alpha', { status: 'active' }), project('2', 'Bravo')],
+      }),
+    )
+    const w = mountList(api)
+    await flushPromises()
+
+    // Messages render as their keys here.
+    expect(w.find('[data-test-id="project-card-10"]').text()).toContain('card.withDraft')
+    expect(w.find('[data-test-id="project-card-2"]').text()).not.toContain('withDraft')
+
+    window.localStorage.setItem('project.console.views', JSON.stringify({ landing: 'list' }))
+    const list = mountList(api)
+    await flushPromises()
+    expect(list.find('[data-test-id="project-draft-10"]').text()).toContain('card.draftInProgress')
+    expect(list.find('[data-test-id="project-draft-2"]').exists()).toBe(false)
+  })
+
   it('lists the filtered projects as rows in the list view, and searches both', async () => {
     const w = mountList(api)
     await flushPromises()
@@ -131,11 +154,11 @@ describe('ProjectList', () => {
 
     it('holds the placeholder rows up for a moment once they have appeared', async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms))
-      let resolve
-      api.projectList = vi.fn(() => new Promise(r => (resolve = r)))
+      const pending = []
+      api.projectList = vi.fn(() => new Promise(r => pending.push(r)))
       const w = mountList(api)
       await wait(200)
-      resolve({ set: [project('1', 'Alpha')] })
+      pending.forEach(resolve => resolve({ set: [project('1', 'Alpha')] }))
       await flushPromises()
 
       const skeleton = () => w.find('[data-test-id="project-table"] [data-table-part="skeleton"]')
