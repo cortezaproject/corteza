@@ -44,12 +44,17 @@ describe('PanelBody', () => {
   })
 
   it('leaves no card in a panel with a width cap of its own', () => {
-    const capped = sources.flatMap(s =>
-      [...s.text.matchAll(/class="([^"]*)"/g)]
+    const cap = /\b(max-w-[3-7]xl|xl:w-2\/3)\b/
+    const capped = sources.flatMap(s => [
+      ...[...s.text.matchAll(/class="([^"]*)"/g)]
         .map(m => m[1])
-        .filter(c => /\brounded-xl\b/.test(c) && /\b(max-w-[3-7]xl|xl:w-2\/3)\b/.test(c))
+        .filter(c => /\brounded-xl\b/.test(c) && cap.test(c))
         .map(c => `${s.name}: ${c}`),
-    )
+      ...[...s.text.matchAll(/<CPanel\b[^>]*?\sclass="([^"]*)"/g)]
+        .map(m => m[1])
+        .filter(c => cap.test(c))
+        .map(c => `${s.name}: CPanel ${c}`),
+    ])
     expect(capped).toEqual([])
   })
 
