@@ -1,8 +1,12 @@
 <template>
   <Teleport to="#app-main" :disabled="!wide">
     <aside
-      class="absolute inset-y-0 right-0 z-20 flex flex-col overflow-hidden bg-surface border border-surface rounded-xl shadow-xl"
-      :class="wide ? 'left-0' : 'max-lg:left-0 lg:w-4/5 lg:min-w-[32rem] lg:max-w-[72rem]'"
+      class="absolute z-20 flex flex-col overflow-hidden bg-surface border border-surface rounded-xl shadow-xl"
+      :class="
+        wide
+          ? 'inset-2 lg:inset-4'
+          : 'inset-y-0 right-0 max-lg:left-0 lg:w-4/5 lg:min-w-[32rem] lg:max-w-[72rem]'
+      "
       :aria-label="t('project.console.graph.title')"
       data-test-id="dependency-graph"
     >
@@ -131,7 +135,8 @@ import GraphDetail from './graph/GraphDetail.vue'
 
 // The project's resources and the links between them, in a card over the
 // section's body beside it, or across the whole working area (`#app-main`,
-// below the top bar and beside the sidebar) while `wide`. It opens with
+// below the top bar and beside the sidebar, inset as the project screen's
+// content is) while `wide`. It opens with
 // the kinds of `section` picked out, and with end-user roles and end-users
 // drawn when the section is about them.
 const props = defineProps({
