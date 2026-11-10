@@ -161,6 +161,7 @@ export const UI_RULES: Rule[] = [
     // A record's bool field drawn as a switch, the way the field is configured.
     wrappers: [
       'input/CInputSwitch.vue',
+      'input/CInputSwitchInline.vue',
       'input/CInputToggleCard.vue',
       'field/editors/CFieldBoolEditor.vue',
     ],
