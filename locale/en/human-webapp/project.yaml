@@ -3086,14 +3086,14 @@ console:
         done: Done
   graph:
     title: Dependency graph
-    wide: Fill this section
+    wide: Fill the working area
     narrow: Back to the side panel
     empty: This version holds no resources to draw yet.
     loadFailed: The dependency graph could not be loaded
     chipTitle: Show or hide this kind
     aria: 'Diagram of {count} project resources and the links between them'
     search: Search resources
-    access: Show end-user roles and end-users
+    access: End-user roles and end-users
     fit: Fit to view
     pick: Pick a resource on the map to see what it uses and what uses it.
     uses: 'Uses · {count}'

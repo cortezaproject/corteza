@@ -61,7 +61,7 @@
         <CLiveChangeStrip />
       </header>
 
-      <main class="flex-1 overflow-hidden">
+      <main id="app-main" class="relative flex-1 overflow-hidden">
         <RouterView />
       </main>
 

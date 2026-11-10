@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layOut, nodeHeight } from './graphLayout'
+import { layOut, nodeHeight, routeKey } from './graphLayout'
 
 const node = (id, kind, tier, name) => ({ id, kind, tier, name })
 
@@ -68,5 +68,52 @@ describe('layOut', () => {
     expect(nodeHeight('Draft a reply for each new ticket that comes in')).toBeGreaterThan(
       nodeHeight('Ticket'),
     )
+  })
+
+  it('routes a link that skips a column through a gap, never across a node', () => {
+    // Tickets → Ticket skips the middle column, where three resources stand.
+    const nodes = [
+      node('p1', 'page', 'interfaces', 'Tickets'),
+      node('p2', 'page', 'interfaces', 'Support dashboard'),
+      node('a1', 'agent', 'logic', 'Support assistant'),
+      node('t1', 'automation', 'logic', 'Draft a reply'),
+      node('c1', 'chart', 'logic', 'Tickets by status'),
+      node('m1', 'module', 'data', 'Ticket'),
+    ]
+    const edges = [
+      { source: 'p1', target: 'm1' },
+      { source: 'p2', target: 'c1' },
+      { source: 'c1', target: 'm1' },
+      { source: 't1', target: 'm1' },
+    ]
+    const { positions, routes } = layOut(nodes, edges)
+    const route = routes[routeKey({ source: 'p1', target: 'm1' })]
+    expect(route).toHaveLength(1)
+    expect(route[0].x1).toBe(positions.a1.x)
+    for (const n of nodes.filter(n => n.tier === 'logic')) {
+      const top = positions[n.id].y
+      const bottom = top + nodeHeight(n.name)
+      expect(route[0].y < top || route[0].y > bottom).toBe(true)
+    }
+    // a link between neighbouring columns has no route
+    expect(routes[routeKey({ source: 'c1', target: 'm1' })]).toBeUndefined()
+  })
+
+  it('keeps routed places the same in any input order', () => {
+    const nodes = [
+      node('p1', 'page', 'interfaces', 'Tickets'),
+      node('a1', 'agent', 'logic', 'Support assistant'),
+      node('m1', 'module', 'data', 'Ticket'),
+      node('m2', 'module', 'data', 'Customer'),
+    ]
+    const edges = [
+      { source: 'p1', target: 'm1' },
+      { source: 'p1', target: 'm2' },
+      { source: 'a1', target: 'm2' },
+    ]
+    const a = layOut(nodes, edges)
+    const b = layOut([...nodes].reverse(), [...edges].reverse())
+    expect(b.positions).toEqual(a.positions)
+    expect(b.routes).toEqual(a.routes)
   })
 })

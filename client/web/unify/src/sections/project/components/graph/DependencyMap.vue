@@ -24,6 +24,9 @@
       <template #node-dep="p">
         <DependencyNode :data="p.data" :width="NODE_WIDTH" :height="p.data.height" />
       </template>
+      <template #edge-routed="p">
+        <RoutedEdge v-bind="p" />
+      </template>
       <template #node-lane="p">
         <div
           class="text-[0.65rem] font-semibold uppercase tracking-wider text-muted-color pointer-events-none"
@@ -42,14 +45,16 @@ import { MarkerType, VueFlow, useVueFlow } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { layOut, NODE_WIDTH, nodeHeight } from '../../utils/graphLayout'
+import { layOut, NODE_WIDTH, nodeHeight, routeKey } from '../../utils/graphLayout'
 import DependencyNode from './DependencyNode.vue'
+import RoutedEdge from './RoutedEdge.vue'
 
 // The project's resources in tier columns, each link an arrow from what uses
-// to what is used. With `selected`, that node and the nodes it links to stay
-// lit and the rest fade; otherwise a `query` fades what does not match, and
-// other kinds than the `focusKinds` (the section's own) are toned down. Places come from
-// the layout alone, so the same graph always draws the same way.
+// to what is used, routed around the nodes between. With `selected`, that
+// node and the nodes it links to keep their colours and the rest turn grey;
+// otherwise a `query` greys what does not match, and kinds other than the
+// `focusKinds` (the section's own) have muted names. Places come from the
+// layout alone, so the same graph always draws the same way.
 const props = defineProps({
   nodes: { type: Array, required: true },
   edges: { type: Array, default: () => [] },
@@ -151,7 +156,8 @@ const flowEdges = computed(() => {
       id: `${e.source}>${e.target}`,
       source: e.source,
       target: e.target,
-      type: 'default',
+      type: beside ? 'default' : 'routed',
+      data: { route: layout.value.routes[routeKey(e)] || [] },
       sourceHandle: 'out',
       targetHandle: beside ? 'beside' : 'in',
       markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
@@ -159,7 +165,7 @@ const flowEdges = computed(() => {
         stroke: color,
         strokeWidth: hot ? 2 : 1.3,
         strokeDasharray: e.wildcard ? '5 4' : undefined,
-        opacity: faded ? 0.35 : 1,
+        opacity: faded ? 0.5 : 1,
       },
       zIndex: hot ? 1 : 0,
     }
