@@ -206,12 +206,11 @@
             />
             <CPill data-test-id="summary-qms-saved">{{ qmsSaved }}</CPill>
           </div>
-          <Textarea
+          <MarkdownTextarea
             v-model="form.qms"
+            :html="false"
+            :rows="24"
             :disabled="!canEdit"
-            spellcheck="false"
-            rows="24"
-            class="w-full font-mono text-sm leading-relaxed"
             :aria-label="$t(`${S}.qms.title`)"
             data-test-id="summary-qms-text"
           />

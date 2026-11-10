@@ -140,9 +140,16 @@ test.describe.serial('Setup › Project Summary', () => {
 
     await byTestId(page, 'summary-tab-qms').click()
     await expect(byTestId(page, 'summary-qms-saved')).toContainText('not saved yet')
-    await expect(byTestId(page, 'summary-qms-text')).toHaveValue(/QUALITY MANAGEMENT SYSTEM/)
-    const qms = await byTestId(page, 'summary-qms-text').inputValue()
-    await byTestId(page, 'summary-qms-text').fill(`${qms}\nOwner: Dana Protect`)
+    const qms = byTestId(page, 'summary-qms-text')
+    await expect(qms.locator('h2')).toHaveText(
+      'Quality Management System for EU AI Act compliant AI system(s)',
+    )
+    await expect(qms.locator('h3').first()).toHaveText('Document control')
+    await qms.evaluate(el => (el as any).editor.commands.focus('end'))
+    await expect(qms).toBeFocused()
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('Owner: Dana Protect')
+    await expect(qms.locator('p').last()).toHaveText('Owner: Dana Protect')
     await save(page)
 
     await page.reload()
@@ -152,7 +159,10 @@ test.describe.serial('Setup › Project Summary', () => {
     await expect(byTestId(page, 'summary-dpo-card')).toContainText('Dana Protect')
     await expect(byTestId(page, 'summary-dpo-phone')).toHaveValue('+31 20 555 0142')
     await byTestId(page, 'summary-tab-qms').click()
-    await expect(byTestId(page, 'summary-qms-text')).toHaveValue(/Owner: Dana Protect$/)
+    await expect(byTestId(page, 'summary-qms-text').locator('p').last()).toHaveText(
+      'Owner: Dana Protect',
+    )
+    await expect(byTestId(page, 'summary-qms-text').locator('h2')).toHaveCount(1)
     await expect(byTestId(page, 'summary-qms-saved')).toContainText('saved')
     await expect(byTestId(page, 'summary-qms-saved')).not.toContainText('not saved yet')
   })
