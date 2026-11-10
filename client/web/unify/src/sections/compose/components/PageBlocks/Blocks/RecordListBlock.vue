@@ -3154,7 +3154,7 @@ function persistUserPresets() {
 
 /* Data columns sit at their content's width, with room after it */
 .record-list-table :deep(:is(th, td)[data-field]) {
-  padding-right: 2rem;
+  padding-right: 3rem;
 }
 
 .record-list-table :deep(.row-action-btn) {
