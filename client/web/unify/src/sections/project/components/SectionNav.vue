@@ -80,6 +80,16 @@
               :aria-label="$t('project.console.unbuilt')"
               :data-test-id="`section-unbuilt-${section.key}`"
             />
+            <i
+              v-if="marks[section.key]"
+              class="text-sm"
+              :class="[marks[section.key].icon, marks[section.key].tone]"
+              role="img"
+              :title="marks[section.key].label"
+              :aria-label="marks[section.key].label"
+              :data-test-id="`section-mark-${section.key}`"
+              :data-state="marks[section.key].state"
+            />
           </button>
           <div
             v-if="i < stage.sections.length - 1 && !headingAt(i + 1)"
@@ -200,6 +210,16 @@
                 :aria-label="$t('project.console.unbuilt')"
                 :data-test-id="`section-unbuilt-${section.key}`"
               />
+              <i
+                v-if="marks[section.key]"
+                class="text-sm"
+                :class="[marks[section.key].icon, marks[section.key].tone]"
+                role="img"
+                :title="marks[section.key].label"
+                :aria-label="marks[section.key].label"
+                :data-test-id="`section-mark-${section.key}`"
+                :data-state="marks[section.key].state"
+              />
               <CCount
                 v-if="counts[section.key] != null"
                 :value="counts[section.key]"
@@ -238,7 +258,7 @@ const tileOf = current => (current ? 'solid' : 'soft')
 // a heading over its queues and a group with no heading opens under a rule.
 // Each row carries its section's hue as a soft tile, a solid one on the
 // current row; a section not built yet is dimmed, with an hourglass at its
-// end. The current step lists its sub-items, if it has any, under itself. Below lg the list folds behind a
+// end, and one with a mark (a Sign-off's gate state) ends in that. The current step lists its sub-items, if it has any, under itself. Below lg the list folds behind a
 // row naming the current section and closes again once a row is picked;
 // there it joins the pane below it as the pane's header.
 const props = defineProps({
@@ -247,6 +267,9 @@ const props = defineProps({
   // The current section's sub-item; its first when empty.
   currentSub: { type: String, default: '' },
   counts: { type: Object, default: () => ({}) },
+  // A state mark at the end of a section's row, by section key:
+  // { icon, tone, label, state }.
+  marks: { type: Object, default: () => ({}) },
 })
 
 const emit = defineEmits(['select', 'select-sub', 'select-queue'])

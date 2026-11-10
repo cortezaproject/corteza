@@ -1,12 +1,5 @@
 <template>
-  <GatePanel
-    v-if="openGate"
-    :project="project"
-    :editable="editable"
-    :gate="openGate"
-    @close="close"
-  />
-  <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="gate-register">
+  <div class="flex flex-col gap-3 lg:gap-4" data-test-id="gate-register">
     <SectionLead :text="$t('project.console.gates.lead', { project: project.name })">
       <span
         v-if="gateView"
@@ -208,6 +201,7 @@ import { useRoleText } from '../../composables/useRoleText'
 import {
   GATE_STATE_ICON,
   GATE_STATE_TONE,
+  gateRoute,
   stageOfGate,
   stageSignoff,
   STEP_ICON,
@@ -219,12 +213,11 @@ import { useCompanionStore } from '../../stores/companion'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
-import { useOpenPanel } from '../../composables/useOpenPanel'
-import GatePanel from './GatePanel.vue'
+import { useRouter } from 'vue-router'
 
 // Setup › Approval Gates: what a version must have signed before it can be
-// published, as a stepper over the stages and a card or a row per gate. A card opens
-// the gate's panel, where its requests are raised, signed and sent back. The
+// published, as a stepper over the stages and a card or a row per gate. A card
+// opens the gate where it is signed: its stage's Sign-off, or its section. The
 // gate set changes through the companion.
 const props = defineProps({
   project: { type: Object, required: true },
@@ -245,9 +238,9 @@ const companion = useCompanionStore()
 const { stageName } = useRoleText()
 const paneToolbar = inject('projectPaneToolbar', null)
 
-const { openId, open, close } = useOpenPanel()
-
-const openGate = computed(() => gateView.value?.gates.find(g => g.key === openId.value) || null)
+// A gate opens where it is signed: its stage's Sign-off, or its section.
+const router = useRouter()
+const open = key => router.push(gateRoute(props.project.projectID, key))
 
 const loading = ref(true)
 const failed = ref(false)

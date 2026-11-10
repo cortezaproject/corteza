@@ -1,9 +1,9 @@
 import { areaCaps, roleCan, STAGE_KEYS } from './projectRoles'
 
-// Approval gates: which stages of a version need sign-off before it can be
-// published, and who signs each; a gate key is a stage. The server owns the
-// rules; these mirror them so the companion can show a gate set before it is
-// saved.
+// Approval gates: which stages of a version, and which sections of a stage,
+// need sign-off before it can be published, and who signs each; a gate key is
+// a stage or "<stage>.<section>". The server owns the rules; these mirror them
+// so the companion can show a gate set before it is saved.
 
 export const REQUIRED_GATE = 'comply'
 
@@ -38,7 +38,21 @@ export const DEFAULT_SETTINGS = {
   lapse: 'change',
 }
 
-export const stageOfGate = key => String(key)
+export const stageOfGate = key => String(key).split('.')[0]
+
+// The section a gate is on, empty for a stage's own gate.
+export const sectionOfGate = key => String(key).split('.')[1] || ''
+
+// Where a gate is signed: a stage's in that stage's Sign-off, a section's on
+// the section itself. `projectId` is the version the gate is on.
+export const gateRoute = (projectId, key) => ({
+  name: 'project.stage',
+  params: {
+    projectId: String(projectId),
+    stage: stageOfGate(key),
+    section: sectionOfGate(key) || 'signoff',
+  },
+})
 
 // Keys deduplicated, comply added, in stage order.
 export const orderGateKeys = keys => {
@@ -131,11 +145,20 @@ export const canRaise = ({ settings, roles, userID }) => {
   return requesterRoles(settings, roles).some(role => holderIDs(roles, role).includes(id))
 }
 
-// Each stage's gate standing, or 'none' while it carries no gate.
+// Which gate state draws attention first when a stage holds several.
+const ATTENTION = ['sent-back', 'lapsed', 'not-requested', 'awaiting', 'signed']
+
+// The standing of every gate in `stage`, its own and its sections': the one
+// that most needs attention, signed only once all are; 'none' while it
+// carries no gate.
+export const stageGateState = (gates, stage) => {
+  const states = (gates || []).filter(g => stageOfGate(g.key) === stage).map(g => g.state)
+  return ATTENTION.find(s => states.includes(s)) || 'none'
+}
+
+// Each stage's gate standing; see stageGateState.
 export const stageSignoff = gates =>
-  Object.fromEntries(
-    STAGE_KEYS.map(stage => [stage, (gates || []).find(g => g.key === stage)?.state || 'none']),
-  )
+  Object.fromEntries(STAGE_KEYS.map(stage => [stage, stageGateState(gates, stage)]))
 
 // The stepper circle of a stage state: its icon, or the stage's own when
 // nothing has happened on it yet.

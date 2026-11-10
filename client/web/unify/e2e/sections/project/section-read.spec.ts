@@ -15,10 +15,12 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // navigation, gets "Restricted for your role" on a deep link, is refused the
 // policy by the API, and sees the AI system's scenarios as restricted; once
 // the administrator ticks edit on Policies for the role, Policies is back.
-// The same role reads nothing it could raise or sign and hides Build › Agents
-// and Setup › Approval gates: agents are gone from the navigation and the API
-// and show as restricted in the AI system's components, and the gates are
-// refused and show as restricted on Publish.
+// The same role raises and signs nothing and hides Build › Agents, Setup ›
+// Approval gates and Comply's frameworks: agents are gone from the navigation
+// and the API and show as restricted in the AI system's components. It reads
+// the gates of the stages it reads; once the gates are Build › Agents and the
+// conformity record alone, they are refused and show as restricted on
+// Publish.
 //
 // The project, its policy and AI system and both members are made and
 // removed here, through the API as the e2e administrator; the builder signs in
@@ -91,6 +93,10 @@ test.describe.serial('a project section the role cannot read', () => {
         'context.policies': [],
         'context.riskScenarios': [],
         'govern.riskScenarios': [],
+        'comply.euAiAct': [],
+        'comply.iso42001': [],
+        'comply.uk': [],
+        'comply.gdpr': [],
       },
     })
   })
@@ -128,7 +134,7 @@ test.describe.serial('a project section the role cannot read', () => {
     await expect(byTestId(page, 'ais-scenarios-empty')).toHaveText('Restricted for your role')
   })
 
-  test('the builder neither finds the agents nor the gates', async ({ page }) => {
+  test('the builder neither finds the agents nor the gates', async ({ page, api }) => {
     await signIn(page.context(), BUILDER, PASSWORD)
     await page.goto(`/projects/${projectID}/build/agents`)
     await appReady(page)
@@ -145,6 +151,15 @@ test.describe.serial('a project section the role cannot read', () => {
         () => 'refused',
       )
     expect(await refused('agentRead', { agentID })).toBe('refused')
+    const read = await builder.system('projectGates', { projectID })
+    expect(read.gates.map((g: any) => g.key)).toEqual([
+      'setup',
+      'context',
+      'build',
+      'govern',
+      'manage',
+    ])
+    await api.system('projectUpdateGates', { projectID, keys: ['build.agents'] })
     expect(await refused('projectGates', { projectID })).toBe('refused')
     const graph = await builder.system('projectGraph', { projectID })
     expect(graph.nodes.filter((n: any) => n.kind === 'agent')).toHaveLength(0)

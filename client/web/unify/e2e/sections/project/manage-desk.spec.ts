@@ -27,10 +27,10 @@ type Page = import('@playwright/test').Page
 // Approvals: its link opens the Service Desk's Gate approvals on that project
 // and version, where they see the approver role they hold and the gate
 // requests of the version picked: the draft's on the draft, the live one's on
-// it. An administrator raises an emergency change from a gate's panel; it
+// it. An administrator raises an emergency change from Govern's Sign-off; it
 // runs to the 4-hour target, shows its type and clock to the owner, and stays
 // awaiting after the owner's signature while the gate's other role has not
-// signed.
+// signed; the request's Open gate leads back to that Sign-off.
 // A request waiting on them is marked as their decision and its role line
 // awaits them; a signed one names the signer, and a sent-from day past every
 // request leaves nothing. From a request's page
@@ -397,7 +397,7 @@ test.describe.serial('the service desk', () => {
     })
     const admin = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
     const adminPage = await admin.newPage()
-    await open(adminPage, `/projects/${v2}/setup/gates?panel=govern`, 'gate-raise-govern')
+    await open(adminPage, `/projects/${v2}/govern/signoff`, 'gate-raise-govern')
     await byTestId(adminPage, 'gate-raise-govern').click()
     await expect(byTestId(adminPage, 'change-type-normal')).toHaveAttribute('aria-checked', 'true')
     await expect(byTestId(adminPage, 'change-type-emergency')).toContainText(
@@ -440,5 +440,9 @@ test.describe.serial('the service desk', () => {
         (g: any) => g.key === 'govern',
       ).state,
     ).toBe('awaiting')
+
+    await byTestId(page, 'approval-open-gate').click()
+    await expect(page).toHaveURL(new RegExp(`/projects/${v2}/govern/signoff$`))
+    await expect(byTestId(page, 'gate-head-govern')).toBeVisible()
   })
 })

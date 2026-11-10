@@ -25,8 +25,8 @@
               type="button"
               class="w-10 h-10 rounded-full grid place-items-center shrink-0 text-base border"
               :class="circleClass(i)"
-              :title="titleOf(stage, $t)"
-              :aria-label="titleOf(stage, $t)"
+              :title="titleOf(i, $t)"
+              :aria-label="titleOf(i, $t)"
               :aria-current="isActive(i) ? 'step' : undefined"
               :data-test-id="`stage-compact-${stage.key}`"
               :data-state="stateOf(i)"
@@ -63,7 +63,7 @@
             :class="
               current === stage.key ? 'bg-surface border-surface shadow-sm' : 'border-transparent'
             "
-            :title="titleOf(stage, $t)"
+            :title="titleOf(i, $t)"
             :data-test-id="`stage-${stage.key}`"
             :data-state="stateOf(i)"
             @click="$emit('select', stage.key)"
@@ -118,25 +118,22 @@
 <script setup>
 import { hue } from '@planetcrust/human-vue'
 import { computed } from 'vue'
-import { STEP_ICON } from '../config/gates'
 
 // The six-step stage bar in its two phases: Define & Build (steps 1–3) and
 // Govern & Assure (4–6), each a grey track with the current step raised on it
 // as a segmented control's selection, its phase named in teal. Steps share one
 // width and keep their label on one line, and the phases grow to fill the row.
-// A step reads done once every approval gate on its stage is signed for the
-// open version, and shows a waiting, sent-back or changed mark while one is
-// not; `signoff` holds each stage's state. The trailing button is Publish while
-// the open version is a draft, Change log otherwise. Narrower than 1400px,
-// where both phases and the button no longer share one row, the phases give way
-// to one track of step circles joined by rails, the current step named above
-// it; below sm the button keeps only its icon.
+// A step shows progress only: those before the current one read completed with
+// a check, the current one is filled; sign-off state lives in each stage's
+// Sign-off entry. The trailing button is Publish while the open version is a
+// draft, Change log otherwise. Narrower than 1400px, where both phases and the
+// button no longer share one row, the phases give way to one track of step
+// circles joined by rails, the current step named above it; below sm the
+// button keeps only its icon.
 const props = defineProps({
   stages: { type: Array, required: true },
   current: { type: String, default: '' },
   canPublish: { type: Boolean, default: false },
-  // { [stage]: signed | awaiting | sent-back | lapsed | not-requested | none }
-  signoff: { type: Object, default: () => ({}) },
 })
 
 defineEmits(['select'])
@@ -157,34 +154,31 @@ const phases = computed(() =>
   }),
 )
 
-const isActive = i => props.current === props.stages[i].key
+const isActive = i => i === currentIndex.value
 
-const signoffOf = i => props.signoff?.[props.stages[i].key] || ''
-
-const isDone = i => signoffOf(i) === 'signed'
+const isDone = i => i < currentIndex.value
 
 const stateOf = i => (isActive(i) ? 'active' : isDone(i) ? 'done' : 'ahead')
 
-const iconOf = i => STEP_ICON[signoffOf(i)] || props.stages[i].icon
+const iconOf = i => (isDone(i) ? 'pi pi-check' : props.stages[i].icon)
 
-const titleOf = (stage, t) => {
-  const state = props.signoff?.[stage.key]
-  return state && state !== 'none'
-    ? `${t(stage.labelKey)} · ${t(`project.console.gates.states.${state}`)}`
-    : t(stage.labelKey)
+const titleOf = (i, t) => {
+  const label = t('project.console.stepOf', {
+    label: t(props.stages[i].labelKey),
+    n: i + 1,
+    total: props.stages.length,
+  })
+  if (isDone(i)) return `${t('project.console.stepStates.done')} · ${label}`
+  if (isActive(i)) return `${t('project.console.stepStates.current')} · ${label}`
+  return label
 }
 
-const MARKED = {
-  awaiting: [hue('amber').bg, hue('amber').text, hue('amber').border].join(' '),
-  'sent-back': [hue('rose').bg, hue('rose').text, hue('rose').border].join(' '),
-  lapsed: [hue('rose').bg, hue('rose').text, hue('rose').border].join(' '),
-}
+const DONE = `${hue('teal').pill} ${hue('teal').border}`
 
 const circleClass = i => {
   if (isActive(i)) return 'bg-primary text-primary-contrast border-transparent'
-  if (isDone(i))
-    return 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/60'
-  return MARKED[signoffOf(i)] || 'bg-surface text-muted-color border-surface'
+  if (isDone(i)) return DONE
+  return 'bg-surface text-muted-color border-surface'
 }
 
 const stepClass = i =>
@@ -197,7 +191,7 @@ const labelClass = i =>
       ? 'font-medium text-color'
       : 'font-medium text-muted-color group-hover:text-color'
 
-const railClass = i => (isDone(i - 1) && isDone(i) ? 'border-teal-600' : 'border-surface')
+const railClass = i => (isDone(i) || isActive(i) ? 'border-teal-600' : 'border-surface')
 </script>
 
 <style>

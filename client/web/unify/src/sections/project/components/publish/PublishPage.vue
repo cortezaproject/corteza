@@ -284,7 +284,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../composables/useRoleText'
 import { useSectionRead } from '../../composables/useAreaCapability'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
-import { GATE_STATE_ICON, GATE_STATE_TONE } from '../../config/gates'
+import { GATE_STATE_ICON, GATE_STATE_TONE, gateRoute as gateRouteOf } from '../../config/gates'
 import {
   allDecided,
   automaticDecisions,
@@ -350,8 +350,9 @@ const versions = computed(() => store.versionsFor(props.project))
 const liveVersion = computed(() => versions.value.find(v => v.state === 'active') || null)
 
 const gateView = computed(() => store.gatesFor(props.project))
-// The gates are refused to a viewer whose roles neither read Setup › Approval
-// gates nor raise or sign one; the step says so in their place.
+// The gates are refused to a viewer whose roles read no gated stage and
+// neither read Setup › Approval gates nor raise or sign one; the step says so
+// in their place.
 const readsGates = useSectionRead(() => props.project, REGISTER_SECTIONS.gates)
 const gatesHidden = ref(false)
 const gates = computed(() => gateView.value?.gates || [])
@@ -599,12 +600,8 @@ const changelogRoute = computed(() => ({
   params: { projectId: String(props.project.projectID), stage: 'changelog' },
 }))
 
-// Setup › Approval gates, opened on the gate keyed `key`.
-const gateRoute = key => ({
-  name: 'project.stage',
-  params: { projectId: String(props.project.projectID), stage: 'setup', section: 'gates' },
-  query: { panel: key },
-})
+// Where the gate keyed `key` is signed: its stage's Sign-off, or its section.
+const gateRoute = key => gateRouteOf(props.project.projectID, key)
 
 const inboxRoute = computed(() => ({
   name: 'desk',

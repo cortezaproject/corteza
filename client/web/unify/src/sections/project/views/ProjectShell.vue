@@ -40,13 +40,7 @@
     class="h-full flex flex-col bg-emphasis"
     data-test-id="project-shell"
   >
-    <StageBar
-      :stages="navStages"
-      :current="stageKey"
-      :can-publish="isDraft"
-      :signoff="signoff"
-      @select="goStage"
-    />
+    <StageBar :stages="navStages" :current="stageKey" :can-publish="isDraft" @select="goStage" />
 
     <!-- A page of one section takes the list column of CViewContainer, the
          width the projects list and other registers stop at -->
@@ -60,6 +54,7 @@
         :current="sectionKey"
         :current-sub="subKey"
         :counts="counts"
+        :marks="marks"
         @select="goSection"
         @select-sub="goSub"
         @select-queue="goQueue"
@@ -174,7 +169,7 @@
 </template>
 
 <script setup>
-import { components, useAgentScreen } from '@planetcrust/human-vue'
+import { components, hue, useAgentScreen } from '@planetcrust/human-vue'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -197,7 +192,7 @@ import {
   sectionIsChainWide,
 } from '../config/sectionBodies'
 import { rolesHeldBy, waitsOn } from '../config/approvals'
-import { stageSignoff } from '../config/gates'
+import { GATE_STATE_ICON, gateRoute, stageGateState } from '../config/gates'
 import { projectIcon, projectTile } from '../config/projects'
 import { userReads } from '../config/projectRoles'
 import {
@@ -212,6 +207,7 @@ import {
   STAGES,
   stageByKey,
   subOf,
+  withSignoff,
 } from '../config/stages'
 import { landingFor, toVersion, useConsoleStore, workingVersion } from '../stores/console'
 
@@ -269,7 +265,14 @@ const reads = area => userReads(roles.value, store.currentUserID, area)
 const navStages = computed(() =>
   STAGES.map(s => readableStage(s, reads)).filter(s => s.sections.length),
 )
-const navStage = computed(() => readableStage(stage.value, reads))
+// The stage's approval-gate standing, its own gate's and its sections'; see
+// stageGateState. 'none' while it carries no gate, or the gates are not in.
+const signoffState = computed(() =>
+  stageGateState(store.gatesFor(project.value)?.gates, stageKey.value),
+)
+const navStage = computed(() =>
+  withSignoff(readableStage(stage.value, reads), signoffState.value !== 'none'),
+)
 // A page of one section has no menu and sits in a centred column.
 const solo = computed(() => soloStage(stage.value))
 // A section, or a whole stage, the roles hide: the pane says so in its place.
@@ -304,11 +307,8 @@ useAgentScreen(() => {
   }
 })
 
-// Each stage's approval-gate standing on the open version, read again on
-// every section switch so an edit elsewhere that lapsed a sign-off shows;
-// the roles say what the viewer may do on a gate.
-const signoff = computed(() => stageSignoff(store.gatesFor(project.value)?.gates))
-
+// The gates are read again on every section switch, so an edit elsewhere
+// that lapsed a sign-off shows; the roles say what the viewer may do on one.
 watch(
   () => [project.value?.projectID, stageKey.value, sectionKey.value],
   ([id]) => {
@@ -416,6 +416,27 @@ const approvalsWaiting = computed(() => {
   ).length
 })
 
+// The Sign-off row's mark: the stage's gate standing.
+const MARK_TONE = {
+  signed: hue('teal').text,
+  awaiting: hue('amber').text,
+  'sent-back': hue('rose').text,
+  lapsed: hue('rose').text,
+  'not-requested': 'text-muted-color',
+}
+const marks = computed(() => {
+  const state = signoffState.value
+  if (state === 'none') return {}
+  return {
+    signoff: {
+      state,
+      icon: GATE_STATE_ICON[state],
+      tone: MARK_TONE[state],
+      label: t(`project.console.gates.states.${state}`),
+    },
+  }
+})
+
 const counts = computed(() =>
   hasManageNav(stageKey.value)
     ? {
@@ -511,7 +532,8 @@ watch(
 )
 
 // Normalise the route: no stage → the landing, once the chain's versions are
-// known; unknown stage → setup; no section → the first one, and a section
+// known; unknown stage → setup; a gate named in Setup › Approval Gates'
+// `panel` → where it is signed; no section → the first one, and a section
 // that moved → the one that holds it now.
 watch(
   [stageKey, stage, section, project, loadedId],
@@ -534,6 +556,8 @@ watch(
         params: { section: sectionKey.value || undefined },
       })
     if (!stage.value) return go('setup', undefined, true)
+    if (stageKey.value === 'setup' && sectionKey.value === 'gates' && route.query.panel)
+      return router.replace(gateRoute(projectId.value, String(route.query.panel)))
     const moved = !section.value && movedSection(stage.value.key, sectionKey.value)
     if (moved) return go(moved[0], moved[1], true, projectId.value, route.query)
     if (!section.value) {

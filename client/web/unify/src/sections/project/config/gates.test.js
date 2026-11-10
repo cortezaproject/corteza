@@ -4,6 +4,7 @@ import {
   canSign,
   DEFAULT_SETTINGS,
   gateChecks,
+  gateRoute,
   neededOf,
   orderGateKeys,
   regimeOf,
@@ -162,6 +163,38 @@ describe('stage sign-off', () => {
       govern: 'not-requested',
       manage: 'none',
       comply: 'sent-back',
+    })
+  })
+})
+
+describe('a stage holding section gates', () => {
+  it('reads as the gate in it that most needs attention, signed only once all are', () => {
+    const gates = [
+      { key: 'build', state: 'signed' },
+      { key: 'build.dataLayer', state: 'awaiting' },
+      { key: 'govern', state: 'awaiting' },
+      { key: 'govern.dpia', state: 'lapsed' },
+      { key: 'context.policies', state: 'signed' },
+    ]
+    expect(stageSignoff(gates)).toMatchObject({
+      build: 'awaiting',
+      govern: 'lapsed',
+      context: 'signed',
+      setup: 'none',
+    })
+  })
+})
+
+describe('gateRoute', () => {
+  it("lands a stage's gate on its Sign-off and a section's on the section", () => {
+    expect(gateRoute(7, 'build')).toEqual({
+      name: 'project.stage',
+      params: { projectId: '7', stage: 'build', section: 'signoff' },
+    })
+    expect(gateRoute('7', 'build.dataLayer').params).toEqual({
+      projectId: '7',
+      stage: 'build',
+      section: 'dataLayer',
     })
   })
 })

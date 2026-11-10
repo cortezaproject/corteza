@@ -2,7 +2,8 @@ import { reactive, ref, computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { readableError } from '../companion/shell'
 import { changeTypeOf } from '../config/approvals'
-import { canRaise, canSign } from '../config/gates'
+import { canRaise, canSign, sectionOfGate, stageOfGate } from '../config/gates'
+import { stageByKey } from '../config/stages'
 import { useConsoleStore } from '../stores/console'
 import { formatDate } from '../utils/time'
 import { useRoleText } from './useRoleText'
@@ -27,7 +28,12 @@ export function useGates(project, editable) {
   const userName = id => store.userById(id)?.name || String(id)
   const when = iso => formatDate(iso, locale.value)
 
-  const gateTitle = key => stageName(key)
+  // A stage's gate by the stage's name, a section's by the section's.
+  const gateTitle = key => {
+    const section = sectionOfGate(key)
+    const s = section && stageByKey(stageOfGate(key))?.sections.find(x => x.key === section)
+    return s ? t(s.labelKey) : stageName(stageOfGate(key))
+  }
 
   const stateLabel = state => t(`${BASE}.states.${state}`)
 

@@ -1,6 +1,7 @@
 import { defineAsyncComponent, h } from 'vue'
 import { sectionFilter } from './desk'
 import { SECTION_TYPES } from './requests'
+import { SIGNOFF, stageIndex } from './stages'
 
 const approvals = defineAsyncComponent(() => import('../components/approvals/ApprovalsInbox.vue'))
 
@@ -128,13 +129,19 @@ const BODIES = {
   },
 }
 
-export const sectionBody = (stage, section) => BODIES[stage]?.[section] || null
+// Every stage's Sign-off; see SIGNOFF.
+const signoff = defineAsyncComponent(() => import('../components/gates/StageSignoff.vue'))
+
+export const sectionBody = (stage, section) =>
+  BODIES[stage]?.[section] || (section === SIGNOFF.key && stageIndex(stage) >= 0 ? signoff : null)
 
 // Loads every section body's code ahead of use; a body whose code is in
 // renders in the same frame its section is picked.
 export const prefetchSectionBodies = () =>
   Promise.allSettled(
-    [...new Set(Object.values(BODIES).flatMap(Object.values))].map(c => c.__asyncLoader?.()),
+    [...new Set([...Object.values(BODIES).flatMap(Object.values), signoff])].map(c =>
+      c.__asyncLoader?.(),
+    ),
   )
 
 // Registers that show as cards or as a list.

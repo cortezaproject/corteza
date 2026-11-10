@@ -1,6 +1,7 @@
 <template>
   <div class="flex flex-col min-h-full" :data-test-id="`gate-panel-${gate.key}`">
     <PanelHeader
+      v-if="!embedded"
       :title="gateTitle(gate.key)"
       :subtitle="signedLine(gate)"
       :icon="stage?.icon"
@@ -34,12 +35,51 @@
       </template>
     </PanelHeader>
 
+    <!-- In a stage's Sign-off the pane names the section; the gate heads its own card -->
+    <CPanel
+      v-else
+      class="mb-4"
+      :icon="stage?.icon"
+      :hue="stage?.hue || 'gray'"
+      :title="gateTitle(gate.key)"
+      :description="signedLine(gate)"
+      :data-test-id="`gate-head-${gate.key}`"
+    >
+      <div class="flex flex-col gap-2">
+        <p class="text-sm text-color">{{ blurb }}</p>
+        <p class="text-xs text-muted-color">{{ basis }}</p>
+        <p v-if="metaOf(gate)" class="text-xs text-muted-color" data-test-id="gate-panel-meta">
+          {{ metaOf(gate) }}
+        </p>
+      </div>
+      <template #actions>
+        <StatusPill
+          :tone="GATE_STATE_TONE[gate.state]"
+          :icon="GATE_STATE_ICON[gate.state]"
+          data-test-id="gate-panel-state"
+        >
+          {{ stateLabel(gate.state) }}
+        </StatusPill>
+        <Button
+          v-for="a in actionsFor(gate)"
+          :key="a.key"
+          :label="a.label"
+          :icon="a.icon"
+          size="small"
+          :severity="a.secondary ? 'secondary' : undefined"
+          :variant="a.secondary ? 'outlined' : undefined"
+          :data-test-id="`gate-${a.key}-${gate.key}`"
+          @click="startAction(a.key, gate)"
+        />
+      </template>
+    </CPanel>
+
     <PanelBody>
       <div class="flex flex-col gap-4">
-        <CPanel :title="$t(`${BASE}.panel.covers`)">
+        <CPanel v-if="!embedded" :title="$t(`${BASE}.panel.covers`)">
           <div class="flex flex-col gap-2">
-            <p class="text-sm text-color">{{ $t(`${BASE}.catalogue.${gate.key}.blurb`) }}</p>
-            <p class="text-xs text-muted-color">{{ $t(`${BASE}.catalogue.${gate.key}.basis`) }}</p>
+            <p class="text-sm text-color">{{ blurb }}</p>
+            <p class="text-xs text-muted-color">{{ basis }}</p>
             <p class="text-xs text-muted-color" data-test-id="gate-panel-meta">
               {{ metaOf(gate) }}
             </p>
@@ -131,7 +171,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGates } from '../../composables/useGates'
 import { useRoleText } from '../../composables/useRoleText'
-import { GATE_STATE_ICON, GATE_STATE_TONE } from '../../config/gates'
+import { GATE_STATE_ICON, GATE_STATE_TONE, stageOfGate } from '../../config/gates'
 import { roleLook } from '../../config/projectRoles'
 import { stageByKey } from '../../config/stages'
 import PanelBody from '../shared/PanelBody.vue'
@@ -140,13 +180,16 @@ import StatusPill from '../StatusPill.vue'
 import GateNoteDialog from './GateNoteDialog.vue'
 import RequestEntry from './RequestEntry.vue'
 
-// One approval gate open in the Approval Gates pane: what it covers, every
-// request raised on it with who signed for which role, who signs it and the
-// rules they sign by. Requesting, signing and sending back sit in its header.
+// One approval gate: what it covers, every request raised on it with who
+// signed for which role, who signs it and the rules they sign by. Requesting,
+// signing and sending back sit in its header: an item header with a way back,
+// or, `embedded` in a stage's Sign-off, a card heading the gate that also
+// says what it covers.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   gate: { type: Object, required: true },
+  embedded: { type: Boolean, default: false },
 })
 
 defineEmits(['close'])
@@ -154,7 +197,7 @@ defineEmits(['close'])
 const BASE = 'project.console.gates'
 
 const { CCount, CEmptyState, CEntityLabel, CPanel } = components
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { roleName } = useRoleText()
 
 const WARN = hue('red').text
@@ -181,7 +224,16 @@ const {
   () => props.editable,
 )
 
-const stage = computed(() => stageByKey(props.gate.key))
+const stage = computed(() => stageByKey(stageOfGate(props.gate.key)))
+
+// What the gate covers and on what basis; a section without its own text says
+// so by its stage's.
+const catalogue = part =>
+  te(`${BASE}.catalogue.${props.gate.key}.${part}`)
+    ? t(`${BASE}.catalogue.${props.gate.key}.${part}`)
+    : t(`${BASE}.catalogue.${stageOfGate(props.gate.key)}.${part}`)
+const blurb = computed(() => catalogue('blurb'))
+const basis = computed(() => catalogue('basis'))
 
 const requests = computed(() => (view.value?.requests || []).filter(r => r.gate === props.gate.key))
 

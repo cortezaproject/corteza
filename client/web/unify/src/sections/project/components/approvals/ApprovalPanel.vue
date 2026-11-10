@@ -225,6 +225,7 @@ import { useChangeTypes } from '../../composables/useChangeTypes'
 import { useGates } from '../../composables/useGates'
 import { useRoleText } from '../../composables/useRoleText'
 import { changeTypeOf, decisionClock } from '../../config/approvals'
+import { gateRoute as gateRouteOf, stageOfGate } from '../../config/gates'
 import { roleLook } from '../../config/projectRoles'
 import { SLA_TEXT } from '../../config/sla'
 import { stageByKey } from '../../config/stages'
@@ -300,7 +301,7 @@ onMounted(() => {
   if (!store.rolesFor(version.value).length) store.loadRoles(version.value).catch(() => {})
 })
 
-const stage = computed(() => stageByKey(props.item.gate))
+const stage = computed(() => stageByKey(stageOfGate(props.item.gate)))
 
 const gate = computed(() => view.value?.gates.find(g => g.key === props.item.gate) || null)
 
@@ -460,13 +461,6 @@ const submit = async action => {
   emit('changed')
 }
 
-const gateRoute = computed(() => ({
-  name: 'project.stage',
-  params: {
-    projectId: String(props.item.versionID),
-    stage: 'setup',
-    section: 'gates',
-  },
-  query: { panel: props.item.gate },
-}))
+// Where the request's gate is signed: its stage's Sign-off, or its section.
+const gateRoute = computed(() => gateRouteOf(props.item.versionID, props.item.gate))
 </script>

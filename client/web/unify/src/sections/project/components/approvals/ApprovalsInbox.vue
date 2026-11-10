@@ -223,6 +223,7 @@ import {
   waitsOn,
   WINDOWS,
 } from '../../config/approvals'
+import { stageOfGate } from '../../config/gates'
 import { CARD_MIN_WIDTH } from '../../config/projects'
 import { textMatches } from '../../config/registerFilters'
 import { SLA_TEXT } from '../../config/sla'
@@ -439,7 +440,7 @@ const rows = computed(() =>
     key: rowKey(r),
     id: r.id,
     state: r.state,
-    stage: stageByKey(r.gate),
+    stage: stageByKey(stageOfGate(r.gate)),
     title: markdownLine(r.note) || t(`${BASE}.line.title`, { gate: gateTitle(r.gate) }),
     sub: subOf(r),
     waitsOnMe: waitsOn(r, store.currentUserID, meOf(r)),

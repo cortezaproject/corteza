@@ -357,6 +357,30 @@ export const DESK = {
 
 const OUTSIDE = [PUBLISH, CHANGELOG]
 
+// A stage's Sign-off: the stage's own approval gate and the gates on its
+// sections, under its own heading after the stage's sections. It is a view
+// over the stage, read whenever one of its sections is, and listed while the
+// stage carries a gate.
+export const SIGNOFF = {
+  ...section('signoff', 'pi-check-circle', 'emerald', 'signoff'),
+  view: true,
+}
+
+const SIGNOFF_GROUP = { key: 'signoff', labelKey: 'project.console.groups.signoff' }
+
+const isStage = stage => !!stage && STAGES.some(s => s.key === stage.key)
+
+// `stage` with its Sign-off listed after its sections when `gated` and it
+// shows any section.
+export const withSignoff = (stage, gated) =>
+  gated && isStage(stage) && stage.sections.length
+    ? {
+        ...stage,
+        groups: [...(stage.groups || []), SIGNOFF_GROUP],
+        sections: [...stage.sections, SIGNOFF],
+      }
+    : stage
+
 // Whether `stage` is a page of one section, shown without a section menu.
 export const soloStage = stage => stage?.sections?.length === 1
 
@@ -364,13 +388,15 @@ export const stageByKey = key =>
   STAGES.find(s => s.key === key) || OUTSIDE.find(s => s.key === key) || null
 
 // The section of `stage` a route names by `key`: a page of one section is its
-// only one, named by no key; any other stage's by its key.
+// only one, named by no key; any other stage's by its key, its Sign-off
+// included whether or not the nav lists it yet.
 export const sectionOf = (stage, key) =>
   soloStage(stage)
     ? key
       ? null
       : stage.sections[0]
-    : stage?.sections.find(s => s.key === key) || null
+    : stage?.sections.find(s => s.key === key) ||
+      (key === SIGNOFF.key && isStage(stage) ? SIGNOFF : null)
 
 // The route's section param for section `key` of the stage keyed `stageKey`;
 // a page of one section takes none.

@@ -128,26 +128,60 @@ func (svc *project) loadGatedDraft(ctx context.Context, projectID uint64, aProps
 	return p, nil
 }
 
-// Gates is a version's gates, where each stands and every request raised. Its
-// readers are those whose roles read Setup › Approval gates and those who may
-// raise or sign one of the gates.
+// Gates is a version's gates, where each stands and every request raised.
+// Those whose roles read Setup › Approval gates, or who may raise or sign one
+// of the gates, see them all; anyone else sees the gates on what their roles
+// read, with those gates' requests, and is refused when that is none.
 func (svc *project) Gates(ctx context.Context, projectID uint64) (*types.ProjectGateView, error) {
 	p, err := svc.loadGated(ctx, projectID, &projectActionProps{})
 	if err != nil {
 		return nil, err
 	}
 
-	if !ReadsProjectSection(ctx, p.ID, "setup.gates") {
-		c, err := svc.gateCallerOn(ctx, p)
-		if err != nil {
-			return nil, err
-		}
-		if !c.actsOn(p.Config.GateSet()) {
-			return nil, ProjectErrNotAllowedToRead()
-		}
+	view, err := svc.gateView(ctx, p)
+	if err != nil || ReadsProjectSection(ctx, p.ID, "setup.gates") {
+		return view, err
 	}
 
-	return svc.gateView(ctx, p)
+	c, err := svc.gateCallerOn(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	if c.actsOn(p.Config.GateSet()) {
+		return view, nil
+	}
+
+	kept := view.Gates[:0]
+	for _, g := range view.Gates {
+		if ReadsProjectSection(ctx, p.ID, gateAreas(g.Key)...) {
+			kept = append(kept, g)
+		}
+	}
+	if len(kept) == 0 {
+		return nil, ProjectErrNotAllowedToRead()
+	}
+
+	requests := view.Requests[:0]
+	for _, r := range view.Requests {
+		if slices.ContainsFunc(kept, func(g *types.ProjectGate) bool { return g.Key == r.Gate }) {
+			requests = append(requests, r)
+		}
+	}
+	view.Gates, view.Requests = kept, requests
+	return view, nil
+}
+
+// gateAreas are the console areas reading which shows gate key: its section,
+// or any section of its stage.
+func gateAreas(key string) []string {
+	if types.GateSection(key) != "" {
+		return []string{key}
+	}
+	out := make([]string, 0, len(types.ProjectStageSections[key]))
+	for _, section := range types.ProjectStageSections[key] {
+		out = append(out, key+"."+section)
+	}
+	return out
 }
 
 // actsOn reports whether the caller may raise or sign any of g's gates.

@@ -46,6 +46,10 @@ roles:
 console:
   notFound: This project does not exist, or you cannot open it.
   step: STEP {n}
+  stepOf: '{label} (step {n} of {total})'
+  stepStates:
+    done: Completed
+    current: Current
   publish: Publish
   changelog: Change log
   readOnly: '{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes.'
@@ -419,6 +423,13 @@ console:
       yours: You sent this request, so you cannot decide it for this role. {names} must decide.
       yoursAlone: You sent this request, so you cannot decide it for this role, and nobody else holds it. Name another holder in "Project roles and members".
       shared: Any one holder can decide
+  signoff:
+    lead: What {stage} needs signed before this version of {project} can be published, and who signs it. A gate on one of its sections is signed on that section.
+    loadFailed: The sign-off for this stage could not be loaded.
+    none: '{stage} carries no approval gate on this version. Which stages and sections need a sign-off is set in Setup › Approval Gates.'
+    sections:
+      title: Section gates
+      lead: Gates on sections of {stage}. Each is raised and signed on its own section.
   gates:
     lead: Nothing on {project} reaches production until every gate below is signed for the version as it stands. Who may ask for a sign-off and who may give one is set on each role in "Project roles and members".
     counts: '{signed} of {total} gates signed'
@@ -681,6 +692,7 @@ console:
     guides: Guides
     settings: Settings
     log: Activity
+    signoff: Before publishing
   navLabels:
     pages: Native app
   subs:
@@ -7776,10 +7788,12 @@ console:
     gdpr: GDPR
     publish: Publish
     changelog: Change log
+    signoff: Sign-off
   leads:
     summary: "The details {project} was created with, its standing under the GDPR and its quality management system. Each version keeps its own: a change here changes only the version you are on."
     members: The roles a person can hold on {project}, what each one may do, and who holds it. One person may hold several roles here, and a different role on another project.
     gates: Which changes need a sign-off before they take effect, and from whom.
+    signoff: What this stage needs signed before the draft can be published, and who signs it.
     auth: How people prove who they are on this project — the organisation's sign-in policy, which every project shares.
     encryption: "How this project's data is protected in transit and at rest — reported by the {'@'}Human server, or declared by your organisation where the server cannot see it."
     aiProviders: The AI providers this project's agents may run on, and the Project AI a new agent starts on.
