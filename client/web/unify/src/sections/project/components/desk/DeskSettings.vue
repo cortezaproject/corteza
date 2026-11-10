@@ -18,34 +18,36 @@
         @click="confirming = true"
       />
     </Teleport>
-    <SectionLead :text="$t(`${S}.${tab}.lead`)" />
-    <DeskSlaPolicies
-      v-if="tab === 'sla'"
-      :sla="draft.sla"
-      :editable="canEdit"
-      @update="draft.sla = $event"
-    >
-      <template #after-standard>
-        <DeskApprovalTargets
-          :approvals="draft.approvals"
-          :editable="canEdit"
-          @update="draft.approvals = $event"
-        />
-      </template>
-    </DeskSlaPolicies>
-    <DeskQueues
-      v-else-if="tab === 'queues'"
-      :queues="draft.queues"
-      :editable="canEdit"
-      @update="draft.queues = $event"
-    />
-    <DeskAdvisor
-      v-else-if="tab === 'intake'"
-      :advisor="draft.advisor"
-      :editable="canEdit"
-      @update="draft.advisor = $event"
-    />
-    <DeskChangeLog v-else />
+    <PanelBody class="flex flex-col gap-3 lg:gap-4">
+      <SectionLead :text="$t(`${S}.${tab}.lead`)" />
+      <DeskSlaPolicies
+        v-if="tab === 'sla'"
+        :sla="draft.sla"
+        :editable="canEdit"
+        @update="draft.sla = $event"
+      >
+        <template #after-standard>
+          <DeskApprovalTargets
+            :approvals="draft.approvals"
+            :editable="canEdit"
+            @update="draft.approvals = $event"
+          />
+        </template>
+      </DeskSlaPolicies>
+      <DeskQueues
+        v-else-if="tab === 'queues'"
+        :queues="draft.queues"
+        :editable="canEdit"
+        @update="draft.queues = $event"
+      />
+      <DeskAdvisor
+        v-else-if="tab === 'intake'"
+        :advisor="draft.advisor"
+        :editable="canEdit"
+        @update="draft.advisor = $event"
+      />
+      <DeskChangeLog v-else />
+    </PanelBody>
 
     <CDialog
       v-model:visible="confirming"
@@ -100,6 +102,7 @@ import { useI18n } from 'vue-i18n'
 import { advisorSettings, approvalTargets, deskChanges, slaSettings } from '../../config/sla'
 import { useConsoleStore } from '../../stores/console'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelTabs from '../shared/PanelTabs.vue'
 import SaveStatus from '../shared/SaveStatus.vue'
 import SectionLead from '../shared/SectionLead.vue'
