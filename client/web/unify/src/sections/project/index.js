@@ -39,7 +39,8 @@ export default {
     },
     {
       // `stage` is a stage key, or `publish` / `changelog` / `operations`,
-      // which share the shell but sit outside the six-step sequence.
+      // which share the shell but sit outside the six-step sequence. A page
+      // of one section (`publish`, `changelog`) takes no `section`.
       path: '/projects/:projectId/:stage/:section?',
       name: 'project.stage',
       component: () => import('./views/ProjectShell.vue'),

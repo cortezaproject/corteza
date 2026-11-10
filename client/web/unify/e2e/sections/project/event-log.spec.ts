@@ -127,7 +127,8 @@ test.describe.serial('the event log', () => {
   // the project's colour under Setup, each by its author with an avatar, the
   // changed key in words behind the chevron.
   test('the change log shows its changes in the event log rows', async ({ page }) => {
-    await open(page, `/projects/${projectID}/changelog/changelog`, 'changelog-list')
+    await open(page, `/projects/${projectID}/changelog`, 'changelog-list')
+    await expect(page).toHaveURL(new RegExp(`/projects/${projectID}/changelog$`))
 
     const module = page.locator('[data-kind="compose:module"][data-action="create"]')
     await expect(module).toHaveAttribute('data-area', 'build.dataLayer')

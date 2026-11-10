@@ -204,6 +204,8 @@ import {
   paneLook,
   readableStage,
   readsSectionOf,
+  sectionOf,
+  sectionParam,
   soloStage,
   STAGES,
   stageByKey,
@@ -216,8 +218,9 @@ import { landingFor, toVersion, useConsoleStore, workingVersion } from '../store
 // Service Desk, which the top bar links to. `projectId` is one revision of a chain; the version picker
 // moves between revisions. Route params carry the stage and section; with no
 // stage the project lands per `landingFor`, an unknown stage falls back to
-// Setup, a missing section to the stage's first. A section with sub-items
-// shows the one the `sub` query names.
+// Setup, a missing or unknown section to the stage's first. A page of one
+// section (Publish, the change log) has no section in its route. A section
+// with sub-items shows the one the `sub` query names.
 const { CViewContainer, CEmptyState, CLoadingState, CSegmented } = components
 
 const route = useRoute()
@@ -232,8 +235,10 @@ const projectId = computed(() => String(route.params.projectId || ''))
 const project = computed(() => store.projectById(projectId.value))
 const stageKey = computed(() => String(route.params.stage || ''))
 const stage = computed(() => stageByKey(stageKey.value))
-const sectionKey = computed(() => String(route.params.section || ''))
-const section = computed(() => stage.value?.sections.find(s => s.key === sectionKey.value) || null)
+const routeSection = computed(() => String(route.params.section || ''))
+const section = computed(() => sectionOf(stage.value, routeSection.value))
+// The section shown, by key; the route's when it names none of the stage's.
+const sectionKey = computed(() => section.value?.key || routeSection.value)
 const body = computed(() => sectionBody(stageKey.value, sectionKey.value))
 // Whether the section body's code has loaded; see prefetchSectionBodies.
 const bodyReady = ref(false)
@@ -434,7 +439,8 @@ const headerLead = computed(() =>
 
 const go = (stageKey, sectionKey, replace = false, id = projectId.value, query = undefined) => {
   const params = { projectId: id, stage: stageKey }
-  if (sectionKey) params.section = sectionKey
+  const section = sectionParam(stageKey, sectionKey)
+  if (section) params.section = section
   return router[replace ? 'replace' : 'push']({ name: 'project.stage', params, query })
 }
 
@@ -444,12 +450,7 @@ const goSection = key => go(stageKey.value, key)
 // What a section with sub-items is told: the one shown, and how to show another.
 const subProps = computed(() => (subKey.value ? { sub: subKey.value, onSelectSub: goSub } : {}))
 
-const goSub = key =>
-  router.push({
-    name: 'project.stage',
-    params: { projectId: projectId.value, stage: stageKey.value, section: sectionKey.value },
-    query: { sub: key },
-  })
+const goSub = key => go(stageKey.value, sectionKey.value, false, projectId.value, { sub: key })
 
 // A queue row: its category, showing that queue.
 const goQueue = (key, queue) => go(stageKey.value, key, false, projectId.value, { sub: queue })

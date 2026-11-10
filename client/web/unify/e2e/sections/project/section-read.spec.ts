@@ -154,7 +154,9 @@ test.describe.serial('a project section the role cannot read', () => {
     await expect(byTestId(page, 'ais-picker-group-agent-restricted')).toBeVisible()
     await expect(byTestId(page, 'ais-picker-group-chatbot-restricted')).toHaveCount(0)
 
+    // A section named on a page of one section is unknown, and lands on the page.
     await page.goto(`/projects/${projectID}/publish/publish`)
+    await expect(page).toHaveURL(new RegExp(`/projects/${projectID}/publish$`))
     await expect(byTestId(page, 'publish-step-approval-toggle')).toHaveAttribute(
       'aria-expanded',
       'true',

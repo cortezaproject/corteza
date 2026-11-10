@@ -2,6 +2,7 @@ import yaml from 'js-yaml'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { sectionOf, stageByKey } from './stages'
 import {
   advanceNote,
   areaRoute,
@@ -160,8 +161,11 @@ describe('comply catalogue', () => {
     const areas = new Set(
       obligations.flatMap(o => o.sections.flatMap(s => s.rows.map(r => r.area).filter(Boolean))),
     )
-    for (const a of areas) expect(areaRoute(a), a).toMatchObject({ section: a.split('.')[1] })
-    expect(areaRoute('publish.changelog')).toEqual({ stage: 'changelog', section: 'changelog' })
+    for (const a of areas) {
+      const { stage, section } = areaRoute(a)
+      expect(sectionOf(stageByKey(stage), section)?.key, a).toBe(a.split('.')[1])
+    }
+    expect(areaRoute('publish.changelog')).toEqual({ stage: 'changelog' })
     expect(areaRoute('')).toBeNull()
   })
 })

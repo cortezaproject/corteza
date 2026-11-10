@@ -564,7 +564,7 @@ const liveRoute = computed(() => ({
 
 const changelogRoute = computed(() => ({
   name: 'project.stage',
-  params: { projectId: String(props.project.projectID), stage: 'changelog', section: 'changelog' },
+  params: { projectId: String(props.project.projectID), stage: 'changelog' },
 }))
 
 const inboxRoute = computed(() => ({

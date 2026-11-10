@@ -361,6 +361,20 @@ export const soloStage = stage => stage?.sections?.length === 1
 export const stageByKey = key =>
   STAGES.find(s => s.key === key) || OUTSIDE.find(s => s.key === key) || null
 
+// The section of `stage` a route names by `key`: a page of one section is its
+// only one, named by no key; any other stage's by its key.
+export const sectionOf = (stage, key) =>
+  soloStage(stage)
+    ? key
+      ? null
+      : stage.sections[0]
+    : stage?.sections.find(s => s.key === key) || null
+
+// The route's section param for section `key` of the stage keyed `stageKey`;
+// a page of one section takes none.
+export const sectionParam = (stageKey, key) =>
+  soloStage(stageByKey(stageKey)) ? undefined : key || undefined
+
 export const stageIndex = key => STAGES.findIndex(s => s.key === key)
 
 // The matrix area a stage's section is read through, "<stage>.<section>";

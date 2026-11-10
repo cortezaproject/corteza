@@ -241,7 +241,7 @@ export const coverageOf = sections => {
 export const areaRoute = area => {
   const [stage, section] = String(area || '').split('.')
   if (!stage || !section) return null
-  if (stage === 'publish' && section === 'changelog') return { stage: 'changelog', section }
+  if (stage === 'publish' && section === 'changelog') return { stage: 'changelog' }
   return { stage, section }
 }
 

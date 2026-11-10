@@ -12,6 +12,8 @@ import {
   readableStage,
   readsSectionOf,
   sectionAreaOf,
+  sectionOf,
+  sectionParam,
   soloStage,
   STAGES,
   stageByKey,
@@ -370,5 +372,31 @@ describe('soloStage', () => {
     expect(STAGES.filter(soloStage)).toEqual([])
     expect(soloStage(DESK)).toBe(false)
     expect(soloStage(null)).toBe(false)
+  })
+})
+
+describe('sectionOf', () => {
+  it('names a page of one section by no key, and treats any key as unknown', () => {
+    expect(sectionOf(PUBLISH, '')?.key).toBe('publish')
+    expect(sectionOf(CHANGELOG, '')?.key).toBe('changelog')
+    expect(sectionOf(PUBLISH, 'publish')).toBeNull()
+  })
+
+  it('names a section of any other stage by its key', () => {
+    const setup = stageByKey('setup')
+    expect(sectionOf(setup, setup.sections[1].key)).toBe(setup.sections[1])
+    expect(sectionOf(setup, '')).toBeNull()
+    expect(sectionOf(setup, 'nope')).toBeNull()
+    expect(sectionOf(null, 'members')).toBeNull()
+  })
+})
+
+describe('sectionParam', () => {
+  it('gives a page of one section no param, and any other stage its key', () => {
+    expect(sectionParam('publish', 'publish')).toBeUndefined()
+    expect(sectionParam('changelog', 'changelog')).toBeUndefined()
+    expect(sectionParam('setup', 'members')).toBe('members')
+    expect(sectionParam('setup', '')).toBeUndefined()
+    expect(sectionParam('operations', 'approvals')).toBe('approvals')
   })
 })
