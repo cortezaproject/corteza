@@ -306,3 +306,7 @@ go-oauth2's `ValidationAuthorizeRequest` defaults a missing `code_challenge_meth
 ### A chain's root row stores no root, and the service tests share one SQLite
 
 A project chain's root row holds `root_project_id` NULL (Go reads 0), so `root_project_id NOT IN (subquery)` is never true for it and a `COALESCE(NULLIF(root_project_id, 0), id)` key matched rows it should not under SQLite; the `liveOrHead` list filter (`store/adapters/rdbms/filter.go`) uses a correlated `NOT EXISTS` on plain columns instead. The project service tests (`newTestProjectRevisionService`) all write into one in-memory SQLite, and a plain `SearchProjects` there is paged, so a list test filters by its own `ProjectID`s. `svc.DeleteByID` on a draft made with the fake namespace cloner also deletes its parent (they share the namespace); a test discarding a draft sets `DeletedAt` and calls `store.UpdateProject`.
+
+## Deleting a setting row can leave `/settings/current` on the old value
+
+`PATCH /system/settings/` with an entry that has no `value` deletes the row, but the in-memory current settings can keep what it held: after deleting `compose.ui.record-toolbar` and `compose.ui.sidebar` rows, `GET /system/settings/current` still returned the deleted flags, and the webapp acted on them. To turn a setting back off in a live check, write the off value (`{"hideNew": false}`), as the admin forms do, then delete the row if it should not stay. Backlog b3a5258ea.
