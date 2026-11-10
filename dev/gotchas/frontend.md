@@ -251,3 +251,7 @@ The API sends `config: { simple: { title, link } }` (keyed by `kind`), and `syst
 ### A section sidebar's content is unmounted while it is folded
 
 `CSidebar` is a PrimeVue `Drawer`, which renders its content only while visible. A `<Teleport>` aimed at an element inside a section's sidebar therefore loses its target whenever the sidebar folds, or on a first visit to a section whose sidebar starts folded. The page then throws `Cannot read properties of null (reading 'emitsOptions')` and stops rendering half-way. Put the content in the sidebar component itself, sharing state through a store or a composable (the Assistant's conversation list is `CAgentConversations` over `useConversationList`), never a teleport from the page.
+
+### A DataTable's `row-class` is a function, never a string
+
+PrimeVue's `DataTable` calls `rowClass(row)` for every row, so `row-class="cursor-pointer"` throws `this.rowClass is not a function` and the list renders nothing. Pass `:row-class="() => 'cursor-pointer'"`, or `:row-class="r => …"` when it depends on the row. A unit test that mounts the list with `DataTable` registered (`global: { components: { Column, DataTable } }`) catches it; one that stubs the table does not.
