@@ -9,7 +9,7 @@
   <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="gate-register">
     <SectionLead :text="$t('project.console.gates.lead', { project: project.name })">
       <span
-        v-if="view"
+        v-if="gateView"
         class="text-xs text-muted-color whitespace-nowrap"
         data-test-id="gates-counts"
       >
@@ -25,7 +25,7 @@
       >
         <CompanionLauncher :flow="FLOW" :project="project" :editable="editable" />
         <StatusPill
-          v-if="view"
+          v-if="gateView"
           class="ml-auto"
           :tone="readiness.tone"
           :icon="readiness.icon"
@@ -51,7 +51,7 @@
       {{ $t('project.console.gates.loadFailed') }}
     </CEmptyState>
 
-    <template v-else-if="view">
+    <template v-else-if="gateView">
       <CPanel
         :title="$t(`project.console.gates.readiness.${isDraft ? 'title' : 'titlePublished'}`)"
         data-test-id="gates-readiness"
@@ -94,10 +94,69 @@
         </div>
       </CPanel>
 
-      <section>
+      <CPanel v-if="view === 'list'" flush>
+        <DataTable
+          :pt="LIST_PT"
+          :value="gateView.gates"
+          data-key="key"
+          row-hover
+          :row-class="() => 'cursor-pointer'"
+          data-test-id="gates-table"
+          @row-click="open($event.data.key)"
+        >
+          <Column :header="$t(`${BASE}.columns.gate`)">
+            <template #body="{ data: g }">
+              <CEntityLabel
+                class="min-w-48"
+                size="sm"
+                :icon="stageByKey(g.stage)?.icon"
+                :hue="stageByKey(g.stage)?.hue || 'gray'"
+                :title="gateTitle(g.key)"
+                :subtitle="signedLine(g)"
+                :data-test-id="`gate-row-${g.key}`"
+              />
+            </template>
+          </Column>
+          <Column :header="$t(`${BASE}.columns.state`)">
+            <template #body="{ data: g }">
+              <div class="w-max">
+                <StatusPill
+                  :tone="GATE_STATE_TONE[g.state]"
+                  :icon="GATE_STATE_ICON[g.state]"
+                  :data-test-id="`gate-row-state-${g.key}`"
+                >
+                  {{ stateLabel(g.state) }}
+                </StatusPill>
+              </div>
+            </template>
+          </Column>
+          <Column :header="$t(`${BASE}.columns.signatories`)">
+            <template #body="{ data: g }">
+              <div class="flex flex-wrap gap-1.5">
+                <CTypeChip
+                  v-for="role in g.signatories"
+                  :key="role"
+                  v-tooltip.bottom="signatoryTip(g, role)"
+                  :icon="SIGNATORY_ICON[signatoryState(g, role)]"
+                  :data-state="signatoryState(g, role)"
+                >
+                  {{ signatoryLabel(g, role) }}
+                </CTypeChip>
+              </div>
+            </template>
+          </Column>
+          <Column :header="$t(`${BASE}.columns.basis`)">
+            <template #body="{ data: g }">
+              <span class="text-sm whitespace-normal break-words">{{ basisOf(g.key) }}</span>
+            </template>
+          </Column>
+        </DataTable>
+      </CPanel>
+
+      <section v-else>
         <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS">
           <CCard
-            v-for="g in view.gates"
+            v-for="g in gateView.gates"
             :key="g.key"
             :title="gateTitle(g.key)"
             :subtitle="signedLine(g)"
@@ -152,7 +211,7 @@ import {
   stageSignoff,
   STEP_ICON,
 } from '../../config/gates'
-import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { STAGE_KEYS } from '../../config/projectRoles'
 import { stageByKey } from '../../config/stages'
 import { useCompanionStore } from '../../stores/companion'
@@ -163,12 +222,13 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import GatePanel from './GatePanel.vue'
 
 // Setup › Approval Gates: what a version must have signed before it can be
-// published, as a stepper over the stages and a card per gate. A card opens
+// published, as a stepper over the stages and a card or a row per gate. A card opens
 // the gate's panel, where its requests are raised, signed and sent back. The
 // gate set changes through the companion.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
+  view: { type: String, default: 'cards' },
 })
 
 // The shell's other section props are not used.
@@ -177,7 +237,7 @@ defineOptions({ inheritAttrs: false })
 const FLOW = '1.2'
 const BASE = 'project.console.gates'
 
-const { CCard, CCardGrid, CEmptyState, CPanel, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CTypeChip } = components
 const { t } = useI18n()
 const store = useConsoleStore()
 const companion = useCompanionStore()
@@ -186,12 +246,12 @@ const paneToolbar = inject('projectPaneToolbar', null)
 
 const { openId, open, close } = useOpenPanel()
 
-const openGate = computed(() => view.value?.gates.find(g => g.key === openId.value) || null)
+const openGate = computed(() => gateView.value?.gates.find(g => g.key === openId.value) || null)
 
 const loading = ref(true)
 const failed = ref(false)
 const {
-  view,
+  view: gateView,
   gateTitle,
   stateLabel,
   signedLine,
@@ -253,10 +313,10 @@ const STATE_TEXT = {
 }
 
 const coverage = computed(() => {
-  const states = stageSignoff(view.value?.gates)
+  const states = stageSignoff(gateView.value?.gates)
   return STAGE_KEYS.map(stage => {
     const state = states[stage]
-    const gates = (view.value?.gates || []).filter(g => stageOfGate(g.key) === stage)
+    const gates = (gateView.value?.gates || []).filter(g => stageOfGate(g.key) === stage)
     return {
       stage,
       state,
@@ -287,21 +347,21 @@ const isDraft = computed(() => props.project.status === 'draft')
 // version past its draft already went live.
 const readiness = computed(() => {
   if (!isDraft.value) return { key: 'published', tone: 'live', icon: 'pi pi-check-circle' }
-  return view.value?.ready
+  return gateView.value?.ready
     ? { key: 'ready', tone: 'live', icon: 'pi pi-check' }
     : { key: 'blocked', tone: 'blocked', icon: 'pi pi-lock' }
 })
 
 const readinessNote = computed(() => {
-  if (!view.value) return ''
+  if (!gateView.value) return ''
   if (!isDraft.value) return t(`${BASE}.readiness.publishedNote`)
-  if (view.value.ready) return t(`${BASE}.readiness.allSigned`)
-  const open = view.value.gates.filter(g => g.state !== 'signed').length
+  if (gateView.value.ready) return t(`${BASE}.readiness.allSigned`)
+  const open = gateView.value.gates.filter(g => g.state !== 'signed').length
   return t(`${BASE}.readiness.unsigned`, { count: open }, open)
 })
 
 const countsLabel = computed(() => {
-  const gates = view.value?.gates || []
+  const gates = gateView.value?.gates || []
   const signed = gates.filter(g => g.state === 'signed').length
   return t(`${BASE}.counts`, { signed, total: gates.length })
 })

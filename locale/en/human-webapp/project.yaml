@@ -419,6 +419,11 @@ console:
     actionFailed: That did not go through. Try again, or reload the page.
     progress: '{n} of {of} signed'
     needs: 'Needs {n} signature | Needs {n} of {of} signatures'
+    columns:
+      gate: Gate
+      state: State
+      signatories: Who signs
+      basis: Standards it answers to
     panel:
       back: All gates
       covers: What this gate covers
