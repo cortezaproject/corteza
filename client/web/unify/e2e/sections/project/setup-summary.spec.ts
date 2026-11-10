@@ -29,13 +29,14 @@ test.describe.serial('Setup › Project Summary', () => {
     const path = `/projects/${id}/setup/summary`
     await expect(async () => {
       if (!page.url().includes(path)) await page.goto(path)
-      await expect(byTestId(page, 'summary-project')).toBeVisible({ timeout: 10000 })
+      await expect(byTestId(page, 'summary-details')).toBeVisible({ timeout: 10000 })
     }).toPass({ timeout: 60000 })
   }
 
   const save = async (page: Page) => {
     await byTestId(page, 'summary-save').click()
-    await expect(byTestId(page, 'summary-save-bar')).toHaveCount(0)
+    await expect(byTestId(page, 'panel-status')).toHaveAttribute('data-status', 'saved')
+    await expect(byTestId(page, 'summary-save')).toBeDisabled()
   }
 
   const card = (page: Page) => byTestId(page, `project-card-${liveID}`)

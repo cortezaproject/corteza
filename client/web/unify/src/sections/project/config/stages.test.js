@@ -124,7 +124,7 @@ describe('STAGES', () => {
   // Every stage but Manage lists its steps under headings, each heading's
   // steps together and in the colour key's hue for the heading's concern.
   it.each([
-    ['setup', ['project', 'access', 'ai', 'providers', 'housekeeping']],
+    ['setup', ['overview', 'access', 'ai', 'providers', 'housekeeping']],
     ['context', ['rules', 'privacy', 'risk']],
     ['build', ['data', 'automation', 'ai', 'access', 'interface', 'guides']],
     ['govern', ['privacy', 'ai', 'riskControls']],

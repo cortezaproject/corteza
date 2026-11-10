@@ -4,11 +4,34 @@
       {{ $t(`${S}.readOnly`) }}
     </CNotice>
 
-    <div class="flex flex-wrap items-center gap-3">
-      <CSegmented v-model="tab" :options="tabs" option-value="key" test-id="summary-tab" />
-    </div>
+    <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
+      <PanelTabs v-model="tab" :tabs="tabs" test-id="summary" />
+    </Teleport>
+    <Teleport v-if="canEdit" :to="paneActions" :disabled="!paneActions" defer>
+      <SaveStatus
+        :status="status"
+        :saved-at="savedAt"
+        :dirty="dirty"
+        :error="saveError"
+        @retry="save"
+      />
+      <Button
+        :label="$t('project.console.panel.save')"
+        icon="pi pi-check"
+        size="small"
+        :disabled="!dirty || problems.length > 0"
+        :loading="status === 'saving'"
+        data-test-id="summary-save"
+        @click="save"
+      />
+    </Teleport>
 
-    <CPanel v-if="tab === 'project'" class="max-w-3xl" data-test-id="summary-project">
+    <CPanel
+      v-if="tab === 'details'"
+      class="max-w-3xl"
+      role="tabpanel"
+      data-test-id="summary-details"
+    >
       <div class="flex flex-col gap-4">
         <CFormGroup
           input-id="summary-name"
@@ -65,7 +88,12 @@
       </div>
     </CPanel>
 
-    <CPanel v-else-if="tab === 'privacy'" class="max-w-3xl" data-test-id="summary-privacy">
+    <CPanel
+      v-else-if="tab === 'privacy'"
+      class="max-w-3xl"
+      role="tabpanel"
+      data-test-id="summary-privacy"
+    >
       <div class="flex flex-col gap-4">
         <p class="m-0 text-description">{{ $t(`${S}.privacy.lead`) }}</p>
         <CFormGroup
@@ -177,7 +205,7 @@
       </div>
     </CPanel>
 
-    <CPanel v-else class="max-w-5xl" data-test-id="summary-qms">
+    <CPanel v-else class="max-w-5xl" role="tabpanel" data-test-id="summary-qms">
       <div class="flex flex-col gap-4">
         <div class="flex flex-wrap items-start gap-3">
           <PartHeading
@@ -195,29 +223,6 @@
           class="w-full font-mono text-sm leading-relaxed"
           :aria-label="$t(`${S}.qms.title`)"
           data-test-id="summary-qms-text"
-        />
-      </div>
-    </CPanel>
-
-    <CPanel v-if="dirty" class="sticky bottom-0" data-test-id="summary-save-bar">
-      <div class="flex flex-wrap items-center gap-3">
-        <span class="flex-1 min-w-48 text-item-title">{{ $t(`${S}.unsaved`) }}</span>
-        <Button
-          :label="$t(`${S}.discard`)"
-          severity="secondary"
-          outlined
-          size="small"
-          :disabled="saving"
-          data-test-id="summary-discard"
-          @click="reset"
-        />
-        <Button
-          :label="$t(`${S}.save`)"
-          size="small"
-          :loading="saving"
-          :disabled="problems.length > 0"
-          data-test-id="summary-save"
-          @click="save"
         />
       </div>
     </CPanel>
@@ -242,7 +247,9 @@ import {
 } from '../../config/projectSummary'
 import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
+import PanelTabs from '../shared/PanelTabs.vue'
 import PartHeading from '../shared/PartHeading.vue'
+import SaveStatus from '../shared/SaveStatus.vue'
 
 // Setup › Project Summary: the version's name, description, domain, tile and
 // labels; its role under the GDPR and its Data Protection Officer, picked
@@ -255,15 +262,16 @@ const props = defineProps({
 
 const S = 'project.console.summary'
 
-const { CInputLabel, CInputSelect, CNotice, CPanel, CPill, CSegmented, CUserAvatar } = components
+const { CInputLabel, CInputSelect, CNotice, CPanel, CPill, CUserAvatar } = components
 
 const { t, locale } = useI18n()
 const store = useConsoleStore()
-const $toast = inject('$toast', null)
+const paneToolbar = inject('projectPaneToolbar', null)
+const paneActions = inject('projectPaneActions', null)
 
 const canEdit = computed(() => !!props.project.canUpdateProject)
 
-const tab = ref('project')
+const tab = ref('details')
 const tabs = computed(() => SUMMARY_TABS.map(key => ({ key, label: t(`${S}.tabs.${key}`) })))
 
 const template = computed(() => t(`${S}.qms.template`))
@@ -311,21 +319,22 @@ const qmsSaved = computed(() => {
   return name ? t(`${S}.qms.savedBy`, { when, name }) : t(`${S}.qms.saved`, { when })
 })
 
-const reset = () => {
-  form.value = copy(saved.value)
-}
+const status = ref('idle')
+const savedAt = ref(null)
+const saveError = ref(null)
 
-const saving = ref(false)
 async function save() {
-  if (saving.value || problems.value.length) return
-  saving.value = true
+  if (status.value === 'saving' || problems.value.length) return
+  status.value = 'saving'
+  saveError.value = null
   try {
     await store.saveSummary(props.project, summaryUpdate(props.project, form.value, template.value))
     form.value = copy(saved.value)
+    savedAt.value = new Date()
+    status.value = 'saved'
   } catch (err) {
-    $toast?.toastErrorHandler(t(`${S}.saveFailed`))(err)
-  } finally {
-    saving.value = false
+    saveError.value = err
+    status.value = 'error'
   }
 }
 </script>

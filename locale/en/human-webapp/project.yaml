@@ -663,7 +663,7 @@ console:
     manage: Manage
     comply: Comply
   groups:
-    project: Project
+    overview: Overview
     work: Work
     categories: Categories
     access: Access
@@ -6510,13 +6510,9 @@ console:
   summary:
     readOnly: You can read this version's summary. Changing it takes the right to update the project.
     tabs:
-      project: Project
+      details: Details
       privacy: Privacy
       qms: Quality Management System
-    unsaved: You have changes to this version's summary that are not saved yet.
-    discard: Discard
-    save: Save
-    saveFailed: The project summary could not be saved
     project:
       name: Project name
       nameRequired: A project needs a name.

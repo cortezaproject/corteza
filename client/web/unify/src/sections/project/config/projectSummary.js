@@ -15,7 +15,7 @@ export const GDPR_ROLES = [
 
 export const DPO_ROLE = 'data-protection-officer'
 
-export const SUMMARY_TABS = ['project', 'privacy', 'qms']
+export const SUMMARY_TABS = ['details', 'privacy', 'qms']
 
 // The members of the chain who hold the Data Protection Officer role.
 export const dpoCandidates = members =>
