@@ -26,12 +26,7 @@
       />
     </Teleport>
 
-    <CPanel
-      v-if="tab === 'details'"
-      class="max-w-3xl"
-      role="tabpanel"
-      data-test-id="summary-details"
-    >
+    <CPanel v-if="tab === 'details'" role="tabpanel" data-test-id="summary-details">
       <div class="flex flex-col gap-4">
         <CFormGroup
           input-id="summary-name"
@@ -88,12 +83,7 @@
       </div>
     </CPanel>
 
-    <CPanel
-      v-else-if="tab === 'privacy'"
-      class="max-w-3xl"
-      role="tabpanel"
-      data-test-id="summary-privacy"
-    >
+    <CPanel v-else-if="tab === 'privacy'" role="tabpanel" data-test-id="summary-privacy">
       <div class="flex flex-col gap-4">
         <p class="m-0 text-description">{{ $t(`${S}.privacy.lead`) }}</p>
         <CFormGroup
@@ -205,7 +195,7 @@
       </div>
     </CPanel>
 
-    <CPanel v-else class="max-w-5xl" role="tabpanel" data-test-id="summary-qms">
+    <CPanel v-else role="tabpanel" data-test-id="summary-qms">
       <div class="flex flex-col gap-4">
         <div class="flex flex-wrap items-start gap-3">
           <PartHeading
