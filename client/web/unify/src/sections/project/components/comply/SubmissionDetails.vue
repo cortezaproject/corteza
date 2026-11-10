@@ -24,10 +24,10 @@
       <RouterLink
         v-if="request"
         :to="requestRoute"
-        class="flex items-center gap-3 rounded-lg border border-surface bg-emphasis px-3 py-2.5 transition-colors hover:border-primary"
+        class="group flex items-center gap-3 rounded-lg border border-surface bg-emphasis px-3 py-2.5 transition-colors hover:border-primary"
         data-test-id="comply-linked-request"
       >
-        <CIconTile :icon="requestIcon" hue="rose" size="sm" />
+        <CIconTile :icon="requestIcon" hue="rose" tile="soft" lift size="sm" />
         <span class="flex-1 min-w-0 flex flex-col">
           <span class="text-item-title">
             {{ request.title }}

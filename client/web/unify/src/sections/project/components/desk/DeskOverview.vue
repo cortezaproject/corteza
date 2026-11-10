@@ -22,11 +22,12 @@
             v-for="q in rows"
             :key="q.value"
             type="button"
-            class="w-full flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left hover:bg-emphasis"
+            class="group w-full flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left hover:bg-emphasis"
             :data-test-id="`desk-overview-${q.value}`"
             @click="goQueue(q)"
           >
             <CEntityLabel
+              lift
               :icon="q.icon"
               :hue="q.hue"
               :subtitle="q.subtitle"

@@ -100,7 +100,7 @@
         >
           <button
             type="button"
-            class="sticky z-10 col-span-full flex items-center gap-2.5 px-3 py-2.5 bg-emphasis border-b border-surface text-left"
+            class="group sticky z-10 col-span-full flex items-center gap-2.5 px-3 py-2.5 bg-emphasis border-b border-surface text-left"
             :style="{ top: `${headHeight}px` }"
             :aria-expanded="isOpen(g) ? 'true' : 'false'"
             :aria-label="
@@ -109,7 +109,7 @@
             :data-test-id="`perm-group-${g.key}`"
             @click="toggleGroup(g)"
           >
-            <CEntityLabel size="sm" :icon="g.icon" :hue="g.hue" :title="groupLabel(g)" />
+            <CEntityLabel lift size="sm" :icon="g.icon" :hue="g.hue" :title="groupLabel(g)" />
             <span class="text-xs text-muted-color">{{ g.rows.length }}</span>
             <i
               class="pi text-xs text-muted-color"

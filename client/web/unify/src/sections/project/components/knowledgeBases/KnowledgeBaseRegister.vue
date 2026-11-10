@@ -473,10 +473,11 @@
           <li v-for="sys in draftSystems" :key="sys.id">
             <RouterLink
               :to="systemLink(sys)"
-              class="flex items-center gap-3 rounded-lg border border-surface px-3 py-2.5 text-color no-underline transition-colors hover:bg-emphasis"
+              class="group flex items-center gap-3 rounded-lg border border-surface px-3 py-2.5 text-color no-underline transition-colors hover:bg-emphasis"
               :data-test-id="`kr-used-by-${sys.id}`"
             >
               <CEntityLabel
+                lift
                 size="sm"
                 class="flex-1"
                 :icon="AI_SYSTEM.icon"

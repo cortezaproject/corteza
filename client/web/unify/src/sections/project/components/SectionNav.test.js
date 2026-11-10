@@ -200,6 +200,27 @@ describe('SectionNav', () => {
     expect(desk['section-my']).toBe('soft')
   })
 
+  // A soft tile fills while its row is hovered; the current one is solid already.
+  it('lifts every tile but the current one inside a hover-group row', () => {
+    const lifts = wrapper =>
+      Object.fromEntries(
+        wrapper
+          .findAll('button[data-test-id^="section-"], button[data-test-id^="queue-"]')
+          .map(r => [
+            r.attributes('data-test-id'),
+            r.classes('group') && r.findComponent({ name: 'CEntityLabel' }).props('lift'),
+          ]),
+      )
+    const build = lifts(mountNav({ current: 'agents' }))
+    expect(build['section-agents']).toBe(false)
+    expect(build['section-dataLayer']).toBe(true)
+
+    const desk = lifts(mountNav({ stage: DESK, current: 'incidents', currentSub: 'problems' }))
+    expect(desk['queue-problems']).toBe(false)
+    expect(desk['queue-firstLine']).toBe(true)
+    expect(desk['section-my']).toBe(true)
+  })
+
   // A section not built yet is dimmed and carries an hourglass, in the steps
   // and in the grouped rows; a built one has neither.
   it('marks the sections not built yet', () => {

@@ -34,6 +34,7 @@ const APPS = [
     applicationID: '2',
     name: 'Service Desk',
     enabled: true,
+    meta: { icon: 'pi pi-ticket', color: 'teal' },
     unify: { listed: true, url: 'desk/', group: 'run' },
   },
   { applicationID: '3', name: 'Admin', enabled: true, unify: { listed: true, url: 'admin/' } },
@@ -78,6 +79,14 @@ describe('CAppList groups', () => {
     expect(names(w)).toEqual([])
     expect(lastCount(w)).toBe(0)
     expect(w.text()).not.toContain('No applications')
+  })
+
+  it("rests an application's icon tile soft and fills it while its entry is hovered", async () => {
+    const w = await mountList({ group: 'run' })
+    expect(w.find('[data-drag-item] a').classes()).toContain('group')
+    const tile = w.find('[data-drag-item] [data-entity-part="tile"]').classes()
+    expect(tile).toContain('bg-teal-100')
+    expect(tile).toContain('group-hover:bg-teal-600')
   })
 
   it('describes each application through the host', async () => {

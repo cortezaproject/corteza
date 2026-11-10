@@ -74,6 +74,15 @@ describe('CInputSelect', () => {
     expect(value(w).find('[data-tone]').attributes('data-tone')).toBe('green')
   })
 
+  it("makes each option a hover group, so a tile option's soft tile fills while it is hovered", () => {
+    const w = mountSelect({ optionLook: 'tile' })
+    const pt = w.findComponent({ name: 'Select' }).props('pt') as { option: { class: string } }
+    expect(pt.option.class).toContain('group')
+    const tile = option(w, OPTIONS[0]).find('[data-icon-tile]').classes()
+    expect(tile).toContain('bg-blue-100')
+    expect(tile).toContain('group-hover:bg-blue-600')
+  })
+
   it('falls back when an option lacks an icon, a hue or a tone', () => {
     const bare = { value: 'x', label: 'Bare' }
     const tile = option(mountSelect({ optionLook: 'tile' }), bare)
@@ -153,7 +162,7 @@ describe('CInputSelect', () => {
     expect(select.props('inputId')).toBe('place')
     const pt = select.props('pt') as Record<string, { class?: unknown; id?: string }>
     expect(pt.label.class).toEqual(['whitespace-normal break-words', 'mine'])
-    expect(pt.option.class).toBe('whitespace-normal break-words')
+    expect(pt.option.class).toBe('group whitespace-normal break-words')
     expect(pt.root.id).toBe('r')
   })
 

@@ -14,6 +14,8 @@
     v-else-if="icon"
     :icon="icon"
     :hue="hue"
+    :tile="lift ? 'soft' : 'solid'"
+    :lift="lift"
     :size="size"
     data-test-id="namespace-tile"
     data-namespace-tile="icon"
@@ -44,6 +46,8 @@ const { CIconTile } = components
 const props = defineProps({
   namespace: { type: Object, default: null },
   size: { type: String, default: 'md' },
+  // Inside something clickable: the icon tile rests soft and fills on hover.
+  lift: { type: Boolean, default: false },
 })
 
 const TEXT = { xs: 'text-[0.5rem]', sm: 'text-xs', md: 'text-sm' }

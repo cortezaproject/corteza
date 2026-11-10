@@ -8,11 +8,11 @@
         v-for="s in rows"
         :key="s.id"
         type="button"
-        class="w-full flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 py-3 text-left hover:bg-emphasis"
+        class="group w-full flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 py-3 text-left hover:bg-emphasis"
         :data-test-id="`compliance-row-${s.id}`"
         @click="$emit('open', s)"
       >
-        <CIconTile :icon="s.regime.icon" :hue="s.regime.hue" tile="soft" size="sm" />
+        <CIconTile :icon="s.regime.icon" :hue="s.regime.hue" tile="soft" lift size="sm" />
         <span class="flex-1 min-w-0 flex flex-col gap-1">
           <span class="flex flex-wrap items-center gap-2">
             <span class="text-body font-semibold whitespace-normal break-words">

@@ -105,7 +105,7 @@
               </span>
             </template>
             <template #icon>
-              <NamespaceTile :namespace="namespace" />
+              <NamespaceTile :namespace="namespace" lift />
             </template>
             <CMarkdownLine v-if="namespace.meta.description" :source="namespace.meta.description" />
             <template v-if="projectOf(namespace)" #chips>
@@ -231,7 +231,7 @@
 
       <template #body-name="{ data }">
         <div class="flex items-center gap-2">
-          <NamespaceTile :namespace="data" class="mr-1" />
+          <NamespaceTile :namespace="data" class="mr-1" lift />
           <div class="flex flex-col min-w-0">
             <span class="flex flex-wrap items-center gap-2">
               <span class="text-sm whitespace-normal break-words">{{ data.name || '—' }}</span>

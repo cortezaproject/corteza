@@ -111,11 +111,17 @@
               v-for="(a, i) in activity"
               :key="`${a.sub.id}-${a.kind}`"
               type="button"
-              class="w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-emphasis"
+              class="group w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-emphasis"
               :data-test-id="`compliance-activity-${i}`"
               @click="$emit('open', a.sub)"
             >
-              <CIconTile :icon="a.sub.regime.icon" :hue="a.sub.regime.hue" tile="soft" size="sm" />
+              <CIconTile
+                :icon="a.sub.regime.icon"
+                :hue="a.sub.regime.hue"
+                tile="soft"
+                lift
+                size="sm"
+              />
               <span class="flex-1 min-w-0">
                 <span class="block text-sm whitespace-normal break-words">
                   {{ a.verb }}

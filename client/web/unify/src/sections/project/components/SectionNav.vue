@@ -51,7 +51,7 @@
           </div>
           <button
             type="button"
-            class="w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
+            class="group w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
             :class="rowClass(section)"
             :data-test-id="`section-${section.key}`"
             :data-state="stepState(i)"
@@ -61,6 +61,7 @@
               :icon="section.navIcon || section.icon"
               :hue="section.hue"
               :tile="tileOf(isCurrent(section))"
+              :lift="!isCurrent(section)"
               size="sm"
               class="flex-1"
               :class="{ [UNBUILT]: section.unbuilt }"
@@ -132,7 +133,7 @@
               <template v-for="(sub, j) in section.subs" :key="sub.key">
                 <button
                   type="button"
-                  class="w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
+                  class="group w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
                   :class="queueClass(section, j, sub)"
                   :aria-current="isCurrentQueue(section, j, sub) ? 'page' : undefined"
                   :data-test-id="`queue-${sub.key}`"
@@ -142,6 +143,7 @@
                     :icon="sub.icon"
                     :hue="section.hue"
                     :tile="tileOf(isCurrentQueue(section, j, sub))"
+                    :lift="!isCurrentQueue(section, j, sub)"
                     size="sm"
                     class="flex-1 min-w-0"
                   >
@@ -170,7 +172,7 @@
           <template v-for="(section, i) in group.sections" v-else :key="section.key">
             <button
               type="button"
-              class="w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
+              class="group w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
               :class="rowClass(section)"
               :data-test-id="`section-${section.key}`"
               @click="select(section.key)"
@@ -179,6 +181,7 @@
                 :icon="section.navIcon || section.icon"
                 :hue="section.hue"
                 :tile="tileOf(isCurrent(section))"
+                :lift="!isCurrent(section)"
                 size="sm"
                 class="flex-1"
                 :class="{ [UNBUILT]: section.unbuilt }"
@@ -224,7 +227,8 @@ const { CCount, CEntityLabel } = components
 // How a section not built yet reads: its tile and name dimmed.
 const UNBUILT = 'opacity-50'
 
-// A row's tile: solid where the viewer is, soft everywhere else.
+// A row's tile: solid where the viewer is, soft everywhere else, filling
+// while its row is hovered.
 const tileOf = current => (current ? 'solid' : 'soft')
 
 // Left section menu for one stage. Two shapes, chosen by `stage.nav`: the

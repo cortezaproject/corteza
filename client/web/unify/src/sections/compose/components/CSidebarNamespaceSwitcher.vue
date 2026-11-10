@@ -26,7 +26,7 @@
         </template>
         <template #option="{ option }">
           <div class="flex items-center gap-2">
-            <NamespaceTile :namespace="option" size="xs" />
+            <NamespaceTile :namespace="option" size="xs" lift />
             <span>{{ option.name }}</span>
           </div>
         </template>

@@ -23,7 +23,7 @@
             type="button"
             role="radio"
             :aria-checked="o.key === draft.obligation"
-            class="flex items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors"
+            class="group flex items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors"
             :class="
               o.key === draft.obligation
                 ? 'border-primary bg-emphasis'
@@ -32,7 +32,13 @@
             :data-test-id="`comply-new-obl-${o.key}`"
             @click="pick(o.key)"
           >
-            <CIconTile :icon="obligationIcon(o)" :hue="obligationHue(o)" size="sm" />
+            <CIconTile
+              :icon="obligationIcon(o)"
+              :hue="obligationHue(o)"
+              :tile="o.key === draft.obligation ? 'solid' : 'soft'"
+              :lift="o.key !== draft.obligation"
+              size="sm"
+            />
             <span class="flex-1 min-w-0 flex flex-col gap-1">
               <span class="text-item-title">
                 {{ o.name }}

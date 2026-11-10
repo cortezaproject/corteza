@@ -135,7 +135,7 @@ const emit = defineEmits(['update:modelValue', 'search'])
 
 const WRAP = {
   label: { class: 'whitespace-normal break-words' },
-  option: { class: 'whitespace-normal break-words' },
+  option: { class: 'group whitespace-normal break-words' },
 }
 
 const FORWARDED = ['header', 'footer', 'empty']
@@ -252,7 +252,14 @@ function OptionLook({ option, remove }) {
               x,
             ],
           )
-        : h(CEntityLabel, { size: 'sm', tile: 'soft', icon, hue: hueOf(option), title: label })
+        : h(CEntityLabel, {
+            size: 'sm',
+            tile: 'soft',
+            lift: true,
+            icon,
+            hue: hueOf(option),
+            title: label,
+          })
     case 'chip':
       return h(
         CTypeChip,

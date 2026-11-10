@@ -1,12 +1,12 @@
 <template>
   <button
     type="button"
-    class="flex cursor-pointer items-start gap-3 border-0 border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
+    class="group flex cursor-pointer items-start gap-3 border-0 border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
     :class="{ 'border-t': !underHeader }"
     :data-test-id="testId"
     @click="$emit('go', item)"
   >
-    <CIconTile :icon="tile.icon" :hue="tile.hue" tile="soft" size="sm" />
+    <CIconTile :icon="tile.icon" :hue="tile.hue" tile="soft" lift size="sm" />
     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
       <span class="whitespace-normal break-words text-item-title">{{ title }}</span>
       <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">

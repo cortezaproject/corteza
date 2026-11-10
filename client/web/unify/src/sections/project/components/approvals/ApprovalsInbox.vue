@@ -67,12 +67,13 @@
           v-for="r in rows"
           :key="r.key"
           type="button"
-          class="w-full flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left cursor-pointer hover:bg-emphasis"
+          class="group w-full flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left cursor-pointer hover:bg-emphasis"
           :data-test-id="`approval-row-${r.id}`"
           :data-state="r.state"
           @click="open(r.key)"
         >
           <CEntityLabel
+            lift
             size="sm"
             :icon="r.stage?.icon"
             :hue="r.stage?.hue || 'gray'"

@@ -104,6 +104,13 @@ describe('CGroupedNav', () => {
     expect(w.find('[data-nav-item="users"]').attributes('aria-current')).toBeUndefined()
   })
 
+  it('fills a soft tile while its row is hovered, and keeps the current one solid', () => {
+    const w = render('roles')
+    expect(w.find('[data-nav-item="users"]').classes()).toContain('group')
+    expect(tileOf(w, 'users')).toContain(HUES.fuchsia.lift.split(' ')[0])
+    expect(tileOf(w, 'roles')).not.toContain(HUES.fuchsia.lift.split(' ')[0])
+  })
+
   it('puts a rail between the rows of a group, not after its last', () => {
     const w = render()
     expect(w.findAll('[data-nav-group="access"] [data-nav-part="rail"]')).toHaveLength(2)

@@ -23,7 +23,7 @@
           :class="[
             itemClass,
             {
-              'cursor-pointer': isOpenable(app),
+              'cursor-pointer group': isOpenable(app),
               'cursor-not-allowed opacity-50': !isOpenable(app),
               '!border-primary bg-primary/5': variant !== 'grid' && isActiveApp(app),
             },
@@ -44,7 +44,8 @@
               class="flex-1"
               :icon="app.meta?.icon ? ownTile(app.meta, 'system:application').icon : ''"
               :hue="ownTile(app.meta, 'system:application').hue"
-              tile="soft"
+              :tile="variant !== 'grid' && isActiveApp(app) ? 'solid' : 'soft'"
+              :lift="isOpenable(app) && !isActiveApp(app)"
             >
               <template #title>
                 <template v-if="app.applicationID === applicationsStore.homeID">
@@ -90,6 +91,7 @@
                     :icon="ownTile(app.meta, 'system:application').icon"
                     :hue="ownTile(app.meta, 'system:application').hue"
                     tile="soft"
+                    :lift="isOpenable(app)"
                     class="!w-16 !h-16 !rounded-2xl"
                     data-test-id="app-tile-icon"
                   >

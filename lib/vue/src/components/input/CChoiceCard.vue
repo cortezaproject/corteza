@@ -11,7 +11,7 @@
     <label
       :for="id"
       class="flex-1 min-w-0 flex items-start gap-3 px-3.5 py-3"
-      :class="disabled ? 'cursor-not-allowed' : 'cursor-pointer'"
+      :class="disabled ? 'cursor-not-allowed' : 'cursor-pointer group'"
     >
       <RadioButton
         v-if="type === 'radio'"

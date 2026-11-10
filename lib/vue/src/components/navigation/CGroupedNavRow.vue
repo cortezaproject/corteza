@@ -10,7 +10,7 @@
           item.to && !item.disabled ? { to: item.to } : { type: 'button', disabled: item.disabled }
         "
         class="flex-1 min-w-0 flex items-center gap-2 min-h-10 py-1.5 px-2 text-left"
-        :class="{ 'cursor-not-allowed': item.disabled }"
+        :class="item.disabled ? 'cursor-not-allowed' : 'group'"
         :aria-current="current ? 'page' : undefined"
         :data-nav-item="item.key"
         @click="!item.disabled && emit('select', item)"
@@ -80,7 +80,7 @@ import { hue, tile } from '../../utils/hues'
 // sidebar draws its rows: a 28 px tile in the item's hue, else the one it
 // inherits, then the name in regular weight. The open
 // row is the theme's highlight with its tile solid; every other row is muted
-// with its tile soft. The tile
+// with its tile soft, filling while the row is hovered. The tile
 // is the item's image, else its icon; an item with neither has no tile.
 // Nested rows match, indented on a rail from their parent's tile. A row with
 // rows under it ends in a chevron that folds them without following the
@@ -121,6 +121,8 @@ const hasChildren = computed(() => !!props.item.children?.length)
 const open = computed(() => props.forceOpen || props.expandedKeys.has(props.item.key))
 const tileClass = computed(() => {
   if (props.item.image) return 'bg-emphasis'
-  return current.value ? tile(tint.value) : hue(tint.value).tint
+  if (current.value) return tile(tint.value)
+  const h = hue(tint.value)
+  return props.item.disabled ? h.tint : `${h.tint} ${h.lift} transition-colors duration-150`
 })
 </script>

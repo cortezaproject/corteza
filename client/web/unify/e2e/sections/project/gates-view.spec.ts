@@ -1,4 +1,4 @@
-import { appReady, byTestId, expect, test, watchForCrashes } from '../../fixtures'
+import { appReady, byTestId, expect, fillsOnHover, test, watchForCrashes } from '../../fixtures'
 
 // Setup › Approval Gates (components/gates) shows its gates as cards or as a
 // list from the header's toggle; the choice holds across a reload, and a row
@@ -42,6 +42,10 @@ test.describe('Setup › Approval Gates as a list', () => {
     await page.reload()
     await appReady(page)
     await expect(rows).toHaveCount(gates)
+
+    // The section menu's other rows rest soft and fill on hover, as the list's do.
+    const navRow = byTestId(page, 'section-history')
+    await fillsOnHover(navRow, navRow.locator('[data-entity-part="tile"]'))
 
     await rows.first().click()
     await expect(page).toHaveURL(/[?&]panel=/)

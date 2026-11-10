@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { byTestId, expect, test } from '../../fixtures'
+import { byTestId, expect, fillsOnHover, test } from '../../fixtures'
 
 // Contract under test: the admin drawer groups its entries under the colour
 // key's concern headings, keeps an entry current on the routes under it, and
@@ -99,6 +99,16 @@ test('an entry stays current on the routes under it', async ({ page }) => {
   await expect(row(page, 'roles')).toHaveAttribute('aria-current', 'page')
   await page.goto('/admin/system/roles/new')
   await expect(row(page, 'roles')).toHaveAttribute('aria-current', 'page')
+})
+
+test('a drawer tile rests soft and fills while its row is hovered; the current one is solid', async ({
+  page,
+}) => {
+  await page.goto('/admin/system/users')
+  const tile = (key: string) => row(page, key).locator('[data-entity-part="tile"]')
+  await expect(tile('roles')).toHaveClass(/(^| )bg-fuchsia-100( |$)/, { timeout: 30000 })
+  await expect(tile('users')).toHaveClass(/(^| )bg-fuchsia-600( |$)/)
+  await fillsOnHover(row(page, 'roles'), tile('roles'))
 })
 
 test('an old permissions link opens its part, and leaving unsaved cells asks first', async ({

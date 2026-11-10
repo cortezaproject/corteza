@@ -106,7 +106,7 @@
               v-else
               :icon="tileOf(pin.item).icon"
               :hue="tileOf(pin.item).hue"
-              tile="soft"
+              :tile="hovered === pin.key ? 'solid' : 'soft'"
               size="xs"
               class="!h-6 !w-6 [&_i]:!text-[0.75rem]"
             />

@@ -22,6 +22,16 @@ describe('CChoiceCard', () => {
     expect(w.emitted('update:modelValue')?.[0]).toEqual([false])
   })
 
+  it('is a hover group while it can be chosen, so a tile in it fills on hover', () => {
+    const on = mount(CChoiceCard, { props: { modelValue: false, label: 'Hetzner' }, global })
+    expect(on.find('label').classes()).toContain('group')
+    const off = mount(CChoiceCard, {
+      props: { modelValue: false, label: 'Hetzner', disabled: true },
+      global,
+    })
+    expect(off.find('label').classes()).not.toContain('group')
+  })
+
   it('is chosen as a radio when its model is its value, and emits that value', async () => {
     const w = mount(CChoiceCard, {
       props: { type: 'radio', name: 'm', value: 'b', modelValue: 'a', label: 'B' },

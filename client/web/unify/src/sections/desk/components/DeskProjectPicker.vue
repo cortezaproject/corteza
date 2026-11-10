@@ -18,7 +18,7 @@
     >
       <template #option="{ option }">
         <span class="flex items-center gap-2 min-w-0">
-          <CIconTile :icon="option.icon" :hue="option.hue" :tile="option.tile" size="xs" />
+          <CIconTile :icon="option.icon" :hue="option.hue" :tile="option.tile" lift size="xs" />
           <span class="text-body">{{ option.label }}</span>
         </span>
       </template>

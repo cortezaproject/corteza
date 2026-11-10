@@ -44,7 +44,7 @@
           v-for="tile in d.tiles.value"
           :key="tile.key"
           type="button"
-          class="flex flex-col gap-2 rounded-border border border-surface bg-surface px-4 py-3 text-left hover:border-primary transition-colors min-w-0"
+          class="group flex flex-col gap-2 rounded-border border border-surface bg-surface px-4 py-3 text-left hover:border-primary transition-colors min-w-0"
           :data-testid="`dashboard-tile-${tile.key}`"
           @click="inspect(tile.key)"
         >
@@ -54,6 +54,7 @@
                 :icon="tile.icon"
                 :hue="tile.hue"
                 tile="soft"
+                lift
                 size="sm"
                 data-dashboard-part="icon"
               />
