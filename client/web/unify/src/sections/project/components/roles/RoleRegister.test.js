@@ -134,7 +134,8 @@ describe('RoleRegister', () => {
     await w.find('[data-test-id="roles-legend-grant"]').trigger('mouseenter')
     expect(chip().classes()).toContain('opacity-45')
     expect(tag('read').classes()).toContain('opacity-15')
-    expect(tag('grant').classes()).toContain('opacity-60')
+    expect(tag('grant').classes()).not.toContain('opacity-15')
+    expect(tag('grant').attributes('data-state')).toBe('off')
 
     await w.find('[data-test-id="roles-legend-read"]').trigger('mouseenter')
     expect(chip().classes()).not.toContain('opacity-45')

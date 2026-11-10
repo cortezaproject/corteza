@@ -33,10 +33,10 @@ const props = defineProps({
 })
 
 const ON = 'bg-[var(--p-button-success-background)] text-[var(--p-button-success-color)]'
-const OFF = 'bg-emphasis text-muted-color'
+const OFF =
+  'bg-[color-mix(in_srgb,var(--p-content-hover-background)_60%,transparent)] text-muted-color'
 
 const held = cap => props.chip.caps.includes(cap)
 
-const lit = cap =>
-  props.spotlight && cap !== props.spotlight ? 'opacity-15' : held(cap) ? '' : 'opacity-60'
+const lit = cap => (props.spotlight && cap !== props.spotlight ? 'opacity-15' : '')
 </script>
