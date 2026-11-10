@@ -16,6 +16,10 @@ const EDITOR_SECTIONS = join(
   HERE,
   '../../../../../../../../lib/vue/src/components/editor/CEditorSections.vue',
 )
+const VIEW_CONTAINER = join(
+  HERE,
+  '../../../../../../../../lib/vue/src/components/CViewContainer.vue',
+)
 
 // Full-bleed workspaces under a PanelHeader, not a column of cards.
 const WORKSPACES = ['pages/PageBuilder.vue']
@@ -93,6 +97,20 @@ describe('PanelBody', () => {
       expect(own).toContain(rule)
       expect(editor).toContain(rule)
     }
+  })
+
+  it('gives a body without an aside the width of a list page container', () => {
+    const style = readFileSync(join(HERE, 'PanelBody.vue'), 'utf8').split('<style>')[1]
+    const list = readFileSync(VIEW_CONTAINER, 'utf8')
+    expect(list).toContain('max-width: 1392px')
+    expect(list).toMatch(/@container \(min-width: 1549px\)[^@]*min\(1296px/)
+    const wide = style.slice(style.indexOf('@container (min-width: 1549px)'))
+    const rule = sel => wide.match(new RegExp(`[{}]\\s*${sel}\\s*\\{([^}]*)\\}`))?.[1].trim()
+    expect(style).toMatch(/\.panel-body__column \{\s*width: min\(1392px, 100%\);/)
+    expect(rule('\\.panel-body__column')).toBe('width: min(1296px, 100%);')
+    expect(rule('\\.panel-body__row--aside > \\.panel-body__column')).toBe(
+      'width: min(1296px, 100% - 525px);',
+    )
   })
 
   it('lays its cards flush with the header card, with no page padding', () => {

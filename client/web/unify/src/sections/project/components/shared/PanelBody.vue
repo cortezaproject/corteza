@@ -26,11 +26,11 @@
 import { computed, useAttrs } from 'vue'
 
 // A panel's body under its PanelHeader, its cards flush with the header
-// card: a left-aligned main
-// column as wide as a CEditorSections card column at the same width (1392px,
-// or up to 1296px less the rail's room once 1549px wide), and an optional
-// `aside` column of side cards, 320px to 480px wide, beside it; below 880px
-// the aside stacks under the main column. `asideFirst` puts the aside before
+// card: a left-aligned main column as wide as a list page's container
+// (1392px, or 1296px once 1549px wide), and an optional `aside` column of
+// side cards, 320px to 480px wide, beside it; with an aside the main column
+// is a CEditorSections card column (up to 1296px less the rail's room once
+// 1549px wide). Below 880px the aside stacks under the main column. `asideFirst` puts the aside before
 // it. `fillAside` lets the aside grow past 480px to the body's edge;
 // `wideAside` splits the row 3 : 2, the aside at least 400px. A class
 // lands on the main column; other attributes on the body.
@@ -81,7 +81,9 @@ const rest = computed(() => {
   }
 }
 @container (min-width: 1549px) {
-  .panel-body__column,
+  .panel-body__column {
+    width: min(1296px, 100%);
+  }
   .panel-body__row--aside > .panel-body__column {
     width: min(1296px, 100% - 525px);
   }
