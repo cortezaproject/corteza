@@ -30,17 +30,20 @@ ask:
   submit: Ask
   suggestions:
     aboutToBreach: Which of my requests are about to miss their service level, and what should I do first?
+    addColleague: Add a colleague as a user and give them a role
     attention: What needs my attention today?
+    automationFailed: Why did my last automation run fail?
     changedThisWeek: What changed in my projects this week?
+    chatbot: Create a chatbot for my website that answers questions from visitors
     dataModel: Suggest a data model for tracking supplier contracts
+    myWork: Which requests am I working on, most urgent first?
     newProject: Help me create a new project
-    notifyOwner: When a request is approved, notify its owner
+    readyToPublish: Which of my projects are ready to publish, and what is still missing?
     requestsPage: Add a page that lists open requests
     setupEmail: Help me set up outgoing email
     signupWho: Who can sign up to this instance right now?
     summariseRequest: Summarise {ref} and what it needs from me next
     waitingApproval: What is waiting for my approval?
-    weeklySummary: Send me a summary of open requests every Monday
     whatCanIDo: What can I do in {'@'}Human?
 greeting:
   afternoon: Good afternoon

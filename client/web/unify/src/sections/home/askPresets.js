@@ -12,6 +12,8 @@ import { isUrgent } from './yourWork'
 
 // can lists the permissions any one of which lets the person act on a
 // preset; app names the application (by URL) it needs to be able to open.
+// tools are the assistant's tools the preset is answered with, each one in
+// the tool reference (askPresets.test.js holds them to it).
 const PROJECT = ['system/', 'project.create']
 const AUTOMATE = [
   ['automation/', 'ng-automation.create'],
@@ -19,28 +21,105 @@ const AUTOMATE = [
 ]
 
 export const ASK_PRESETS = [
-  { key: 'whatCanIDo', kind: 'system:agent', concern: 'ai', group: 'around' },
-  { key: 'attention', kind: 'system:notification', group: 'around' },
-  { key: 'changedThisWeek', kind: 'system:project', group: 'around', app: 'project' },
-  { key: 'newProject', kind: 'system:project', group: 'build', can: [PROJECT] },
-  { key: 'dataModel', kind: 'compose:module', group: 'build', can: [PROJECT] },
-  { key: 'requestsPage', kind: 'compose:page', group: 'build', can: [PROJECT] },
   {
-    key: 'weeklySummary',
-    kind: 'automation:ng-automation',
+    key: 'whatCanIDo',
+    kind: 'system:agent',
+    concern: 'ai',
+    group: 'around',
+    tools: ['system_skill_lookup'],
+  },
+  {
+    key: 'attention',
+    kind: 'system:notification',
+    group: 'around',
+    tools: [
+      'system_project_request_lookup',
+      'system_project_approval_lookup',
+      'system_reminder_lookup',
+    ],
+  },
+  {
+    key: 'myWork',
+    kind: 'system:project-request',
+    group: 'around',
+    app: 'desk',
+    tools: ['system_project_request_lookup'],
+  },
+  {
+    key: 'changedThisWeek',
+    kind: 'system:project',
+    group: 'around',
+    app: 'project',
+    tools: ['system_project_lookup', 'system_project_event_lookup'],
+  },
+  {
+    key: 'readyToPublish',
+    kind: 'system:project',
+    group: 'around',
+    app: 'project',
+    tools: ['system_project_lookup', 'system_project_status', 'system_project_gate_lookup'],
+  },
+  {
+    key: 'newProject',
+    kind: 'system:project',
+    group: 'build',
+    can: [PROJECT],
+    tools: ['system_project_create'],
+  },
+  {
+    key: 'dataModel',
+    kind: 'compose:module',
+    group: 'build',
+    can: [PROJECT],
+    tools: ['system_project_module_create'],
+  },
+  {
+    key: 'requestsPage',
+    kind: 'compose:page',
+    group: 'build',
+    can: [PROJECT],
+    tools: ['system_project_module_lookup', 'system_project_page_create'],
+  },
+  {
+    key: 'chatbot',
+    kind: 'system:chatbot',
+    concern: 'ai',
+    group: 'build',
+    can: [['system/', 'chatbot.create']],
+    tools: ['system_agent_create', 'system_chatbot_create'],
+  },
+  {
+    key: 'automationFailed',
+    kind: 'automation:session',
     concern: 'automation',
     group: 'automate',
     can: AUTOMATE,
+    tools: ['automation_taq_executions', 'automation_taq_execution_trace'],
   },
   {
-    key: 'notifyOwner',
-    kind: 'automation:ng-automation',
-    concern: 'automation',
-    group: 'automate',
-    can: AUTOMATE,
+    key: 'setupEmail',
+    kind: 'console:email',
+    concern: 'interface',
+    group: 'setup',
+    step: 'email',
+    tools: ['system_email_server_lookup', 'system_skill_lookup'],
   },
-  { key: 'setupEmail', kind: 'console:email', concern: 'interface', group: 'setup', step: 'email' },
-  { key: 'signupWho', kind: 'system:user', concern: 'access', group: 'setup', step: 'signup' },
+  {
+    key: 'signupWho',
+    kind: 'system:user',
+    concern: 'access',
+    group: 'setup',
+    step: 'signup',
+    tools: ['system_signup_lookup', 'system_signup_update'],
+  },
+  {
+    key: 'addColleague',
+    kind: 'system:user',
+    concern: 'access',
+    group: 'setup',
+    can: [['system/', 'user.create']],
+    tools: ['system_user_create', 'system_role_member_add'],
+  },
 ]
 
 export const ASK_GROUPS = ['around', 'build', 'automate', 'setup']
@@ -72,9 +151,22 @@ export function liveSuggestions({ requests = [], approvals = 0 } = {}) {
       key: 'summariseRequest',
       kind: 'system:project-request',
       params: { ref: urgent[0].request.ref },
+      tools: ['system_project_request_lookup'],
     })
   }
-  if (approvals) out.push({ key: 'waitingApproval', kind: 'system:project' })
-  if (urgent.length > 1) out.push({ key: 'aboutToBreach', kind: 'system:project-request' })
+  if (approvals) {
+    out.push({
+      key: 'waitingApproval',
+      kind: 'system:project',
+      tools: ['system_project_approval_lookup'],
+    })
+  }
+  if (urgent.length > 1) {
+    out.push({
+      key: 'aboutToBreach',
+      kind: 'system:project-request',
+      tools: ['system_project_request_lookup'],
+    })
+  }
   return out
 }

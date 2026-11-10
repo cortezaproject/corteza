@@ -74,13 +74,18 @@ instance up for someone who can, a once-only welcome for everyone else.
   automate, set up @Human), each naming the resource kind it is about (its
   icon in the menu, from `resourceKind`, and on its chip, the glyph in the hue of the admin
   sidebar group that kind sits under, `CONCERN_HUES`, else the kind's own) and
-  kept to whoever can act on it: building ones to `project.create`,
-  automating ones to `ng-automation.create` or `workflow.create`, the
-  projects question to someone who can open Projects, a setup one while that
+  kept to whoever can act on it: building ones to `project.create` (the
+  chatbot one to `chatbot.create`), the automation one to
+  `ng-automation.create` or `workflow.create`, the projects questions to
+  someone who can open Projects, the own-requests one to someone who can open
+  the Service Desk, adding a colleague to `user.create`, a setup one while that
   step is open for them; `pickSuggestions` takes two for the box in an order drawn once
   per visit. `liveSuggestions` puts what waits first: summarise the most
   urgent request (late or near), what waits for approval, what is about to
-  breach (more than one urgent).
+  breach (more than one urgent). Every preset and live suggestion names the
+  assistant tools it is answered with (`tools`), each in the generated tool
+  reference (`docs/reference/mcp-tools.gen.md`); none sets up a recurring
+  automation.
 - `greeting.js` — the name Home greets a person by (`greetingName`) and the
   first name a sentence calls them by (`firstName`: the first word after any
   titles), tested (`greeting.test.js`).
