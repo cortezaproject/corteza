@@ -58,6 +58,11 @@ type (
 		// Return one row per revision chain (the head revision only)
 		HeadsOnly bool
 
+		// LiveOrHead GET parameter
+		//
+		// Return one row per revision chain: its live revision, or its head when none is live
+		LiveOrHead bool
+
 		// IncMembers GET parameter
 		//
 		// Include each project's members (of its whole revision chain)
@@ -807,6 +812,7 @@ func (r ProjectList) Auditable() map[string]interface{} {
 		"handle":        r.Handle,
 		"status":        r.Status,
 		"headsOnly":     r.HeadsOnly,
+		"liveOrHead":    r.LiveOrHead,
 		"incMembers":    r.IncMembers,
 		"incLastAction": r.IncLastAction,
 		"deleted":       r.Deleted,
@@ -837,6 +843,11 @@ func (r ProjectList) GetStatus() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectList) GetHeadsOnly() bool {
 	return r.HeadsOnly
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectList) GetLiveOrHead() bool {
+	return r.LiveOrHead
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -911,6 +922,12 @@ func (r *ProjectList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["headsOnly"]; ok && len(val) > 0 {
 			r.HeadsOnly, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["liveOrHead"]; ok && len(val) > 0 {
+			r.LiveOrHead, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}

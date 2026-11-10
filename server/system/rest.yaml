@@ -4779,6 +4779,11 @@ endpoints:
               }
             - {
                 type: bool,
+                name: liveOrHead,
+                title: 'Return one row per revision chain: its live revision, or its head when none is live',
+              }
+            - {
+                type: bool,
                 name: incMembers,
                 title: "Include each project's members (of its whole revision chain)",
               }

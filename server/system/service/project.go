@@ -206,6 +206,10 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	new.CreatedAt = *now()
 	new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
 
+	if err := stampSummary(&new.Meta, nil, new.CreatedBy); err != nil {
+		return err
+	}
+
 	// Project-scoped compose resources (modules, pages, charts) live in a
 	// namespace created alongside the project, whose slug is the project's
 	// handle. The scope refs are stamped explicitly: the request context
@@ -365,6 +369,10 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 	}
 
 	upd.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
+
+	if err := stampSummary(&upd.Meta, &res.Meta, upd.UpdatedBy); err != nil {
+		return err
+	}
 
 	// Namespace binding is immutable after creation. The unarchive bookkeeping
 	// is the service's own record of what archiving switched off (see
@@ -821,3 +829,25 @@ func (svc *project) uniqueCheck(ctx context.Context, p *types.Project) error {
 // Membership in the enum was never the interesting question anyway -- an
 // enum-valid "active" on a project that had never been published was exactly
 // the bug.
+
+// stampSummary checks the Summary fields of meta and records who changed its
+// QMS text and when; `old` is the stored meta, nil on create. The stamp is
+// the server's: whatever a client sends for it is replaced.
+func stampSummary(meta, old *types.ProjectMeta, by uint64) error {
+	if p := meta.Privacy; p != nil && p.GdprRole != "" && !types.IsGdprRole(p.GdprRole) {
+		return errors.InvalidData("unknown GDPR role %q", p.GdprRole)
+	}
+
+	var was string
+	if old != nil {
+		was = old.Qms
+		meta.QmsUpdatedAt, meta.QmsUpdatedBy = old.QmsUpdatedAt, old.QmsUpdatedBy
+	} else {
+		meta.QmsUpdatedAt, meta.QmsUpdatedBy = nil, 0
+	}
+
+	if meta.Qms != was {
+		meta.QmsUpdatedAt, meta.QmsUpdatedBy = now(), by
+	}
+	return nil
+}

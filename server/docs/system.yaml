@@ -6954,6 +6954,12 @@ paths:
                   description: Return one row per revision chain (the head revision only)
                   schema:
                     type: boolean
+                - name: liveOrHead
+                  in: query
+                  required: false
+                  description: 'Return one row per revision chain: its live revision, or its head when none is live'
+                  schema:
+                    type: boolean
                 - name: incMembers
                   in: query
                   required: false

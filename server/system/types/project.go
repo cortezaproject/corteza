@@ -19,6 +19,10 @@ type (
 		// points at via ParentRevisionID. See the rdbms f.Project override.
 		HeadsOnly bool `json:"headsOnly"`
 
+		// LiveOrHead returns one row per revision chain: its live (active)
+		// row, or its head when no row of the chain is live.
+		LiveOrHead bool `json:"liveOrHead"`
+
 		// IncMembers and IncLastAction add each chain's members and when an
 		// action was last logged on it to every listed project.
 		IncMembers    bool `json:"incMembers,omitempty"`
@@ -62,3 +66,16 @@ func (r Project) Dict() map[string]interface{} {
 // ProjectRef is the version an action on this project is recorded against:
 // the project row itself, since every version is its own row.
 func (r Project) ProjectRef() uint64 { return r.ID }
+
+// GdprRoles are the parts a project can play under the GDPR, as
+// ProjectPrivacy.GdprRole stores them.
+var GdprRoles = []string{"controller", "processor", "controller-processor", "joint-controller", "none"}
+
+func IsGdprRole(v string) bool {
+	for _, r := range GdprRoles {
+		if r == v {
+			return true
+		}
+	}
+	return false
+}

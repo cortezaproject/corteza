@@ -1028,7 +1028,18 @@
   "description": "string",
   "icon": "string",
   "color": "string",
-  "tags": "string"
+  "tags": "string",
+  "domain": "string",
+  "privacy": {
+  "gdprRole": "string",
+  "dpoUserID": "uint64",
+  "dpoEmail": "string",
+  "dpoPhone": "string",
+  "dpoAddress": "string"
+},
+  "qms": "string",
+  "qmsUpdatedAt": "time.Time",
+  "qmsUpdatedBy": "uint64"
 },
   "rootProjectID": "uint64",
   "parentRevisionID": "uint64",

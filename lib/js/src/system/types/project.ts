@@ -66,6 +66,19 @@ interface Meta {
   icon?: string
   color?: string
   tags?: string[]
+  domain?: string
+  privacy?: ProjectPrivacy
+  qms?: string
+  qmsUpdatedAt?: string
+  qmsUpdatedBy?: string
+}
+
+export interface ProjectPrivacy {
+  gdprRole?: string
+  dpoUserID?: string
+  dpoEmail?: string
+  dpoPhone?: string
+  dpoAddress?: string
 }
 
 const defaultMeta = (): Meta => ({

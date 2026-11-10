@@ -308,6 +308,45 @@ func DefaultFilters() (f *extendedFilters) {
 			ee = append(ee, goqu.C("id").NotIn(referenced))
 		}
 
+		if f.LiveOrHead {
+			// One row per chain: the live row, or the head of a chain with
+			// none. A chain is its root row (root_project_id 0 or NULL) and
+			// the rows naming it as their root, so a head is dropped when its
+			// root or any row naming the same root is live.
+			live := goqu.C("status").Eq(string(systemType.ProjectStatusActive))
+
+			outerRoot := goqu.I("projects.root_project_id")
+			liveInChain := s.Dialect.GOQU().
+				From(goqu.T("projects").As("l")).
+				Select(goqu.L("1")).
+				Where(
+					goqu.I("l.status").Eq(string(systemType.ProjectStatusActive)),
+					goqu.I("l.deleted_at").IsNull(),
+					goqu.Or(
+						goqu.I("l.root_project_id").Eq(goqu.I("projects.id")),
+						goqu.And(outerRoot.Gt(0), goqu.Or(
+							goqu.I("l.id").Eq(outerRoot),
+							goqu.I("l.root_project_id").Eq(outerRoot),
+						)),
+					),
+				)
+
+			referenced := projectSelectQuery(s.Dialect.GOQU()).
+				Select("parent_revision_id").
+				Where(
+					goqu.C("parent_revision_id").Gt(0),
+					goqu.C("deleted_at").IsNull(),
+				)
+
+			ee = append(ee, goqu.Or(
+				live,
+				goqu.And(
+					goqu.C("id").NotIn(referenced),
+					goqu.L("NOT EXISTS ?", liveInChain),
+				),
+			))
+		}
+
 		return ee, f, nil
 	}
 

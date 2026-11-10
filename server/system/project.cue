@@ -156,6 +156,25 @@ _projectDefs: {
 				{name: "Icon", type:        "string", json: "icon,omitempty"},
 				{name: "Color", type:       "string", json: "color,omitempty"},
 				{name: "Tags", slice:       true, type:     "string", json: "tags,omitempty"},
+				// What the project works in, e.g. "Procurement · ERP".
+				{name: "Domain", type: "string", json: "domain,omitempty"},
+				{name: "Privacy", goType: "*ProjectPrivacy", json: "privacy,omitempty"},
+				// The written quality management system (EU AI Act Art. 17).
+				{name: "Qms", type: "string", json: "qms,omitempty"},
+				// When and by whom the QMS text last changed; set by the server.
+				{name: "QmsUpdatedAt", type: "time.Time", ptr: true, json: "qmsUpdatedAt,omitempty"},
+				{name: "QmsUpdatedBy", type: "uint64", json: "qmsUpdatedBy,string,omitempty"},
+	]}
+
+	// The project's standing under the GDPR and its Data Protection Officer,
+	// picked from the members holding that role, with the contact details
+	// Art. 37(7) has published.
+	ProjectPrivacy: {name: "ProjectPrivacy", fields: [
+		{name: "GdprRole", type: "string", json: "gdprRole,omitempty"},
+		{name: "DpoUserID", type: "uint64", json: "dpoUserID,string,omitempty"},
+		{name: "DpoEmail", type: "string", json: "dpoEmail,omitempty"},
+		{name: "DpoPhone", type: "string", json: "dpoPhone,omitempty"},
+		{name: "DpoAddress", type: "string", json: "dpoAddress,omitempty"},
 	]}
 
 	ProjectPermittedConnection: {name: "ProjectPermittedConnection", fields: [

@@ -113,11 +113,24 @@ type (
 	}
 
 	ProjectMeta struct {
-		Short       string   `json:"short,omitempty"`
-		Description string   `json:"description,omitempty"`
-		Icon        string   `json:"icon,omitempty"`
-		Color       string   `json:"color,omitempty"`
-		Tags        []string `json:"tags,omitempty"`
+		Short        string          `json:"short,omitempty"`
+		Description  string          `json:"description,omitempty"`
+		Icon         string          `json:"icon,omitempty"`
+		Color        string          `json:"color,omitempty"`
+		Tags         []string        `json:"tags,omitempty"`
+		Domain       string          `json:"domain,omitempty"`
+		Privacy      *ProjectPrivacy `json:"privacy,omitempty"`
+		Qms          string          `json:"qms,omitempty"`
+		QmsUpdatedAt *time.Time      `json:"qmsUpdatedAt,omitempty"`
+		QmsUpdatedBy uint64          `json:"qmsUpdatedBy,string,omitempty"`
+	}
+
+	ProjectPrivacy struct {
+		GdprRole   string `json:"gdprRole,omitempty"`
+		DpoUserID  uint64 `json:"dpoUserID,string,omitempty"`
+		DpoEmail   string `json:"dpoEmail,omitempty"`
+		DpoPhone   string `json:"dpoPhone,omitempty"`
+		DpoAddress string `json:"dpoAddress,omitempty"`
 	}
 
 	ProjectPermittedConnection struct {
@@ -702,6 +715,15 @@ func (r ProjectMeta) Clone() *ProjectMeta {
 		copy(dup.Tags, r.Tags)
 	}
 
+	if r.Privacy != nil {
+		dup.Privacy = r.Privacy.Clone()
+	}
+
+	if r.QmsUpdatedAt != nil {
+		v := *r.QmsUpdatedAt
+		dup.QmsUpdatedAt = &v
+	}
+
 	return &dup
 }
 
@@ -730,11 +752,72 @@ func (r ProjectMeta) Diff(cmp *ProjectMeta) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "tags", Old: []any{cmp.Tags}, New: []any{r.Tags}})
 	}
 
+	if r.Domain != cmp.Domain {
+		out = append(out, &revisions.Change{Key: "domain", Old: []any{cmp.Domain}, New: []any{r.Domain}})
+	}
+
+	if (r.Privacy == nil) != (cmp.Privacy == nil) {
+		out = append(out, &revisions.Change{Key: "privacy", Old: []any{cmp.Privacy}, New: []any{r.Privacy}})
+	} else if r.Privacy != nil {
+		for _, c := range r.Privacy.Diff(cmp.Privacy) {
+			c.Key = "privacy." + c.Key
+			out = append(out, c)
+		}
+	}
+
+	if r.Qms != cmp.Qms {
+		out = append(out, &revisions.Change{Key: "qms", Old: []any{cmp.Qms}, New: []any{r.Qms}})
+	}
+
+	if !reflect.DeepEqual(r.QmsUpdatedAt, cmp.QmsUpdatedAt) {
+		out = append(out, &revisions.Change{Key: "qmsUpdatedAt", Old: []any{cmp.QmsUpdatedAt}, New: []any{r.QmsUpdatedAt}})
+	}
+
+	if r.QmsUpdatedBy != cmp.QmsUpdatedBy {
+		out = append(out, &revisions.Change{Key: "qmsUpdatedBy", Old: []any{cmp.QmsUpdatedBy}, New: []any{r.QmsUpdatedBy}})
+	}
+
 	return out
 }
 
 func (r *ProjectMeta) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ProjectMeta) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ProjectPrivacy) Clone() *ProjectPrivacy {
+	dup := r
+	return &dup
+}
+
+func (r ProjectPrivacy) Diff(cmp *ProjectPrivacy) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ProjectPrivacy{}
+	}
+	if r.GdprRole != cmp.GdprRole {
+		out = append(out, &revisions.Change{Key: "gdprRole", Old: []any{cmp.GdprRole}, New: []any{r.GdprRole}})
+	}
+
+	if r.DpoUserID != cmp.DpoUserID {
+		out = append(out, &revisions.Change{Key: "dpoUserID", Old: []any{cmp.DpoUserID}, New: []any{r.DpoUserID}})
+	}
+
+	if r.DpoEmail != cmp.DpoEmail {
+		out = append(out, &revisions.Change{Key: "dpoEmail", Old: []any{cmp.DpoEmail}, New: []any{r.DpoEmail}})
+	}
+
+	if r.DpoPhone != cmp.DpoPhone {
+		out = append(out, &revisions.Change{Key: "dpoPhone", Old: []any{cmp.DpoPhone}, New: []any{r.DpoPhone}})
+	}
+
+	if r.DpoAddress != cmp.DpoAddress {
+		out = append(out, &revisions.Change{Key: "dpoAddress", Old: []any{cmp.DpoAddress}, New: []any{r.DpoAddress}})
+	}
+
+	return out
+}
+
+func (r *ProjectPrivacy) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectPrivacy) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r ProjectPermittedConnection) Clone() *ProjectPermittedConnection {
 	dup := r
