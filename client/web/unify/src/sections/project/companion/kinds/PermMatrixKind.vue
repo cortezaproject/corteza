@@ -44,20 +44,20 @@
             v-if="bulk && !readonly"
             v-tooltip.top="bulkLabel(cap)"
             type="button"
-            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md py-1 hover:bg-surface hover:text-color"
+            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-normal break-words text-left leading-tight rounded-md py-1 hover:bg-surface hover:text-color"
             :aria-label="bulkLabel(cap)"
             :data-test-id="`companion-cap-head-${cap}`"
             @click="$emit('bulk', cap)"
           >
-            <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
+            <span :class="ABBR" class="shrink-0" aria-hidden="true">{{ CAP_ABBR[cap] }}</span>
             {{ capName(cap) }}
           </button>
           <span
             v-else
-            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap py-1"
+            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-normal break-words text-left leading-tight py-1"
             :data-test-id="`companion-cap-head-${cap}`"
           >
-            <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
+            <span :class="ABBR" class="shrink-0" aria-hidden="true">{{ CAP_ABBR[cap] }}</span>
             {{ capName(cap) }}
           </span>
         </template>
@@ -157,7 +157,7 @@ import { useI18n } from 'vue-i18n'
 import { hue } from '@planetcrust/human-vue'
 import { useRoleText } from '../../composables/useRoleText'
 import CapCell from '../../components/roles/CapCell.vue'
-import { CAP_ICON } from '../../config/projectRoles'
+import { CAP_ABBR } from '../../config/projectRoles'
 
 // Step kind `permMatrix`: a tab per role, then that role's capabilities per
 // stage; a stage opens to its sections, each inheriting the stage until it
@@ -177,6 +177,9 @@ defineProps({
 defineEmits(['select', 'expand', 'toggle', 'reset', 'bulk'])
 
 const ON = hue('slate').solid + ' border-transparent'
+// A column's capability as the short form its cells and the role chips show.
+const ABBR =
+  'rounded bg-[var(--p-button-success-background)] px-1 py-0.5 text-[0.625rem] font-bold leading-tight text-[var(--p-button-success-color)]'
 
 const { t } = useI18n()
 const { capName } = useRoleText()

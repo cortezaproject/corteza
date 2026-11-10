@@ -74,9 +74,22 @@ describe('RoleRegister', () => {
     expect(rows).toEqual(ROLE_KEYS.map(k => `role-row-${k}`))
     expect(
       w
-        .findAll('[data-test-id="role-chip-builder-context"] [data-test-id^="role-chip-cap-"]')
+        .findAll('[data-test-id="role-chip-builder-context"] [data-state="on"]')
         .map(i => i.attributes('data-test-id')),
     ).toEqual(['role-chip-cap-read', 'role-chip-cap-edit', 'role-chip-cap-request'])
+    const chip = w.find('[data-test-id="role-chip-builder-context"]')
+    expect(chip.findAll('[data-state]').map(c => [c.text(), c.attributes('data-state')])).toEqual([
+      ['R', 'on'],
+      ['E', 'on'],
+      ['RA', 'on'],
+      ['GA', 'off'],
+    ])
+    expect(chip.find('[data-test-id="role-chip-stage-icon"]').classes()).toEqual(
+      expect.arrayContaining(['pi-file', 'text-blue-600']),
+    )
+    expect(
+      chip.findAll('i').filter(i => i.attributes('data-test-id') !== 'role-chip-stage-icon'),
+    ).toHaveLength(0)
     expect(w.find('[data-test-id="role-holders-builder"] [aria-label="Kai Tan"]').exists()).toBe(
       true,
     )

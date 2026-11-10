@@ -1,41 +1,37 @@
 <template>
-  <span
-    v-tooltip.top="tooltip"
-    class="inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
-    :data-test-id="testId"
-  >
-    <span v-if="chip.none" class="font-medium">{{ text }}</span>
-    <template v-else>
-      <i
-        v-for="cap in chip.caps"
-        :key="cap"
-        :class="CAP_ICON[cap]"
-        class="text-xs"
-        role="img"
-        :aria-label="$t(capLabelKey(cap))"
-        :data-test-id="`role-chip-cap-${cap}`"
-      />
-    </template>
+  <span v-tooltip.top="tooltip" class="grid grid-cols-4 gap-0.5" :data-test-id="testId">
+    <span v-if="chip.none" class="sr-only">{{ text }}</span>
     <span
-      v-if="chip.overrides"
-      class="rounded-full bg-black/10 dark:bg-white/15 px-1.5 text-xs font-bold"
-      data-test-id="role-chip-overrides"
+      v-for="cap in CAPS"
+      :key="cap"
+      class="px-1 py-0.5 text-center text-[0.625rem] font-bold leading-tight first:rounded-l last:rounded-r"
+      :class="held(cap) ? ON : OFF"
+      :role="held(cap) ? 'img' : undefined"
+      :aria-label="held(cap) ? $t(capLabelKey(cap)) : undefined"
+      :aria-hidden="held(cap) ? undefined : 'true'"
+      :data-state="held(cap) ? 'on' : 'off'"
+      :data-test-id="`role-chip-cap-${cap}`"
     >
-      +{{ chip.overrides }}
+      {{ CAP_ABBR[cap] }}
     </span>
   </span>
 </template>
 
 <script setup>
-import { CAP_ICON, capLabelKey } from '../../config/projectRoles'
+import { CAPS, CAP_ABBR, capLabelKey } from '../../config/projectRoles'
 
-// What a role may do on one stage: an icon per capability in the colour
-// around it, None in words when it may do nothing, and after them the count
-// of sections with a rule of their own.
-defineProps({
+// What a role may do on one stage, as a bar of the four capabilities in
+// canonical order: a cell the role holds is filled in the theme's success
+// colour, one it does not is pale.
+const props = defineProps({
   chip: { type: Object, required: true },
   text: { type: String, required: true },
   tooltip: { type: String, default: '' },
   testId: { type: String, default: undefined },
 })
+
+const ON = 'bg-[var(--p-button-success-background)] text-[var(--p-button-success-color)]'
+const OFF = 'bg-emphasis text-muted-color opacity-60'
+
+const held = cap => props.chip.caps.includes(cap)
 </script>

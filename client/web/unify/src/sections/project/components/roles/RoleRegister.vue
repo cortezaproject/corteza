@@ -25,7 +25,12 @@
           data-test-id="roles-legend"
         >
           <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1">
-            <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
+            <span
+              class="rounded bg-[var(--p-button-success-background)] px-1 py-0.5 text-[0.625rem] font-bold leading-tight text-[var(--p-button-success-color)]"
+              aria-hidden="true"
+            >
+              {{ CAP_ABBR[cap] }}
+            </span>
             {{ capName(cap) }}
           </span>
         </div>
@@ -77,6 +82,7 @@
                 :chip="chipFor(r.capabilities, stage)"
                 :label="stageName(stage)"
                 :icon="stageByKey(stage)?.icon"
+                :stage-hue="stageByKey(stage)?.hue"
                 :text="chipText(chipFor(r.capabilities, stage))"
                 :tooltip="chipTooltip(r.capabilities, stage)"
                 :highlighted="cellMatches(r, stage)"
@@ -200,6 +206,7 @@
               :chip="chipFor(r.capabilities, stage)"
               :label="stageName(stage)"
               :icon="stageByKey(stage)?.icon"
+              :stage-hue="stageByKey(stage)?.hue"
               :text="chipText(chipFor(r.capabilities, stage))"
               :tooltip="chipTooltip(r.capabilities, stage)"
               :highlighted="cellMatches(r, stage)"
@@ -287,6 +294,7 @@ import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRoleText } from '../../composables/useRoleText'
 import {
+  CAP_ABBR,
   CAP_ICON,
   roleCan,
   CAPS,

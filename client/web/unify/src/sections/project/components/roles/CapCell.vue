@@ -12,15 +12,21 @@
     :data-state="state"
     @click="$emit('toggle')"
   >
-    <i :class="[CAP_ICON[cap], small ? 'text-[0.6rem]' : 'text-base']" aria-hidden="true" />
+    <span
+      class="font-bold leading-none"
+      :class="small ? 'text-[0.6rem]' : 'text-sm'"
+      aria-hidden="true"
+    >
+      {{ CAP_ABBR[cap] }}
+    </span>
   </button>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { CAP_ICON } from '../../config/projectRoles'
+import { CAP_ABBR } from '../../config/projectRoles'
 
-// One capability cell of the role matrix, as its capability's icon: filled in
+// One capability cell of the role matrix, as its capability's short form: filled in
 // the theme's success colour when held by the area's own rule, tinted with it
 // when held through the stage, pale grey when not held. A disabled cell
 // only shows.
