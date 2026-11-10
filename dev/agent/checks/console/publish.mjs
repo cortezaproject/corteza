@@ -33,7 +33,7 @@ const asUser = (email, method, path, body) => {
   return out.response
 }
 
-const publishPage = id => `/projects/${id}/publish/publish`
+const publishPage = id => `/projects/${id}/publish`
 
 // Opens step `key` unless it is open already, until `until` shows.
 const openStep = async (page, key, until) => {

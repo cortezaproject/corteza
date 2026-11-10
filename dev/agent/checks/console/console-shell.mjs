@@ -107,7 +107,7 @@ drive('stage and section clicks route the pane', async page => {
     (await page.text('[data-test-id="section-pane"] h2')) === 'Residual Risk',
   )
   await page.click('[data-test-id="stage-publish"]')
-  expectPath(page, `${base}/publish/publish`)
+  expectPath(page, `${base}/publish`)
   await page.click('[data-test-id="stage-setup"]')
   expectPath(page, `${base}/setup/members`)
 })

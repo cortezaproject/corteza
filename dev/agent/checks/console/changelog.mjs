@@ -56,7 +56,7 @@ drive('a draft project with a few changes made to it', async () => {
 })
 
 drive('the change log lists each change where it was made', async page => {
-  await page.open(`/projects/${S.projectID}/changelog/changelog`, {
+  await page.open(`/projects/${S.projectID}/changelog`, {
     until: tid('changelog-list'),
   })
   const has = async sel => (await page.raw.locator(`${tid('changelog-list')} ${sel}`).count()) > 0
