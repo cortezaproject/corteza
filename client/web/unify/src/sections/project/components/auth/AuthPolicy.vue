@@ -7,14 +7,19 @@
     </CEmptyState>
 
     <PanelBody v-else class="flex flex-col gap-3 lg:gap-4">
-      <section :class="CARD" data-test-id="auth-signIn">
-        <header :class="HEAD">
-          <CIconTile icon="pi pi-key" hue="blue" tile="soft" size="sm" />
-          <h3 class="flex-1 min-w-0 text-item-title">{{ $t(`${BASE}.signIn.title`) }}</h3>
+      <CPanel
+        icon="pi pi-key"
+        hue="blue"
+        :title="$t(`${BASE}.signIn.title`)"
+        :description="$t(`${BASE}.signIn.lead`)"
+        flush
+        data-test-id="auth-signIn"
+      >
+        <template #actions>
           <span class="text-caption" data-test-id="auth-signIn-count">
             {{ $t(`${BASE}.signIn.count`, { count: methodsOn(policy) }, methodsOn(policy)) }}
           </span>
-        </header>
+        </template>
         <div
           v-for="m in methods"
           :key="m.key"
@@ -31,19 +36,24 @@
           </div>
           <StateMark :on="m.on" :data-test-id="`auth-signIn-${m.key}-state`" />
         </div>
-      </section>
+      </CPanel>
 
-      <section :class="CARD" data-test-id="auth-passwords">
-        <header :class="HEAD">
-          <CIconTile icon="pi pi-lock" hue="purple" tile="soft" size="sm" />
-          <h3 class="flex-1 min-w-0 text-item-title">{{ $t(`${BASE}.passwords.title`) }}</h3>
+      <CPanel
+        icon="pi pi-lock"
+        hue="purple"
+        :title="$t(`${BASE}.passwords.title`)"
+        :description="$t(`${BASE}.passwords.lead`)"
+        flush
+        data-test-id="auth-passwords"
+      >
+        <template #actions>
           <CPill
             :tone="meetsBaseline(policy) ? 'positive' : 'attention'"
             data-test-id="auth-passwords-baseline"
           >
             {{ $t(`${BASE}.passwords.${meetsBaseline(policy) ? 'meets' : 'below'}`) }}
           </CPill>
-        </header>
+        </template>
         <div class="flex flex-col gap-2 p-4">
           <div
             class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]"
@@ -76,13 +86,16 @@
           </div>
           <StateMark :on="policy.rules.enforced" data-test-id="auth-passwords-enforced-state" />
         </div>
-      </section>
+      </CPanel>
 
-      <section :class="CARD" data-test-id="auth-accounts">
-        <header :class="HEAD">
-          <CIconTile icon="pi pi-users" hue="teal" tile="soft" size="sm" />
-          <h3 class="flex-1 min-w-0 text-item-title">{{ $t(`${BASE}.accounts.title`) }}</h3>
-        </header>
+      <CPanel
+        icon="pi pi-users"
+        hue="teal"
+        :title="$t(`${BASE}.accounts.title`)"
+        :description="$t(`${BASE}.accounts.lead`)"
+        flush
+        data-test-id="auth-accounts"
+      >
         <div
           v-for="a in accounts"
           :key="a.key"
@@ -99,13 +112,16 @@
           </div>
           <StateMark :on="a.on" :data-test-id="`auth-accounts-${a.key}-state`" />
         </div>
-      </section>
+      </CPanel>
 
-      <section :class="CARD" data-test-id="auth-session">
-        <header :class="HEAD">
-          <CIconTile icon="pi pi-clock" hue="amber" tile="soft" size="sm" />
-          <h3 class="flex-1 min-w-0 text-item-title">{{ $t(`${BASE}.session.title`) }}</h3>
-        </header>
+      <CPanel
+        icon="pi pi-clock"
+        hue="amber"
+        :title="$t(`${BASE}.session.title`)"
+        :description="$t(`${BASE}.session.lead`)"
+        flush
+        data-test-id="auth-session"
+      >
         <div class="flex flex-col gap-1.5 p-4" data-test-id="auth-session-idle">
           <span :class="LABEL">{{ $t(`${BASE}.session.idle.label`) }}</span>
           <span class="text-item-title whitespace-normal break-words">{{ idle }}</span>
@@ -113,7 +129,7 @@
             {{ $t(`${BASE}.session.idle.hint`) }}
           </span>
         </div>
-      </section>
+      </CPanel>
 
       <div
         class="flex items-start gap-2.5 p-3 rounded-lg border border-surface bg-emphasis flex-wrap sm:flex-nowrap"
@@ -162,11 +178,9 @@ defineProps({
 
 defineOptions({ inheritAttrs: false })
 
-const { CCardGrid, CEmptyState, CIconTile, CPill } = components
+const { CCardGrid, CEmptyState, CIconTile, CPanel, CPill } = components
 
 const BASE = 'project.console.auth'
-const CARD = 'bg-surface border border-surface rounded-xl shadow-sm overflow-hidden'
-const HEAD = 'flex items-center gap-2.5 px-4 py-3 border-b border-surface'
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 
 const $SystemAPI = inject('$SystemAPI')

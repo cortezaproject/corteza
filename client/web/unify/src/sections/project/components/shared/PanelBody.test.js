@@ -53,6 +53,15 @@ describe('PanelBody', () => {
     expect(capped).toEqual([])
   })
 
+  it('titles a panel card with CPanel, never a row-sized header of its own', () => {
+    const own = sources.flatMap(s =>
+      [...s.text.matchAll(/<header\b[\s\S]*?<\/header>/g)]
+        .filter(m => /\btext-item-title\b/.test(m[0]))
+        .map(() => s.name),
+    )
+    expect(own).toEqual([])
+  })
+
   it('puts every side column of a panel in its aside slot', () => {
     const split = sources.filter(s => s.text.includes('<PanelBody') && s.text.includes('<aside'))
     expect(split.length).toBeGreaterThan(3)

@@ -7309,6 +7309,7 @@ console:
     'off': 'Off'
     signIn:
       title: Sign-in methods
+      lead: How a person proves who they are when they sign in.
       count: '{count} of 4 enabled | {count} of 4 enabled | {count} of 4 enabled'
       password:
         label: Email and password
@@ -7335,6 +7336,7 @@ console:
         'off': Not offered.
     passwords:
       title: Password policy
+      lead: What a password must contain before it is accepted.
       meets: Meets the recommended baseline
       below: Below the recommended baseline
       atLeast: At least {count}
@@ -7352,6 +7354,7 @@ console:
         'off': The server runs with password security off, so none of these rules is checked.
     accounts:
       title: Accounts
+      lead: How people get an account and get back into it.
       signup:
         label: Anyone may sign up
         'on': A person can make their own account from the sign-in page.
@@ -7378,6 +7381,7 @@ console:
         'off': Sign-in asks for the email address and password together.
     session:
       title: Sessions
+      lead: How long a person stays signed in without doing anything.
       idle:
         label: Idle timeout
         hint: How long a session survives with no activity before the person is signed out.

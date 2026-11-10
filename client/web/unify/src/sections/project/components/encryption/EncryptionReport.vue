@@ -7,19 +7,21 @@
     </CEmptyState>
 
     <PanelBody v-else class="flex flex-col gap-3 lg:gap-4">
-      <section v-for="g in groups" :key="g.key" :class="CARD" :data-test-id="`enc-${g.key}`">
-        <header :class="HEAD">
-          <CIconTile :icon="ICONS[g.key]" :hue="HUES[g.key]" tile="soft" size="sm" />
-          <div class="flex-1 min-w-0">
-            <h3 class="text-item-title">{{ $t(`${BASE}.groups.${g.key}.title`) }}</h3>
-            <p class="text-caption whitespace-normal break-words">
-              {{ $t(`${BASE}.groups.${g.key}.blurb`) }}
-            </p>
-          </div>
-          <CPill :tone="g.tone" class="shrink-0" :data-test-id="`enc-${g.key}-chip`">
+      <CPanel
+        v-for="g in groups"
+        :key="g.key"
+        :icon="ICONS[g.key]"
+        :hue="HUES[g.key]"
+        :title="$t(`${BASE}.groups.${g.key}.title`)"
+        :description="$t(`${BASE}.groups.${g.key}.blurb`)"
+        flush
+        :data-test-id="`enc-${g.key}`"
+      >
+        <template #actions>
+          <CPill :tone="g.tone" :data-test-id="`enc-${g.key}-chip`">
             {{ $t(`${BASE}.chips.${g.chip}`) }}
           </CPill>
-        </header>
+        </template>
         <div
           v-for="r in g.rows"
           :key="r.key"
@@ -46,7 +48,7 @@
             </span>
           </div>
         </div>
-      </section>
+      </CPanel>
 
       <div
         class="flex items-start gap-2.5 p-3 rounded-lg border border-surface bg-emphasis flex-wrap sm:flex-nowrap"
@@ -95,11 +97,9 @@ defineProps({
 
 defineOptions({ inheritAttrs: false })
 
-const { CCardGrid, CEmptyState, CIconTile, CPill } = components
+const { CCardGrid, CEmptyState, CPanel, CPill } = components
 
 const BASE = 'project.console.encryption'
-const CARD = 'bg-surface border border-surface rounded-xl shadow-sm overflow-hidden'
-const HEAD = 'flex items-center gap-2.5 px-4 py-3 border-b border-surface'
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 const ICONS = { transit: 'pi pi-wifi', rest: 'pi pi-database' }
 const HUES = { transit: 'blue', rest: 'green' }
