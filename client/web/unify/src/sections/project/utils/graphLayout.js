@@ -4,14 +4,19 @@ import { TIER_KINDS, TIERS } from '../config/resourceGraph'
 // right in TIERS order; within a column, kinds stack in TIER_KINDS order and
 // each kind's nodes are ordered to sit level with what they link to, so lines
 // cross less. A link that skips a column passes through a gap kept for it in
-// every column between, never across a node. The same nodes and links always
-// give the same places.
+// every column between, never across a node. A link within one column runs
+// out to a lane of its own right of the column and back. The same nodes and
+// links always give the same places.
 
 export const NODE_WIDTH = 210
 export const COLUMN_GAP = 96
 export const ROW_GAP = 12
 // The height of the gap a passing link takes in a column, between row gaps.
 export const PASS_HEIGHT = 4
+// Lanes for links within a column: the first sits LANE_START right of the
+// column, each next one LANE_GAP further out.
+export const LANE_START = 12
+export const LANE_GAP = 10
 
 // A node's height for its name, which wraps beside a 32px tile.
 export const nodeHeight = (name = '') =>
@@ -33,7 +38,8 @@ export const routeKey = e => `${e.source}>${e.target}`
 // `nodes` carry { id, kind, tier, all? }, `label(node)` the text its height is
 // measured by. Returns { positions: { [id]: { x, y } }, routes: { [routeKey]:
 // [{ x1, x2, y }] } — the gaps a link passes through, in order from its
-// source — columns: [{ tier, x }], width, height }.
+// source — lanes: { [routeKey]: n } for links within a column, columns:
+// [{ tier, x }], width, height }.
 export function layOut(nodes, edges, { label = n => n.name || '' } = {}) {
   const tiers = TIERS.filter(t => nodes.some(n => n.tier === t))
   const colOf = new Map(nodes.map(n => [n.id, tiers.indexOf(n.tier)]))
@@ -126,6 +132,7 @@ export function layOut(nodes, edges, { label = n => n.name || '' } = {}) {
   }
 
   const positions = {}
+  const middle = {}
   const passAt = {}
   let height = 0
   columns.forEach((col, c) => {
@@ -137,6 +144,7 @@ export function layOut(nodes, edges, { label = n => n.name || '' } = {}) {
         y += PASS_HEIGHT + ROW_GAP
       } else {
         positions[n.id] = { x, y }
+        middle[n.id] = y + nodeHeight(n.label) / 2
         y += nodeHeight(n.label) + ROW_GAP
       }
     }
@@ -146,9 +154,35 @@ export function layOut(nodes, edges, { label = n => n.name || '' } = {}) {
   const routes = {}
   for (const [key, chain] of chains) routes[key] = chain.map(p => passAt[p.id])
 
+  // Links within a column whose spans overlap take different lanes, shorter
+  // spans nearer the column, so they nest and never share a line.
+  const lanes = {}
+  const taken = []
+  const within = edges
+    .filter(
+      e =>
+        e.source !== e.target && middle[e.source] !== undefined && middle[e.target] !== undefined,
+    )
+    .filter(e => colOf.get(e.source) === colOf.get(e.target))
+    .map(e => {
+      const [lo, hi] = [middle[e.source], middle[e.target]].sort((a, b) => a - b)
+      return { key: routeKey(e), col: colOf.get(e.source), lo, hi }
+    })
+    .sort((a, b) => a.hi - a.lo - (b.hi - b.lo) || a.lo - b.lo || a.key.localeCompare(b.key))
+  for (const s of within) {
+    const blocked = new Set(
+      taken.filter(t => t.col === s.col && t.lo <= s.hi && s.lo <= t.hi).map(t => t.lane),
+    )
+    let lane = 0
+    while (blocked.has(lane)) lane++
+    taken.push({ ...s, lane })
+    lanes[s.key] = lane
+  }
+
   return {
     positions,
     routes,
+    lanes,
     columns: tiers.map((tier, c) => ({ tier, x: c * (NODE_WIDTH + COLUMN_GAP) })),
     width: tiers.length * (NODE_WIDTH + COLUMN_GAP) - COLUMN_GAP,
     height,

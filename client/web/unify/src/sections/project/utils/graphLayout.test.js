@@ -116,4 +116,43 @@ describe('layOut', () => {
     expect(b.positions).toEqual(a.positions)
     expect(b.routes).toEqual(a.routes)
   })
+
+  it('gives links within a column their own lane where they overlap, shorter inside', () => {
+    // Support Desk's Data column: Ticket → Customer, Ticket message → Ticket.
+    const nodes = [
+      node('m1', 'module', 'data', 'Ticket'),
+      node('m2', 'module', 'data', 'Customer'),
+      node('m3', 'module', 'data', 'Knowledge base article'),
+      node('m4', 'module', 'data', 'Ticket message'),
+      node('p1', 'page', 'interfaces', 'Tickets'),
+    ]
+    const edges = [
+      { source: 'm1', target: 'm2' },
+      { source: 'm4', target: 'm1' },
+      { source: 'p1', target: 'm1' },
+    ]
+    const { positions, lanes } = layOut(nodes, edges)
+    const span = e => Math.abs(positions[e.source].y - positions[e.target].y)
+    const [short, long] = edges.slice(0, 2).sort((a, b) => span(a) - span(b))
+    expect(lanes[routeKey(short)]).toBe(0)
+    expect(lanes[routeKey(long)]).toBe(1)
+    // a link between columns takes no lane
+    expect(lanes[routeKey(edges[2])]).toBeUndefined()
+    // the same graph in any order gives the same lanes
+    expect(layOut([...nodes].reverse(), [...edges].reverse()).lanes).toEqual(lanes)
+  })
+
+  it('reuses a lane for links within a column that do not overlap', () => {
+    // nothing links out of the column, so it stays in name order: a, b, c, d
+    const nodes = ['d', 'c', 'b', 'a'].map(id => node(id, 'module', 'data', id))
+    const edges = [
+      { source: 'a', target: 'b' },
+      { source: 'c', target: 'd' },
+    ]
+    const { positions, lanes } = layOut(nodes, edges)
+    expect(['a', 'b', 'c', 'd'].map(id => positions[id].y)).toEqual(
+      ['a', 'b', 'c', 'd'].map(id => positions[id].y).sort((x, y) => x - y),
+    )
+    expect(lanes).toEqual({ [routeKey(edges[0])]: 0, [routeKey(edges[1])]: 0 })
+  })
 })

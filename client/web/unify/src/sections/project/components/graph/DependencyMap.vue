@@ -47,7 +47,14 @@ import { MarkerType, VueFlow, useVueFlow } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { layOut, NODE_WIDTH, nodeHeight, routeKey } from '../../utils/graphLayout'
+import {
+  LANE_GAP,
+  LANE_START,
+  layOut,
+  NODE_WIDTH,
+  nodeHeight,
+  routeKey,
+} from '../../utils/graphLayout'
 import DependencyNode from './DependencyNode.vue'
 import RoutedEdge from './RoutedEdge.vue'
 
@@ -150,7 +157,7 @@ const flowEdges = computed(() => {
   const off = cssVar('--p-content-border-color', '#d4d4d8')
   return props.edges.map(e => {
     const hot = !!lit.value && touches(e)
-    // A link within one column arcs out to the right and back in.
+    // A link within one column runs out to its lane right of it and back in.
     const beside = byId.value.get(e.source)?.tier === byId.value.get(e.target)?.tier
     const faded = (!!lit.value && !hot) || (!!matches.value && !lit.value)
     const color = hot ? on : off
@@ -158,8 +165,10 @@ const flowEdges = computed(() => {
       id: `${e.source}>${e.target}`,
       source: e.source,
       target: e.target,
-      type: beside ? 'default' : 'routed',
-      data: { route: layout.value.routes[routeKey(e)] || [] },
+      type: 'routed',
+      data: beside
+        ? { lane: layout.value.lanes[routeKey(e)] ?? 0 }
+        : { route: layout.value.routes[routeKey(e)] || [] },
       sourceHandle: 'out',
       targetHandle: beside ? 'beside' : 'in',
       markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
@@ -181,18 +190,24 @@ const onNodeClick = ({ node }) => {
 
 // Every column across the box's width, at most full size, from the top; a
 // column taller than the box is scrolled. A box narrower than NARROW keeps
-// the names readable and is dragged sideways instead. ARC is the room a link
-// within the last column takes right of it.
+// the names readable and is dragged sideways instead. The arc is the room
+// right of the last column, where links within it run in their lanes.
 const PAD = 16
 const LANE = 36
 const ARC = 56
+const arc = () =>
+  Math.max(
+    ARC,
+    LANE_START + (Math.max(-1, ...Object.values(layout.value.lanes)) + 1) * LANE_GAP + 16,
+  )
 const NARROW = 640
 const fit = () => {
   const width = box.value?.clientWidth || 0
   if (!width || !layout.value.width) return
   const floor = width < NARROW ? 0.55 : 0.2
-  const zoom = Math.max(floor, Math.min(1, (width - 2 * PAD - ARC) / layout.value.width))
-  const x = Math.max(PAD, (width - ARC * zoom - layout.value.width * zoom) / 2)
+  const room = arc()
+  const zoom = Math.max(floor, Math.min(1, (width - 2 * PAD - room) / layout.value.width))
+  const x = Math.max(PAD, (width - room * zoom - layout.value.width * zoom) / 2)
   setViewport({ x, y: PAD + LANE * zoom, zoom })
 }
 
