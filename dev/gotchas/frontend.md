@@ -13,6 +13,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 - **Converting `{{ $t('k') }} ({{ n }})` to `:label="…"`** yields `$t('k')(n)`, a call on a string no check catches; two-part labels need the `#label` slot.
 - **Pinia `$onAction` misses actions called inside the store**; listen for the outer action and inspect its `args`.
 - **A record picker clears itself when its namespace blinks.** `CInputRecord` emits `null` whenever its namespace or module ID changes, `undefined` included; resolve first and assign field and namespace together (`ConditionRow.vue`).
+- **A section body that redirects while it mounts crashes the patch.** A `router.replace` from a body's setup (an immediate watcher) tears it down while its deferred `Teleport`s mount: `Cannot read properties of null (reading 'parentNode')`, and the page can end on Home. Redirect in `ProjectShell`'s route-normalising watcher instead (the old `setup/gates?panel=` link).
 - **A reactive object posted to a frame throws `DataCloneError`.** Block options are a reactive draft in the page builder and plain on the page, so a frame-backed block works on the page and fails in the builder; post `toRaw`/a JSON copy.
 
 ## PrimeVue
