@@ -70,6 +70,7 @@ const (
 	ReasonAgentLlmProvider    = "agent-llm-provider"
 	ReasonAgentAutomation     = "agent-automation"
 	ReasonAgentModule         = "agent-module"
+	ReasonAgentNamespace      = "agent-namespace"
 	ReasonChatbotAgent        = "chatbot-agent"
 	ReasonChatbotAutomation   = "chatbot-automation"
 	ReasonKnowledgeBaseModule = "knowledge-base-module"

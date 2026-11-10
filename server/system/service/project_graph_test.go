@@ -32,7 +32,7 @@ func TestAssembleProjectGraphIDRefs(t *testing.T) {
 	}, g.Nodes)
 
 	require.Equal(t, []*types.ProjectGraphEdge{
-		{SourceID: 2, TargetID: 1, Reason: resourceref.ReasonModuleFieldRef},
+		{SourceID: 2, TargetID: 1, Reason: resourceref.ReasonModuleFieldRef, Reasons: []string{resourceref.ReasonModuleFieldRef}},
 	}, g.Edges)
 
 	require.Empty(t, g.Missing)
@@ -50,7 +50,7 @@ func TestAssembleProjectGraphHandleResolution(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Equal(t, []*types.ProjectGraphEdge{
-		{SourceID: 5, TargetID: 1, Reason: resourceref.ReasonTriggerModule},
+		{SourceID: 5, TargetID: 1, Reason: resourceref.ReasonTriggerModule, Reasons: []string{resourceref.ReasonTriggerModule}},
 	}, g.Edges)
 
 	require.Empty(t, g.Missing)
@@ -84,8 +84,8 @@ func TestAssembleProjectGraphExternalTarget(t *testing.T) {
 	}, g.Nodes)
 
 	require.Equal(t, []*types.ProjectGraphEdge{
-		{SourceID: 1, TargetID: 40, Reason: resourceref.ReasonModuleConnection},
-		{SourceID: 2, TargetID: 40, Reason: resourceref.ReasonModuleConnection},
+		{SourceID: 1, TargetID: 40, Reason: resourceref.ReasonModuleConnection, Reasons: []string{resourceref.ReasonModuleConnection}},
+		{SourceID: 2, TargetID: 40, Reason: resourceref.ReasonModuleConnection, Reasons: []string{resourceref.ReasonModuleConnection}},
 	}, g.Edges)
 }
 
@@ -201,11 +201,11 @@ func TestProjectGraphNgAutomationResolution(t *testing.T) {
 
 	require.Equal(t, []*types.ProjectGraphEdge{
 		// trigger constraint resolved through the module handle index
-		{SourceID: 500, TargetID: 1001, Reason: resourceref.ReasonTriggerModule},
+		{SourceID: 500, TargetID: 1001, Reason: resourceref.ReasonTriggerModule, Reasons: []string{resourceref.ReasonTriggerModule}},
 		// constant step argument resolved by ID
-		{SourceID: 500, TargetID: 1002, Reason: resourceref.ReasonStepArgument},
+		{SourceID: 500, TargetID: 1002, Reason: resourceref.ReasonStepArgument, Reasons: []string{resourceref.ReasonStepArgument}},
 		// connector step's configured connection resolved to an external connection node
-		{SourceID: 500, TargetID: 40, Reason: resourceref.ReasonStepConnection},
+		{SourceID: 500, TargetID: 40, Reason: resourceref.ReasonStepConnection, Reasons: []string{resourceref.ReasonStepConnection}},
 	}, g.Edges)
 
 	require.Equal(t, []*types.ProjectGraphWarning{
@@ -265,10 +265,10 @@ func TestAssembleProjectGraphWildcardFanout(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Equal(t, []*types.ProjectGraphEdge{
-		{SourceID: 10, TargetID: 1, Reason: resourceref.ReasonRoleRbac},
-		{SourceID: 10, TargetID: 2, Reason: resourceref.ReasonRoleRbac},
-		{SourceID: 10, TargetID: 11, Reason: resourceref.ReasonRoleRbac},
-		{SourceID: 11, TargetID: 1, Reason: resourceref.ReasonRoleRbac},
+		{SourceID: 10, TargetID: 1, Reason: resourceref.ReasonRoleRbac, Reasons: []string{resourceref.ReasonRoleRbac}, Wildcard: true},
+		{SourceID: 10, TargetID: 2, Reason: resourceref.ReasonRoleRbac, Reasons: []string{resourceref.ReasonRoleRbac}, Wildcard: true},
+		{SourceID: 10, TargetID: 11, Reason: resourceref.ReasonRoleRbac, Reasons: []string{resourceref.ReasonRoleRbac}, Wildcard: true},
+		{SourceID: 11, TargetID: 1, Reason: resourceref.ReasonRoleRbac, Reasons: []string{resourceref.ReasonRoleRbac}},
 	}, g.Edges)
 
 	require.Empty(t, g.Missing)
@@ -308,4 +308,74 @@ func TestProjectGraphLeavesOutHiddenKinds(t *testing.T) {
 	require.Empty(t, g.Missing, "the reference is dropped, not reported missing")
 
 	require.Empty(t, hiddenGraphKinds(asUser(outsider), projectID), "the matrix governs members only")
+}
+
+// TestAssembleProjectGraphKeepsDirection — A → B and B → A are two edges, and a
+// second reason for one pair joins its Reasons instead of adding an edge.
+func TestAssembleProjectGraphKeepsDirection(t *testing.T) {
+	sources := []*GraphSource{
+		{ResourceType: resourceref.KindComposeModule, Kind: "module", ID: 1, Name: "Ticket", Refs: []resourceref.Ref{
+			resourceref.Make(resourceref.KindComposeModule, 2, resourceref.ReasonModuleFieldRef),
+		}},
+		{ResourceType: resourceref.KindComposeModule, Kind: "module", ID: 2, Name: "Customer", Refs: []resourceref.Ref{
+			resourceref.Make(resourceref.KindComposeModule, 1, resourceref.ReasonModuleFieldRef),
+		}},
+		{ResourceType: resourceref.KindNgAutomation, Kind: "automation", ID: 5, Name: "Draft", Refs: []resourceref.Ref{
+			resourceref.Make(resourceref.KindComposeModule, 1, resourceref.ReasonTriggerModule),
+			resourceref.Make(resourceref.KindComposeModule, 1, resourceref.ReasonStepArgument),
+			resourceref.Make(resourceref.KindComposeModule, 1, resourceref.ReasonTriggerModule),
+		}},
+	}
+
+	g, err := assembleProjectGraph(context.Background(), sources, noExternal)
+	require.NoError(t, err)
+
+	require.Equal(t, []*types.ProjectGraphEdge{
+		{SourceID: 1, TargetID: 2, Reason: resourceref.ReasonModuleFieldRef, Reasons: []string{resourceref.ReasonModuleFieldRef}},
+		{SourceID: 2, TargetID: 1, Reason: resourceref.ReasonModuleFieldRef, Reasons: []string{resourceref.ReasonModuleFieldRef}},
+		{SourceID: 5, TargetID: 1, Reason: resourceref.ReasonTriggerModule, Reasons: []string{resourceref.ReasonTriggerModule, resourceref.ReasonStepArgument}},
+	}, g.Edges)
+}
+
+// TestAssembleProjectGraphWildcardNamedDirectly — a pair a ref also names
+// directly is not a wildcard link; a namespace grant's links are.
+func TestAssembleProjectGraphWildcardNamedDirectly(t *testing.T) {
+	sources := []*GraphSource{
+		{ResourceType: resourceref.KindComposeModule, Kind: "module", ID: 1, Name: "Ticket"},
+		{ResourceType: resourceref.KindComposeModule, Kind: "module", ID: 2, Name: "Customer"},
+		{ResourceType: resourceref.KindRole, Kind: "role", ID: 10, Name: "Agent", Refs: []resourceref.Ref{
+			resourceref.MakeWildcard(resourceref.KindComposeModule, resourceref.ReasonRoleRbac),
+			resourceref.Make(resourceref.KindComposeModule, 1, resourceref.ReasonRoleRbac),
+		}},
+		{ResourceType: resourceref.KindAgent, Kind: "agent", ID: 20, Name: "Triage", Refs: []resourceref.Ref{
+			resourceref.Make(resourceref.KindComposeModule, 2, resourceref.ReasonAgentNamespace),
+		}},
+	}
+
+	g, err := assembleProjectGraph(context.Background(), sources, noExternal)
+	require.NoError(t, err)
+
+	require.Equal(t, []*types.ProjectGraphEdge{
+		{SourceID: 10, TargetID: 1, Reason: resourceref.ReasonRoleRbac, Reasons: []string{resourceref.ReasonRoleRbac}},
+		{SourceID: 10, TargetID: 2, Reason: resourceref.ReasonRoleRbac, Reasons: []string{resourceref.ReasonRoleRbac}, Wildcard: true},
+		{SourceID: 20, TargetID: 2, Reason: resourceref.ReasonAgentNamespace, Reasons: []string{resourceref.ReasonAgentNamespace}, Wildcard: true},
+	}, g.Edges)
+}
+
+// TestAgentNamespaceRefs — an access entry naming a namespace and no modules
+// reaches every project module in it, once, whether it sits on the agent or
+// on a tool; an entry listing modules adds nothing here.
+func TestAgentNamespaceRefs(t *testing.T) {
+	a := &types.Agent{Access: types.AgentAccess{
+		Allow: []types.AgentAccessAllow{{NamespaceID: 7}},
+		Tools: []types.AgentAccessTool{
+			{Name: "records", Allow: []types.AgentAccessAllow{{NamespaceID: 7}, {NamespaceID: 8, ModuleIDs: []uint64{81}}}},
+		},
+	}}
+	byNamespace := map[uint64][]uint64{7: {71, 72}, 8: {81, 82}}
+
+	require.Equal(t, []resourceref.Ref{
+		resourceref.Make(resourceref.KindComposeModule, 71, resourceref.ReasonAgentNamespace),
+		resourceref.Make(resourceref.KindComposeModule, 72, resourceref.ReasonAgentNamespace),
+	}, agentNamespaceRefs(a, byNamespace))
 }

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
@@ -386,6 +387,10 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 	if err != nil {
 		return nil, err
 	}
+	modulesByNamespace := make(map[uint64][]uint64)
+	for _, m := range mm {
+		modulesByNamespace[m.NamespaceID] = append(modulesByNamespace[m.NamespaceID], m.ID)
+	}
 	for _, a := range ag {
 		out = append(out, &GraphSource{
 			ResourceType: resourceref.KindAgent,
@@ -393,7 +398,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64)
 			ID:           a.ID,
 			Name:         firstNonEmpty(a.Meta.Short, a.Handle),
 			Handle:       a.Handle,
-			Refs:         a.ResourceRefs(),
+			Refs:         append(a.ResourceRefs(), agentNamespaceRefs(a, modulesByNamespace)...),
 		})
 	}
 
@@ -622,23 +627,28 @@ func assembleProjectGraph(ctx context.Context, sources []*GraphSource, loadExter
 		addNode(src, false)
 	}
 
-	seen := make(map[edgeKey]bool)
-	addEdge := func(sourceID, targetID uint64, reason string) {
-		// normalize to unordered pair so A→B, B→A and duplicate reasons collapse to one edge
+	// One edge per source → target; a second reason for the same pair joins
+	// Reasons, and a pair any ref names directly is not a wildcard link.
+	edges := make(map[edgeKey]*types.ProjectGraphEdge)
+	addEdge := func(sourceID, targetID uint64, reason string, wildcard bool) {
 		ek := edgeKey{sourceID, targetID}
-		if ek.a > ek.b {
-			ek.a, ek.b = ek.b, ek.a
-		}
-		if seen[ek] {
+		if e := edges[ek]; e != nil {
+			if !slices.Contains(e.Reasons, reason) {
+				e.Reasons = append(e.Reasons, reason)
+			}
+			e.Wildcard = e.Wildcard && wildcard
 			return
 		}
-		seen[ek] = true
 
-		g.Edges = append(g.Edges, &types.ProjectGraphEdge{
+		e := &types.ProjectGraphEdge{
 			SourceID: sourceID,
 			TargetID: targetID,
 			Reason:   reason,
-		})
+			Reasons:  []string{reason},
+			Wildcard: wildcard,
+		}
+		edges[ek] = e
+		g.Edges = append(g.Edges, e)
 	}
 
 	for _, src := range sources {
@@ -659,7 +669,7 @@ func assembleProjectGraph(ctx context.Context, sources []*GraphSource, loadExter
 					if targetID == src.ID && ref.Kind() == src.ResourceType {
 						continue
 					}
-					addEdge(src.ID, targetID, ref.Reason)
+					addEdge(src.ID, targetID, ref.Reason, true)
 				}
 				continue
 			}
@@ -696,7 +706,7 @@ func assembleProjectGraph(ctx context.Context, sources []*GraphSource, loadExter
 				addNode(ext, true)
 			}
 
-			addEdge(src.ID, targetID, ref.Reason)
+			addEdge(src.ID, targetID, ref.Reason, ref.Reason == resourceref.ReasonAgentNamespace)
 		}
 	}
 
@@ -780,6 +790,28 @@ func firstNonEmpty(ss ...string) string {
 		}
 	}
 	return ""
+}
+
+// agentNamespaceRefs are the project modules an agent reaches through an
+// access entry naming a namespace and no modules, which allows every module in
+// it; each module once.
+func agentNamespaceRefs(a *types.Agent, modulesByNamespace map[uint64][]uint64) (out []resourceref.Ref) {
+	allows := slices.Clone(a.Access.Allow)
+	for _, tool := range a.Access.Tools {
+		allows = append(allows, tool.Allow...)
+	}
+
+	seen := make(map[uint64]bool)
+	for _, allow := range allows {
+		if len(allow.ModuleIDs) > 0 || seen[allow.NamespaceID] {
+			continue
+		}
+		seen[allow.NamespaceID] = true
+		for _, id := range modulesByNamespace[allow.NamespaceID] {
+			out = append(out, resourceref.Make(resourceref.KindComposeModule, id, resourceref.ReasonAgentNamespace))
+		}
+	}
+	return out
 }
 
 // applicationRefs are the modules a custom application's source declares, in

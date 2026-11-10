@@ -10,10 +10,15 @@ type ProjectGraphNode struct {
 	External bool `json:"external,omitempty"`
 }
 
+// ProjectGraphEdge is one source → target link. Reason is the first reason
+// found, Reasons every one. Wildcard marks a link that only a grant on a whole
+// kind or namespace makes, not one naming the target.
 type ProjectGraphEdge struct {
-	SourceID uint64 `json:"sourceID,string"`
-	TargetID uint64 `json:"targetID,string"`
-	Reason   string `json:"reason"`
+	SourceID uint64   `json:"sourceID,string"`
+	TargetID uint64   `json:"targetID,string"`
+	Reason   string   `json:"reason"`
+	Reasons  []string `json:"reasons"`
+	Wildcard bool     `json:"wildcard,omitempty"`
 }
 
 // ProjectGraphMissingRef records a configured reference whose target could
