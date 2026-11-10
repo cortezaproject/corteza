@@ -339,6 +339,7 @@ provide('projectPaneLead', paneLead)
 
 // A register's toolbar renders in the header card, held while the list scrolls.
 provide('projectPaneToolbar', '#pane-toolbar')
+provide('projectPaneActions', '#pane-actions')
 
 // Off while the section body shows something with no list view of its own.
 const paneViews = ref(true)

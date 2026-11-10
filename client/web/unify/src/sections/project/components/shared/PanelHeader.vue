@@ -27,44 +27,13 @@
         <slot name="tags" />
         <ReadOnlyPill />
         <template v-if="editable">
-          <span
-            v-if="status === 'saving'"
-            class="flex items-center gap-2 text-sm text-muted-color"
-            data-test-id="panel-status"
-            data-status="saving"
-          >
-            <i class="pi pi-spin pi-spinner text-xs" />
-            {{ $t('project.console.panel.saving') }}
-          </span>
-          <span
-            v-else-if="status === 'saved' && !dirty"
-            class="flex items-center gap-2 text-sm text-muted-color"
-            data-test-id="panel-status"
-            data-status="saved"
-          >
-            <i class="pi pi-check text-xs" />
-            {{ $t('project.console.panel.savedAt', { time: savedTime }) }}
-          </span>
-          <span
-            v-else-if="status === 'error'"
-            class="flex items-center gap-1 text-sm text-red-600 dark:text-red-400"
-            data-test-id="panel-status"
-            data-status="error"
-          >
-            <span v-tooltip.bottom="errorText" class="flex items-center gap-2">
-              <i class="pi pi-exclamation-circle text-xs" />
-              {{ $t('project.console.panel.saveError') }}
-            </span>
-            <span aria-hidden="true">—</span>
-            <Button
-              :label="$t('project.console.panel.retry')"
-              size="small"
-              variant="link"
-              class="p-0"
-              data-test-id="panel-retry"
-              @click="$emit(savable ? 'save' : 'retry')"
-            />
-          </span>
+          <SaveStatus
+            :status="status"
+            :saved-at="savedAt"
+            :dirty="dirty"
+            :error="error"
+            @retry="$emit(savable ? 'save' : 'retry')"
+          />
           <slot name="actions" />
           <Button
             v-if="savable"
@@ -100,7 +69,7 @@
 import { components } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import ReadOnlyPill from './ReadOnlyPill.vue'
-import { useI18n } from 'vue-i18n'
+import SaveStatus from './SaveStatus.vue'
 
 const { CIconTile, CPageHeader } = components
 
@@ -139,16 +108,8 @@ const props = defineProps({
 
 defineEmits(['back', 'save', 'retry', 'delete'])
 
-const { locale } = useI18n()
 const section = inject('projectPaneSection', null)
 
 const tileIcon = computed(() => props.icon || section?.value?.icon || 'pi pi-circle')
 const tileTint = computed(() => (props.icon ? props.tint : section?.value?.hue || props.tint))
-
-const savedTime = computed(
-  () =>
-    props.savedAt?.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' }) || '',
-)
-
-const errorText = computed(() => props.error?.message || String(props.error || ''))
 </script>

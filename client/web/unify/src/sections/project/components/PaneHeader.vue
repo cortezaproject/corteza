@@ -12,6 +12,11 @@
       <div id="pane-count" class="pane-count flex items-center" data-test-id="pane-count" />
       <ReadOnlyPill />
       <slot name="actions" />
+      <div
+        id="pane-actions"
+        class="flex items-center gap-2 empty:hidden"
+        data-test-id="pane-actions"
+      />
     </template>
     <template #toolbar>
       <slot name="toolbar" />
@@ -27,7 +32,8 @@ const { CIconTile, CPageHeader } = components
 
 // A pane's header card: CPageHeader with the section's hue tile, its title
 // and description, then its count, a read-only pill on a version that cannot
-// be edited, and its actions on the right; `#toolbar` holds the bands under
+// be edited, and its actions on the right, an editor's Save last
+// (`#pane-actions`, filled by the section body); `#toolbar` holds the bands under
 // it, a register's toolbar among them, each drawing its own top border. The
 // shell passes the description; the section body fills the count (see
 // SectionLead). Below lg the section menu row above names the section, so the
