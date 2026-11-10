@@ -356,6 +356,10 @@ func DefaultFilters() (f *extendedFilters) {
 			ee = append(ee, goqu.C("sla_warn_at").Lte(time.Now()))
 		}
 
+		if f.RefNo > 0 {
+			ee = append(ee, goqu.C("ref_no").Eq(f.RefNo))
+		}
+
 		if f.Untriaged {
 			ee = append(ee, goqu.C("untriaged").IsTrue())
 		}

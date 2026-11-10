@@ -900,3 +900,42 @@ func TestGateChangeTypes(t *testing.T) {
 	require.Equal(t, []any{types.ChangeTypeNormal}, edit.Delta[1].Old)
 	require.Equal(t, []any{types.ChangeTypeEmergency}, edit.Delta[1].New)
 }
+
+// TestWaitingOnCallerReadsEachProjectsRoles — a gate request waits on a person
+// while a role it names that they hold on its project has not signed, never on
+// the one who raised it; an organisation owner holds every role.
+func TestWaitingOnCallerReadsEachProjectsRoles(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-waiting-on")
+	bypassRoleID := withBypassRole(t)
+	admin := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID(), bypassRoleID))
+	_ = s
+
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "ready", "")
+	require.NoError(t, err)
+	r := gateOf(view, "setup").Request
+
+	waiting := func(ctx context.Context) []string {
+		t.Helper()
+		items, err := svc.Approvals(admin, draft.RootProjectID(), true)
+		require.NoError(t, err)
+		got, err := svc.WaitingOnCaller(ctx, items)
+		require.NoError(t, err)
+		ids := []string{}
+		for _, i := range got {
+			ids = append(ids, i.ID)
+		}
+		return ids
+	}
+
+	require.Equal(t, []string{r.ID}, waiting(asUser(p.exec)), "a signatory role they hold")
+	require.Equal(t, []string{r.ID}, waiting(asUser(p.gov)))
+	require.Empty(t, waiting(asUser(p.builder)), "not on the one who raised it")
+	require.Empty(t, waiting(asUser(p.dpo)), "the DPO does not sign Setup")
+	require.Empty(t, waiting(asUser(nextID())), "a non-member holds no role")
+	require.Equal(t, []string{r.ID}, waiting(admin), "an organisation owner holds every role")
+
+	_, err = svc.SignGateRequest(asUser(p.exec), draft.ID, r.ID, "fine")
+	require.NoError(t, err)
+	require.Empty(t, waiting(asUser(p.exec)), "their role has signed")
+	require.Equal(t, []string{r.ID}, waiting(asUser(p.gov)), "the other role still waits")
+}

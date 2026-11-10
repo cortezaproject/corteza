@@ -12,6 +12,7 @@ import (
 var mcpToolFamilies = map[string]string{
 	"system_project_agent":               types.AgentSections[0],
 	"system_project_ai_system":           types.ProjectAiSystemSections[0],
+	"system_project_approval":            "manage.approvals",
 	"system_project_application":         "build.customApp",
 	"system_project_auth_client":         types.AuthClientSections[0],
 	"system_project_cdn":                 types.ProjectCdnSections[0],
@@ -64,6 +65,7 @@ var McpToolsWithoutSection = []string{
 	"system_project_approve",
 	"system_project_governance_lookup",
 	"system_project_governance_update",
+	"system_project_event_lookup",
 }
 
 // McpToolSection is the section tool works in, or "" when it has none.

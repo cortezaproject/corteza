@@ -38,6 +38,9 @@ var table = []struct {
 	{"user group", UserGroup(12), "/admin/system/user-groups/:userGroupID"},
 	{"role", Role(12), "/admin/system/roles/:roleID"},
 	{"application", Application(12), "/admin/system/applications/:applicationID"},
+	{"desk approval", DeskApproval(12, "a1"), "/desk/:section?"},
+	{"admin email", AdminEmail(), "/admin/system/email"},
+	{"admin settings", AdminSettings(), "/admin/system/settings"},
 	{"custom application", CustomApplication(12), "/app/:applicationID"},
 	{"auth client", AuthClient(12), "/admin/system/auth-clients/:authClientID"},
 	{"project", Project(12), "/projects/:projectId"},
@@ -183,14 +186,16 @@ func TestEveryLinkMatchesAWebappRoute(t *testing.T) {
 // list, which would read as "here is the thing" and show something else.
 func TestBuildersReturnNothingWithoutAnIdentifier(t *testing.T) {
 	for name, got := range map[string]string{
-		"page without a slug":     ComposePage("", 12),
-		"page without an id":      ComposePage("crm", 0),
-		"namespace without slug":  ComposeNamespace(""),
-		"workflow without an id":  Workflow(0),
-		"record without a module": ComposeRecord("crm", 0, 34),
-		"policies without an id":  ProjectPolicies(0),
-		"stage without an id":     ProjectStage(0, "build"),
-		"stage without a stage":   ProjectStage(12, ""),
+		"page without a slug":      ComposePage("", 12),
+		"page without an id":       ComposePage("crm", 0),
+		"namespace without slug":   ComposeNamespace(""),
+		"workflow without an id":   Workflow(0),
+		"record without a module":  ComposeRecord("crm", 0, 34),
+		"policies without an id":   ProjectPolicies(0),
+		"stage without an id":      ProjectStage(0, "build"),
+		"stage without a stage":    ProjectStage(12, ""),
+		"approval without version": DeskApproval(0, "a1"),
+		"approval without an id":   DeskApproval(12, ""),
 	} {
 		if got != "" {
 			t.Errorf("%s built %q, want no link", name, got)

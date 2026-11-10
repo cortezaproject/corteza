@@ -316,6 +316,37 @@ func (svc *project) DeskApprovals(ctx context.Context) ([]*types.ProjectApproval
 	return out, nil
 }
 
+// WaitingOnCaller keeps the gate requests that wait on the caller's
+// signature (ProjectApprovalItem.WaitsOn), reading the roles they hold on each
+// project once.
+func (svc *project) WaitingOnCaller(ctx context.Context, items []*types.ProjectApprovalItem) ([]*types.ProjectApprovalItem, error) {
+	ident := a.GetIdentityFromContext(ctx)
+	id, full := ident.Identity(), holdsBypassRole(ident.Roles())
+	if id == 0 {
+		return []*types.ProjectApprovalItem{}, nil
+	}
+
+	held := map[uint64][]types.ProjectMemberRole{}
+	out := make([]*types.ProjectApprovalItem, 0)
+	for _, i := range items {
+		roles, ok := held[i.ProjectID]
+		if !ok && !full {
+			rows, err := projectMemberRows(ctx, svc.store, i.ProjectID, id)
+			if err != nil {
+				return nil, err
+			}
+			for _, m := range rows {
+				roles = append(roles, m.Role)
+			}
+			held[i.ProjectID] = roles
+		}
+		if i.WaitsOn(id, roles, full) {
+			out = append(out, i)
+		}
+	}
+	return out, nil
+}
+
 func sortApprovals(out []*types.ProjectApprovalItem) {
 	slices.SortStableFunc(out, func(a, b *types.ProjectApprovalItem) int {
 		if a.RequestedAt == nil || b.RequestedAt == nil {

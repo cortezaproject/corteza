@@ -264,3 +264,18 @@ func (r *ProjectApproval) Signed(role ProjectMemberRole) bool {
 	}
 	return false
 }
+
+// WaitsOn reports whether the request waits on a person: it is open, they did
+// not raise it, and a role it names that they hold has not signed it. full is
+// holding every role, as an organisation owner does.
+func (i *ProjectApprovalItem) WaitsOn(userID uint64, held []ProjectMemberRole, full bool) bool {
+	if i == nil || i.ProjectApproval == nil || i.State != GateRequestOpen || i.RequestedBy == userID {
+		return false
+	}
+	for _, r := range i.Signatories {
+		if !i.Signed(r) && (full || slices.Contains(held, r)) {
+			return true
+		}
+	}
+	return false
+}

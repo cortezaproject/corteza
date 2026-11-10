@@ -109,7 +109,7 @@ func withRequestFakes(t *testing.T) fakeRequests {
 func TestProjectRequestToolContracts(t *testing.T) {
 	reg := projectTools(t)
 	for name, want := range map[string][]string{
-		"system_project_request_lookup": {"projectID"},
+		"system_project_request_lookup": {},
 		"system_project_request_create": {"projectID", "type", "title"},
 		"system_project_request_update": {"projectID", "requestID"},
 		"system_project_request_assign": {"projectID", "requestIDs"},

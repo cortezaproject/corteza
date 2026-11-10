@@ -75,7 +75,9 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_governance_lookup": hmcp.RiskRead,
 		"system_project_governance_update": hmcp.RiskWrite,
 
-		"system_project_gate_lookup": hmcp.RiskRead,
+		"system_project_gate_lookup":     hmcp.RiskRead,
+		"system_project_approval_lookup": hmcp.RiskRead,
+		"system_project_event_lookup":    hmcp.RiskRead,
 
 		"system_project_monitoring_rule_event_lookup": hmcp.RiskRead,
 

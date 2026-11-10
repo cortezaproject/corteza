@@ -12,6 +12,7 @@ package weburl
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/options"
@@ -230,6 +231,26 @@ func DeskRequest(rootID uint64, section string, requestID uint64) string {
 		return ""
 	}
 	return abs(fmt.Sprintf("/desk/%s?project=%d&panel=%d", name, rootID, requestID))
+}
+
+// DeskApproval is a gate request in the Service Desk's Approvals, open in
+// its panel.
+func DeskApproval(versionID uint64, requestID string) string {
+	if versionID == 0 || requestID == "" {
+		return ""
+	}
+	return abs(fmt.Sprintf("/desk/approvals?panel=%d-%s", versionID, url.QueryEscape(requestID)))
+}
+
+// AdminEmail is Administration › Email, where outgoing mail servers are set.
+func AdminEmail() string {
+	return abs("/admin/system/email")
+}
+
+// AdminSettings is Administration › Settings, where sign-in and sign-up are
+// set.
+func AdminSettings() string {
+	return abs("/admin/system/settings")
 }
 
 // ProjectExternalForms is the project's external forms, in its Build stage.

@@ -114,10 +114,17 @@ func (h *projectHandler) registerRequestTools() {
 					"who may be added under 'eligible', and a name for each under 'names'); and its team 'discussion', "+
 					"oldest first, each message with its author (createdBy), the people it mentioned and its earlier versions. "+
 					"Omit it to list them in "+
-					"a compact form, newest first, narrowed by the filters.",
+					"a compact form, newest first, narrowed by the filters. Omit 'projectID' to look across every project "+
+					"the caller reads: the Service Desk's view. 'mine' and 'slaHot' answer what the person is working and "+
+					"what is about to miss its service level; 'ref' finds one by its reference. Each request carries its "+
+					"'clock' while a service level runs: the deadlines (respondBy until it is first answered, resolveBy), "+
+					"whether it is paused, and 'stages', each clock near its breach (warned) or past it (breached).",
 			),
-			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
+			mcp.WithString("projectID", mcp.Description(requestProjectArgDoc+" Omit to look across every project.")),
 			mcp.WithString("requestID", mcp.Description("Request ID as a string. Omit to list instead.")),
+			mcp.WithString("ref", mcp.Description("List filter: the request's reference, such as INC-0012, FR-0003 or TEST-INC-0001. References are numbered per project, so without projectID one may match in several.")),
+			mcp.WithBoolean("mine", mcp.Description("List filter: only those the caller works, as assignee or collaborator.")),
+			mcp.WithBoolean("slaHot", mcp.Description("List filter: only those whose running service level clock is near its breach or past it.")),
 			mcp.WithString("type", mcp.Description("List filter: "+requestTypeDoc)),
 			mcp.WithString("status", mcp.Description("List filter: open (every status before resolved), or one status: "+requestStatusDoc)),
 			mcp.WithString("revisionID", mcp.Description("List filter: only those raised on this version, as a string.")),

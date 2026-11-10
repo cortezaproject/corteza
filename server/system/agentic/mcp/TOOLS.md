@@ -15,7 +15,7 @@ rather than to @Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (344)
+## Registered tools (349)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -112,6 +112,7 @@ too, so a live listing is two longer than this table.
 | `system_chatbot_regenerate_key` | configuring | write | both |
 | `system_chatbot_undelete` | configuring | write | both |
 | `system_chatbot_update` | configuring | write | both |
+| `system_email_server_lookup` | configuring | read | both |
 | `system_federation_exposed_module_create` | configuring | write | both, conditional |
 | `system_federation_exposed_module_delete` | configuring | destructive | both, conditional |
 | `system_federation_exposed_module_lookup` | configuring | read | both, conditional |
@@ -159,6 +160,7 @@ too, so a live listing is two longer than this table.
 | `system_project_application_undelete` | project | write | both |
 | `system_project_application_unlink` | project | destructive | both |
 | `system_project_application_update` | project | write | both |
+| `system_project_approval_lookup` | project | read | both |
 | `system_project_auth_client_create` | project | write | both |
 | `system_project_auth_client_delete` | project | destructive | both |
 | `system_project_auth_client_lookup` | project | read | both |
@@ -195,6 +197,7 @@ too, so a live listing is two longer than this table.
 | `system_project_end_user_notice_update` | project | write | both |
 | `system_project_end_user_remove` | project | destructive | both |
 | `system_project_end_user_update` | project | write | both |
+| `system_project_event_lookup` | project | read | both |
 | `system_project_external_form_create` | project | write | both |
 | `system_project_external_form_delete` | project | destructive | both |
 | `system_project_external_form_lookup` | project | read | both |
@@ -345,6 +348,8 @@ too, so a live listing is two longer than this table.
 | `system_role_update` | configuring | write | both |
 | `system_script_exec` | usage | write | both |
 | `system_script_lookup` | configuring | read | both |
+| `system_signup_lookup` | configuring | read | both |
+| `system_signup_update` | configuring | write | both |
 | `system_skill_lookup` | configuring, project, usage | read | both |
 | `system_theme_lookup` | configuring, project | read | both |
 | `system_theme_update` | configuring | write | both |
@@ -392,12 +397,12 @@ Present in the table above, but not on every instance.
 
 | Dimension | Value | Tools |
 |---|---|---|
-| group | configuring | 123 |
+| group | configuring | 126 |
 | group | configuring, project | 6 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 4 |
-| group | project | 187 |
+| group | project | 189 |
 | group | usage | 23 |
 | risk | destructive | 58 |
-| risk | read | 97 |
-| risk | write | 189 |
+| risk | read | 101 |
+| risk | write | 190 |

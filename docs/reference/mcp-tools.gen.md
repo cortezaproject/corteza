@@ -1052,6 +1052,14 @@ Change an existing chatbot. A chatbot's configuration is three objects — hando
 | `styling` | string |  | JSON object: how the widget looks. {"logoAttachmentID":"&lt;id>","logoURL":"https://…","fontFamily":"Inter","fontSizes":{},"colors":{},"launcher":{}}. An attachment must already exist — it is uploaded through the REST endpoint /chatbots/{id}/upload-asset, and MCP has no way to transfer a file. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
+### `system_email_server_lookup` {#system_email_server_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+Read the outgoing mail server this instance sends its email through (invitations, password resets, notifications): 'configured' says whether one is set, and each server its host, port, user, sender address ('from') and whether a password is stored ('passwordSet'). The password itself is never returned, and no tool sets one: setting up or changing the server is done by hand at 'url', Administration › Email, which also sends a test message. Needs settings read.
+
+No parameters.
+
 ### `system_federation_exposed_module_create` {#system_federation_exposed_module_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
@@ -1788,6 +1796,19 @@ Update an application. Scoped to a project: links what it creates to the project
 | `unify` | string |  | App selector configuration to merge in, as a JSON object. Same keys as system_project_application_create, "kind" included. Only the keys present are touched, so {"listed":false} hides the application from the selector and leaves the URL, icon and logo alone. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
+### `system_project_approval_lookup` {#system_project_approval_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List the approval gate requests of every project the caller reads, newest first: the Service Desk's Approvals. Each names its project and version, the gate (a stage), its 'state' (open, signed, sent-back, lapsed or closed), who raised it and when, the roles that sign it ('signatories'), the roles that have ('signed'), how many must ('needed') and 'decideBy', when a decision is due. 'waitingOnMe' keeps those waiting on the caller's signature: open, not raised by them, and naming a role they hold that has not signed. One version's gates and settings are system_project_gate_lookup. Read only: raising and signing are done by people in the console, at each request's url.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `limit` | string |  | Maximum results, default 50; 'truncated' says when more matched. |
+| `projectID` | string |  | Only those of this project, as a string: any of its versions. |
+| `state` | string |  | Only those in this state. |
+| `waitingOnMe` | boolean |  | Only those waiting on the caller's signature. |
+
 ### `system_project_auth_client_create` {#system_project_auth_client_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
@@ -2342,6 +2363,23 @@ Set which of a version's end-user roles a person holds, or record on their behal
 | `privacyNoticeAccepted` | boolean |  | true records on their behalf that they accepted the current privacy notice version, for an acceptance given outside the app (an existing one keeps its date and method); false withdraws their acceptance of the current version. Refused while no notice is published. Omit to leave it. |
 | `privacyNoticeNote` | string |  | With privacyNoticeAccepted true: how the acceptance was given, for example "signed paper copy". Shown beside the acceptance. |
 | `roles` | string |  | JSON array of the version's end-user roles, each an ID (as a string), a handle or a name: ["Agent","Supervisor"]. system_project_role_lookup lists them; a role of another project, or a global one, is refused. Omit to keep the roles as they are. |
+
+### `system_project_event_lookup` {#system_project_event_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List what was recorded against a project version, newest first: each change made to it and to what it holds (policies, registers, roles, modules, pages, requests, publishing), with who made it (actorID), when, a one-line 'description', the 'area' of the console that shows it ("&lt;stage>" or "&lt;stage>.&lt;section>") and 'delta', each changed key's value before and after. Reads are left out, failures kept with their 'error', and only what the caller may see is listed. Answers "what changed this week": pass 'from'. Across projects, call it once per project's live version and draft (system_project_lookup). Page back with 'pageCursor', the nextPageCursor a page returns.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project version ID as a string, as system_project_lookup returns it. |
+| `actorID` | string |  | Only what this user did, as a string. |
+| `failed` | boolean |  | true for only what failed, false for only what went through; omit for both. |
+| `from` | string |  | Only what was recorded at or after this time, RFC3339. |
+| `limit` | string |  | Maximum results, default 50. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `stage` | string |  | Only what one stage's sections show. |
+| `to` | string |  | Only what was recorded before this time, RFC3339. |
 
 ### `system_project_external_form_create` {#system_project_external_form_create}
 
@@ -3462,18 +3500,21 @@ Raise a request in a project's Manage stage, on the version projectID names: an 
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Look up the requests worked in a project's Manage stage: incidents, feature requests, privacy requests, tasks, reviews and backlog items. They belong to the whole project; each names the version it was raised on (revisionID) and the last one a publish carried it over to (lastRevisionID). Provide 'requestID' to fetch one in full, with its timeline: when it was raised, each save with the fields it changed (old to new), and each carry-over to a new version, newest first, with the people named in 'users'; its 'people' (collaborators and watchers, the user IDs who may be added under 'eligible', and a name for each under 'names'); and its team 'discussion', oldest first, each message with its author (createdBy), the people it mentioned and its earlier versions. Omit it to list them in a compact form, newest first, narrowed by the filters.
+Look up the requests worked in a project's Manage stage: incidents, feature requests, privacy requests, tasks, reviews and backlog items. They belong to the whole project; each names the version it was raised on (revisionID) and the last one a publish carried it over to (lastRevisionID). Provide 'requestID' to fetch one in full, with its timeline: when it was raised, each save with the fields it changed (old to new), and each carry-over to a new version, newest first, with the people named in 'users'; its 'people' (collaborators and watchers, the user IDs who may be added under 'eligible', and a name for each under 'names'); and its team 'discussion', oldest first, each message with its author (createdBy), the people it mentioned and its earlier versions. Omit it to list them in a compact form, newest first, narrowed by the filters. Omit 'projectID' to look across every project the caller reads: the Service Desk's view. 'mine' and 'slaHot' answer what the person is working and what is about to miss its service level; 'ref' finds one by its reference. Each request carries its 'clock' while a service level runs: the deadlines (respondBy until it is first answered, resolveBy), whether it is paused, and 'stages', each clock near its breach (warned) or past it (breached).
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to the whole project; a new one is raised on the version named here, which must be its live version or its draft. One raised on the draft is a test (test: true, numbered TEST-INC-0001 and so on), to try the draft's setup out; publishing the draft deletes it. |
 | `assigneeID` | string |  | List filter: only those this user works, as a string. |
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `mine` | boolean |  | List filter: only those the caller works, as assignee or collaborator. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `projectID` | string |  | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to the whole project; a new one is raised on the version named here, which must be its live version or its draft. One raised on the draft is a test (test: true, numbered TEST-INC-0001 and so on), to try the draft's setup out; publishing the draft deletes it. Omit to look across every project. |
 | `query` | string |  | List filter: matches the title. |
 | `queue` | string |  | List filter: the Service Desk queue. By type: an incident's are first_line, ai_behaviour and problems; a privacy request's subject_access, erasure and breach; a review's oversight_reviews and post_incident_reviews; a backlog item's corrective_actions, fixes and work_items; a feature request's feature_requests and a task's operational_tasks. |
+| `ref` | string |  | List filter: the request's reference, such as INC-0012, FR-0003 or TEST-INC-0001. References are numbered per project, so without projectID one may match in several. |
 | `requestID` | string |  | Request ID as a string. Omit to list instead. |
 | `revisionID` | string |  | List filter: only those raised on this version, as a string. |
+| `slaHot` | boolean |  | List filter: only those whose running service level clock is near its breach or past it. |
 | `status` | string |  | List filter: open (every status before resolved), or one status: new, assigned, in_progress, waiting_customer, waiting_third_party, resolved or closed. Resolved and closed need a resolution. |
 | `type` | string |  | List filter: incident, feature_request, privacy_request, task, review or issue_backlog; each is numbered on its own (INC-0001, FR-0001, PRV-0001, TSK-0001, REV-0001, BLG-0001) and shown in its own Manage section. |
 | `untriaged` | boolean |  | List filter: only those awaiting triage (untriaged), the Service Desk's Triage view. |
@@ -4724,6 +4765,25 @@ Read Corredor server scripts and what their runs did. A server script is a JavaS
 | `script` | string |  | Script name, e.g. "/server-scripts/SystemPing.js:default". A name without the ":default" export suffix is matched to its default export. Omit to list scripts. With 'runs', narrows the runs to this script. |
 | `status` | string |  | With 'runs': only runs that ended this way — completed, failed or aborted (the script returned false and refused the operation). |
 | `traceID` | string |  | With 'runs': only runs in this trace. A run's API calls and the run itself share a trace, as does everything one request set off. |
+
+### `system_signup_lookup` {#system_signup_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+Read who can get into this instance: whether sign-in with an email and password is on ('passwordSignIn'), whether anyone may create an account themselves ('signupOpen'; when it is closed only people an administrator adds or invites get in), whether a new account must confirm its email first, whether people may reset a forgotten password, and the external sign-in providers switched on (SSO, SAML), through which people with an account there sign in. 'url' is Administration › Settings, where all of it is changed by hand. Needs settings read.
+
+No parameters.
+
+### `system_signup_update` {#system_signup_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Open or close self sign-up on this instance, and say whether a new account must confirm its email. Instance-wide: it decides whether anyone who reaches the sign-in page can create an account, so confirm with the person first. Closing it leaves existing accounts alone; people then get in only when an administrator adds or invites them. Fields not sent keep their value. Needs settings manage.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `emailConfirmationRequired` | boolean |  | true makes a new account confirm its email before it can sign in. |
+| `signupOpen` | boolean |  | true lets anyone create an account themselves; false keeps it to people an administrator adds. |
 
 ### `system_skill_lookup` {#system_skill_lookup}
 

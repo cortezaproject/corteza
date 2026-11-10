@@ -424,6 +424,13 @@ var resourceScopeExempt = map[string]bool{
 	"system_theme_lookup": true,
 	"system_theme_update": true,
 
+	// Sign-up and the outgoing mail servers are instance-wide settings, the
+	// same object for every caller; the settings service gates the read with
+	// CanReadSettings and the write with CanManageSettings.
+	"system_signup_lookup":       true,
+	"system_signup_update":       true,
+	"system_email_server_lookup": true,
+
 	// The skill library is an embedded set of markdown files, identical for
 	// every caller and read-only. There is no namespace, module or record for
 	// checkAllow to narrow on.

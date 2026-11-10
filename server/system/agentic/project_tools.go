@@ -121,6 +121,8 @@ func (h *projectHandler) register() {
 	h.registerGovernance()
 	h.registerMembers()
 	h.registerGates()
+	h.registerApprovals()
+	h.registerEvents()
 	h.registerKnowledgeBases()
 	h.registerEndUsers()
 	h.registerEndUserNotice()

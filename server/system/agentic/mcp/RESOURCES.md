@@ -114,7 +114,7 @@ server-wide like users and roles. Their tools are wired unconditionally and
 listed only while the federation services exist (`hmcp.Available`); called by
 name on a server without federation, each answers that federation is off.
 
-Three more project segments map to no REST resource of their own, so they are
+Five more project segments map to no REST resource of their own, so they are
 recorded here rather than derived:
 
 | Surface                                     | Tool segment                 | Notes                                                                                                                                                                          |
@@ -122,6 +122,8 @@ recorded here rather than derived:
 | `projects/{id}/end-users` + role membership | `system_project_end_user`    | lookup, create, update, remove: the people holding a version's end-user roles. Chain-wide like role membership; `remove` takes roles, never the user                           |
 | Build › Permissions (RBAC rules)            | `system_project_permission`  | lookup, set: capabilities folded from rules (`project_permission_verbs.go`, pinned to the console's `permissions.js`). Draft only, version resources only, grant what you hold |
 | `application/{id}/project`                  | `system_project_application` | `link` / `unlink` beside the generated `system_project_application_*` build variants                                                                                           |
+| Service Desk › Approvals                    | `system_project_approval`    | lookup: the gate requests of every readable project (`DeskApprovals`), `waitingOnMe` by the roles the caller holds on each; one version's gates are `system_project_gate`      |
+| `projects/{id}/event-log`                   | `system_project_event`       | lookup: what was recorded against a version, the console's Change log, paged by action ID                                                                                      |
 
 `discovery_search` is not in this table: it is a legacy two-segment name in
 package `system/agentic`, hardcoded in eight places in `executor.go`, and
@@ -133,6 +135,14 @@ grandfathered rather than renamed.
 the webapp's theme — rather than derived from a resource that does not exist.
 Any later settings-backed family should follow the same rule and be recorded
 here, so the next author finds a precedent instead of inventing one.
+
+`system_signup` and `system_email_server` follow it. `system_signup` reads and
+writes the self sign-up settings (`auth.internal.signup.*`) and reads how
+people sign in. `system_email_server` reads the outgoing mail servers
+(`smtp.servers`) and is read-only: saving a server takes its password, and a
+credential never passes through a tool (CONVENTIONS.md §8.6b), so it is set by
+hand at Administration › Email. The password is not returned either, only
+whether one is stored.
 
 A `system_user_group_member_remove` is absent because the operation does not
 exist: `userGroup` has `memberAdd` and `memberList` and no removal, in the

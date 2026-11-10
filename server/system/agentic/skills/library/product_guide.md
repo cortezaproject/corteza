@@ -56,7 +56,10 @@ open.
   `/workflow`.
 - Administration, `/admin`: users `/admin/system/users`, roles
   `/admin/system/roles`, permissions `/admin/system/permissions`, LLM
-  providers `/admin/system/llm-providers`, settings `/admin/system/settings`.
+  providers `/admin/system/llm-providers`, settings `/admin/system/settings`,
+  outgoing email `/admin/system/email`.
+- Service Desk, `/desk`: the requests and approvals of every project, worked
+  in one place.
 
 ## Common things by hand
 
@@ -73,6 +76,24 @@ open.
   (an administrator can hide Change password).
 - Choose who sees an agent in their sidebar: the agent's edit screen,
   `/agentic/<agentID>/edit`, field Agent Sidebar Roles.
+- Set up outgoing email: `/admin/system/email` takes the mail server's host,
+  port, user, password and sender address, and sends a test message. The
+  password is typed there, never into a chat: no tool sets it.
+- Open or close self sign-up: `/admin/system/settings`, Sign-up.
 - See an automation run: in the TAQ builder, Save & Run shows each step's
   result as it ran. Workflow runs are listed at `/admin/automation/sessions`.
   For other runs, offer to look them up.
+
+## What the assistant can do
+
+Asked what you can do, offer these, as the person's permissions allow:
+
+- Their work: the requests they work, most urgent first; the approvals
+  waiting on their signature; their reminders, and setting one.
+- Their projects: what changed this week, which are ready to publish and what
+  is still missing, the risks and members of each.
+- Building: a new project, a data model, pages, charts, an agent or a chatbot
+  that answers from a knowledge base.
+- Automations: building one, and finding out why a run failed.
+- The instance: who can sign up (and opening or closing it), whether outgoing
+  email is set up, adding a colleague with a role.

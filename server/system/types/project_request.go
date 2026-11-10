@@ -39,6 +39,8 @@ type (
 		// Only those whose running clock has reached its warning share or its
 		// deadline, at the time of the search.
 		SLAHot bool `json:"slaHot,omitempty"`
+		// Only the one numbered this within its type; with Type, a reference.
+		RefNo int `json:"refNo,omitempty"`
 		// Only those awaiting triage.
 		Untriaged bool `json:"untriaged,omitempty"`
 

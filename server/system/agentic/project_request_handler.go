@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	sysService "github.com/crusttech/human/server/system/service"
@@ -52,6 +53,7 @@ type requestDetail struct {
 	Repeats     int               `json:"repeats,omitempty"`
 	LastFiredAt *time.Time        `json:"lastFiredAt,omitempty"`
 	DueAt       *time.Time        `json:"dueAt,omitempty"`
+	Clock       *requestClock     `json:"clock,omitempty"`
 	ResolvedAt  *time.Time        `json:"resolvedAt,omitempty"`
 	Tags        []string          `json:"tags"`
 	Fields      map[string]string `json:"fields"`
@@ -73,18 +75,73 @@ type requestDetail struct {
 }
 
 type requestItem struct {
-	RequestID  string    `json:"requestID"`
-	Ref        string    `json:"ref"`
-	Test       bool      `json:"test,omitempty"`
-	Untriaged  bool      `json:"untriaged,omitempty"`
-	Type       string    `json:"type"`
-	Title      string    `json:"title"`
-	Status     string    `json:"status"`
-	Priority   string    `json:"priority"`
-	Queue      string    `json:"queue"`
-	AssigneeID string    `json:"assigneeID,omitempty"`
-	RevisionID string    `json:"revisionID"`
-	CreatedAt  time.Time `json:"createdAt"`
+	RequestID  string        `json:"requestID"`
+	ProjectID  string        `json:"projectID"`
+	Ref        string        `json:"ref"`
+	Test       bool          `json:"test,omitempty"`
+	Untriaged  bool          `json:"untriaged,omitempty"`
+	Type       string        `json:"type"`
+	Title      string        `json:"title"`
+	Status     string        `json:"status"`
+	Priority   string        `json:"priority"`
+	Queue      string        `json:"queue"`
+	AssigneeID string        `json:"assigneeID,omitempty"`
+	RevisionID string        `json:"revisionID"`
+	CreatedAt  time.Time     `json:"createdAt"`
+	Clock      *requestClock `json:"clock,omitempty"`
+}
+
+// requestClock is where a request's service level clocks stand: the
+// deadlines still running, whether they are stopped, and which clock (respond
+// or resolve) is near its breach (warned) or past it (breached).
+type requestClock struct {
+	RespondBy *time.Time        `json:"respondBy,omitempty"`
+	ResolveBy *time.Time        `json:"resolveBy,omitempty"`
+	Paused    bool              `json:"paused,omitempty"`
+	Stages    map[string]string `json:"stages,omitempty"`
+}
+
+// newRequestClock is nil for a request worked to no service level, or
+// resolved.
+func newRequestClock(r *sysTypes.ProjectRequest, now time.Time) *requestClock {
+	if r.Meta.SLAPolicy == "" || r.Resolved() {
+		return nil
+	}
+	var sla sysTypes.DeskSLASettings
+	if sysService.CurrentSettings != nil {
+		sla = sysService.CurrentSettings.Desk.SLA
+	}
+	c := &requestClock{ResolveBy: r.ResolveBy, Paused: r.PausedAt != nil}
+	if r.RespondedAt == nil {
+		c.RespondBy = r.RespondBy
+	}
+	if s := r.SLAStages(now, sla); len(s) > 0 {
+		c.Stages = s
+	}
+	return c
+}
+
+// parseRequestRef reads a reference such as INC-0012 or TEST-INC-0012 into
+// the type, number and whether it is a test.
+func parseRequestRef(ref string) (typ string, no int, test bool, err error) {
+	s := strings.ToUpper(strings.TrimSpace(ref))
+	if rest, ok := strings.CutPrefix(s, "TEST-"); ok {
+		s, test = rest, true
+	}
+	prefix, num, ok := strings.Cut(s, "-")
+	if ok {
+		for t, def := range sysTypes.ProjectRequestTypes {
+			if def.Prefix == prefix {
+				typ = t
+			}
+		}
+		_, scanErr := fmt.Sscanf(num, "%d", &no)
+		ok = typ != "" && scanErr == nil && no > 0
+	}
+	if !ok {
+		return "", 0, false, fmt.Errorf("ref %q is not a request reference such as INC-0012", ref)
+	}
+	return typ, no, test, nil
 }
 
 func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
@@ -117,6 +174,7 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 		Repeats:        r.Meta.Repeats,
 		LastFiredAt:    r.Meta.LastFiredAt,
 		DueAt:          r.DueAt,
+		Clock:          newRequestClock(r, time.Now()),
 		ResolvedAt:     r.ResolvedAt,
 		Tags:           nonNil(r.Meta.Tags),
 		Fields:         fields,
@@ -131,6 +189,7 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 func newRequestItem(r *sysTypes.ProjectRequest) requestItem {
 	return requestItem{
 		RequestID:  idStr(r.ID),
+		ProjectID:  idStr(r.ProjectID),
 		Ref:        r.Ref(),
 		Test:       r.Test,
 		Untriaged:  r.Untriaged,
@@ -142,6 +201,7 @@ func newRequestItem(r *sysTypes.ProjectRequest) requestItem {
 		AssigneeID: optIDStr(r.AssigneeID),
 		RevisionID: idStr(r.RevisionID),
 		CreatedAt:  r.CreatedAt,
+		Clock:      newRequestClock(r, time.Now()),
 	}
 }
 
@@ -152,7 +212,11 @@ func requestLinks(r *sysTypes.ProjectRequest) map[string]string {
 }
 
 func (h *projectHandler) requestLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	args, projectID, err := recordArgs(req)
+	args, err := toolkit.Args(req)
+	if err != nil {
+		return nil, err
+	}
+	projectID, err := toolkit.ID(args, "projectID")
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +226,12 @@ func (h *projectHandler) requestLookup(ctx context.Context, req mcp.CallToolRequ
 		return nil, err
 	}
 	if id > 0 {
-		r, err := requestInProject(ctx, projectID, id)
+		var r *sysTypes.ProjectRequest
+		if projectID > 0 {
+			r, err = requestInProject(ctx, projectID, id)
+		} else if r, err = requestService().FindByID(ctx, id); err != nil {
+			err = toolkit.Errf("request lookup", err)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -210,6 +279,23 @@ func (h *projectHandler) requestLookup(ctx context.Context, req mcp.CallToolRequ
 		return nil, err
 	}
 	f.Untriaged = toolkit.Bool(args, "untriaged")
+	f.SLAHot = toolkit.Bool(args, "slaHot")
+	if toolkit.Bool(args, "mine") {
+		f.WorkerID = a.GetIdentityFromContext(ctx).Identity()
+	}
+	if ref := toolkit.Str(args, "ref"); ref != "" {
+		typ, no, test, err := parseRequestRef(ref)
+		if err != nil {
+			return nil, err
+		}
+		if f.Type != "" && f.Type != typ {
+			return nil, fmt.Errorf("ref %q is a %s, not a %s", ref, typ, f.Type)
+		}
+		f.Type, f.RefNo = typ, no
+		if test {
+			f.Test = filter.StateExclusive
+		}
+	}
 	if f.Paging, err = paging(args); err != nil {
 		return nil, err
 	}
