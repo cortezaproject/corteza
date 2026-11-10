@@ -88,6 +88,7 @@
           size="small"
           severity="secondary"
           variant="outlined"
+          class="!px-2 !py-0.5 !text-xs !gap-1"
           aria-haspopup="true"
           data-test-id="dl-rules-row-add"
           @click.stop="openMenu($event, row.field)"
