@@ -66,6 +66,10 @@ test.describe.serial('Setup › Authentication and Passwords', () => {
       await expect(byTestId(page, 'auth-passwords-minLength')).toContainText(
         minLength ? `${minLength} characters` : 'None',
       )
+      await expect(byTestId(page, 'auth-passwords-minLength-state')).toHaveText(state(minLength))
+      await expect(byTestId(page, 'auth-passwords-minNumCount-state')).toHaveText(
+        state(current.internal.passwordConstraints?.minNumCount),
+      )
       await expect(byTestId(page, 'auth-passwords-baseline')).toBeVisible()
       await expect(byTestId(page, 'auth-accounts-signup-state')).toHaveText(
         state(current.internal.signup?.enabled),

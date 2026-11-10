@@ -55,6 +55,8 @@
           :label="c.label"
           :text="c.value"
           :note="c.note"
+          :on="c.on"
+          :state-id="`auth-passwords-${c.key}-state`"
           :data-test-id="`auth-passwords-${c.key}`"
         />
         <LabelRow
@@ -97,6 +99,8 @@
           :label="$t(`${BASE}.session.idle.label`)"
           :text="idle"
           :note="$t(`${BASE}.session.idle.hint`)"
+          :on="!!policy.idleSeconds"
+          state-id="auth-session-idle-state"
           data-test-id="auth-session-idle"
         />
       </CPanel>
@@ -208,16 +212,12 @@ const LabelRow = props =>
         'div',
         { class: 'flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-3' },
         [
-          h('div', { class: 'flex flex-col items-start gap-1 sm:w-52 sm:shrink-0 sm:pt-0.5' }, [
+          h('div', { class: 'flex flex-wrap items-center gap-x-2 gap-y-1 sm:w-64 sm:shrink-0' }, [
             h('span', { class: LABEL }, props.label),
             props.tag ? h(CPill, { tone: props.tagTone }, () => props.tag) : null,
           ]),
           h('div', { class: 'flex-1 min-w-0' }, [
-            h(
-              'span',
-              { class: 'block text-sm font-medium whitespace-normal break-words' },
-              props.text,
-            ),
+            h('span', { class: 'block text-body' }, props.text),
             props.note
               ? h(
                   'span',
@@ -270,7 +270,7 @@ const methods = computed(() => {
       key: 'sso',
       on: sso,
       tag: t(`${BASE}.signIn.sso.tag`),
-      tagTone: 'neutral',
+      tagTone: 'info',
       note: [
         t(`${BASE}.signIn.sso.note`),
         sso
@@ -294,8 +294,14 @@ const constraints = computed(() => {
         ? t(`${BASE}.passwords.minLength.value`, { count: r.minLength }, r.minLength)
         : t(`${BASE}.none`),
       note: t(`${BASE}.passwords.minLength.hint`),
+      on: !!r.minLength,
     },
-    ...CLASSES.map(k => ({ key: k, label: t(`${BASE}.passwords.${k}`), value: atLeast(r[k]) })),
+    ...CLASSES.map(k => ({
+      key: k,
+      label: t(`${BASE}.passwords.${k}`),
+      value: atLeast(r[k]),
+      on: !!r[k],
+    })),
   ]
 })
 
