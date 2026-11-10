@@ -3,6 +3,16 @@
     <span>{{ $t('project.console.landing.title') }}</span>
   </Teleport>
 
+  <Teleport to="#topbar-tools" defer>
+    <Button
+      :label="$t('project.console.landing.globalAdmin')"
+      icon="pi pi-cog"
+      size="small"
+      data-test-id="landing-global-admin"
+      @click="router.push('/admin')"
+    />
+  </Teleport>
+
   <CViewContainer width="list">
     <div
       class="w-full max-w-7xl mx-auto h-full min-h-0 flex flex-col gap-3 lg:gap-4"
@@ -18,15 +28,6 @@
           :lead="$t(`project.console.landing.blurb.${tab}`)"
         >
           <template #actions>
-            <Button
-              :label="$t('project.console.landing.globalAdmin')"
-              icon="pi pi-cog"
-              size="small"
-              severity="secondary"
-              outlined
-              data-test-id="landing-global-admin"
-              @click="router.push('/admin')"
-            />
             <CSegmented
               option-value="key"
               v-if="!phone"
