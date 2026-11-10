@@ -62,6 +62,87 @@
       {{ $t('project.console.register.none') }}
     </CEmptyState>
 
+    <CPanel v-else-if="view === 'list'" flush>
+      <DataTable
+        :pt="LIST_PT"
+        :value="paged"
+        data-key="applicationID"
+        row-hover
+        :row-class="() => 'cursor-pointer'"
+        data-test-id="ca-table"
+        @row-click="open($event.data.applicationID)"
+      >
+        <Column :header="$t(`${BASE}.columns.app`)">
+          <template #body="{ data: c }">
+            <CEntityLabel
+              size="sm"
+              :icon="c.tile.icon"
+              :hue="c.tile.hue"
+              :subtitle="updatedOf(c.facts)"
+              :data-test-id="`ca-row-${c.applicationID}`"
+            >
+              <template #title>
+                <span class="inline-flex flex-wrap items-center gap-1.5">
+                  <span data-test-id="ca-row-name">{{ c.facts.name }}</span>
+                  <CLabelList :labels="c.facts.labels" :projectID="project.projectID" small />
+                </span>
+              </template>
+            </CEntityLabel>
+          </template>
+        </Column>
+        <Column :header="$t(`${BASE}.columns.status`)">
+          <template #body="{ data: c }">
+            <CPill :tone="c.facts.enabled ? 'positive' : 'neutral'" data-test-id="ca-row-status">
+              {{ $t(`${BASE}.status.${c.facts.enabled ? 'enabled' : 'disabled'}`) }}
+            </CPill>
+          </template>
+        </Column>
+        <Column :header="$t(`${BASE}.columns.modules`)">
+          <template #body="{ data: c }">
+            <div v-if="c.facts.modules.length" class="flex flex-wrap gap-1.5">
+              <CPill
+                v-for="m in c.facts.modules"
+                :key="m.handle"
+                variant="outline"
+                :tone="m.writes ? 'attention' : 'plain'"
+              >
+                {{ m.writes ? $t(`${BASE}.writes`, { name: m.name }) : m.name }}
+              </CPill>
+            </div>
+            <span v-else class="text-sm text-muted-color">{{ $t(`${BASE}.noModules`) }}</span>
+          </template>
+        </Column>
+        <Column class="w-0 whitespace-nowrap">
+          <template #body="{ data: c }">
+            <div class="flex items-center justify-end gap-1">
+              <Button
+                v-if="editable"
+                v-tooltip.bottom="$t(`${BASE}.${c.facts.enabled ? 'disableHint' : 'enableHint'}`)"
+                :label="$t(`${BASE}.${c.facts.enabled ? 'disable' : 'enable'}`)"
+                :icon="c.facts.enabled ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                severity="secondary"
+                text
+                size="small"
+                :loading="busy === c.applicationID"
+                data-test-id="ca-row-toggle"
+                @click.stop="toggle(c)"
+              />
+              <Button
+                v-tooltip.bottom="$t(`${BASE}.openHint`)"
+                icon="pi pi-external-link"
+                severity="secondary"
+                text
+                size="small"
+                :aria-label="$t(`${BASE}.openHint`)"
+                data-test-id="ca-row-open"
+                @click.stop="openApp(c)"
+              />
+            </div>
+          </template>
+        </Column>
+      </DataTable>
+    </CPanel>
+
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
@@ -140,7 +221,7 @@
 </template>
 
 <script setup>
-import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, useClientPages } from '@planetcrust/human-vue'
 import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
@@ -162,7 +243,7 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import CustomAppEditor from './CustomAppEditor.vue'
 
-// Build › Custom apps: the custom applications of the shown version as cards,
+// Build › Custom apps: the custom applications of the shown version as cards or rows,
 // each with its labels, the modules its source reads (and changes), whether it
 // is enabled and when its source last changed. A card opens the app's editor
 // in place (`?panel=`); its open action serves the app in a new tab. On the
@@ -172,13 +253,14 @@ const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   lead: { type: String, default: '' },
+  view: { type: String, default: 'cards' },
 })
 
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.customApps'
 
-const { CCard, CCardGrid, CEmptyState, CLabelList, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CLabelList, CPanel, CPill } = components
 const { t, locale } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')

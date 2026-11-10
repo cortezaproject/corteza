@@ -1349,6 +1349,12 @@ console:
       submitted: Submitted
       ack: Acknowledged
     list:
+      columns:
+        report: Report
+        status: Status
+        coverage: Filled from the project
+        system: AI system and version
+        date: Due or filed
       search: Search submissions…
       count: '{shown} of {total} submission | {shown} of {total} submissions'
       new: New submission
@@ -5803,6 +5809,10 @@ console:
       reach: Reach
   # Build › Custom apps: the custom apps a project version holds.
   customApps:
+    columns:
+      app: App
+      status: Status
+      modules: Modules it reads
     statusLabel: Status
     search: Search custom apps…
     count: 'No custom apps | 1 custom app | {count} custom apps'
@@ -6489,6 +6499,12 @@ console:
       noClient: "No client linked. This PWA can't sign anyone in, and it can't go live."
       missingClient: An auth client no longer in the project ({id})
   mcpHistory:
+    columns:
+      session: Session
+      status: Status
+      tools: Tools called
+      sections: Sections touched
+      started: Started
     count: 'No sessions | 1 session | {count} sessions'
     loadFailed: The MCP sessions of this project could not be loaded.
     empty: No MCP client has called a tool in this project yet. A session appears here after its first tool call.
@@ -7411,6 +7427,10 @@ console:
         others: An administrator registers this instance with {provider} once. Until then, connect with a service account key if this connector offers one.
         action: Set up {provider} sign-in
     catalogue:
+      columns:
+        connector: Connector
+        connections: Connections
+        tags: Category
       count: 'No connector permitted | 1 connector permitted | {count} connectors permitted'
       configured: 'No connection set up yet | 1 connection set up | {count} connections set up'
       setUp: Set up

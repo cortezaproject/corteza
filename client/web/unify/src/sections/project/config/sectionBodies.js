@@ -138,16 +138,18 @@ export const prefetchSectionBodies = () =>
 
 // Registers that show as cards or as a list.
 const VIEWS = {
-  setup: ['members', 'gates', 'connections', 'cdn'],
+  setup: ['members', 'gates', 'connections', 'cdn', 'history'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: [
     'dataLayer',
+    'connections',
     'automations',
     'agents',
     'chatbots',
     'roles',
     'users',
     'clients',
+    'customApp',
     'externalForms',
     'pwa',
   ],
@@ -160,6 +162,7 @@ const VIEWS = {
     'runtimeEnforcement',
     'monitoringRules',
   ],
+  comply: ['euAiAct', 'iso42001', 'gdpr', 'uk'],
   manage: [
     'my',
     'watching',
@@ -175,6 +178,12 @@ const VIEWS = {
     'backlog',
   ],
 }
+
+// Every stage and section that offers the toggle.
+export const viewSections = () =>
+  Object.entries(VIEWS).flatMap(([stage, sections]) =>
+    sections.map(section => ({ stage, section })),
+  )
 
 export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(section)
 

@@ -50,6 +50,7 @@
     />
     <SubmissionList
       v-else
+      :view="view"
       :lead="lead"
       :obligations="obligations"
       :submissions="submissions"
@@ -85,7 +86,7 @@
 <script setup>
 import { provideComplyRegime, useComplyWords } from '../../composables/useComplyWords'
 import { components } from '@planetcrust/human-vue'
-import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { regimeOf, regulatorCounts, submissionFromApi } from '../../config/comply'
@@ -133,6 +134,15 @@ const projectID = computed(() => String(props.project.projectID))
 const canGenerate = useAreaCapability(() => props.project, regime.area, 'edit')
 
 const shown = ref('submissions')
+
+// The shell's cards / list toggle works on submissions; obligations are a list.
+const paneViews = inject('projectPaneViews', null)
+watchEffect(() => {
+  if (paneViews) paneViews.value = shown.value === 'submissions'
+})
+onBeforeUnmount(() => {
+  if (paneViews) paneViews.value = true
+})
 
 // The switch sits beside the context line, under it on a phone.
 const wide = ref(true)

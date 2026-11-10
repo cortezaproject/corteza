@@ -34,7 +34,59 @@
     </CEmptyState>
 
     <template v-else>
+      <CPanel v-if="view === 'list'" flush>
+        <DataTable
+          :pt="LIST_PT"
+          :value="cards"
+          data-key="sessionID"
+          row-hover
+          :row-class="() => 'cursor-pointer'"
+          data-test-id="mcp-history-table"
+          @row-click="open($event.data.sessionID)"
+        >
+          <Column :header="$t(`${BASE}.columns.session`)">
+            <template #body="{ data: s }">
+              <CEntityLabel
+                size="sm"
+                icon="pi pi-link"
+                hue="slate"
+                :title="s.who"
+                :subtitle="s.roles"
+                :data-test-id="`mcp-row-${s.sessionID}`"
+              />
+            </template>
+          </Column>
+          <Column :header="$t(`${BASE}.columns.status`)">
+            <template #body="{ data: s }">
+              <CPill :tone="STATUS_TONES[s.status]" :data-test-id="`mcp-row-status-${s.status}`">
+                {{ $t(`${BASE}.status.${s.status}`) }}
+              </CPill>
+            </template>
+          </Column>
+          <Column :header="$t(`${BASE}.columns.tools`)">
+            <template #body="{ data: s }">
+              <p class="text-caption font-mono leading-relaxed">{{ s.chain }}</p>
+              <p class="text-caption whitespace-normal break-words">{{ s.stats }}</p>
+            </template>
+          </Column>
+          <Column :header="$t(`${BASE}.columns.sections`)">
+            <template #body="{ data: s }">
+              <div class="flex flex-wrap gap-1.5">
+                <CTypeChip v-for="c in s.sections" :key="c.key" :icon="c.icon" :label="c.label" />
+              </div>
+            </template>
+          </Column>
+          <Column :header="$t(`${BASE}.columns.started`)">
+            <template #body="{ data: s }">
+              <div class="text-sm whitespace-normal break-words">{{ s.started }}</div>
+              <div class="text-caption whitespace-normal break-words">{{ s.client }}</div>
+            </template>
+          </Column>
+        </DataTable>
+      </CPanel>
+
       <CCardGrid
+        v-else
         :min-width="CARD_MIN_WIDTH"
         :max-columns="CARD_COLUMNS"
         data-test-id="mcp-history-grid"
@@ -117,19 +169,21 @@ import {
 import { textMatches } from '../../config/registerFilters'
 import { MCP_SESSION_PAGE, useConsoleStore } from '../../stores/console'
 import { formatDate } from '../../utils/time'
+import { LIST_PT } from '../../config/projects'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import McpSessionPanel from './McpSessionPanel.vue'
 import { useSectionChips } from './useSectionChips'
 
 // Setup › MCP History: every session an MCP client held with the project's
-// MCP server, newest first, as a card each — who authorised it, the tools it
+// MCP server, newest first, as a card or a row each — who authorised it, the tools it
 // called, what it amounted to — opening to its tool calls. Filtered on the
 // server by status, MCP client, person and period, a page at a time; searched
 // within the page shown.
 const props = defineProps({
   project: { type: Object, required: true },
   lead: { type: String, default: '' },
+  view: { type: String, default: 'cards' },
 })
 
 defineOptions({ inheritAttrs: false })
@@ -138,7 +192,8 @@ const BASE = 'project.console.mcpHistory'
 const CARD_MIN_WIDTH = 300
 const CARD_COLUMNS = 3
 
-const { CCard, CCardGrid, CEmptyState, CPagerBar, CPill, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPagerBar, CPanel, CPill, CTypeChip } =
+  components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
 const { roleName } = useRoleText()

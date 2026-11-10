@@ -57,6 +57,74 @@
       </div>
     </CEmptyState>
 
+    <CPanel v-else-if="view === 'list'" flush>
+      <DataTable
+        :pt="LIST_PT"
+        :value="permitted"
+        :data-key="connectorID"
+        row-hover
+        :row-class="e => (opens(e) ? 'cursor-pointer' : '')"
+        data-test-id="cc-table"
+        @row-click="opens($event.data) && open($event.data)"
+      >
+        <Column :header="$t(`${BASE}.columns.connector`)">
+          <template #body="{ data: e }">
+            <CEntityLabel
+              size="sm"
+              :hue="e.missing ? 'amber' : 'teal'"
+              :icon="e.missing ? 'pi pi-exclamation-triangle' : ''"
+              :title="connectorName(e)"
+              :subtitle="
+                e.missing ? '' : connectorProvider(e, tag => connectorTagLabel(t, te, tag))
+              "
+              :data-test-id="`cc-row-${connectorID(e)}`"
+            >
+              <template v-if="!e.missing" #icon>
+                <ConnectorLogo :icon="e.connection?.meta?.icon" :name="connectorName(e)" />
+              </template>
+            </CEntityLabel>
+          </template>
+        </Column>
+        <Column :header="$t(`${BASE}.columns.connections`)">
+          <template #body="{ data: e }">
+            <CPill v-if="e.missing" tone="attention">{{ $t(`${BASE}.missingTag`) }}</CPill>
+            <CPill
+              v-else
+              variant="outline"
+              :tone="e.configured ? 'teal' : 'plain'"
+              :data-test-id="`cc-row-configured-${connectorID(e)}`"
+            >
+              {{ $t(`${BASE}.configured`, { count: e.configured }, e.configured) }}
+            </CPill>
+          </template>
+        </Column>
+        <Column :header="$t(`${BASE}.columns.tags`)">
+          <template #body="{ data: e }">
+            <div class="flex flex-wrap gap-1.5">
+              <CTypeChip
+                v-for="tag in e.missing ? [] : connectorTags(e)"
+                :key="tag"
+                :label="connectorTagLabel(t, te, tag)"
+              />
+            </div>
+          </template>
+        </Column>
+        <Column class="w-0 whitespace-nowrap">
+          <template #body="{ data: e }">
+            <Button
+              v-if="opens(e)"
+              :label="actionLabel(e)"
+              :icon="canEdit && !e.missing && !e.configured ? 'pi pi-cog' : 'pi pi-arrow-right'"
+              size="small"
+              :outlined="!!e.configured || !canEdit || e.missing"
+              :data-test-id="`cc-row-open-${connectorID(e)}`"
+              @click.stop="open(e)"
+            />
+          </template>
+        </Column>
+      </DataTable>
+    </CPanel>
+
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
@@ -110,7 +178,7 @@
             />
           </span>
         </span>
-        <template v-if="e.configured || (!e.missing && canEdit)" #buttons>
+        <template v-if="opens(e)" #buttons>
           <Button
             :label="actionLabel(e)"
             :icon="canEdit && !e.missing && !e.configured ? 'pi pi-cog' : 'pi pi-arrow-right'"
@@ -126,7 +194,7 @@
 </template>
 
 <script setup>
-import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -145,9 +213,9 @@ import PanelMissing from '../shared/PanelMissing.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ConnectorSetup from './ConnectorSetup.vue'
 
-// Build › Connections: the connectors Setup › Connections permits, as cards
-// with how many configured connections this version has of each. A card
-// opens its connector in the pane (`?panel=<connectorID>`), where this
+// Build › Connections: the connectors Setup › Connections permits, as cards or
+// rows with how many configured connections this version has of each. A card's
+// button or a row opens its connector in the pane (`?panel=<connectorID>`), where this
 // project's connections of it are set up, signed in, checked and deleted. A
 // permitted connector an administrator uninstalled shows as a warning and
 // cannot be set up. Changing anything takes a draft and Edit on Build ›
@@ -156,13 +224,24 @@ const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   lead: { type: String, default: '' },
+  view: { type: String, default: 'cards' },
 })
 
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.connections.catalogue'
 
-const { CCard, CCardGrid, CEmptyState, CMarkdownLine, CPill, CTypeChip, CLoadingState } = components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CLoadingState,
+  CMarkdownLine,
+  CPanel,
+  CPill,
+  CTypeChip,
+} = components
 const { t, te } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
@@ -183,6 +262,10 @@ const setupLink = computed(() => ({
   name: 'project.stage',
   params: { projectId: projectID.value, stage: 'setup', section: 'connections' },
 }))
+
+// Whether a connector can be opened: one with connections to show, or one the
+// viewer may set up.
+const opens = e => !!e.configured || (!e.missing && canEdit.value)
 
 const actionLabel = e =>
   canEdit.value && !e.missing && !e.configured ? t(`${BASE}.setUp`) : t(`${BASE}.view`)

@@ -132,6 +132,26 @@ test.describe.serial('an EU AI Act report generated from the project', () => {
     await expect(page).toHaveURL(new RegExp(`/projects/${draftID}/govern/aiSystems`))
   })
 
+  test('submissions switch to a list, without the toggle on the obligations', async ({ page }) => {
+    test.skip(!submissionID, 'nothing was generated')
+    await open(page, `/projects/${draftID}/comply/euAiAct`, 'comply-page')
+    await byTestId(page, 'view-list').click()
+
+    await expect(byTestId(page, `comply-row-status-${submissionID}`)).toHaveText('Auto-drafted')
+    await expect(byTestId(page, 'comply-grid')).toHaveCount(0)
+
+    await byTestId(page, 'comply-view-obligations').click()
+    await expect(byTestId(page, 'comply-obligations')).toBeVisible()
+    await expect(byTestId(page, 'view-list')).toHaveCount(0)
+
+    await byTestId(page, 'comply-view-submissions').click()
+    await expect(byTestId(page, 'view-list')).toBeVisible()
+    await expect(byTestId(page, 'comply-table')).toBeVisible()
+
+    await byTestId(page, `comply-row-${submissionID}`).click()
+    await expect(page).toHaveURL(new RegExp(`[?&]panel=${submissionID}`))
+  })
+
   test('regenerating reads a changed record again', async ({ page, api }) => {
     test.skip(!submissionID, 'nothing was generated')
     await api.system('projectAiSystemUpdate', {

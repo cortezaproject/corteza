@@ -4,6 +4,8 @@ import {
   mountWithContext,
 } from '@planetcrust/human-test-utils'
 import { flushPromises } from '@vue/test-utils'
+import Column from 'primevue/column'
+import DataTable from 'primevue/datatable'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ConnectionCatalogue from './ConnectionCatalogue.vue'
 import { auth, connector, rolesWith } from './fixtures'
@@ -33,6 +35,7 @@ const mountCatalogue = (api, props = {}) =>
     {
       props: { project: { projectID: '11', rootProjectID: '10' }, editable: true, ...props },
       global: {
+        components: { Column, DataTable },
         stubs: {
           ConnectorSetup: SetupStub,
           Button: ButtonStub,
@@ -165,5 +168,43 @@ describe('ConnectionCatalogue', () => {
     await w.find('[data-test-id="cc-card-open-3"]').trigger('click')
     await flushPromises()
     expect(w.findComponent(SetupStub).props('canEdit')).toBe(false)
+  })
+
+  describe('as a list', () => {
+    const row = (w, id) => w.find(`[data-test-id="cc-row-${id}"]`).element.closest('tr')
+
+    it('shows a row per permitted connector with its connection count and its action', async () => {
+      const w = mountCatalogue(api, { view: 'list' })
+      await flushPromises()
+
+      expect(w.find('[data-test-id="cc-grid"]').exists()).toBe(false)
+      expect(w.find('[data-test-id="cc-table"]').exists()).toBe(true)
+      expect(w.find('[data-test-id="cc-row-1"]').exists()).toBe(false)
+      expect(w.find('[data-test-id="cc-row-2"]').text()).toContain('GitHub')
+      expect(w.find('[data-test-id="cc-row-configured-3"]').exists()).toBe(true)
+      expect(w.find('[data-test-id="cc-row-open-2"]').text()).toBe(
+        'project.console.connections.catalogue.setUp',
+      )
+    })
+
+    it('opens a connector from its row', async () => {
+      const w = mountCatalogue(api, { view: 'list' })
+      await flushPromises()
+
+      row(w, '3').click()
+      await flushPromises()
+      expect(w.vm.$router.currentRoute.value.query).toEqual({ panel: '3' })
+    })
+
+    it('leaves a row with nothing to open where it is', async () => {
+      useRoles({ build: ['read'] })
+      const w = mountCatalogue(api, { view: 'list' })
+      await flushPromises()
+
+      expect(w.find('[data-test-id="cc-row-open-2"]').exists()).toBe(false)
+      row(w, '2').click()
+      await flushPromises()
+      expect(w.vm.$router.currentRoute.value.query).toEqual({})
+    })
   })
 })

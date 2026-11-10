@@ -92,6 +92,28 @@ test.describe.serial('Setup › MCP History', () => {
     await expect(cards.nth(1)).toContainText('e2e-writer · 1.0')
   })
 
+  test('lists the sessions as rows too, remembered, each opening to its calls', async ({
+    page,
+  }) => {
+    await open(page)
+    await byTestId(page, 'view-list').click()
+
+    const rows = byTestId(page, 'mcp-history-table').locator('tbody tr')
+    await expect(rows).toHaveCount(2)
+    await expect(rows.nth(0)).toContainText('Denied')
+    await expect(rows.nth(1)).toContainText(
+      'system_project_label_lookup → system_project_label_create',
+    )
+
+    await page.reload()
+    await appReady(page)
+    await expect(rows).toHaveCount(2)
+
+    await rows.nth(1).click()
+    await expect(byTestId(page, 'mcp-session-panel')).toBeVisible()
+    await expect(byTestId(page, 'view-list')).toHaveCount(0)
+  })
+
   test('opens a session to its calls and follows its trace into the event log', async ({
     page,
   }) => {

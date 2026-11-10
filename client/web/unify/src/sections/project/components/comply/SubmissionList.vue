@@ -41,6 +41,77 @@
       </template>
     </CEmptyState>
 
+    <CPanel v-else-if="view === 'list'" flush>
+      <DataTable
+        :pt="LIST_PT"
+        :value="shown"
+        data-key="id"
+        row-hover
+        :row-class="() => 'cursor-pointer'"
+        data-test-id="comply-table"
+        @row-click="$emit('open', $event.data.id)"
+      >
+        <Column :header="w(`list.columns.report`)">
+          <template #body="{ data: s }">
+            <CEntityLabel
+              size="sm"
+              :icon="obligationIcon(obl(s))"
+              :hue="obligationHue(obl(s))"
+              :title="obl(s).name"
+              :subtitle="[obl(s).art, s.ref].filter(Boolean).join(' · ')"
+              :data-test-id="`comply-row-${s.id}`"
+            />
+          </template>
+        </Column>
+        <Column :header="w(`list.columns.status`)">
+          <template #body="{ data: s }">
+            <CPill :tone="STATUS_TONE[s.status]" :data-test-id="`comply-row-status-${s.id}`">
+              {{ w(`status.${s.status}`) }}
+            </CPill>
+          </template>
+        </Column>
+        <Column :header="w(`list.columns.coverage`)">
+          <template #body="{ data: s }">
+            <div class="flex flex-col gap-1.5 min-w-40">
+              <span
+                class="text-xs font-semibold whitespace-normal break-words"
+                :class="s.coverage.filled === s.coverage.total ? DONE : OPEN"
+              >
+                {{ coverageLine(s) }}
+              </span>
+              <div class="h-1.5 rounded-full bg-emphasis overflow-hidden">
+                <div
+                  class="h-full rounded-full"
+                  :class="s.coverage.filled === s.coverage.total ? DONE_BAR : OPEN_BAR"
+                  :style="{ width: `${pct(s)}%` }"
+                />
+              </div>
+            </div>
+          </template>
+        </Column>
+        <Column :header="w(`list.columns.system`)">
+          <template #body="{ data: s }">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <CTypeChip v-if="obl(s).regulator" icon="pi pi-building" hue="red" filled>
+                {{ obl(s).regulator }}
+              </CTypeChip>
+              <CPill tone="info" variant="outline">{{ systemLine(s) }}</CPill>
+            </div>
+          </template>
+        </Column>
+        <Column :header="w(`list.columns.date`)">
+          <template #body="{ data: s }">
+            <span
+              class="text-sm whitespace-normal break-words"
+              :class="{ 'font-semibold text-red-600 dark:text-red-400': s.status === 'overdue' }"
+            >
+              {{ dateLine(s) }}
+            </span>
+          </template>
+        </Column>
+      </DataTable>
+    </CPanel>
+
     <CCardGrid v-else :min-width="360" :max-columns="CARD_COLUMNS" data-test-id="comply-grid">
       <CCard
         v-for="s in shown"
@@ -120,16 +191,16 @@ import {
   STATUS_TONE,
   statusMatches,
 } from '../../config/comply'
-import { CARD_COLUMNS } from '../../config/projects'
+import { CARD_COLUMNS, LIST_PT } from '../../config/projects'
 import { blankFilter, textMatches } from '../../config/registerFilters'
 import { useRegulatorFilter } from '../../composables/useRegulatorFilter'
 import { formatDay } from '../../utils/time'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
-const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTypeChip } = components
 
-// The submissions generated so far, newest first, as cards: what each
+// The submissions generated so far, newest first, as cards or rows: what each
 // answers, for which AI system and version, how much of it the project
 // filled, and when it is due or went out.
 const props = defineProps({
@@ -144,6 +215,7 @@ const props = defineProps({
   versions: { type: Array, default: () => [] },
   systemName: { type: Function, required: true },
   versionName: { type: Function, required: true },
+  view: { type: String, default: 'cards' },
 })
 
 const emit = defineEmits(['new', 'open', 'catalogue', 'update:regulator'])

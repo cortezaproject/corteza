@@ -340,6 +340,10 @@ provide('projectPaneLead', paneLead)
 // A register's toolbar renders in the header card, held while the list scrolls.
 provide('projectPaneToolbar', '#pane-toolbar')
 
+// Off while the section body shows something with no list view of its own.
+const paneViews = ref(true)
+provide('projectPaneViews', paneViews)
+
 // Cards or list, per register; the toggle hides while an item is open.
 const { mode: view, setMode: setView } = useViewMode(sectionKey)
 const chainWide = computed(() => sectionIsChainWide(stageKey.value, sectionKey.value))
@@ -386,6 +390,7 @@ watch(graphOpen, open => open || (graphWide.value = false))
 const showViews = computed(
   () =>
     sectionHasViews(stageKey.value, sectionKey.value) &&
+    paneViews.value &&
     !itemOpen.value &&
     !(stageKey.value === 'manage' && !isDraft.value),
 )

@@ -314,6 +314,7 @@ import { useConnectorUpdate } from './useConnectorUpdate'
 import { connectorProvider, connectorTags } from '../../../../project/config/connections'
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../../../project/config/projects'
 import { relativeTime } from '../../../../project/utils/time'
+import { useViewMode } from '../../../../project/composables/useViewMode'
 
 const {
   CCard,
@@ -349,7 +350,9 @@ const { confirmDelete } = useConfirmDelete()
 const search = ref('')
 const installing = ref(null)
 
-const viewMode = ref('cards')
+// Cards or a list, remembered in this browser.
+const { mode: storedView, setMode: setView } = useViewMode('system.connections')
+const viewMode = computed({ get: () => storedView.value, set: setView })
 const viewModeOptions = computed(() => [
   { key: 'cards', icon: 'pi pi-th-large', label: t('system.connections.list.viewMode.cards') },
   { key: 'list', icon: 'pi pi-list', label: t('system.connections.list.viewMode.list') },

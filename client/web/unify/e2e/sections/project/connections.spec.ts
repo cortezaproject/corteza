@@ -167,6 +167,28 @@ test.describe.serial('a project connects to the connectors it permits', () => {
     }
   })
 
+  test('the Build catalogue lists the connector as a row that opens it', async ({ browser }) => {
+    const context = await contextAs(browser, BUILDER_EMAIL, PASSWORD)
+    const page = await context.newPage()
+    try {
+      await page.goto(`/projects/${projectID}/build/connections`)
+      await appReady(page)
+      await byTestId(page, 'view-list').click()
+
+      const row = byTestId(page, `cc-row-${connector}`)
+      await expect(row).toContainText(CONNECTOR, { timeout: 30000 })
+      await expect(byTestId(page, `cc-row-configured-${connector}`)).toHaveText(
+        '1 connection set up',
+      )
+      await expect(byTestId(page, 'cc-grid')).toHaveCount(0)
+
+      await row.click()
+      await expect(page).toHaveURL(new RegExp(`[?&]panel=${connector}`))
+    } finally {
+      await context.close()
+    }
+  })
+
   test('a TAQ of the project is offered only its own connection', async ({ page }) => {
     await page.goto(`/taq/builder?projectID=${projectID}`)
     await page.getByRole('button', { name: 'Add Trigger' }).click()

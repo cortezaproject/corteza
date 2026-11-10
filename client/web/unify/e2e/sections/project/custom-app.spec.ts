@@ -115,6 +115,24 @@ test.describe.serial('a custom app built in a project', () => {
     expect((await api.system('applicationRead', { applicationID })).enabled).toBe(true)
   })
 
+  test('the list shows the app as a row that opens its editor', async ({ page }) => {
+    test.skip(!applicationID, 'the application was not created')
+    await signIn(page.context(), BUILDER, PASSWORD)
+    await page.goto(`/projects/${projectID}/build/customApp`)
+    await appReady(page)
+    await byTestId(page, 'view-list').click()
+
+    const row = byTestId(page, `ca-row-${applicationID}`)
+    await expect(row).toContainText(NAME)
+    await expect(byTestId(page, 'ca-table').locator('[data-test-id="ca-row-status"]')).toHaveText(
+      'Enabled',
+    )
+    await expect(byTestId(page, 'ca-grid')).toHaveCount(0)
+
+    await row.click()
+    await expect(page).toHaveURL(new RegExp(`[?&]panel=${applicationID}`))
+  })
+
   test('on the published version the app is read only', async ({ page, api }) => {
     test.skip(!applicationID, 'the application was not created')
     await signIn(page.context(), BUILDER, PASSWORD)

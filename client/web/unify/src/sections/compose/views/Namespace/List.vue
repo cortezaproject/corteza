@@ -319,6 +319,7 @@ import {
 } from '@planetcrust/human-vue'
 import { projectColor, projectIcon } from '@/sections/project/config/projects'
 import { relativeTime } from '@/sections/project/utils/time'
+import { useViewMode } from '@/sections/project/composables/useViewMode'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -360,7 +361,9 @@ const $Settings = inject('$Settings')
 const governedOnly = computed(() => !!$Settings?.get('compose.namespace.governedOnly', false))
 const canCreateProject = computed(() => rbac.can('system/', 'project.create'))
 
-const viewMode = ref('cards')
+// Cards or a list, remembered in this browser.
+const { mode: storedView, setMode: setView } = useViewMode('compose.namespaces')
+const viewMode = computed({ get: () => storedView.value, set: setView })
 const viewModeOptions = computed(() => [
   { key: 'cards', icon: 'pi pi-th-large', label: t('namespace.view-mode.cards') },
   { key: 'list', icon: 'pi pi-list', label: t('namespace.view-mode.list') },
