@@ -4,7 +4,7 @@
       class="absolute z-20 flex flex-col overflow-hidden bg-surface border border-surface rounded-xl shadow-xl"
       :class="
         wide
-          ? 'inset-2 lg:inset-4'
+          ? 'top-0 inset-x-2 bottom-2 lg:inset-x-4 lg:bottom-4'
           : 'inset-y-0 right-0 max-lg:left-0 lg:w-4/5 lg:min-w-[32rem] lg:max-w-[72rem]'
       "
       :aria-label="t('project.console.graph.title')"
