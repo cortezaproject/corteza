@@ -137,6 +137,7 @@
         <Column :header="$t('project.console.risk.columns.scenario')">
           <template #body="{ data: s }">
             <CEntityLabel
+              lift
               size="sm"
               :icon="scenarioTile(s).icon"
               :hue="scenarioTile(s).hue"

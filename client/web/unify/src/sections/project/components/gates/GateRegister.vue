@@ -107,6 +107,7 @@
           <Column :header="$t(`${BASE}.columns.gate`)">
             <template #body="{ data: g }">
               <CEntityLabel
+                lift
                 class="min-w-48"
                 size="sm"
                 :icon="stageByKey(g.stage)?.icon"

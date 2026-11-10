@@ -81,6 +81,7 @@
         <Column :header="$t(`${BASE}.columns.automation`)">
           <template #body="{ data: a }">
             <CEntityLabel
+              lift
               size="sm"
               :hue="a.tile.hue"
               :subtitle="excerptOf(a)"

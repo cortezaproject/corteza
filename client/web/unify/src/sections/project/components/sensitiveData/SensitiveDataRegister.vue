@@ -43,6 +43,7 @@
         <Column :header="$t('project.console.sensitiveData.columns.entry')">
           <template #body="{ data: e }">
             <CEntityLabel
+              lift
               size="sm"
               :icon="ownOver(e, { icon: categoryIcon(e.category), hue: ROW_HUE }).icon"
               :hue="ownOver(e, { icon: categoryIcon(e.category), hue: ROW_HUE }).hue"

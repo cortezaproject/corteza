@@ -75,6 +75,7 @@
         <Column :header="$t(`${BASE}.columns.app`)">
           <template #body="{ data: c }">
             <CEntityLabel
+              lift
               size="sm"
               :icon="c.tile.icon"
               :hue="c.tile.hue"

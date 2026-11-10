@@ -510,9 +510,12 @@ function clearFilters(keys) {
   emit('update:filter', reset)
 }
 
+// A clickable row is a `group`, so the icon tile in it fills on hover as a
+// card's does.
 const rowClass = row => {
   return {
     'cursor-pointer': props.clickable,
+    group: props.clickable,
     '[&>td]:text-muted-color': resourceState(row) === 'deleted',
   }
 }

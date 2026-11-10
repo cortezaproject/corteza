@@ -54,6 +54,7 @@
         <Column :header="w(`list.columns.report`)">
           <template #body="{ data: s }">
             <CEntityLabel
+              lift
               size="sm"
               :icon="obligationIcon(obl(s))"
               :hue="obligationHue(obl(s))"

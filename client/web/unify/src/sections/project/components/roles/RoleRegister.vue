@@ -47,6 +47,7 @@
         <Column :header="$t('project.console.roles.columns.role')" style="min-width: 13rem">
           <template #body="{ data: r }">
             <CEntityLabel
+              lift
               size="sm"
               :icon="roleLook(r.role).icon"
               :hue="roleLook(r.role).hue"

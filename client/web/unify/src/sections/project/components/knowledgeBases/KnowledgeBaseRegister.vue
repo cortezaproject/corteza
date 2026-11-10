@@ -42,6 +42,7 @@
         <Column :header="$t(`${T}.columns.entry`)">
           <template #body="{ data: e }">
             <CEntityLabel
+              lift
               size="sm"
               :icon="ownOver(e, KB).icon"
               :hue="ownOver(e, KB).hue"

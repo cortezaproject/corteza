@@ -84,6 +84,7 @@
               <Column :header="$t('project.console.landing.columns.project')">
                 <template #body="{ data: p }">
                   <CEntityLabel
+                    lift
                     size="sm"
                     :icon="projectIcon(p)"
                     :hue="projectColor(p)"

@@ -33,9 +33,10 @@ export const CARD_MIN_WIDTH = 380
 export const CARD_COLUMNS = 4
 
 // The header cells of every console list, styled like the resource lists',
-// and rows that fade in as they arrive: pass as a DataTable's `pt`.
+// and rows that fade in as they arrive and fill their icon tile on hover: pass
+// as a DataTable's `pt`.
 export const LIST_PT = {
-  bodyRow: { class: 'motion-safe:animate-fadein' },
+  bodyRow: { class: 'group motion-safe:animate-fadein' },
   column: {
     headerCell: {
       class:

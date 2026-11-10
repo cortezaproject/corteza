@@ -36,6 +36,7 @@
         <Column :header="$t('project.console.policies.columns.policy')">
           <template #body="{ data: p }">
             <CEntityLabel
+              lift
               size="sm"
               :icon="policyTile(p).icon"
               :hue="policyTile(p).hue"

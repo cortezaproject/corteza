@@ -1,4 +1,4 @@
-import { appReady, byTestId, expect, test, watchForCrashes } from '../../fixtures'
+import { appReady, byTestId, expect, fillsOnHover, test, watchForCrashes } from '../../fixtures'
 
 // An icon and colour picked in a resource's own editor is stored in its meta
 // and drawn on its tile: a role's in Admin › Roles and its editor's topbar, an
@@ -72,8 +72,11 @@ test.describe.serial('icons picked in an editor', () => {
 
     await page.goto('/admin/system/roles')
     await appReady(page)
-    const tile = page.locator('tr', { hasText: ROLE }).locator('[data-test-id="item-tile"]')
-    await expect(tile).toHaveClass(/bg-rose-700/, { timeout: 30000 })
+    const row = page.locator('tr', { hasText: ROLE })
+    const tile = row.locator('[data-test-id="item-tile"]')
+    await expect(tile).toHaveClass(/(^| )bg-rose-100( |$)/, { timeout: 30000 })
+    await expect(tile).toHaveClass(/group-hover:bg-rose-700/)
+    await fillsOnHover(row, tile)
     await expect(tile.locator('i')).toHaveClass(/pi-users/)
     expect(crashes).toEqual([])
   })

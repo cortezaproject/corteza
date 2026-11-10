@@ -48,6 +48,7 @@
         <Column :header="$t('project.console.chatbots.columns.chatbot')">
           <template #body="{ data: c }">
             <CEntityLabel
+              lift
               size="sm"
               :icon="c.tile.icon"
               :hue="c.tile.hue"

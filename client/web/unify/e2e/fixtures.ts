@@ -4,6 +4,7 @@ import {
   type Browser,
   type BrowserContext,
   type FrameLocator,
+  type Locator,
   type Page,
 } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
@@ -109,6 +110,15 @@ export async function contextAs(
 
 export const byTestId = (page: Page | FrameLocator, id: string) =>
   page.locator(`[data-test-id="${id}"]`)
+
+// An icon tile that rests in its tint fills with its hue while its row (or
+// card) is hovered.
+export const fillsOnHover = async (row: Locator, tile: Locator) => {
+  const fill = () => tile.evaluate(e => getComputedStyle(e).backgroundColor)
+  const rest = await fill()
+  await row.first().hover()
+  await expect.poll(fill).not.toBe(rest)
+}
 
 // The custom application sandbox: the outer srcdoc frame holds the inner
 // script-only one the app's own code runs in.

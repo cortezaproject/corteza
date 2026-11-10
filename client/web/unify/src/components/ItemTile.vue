@@ -19,7 +19,8 @@
     v-else-if="tile"
     :icon="tile.icon"
     :hue="isHue(color) ? color : resourceKind(kind)?.hue || 'gray'"
-    tile="solid"
+    tile="soft"
+    lift
     size="sm"
     data-test-id="item-tile"
     data-item-tile="icon"
@@ -33,7 +34,8 @@ import { itemTile } from '@/utils/itemNav'
 
 // The tile before a resource's name in a list: its own icon in its own colour,
 // or its image; a resource that picked neither draws none. An icon picked
-// without a colour takes its kind's.
+// without a colour takes its kind's. An icon tile rests in its tint and fills
+// while its row is hovered.
 const { CIconTile } = components
 
 const props = defineProps({

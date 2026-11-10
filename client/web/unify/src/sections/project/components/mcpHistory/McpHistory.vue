@@ -47,6 +47,7 @@
           <Column :header="$t(`${BASE}.columns.session`)">
             <template #body="{ data: s }">
               <CEntityLabel
+                lift
                 size="sm"
                 icon="pi pi-link"
                 hue="slate"

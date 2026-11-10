@@ -1,4 +1,4 @@
-import { appReady, byTestId, expect, test, watchForCrashes } from '../../fixtures'
+import { appReady, byTestId, expect, fillsOnHover, test, watchForCrashes } from '../../fixtures'
 
 // A resource's own icon and colour, picked from the one preset list, drawn
 // wherever the resource is shown: an agent's in the Agents list and on its
@@ -62,10 +62,11 @@ test.describe.serial('item icons', () => {
       await page.getByPlaceholder('Search for agents').fill(text)
     }
     await search(ICON_AGENT)
-    const rowTile = page
-      .locator('tr', { hasText: ICON_AGENT })
-      .locator('[data-test-id="item-tile"]')
-    await expect(rowTile).toHaveClass(/bg-rose-700/, { timeout: 30000 })
+    const row = page.locator('tr', { hasText: ICON_AGENT })
+    const rowTile = row.locator('[data-test-id="item-tile"]')
+    await expect(rowTile).toHaveClass(/(^| )bg-rose-100( |$)/, { timeout: 30000 })
+    await expect(rowTile).toHaveClass(/group-hover:bg-rose-700/)
+    await fillsOnHover(row, rowTile)
     await expect(rowTile.locator('i')).toHaveClass(/pi-bolt/)
 
     await search(PLAIN_AGENT)
@@ -133,8 +134,11 @@ test.describe.serial('item icons', () => {
 
     await page.goto(`/compose/namespace/${slug}/admin/modules`)
     await appReady(page)
-    const rowTile = page.locator('tbody tr').locator('[data-test-id="item-tile"]')
-    await expect(rowTile).toHaveClass(/bg-teal-600/)
+    const row = page.locator('tbody tr')
+    const rowTile = row.locator('[data-test-id="item-tile"]')
+    await expect(rowTile).toHaveClass(/(^| )bg-teal-100( |$)/)
+    await expect(rowTile).toHaveClass(/group-hover:bg-teal-600/)
+    await fillsOnHover(row, rowTile)
     await expect(rowTile.locator('i')).toHaveClass(/pi-ticket/)
     expect(crashes).toEqual([])
   })

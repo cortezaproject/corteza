@@ -70,6 +70,7 @@
         <Column :header="$t(`${BASE}.columns.connector`)">
           <template #body="{ data: e }">
             <CEntityLabel
+              lift
               size="sm"
               :hue="e.missing ? 'amber' : 'teal'"
               :icon="e.missing ? 'pi pi-exclamation-triangle' : ''"

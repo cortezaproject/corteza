@@ -48,6 +48,7 @@
         <Column :header="$t('project.console.agents.columns.agent')">
           <template #body="{ data: a }">
             <CEntityLabel
+              lift
               size="sm"
               :icon="a.tile.icon"
               :hue="a.tile.hue"

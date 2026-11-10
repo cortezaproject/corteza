@@ -40,6 +40,7 @@
         <Column :header="$t(`${BASE}.columns.role`)">
           <template #body="{ data: r }">
             <CEntityLabel
+              lift
               size="sm"
               :icon="tileOf(r).icon"
               :hue="tileOf(r).hue"

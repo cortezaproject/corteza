@@ -52,6 +52,7 @@
         <Column :header="$t('project.console.dataLayer.columns.module')" body-class="align-top">
           <template #body="{ data: m }">
             <CEntityLabel
+              lift
               size="sm"
               :icon="identityOf(m).icon"
               :hue="identityOf(m).hue"

@@ -15,9 +15,10 @@ const items = [
   { id: '4', name: 'shelved', archivedAt: at },
 ]
 
-function mountList() {
+function mountList(extra = {}) {
   return mount(CResourceList, {
     props: {
+      ...extra,
       primaryKey: 'id',
       fields: [{ key: 'name', header: 'Name' }, changedAtField('Last change')],
       items,
@@ -42,6 +43,16 @@ describe('CResourceList row state', () => {
   it('dims only the deleted row', () => {
     const rows = mountList().findAll('tbody tr')
     expect(rows.map(r => r.classes('[&>td]:text-muted-color'))).toEqual([false, true, false, false])
+  })
+
+  it('makes a clickable row a hover group, so its icon tile fills as a card does', () => {
+    const rows = mountList({ clickable: true }).findAll('tbody tr')
+    expect(rows.map(r => r.classes('group'))).toEqual([true, true, true, true])
+    expect(
+      mountList()
+        .findAll('tbody tr')
+        .some(r => r.classes('group')),
+    ).toBe(false)
   })
 })
 
