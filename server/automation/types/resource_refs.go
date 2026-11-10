@@ -127,7 +127,7 @@ func stepResourceRefs(kind, ref string, args []*Expr) (out []resourceref.Ref) {
 			continue
 		}
 
-		k, is := paramKinds[a.Target]
+		k, is := paramKinds[a.ArgKey()]
 		if !is {
 			continue
 		}

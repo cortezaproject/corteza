@@ -107,6 +107,25 @@ func TestNgAutomationResourceRefsSteps(t *testing.T) {
 	}, a.ResourceRefs())
 }
 
+func TestNgAutomationResourceRefsByArgumentName(t *testing.T) {
+	a := NgAutomation{
+		Steps: NgAutomationStepSet{
+			{Kind: "function", Ref: "agentPrompt", Arguments: []*Expr{
+				{ArgumentName: "agentID", Value: "6001"},
+				{ArgumentName: "input", Expr: `"Draft a reply"`},
+			}},
+			{Kind: "function", Ref: "composeRecordsUpdate", Arguments: []*Expr{
+				{ArgumentName: "module", Value: "1001"},
+			}},
+		},
+	}
+
+	require.Equal(t, []resourceref.Ref{
+		resourceref.Make(resourceref.KindAgent, 6001, resourceref.ReasonStepArgument),
+		resourceref.Make(resourceref.KindComposeModule, 1001, resourceref.ReasonStepArgument),
+	}, a.ResourceRefs())
+}
+
 func TestNgAutomationStepResolution(t *testing.T) {
 	step := func(kind, ref string, args ...*Expr) *NgAutomationStep {
 		return &NgAutomationStep{Kind: kind, Ref: ref, Arguments: args}
