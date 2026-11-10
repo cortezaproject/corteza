@@ -7,17 +7,27 @@
     data-test-id="topbar-view"
     @click="open"
   >
-    <i class="pi pi-external-link" />
+    <i class="pi pi-window-maximize" />
     <span>{{ $t('project.console.topbar.view') }}</span>
     <i class="pi pi-chevron-down text-xs" />
   </Button>
   <Menu id="topbar-view-menu" ref="menu" :model="items" popup>
     <template #item="{ item, props: itemProps }">
+      <router-link v-if="item.route" v-slot="{ href, navigate }" :to="item.route" custom>
+        <a
+          v-bind="itemProps.action"
+          :href="href"
+          class="group flex items-center gap-2"
+          :data-test-id="item.testId"
+          @click="navigate"
+        >
+          <CIconTile :icon="item.tile.icon" :hue="item.tile.hue" size="sm" lift />
+          <span>{{ item.label }}</span>
+        </a>
+      </router-link>
       <a
+        v-else
         v-bind="itemProps.action"
-        :href="item.url"
-        target="_blank"
-        rel="noopener"
         class="group flex items-center gap-2"
         :data-test-id="item.testId"
       >
@@ -32,21 +42,19 @@
 import { components, ownTile, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import { customAppName, isCustomApp, sortCustomApps } from '../config/customApps'
 
 const { CIconTile } = components
 
-// The topbar's View menu: where the project runs, each opened in a new tab —
-// the version's compose namespace and its custom apps, read as the menu opens,
+// The topbar's View menu: where the project runs, opened in this tab — the
+// version's compose namespace and its custom apps, read as the menu opens,
 // each with its own tile.
 const props = defineProps({
-  namespaceHref: { type: String, default: '' },
+  namespaceRoute: { type: String, default: '' },
   projectId: { type: String, default: '' },
 })
 
 const { t } = useI18n()
-const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
 const menu = ref(null)
 const apps = ref([])
@@ -68,14 +76,14 @@ const items = computed(() => [
   {
     label: t('project.console.topbar.namespace'),
     tile: resourceKind('compose:namespace'),
-    url: props.namespaceHref || undefined,
-    disabled: !props.namespaceHref,
+    route: props.namespaceRoute || undefined,
+    disabled: !props.namespaceRoute,
     testId: 'topbar-view-namespace',
   },
   ...apps.value.map(a => ({
     label: customAppName(a) || t('project.console.topbar.customApp'),
     tile: ownTile(a.meta, 'system:application'),
-    url: router.resolve(`/app/${a.applicationID}`).href,
+    route: `/app/${a.applicationID}`,
     testId: `topbar-view-app-${a.applicationID}`,
   })),
 ])

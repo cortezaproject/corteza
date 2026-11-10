@@ -741,7 +741,7 @@ console:
     operationsCompliance: Compliance
     versions: Versions
     versionsOpen: 'Versions, {version} {state} is open'
-    view: View
+    view: Apps
     namespace: Native app
     customApp: Custom app
   landing:

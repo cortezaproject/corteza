@@ -30,7 +30,7 @@
     <OperationsMenu v-if="project" :desk-route="deskRoute" :compliance-route="complianceRoute" />
     <ViewMenu
       v-if="project"
-      :namespace-href="namespaceHref"
+      :namespace-route="namespaceRoute"
       :project-id="String(project.projectID)"
     />
   </Teleport>
@@ -424,9 +424,9 @@ const counts = computed(() =>
 )
 
 // The project's compose namespace, opened by ID.
-const namespaceHref = computed(() => {
+const namespaceRoute = computed(() => {
   const id = String(project.value?.config?.namespaceID || '')
-  return id && id !== '0' ? router.resolve(`/compose/namespace/${id}`).href : ''
+  return id && id !== '0' ? `/compose/namespace/${id}` : ''
 })
 
 const lead = computed(() =>
