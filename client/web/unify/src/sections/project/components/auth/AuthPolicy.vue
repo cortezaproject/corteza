@@ -20,21 +20,17 @@
             {{ $t(`${BASE}.signIn.count`, { count: methodsOn(policy) }, methodsOn(policy)) }}
           </span>
         </template>
-        <div
+        <LabelRow
           v-for="m in methods"
           :key="m.key"
-          class="flex items-start gap-3 px-4 py-3 border-b border-surface last:border-b-0 transition-colors hover:bg-emphasis"
+          :label="$t(`${BASE}.signIn.${m.key}.label`)"
+          :tag="m.tag"
+          :tag-tone="m.tagTone"
+          :text="m.note"
+          :on="m.on"
+          :state-id="`auth-signIn-${m.key}-state`"
           :data-test-id="`auth-signIn-${m.key}`"
-        >
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-sm font-semibold">{{ $t(`${BASE}.signIn.${m.key}.label`) }}</span>
-              <CPill v-if="m.tag" :tone="m.tagTone">{{ m.tag }}</CPill>
-            </div>
-            <p class="mt-0.5 text-description whitespace-normal break-words">{{ m.note }}</p>
-          </div>
-          <StateMark :on="m.on" :data-test-id="`auth-signIn-${m.key}-state`" />
-        </div>
+        />
       </CPanel>
 
       <CPanel
@@ -53,38 +49,21 @@
             {{ $t(`${BASE}.passwords.${meetsBaseline(policy) ? 'meets' : 'below'}`) }}
           </CPill>
         </template>
-        <div class="flex flex-col gap-2 p-4">
-          <div
-            class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]"
-          >
-            <div
-              v-for="c in constraints"
-              :key="c.key"
-              class="flex flex-col gap-1.5 min-w-0"
-              :data-test-id="`auth-passwords-${c.key}`"
-            >
-              <span :class="LABEL">{{ c.label }}</span>
-              <span class="text-item-title whitespace-normal break-words">{{ c.value }}</span>
-            </div>
-          </div>
-          <span class="text-caption whitespace-normal break-words">
-            {{ $t(`${BASE}.passwords.minLength.hint`) }}
-          </span>
-        </div>
-        <div
-          class="flex items-start gap-3 px-4 py-3 border-t border-surface transition-colors hover:bg-emphasis"
+        <LabelRow
+          v-for="c in constraints"
+          :key="c.key"
+          :label="c.label"
+          :text="c.value"
+          :note="c.note"
+          :data-test-id="`auth-passwords-${c.key}`"
+        />
+        <LabelRow
+          :label="$t(`${BASE}.passwords.enforced.label`)"
+          :text="$t(`${BASE}.passwords.enforced.${policy.rules.enforced ? 'on' : 'off'}`)"
+          :on="policy.rules.enforced"
+          state-id="auth-passwords-enforced-state"
           data-test-id="auth-passwords-enforced"
-        >
-          <div class="flex-1 min-w-0">
-            <span class="block text-sm font-semibold">
-              {{ $t(`${BASE}.passwords.enforced.label`) }}
-            </span>
-            <span class="block mt-0.5 text-description whitespace-normal break-words">
-              {{ $t(`${BASE}.passwords.enforced.${policy.rules.enforced ? 'on' : 'off'}`) }}
-            </span>
-          </div>
-          <StateMark :on="policy.rules.enforced" data-test-id="auth-passwords-enforced-state" />
-        </div>
+        />
       </CPanel>
 
       <CPanel
@@ -95,22 +74,15 @@
         flush
         data-test-id="auth-accounts"
       >
-        <div
+        <LabelRow
           v-for="a in accounts"
           :key="a.key"
-          class="flex items-start gap-3 px-4 py-3 border-b border-surface last:border-b-0 transition-colors hover:bg-emphasis"
+          :label="$t(`${BASE}.accounts.${a.key}.label`)"
+          :text="a.note"
+          :on="a.on"
+          :state-id="`auth-accounts-${a.key}-state`"
           :data-test-id="`auth-accounts-${a.key}`"
-        >
-          <div class="flex-1 min-w-0">
-            <span class="block text-sm font-semibold">
-              {{ $t(`${BASE}.accounts.${a.key}.label`) }}
-            </span>
-            <span class="block mt-0.5 text-description whitespace-normal break-words">
-              {{ a.note }}
-            </span>
-          </div>
-          <StateMark :on="a.on" :data-test-id="`auth-accounts-${a.key}-state`" />
-        </div>
+        />
       </CPanel>
 
       <CPanel
@@ -121,13 +93,12 @@
         flush
         data-test-id="auth-session"
       >
-        <div class="flex flex-col gap-1.5 p-4" data-test-id="auth-session-idle">
-          <span :class="LABEL">{{ $t(`${BASE}.session.idle.label`) }}</span>
-          <span class="text-item-title whitespace-normal break-words">{{ idle }}</span>
-          <span class="text-caption whitespace-normal break-words">
-            {{ $t(`${BASE}.session.idle.hint`) }}
-          </span>
-        </div>
+        <LabelRow
+          :label="$t(`${BASE}.session.idle.label`)"
+          :text="idle"
+          :note="$t(`${BASE}.session.idle.hint`)"
+          data-test-id="auth-session-idle"
+        />
       </CPanel>
 
       <div
@@ -222,6 +193,54 @@ const StateMark = props =>
   )
 StateMark.props = { on: Boolean }
 
+// One setting as Encryption lays it out: its label in a column of its own,
+// the text beside it with an optional note under it, and, given a `stateId`,
+// a mark for whether it is on. Below the sm breakpoint the label sits above.
+const LabelRow = props =>
+  h(
+    'div',
+    {
+      class:
+        'flex items-start gap-3 px-4 py-3 border-b border-surface last:border-b-0 transition-colors hover:bg-emphasis',
+    },
+    [
+      h(
+        'div',
+        { class: 'flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-3' },
+        [
+          h('div', { class: 'flex flex-col items-start gap-1 sm:w-52 sm:shrink-0 sm:pt-0.5' }, [
+            h('span', { class: LABEL }, props.label),
+            props.tag ? h(CPill, { tone: props.tagTone }, () => props.tag) : null,
+          ]),
+          h('div', { class: 'flex-1 min-w-0' }, [
+            h(
+              'span',
+              { class: 'block text-sm font-medium whitespace-normal break-words' },
+              props.text,
+            ),
+            props.note
+              ? h(
+                  'span',
+                  { class: 'block mt-0.5 text-caption whitespace-normal break-words' },
+                  props.note,
+                )
+              : null,
+          ]),
+        ],
+      ),
+      props.stateId ? h(StateMark, { on: props.on, 'data-test-id': props.stateId }) : null,
+    ],
+  )
+LabelRow.props = {
+  label: String,
+  text: String,
+  note: String,
+  tag: String,
+  tagTone: String,
+  on: Boolean,
+  stateId: String,
+}
+
 // A period in its largest whole unit.
 const period = seconds => {
   const { unit, count } = idlePeriod(seconds)
@@ -274,6 +293,7 @@ const constraints = computed(() => {
       value: r.minLength
         ? t(`${BASE}.passwords.minLength.value`, { count: r.minLength }, r.minLength)
         : t(`${BASE}.none`),
+      note: t(`${BASE}.passwords.minLength.hint`),
     },
     ...CLASSES.map(k => ({ key: k, label: t(`${BASE}.passwords.${k}`), value: atLeast(r[k]) })),
   ]
