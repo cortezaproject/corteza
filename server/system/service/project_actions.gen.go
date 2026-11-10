@@ -1393,7 +1393,7 @@ func ProjectErrNotAllowedToSignGate(mm ...*projectActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("none of your project roles signs this gate with \"Grant approval\" on its stage", nil),
+		p.Format("none of your project roles signs this gate with \"Grant approval\" on the stage or section it gates", nil),
 
 		errors.Meta("type", "notAllowedToSignGate"),
 		errors.Meta("resource", "system:project"),

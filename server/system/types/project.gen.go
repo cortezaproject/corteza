@@ -64,20 +64,21 @@ type (
 	}
 
 	ProjectApproval struct {
-		ID           string                      `json:"id"`
-		Gate         string                      `json:"gate"`
-		Status       string                      `json:"status"`
-		Note         string                      `json:"note,omitempty"`
-		RequestedBy  uint64                      `json:"requestedBy,string"`
-		RequestedAt  *time.Time                  `json:"requestedAt,omitempty"`
-		Fingerprint  string                      `json:"fingerprint,omitempty"`
-		Signatures   []*ProjectApprovalSignature `json:"signatures,omitempty"`
-		SignedAt     *time.Time                  `json:"signedAt,omitempty"`
-		SentBackBy   uint64                      `json:"sentBackBy,string,omitempty"`
-		SentBackAt   *time.Time                  `json:"sentBackAt,omitempty"`
-		SentBackNote string                      `json:"sentBackNote,omitempty"`
-		ChangeType   string                      `json:"changeType,omitempty"`
-		DecideBy     *time.Time                  `json:"decideBy,omitempty"`
+		ID               string                      `json:"id"`
+		Gate             string                      `json:"gate"`
+		Status           string                      `json:"status"`
+		Note             string                      `json:"note,omitempty"`
+		RequestedBy      uint64                      `json:"requestedBy,string"`
+		RequestedAt      *time.Time                  `json:"requestedAt,omitempty"`
+		Fingerprint      string                      `json:"fingerprint,omitempty"`
+		FingerprintScope string                      `json:"fingerprintScope,omitempty"`
+		Signatures       []*ProjectApprovalSignature `json:"signatures,omitempty"`
+		SignedAt         *time.Time                  `json:"signedAt,omitempty"`
+		SentBackBy       uint64                      `json:"sentBackBy,string,omitempty"`
+		SentBackAt       *time.Time                  `json:"sentBackAt,omitempty"`
+		SentBackNote     string                      `json:"sentBackNote,omitempty"`
+		ChangeType       string                      `json:"changeType,omitempty"`
+		DecideBy         *time.Time                  `json:"decideBy,omitempty"`
 	}
 
 	ProjectApprovalSignature struct {
@@ -481,6 +482,10 @@ func (r ProjectApproval) Diff(cmp *ProjectApproval) []*revisions.Change {
 
 	if r.Fingerprint != cmp.Fingerprint {
 		out = append(out, &revisions.Change{Key: "fingerprint", Old: []any{cmp.Fingerprint}, New: []any{r.Fingerprint}})
+	}
+
+	if r.FingerprintScope != cmp.FingerprintScope {
+		out = append(out, &revisions.Change{Key: "fingerprintScope", Old: []any{cmp.FingerprintScope}, New: []any{r.FingerprintScope}})
 	}
 
 	if !reflect.DeepEqual(r.Signatures, cmp.Signatures) {

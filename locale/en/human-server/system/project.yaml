@@ -45,7 +45,7 @@ errors:
   notAllowedToRequestApproval: You don't have permission to ask for sign-off on this gate. Requesting takes "Request approval" on "Project roles and members".
   notAllowedToRevise: You don't have permission to create a new revision of this project.
   notAllowedToSearch: You don't have permission to search or list projects.
-  notAllowedToSignGate: None of your project roles signs this gate with "Grant approval" on its stage.
+  notAllowedToSignGate: None of your project roles signs this gate with "Grant approval" on the stage or section it gates.
   notAllowedToUpdate: You don't have permission to change this project.
   notFound: This project doesn't exist or has been deleted.
   privacyNoticeBodyMissing: The draft version of the privacy notice has no text to publish.

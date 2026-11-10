@@ -5253,7 +5253,7 @@ endpoints:
                 type: '[]string',
                 name: keys,
                 required: true,
-                title: 'Gated stages (setup, context, build, govern, manage, comply); comply is always included',
+                title: 'Gate keys: stages (setup, context, build, govern, manage, comply) or sections inside them as <stage>.<section>, such as build.dataLayer; comply is always included',
               }
             - { type: string, name: signatory, title: 'Project role that signs every gate; empty for the roles appropriate to each category' }
             - { type: string, name: quorum, title: 'How many named roles a request needs: all, two or one' }
@@ -5268,7 +5268,7 @@ endpoints:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
           post:
-            - { type: string, name: gate, required: true, title: Gate key }
+            - { type: string, name: gate, required: true, title: 'Gate key: a stage, or a section as <stage>.<section>' }
             - { type: string, name: note, title: What changed and why it is ready for sign-off }
             - { type: string, name: changeType, title: 'Change type: normal (the default) or emergency; both are signed by the gate''s roles, an emergency is decided to the desk''s shorter target' }
       - name: signGateRequest

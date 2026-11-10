@@ -94,9 +94,12 @@ _projectDefs: {
 		{name: "Note", type: "string", json: "note,omitempty"},
 		{name: "RequestedBy", type: "uint64", json: "requestedBy,string"},
 		{name: "RequestedAt", type: "time.Time", ptr: true, json: "requestedAt,omitempty"},
-		// The version's fingerprint when the request was raised; a change
-		// to the version moves it.
+		// The fingerprint of what the gate covers when the request was
+		// raised; a change there moves it.
 		{name: "Fingerprint", type: "string", json: "fingerprint,omitempty"},
+		// "gate": the fingerprint covers the gate's own area; empty: the
+		// whole version, as every request raised before gates had areas.
+		{name: "FingerprintScope", type: "string", json: "fingerprintScope,omitempty"},
 		{name: "Signatures", goType: "[]*ProjectApprovalSignature", json: "signatures,omitempty"},
 		{name: "SignedAt", type: "time.Time", ptr: true, json: "signedAt,omitempty"},
 		{name: "SentBackBy", type: "uint64", json: "sentBackBy,string,omitempty"},

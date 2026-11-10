@@ -19,7 +19,8 @@ import (
 //
 // The gate set lives in the version's Config, so a draft inherits its parent's
 // and changing it is itself a change somebody signs. Requests live on the
-// version row: each names a gate, is raised against the version's fingerprint,
+// version row: each names a gate -- a stage, or one section of a stage -- is
+// raised against the fingerprint of the part of the version that gate covers,
 // and collects one signature per named role. A signer must hold the role --
 // organisation owners hold every role -- and the role must have Grant approval
 // on the gate's area. The person who raised a request never signs it.
@@ -161,7 +162,7 @@ func (c gateCaller) actsOn(g types.ProjectGates) bool {
 }
 
 func (svc *project) gateView(ctx context.Context, p *types.Project) (*types.ProjectGateView, error) {
-	fp, err := svc.versionFingerprint(ctx, p)
+	prints, err := svc.gatePrints(ctx, p)
 	if err != nil {
 		return nil, err
 	}
@@ -180,11 +181,12 @@ func (svc *project) gateView(ctx context.Context, p *types.Project) (*types.Proj
 		r := p.Approvals.Latest(key)
 		gate := &types.ProjectGate{
 			Key:         key,
-			Stage:       key,
+			Stage:       types.GateStage(key),
+			Section:     types.GateSection(key),
 			Required:    key == types.GateRequiredKey,
 			Signatories: signatories,
 			Needed:      g.Needed(len(signatories)),
-			State:       g.GateState(r, fp, t),
+			State:       g.GateState(r, prints.For(r), t),
 			Request:     r,
 		}
 		if gate.State != types.GateStateSigned {
@@ -233,16 +235,16 @@ func (svc *project) Approvals(ctx context.Context, projectID uint64, allVersions
 		}
 
 		g := v.Config.GateSet()
-		fp := ""
+		prints := &versionPrints{}
 		if v.Status == types.ProjectStatusDraft {
-			if fp, err = svc.versionFingerprint(ctx, v); err != nil {
+			if prints, err = svc.gatePrints(ctx, v); err != nil {
 				return nil, err
 			}
 		}
 
 		for i := len(v.Approvals.Requests) - 1; i >= 0; i-- {
 			r := v.Approvals.Requests[i]
-			if !slices.Contains(types.ProjectStages, r.Gate) {
+			if !types.ValidGateKey(r.Gate) {
 				continue
 			}
 			signatories := g.Signatories(r.Gate)
@@ -254,10 +256,10 @@ func (svc *project) Approvals(ctx context.Context, projectID uint64, allVersions
 			switch {
 			case r.Status == types.GateRequestOpen && v.Status != types.ProjectStatusDraft:
 				state = types.GateRequestClosed
-			case r.Status == types.GateRequestOpen && r.Fingerprint != fp:
+			case r.Status == types.GateRequestOpen && r.Fingerprint != prints.For(r):
 				state = types.GateRequestLapsed
 			case r.Status == types.GateRequestSigned && v.Status == types.ProjectStatusDraft &&
-				g.GateState(r, fp, *now()) == types.GateStateLapsed:
+				g.GateState(r, prints.For(r), *now()) == types.GateStateLapsed:
 				state = types.GateRequestLapsed
 			}
 
@@ -434,13 +436,13 @@ func (svc *project) RaiseGateRequest(ctx context.Context, projectID uint64, gate
 			return ProjectErrNotAllowedToRequestApproval()
 		}
 
-		fp, err := svc.versionFingerprint(ctx, p)
+		prints, err := svc.gatePrints(ctx, p)
 		if err != nil {
 			return err
 		}
 
 		latest := p.Approvals.Latest(gate)
-		switch g.GateState(latest, fp, *now()) {
+		switch g.GateState(latest, prints.For(latest), *now()) {
 		case types.GateStateSigned:
 			return ProjectErrGateAlreadySigned()
 		case types.GateStateAwaiting:
@@ -467,15 +469,16 @@ func (svc *project) RaiseGateRequest(ctx context.Context, projectID uint64, gate
 
 		at := now()
 		p.Approvals.Requests = append(p.Approvals.Requests, &types.ProjectApproval{
-			ID:          strconv.FormatUint(nextID(), 10),
-			Gate:        gate,
-			Status:      types.GateRequestOpen,
-			Note:        note,
-			RequestedBy: c.id,
-			RequestedAt: at,
-			Fingerprint: fp,
-			ChangeType:  changeType,
-			DecideBy:    svc.decideBy(at, changeType),
+			ID:               strconv.FormatUint(nextID(), 10),
+			Gate:             gate,
+			Status:           types.GateRequestOpen,
+			Note:             note,
+			RequestedBy:      c.id,
+			RequestedAt:      at,
+			Fingerprint:      prints.of(gate),
+			FingerprintScope: types.GateFingerprintScopeGate,
+			ChangeType:       changeType,
+			DecideBy:         svc.decideBy(at, changeType),
 		})
 
 		return svc.saveApprovals(ctx, p, &view)
@@ -602,11 +605,11 @@ func (svc *project) answerable(ctx context.Context, projectID uint64, requestID 
 		return
 	}
 
-	fp, err := svc.versionFingerprint(ctx, p)
+	prints, err := svc.gatePrints(ctx, p)
 	if err != nil {
 		return
 	}
-	if fp != r.Fingerprint {
+	if prints.For(r) != r.Fingerprint {
 		err = ProjectErrGateRequestChanged()
 	}
 	return

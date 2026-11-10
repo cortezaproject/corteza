@@ -402,7 +402,7 @@ func TestGateSetIsTheDraftsOwn(t *testing.T) {
 
 	for _, bad := range []types.ProjectGates{
 		{Keys: []string{"build.nope"}},
-		{Keys: []string{"build.dataLayer"}},
+		{Keys: []string{"publish"}},
 		{Keys: []string{"setup"}, Quorum: "most"},
 		{Keys: []string{"setup"}, Lapse: "soon"},
 		{Keys: []string{"setup"}, Evidence: "photo"},
@@ -768,15 +768,24 @@ func TestApprovalsInboxShowsWhatTheCallerMaySee(t *testing.T) {
 	require.Equal(t, live.ID, byGate["comply"].VersionID)
 	require.Equal(t, draft.ID, byGate["setup"].VersionID)
 
-	// A change to the draft leaves its open requests unanswerable as they stand.
+	// A change elsewhere leaves a gate's open request as it stands; a change
+	// to the gate's own area leaves it unanswerable.
 	require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{ID: nextID(), ProjectID: draft.ID, Title: "New"}))
+	require.Equal(t, []string{"setup:open"}, gates(asUser(p.builder), false), "a policy is Context's, not Setup's")
+	addCdn := func(name string) {
+		require.NoError(t, store.CreateProjectCdn(ctx, s, &types.ProjectCdn{
+			ID: nextID(), ProjectID: draft.ID, Name: name, Status: types.CdnStatusAwaiting,
+			Meta: types.ProjectCdnMeta{Hosts: []string{"https://" + name + ".example"}},
+		}))
+	}
+	addCdn("first")
 	require.Equal(t, []string{"setup:lapsed"}, gates(asUser(p.builder), false))
 
 	// Raising again retires the lapsed request; a signature that a later
 	// change outdates lapses with it, in the inbox as on the gate.
 	signGate(t, svc, draft.ID, p, "setup")
 	require.Equal(t, []string{"setup:signed", "setup:lapsed"}, gates(asUser(p.builder), false))
-	require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{ID: nextID(), ProjectID: draft.ID, Title: "Newer"}))
+	addCdn("second")
 	require.Equal(t, []string{"setup:lapsed", "setup:lapsed"}, gates(asUser(p.builder), false))
 	view, err := svc.Gates(ctx, draft.ID)
 	require.NoError(t, err)
@@ -938,4 +947,155 @@ func TestWaitingOnCallerReadsEachProjectsRoles(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, waiting(asUser(p.exec)), "their role has signed")
 	require.Equal(t, []string{r.ID}, waiting(asUser(p.gov)), "the other role still waits")
+}
+
+// TestSectionGatesLapseWithTheirOwnArea — a gate is held to the part of the
+// version it covers: an edit in Context leaves Build and its Data Layer gate
+// signed, a new module lapses both, and the conformity gate covers it all.
+func TestSectionGatesLapseWithTheirOwnArea(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-areas")
+	svc.services.dalSvc = fakeProjectPublishDeps{}
+	svc.services.dalConns = fakeProjectPublishDeps{}
+	svc.services.recordSvc = &countingRecordSvc{}
+	ctx := context.Background()
+
+	// The DPO signs the Data Layer gate on its default matrix.
+	_, err := svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{
+		Keys: []string{"context", "build", "build.dataLayer"},
+	})
+	require.NoError(t, err)
+
+	for _, key := range []string{"context", "build", "build.dataLayer", "comply"} {
+		require.Equal(t, types.GateRequestSigned, signGate(t, svc, draft.ID, p, key).Status, "gate %s", key)
+	}
+
+	states := func() map[string]string {
+		view, err := svc.Gates(ctx, draft.ID)
+		require.NoError(t, err)
+		out := map[string]string{}
+		for _, g := range view.Gates {
+			out[g.Key] = g.State
+		}
+		return out
+	}
+
+	require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{
+		ID: nextID(), ProjectID: draft.ID, Title: "Acceptable use",
+	}))
+	require.Equal(t, map[string]string{
+		"context":         types.GateStateLapsed,
+		"build":           types.GateStateSigned,
+		"build.dataLayer": types.GateStateSigned,
+		"comply":          types.GateStateLapsed,
+	}, states(), "a policy is Context's")
+
+	signGate(t, svc, draft.ID, p, "context")
+	signGate(t, svc, draft.ID, p, "comply")
+	require.NoError(t, store.CreateComposeModule(ctx, s, &composeTypes.Module{
+		ID: nextID(), NamespaceID: draft.Config.NamespaceID, ProjectID: draft.ID, Handle: "leads", Name: "Leads",
+	}))
+	require.Equal(t, map[string]string{
+		"context":         types.GateStateSigned,
+		"build":           types.GateStateLapsed,
+		"build.dataLayer": types.GateStateLapsed,
+		"comply":          types.GateStateLapsed,
+	}, states(), "a module is the Data Layer's, and so Build's")
+}
+
+// TestSectionGateSignerNeedsGrantOnTheSection — Grant approval on a section
+// lets a role sign that section's gate and nothing more of its stage.
+func TestSectionGateSignerNeedsGrantOnTheSection(t *testing.T) {
+	svc, _, draft, p := newGateDraft(t, "gates-section-grant")
+
+	_, err := svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{
+		Keys:      []string{"build", "build.dataLayer"},
+		Signatory: types.ProjectMemberRoleDataProtectionOfficer,
+	})
+	require.NoError(t, err)
+
+	sign := func(key string) error {
+		view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, key, "", "")
+		require.NoError(t, err)
+		_, err = svc.SignGateRequest(asUser(p.dpo), draft.ID, gateOf(view, key).Request.ID, "seen")
+		return err
+	}
+
+	_, err = svc.UpdateRole(asUser(p.owner), draft.ID, types.ProjectMemberRoleDataProtectionOfficer, types.ProjectRoleMatrix{
+		"build": {types.ProjectCapabilityRead},
+	})
+	require.NoError(t, err)
+	require.ErrorContains(t, sign("build.dataLayer"), "none of your project roles", "reading Build grants nothing")
+
+	_, err = svc.UpdateRole(asUser(p.owner), draft.ID, types.ProjectMemberRoleDataProtectionOfficer, types.ProjectRoleMatrix{
+		"build":           {types.ProjectCapabilityRead},
+		"build.dataLayer": {types.ProjectCapabilityRead, types.ProjectCapabilityGrant},
+	})
+	require.NoError(t, err)
+
+	require.ErrorContains(t, sign("build"), "none of your project roles", "Grant on one section is not Grant on the stage")
+
+	view, err := svc.Gates(context.Background(), draft.ID)
+	require.NoError(t, err)
+	r := gateOf(view, "build.dataLayer").Request
+	view, err = svc.SignGateRequest(asUser(p.dpo), draft.ID, r.ID, "seen")
+	require.NoError(t, err)
+	require.Equal(t, types.GateStateSigned, gateOf(view, "build.dataLayer").State)
+}
+
+// TestRequestsRaisedBeforeAreasKeepTheWholeVersion — a request stored without
+// a fingerprint scope is held to the whole version, so an upgrade neither
+// lapses its sign-off nor narrows what it covers.
+func TestRequestsRaisedBeforeAreasKeepTheWholeVersion(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-legacy")
+	ctx := context.Background()
+
+	signGate(t, svc, draft.ID, p, "setup")
+
+	stored, err := loadProject(ctx, s, draft.ID)
+	require.NoError(t, err)
+	r := stored.Approvals.Latest("setup")
+	require.Equal(t, types.GateFingerprintScopeGate, r.FingerprintScope)
+	r.FingerprintScope = ""
+	r.Fingerprint, err = svc.versionFingerprint(ctx, stored)
+	require.NoError(t, err)
+	require.NoError(t, store.UpdateProject(ctx, s, stored))
+
+	view, err := svc.Gates(ctx, draft.ID)
+	require.NoError(t, err)
+	require.Equal(t, types.GateStateSigned, gateOf(view, "setup").State, "signed before the upgrade, signed after")
+
+	require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{
+		ID: nextID(), ProjectID: draft.ID, Title: "Outside Setup",
+	}))
+	view, err = svc.Gates(ctx, draft.ID)
+	require.NoError(t, err)
+	require.Equal(t, types.GateStateLapsed, gateOf(view, "setup").State, "it still covers the whole version")
+}
+
+// TestSectionGatesInTheViewAndInbox — a section gate is listed after its
+// stage with the stage and section named, its signatories from the
+// catalogue, and its requests reach the approvals inbox.
+func TestSectionGatesInTheViewAndInbox(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-section-view")
+	useProjectAccess(t, s)
+
+	view, err := svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{
+		Keys: []string{"build.agents", "build", "context.policies"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, []string{"context.policies", "build", "build.agents", "comply"}, gateKeys(view))
+
+	agents := gateOf(view, "build.agents")
+	require.Equal(t, "build", agents.Stage)
+	require.Equal(t, "agents", agents.Section)
+	require.Equal(t, []types.ProjectMemberRole{types.ProjectMemberRoleGovernanceOwner}, agents.Signatories)
+	require.Empty(t, gateOf(view, "build").Section)
+
+	_, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "build.agents", "agent may write", "")
+	require.NoError(t, err)
+	items, err := svc.Approvals(asUser(p.gov), draft.ID, false)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.Equal(t, "build.agents", items[0].Gate)
+	require.Equal(t, types.GateRequestOpen, items[0].State)
 }

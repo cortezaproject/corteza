@@ -685,7 +685,7 @@ type (
 
 		// Keys POST parameter
 		//
-		// Gated stages (setup, context, build, govern, manage, comply); comply is always included
+		// Gate keys: stages (setup, context, build, govern, manage, comply) or sections inside them as <stage>.<section>, such as build.dataLayer; comply is always included
 		Keys []string
 
 		// Signatory POST parameter
@@ -722,7 +722,7 @@ type (
 
 		// Gate POST parameter
 		//
-		// Gate key
+		// Gate key: a stage, or a section as <stage>.<section>
 		Gate string
 
 		// Note POST parameter

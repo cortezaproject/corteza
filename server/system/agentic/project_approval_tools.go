@@ -30,7 +30,7 @@ func (h *projectHandler) registerApprovals() {
 		mcp.NewTool("system_project_approval_lookup",
 			mcp.WithDescription(
 				"List the approval gate requests of every project the caller reads, newest first: the Service Desk's "+
-					"Approvals. Each names its project and version, the gate (a stage), its 'state' (open, signed, "+
+					"Approvals. Each names its project and version, the gate (a stage, or a section keyed '<stage>.<section>'), its 'state' (open, signed, "+
 					"sent-back, lapsed or closed), who raised it and when, the roles that sign it ('signatories'), the "+
 					"roles that have ('signed'), how many must ('needed') and 'decideBy', when a decision is due. "+
 					"'waitingOnMe' keeps those waiting on the caller's signature: open, not raised by them, and naming a "+

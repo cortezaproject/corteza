@@ -9126,7 +9126,7 @@ paths:
                                     type: array
                                     items:
                                         type: string
-                                    description: Gated stages (setup, context, build, govern, manage, comply); comply is always included
+                                    description: 'Gate keys: stages (setup, context, build, govern, manage, comply) or sections inside them as <stage>.<section>, such as build.dataLayer; comply is always included'
                                 lapse:
                                     type: string
                                     description: 'When a sign-off lapses: change, 90d or never'
@@ -9175,7 +9175,7 @@ paths:
                                     description: 'Change type: normal (the default) or emergency; both are signed by the gate''s roles, an emergency is decided to the desk''s shorter target'
                                 gate:
                                     type: string
-                                    description: Gate key
+                                    description: 'Gate key: a stage, or a section as <stage>.<section>'
                                 note:
                                     type: string
                                     description: What changed and why it is ready for sign-off

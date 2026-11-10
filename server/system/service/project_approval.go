@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -41,12 +42,104 @@ import (
 // Plan.Risk is excluded for the same reason it is redundant -- it is derived
 // from the per-change risks, which are all here.
 func (svc *project) versionFingerprint(ctx context.Context, draft *types.Project) (string, error) {
-	lines := make([]string, 0, 64)
+	p, err := svc.gatePrints(ctx, draft)
+	if err != nil {
+		return "", err
+	}
+	return p.whole, nil
+}
+
+// printLine is one part of a version as the fingerprint hashes it, with the
+// console areas it belongs to; a line with none belongs to every gate.
+type printLine struct {
+	text  string
+	areas []string
+}
+
+// versionPrints is a version's fingerprint as a whole, and the lines it is
+// hashed from, so each gate can be held to the part of the version it covers.
+type versionPrints struct {
+	whole string
+	lines []printLine
+}
+
+// of is the fingerprint of the part of the version gate key covers; the
+// conformity gate covers all of it.
+func (p *versionPrints) of(key string) string {
+	if key == types.GateRequiredKey {
+		return p.whole
+	}
+	sub := make([]string, 0, len(p.lines))
+	for _, l := range p.lines {
+		if types.GateCovers(key, l.areas) {
+			sub = append(sub, l.text)
+		}
+	}
+	return hashLines(sub)
+}
+
+// For is the fingerprint request r is held to: its gate's area, or the whole
+// version for a request raised before gates had areas.
+func (p *versionPrints) For(r *types.ProjectApproval) string {
+	if r != nil && r.FingerprintScope == types.GateFingerprintScopeGate {
+		return p.of(r.Gate)
+	}
+	return p.whole
+}
+
+// graphKindAreas are the console sections each kind of resource the project
+// graph enumerates belongs to; a kind not listed belongs to every gate.
+var graphKindAreas = map[string][]string{
+	"module":         {"build.dataLayer"},
+	"field":          {"build.dataLayer"},
+	"database-field": {"build.dataLayer"},
+	"connection":     {"build.connections", "setup.connections"},
+	"automation":     {"build.automations"},
+	"workflow":       {"build.automations"},
+	"agent":          {"build.agents"},
+	"knowledge-base": {"build.agents", "govern.knowledgeBases"},
+	"role":           {"build.roles", "build.permissions", "build.users"},
+	"page":           {"build.pages"},
+	"page-layout":    {"build.pages"},
+	"chart":          {"build.pages"},
+	"namespace":      {"build.pages"},
+	"app":            {"build.customApp"},
+	"chatbot":        {"build.chatbots"},
+	"llm-provider":   {"setup.aiProviders"},
+}
+
+// governanceAreas are the console sections each governance line belongs to,
+// by the kind it is added under.
+var governanceAreas = map[string][]string{
+	"pol":   {"context.policies"},
+	"sdr":   types.ProjectSensitiveDataSections,
+	"dpia":  types.ProjectDpiaSections,
+	"ef":    types.ExternalFormSections,
+	"pwa":   types.PwaSections,
+	"cdn":   types.ProjectCdnSections,
+	"cdnjs": types.ProjectCdnSections,
+	"kbr":   types.ProjectKnowledgeRegisterSections,
+	"rte":   types.ProjectRuntimeEnforcementSections,
+	"mr":    types.ProjectMonitoringRuleSections,
+	"scn":   types.ProjectRiskSections,
+	"rfw":   types.ProjectRiskSections,
+	"res":   {"setup.aiProviders", "setup.infraProviders", "setup.connections"},
+	"gates": {"setup.gates"},
+	"role":  {"setup.members"},
+}
+
+// gatePrints fingerprints a version, line by line with the areas each line
+// belongs to.
+func (svc *project) gatePrints(ctx context.Context, draft *types.Project) (*versionPrints, error) {
+	lines := make([]printLine, 0, 64)
+	add := func(text string, areas ...string) {
+		lines = append(lines, printLine{text: text, areas: areas})
+	}
 
 	// -- what the revision contains -----------------------------------------
 	_, src, err := ProjectGraph(svc.store).fetch(ctx, draft.ID)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	for _, s := range src {
 		// Modules are covered field-by-field below; users are membership rather
@@ -56,38 +149,38 @@ func (svc *project) versionFingerprint(ctx context.Context, draft *types.Project
 		if resourceDiffSkip[s.Kind] {
 			continue
 		}
-		lines = append(lines, "res\x1f"+diffKey(s)+"\x1f"+firstNonEmpty(s.Name, s.Handle))
+		add("res\x1f"+diffKey(s)+"\x1f"+firstNonEmpty(s.Name, s.Handle), graphKindAreas[s.Kind]...)
 	}
 
 	mods, _, err := store.SearchComposeModules(ctx, svc.store, composeTypes.ModuleFilter{
 		NamespaceID: draft.Config.NamespaceID,
 	})
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	for _, m := range mods {
-		lines = append(lines, "mod\x1f"+m.Handle+"\x1f"+m.Name)
+		add("mod\x1f"+m.Handle+"\x1f"+m.Name, "build.dataLayer")
 	}
 	if len(mods) > 0 {
 		ff, _, err := store.SearchComposeModuleFields(ctx, svc.store, composeTypes.ModuleFieldFilter{
 			ModuleID: mods.IDs(),
 		})
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		byID := make(map[uint64]string, len(mods))
 		for _, m := range mods {
 			byID[m.ID] = m.Handle
 		}
 		for _, f := range ff {
-			lines = append(lines, "fld\x1f"+byID[f.ModuleID]+"\x1f"+f.Name+"\x1f"+f.Kind)
+			add("fld\x1f"+byID[f.ModuleID]+"\x1f"+f.Name+"\x1f"+f.Kind, "build.dataLayer")
 		}
 	}
 
 	// -- what the revision states and how it is governed ---------------------
 	gov, err := svc.governanceLines(ctx, draft)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	lines = append(lines, gov...)
 
@@ -95,46 +188,56 @@ func (svc *project) versionFingerprint(ctx context.Context, draft *types.Project
 	if draft.ParentRevisionID != 0 {
 		parent, err := loadProject(ctx, svc.store, draft.ParentRevisionID)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 
 		plan, err := svc.computeDeploymentPlan(ctx, parent, draft)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 
 		for _, c := range plan.Changes {
-			lines = append(lines, strings.Join([]string{
+			add(strings.Join([]string{
 				"chg", string(c.Op), c.Kind, c.Module, c.Name, c.Detail, c.Path, string(c.Risk),
-			}, "\x1f"))
+			}, "\x1f"), graphKindAreas[c.Kind]...)
 		}
 		for _, m := range plan.SuggestedMappings {
 			for _, f := range m.Fields {
-				lines = append(lines, strings.Join([]string{
+				add(strings.Join([]string{
 					"map", m.Module, f.SourceField, f.TargetField, f.Op, f.Value, f.OnError,
-				}, "\x1f"))
+				}, "\x1f"), "build.dataLayer")
 			}
 			if len(m.Fields) == 0 {
-				lines = append(lines, "map\x1f"+m.Module)
+				add("map\x1f"+m.Module, "build.dataLayer")
 			}
 		}
 	}
 
-	// Every source above is a store search with no promised order, and a hash
-	// over an unordered list is a coin flip: publishing would refuse an
-	// untouched revision roughly whenever the rows came back differently.
-	sort.Strings(lines)
+	all := make([]string, len(lines))
+	for i, l := range lines {
+		all[i] = l.text
+	}
+	return &versionPrints{whole: hashLines(all), lines: lines}, nil
+}
+
+// hashLines hashes a set of fingerprint lines. Every source is a store search
+// with no promised order, and a hash over an unordered list is a coin flip:
+// publishing would refuse an untouched revision roughly whenever the rows came
+// back differently, so the lines are sorted first.
+func hashLines(lines []string) string {
+	sorted := slices.Clone(lines)
+	sort.Strings(sorted)
 
 	h := sha256.New()
 	// Length-prefixed so no rearrangement of the same bytes across lines can
 	// collide with a different set of lines.
-	for _, l := range lines {
+	for _, l := range sorted {
 		h.Write([]byte(strconv.Itoa(len(l))))
 		h.Write([]byte{'\x1e'})
 		h.Write([]byte(l))
 	}
 
-	return hex.EncodeToString(h.Sum(nil)), nil
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 // governanceLines are the parts of a revision the project graph does not
@@ -142,8 +245,8 @@ func (svc *project) versionFingerprint(ctx context.Context, draft *types.Project
 // role matrices, which decide who may sign it. Each row is hashed by content;
 // timestamps and authorship are left out so saving an unchanged record does
 // not move the fingerprint.
-func (svc *project) governanceLines(ctx context.Context, draft *types.Project) ([]string, error) {
-	var lines []string
+func (svc *project) governanceLines(ctx context.Context, draft *types.Project) ([]printLine, error) {
+	var lines []printLine
 
 	add := func(kind string, v any) error {
 		raw, err := json.Marshal(v)
@@ -161,7 +264,8 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 		if err != nil {
 			return err
 		}
-		lines = append(lines, kind+"\x1f"+string(raw))
+		area, _, _ := strings.Cut(kind, "\x1f")
+		lines = append(lines, printLine{text: kind + "\x1f" + string(raw), areas: governanceAreas[area]})
 		return nil
 	}
 
@@ -284,7 +388,7 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 	// Only a switched-off cdnjs is a line, so a version that never touched it
 	// keeps the fingerprint it had.
 	if draft.Config.CdnjsOff {
-		lines = append(lines, "cdnjs\x1foff")
+		lines = append(lines, printLine{text: "cdnjs\x1foff", areas: governanceAreas["cdnjs"]})
 	}
 
 	for _, r := range types.ProjectMemberRoles {

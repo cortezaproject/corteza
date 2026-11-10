@@ -200,7 +200,7 @@ errors:
     log: 'failed to request gate sign-off on {{project.handle}}; insufficient permissions'
 
   - error: notAllowedToSignGate
-    message: 'none of your project roles signs this gate with "Grant approval" on its stage'
+    message: 'none of your project roles signs this gate with "Grant approval" on the stage or section it gates'
     log: 'failed to sign a gate on {{project.handle}}; insufficient permissions'
 
   # Two people minimum for anything going live. Separate from the permission

@@ -13,9 +13,12 @@ func (h *projectHandler) registerGates() {
 		mcp.NewTool("system_project_gate_lookup",
 			mcp.WithDescription(
 				"List a project version's approval gates: the console's Setup › Approval Gates. Each gate is a stage "+
-					"(setup, context, build, govern, manage, comply) with the roles that sign it ('signatories'), how many must sign "+
+					"(setup, context, build, govern, manage, comply) or one section inside a stage, keyed '<stage>.<section>' "+
+					"(e.g. build.dataLayer) and checked in addition to its stage's gate, with 'stage' and 'section' naming where it "+
+					"sits, the roles that sign it ('signatories'), how many must sign "+
 					"('needed'), its 'state' (not-requested, awaiting, signed, sent-back, lapsed) and its latest request. "+
-					"'ready' says whether every gate is signed for the version as it stands, which publishing requires. "+
+					"'ready' says whether every gate is signed for the version as it stands, which publishing requires; a gate "+
+					"lapses only when the part of the version it covers changes, and the comply gate covers all of it. "+
 					"'settings' carries the quorum, who may raise requests, whether signers leave a note and when a "+
 					"sign-off lapses; 'requests' is every request raised, newest first, each a 'changeType' (normal or "+
 					"emergency; both are signed by the gate's roles and quorum) with 'decideBy', when a decision is due by "+

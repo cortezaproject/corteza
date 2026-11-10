@@ -166,6 +166,7 @@ var (
 			ProjectStageGovern:  capsRRG,
 			ProjectStageManage:  capsR,
 			ProjectStageComply:  capsRERG,
+			"build.dataLayer":   capsRG,
 			"manage.privacy":    capsRE,
 		},
 	}
