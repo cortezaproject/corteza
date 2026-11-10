@@ -4,7 +4,7 @@
     <span
       v-for="cap in CAPS"
       :key="cap"
-      class="size-[22px] shrink-0 grid place-items-center rounded-[3px] text-[0.625rem] font-bold leading-none transition-[opacity,box-shadow]"
+      class="size-[22px] shrink-0 grid place-items-center rounded-[3px] text-[0.625rem] font-bold leading-none transition-opacity"
       :class="[held(cap) ? ON : OFF, lit(cap)]"
       :role="held(cap) ? 'img' : undefined"
       :aria-label="held(cap) ? $t(capLabelKey(cap)) : undefined"
@@ -27,21 +27,16 @@ const props = defineProps({
   chip: { type: Object, required: true },
   text: { type: String, required: true },
   tooltip: { type: String, default: '' },
-  // A capability lit from the legend: its tag is ringed where held, the
-  // others fade.
+  // A capability lit from the legend: the other tags fade.
   spotlight: { type: String, default: '' },
   testId: { type: String, default: undefined },
 })
 
 const ON = 'bg-[var(--p-button-success-background)] text-[var(--p-button-success-color)]'
 const OFF = 'bg-emphasis text-muted-color'
-const RING = 'shadow-[0_0_0_2px_var(--p-content-background),0_0_0_4px_var(--p-primary-color)]'
 
 const held = cap => props.chip.caps.includes(cap)
 
-const lit = cap => {
-  if (!props.spotlight) return held(cap) ? '' : 'opacity-60'
-  if (cap !== props.spotlight) return 'opacity-15'
-  return held(cap) ? RING : 'opacity-60'
-}
+const lit = cap =>
+  props.spotlight && cap !== props.spotlight ? 'opacity-15' : held(cap) ? '' : 'opacity-60'
 </script>
