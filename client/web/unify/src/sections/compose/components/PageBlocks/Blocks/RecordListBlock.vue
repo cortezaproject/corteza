@@ -415,12 +415,19 @@
         />
 
         <!-- Data columns -->
+        <!-- The last column takes the width the others leave, so they sit at their content's width -->
         <Column
-          v-for="col in columns"
+          v-for="(col, ci) in columns"
           :key="col.name"
           :field="col.name"
           :sortable="columnsSortable && !col.isPath"
-          :pt="{ ...hiddenSortBadgePt, headerCell: { 'data-field': col.name } }"
+          :pt="{
+            ...hiddenSortBadgePt,
+            headerCell: {
+              'data-field': col.name,
+              style: ci === columns.length - 1 ? 'width: 100%' : undefined,
+            },
+          }"
         >
           <!-- The header slot renders in place of PrimeVue's built-in title span,
                so it has to carry that span's class or the labels lose their
@@ -484,7 +491,7 @@
             <div
               v-else
               class="group flex items-start gap-1 min-w-0"
-              :class="{ 'whitespace-normal break-words': isWrappedField(col) }"
+              :class="{ 'whitespace-normal break-words min-w-64': isWrappedField(col) }"
             >
               <div v-if="col.isPath" class="flex flex-col gap-1 min-w-0">
                 <CFieldViewer
@@ -1321,9 +1328,10 @@ watch(expandPaths, (paths, before) => {
 
 const tableRef = ref(null)
 useGrowOnlyColumns(() => tableRef.value?.$el, [records, columns], {
+  // The stretched last column is never held: measured at max-content its 100% width reads wider every time
   flexible: name => {
     const col = columns.value.find(c => c.name === name)
-    return !!col && isWrappedField(col)
+    return !!col && (isWrappedField(col) || col === columns.value.at(-1))
   },
 })
 

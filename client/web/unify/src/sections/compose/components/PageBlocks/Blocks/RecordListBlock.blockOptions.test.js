@@ -380,6 +380,37 @@ describe('RecordListBlock cell viewers', () => {
     expect(plainCell.className).not.toContain('whitespace-normal')
     expect(spies.growOptions.flexible('name')).toBe(false)
   })
+
+  it('keeps a wrapped column at least 16rem wide', async () => {
+    const w = mountList({ textStyles: { wrappedFields: ['name'] } })
+    await flushPromises()
+    const cell = f =>
+      w.findAll('.viewer').find(v => v.attributes('data-field') === f).element.parentElement
+    expect(cell('name').className).toContain('min-w-64')
+    expect(cell('stage').className).not.toContain('min-w-64')
+  })
+})
+
+describe('RecordListBlock column widths', () => {
+  it('stretches only the last column, so the others sit at their content width', async () => {
+    const w = mountList({ fields: ['name', 'stage', 'amount'] })
+    await flushPromises()
+    const widths = w
+      .findAll('th[data-field]')
+      .map(th => [th.attributes('data-field'), th.element.style.width])
+    expect(widths).toEqual([
+      ['name', ''],
+      ['stage', ''],
+      ['amount', '100%'],
+    ])
+  })
+
+  it('never holds the stretched column at a measured width', async () => {
+    mountList({ fields: ['name', 'stage', 'amount'] })
+    await flushPromises()
+    expect(spies.growOptions.flexible('amount')).toBe(true)
+    expect(spies.growOptions.flexible('stage')).toBe(false)
+  })
 })
 
 describe('RecordListBlock search mode', () => {
