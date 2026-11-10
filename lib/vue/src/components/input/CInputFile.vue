@@ -1,21 +1,43 @@
 <template>
   <div class="flex flex-col gap-3">
-    <div
-      class="flex flex-col items-center justify-center gap-3 p-6 border-2 border-dashed rounded-border cursor-pointer transition-colors duration-200"
-      :class="[
-        disabled ? 'opacity-50 cursor-not-allowed' : '',
-        dragOver ? 'border-primary bg-primary/5' : 'border-surface-300 hover:border-primary',
-      ]"
-      @click="!disabled && $refs.fileInput.click()"
-      @dragover.prevent="!disabled && (dragOver = true)"
-      @dragleave.prevent="dragOver = false"
-      @drop.prevent="onDrop"
-    >
-      <i class="pi pi-cloud-upload text-4xl text-muted-color" />
-      <span class="text-muted-color text-sm text-center">
-        {{ $t('general.label.dropFiles') }}
-      </span>
+    <div class="flex flex-wrap gap-3">
+      <div
+        class="flex-1 basis-60 flex flex-col items-center justify-center gap-3 p-6 border-2 border-dashed rounded-border cursor-pointer transition-colors duration-200"
+        :class="[
+          disabled ? 'opacity-50 cursor-not-allowed' : '',
+          dragOver ? 'border-primary bg-primary/5' : 'border-surface-300 hover:border-primary',
+        ]"
+        @click="!disabled && $refs.fileInput.click()"
+        @dragover.prevent="!disabled && (dragOver = true)"
+        @dragleave.prevent="dragOver = false"
+        @drop.prevent="onDrop"
+      >
+        <i class="pi pi-cloud-upload text-4xl text-muted-color" />
+        <span class="text-muted-color text-sm text-center">
+          {{ $t('general.label.dropFiles') }}
+        </span>
+      </div>
+      <button
+        v-if="webcam"
+        type="button"
+        class="flex-1 sm:flex-none sm:w-36 flex flex-col items-center justify-center gap-3 p-6 border-2 border-dashed rounded-border border-surface-300 text-muted-color transition-colors duration-200"
+        :class="
+          disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-primary hover:text-primary'
+        "
+        :disabled="disabled"
+        data-test-id="file-webcam"
+        @click="webcamOpen = true"
+      >
+        <i class="pi pi-camera text-4xl" />
+        <span class="text-sm text-center">{{ $t('general.webcam.takePhoto') }}</span>
+      </button>
     </div>
+    <CWebcamDialog
+      v-if="webcam"
+      v-model:visible="webcamOpen"
+      :multiple="multiple"
+      @add="processFiles"
+    />
 
     <input
       ref="fileInput"
@@ -94,6 +116,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import CWebcamDialog from '../webcam/CWebcamDialog.vue'
 
 const props = defineProps({
   modelValue: {
@@ -120,12 +143,18 @@ const props = defineProps({
     type: Object,
     default: () => ({}),
   },
+  // Offers a camera beside the drop zone; its photos are checked like any other file.
+  webcam: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['update:modelValue', 'stage-files'])
 
 const fileInput = ref(null)
 const dragOver = ref(false)
+const webcamOpen = ref(false)
 let nextId = 0
 const stagedFiles = ref([])
 const validationErrors = ref([])

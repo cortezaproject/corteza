@@ -196,6 +196,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-20"
     },
+    "client/web/unify/e2e/sections/compose/file-webcam.spec.ts": {
+      "h": "f1fa5db21b4f",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-10"
+    },
     "client/web/unify/e2e/sections/compose/live-change.spec.ts": {
       "h": "04dcc232e86d",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -4917,14 +4922,14 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/field/editors/CFieldFileEditor.test.ts": {
-      "h": "8ed1e827078e",
+      "h": "ad8d036956a0",
       "doc": "lib/vue/src/components/field/field.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-10"
     },
     "lib/vue/src/components/field/editors/CFieldFileEditor.vue": {
-      "h": "7e18aaf3895c",
+      "h": "32f9899c1bec",
       "doc": "lib/vue/src/components/field/field.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-10"
     },
     "lib/vue/src/components/field/editors/CFieldGeometryEditor.vue": {
       "h": "a794feb2baa2",
@@ -5302,9 +5307,9 @@
       "t": "2026-11-03"
     },
     "lib/vue/src/components/input/CInputFile.vue": {
-      "h": "636910810e50",
+      "h": "433ff9952468",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-10"
     },
     "lib/vue/src/components/input/CInputKnowledgeBase.vue": {
       "h": "26bed050b769",
@@ -5990,6 +5995,26 @@
       "h": "50098e8b3c74",
       "doc": "lib/vue/src/components/components.intent.md",
       "t": "2026-10-27"
+    },
+    "lib/vue/src/components/webcam/capture.test.ts": {
+      "h": "1463ab67b967",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-10"
+    },
+    "lib/vue/src/components/webcam/capture.ts": {
+      "h": "bb062bbe557e",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-10"
+    },
+    "lib/vue/src/components/webcam/CWebcamDialog.test.ts": {
+      "h": "f998eeb13009",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-10"
+    },
+    "lib/vue/src/components/webcam/CWebcamDialog.vue": {
+      "h": "34eb04d4d507",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-10"
     },
     "lib/vue/src/composables/themeVariables.ts": {
       "h": "ecfc2a4b3b21",

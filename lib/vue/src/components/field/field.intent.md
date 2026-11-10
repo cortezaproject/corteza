@@ -43,7 +43,7 @@ pages, page blocks, filters and the TAQ builder.
 - `registry.ts` — kind → { editor, viewer } lookup with String fallback (own sidecar).
 - `CFieldEditor.vue` — editor dispatcher; owns single/multi-value orchestration.
 - `CFieldViewer.vue` — viewer dispatcher; pure pass-through to the kind's viewer.
-- `editors/` — one `CField<Kind>Editor.vue` per kind; heavier ones delegate to `../input` (CInputRecord, CInputUser, CInputFile, CInputLocation).
+- `editors/` — one `CField<Kind>Editor.vue` per kind; heavier ones delegate to `../input` (CInputRecord, CInputUser, CInputFile, CInputLocation). The File editor offers the camera when the field's `enableWebcam` option is on.
 - `viewers/` — one `CField<Kind>Viewer.vue` per kind; read-only presentation.
 - `url.ts` / `index.ts` — Url-viewer helpers; public exports (dispatchers, registry, url helpers).
 

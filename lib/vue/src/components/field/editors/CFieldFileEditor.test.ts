@@ -112,3 +112,42 @@ describe('CFieldFileEditor mime types', () => {
     expect(wrapper.text()).not.toContain('unsupported file type')
   })
 })
+
+describe('CFieldFileEditor webcam', () => {
+  function mountEditor(options: Record<string, unknown>) {
+    return mount(CFieldFileEditor, {
+      props: {
+        field: { name: 'photos', kind: 'File', isMulti: true, options },
+        modelValue: [],
+      },
+      global: { stubs: { CWebcamDialog: true } },
+    })
+  }
+
+  it('offers the camera only when the field turns webcam capture on', async () => {
+    expect(mountEditor({ enableWebcam: true }).find('[data-test-id="file-webcam"]').exists()).toBe(
+      true,
+    )
+    expect(mountEditor({}).find('[data-test-id="file-webcam"]').exists()).toBe(false)
+  })
+
+  it('stages a photo like any other file', async () => {
+    const wrapper = mountEditor({ enableWebcam: true })
+    wrapper
+      .findComponent({ name: 'CWebcamDialog' })
+      .vm.$emit('add', [file('webcam-1.jpg', 2000, 'image/jpeg')])
+    await flushPromises()
+    expect(wrapper.text()).toContain('webcam-1.jpg')
+    expect(wrapper.text()).toContain('pending')
+  })
+
+  it('checks a photo against the field’s allowed types', async () => {
+    const wrapper = mountEditor({ enableWebcam: true, mimetypes: 'application/pdf' })
+    wrapper
+      .findComponent({ name: 'CWebcamDialog' })
+      .vm.$emit('add', [file('webcam-1.jpg', 2000, 'image/jpeg')])
+    await flushPromises()
+    expect(wrapper.text()).toContain('unsupported file type')
+    expect(wrapper.text()).not.toContain('pending')
+  })
+})

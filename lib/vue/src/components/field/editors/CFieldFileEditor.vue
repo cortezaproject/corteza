@@ -6,6 +6,7 @@
     :accept="accept"
     :max-file-size="maxFileSize"
     :attachment-info="attachmentInfo"
+    :webcam="!!field.options?.enableWebcam"
     @update:model-value="$emit('update:modelValue', $event)"
     @stage-files="onStageFiles"
   />

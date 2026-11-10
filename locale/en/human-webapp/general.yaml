@@ -575,11 +575,16 @@ variants:
   warning: Warning
 webcam:
   buttons:
+    add: Add photo | Add {count} photos
     cancel: Cancel
     capture: Capture photo
     confirm: Upload photo
+    remove: Remove this photo
+    switch: Switch camera
+  count: One photo | {count} photos
   errors:
     camera: Unable to access the camera. Please make sure you have granted camera permissions.
+  takePhoto: Take photo
   title: Webcam
   tooltip: Open webcam to capture photo
 without: Without
