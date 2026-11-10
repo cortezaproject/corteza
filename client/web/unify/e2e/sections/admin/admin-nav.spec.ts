@@ -111,6 +111,22 @@ test('a drawer tile rests soft and fills while its row is hovered; the current o
   await fillsOnHover(row(page, 'roles'), tile('roles'))
 })
 
+test('an editor rail tile fills in the primary colour while its row is hovered', async ({
+  page,
+}) => {
+  // The rail shows beside the cards only on a wide screen.
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto('/admin/ui/appearance')
+  const rail = page.locator('[data-editor-sections-rail]')
+  const current = rail.locator('[data-editor-sections-item][aria-current] span').first()
+  const other = rail.locator('[data-editor-sections-item]:not([aria-current])').last()
+  await expect(current).toBeVisible({ timeout: 30000 })
+  const tile = other.locator('span').first()
+  await fillsOnHover(other, tile)
+  const fill = (l: typeof tile) => l.evaluate(e => getComputedStyle(e).backgroundColor)
+  await expect.poll(() => fill(tile)).toBe(await fill(current))
+})
+
 test('an old permissions link opens its part, and leaving unsaved cells asks first', async ({
   page,
 }) => {

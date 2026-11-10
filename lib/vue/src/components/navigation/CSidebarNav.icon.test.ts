@@ -46,6 +46,15 @@ describe('CSidebarNav icons', () => {
     expect(users.classes()).not.toContain('bg-emphasis')
   })
 
+  it('fills a resting tile in the primary colour while its row is hovered', async () => {
+    const [home, users] = await mountNav()
+    expect(home.element.closest('button')?.classList).toContain('group')
+    expect(home.classes()).toEqual(
+      expect.arrayContaining(['group-hover:bg-primary', 'group-hover:text-primary-contrast']),
+    )
+    expect(users.classes()).not.toContain('group-hover:bg-primary')
+  })
+
   it('puts an image icon on the same tile', async () => {
     const tiles = await mountNav()
     expect(tiles).toHaveLength(3)

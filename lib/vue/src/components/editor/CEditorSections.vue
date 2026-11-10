@@ -37,7 +37,7 @@
             </div>
             <button
               type="button"
-              class="w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
+              class="group w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
               :class="
                 isCurrent(section.id)
                   ? 'bg-emphasis border-surface font-semibold'
@@ -49,8 +49,8 @@
             >
               <span
                 v-if="section.icon"
-                class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs"
-                :class="isCurrent(section.id) ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
+                class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs transition-colors"
+                :class="isCurrent(section.id) ? 'bg-primary text-primary-contrast' : RESTING_TILE"
               >
                 <i :class="section.icon" />
               </span>
@@ -74,7 +74,7 @@
               v-for="item in views"
               :key="item.id"
               type="button"
-              class="w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
+              class="group w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
               :class="
                 item.id === view
                   ? 'bg-emphasis border-surface font-semibold'
@@ -86,8 +86,8 @@
             >
               <span
                 v-if="item.icon"
-                class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs"
-                :class="item.id === view ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
+                class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs transition-colors"
+                :class="item.id === view ? 'bg-primary text-primary-contrast' : RESTING_TILE"
               >
                 <i :class="item.icon" />
               </span>
@@ -195,6 +195,10 @@ const props = defineProps({
   // scrolls by: the section spanning the line under the toolbar is current
   pinnedHeaders: { type: Boolean, default: false },
 })
+
+// A rail entry's tile: grey, filled in the primary colour while its row is
+// hovered, as the current entry's is.
+const RESTING_TILE = 'bg-emphasis group-hover:bg-primary group-hover:text-primary-contrast'
 
 const emit = defineEmits<{ 'update:view': [id: string | null] }>()
 

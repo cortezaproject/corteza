@@ -107,6 +107,18 @@ describe('CEditorSections', () => {
     expect(items(w)).toEqual(['info', 'security'])
   })
 
+  it('fills a resting rail tile in the primary colour while its row is hovered', async () => {
+    const w = await mountStack(['info', 'security'])
+    const lift = ['group-hover:bg-primary', 'group-hover:text-primary-contrast']
+    for (const id of ['info', 'security']) {
+      const row = w.find(`[data-editor-sections-item="${id}"]`)
+      const tile = row.find('span')
+      expect(row.classes()).toContain('group')
+      if (row.attributes('aria-current')) expect(tile.classes()).toContain('bg-primary')
+      else expect(tile.classes()).toEqual(expect.arrayContaining(['bg-emphasis', ...lift]))
+    }
+  })
+
   it('shows no rail for a single section and keeps the list column', async () => {
     const w = await mountStack(['info'])
     expect(rail(w).exists()).toBe(false)
@@ -485,6 +497,19 @@ describe('CEditorSections views', () => {
     expect(groups[1].element.nextElementSibling?.getAttribute('data-editor-sections-item')).toBe(
       'c',
     )
+  })
+
+  it("fills a view's resting tile in the primary colour while its row is hovered", async () => {
+    const w = await mountViewed()
+    const lift = ['group-hover:bg-primary', 'group-hover:text-primary-contrast']
+    expect(viewItem(w).classes()).toContain('group')
+    expect(viewItem(w).find('span').classes()).toEqual(expect.arrayContaining(lift))
+
+    await viewItem(w).trigger('click')
+    await nextTick()
+    const tile = viewItem(w).find('span').classes()
+    expect(tile).toContain('bg-primary')
+    expect(tile).not.toContain('group-hover:bg-primary')
   })
 
   it('swaps the cards for the view picked in the rail and marks it', async () => {

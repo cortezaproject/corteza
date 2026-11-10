@@ -7,7 +7,7 @@
       severity="secondary"
       text
       size="small"
-      class="w-full justify-between"
+      class="group w-full justify-between"
       :class="{
         'bg-highlight !text-primary': itemIsActive,
         '!w-[calc(100%-0.5rem)] ml-2': depth > 0,
@@ -288,7 +288,10 @@ const itemIcon = computed(() => {
 const tileClass = computed(() => {
   const name = props.hueKey && props.node[props.hueKey]
   if (isHue(name)) return tile(name)
-  return itemIsActive.value ? 'bg-primary text-primary-contrast' : 'bg-emphasis'
+  // Grey, filled in the primary colour while the row is hovered.
+  return itemIsActive.value
+    ? 'bg-primary text-primary-contrast'
+    : 'bg-emphasis group-hover:bg-primary group-hover:text-primary-contrast'
 })
 
 const itemIconIsImage = computed(() => {
