@@ -1,10 +1,10 @@
 <template>
-  <span v-tooltip.top="tooltip" class="grid grid-cols-4 gap-0.5" :data-test-id="testId">
+  <span v-tooltip.top="tooltip" class="flex gap-[3px]" :data-test-id="testId">
     <span v-if="chip.none" class="sr-only">{{ text }}</span>
     <span
       v-for="cap in CAPS"
       :key="cap"
-      class="px-1 py-0.5 text-center text-[0.625rem] font-bold leading-tight first:rounded-l last:rounded-r"
+      class="size-[22px] shrink-0 grid place-items-center rounded-[3px] text-[0.625rem] font-bold leading-none"
       :class="held(cap) ? ON : OFF"
       :role="held(cap) ? 'img' : undefined"
       :aria-label="held(cap) ? $t(capLabelKey(cap)) : undefined"
@@ -20,9 +20,9 @@
 <script setup>
 import { CAPS, CAP_ABBR, capLabelKey } from '../../config/projectRoles'
 
-// What a role may do on one stage, as a bar of the four capabilities in
-// canonical order: a cell the role holds is filled in the theme's success
-// colour, one it does not is pale.
+// What a role may do on one stage, as four square tags in canonical order:
+// a tag the role holds is filled in the theme's success colour, one it does
+// not is pale.
 const props = defineProps({
   chip: { type: Object, required: true },
   text: { type: String, required: true },

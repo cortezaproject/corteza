@@ -30,12 +30,7 @@
         +{{ chip.overrides }}
       </span>
     </span>
-    <StageCaps
-      :chip="chip"
-      :text="text"
-      :tooltip="tooltip"
-      :class="compact ? 'w-28 shrink-0' : 'w-full'"
-    />
+    <StageCaps :chip="chip" :text="text" :tooltip="tooltip" class="shrink-0" />
   </span>
 </template>
 
@@ -45,7 +40,7 @@ import StageCaps from './StageCaps.vue'
 
 // One stage of a role, ringed when the filter asks about it: the stage's icon
 // in its hue and its name, the count of sections with a rule of their own,
-// and the bar of what the role may do there; on a card the bar sits on the
+// and the tags of what the role may do there; on a card the tags sit on the
 // next line, compact on the same one.
 defineProps({
   chip: { type: Object, required: true },
