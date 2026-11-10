@@ -1,7 +1,7 @@
 <template>
   <aside
     class="absolute inset-y-0 right-0 z-20 flex flex-col overflow-hidden bg-surface border border-surface rounded-xl shadow-xl"
-    :class="wide ? 'left-0' : 'max-lg:left-0 lg:w-3/5 lg:min-w-[26rem] lg:max-w-[54rem]'"
+    :class="wide ? 'left-0' : 'max-lg:left-0 lg:w-4/5 lg:min-w-[32rem] lg:max-w-[72rem]'"
     :aria-label="t('project.console.graph.title')"
     data-test-id="dependency-graph"
   >
@@ -34,49 +34,148 @@
       />
     </div>
 
-    <div class="flex-1 min-h-0 flex flex-col p-4">
-      <CLoadingState v-if="loading" fill />
-      <CEmptyState v-else-if="!graph.nodes.length">
-        {{ t('project.console.graph.empty') }}
-      </CEmptyState>
-      <ResourceGraph
-        v-else
-        :nodes="graph.nodes"
-        :edges="graph.edges"
-        fill
-        class="flex-1 min-h-0"
-        test-id="dependency-graph-view"
+    <div
+      v-if="!loading && graph.nodes.length"
+      class="shrink-0 flex flex-wrap items-center gap-2 px-4 py-2 border-b border-surface"
+    >
+      <IconField class="min-w-0 w-full sm:w-64">
+        <InputIcon class="pi pi-search" />
+        <InputText
+          v-model="query"
+          :placeholder="t('project.console.graph.search')"
+          :aria-label="t('project.console.graph.search')"
+          size="small"
+          class="w-full"
+          data-test-id="dependency-graph-search"
+        />
+      </IconField>
+      <Button
+        :label="t('project.console.graph.access')"
+        icon="pi pi-users"
+        :severity="access ? undefined : 'secondary'"
+        :outlined="!access"
+        size="small"
+        :aria-pressed="access ? 'true' : 'false'"
+        data-test-id="dependency-graph-access"
+        @click="access = !access"
       />
+      <button
+        type="button"
+        class="rounded-full"
+        data-test-id="dependency-graph-problems"
+        @click="selected = null"
+      >
+        <CPill :tone="problemCount ? 'negative' : 'positive'">
+          {{ t('project.console.graph.problems.count', { count: problemCount }, problemCount) }}
+        </CPill>
+      </button>
+      <span class="flex-1" />
+      <Button
+        :label="t('project.console.graph.fit')"
+        icon="pi pi-expand"
+        severity="secondary"
+        outlined
+        size="small"
+        data-test-id="dependency-graph-fit"
+        @click="map?.fit()"
+      />
+    </div>
+
+    <div class="flex-1 min-h-0 flex max-lg:flex-col">
+      <div class="flex-1 min-h-[20rem] min-w-0 flex flex-col p-3">
+        <CLoadingState v-if="loading" fill />
+        <CEmptyState v-else-if="!graph.nodes.length">
+          {{ t('project.console.graph.empty') }}
+        </CEmptyState>
+        <DependencyMap
+          v-else
+          ref="map"
+          :nodes="drawn.nodes"
+          :edges="drawn.edges"
+          :selected="selected"
+          :query="query"
+          :focus-kinds="focusKinds"
+          :all-label="n => t(`project.console.graph.all.${n.kind}`)"
+          class="flex-1 min-h-0"
+          @select="selected = $event"
+        />
+      </div>
+      <div
+        v-if="!loading && graph.nodes.length"
+        class="shrink-0 lg:w-80 overflow-y-auto border-surface max-lg:border-t lg:border-l p-4"
+      >
+        <GraphDetail
+          :graph="visible"
+          :selected="selectedNode ? selected : null"
+          :project-id="String(project.projectID)"
+          @select="selected = $event"
+          @open="open"
+        />
+      </div>
     </div>
   </aside>
 </template>
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { dependencyGraph } from '../config/resourceGraph'
-import ResourceGraph from './shared/ResourceGraph.vue'
+import { useRouter } from 'vue-router'
+import {
+  dependencyGraph,
+  drawnGraph,
+  openTarget,
+  sectionKinds,
+  sectionShowsAccess,
+  withAccess,
+} from '../config/resourceGraph'
+import DependencyMap from './graph/DependencyMap.vue'
+import GraphDetail from './graph/GraphDetail.vue'
 
 // The project's resources and the links between them, in a card over the
-// section's body: beside it, or across all of it while `wide`.
+// section's body: beside it, or across all of it while `wide`. It opens with
+// the kinds of `section` picked out, and with end-user roles and end-users
+// drawn when the section is about them.
 const props = defineProps({
   project: { type: Object, required: true },
   wide: { type: Boolean, default: false },
+  section: { type: String, default: '' },
 })
 
 defineEmits(['close', 'update:wide'])
 
-const { CEmptyState, CLoadingState } = components
+const { CEmptyState, CLoadingState, CPill } = components
 const { t } = useI18n()
+const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
 
 const graph = ref({ nodes: [], edges: [] })
 const loading = ref(true)
+const selected = ref(null)
+const query = ref('')
+const access = ref(sectionShowsAccess(props.section))
+const map = ref(null)
+
+const focusKinds = computed(() => sectionKinds(props.section))
+const visible = computed(() => withAccess(graph.value, access.value))
+const drawn = computed(() => drawnGraph(graph.value, { access: access.value }))
+const selectedNode = computed(() => visible.value.nodes.find(n => n.id === selected.value))
+const problemCount = computed(() =>
+  visible.value.nodes.reduce((sum, n) => sum + n.problems.length, 0),
+)
+
+watch(
+  () => props.section,
+  section => {
+    access.value = sectionShowsAccess(section)
+    selected.value = null
+  },
+)
 
 const load = async () => {
   loading.value = true
+  selected.value = null
   try {
     graph.value = dependencyGraph(
       await $SystemAPI.projectGraph({ projectID: String(props.project.projectID) }),
@@ -87,6 +186,13 @@ const load = async () => {
   } finally {
     loading.value = false
   }
+}
+
+const open = node => {
+  const target = openTarget(node, props.project.projectID)
+  if (!target) return
+  if (target.newTab) window.open(router.resolve(target.to).href, '_blank')
+  else router.push(target.to)
 }
 
 onMounted(load)

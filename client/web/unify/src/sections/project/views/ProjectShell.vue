@@ -112,6 +112,7 @@
               v-if="graphOpen && hasGraph"
               v-model:wide="graphWide"
               :project="project"
+              :section="sectionKey"
               @close="graphOpen = false"
             />
             <div

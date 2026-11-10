@@ -1,0 +1,212 @@
+<template>
+  <div
+    ref="box"
+    class="relative w-full h-full rounded-lg border border-surface bg-emphasis/40 overflow-hidden"
+    role="img"
+    :aria-label="t('project.console.graph.aria', { count: nodes.length })"
+    :data-test-id="testId"
+  >
+    <VueFlow
+      :id="flowId"
+      :nodes="flowNodes"
+      :edges="flowEdges"
+      :nodes-draggable="false"
+      :nodes-connectable="false"
+      :elements-selectable="false"
+      :zoom-on-double-click="false"
+      pan-on-scroll
+      :min-zoom="0.2"
+      :max-zoom="1.5"
+      @node-click="onNodeClick"
+      @pane-click="emit('select', null)"
+      @nodes-initialized="fit"
+    >
+      <template #node-dep="p">
+        <DependencyNode :data="p.data" :width="NODE_WIDTH" :height="p.data.height" />
+      </template>
+      <template #node-lane="p">
+        <div
+          class="text-[0.65rem] font-semibold uppercase tracking-wider text-muted-color pointer-events-none"
+          :style="{ width: `${NODE_WIDTH}px` }"
+        >
+          {{ p.data.label }}
+        </div>
+      </template>
+    </VueFlow>
+  </div>
+</template>
+
+<script setup>
+import { useIsDark } from '@planetcrust/human-vue'
+import { MarkerType, VueFlow, useVueFlow } from '@vue-flow/core'
+import '@vue-flow/core/dist/style.css'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { layOut, NODE_WIDTH, nodeHeight } from '../../utils/graphLayout'
+import DependencyNode from './DependencyNode.vue'
+
+// The project's resources in tier columns, each link an arrow from what uses
+// to what is used. With `selected`, that node and the nodes it links to stay
+// lit and the rest fade; otherwise a `query` fades what does not match, and
+// other kinds than the `focusKinds` (the section's own) are toned down. Places come from
+// the layout alone, so the same graph always draws the same way.
+const props = defineProps({
+  nodes: { type: Array, required: true },
+  edges: { type: Array, default: () => [] },
+  selected: { type: String, default: null },
+  query: { type: String, default: '' },
+  focusKinds: { type: Array, default: () => [] },
+  // The label of a node standing for every node of its kind.
+  allLabel: { type: Function, default: n => n.name },
+  testId: { type: String, default: 'dependency-graph-view' },
+})
+
+const emit = defineEmits(['select'])
+
+const { t } = useI18n()
+const isDark = useIsDark()
+const flowId = `dependency-map-${Math.random().toString(36).slice(2)}`
+const { setViewport } = useVueFlow(flowId)
+const box = ref(null)
+
+const labelOf = n => (n.all ? props.allLabel(n) : n.name)
+
+const layout = computed(() => layOut(props.nodes, props.edges, { label: labelOf }))
+
+const byId = computed(() => new Map(props.nodes.map(n => [n.id, n])))
+
+// Whether a link is one of the selected node's: it starts or ends there, or
+// it ends at the node standing for every node of the selected one's kind.
+const touches = e => {
+  const sel = props.selected
+  return e.source === sel || e.target === sel || e.target === `all:${byId.value.get(sel)?.kind}`
+}
+
+const lit = computed(() => {
+  if (!props.selected) return null
+  const ids = new Set([props.selected])
+  for (const e of props.edges.filter(touches)) {
+    ids.add(e.source)
+    ids.add(e.target)
+  }
+  return ids
+})
+
+const matches = computed(() => {
+  const q = props.query.trim().toLowerCase()
+  if (!q) return null
+  return new Set(props.nodes.filter(n => labelOf(n).toLowerCase().includes(q)).map(n => n.id))
+})
+
+const stateOf = n => {
+  if (lit.value) return n.id === props.selected ? 'selected' : lit.value.has(n.id) ? 'plain' : 'dim'
+  if (matches.value) return matches.value.has(n.id) ? 'focus' : 'dim'
+  if (!props.focusKinds.length) return 'plain'
+  return props.focusKinds.includes(n.kind) ? 'focus' : 'muted'
+}
+
+const flowNodes = computed(() => [
+  ...layout.value.columns.map(c => ({
+    id: `lane:${c.tier}`,
+    type: 'lane',
+    position: { x: c.x, y: -36 },
+    selectable: false,
+    focusable: false,
+    data: { label: t(`project.console.graph.tiers.${c.tier}`) },
+  })),
+  ...props.nodes.map(n => ({
+    id: n.id,
+    type: 'dep',
+    position: layout.value.positions[n.id],
+    data: {
+      node: n,
+      label: labelOf(n),
+      state: stateOf(n),
+      height: nodeHeight(labelOf(n)),
+      problemsTitle: t(
+        'project.console.graph.problems.count',
+        { count: n.problems.length },
+        n.problems.length,
+      ),
+    },
+  })),
+])
+
+// Edge colours from the theme: an SVG marker cannot read a CSS variable.
+const cssVar = (name, fallback) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+
+const flowEdges = computed(() => {
+  // eslint-disable-next-line no-unused-expressions
+  isDark.value
+  const on = cssVar('--p-primary-color', '#0f9488')
+  const off = cssVar('--p-content-border-color', '#d4d4d8')
+  return props.edges.map(e => {
+    const hot = !!lit.value && touches(e)
+    // A link within one column arcs out to the right and back in.
+    const beside = byId.value.get(e.source)?.tier === byId.value.get(e.target)?.tier
+    const faded = (!!lit.value && !hot) || (!!matches.value && !lit.value)
+    const color = hot ? on : off
+    return {
+      id: `${e.source}>${e.target}`,
+      source: e.source,
+      target: e.target,
+      type: 'default',
+      sourceHandle: 'out',
+      targetHandle: beside ? 'beside' : 'in',
+      markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
+      style: {
+        stroke: color,
+        strokeWidth: hot ? 2 : 1.3,
+        strokeDasharray: e.wildcard ? '5 4' : undefined,
+        opacity: faded ? 0.35 : 1,
+      },
+      zIndex: hot ? 1 : 0,
+    }
+  })
+})
+
+const onNodeClick = ({ node }) => {
+  if (node.type !== 'dep') return
+  emit('select', node.id === props.selected ? null : node.id)
+}
+
+// Every column across the box's width, at most full size, from the top; a
+// column taller than the box is scrolled. A box narrower than NARROW keeps
+// the names readable and is dragged sideways instead. ARC is the room a link
+// within the last column takes right of it.
+const PAD = 16
+const LANE = 36
+const ARC = 56
+const NARROW = 640
+const fit = () => {
+  const width = box.value?.clientWidth || 0
+  if (!width || !layout.value.width) return
+  const floor = width < NARROW ? 0.55 : 0.2
+  const zoom = Math.max(floor, Math.min(1, (width - 2 * PAD - ARC) / layout.value.width))
+  const x = Math.max(PAD, (width - ARC * zoom - layout.value.width * zoom) / 2)
+  setViewport({ x, y: PAD + LANE * zoom, zoom })
+}
+
+// A new set of nodes is a new layout: fit it to the box.
+watch(
+  () => props.nodes.map(n => n.id).join(','),
+  () => nextTick(fit),
+)
+
+// A box that changes width (the panel widened or narrowed) is fitted again.
+let resize = null
+let lastWidth = 0
+onMounted(() => {
+  resize = new ResizeObserver(() => {
+    const width = box.value?.clientWidth || 0
+    if (width === lastWidth) return
+    lastWidth = width
+    fit()
+  })
+  resize.observe(box.value)
+})
+onBeforeUnmount(() => resize?.disconnect())
+
+defineExpose({ fit })
+</script>

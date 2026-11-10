@@ -3092,6 +3092,77 @@ console:
     loadFailed: The dependency graph could not be loaded
     chipTitle: Show or hide this kind
     aria: 'Diagram of {count} project resources and the links between them'
+    search: Search resources
+    access: Show end-user roles and end-users
+    fit: Fit to view
+    pick: Pick a resource on the map to see what it uses and what uses it.
+    uses: 'Uses · {count}'
+    usedBy: 'Used by · {count}'
+    none:
+      uses: It uses nothing else in this project.
+      usedBy: Nothing else in this project uses it.
+    openIn: 'Open in {section}'
+    openEditor: Open its editor
+    wholeKind: through a permission on every one of its kind
+    tiers:
+      access: People and access
+      interfaces: Interfaces
+      logic: Reports and logic
+      data: Data
+      connections: Connections
+    sections:
+      dataLayer: Data Layer
+      pages: Pages
+      roles: End-user roles
+      users: End-users
+      customApp: Custom apps
+      connections: Connections
+    all:
+      module: All modules
+      page: All pages
+      chart: All charts
+      automation: All TAQs
+      workflow: All workflows
+      agent: All agents
+      chatbot: All chatbots
+      connection: All connections
+      app: All custom apps
+      role: All end-user roles
+      user: All end-users
+    problems:
+      title: Broken links
+      none: No resource in this project has a broken link.
+      count: 'No problems | 1 problem | {count} problems'
+      missing: 'Points to something this version does not hold: {kind} {target} · {reason}'
+      runtime: 'Points to something known only while it runs: {kind} · {reason}'
+      resource: resource
+    reasons:
+      module-field-ref: Field reference
+      module-connection: Stored in this connection
+      page-module: Page block
+      page-chart: Chart block
+      page-workflow: Workflow button
+      page-automation: TAQ button
+      page-agent: Agent block
+      page-chatbot: Chatbot block
+      page-application: App block
+      page-navigation: Page link
+      chart-module: Chart report
+      trigger-module: Trigger
+      trigger-workflow: Trigger
+      agent-knowledge-base: Knowledge base
+      agent-llm-provider: Model provider
+      agent-automation: Agent tool
+      agent-module: Data access
+      agent-namespace: Data access to every module
+      chatbot-agent: Answers with this agent
+      chatbot-automation: Chatbot hook
+      knowledge-base-module: Knowledge base source
+      step-argument: Step setting
+      step-connection: Step connection
+      role-rbac: Permission
+      user-role: Member of
+      application-module: App reads and writes
     kinds:
       module: Modules
       page: Pages

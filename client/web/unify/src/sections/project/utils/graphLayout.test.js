@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import { layOut, nodeHeight } from './graphLayout'
+
+const node = (id, kind, tier, name) => ({ id, kind, tier, name })
+
+const NODES = [
+  node('m1', 'module', 'data', 'Ticket'),
+  node('m2', 'module', 'data', 'Customer'),
+  node('p1', 'page', 'interfaces', 'Customers'),
+  node('p2', 'page', 'interfaces', 'Tickets'),
+  node('c1', 'chatbot', 'interfaces', 'Help chat'),
+  node('a1', 'agent', 'logic', 'Triage'),
+  node('t1', 'automation', 'logic', 'Draft a reply for each new ticket that comes in'),
+]
+const EDGES = [
+  { source: 'p1', target: 'm2' },
+  { source: 'p2', target: 'm1' },
+  { source: 'm1', target: 'm2' },
+  { source: 'c1', target: 'a1' },
+  { source: 't1', target: 'm1' },
+]
+
+describe('layOut', () => {
+  it('puts each tier in its own column, left to right', () => {
+    const { positions, columns } = layOut(NODES, EDGES)
+    expect(columns.map(c => c.tier)).toEqual(['interfaces', 'logic', 'data'])
+    expect(positions.p1.x).toBeLessThan(positions.a1.x)
+    expect(positions.a1.x).toBeLessThan(positions.m1.x)
+    expect(positions.m1.x).toBe(positions.m2.x)
+  })
+
+  it('gives the same places for the same graph in any input order', () => {
+    const a = layOut(NODES, EDGES)
+    const b = layOut([...NODES].reverse(), [...EDGES].reverse())
+    expect(b.positions).toEqual(a.positions)
+  })
+
+  it('stacks a column without overlap, kinds in tier order', () => {
+    const { positions } = layOut(NODES, EDGES)
+    const col = NODES.filter(n => n.tier === 'interfaces').sort(
+      (a, b) => positions[a.id].y - positions[b.id].y,
+    )
+    expect(col.map(n => n.kind)).toEqual(['page', 'page', 'chatbot'])
+    for (let i = 1; i < col.length; i++)
+      expect(positions[col[i].id].y).toBeGreaterThanOrEqual(
+        positions[col[i - 1].id].y + nodeHeight(col[i - 1].name),
+      )
+  })
+
+  it('orders a column to sit level with what it links to, against name order', () => {
+    // By name the pages run Alpha, Zulu and the modules Apple, Zebra, which
+    // would cross both links; linked pairs end up level instead.
+    const nodes = [
+      node('pa', 'page', 'interfaces', 'Alpha view'),
+      node('pz', 'page', 'interfaces', 'Zulu view'),
+      node('ma', 'module', 'data', 'Apple'),
+      node('mz', 'module', 'data', 'Zebra'),
+    ]
+    const edges = [
+      { source: 'pa', target: 'mz' },
+      { source: 'pz', target: 'ma' },
+    ]
+    const { positions } = layOut(nodes, edges)
+    expect(positions.pa.y < positions.pz.y).toBe(positions.mz.y < positions.ma.y)
+  })
+
+  it('makes a long name taller', () => {
+    expect(nodeHeight('Draft a reply for each new ticket that comes in')).toBeGreaterThan(
+      nodeHeight('Ticket'),
+    )
+  })
+})
