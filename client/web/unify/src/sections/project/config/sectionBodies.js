@@ -50,6 +50,7 @@ export const DESK_BODIES = {
 // and Privacy Notice are the same as Policies and Risk's.
 const BODIES = {
   setup: {
+    summary: defineAsyncComponent(() => import('../components/summary/ProjectSummary.vue')),
     members: defineAsyncComponent(() => import('../components/roles/RoleRegister.vue')),
     gates: defineAsyncComponent(() => import('../components/gates/GateRegister.vue')),
     auth: defineAsyncComponent(() => import('../components/auth/AuthPolicy.vue')),

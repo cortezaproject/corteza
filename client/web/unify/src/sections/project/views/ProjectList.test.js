@@ -121,7 +121,7 @@ describe('ProjectList', () => {
       const w = mountList(api)
       await flushPromises()
 
-      expect(headers(w)).toHaveLength(5)
+      expect(headers(w)).toHaveLength(4)
       expect(w.find('[data-test-id="project-table"] [data-table-part="skeleton"]').exists()).toBe(
         true,
       )
@@ -152,7 +152,7 @@ describe('ProjectList', () => {
       const w = mountList(api)
       await flushPromises()
 
-      expect(headers(w)).toHaveLength(5)
+      expect(headers(w)).toHaveLength(4)
       const empty = w.find('[data-test-id="project-table"] [data-test-id="landing-empty"]')
       expect(empty.exists()).toBe(true)
       expect(empty.find('[data-test-id="landing-empty-add"]').exists()).toBe(true)

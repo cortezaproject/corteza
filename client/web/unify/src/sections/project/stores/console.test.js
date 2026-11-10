@@ -98,7 +98,7 @@ describe('useConsoleStore', () => {
 
     expect(api.projectList).toHaveBeenCalledTimes(1)
     expect(api.projectList).toHaveBeenCalledWith(
-      expect.objectContaining({ headsOnly: true, incMembers: true, incLastAction: true }),
+      expect.objectContaining({ liveOrHead: true, incMembers: true, incLastAction: true }),
     )
     expect(api.projectListMembers).not.toHaveBeenCalled()
     expect(api.actionlogList).not.toHaveBeenCalled()
@@ -145,21 +145,33 @@ describe('useConsoleStore', () => {
       status: 'draft',
       meta: { short: 'Depot', description: '', icon: 'pi pi-truck', color: 'orange' },
     })
+
+    await store.create({ name: 'Yard', domain: ' Logistics ' })
+    expect(api.projectCreate).toHaveBeenLastCalledWith({
+      status: 'draft',
+      meta: { short: 'Yard', description: '', domain: 'Logistics' },
+    })
   })
 
-  // Name and description live in meta; the rest of it rides along untouched.
-  it('updates name and description without dropping the rest of meta', async () => {
-    api.projectRead = vi.fn().mockResolvedValue(row('5', { meta: { short: 'A', extra: 'kept' } }))
+  // A Summary save writes the version it is on, with its meta and labels.
+  it('saves a summary onto the version shown', async () => {
+    api.projectRead = vi.fn().mockResolvedValue(row('5', { meta: { short: 'A' } }))
+    api.projectUpdate = vi.fn().mockResolvedValue(row('5', { meta: { short: 'B', domain: 'ERP' } }))
     const store = useConsoleStore()
-    await store.fetchProject('5')
-    await store.update('5', { name: 'B', description: 'D' })
+    const project = await store.fetchProject('5')
+    await store.saveSummary(project, {
+      meta: { short: 'B', domain: 'ERP' },
+      labels: { team: 'ops' },
+    })
 
     expect(api.projectUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         projectID: '5',
-        meta: expect.objectContaining({ short: 'B', description: 'D', extra: 'kept' }),
+        labels: { team: 'ops' },
+        meta: { short: 'B', domain: 'ERP' },
       }),
     )
+    expect(store.projectById('5').meta.domain).toBe('ERP')
   })
 
   // Members come as one row per user and role; the console shows one person

@@ -130,21 +130,6 @@
                   </span>
                 </template>
               </Column>
-              <Column style="width: 1%">
-                <template #body="{ data: p }">
-                  <Button
-                    v-if="p.canUpdateProject"
-                    v-tooltip.left="$t('project.console.card.edit')"
-                    icon="pi pi-pencil"
-                    size="small"
-                    severity="secondary"
-                    text
-                    :aria-label="$t('project.console.card.edit')"
-                    :data-test-id="`project-edit-${p.projectID}`"
-                    @click.stop="openEdit(p)"
-                  />
-                </template>
-              </Column>
               <template #empty>
                 <CTableSkeleton v-if="pending" />
                 <CEmptyState v-else bare data-test-id="landing-empty">
@@ -204,7 +189,6 @@
               :members="store.membersFor(p)"
               :last-action="store.lastActionOf(p)"
               @open="openProject"
-              @edit="openEdit"
             />
           </CCardGrid>
         </div>
@@ -258,11 +242,7 @@
 
   <CDialog
     v-model:visible="dialog.visible"
-    :title="
-      dialog.id
-        ? $t('project.console.newProject.editTitle')
-        : $t('project.console.newProject.title')
-    "
+    :title="$t('project.console.newProject.title')"
     data-test-id="project-dialog"
     size="sm"
   >
@@ -287,6 +267,14 @@
           data-test-id="project-description"
         />
       </CFormGroup>
+      <CFormGroup input-id="project-domain" :label="$t('project.console.newProject.domain')">
+        <InputText
+          id="project-domain"
+          v-model.trim="dialog.domain"
+          :placeholder="$t('project.console.newProject.domainPlaceholder')"
+          data-test-id="project-domain"
+        />
+      </CFormGroup>
       <ItemTileInput v-model:icon="dialog.icon" v-model:color="dialog.color" test-id="project" />
       <CFormGroup
         :label="$t('general.resourceLabels.field.label')"
@@ -305,11 +293,7 @@
       />
       <Button
         size="small"
-        :label="
-          dialog.id
-            ? $t('project.console.newProject.save')
-            : $t('project.console.newProject.create')
-        "
+        :label="$t('project.console.newProject.create')"
         :disabled="!dialog.name"
         :loading="dialog.saving"
         data-test-id="project-submit"
@@ -458,9 +442,9 @@ const openProject = project =>
 
 const dialog = reactive({
   visible: false,
-  id: null,
   name: '',
   description: '',
+  domain: '',
   icon: DEFAULT_PROJECT_ICON,
   color: DEFAULT_PROJECT_COLOR,
   labels: {},
@@ -470,25 +454,12 @@ const dialog = reactive({
 const openCreate = () => {
   Object.assign(dialog, {
     visible: true,
-    id: null,
     name: '',
     description: '',
+    domain: '',
     icon: DEFAULT_PROJECT_ICON,
     color: DEFAULT_PROJECT_COLOR,
     labels: {},
-    saving: false,
-  })
-}
-
-const openEdit = project => {
-  Object.assign(dialog, {
-    visible: true,
-    id: project.projectID,
-    name: project.name,
-    description: project.meta.description || '',
-    icon: projectIcon(project),
-    color: projectColor(project),
-    labels: { ...(project.labels || {}) },
     saving: false,
   })
 }
@@ -499,16 +470,12 @@ const submit = async () => {
   const payload = {
     name: dialog.name,
     description: dialog.description,
+    domain: dialog.domain,
     icon: dialog.icon,
     color: dialog.color,
     labels: dialog.labels,
   }
   try {
-    if (dialog.id) {
-      await store.update(dialog.id, payload)
-      dialog.visible = false
-      return
-    }
     const project = await store.create(payload)
     dialog.visible = false
     openProject(project)

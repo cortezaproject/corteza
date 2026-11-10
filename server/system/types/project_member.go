@@ -99,7 +99,7 @@ var (
 	// config/stages.js lists them; an area names a stage or one of these.
 	ProjectStageSections = map[string][]string{
 		ProjectStageSetup: {
-			"members", "gates", "auth", "encryption", "aiProviders", "infraProviders", "cdn",
+			"summary", "members", "gates", "auth", "encryption", "aiProviders", "infraProviders", "cdn",
 			"connections", "labels", "history",
 		},
 		ProjectStageContext: {"policies", "sensitiveData", "privacyNotice", "riskScenarios"},

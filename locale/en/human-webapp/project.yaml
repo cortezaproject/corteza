@@ -663,6 +663,7 @@ console:
     manage: Manage
     comply: Comply
   groups:
+    project: Project
     work: Work
     categories: Categories
     access: Access
@@ -767,7 +768,6 @@ console:
     loadFailed: The projects could not be loaded
   card:
     noDescription: No description yet.
-    edit: Edit
     members: '0 members | 1 member | {count} members'
     updated: Updated {when}
     status:
@@ -790,11 +790,11 @@ console:
       suspended: Suspended
   newProject:
     title: Add a new project
-    editTitle: Edit project
     name: Name
     description: Description
+    domain: Domain
+    domainPlaceholder: e.g. Procurement · ERP
     create: Create project
-    save: Save
     cancel: Cancel
     failed: The project could not be saved
   newItem:
@@ -6505,6 +6505,199 @@ console:
       clientPlaceholder: Select an auth client
       noClient: "No client linked. This PWA can't sign anyone in, and it can't go live."
       missingClient: An auth client no longer in the project ({id})
+  summary:
+    readOnly: You can read this version's summary. Changing it takes the right to update the project.
+    tabs:
+      project: Project
+      privacy: Privacy
+      qms: Quality Management System
+    unsaved: You have changes to this version's summary that are not saved yet.
+    discard: Discard
+    save: Save
+    saveFailed: The project summary could not be saved
+    project:
+      name: Project name
+      nameRequired: A project needs a name.
+      namePlaceholder: e.g. Supplier Onboarding
+      description: Project description
+      descriptionHelp: Used for the risk classification and the system card, so be specific about the decision it makes.
+      descriptionPlaceholder: What does this system decide, and for whom?
+      domain: Domain
+      domainPlaceholder: e.g. Procurement · ERP
+    privacy:
+      lead: The project's role under the GDPR and the Data Protection Officer who answers for it.
+      gdprRole: Role under the GDPR
+      gdprRolePlaceholder: Choose the project's role under the GDPR
+      gdprRoles:
+        controller: Controller
+        processor: Processor
+        controller-processor: Controller and processor
+        joint-controller: Joint controller
+        none: Not applicable — no personal data
+      gdprNotes:
+        controller: As controller the Art. 30(1) register, the lawful basis and the information duties in Art. 13–14 all apply.
+        processor: As processor the Art. 30(2) record and the Art. 28(3) instructions apply, not the Art. 30(1) register.
+        controller-processor: As controller the Art. 30(1) register, the lawful basis and the information duties in Art. 13–14 all apply; as processor the Art. 30(2) record and the Art. 28(3) instructions apply as well.
+        joint-controller: As joint controller the Art. 30(1) register and the information duties in Art. 13–14 apply, and the arrangement between the controllers is set out under Art. 26.
+        none: The project processes no personal data, so the GDPR records do not apply to it.
+      dpo: Data Protection Officer
+      dpoHelp: Chosen from the project members who hold the Data Protection Officer role. Art. 37(7) requires the contact details to be published and given to the supervisory authority.
+      dpoNone: No project member holds the Data Protection Officer role yet. Assign it under Project roles and members, then pick them here.
+      dpoRolesLink: Open Project roles and members
+      dpoPlaceholder: Choose the Data Protection Officer
+      dpoGone: '{name} no longer holds the Data Protection Officer role. Choose a member who does.'
+      dpoRole: Data Protection Officer
+      dpoHolders: 'Data Protection Officer · {count} members hold this role'
+      email: Contact email
+      emailPlaceholder: "e.g. dpo{'@'}company.com"
+      phone: Contact phone
+      phonePlaceholder: e.g. +31 20 555 0142
+      address: Postal address
+      addressPlaceholder: Where data subjects can write to the Data Protection Officer
+    qms:
+      title: AI Quality Management System
+      lead: The written quality management system a provider must keep under Art. 17 of the EU AI Act. This version keeps its own text.
+      unsaved: Art. 17 · starting template, not saved yet
+      saved: Art. 17 · saved {when}
+      savedBy: Art. 17 · saved {when} by {name}
+      template: |-
+        QUALITY MANAGEMENT SYSTEM FOR EU AI ACT COMPLIANT AI SYSTEM(S)
+
+        DOCUMENT CONTROL
+        Document title        Quality Management System Policy
+        Document (QMS) owner  Governance Officer
+        Policy sponsor        Executive Authority (multi-value)
+        Policy version        Auto
+        Effective date        [Insert date]
+        Review date           Schedule / recurring
+        Classification        Internal / Confidential / Public
+        Approved by           Executive Authority
+        Applies to            Auto (insert project name)
+
+        1. PURPOSE
+        This policy establishes the Quality Management System (QMS) for the design, development, deployment, operation, monitoring, and continuous improvement of the AI system(s) identified in the document control section. The purpose of this policy is to ensure that the organization applies documented and systematic controls to maintain compliance with the EU AI Act requirements applicable to high-risk AI systems, including the obligation to maintain a quality management system under Article 17.
+
+        2. SCOPE
+        This policy applies to all business units, employees, contractors, subprocessors, suppliers, and technical functions that contribute to the lifecycle of the covered AI system. It applies to governance, product management, data sourcing, model development, testing, security, deployment, technical documentation, post-market monitoring, incident management, customer support, and regulatory engagement activities that may affect compliance, safety, or fundamental rights outcomes.
+
+        3. POLICY STATEMENT
+        The organization shall maintain, document, implement, and continually improve a QMS that is proportionate to the nature of the AI system and capable of demonstrating ongoing conformity with applicable EU AI Act obligations. The QMS shall operate through defined controls, named responsibilities, documented procedures, objective evidence, management review, internal audit, corrective action, and release governance before and after placement on the market or putting into service.
+
+        4. OBJECTIVES
+        The objectives of this policy are to:
+          - Ensure the AI system is designed and managed in a controlled and traceable manner.
+          - Maintain documented evidence of conformity, testing, approvals, and changes across the lifecycle.
+          - Reduce risks to health, safety, and fundamental rights through a structured risk management process.
+          - Support effective post-market monitoring, incident handling, and corrective action processes.
+          - Establish management accountability, staff competence, and adequate resources for compliant operation.
+
+        5. ROLES AND RESPONSIBILITIES
+
+        5.1 Executive management
+        Executive management shall approve this policy, assign adequate resources, review QMS performance, and accept residual risks when escalation criteria require senior approval. Executive management shall ensure that accountability for AI compliance is assigned to named roles and that significant compliance issues are escalated without delay.
+
+        5.2 QMS owner
+        The QMS owner shall maintain this policy, coordinate updates to procedures, oversee evidence management, track internal audit findings, and prepare management review materials. The QMS owner shall also maintain the control framework that maps legal obligations to internal controls and evidence artifacts.
+
+        5.3 Product and engineering leadership
+        Product and engineering leadership shall ensure that system requirements, intended purpose, design decisions, testing protocols, and release controls are documented and implemented. They shall ensure that material changes are subject to change control, impact assessment, and revalidation before release.
+
+        5.4 Data governance function
+        The data governance function shall oversee data acquisition, labeling, provenance, quality, retention, and access controls relevant to the AI system. It shall ensure that data-related activities are documented and controlled in accordance with the QMS and applicable legal requirements.
+
+        5.5 Risk and compliance function
+        The risk and compliance function shall maintain the regulatory obligations register, support conformity assessment readiness, monitor legal updates, and oversee serious incident escalation and authority engagement processes. It shall also verify that post-market information is fed back into risk management and corrective action workflows.
+
+        6. QMS PRINCIPLES
+        The QMS shall be governed by the following principles:
+          - Documented controls for all lifecycle stages.
+          - Clear accountability for decisions and approvals.
+          - Evidence-based verification and validation.
+          - Traceability of data, models, changes, and releases.
+          - Continuous monitoring and improvement.
+          - Timely escalation of incidents, nonconformities, and risks.
+        These principles reflect Article 17's requirement for documented policies, procedures, and systematic actions covering compliance management throughout the lifecycle.
+
+        7. CORE CONTROL REQUIREMENTS
+
+        7.1 Regulatory compliance management
+        The organization shall maintain a documented register of applicable EU AI Act requirements, related internal controls, responsible owners, and evidence sources. The register shall be reviewed at planned intervals and updated following regulatory changes, product changes, or conformity assessment findings.
+
+        7.2 Design and development control
+        Documented procedures shall govern requirements management, solution design, development planning, review checkpoints, segregation of duties, and approval of technical changes. Design and development records shall be retained to demonstrate that quality assurance and quality control activities were applied systematically.
+
+        7.3 Examination, testing, and validation
+        The organization shall define test plans, acceptance criteria, validation methods, test frequency, and revalidation triggers for the AI system. Testing shall be performed before release and repeated when material changes, incidents, monitoring outcomes, or drift indicators justify renewed verification or validation.
+
+        7.4 Data management
+        The organization shall maintain documented procedures for data acquisition, collection, analysis, labeling, storage, filtering, mining, aggregation, retention, deletion, and other relevant data operations associated with the AI system. Data lineage, source approval, access controls, and quality checks shall be maintained as evidence under the QMS.
+
+        7.5 Risk management
+        A continuous risk management process shall be maintained and integrated into the QMS. Risks shall be identified, analyzed, evaluated, mitigated, monitored, and reviewed across the lifecycle, with residual risks documented and approved at the appropriate authority level.
+
+        7.6 Post-market monitoring
+        The organization shall maintain a post-market monitoring process to collect, review, and act on operational information, complaints, user feedback, performance degradation, misuse signals, and other relevant indicators. Monitoring outputs shall be assessed for their impact on conformity, safety, and fundamental rights risks.
+
+        7.7 Serious incident reporting
+        The organization shall maintain procedures to identify, assess, escalate, document, and report serious incidents in accordance with applicable legal obligations. Incident procedures shall define roles, timelines, evidence preservation requirements, notification paths, and corrective action responsibilities.
+
+        7.8 Communication with authorities and stakeholders
+        The organization shall maintain controlled procedures for communication with competent authorities, notified bodies, deployers, distributors, customers, and other relevant parties. Communications that relate to compliance, incidents, or corrective actions shall be logged and retained as quality records.
+
+        7.9 Documentation and record keeping
+        The organization shall maintain records necessary to demonstrate the effective operation of the QMS and the conformity of the AI system. Records shall be version-controlled, access-managed, retained for the defined retention period, and made retrievable for internal review, audits, and regulatory requests.
+
+        7.10 Resource management
+        The organization shall ensure that sufficient personnel, competence, infrastructure, technical tools, supplier controls, and continuity measures are available to operate the QMS effectively. Resource planning shall include security-of-supply considerations where relevant to compliant and reliable operation.
+
+        7.11 Accountability framework
+        The organization shall maintain an accountability model that assigns ownership for policy maintenance, technical controls, risk approvals, release approvals, monitoring, incident response, and regulatory engagement. Responsibilities shall be formally documented and communicated to all affected personnel.
+
+        8. OPERATIONAL PROCEDURES
+        The following controlled procedures shall support this policy:
+          - AI system classification and applicability assessment.
+          - Intended purpose definition and change assessment.
+          - Requirements management and design review.
+          - Data governance and dataset approval.
+          - Model development, evaluation, and release management.
+          - Risk assessment and risk treatment.
+          - Technical documentation and evidence management.
+          - Post-market monitoring and complaint handling.
+          - Serious incident escalation and reporting.
+          - Corrective and preventive action.
+          - Internal audit and management review.
+          - Supplier and subprocessors oversight.
+        Each procedure shall identify its owner, triggering events, required records, approval workflow, and links to related controls.
+
+        9. TRAINING AND COMPETENCE
+        All personnel performing tasks that affect the AI system or the QMS shall receive training appropriate to their role. Training records shall be maintained, and competence gaps shall be addressed through onboarding, refresher programs, supervision, or reassignment where necessary.
+
+        10. CHANGE MANAGEMENT
+        Any material change to the AI system, its intended purpose, training data approach, performance characteristics, deployment context, or control environment shall be subject to formal change management. Change requests shall include impact analysis, risk reassessment, evidence update requirements, approval routing, and revalidation criteria.
+
+        11. NONCONFORMITY AND CORRECTIVE ACTION
+        The organization shall document and manage nonconformities affecting the QMS or the AI system. Corrective actions shall identify root causes, assign responsible owners, define remediation deadlines, verify effectiveness, and update relevant documentation, controls, or training materials.
+
+        12. MONITORING, AUDIT, AND MANAGEMENT REVIEW
+        The QMS owner shall ensure periodic internal audits are performed to verify whether the QMS is implemented and effective. Management reviews shall evaluate audit results, incident trends, monitoring findings, customer feedback, supplier issues, regulatory developments, resource adequacy, and opportunities for continuous improvement.
+
+        13. EVIDENCE AND RECORDS APPENDIX
+        The following records should be maintained under this policy:
+
+        Record type                      Minimum content                                        Owner
+        Regulatory obligations register  Requirement, control, owner, evidence link             [Insert owner]
+        Risk register                    Risk description, severity, mitigation, residual risk  [Insert owner]
+        Design review record             Requirement, decision, approver, date                  [Insert owner]
+        Test and validation report       Test scope, results, issues, sign-off                  [Insert owner]
+        Data record                      Source, lineage, approvals, retention rules            [Insert owner]
+        Change record                    Change description, impact, approvals, revalidation    [Insert owner]
+        Monitoring report                Metrics, complaints, incidents, actions                [Insert owner]
+        Incident record                  Event details, escalation, reporting, remediation      [Insert owner]
+        Training record                  Role, course, completion date, competency status       [Insert owner]
+        Audit report                     Scope, findings, actions, closure status               [Insert owner]
+
+        14. APPROVAL
+        This policy enters into force on the effective date once approved by the designated approving authority. All affected functions shall comply with this policy and its supporting procedures from that date onward.
   mcpHistory:
     columns:
       session: Session
@@ -7454,6 +7647,7 @@ console:
         link: Open Setup › Connections
   unbuilt: Not built yet
   sections:
+    summary: Project Summary
     members: Project roles and members
     gates: Approval Gates
     auth: Authentication and Passwords
@@ -7510,6 +7704,7 @@ console:
     publish: Publish
     changelog: Change log
   leads:
+    summary: "The details {project} was created with, its standing under the GDPR and its quality management system. Each version keeps its own: a change here changes only the version you are on."
     members: The roles a person can hold on {project}, what each one may do, and who holds it. One person may hold several roles here, and a different role on another project.
     gates: Which changes need a sign-off before they take effect, and from whom.
     auth: How people prove who they are on this project — the organisation's sign-in policy, which every project shares.

@@ -23,18 +23,6 @@
       <template v-else>{{ $t('project.console.card.noDescription') }}</template>
     </span>
 
-    <template v-if="project.canUpdateProject" #buttons>
-      <Button
-        :label="$t('project.console.card.edit')"
-        icon="pi pi-pencil"
-        size="small"
-        severity="secondary"
-        variant="outlined"
-        :data-test-id="`project-edit-${project.projectID}`"
-        @click.stop="$emit('edit', project)"
-      />
-    </template>
-
     <template #footer>
       <CAvatarStack
         :people="people"
@@ -69,7 +57,7 @@ const props = defineProps({
   lastAction: { type: String, default: '' },
 })
 
-defineEmits(['open', 'edit'])
+defineEmits(['open'])
 
 const { CAvatarStack, CCard, CLabelList, CMarkdownLine } = components
 

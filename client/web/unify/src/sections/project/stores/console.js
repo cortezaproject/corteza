@@ -727,13 +727,14 @@ export const useConsoleStore = defineStore('project-console', () => {
     return chain
   }
 
-  // The landing: one row per chain with its members and when an action was
-  // last logged on it, and the user directory. A chain whose action log the
-  // user cannot read goes by its own row.
+  // The landing: one row per chain, its live version or else its head, with
+  // its members and when an action was last logged on it, and the user
+  // directory. A chain whose action log the user cannot read goes by its own
+  // row.
   async function load() {
     const [{ set = [] }] = await Promise.all([
       $SystemAPI.projectList({
-        headsOnly: true,
+        liveOrHead: true,
         incMembers: true,
         incLastAction: true,
         limit: 500,
@@ -768,10 +769,22 @@ export const useConsoleStore = defineStore('project-console', () => {
   // The icon and colour a project is shown with, when they were chosen.
   const look = (icon, color) => ({ ...(icon ? { icon } : {}), ...(color ? { color } : {}) })
 
-  async function create({ name, description = '', icon = '', color = '', labels = {} }) {
+  async function create({
+    name,
+    description = '',
+    domain = '',
+    icon = '',
+    color = '',
+    labels = {},
+  }) {
     const raw = await $SystemAPI.projectCreate({
       status: 'draft',
-      meta: { short: name.trim(), description: description.trim(), ...look(icon, color) },
+      meta: {
+        short: name.trim(),
+        description: description.trim(),
+        ...(domain.trim() ? { domain: domain.trim() } : {}),
+        ...look(icon, color),
+      },
       ...(Object.keys(labels || {}).length ? { labels } : {}),
     })
     const project = absorb(raw)
@@ -780,21 +793,16 @@ export const useConsoleStore = defineStore('project-console', () => {
     return project
   }
 
-  async function update(id, { name, description = '', icon = '', color = '', labels }) {
-    const p = byId.value[String(id)]
+  // Saves a version's Setup › Project Summary: its meta and labels.
+  async function saveSummary(project, { meta, labels }) {
     const raw = await $SystemAPI.projectUpdate({
-      projectID: p.projectID,
-      handle: p.handle,
-      status: p.status,
-      config: p.config,
-      labels: labels ?? p.labels,
-      updatedAt: p.updatedAt,
-      meta: {
-        ...p.meta,
-        short: name.trim(),
-        description: description.trim(),
-        ...look(icon, color),
-      },
+      projectID: project.projectID,
+      handle: project.handle,
+      status: project.status,
+      config: project.config,
+      labels,
+      updatedAt: project.updatedAt,
+      meta,
     })
     return absorb(raw)
   }
@@ -872,7 +880,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     fetchProject,
     listRevisions,
     create,
-    update,
+    saveSummary,
     loadManageCounts,
     loadRoles,
     ensureUsers,

@@ -59,6 +59,7 @@ const headed = (groups, lists) =>
   })
 
 const SETUP_GROUPS = [
+  heading('project', 'housekeeping'),
   heading('access', 'access'),
   heading('ai', 'ai'),
   heading('providers', 'providers'),
@@ -179,6 +180,7 @@ export const STAGES = [
     nav: 'steps',
     groups: SETUP_GROUPS,
     sections: headed(SETUP_GROUPS, [
+      ['project', [section('summary', 'pi-clipboard')]],
       [
         'access',
         [
