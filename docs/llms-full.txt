@@ -1345,6 +1345,79 @@ automations, agents, chatbots, connections and the people who work on them,
 into one governed unit that can be published. You find projects under
 **Projects** in the menu.
 
+## Approval gates
+
+An **approval gate** is a sign-off a draft version needs before it can be
+published. A version carries a set of gates, chosen in **Setup › Approval
+Gates** through its companion, and **Publish** stays blocked until every one of
+them is signed for the version as it stands.
+
+A gate sits on a whole stage (Setup, Context, Build, Govern, Manage or Comply)
+or on one section inside a stage, such as **Build › Data Layer**. A section
+gate is signed in addition to its stage's gate, by its own roles where the
+section names them and by its stage's otherwise. The Comply gate, the
+conformity record, is in every set.
+
+| Regime                    | Gates                                                                                    |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| **Publication gate only** | Comply alone.                                                                            |
+| **Category gates**        | Every stage.                                                                             |
+| **High-risk, segregated** | Every stage, plus **Build › Data Layer**, **Build › Agents** and **Context › Policies**. |
+
+A regime is a starting point: any stage but Comply can be switched off, and
+any section switched on, before the set is saved.
+
+| Gate               | Signed by                                                      |
+| ------------------ | -------------------------------------------------------------- |
+| Setup              | Executive authority, Governance owner                          |
+| Context            | Governance owner, Data Protection Officer                      |
+| Build              | Governance owner                                               |
+| Govern             | Governance owner, Executive authority                          |
+| Manage             | Governance owner                                               |
+| Comply             | Executive authority, Governance owner, Data Protection Officer |
+| Build › Data Layer | Data Protection Officer                                        |
+| Build › Agents     | Governance owner                                               |
+| Context › Policies | Executive authority                                            |
+
+The set can instead name one project role that signs every gate. The other
+settings are the quorum (all named roles, two of them, or any one), who may
+ask for a sign-off, what the signer must record, and when a sign-off lapses.
+
+### Where a gate is signed
+
+* **A stage's gate** is in that stage's **Sign-off**, listed under **Before
+  publishing** in the stage's menu. The Sign-off also lists the gates on the
+  stage's sections, each linking to its section.
+* **A section's gate** is in a band under the section's title, with its state
+  and the actions open to you. Its state links to its full record in the
+  stage's Sign-off.
+* **Setup › Approval Gates** shows every gate of the version and opens each one
+  where it is signed. The Service Desk's **Gate approvals** lists the requests
+  across projects, and **Open gate** leads to the same place.
+
+The step bar across the top shows only where you are in the six stages. A
+gate's state shows on its stage's **Sign-off** entry and on a gated section's
+row in the stage's menu.
+
+### Who sees a gate, and who acts on it
+
+A person sees the gates on the stages and sections their project role reads,
+and every gate when their role reads **Setup › Approval Gates** or may ask for
+or give a sign-off. Asking needs **Request approval**, or the one role the set
+names to ask; signing needs one of the gate's roles and **Grant approval** on
+the gate's stage or section. The person who asked for a sign-off never signs
+it.
+
+### When a sign-off lapses
+
+With the default setting, a sign-off lapses when the part of the version its
+gate covers changes. A stage's gate covers the stage and every section in it;
+a section's gate covers that section and what belongs to the stage as a whole;
+the Comply gate covers the whole version. A change to **Govern** leaves a
+signed **Build** gate standing, and a change in **Build › Data Layer** lapses
+both the Build gate and the Data Layer gate. The other settings lapse a
+sign-off after 90 days, or never.
+
 ---
 
 ---
