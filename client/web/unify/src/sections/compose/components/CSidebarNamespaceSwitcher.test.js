@@ -55,13 +55,13 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-const mountSwitcher = () =>
+const mountSwitcher = (sidebar = {}) =>
   mount(CSidebarNamespaceSwitcher, {
     attachTo: document.body,
     global: {
       plugins: [[PrimeVue, { unstyled: true }]],
       components: { Select },
-      provide: { $Settings: { get: () => ({}) } },
+      provide: { $Settings: { get: k => (k === 'compose.ui.sidebar' ? sidebar : {}) } },
       mocks: { $t: k => k },
       directives: { tooltip: {} },
       stubs: {
@@ -131,5 +131,17 @@ describe('CSidebarNamespaceSwitcher tiles', () => {
       ...document.body.querySelectorAll('[role="option"] [data-test-id="namespace-tile"]'),
     ]
     expect(tiles.map(t => t.textContent.trim())).toEqual(['AC', 'BS', 'G'])
+  })
+})
+
+describe('CSidebarNamespaceSwitcher settings', () => {
+  it('is shown when the sidebar setting leaves the namespace list on', () => {
+    wrapper = mountSwitcher()
+    expect(wrapper.find('[role="combobox"]').exists()).toBe(true)
+  })
+
+  it('is hidden when the sidebar setting hides the namespace list', () => {
+    wrapper = mountSwitcher({ hideNamespaceList: true })
+    expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
   })
 })

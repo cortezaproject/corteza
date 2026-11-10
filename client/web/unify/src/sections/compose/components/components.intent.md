@@ -31,7 +31,7 @@ sidebar files.
 - Record — RecordModal, URL-query-driven record page in a dialog
 - Reminders — reminder sidebar/list/edit/toast components over the reminder store
 - Translator — resource-translation button/dialog/form trio over the translator store
-- CSidebarNamespaceSwitcher.vue — namespace Select for the compose sidebar; navigates on switch, links to namespace manage/edit
+- CSidebarNamespaceSwitcher.vue — namespace Select for the compose sidebar; navigates on switch, links to namespace manage/edit; absent when `compose.ui.sidebar.hideNamespaceList` is set, and the all-namespaces link absent when `hideNamespaceListLink` is
 - CSidebarNavigation.vue — sidebar search box plus two trees: the public page tree, and below it the **admin panel** — a headed section over the module/page/chart nav, shown only to a user the namespace grants `manage` (see `compose.intent.md`). The current route only changes the search placeholder, never which tree shows. Page tree and admin panel share the nav's one scroller, while the search box above it stays put; the admin panel sits at the foot of the sidebar when there is nothing to scroll, and simply travels with the pages when there is. Flex does that, not `position: sticky` — the scrolling column fills the sidebar and the page tree takes the slack
 - CSidebarNamespaceNav.vue — the namespace editor's sidebar: a local name/short-name filter over every listable namespace, disabled ones included and badged, each row opening that namespace's editor. The "Namespaces" header is the link to the chooser (chevron expands, label navigates), so no separate entry for it. Disabled namespaces belong here precisely because this is where they get configured — the switcher, which navigates into a namespace, filters them out
 

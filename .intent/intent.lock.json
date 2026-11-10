@@ -1457,14 +1457,14 @@
       "t": "2026-08-26"
     },
     "client/web/unify/src/sections/compose/components/CSidebarNamespaceSwitcher.test.js": {
-      "h": "15614a4e2437",
+      "h": "55df9829388d",
       "doc": "client/web/unify/src/sections/compose/components/components.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-10"
     },
     "client/web/unify/src/sections/compose/components/CSidebarNamespaceSwitcher.vue": {
-      "h": "7dc18d9ee05d",
+      "h": "97fa5dd4d6b1",
       "doc": "client/web/unify/src/sections/compose/components/components.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-10"
     },
     "client/web/unify/src/sections/compose/components/CSidebarNavigation.admin.test.js": {
       "h": "cee5001d2ab6",

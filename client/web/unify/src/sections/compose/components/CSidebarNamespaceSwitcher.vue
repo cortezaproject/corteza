@@ -1,7 +1,7 @@
 <template>
   <!-- The switcher and the nav's search share one edge and one width; editing
        the namespace and the list of all of them live in its dropdown. -->
-  <div class="px-3 pt-2">
+  <div v-if="!hideNamespaceList" class="px-3 pt-2">
     <FloatLabel variant="on" class="w-full">
       <CInputSelect
         id="namespace-selector"
@@ -83,6 +83,10 @@ const selectOptions = computed(() => {
   }
   return enabledNamespaces.value
 })
+
+const hideNamespaceList = computed(
+  () => !!$Settings.get('compose.ui.sidebar', {}).hideNamespaceList,
+)
 
 const canManageNamespaces = computed(() => {
   const { hideNamespaceListLink } = $Settings.get('compose.ui.sidebar', {})
