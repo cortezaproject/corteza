@@ -302,3 +302,7 @@ A service writes labels with `if label.Changed(res.Labels, upd.Labels) { label.U
 ### Dropping `plain` from the OAuth server's PKCE methods breaks every login
 
 go-oauth2's `ValidationAuthorizeRequest` defaults a missing `code_challenge_method` to `plain` even when no `code_challenge` is sent, then checks it against `AllowedCodeChallengeMethods`. Without `plain` in that list every authorize request without PKCE — the webapp's own login — fails with `invalid_request` (rendered as a 500). PKCE is held to S256 by `oauth2.CheckCodeChallengeMethod`, called in `auth/handlers/handle_oauth2.go` before the library sees the request; `plain` stays in the library's list.
+
+### A chain's root row stores no root, and the service tests share one SQLite
+
+A project chain's root row holds `root_project_id` NULL (Go reads 0), so `root_project_id NOT IN (subquery)` is never true for it and a `COALESCE(NULLIF(root_project_id, 0), id)` key matched rows it should not under SQLite; the `liveOrHead` list filter (`store/adapters/rdbms/filter.go`) uses a correlated `NOT EXISTS` on plain columns instead. The project service tests (`newTestProjectRevisionService`) all write into one in-memory SQLite, and a plain `SearchProjects` there is paged, so a list test filters by its own `ProjectID`s. `svc.DeleteByID` on a draft made with the fake namespace cloner also deletes its parent (they share the namespace); a test discarding a draft sets `DeletedAt` and calls `store.UpdateProject`.
