@@ -5411,6 +5411,16 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/components/input/CInputSwitchInline.gallery.ts": {
+      "h": "9df4caf8f2ed",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-10"
+    },
+    "lib/vue/src/components/input/CInputSwitchInline.vue": {
+      "h": "5f1eca73d6a8",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-10"
+    },
     "lib/vue/src/components/input/CInputTags.gallery.ts": {
       "h": "2320a812d87b",
       "doc": "lib/vue/src/components/input/input.intent.md",
@@ -5547,9 +5557,9 @@
       "t": "2026-11-03"
     },
     "lib/vue/src/components/input/index.ts": {
-      "h": "2ac40708e559",
+      "h": "f9ea1431d8ea",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-11-03"
+      "t": "2026-11-10"
     },
     "lib/vue/src/components/input/schedule.test.ts": {
       "h": "4ce48c02a453",
@@ -6507,9 +6517,9 @@
       "t": "2026-10-29"
     },
     "lib/vue/src/test/uiRules.ts": {
-      "h": "efa23a3ee27e",
+      "h": "c2cdf286b369",
       "doc": "lib/vue/src/test/test.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-10"
     },
     "lib/vue/src/utils/appIcons.ts": {
       "h": "f83f1709abdf",
