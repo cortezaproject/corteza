@@ -7,7 +7,7 @@
   >
     <header
       v-if="hasHeader"
-      class="flex items-start gap-3 px-4 py-3 border-b border-surface"
+      class="flex flex-wrap items-start gap-3 px-4 py-3 border-b border-surface"
       data-section-part="header"
     >
       <CIconTile
@@ -26,7 +26,7 @@
       >
         <i :class="icon" />
       </span>
-      <div class="flex-1 min-w-0 self-center">
+      <div class="flex-1 basis-48 min-w-0 self-center">
         <h2
           :id="titleId"
           class="text-base font-semibold leading-tight whitespace-normal break-words transition-colors"
@@ -46,7 +46,7 @@
       </div>
       <div
         v-if="$slots.actions"
-        class="shrink-0 flex flex-wrap items-center justify-end gap-2"
+        class="shrink-0 ml-auto flex flex-wrap items-center justify-end gap-2"
         data-section-part="actions"
       >
         <slot name="actions" />
@@ -73,7 +73,8 @@ import CIconTile from './CIconTile.vue'
 
 // A titled card of related content: a header strip with an optional icon
 // tile, the title, a one-line description and actions, a hairline, then the
-// body, whose children stack with a gap. Without a title it is just the
+// body, whose children stack with a gap. The actions drop under the title,
+// still on the right, when the title would be left less than 12rem. Without a title it is just the
 // card. `flush` drops the body padding, for a table or tabs running edge to
 // edge. `fill` stretches the panel to its container's height and makes the
 // body a column, for a table that scrolls inside it. `hue` tints the icon tile in a thing's own colour, muted without

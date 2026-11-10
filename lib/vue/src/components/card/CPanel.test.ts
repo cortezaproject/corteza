@@ -16,6 +16,18 @@ describe('CPanel', () => {
     expect(w.find('[data-section-part="body"]').classes()).toContain('p-4')
   })
 
+  it('drops its actions under a title left less than 12rem, still on the right', () => {
+    const w = mount(CPanel, {
+      props: { title: 'T' },
+      slots: { actions: '<span>Below the recommended baseline</span>' },
+    })
+    expect(w.find('[data-section-part="header"]').classes()).toContain('flex-wrap')
+    expect(w.find('[data-section-part="title"]').element.parentElement!.className).toMatch(
+      /\bflex-1\b.*\bbasis-48\b/,
+    )
+    expect(w.find('[data-section-part="actions"]').classes()).toContain('ml-auto')
+  })
+
   it('is just the card without a title', () => {
     const w = mount(CPanel, { slots: { default: '<p>fields</p>' } })
     expect(w.find('header').exists()).toBe(false)
