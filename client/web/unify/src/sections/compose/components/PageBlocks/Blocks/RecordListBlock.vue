@@ -427,6 +427,7 @@
               'data-field': col.name,
               style: ci === columns.length - 1 ? 'width: 100%' : undefined,
             },
+            bodyCell: { 'data-field': col.name },
           }"
         >
           <!-- The header slot renders in place of PrimeVue's built-in title span,
@@ -3149,6 +3150,11 @@ function persistUserPresets() {
 
 .record-list-table :deep(.p-datatable-tbody > tr > td) {
   vertical-align: top;
+}
+
+/* Data columns sit at their content's width, with room after it */
+.record-list-table :deep(:is(th, td)[data-field]) {
+  padding-right: 2rem;
 }
 
 .record-list-table :deep(.row-action-btn) {
