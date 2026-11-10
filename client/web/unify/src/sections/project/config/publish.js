@@ -105,3 +105,23 @@ export const otherConfigChanges = entries =>
   (entries || []).filter(
     e => !PLAN_TYPES.includes(typeOf(e.resource)) && !NOT_CONFIG.includes(e.action),
   )
+
+// What a draft changes against the live version: the plan's changes and the
+// configuration changes the change log holds beyond them, `atLeast` when the
+// log was read from a full page. A first version has nothing to compare.
+export const changeSummary = (plan, log, { first = false, page = Infinity } = {}) => ({
+  first,
+  count: first ? 0 : (plan?.changes || []).length + otherConfigChanges(log).length,
+  atLeast: !first && (log || []).length >= page,
+})
+
+// What going live waits on, first first: the right to publish, the data
+// decisions of step 2, then the gates still to sign (`count`; 0 when the
+// viewer cannot see them). Empty `reason` when nothing is in the way.
+export const waitingOn = ({ canPublish, decided, ready, gates, gatesHidden }) => {
+  if (!canPublish) return { reason: 'noRight', count: 0 }
+  if (!decided) return { reason: 'data', count: 0 }
+  if (ready) return { reason: '', count: 0 }
+  if (gatesHidden) return { reason: 'approval', count: 0 }
+  return { reason: 'gates', count: (gates || []).filter(g => g.state !== 'signed').length }
+}

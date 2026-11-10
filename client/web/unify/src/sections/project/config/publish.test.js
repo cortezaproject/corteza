@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   allDecided,
   automaticDecisions,
+  changeSummary,
   groupChanges,
   lostData,
   mappingsFor,
   needsCare,
   newFieldsOf,
   otherConfigChanges,
+  waitingOn,
 } from './publish'
 
 const plan = {
@@ -91,5 +93,33 @@ describe('publish plan', () => {
       { resource: 'corteza::system:project/4', action: 'createRevision' },
     ]
     expect(otherConfigChanges(log).map(e => e.action)).toEqual(['update', 'updateGates'])
+  })
+
+  it('counts the changes of a draft with its configuration changes', () => {
+    const log = [
+      { resource: 'corteza::system:project-policy/3', action: 'update' },
+      { resource: 'corteza::system:project/4', action: 'raiseGateRequest' },
+    ]
+    expect(changeSummary(plan, log)).toEqual({ first: false, count: 7, atLeast: false })
+    expect(changeSummary({ changes: [] }, log)).toMatchObject({ count: 1 })
+    expect(changeSummary(plan, log, { page: 2 })).toMatchObject({ count: 7, atLeast: true })
+    expect(changeSummary(plan, log, { first: true })).toEqual({
+      first: true,
+      count: 0,
+      atLeast: false,
+    })
+  })
+
+  it('says what going live waits on, the right to publish first', () => {
+    const gates = [{ state: 'signed' }, { state: 'sent-back' }, { state: 'not-requested' }]
+    const base = { canPublish: true, decided: true, ready: false, gates }
+    expect(waitingOn(base)).toEqual({ reason: 'gates', count: 2 })
+    expect(waitingOn({ ...base, gatesHidden: true })).toEqual({ reason: 'approval', count: 0 })
+    expect(waitingOn({ ...base, decided: false })).toEqual({ reason: 'data', count: 0 })
+    expect(waitingOn({ ...base, canPublish: false, decided: false })).toEqual({
+      reason: 'noRight',
+      count: 0,
+    })
+    expect(waitingOn({ ...base, ready: true })).toEqual({ reason: '', count: 0 })
   })
 })

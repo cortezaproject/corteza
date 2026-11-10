@@ -251,8 +251,10 @@ console:
       sub: '{count} change · {care} need care | {count} changes · {care} need care'
       firstSub: The first version — everything in it goes live
       badge: 'No changes | 1 change | {count} changes'
+      badgeAtLeast: '{count}+ changes'
+      badgeFirst: Everything is new
       first: This is the first version of the project, so there is no live version to compare it with. Everything in it goes live.
-      none: Nothing this version holds differs from the live version.
+      none: Modules and fields are the same as in the live version.
       care: Needs care
       careRecords: 'Needs care · {count} record | Needs care · {count} records'
       other: 'The change log also holds {count} other configuration change — policies, gates, roles, pages and the like. | The change log also holds {count} other configuration changes — policies, gates, roles, pages and the like.'
@@ -263,6 +265,7 @@ console:
       sub: Some live data has nowhere to go — decide what happens to it
       subNone: Every field is accounted for
       decided: Decided
+      nothingToDecide: Nothing to decide
       needed: Your decision needed
       first: A first version has no live data to carry over.
       choose: Choose what happens to it
@@ -285,7 +288,7 @@ console:
       sub: Every approval gate is signed for this version as it stands
       badge: '{n} of {of} signed'
       request: 'Request approval on {count} gate | Request approval on {count} gates'
-      inbox: Open "Manage › Approvals"
+      inbox: Open Manage › Approvals
       restricted: Your project roles do not show this version's approval gates, nor any you could request or sign
       dialogTitle: Request approval
       dialogLead: 'One request is raised on each of: {gates}. Their signers are asked to review this version as it stands.'
@@ -293,7 +296,11 @@ console:
       title: Go live
       sub: What happens the moment you publish
       ready: Ready
-      locked: Locked
+      waiting:
+        noRight: "You can't publish"
+        data: Waiting on step 2
+        gates: '{count} gate to sign | {count} gates to sign'
+        approval: Waiting on approval
       publish: Publish {version}
       firstLive: '{version} becomes the live project.'
       replaces: '{version} becomes the live project, and {live} is archived — still readable, no longer in use.'

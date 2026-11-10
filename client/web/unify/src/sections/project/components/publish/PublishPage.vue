@@ -69,17 +69,7 @@
               <span class="text-base font-semibold text-color">{{ step.title }}</span>
               <span class="text-sm text-muted-color">{{ step.sub }}</span>
             </span>
-            <StatusPill
-              :tone="
-                step.done
-                  ? 'live'
-                  : step.blocking
-                    ? 'blocked'
-                    : step.care
-                      ? 'governance'
-                      : 'neutral'
-              "
-            >
+            <StatusPill :tone="step.tone">
               {{ step.badge }}
             </StatusPill>
             <i
@@ -199,10 +189,13 @@
                 <i class="pi pi-lock" aria-hidden="true" />
                 {{ $t(`${P}.approval.restricted`) }}
               </p>
-              <div
+              <component
+                :is="readsGates ? 'router-link' : 'div'"
                 v-for="g in gates"
                 :key="g.key"
-                class="flex items-center gap-3 text-sm"
+                :to="readsGates ? gateRoute(g.key) : undefined"
+                class="flex items-center gap-3 text-sm py-1.5 px-2 -mx-2 rounded-lg"
+                :class="readsGates && 'hover:bg-emphasis'"
                 :data-test-id="`publish-gate-${g.key}`"
                 :data-state="g.state"
               >
@@ -211,7 +204,8 @@
                 <StatusPill :tone="GATE_STATE_TONE[g.state]" :icon="GATE_STATE_ICON[g.state]">
                   {{ $t(`${G}.states.${g.state}`) }}
                 </StatusPill>
-              </div>
+                <i v-if="readsGates" class="pi pi-chevron-right text-xs text-muted-color" />
+              </component>
               <div class="flex items-center gap-3 flex-wrap">
                 <Button
                   v-if="toRequest.length"
@@ -294,6 +288,7 @@ import { GATE_STATE_ICON, GATE_STATE_TONE } from '../../config/gates'
 import {
   allDecided,
   automaticDecisions,
+  changeSummary,
   decisionKey,
   groupChanges,
   lostData,
@@ -301,6 +296,7 @@ import {
   needsCare,
   newFieldsOf,
   otherConfigChanges,
+  waitingOn,
 } from '../../config/publish'
 import { stageByKey } from '../../config/stages'
 import { readableError } from '../../companion/shell'
@@ -450,11 +446,33 @@ const careLabel = c =>
     ? t(`${P}.changes.careRecords`, { count: c.records }, c.records)
     : t(`${P}.changes.care`)
 
+// What the draft changes against the live version, with the configuration
+// changes the change log holds beyond the plan.
+const summary = computed(() =>
+  changeSummary(plan.value, log.value, { first: first.value, page: LOG_PAGE }),
+)
+
+// What going live waits on; see waitingOn.
+const waiting = computed(() =>
+  waitingOn({
+    canPublish: !!props.project.canPublishProject,
+    decided: decided.value,
+    ready: !!gateView.value?.ready,
+    gates: gates.value,
+    gatesHidden: gatesHidden.value,
+  }),
+)
+
+const countLabel = ({ count, atLeast }) =>
+  atLeast ? t(`${P}.changes.badgeAtLeast`, { count }) : t(`${P}.changes.badge`, { count }, count)
+
 const steps = computed(() => {
   const changes = plan.value.changes || []
   const care = needsCare(changes).length
   const signed = gates.value.filter(g => g.state === 'signed').length
   const ready = !!gateView.value?.ready
+  const { count, atLeast } = summary.value
+  const asked = !first.value && lost.value.length > 0
   return [
     {
       key: 'changes',
@@ -462,8 +480,9 @@ const steps = computed(() => {
       title: t(`${P}.changes.title`),
       sub: first.value
         ? t(`${P}.changes.firstSub`)
-        : t(`${P}.changes.sub`, { count: changes.length, care }, changes.length),
-      badge: t(`${P}.changes.badge`, { count: changes.length }, changes.length),
+        : t(`${P}.changes.sub`, { count: atLeast ? `${count}+` : count, care }, count),
+      badge: first.value ? t(`${P}.changes.badgeFirst`) : countLabel(summary.value),
+      tone: care ? 'governance' : 'neutral',
       done: !care,
       care: !!care,
     },
@@ -471,8 +490,13 @@ const steps = computed(() => {
       key: 'data',
       n: 2,
       title: t(`${P}.data.title`),
-      sub: first.value || !lost.value.length ? t(`${P}.data.subNone`) : t(`${P}.data.sub`),
-      badge: decided.value ? t(`${P}.data.decided`) : t(`${P}.data.needed`),
+      sub: asked ? t(`${P}.data.sub`) : t(`${P}.data.subNone`),
+      badge: !asked
+        ? t(`${P}.data.nothingToDecide`)
+        : decided.value
+          ? t(`${P}.data.decided`)
+          : t(`${P}.data.needed`),
+      tone: !asked ? 'neutral' : decided.value ? 'live' : 'blocked',
       done: decided.value,
       blocking: !decided.value,
     },
@@ -484,6 +508,7 @@ const steps = computed(() => {
       badge: gatesHidden.value
         ? t('project.console.restricted.inline')
         : t(`${P}.approval.badge`, { n: signed, of: gates.value.length }),
+      tone: ready ? 'live' : 'blocked',
       done: ready,
       blocking: !ready,
     },
@@ -492,7 +517,14 @@ const steps = computed(() => {
       n: 4,
       title: t(`${P}.goLive.title`),
       sub: t(`${P}.goLive.sub`),
-      badge: blockers.value.length ? t(`${P}.goLive.locked`) : t(`${P}.goLive.ready`),
+      badge: waiting.value.reason
+        ? t(
+            `${P}.goLive.waiting.${waiting.value.reason}`,
+            { count: waiting.value.count },
+            waiting.value.count,
+          )
+        : t(`${P}.goLive.ready`),
+      tone: 'neutral',
       done: false,
     },
   ]
@@ -566,6 +598,13 @@ const changelogRoute = computed(() => ({
   name: 'project.stage',
   params: { projectId: String(props.project.projectID), stage: 'changelog' },
 }))
+
+// Setup › Approval gates, opened on the gate keyed `key`.
+const gateRoute = key => ({
+  name: 'project.stage',
+  params: { projectId: String(props.project.projectID), stage: 'setup', section: 'gates' },
+  query: { panel: key },
+})
 
 const inboxRoute = computed(() => ({
   name: 'desk',
