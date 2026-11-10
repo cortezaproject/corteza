@@ -1,7 +1,7 @@
 <template>
   <div
     ref="box"
-    class="relative w-full h-full rounded-lg border border-surface bg-emphasis/40 overflow-hidden"
+    class="relative w-full h-full rounded-lg border border-surface bg-emphasis overflow-hidden"
     role="img"
     :aria-label="t('project.console.graph.aria', { count: nodes.length })"
     :data-test-id="testId"
@@ -35,12 +35,14 @@
           {{ p.data.label }}
         </div>
       </template>
+      <Background :gap="24" :size="1.5" />
     </VueFlow>
   </div>
 </template>
 
 <script setup>
 import { useIsDark } from '@planetcrust/human-vue'
+import { Background } from '@vue-flow/background'
 import { MarkerType, VueFlow, useVueFlow } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
