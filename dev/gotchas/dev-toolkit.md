@@ -230,6 +230,10 @@ The `page` a check gets has `open`, `click`, `fill`, `back`, `text` and the like
 
 `--only NAME` runs the checks whose name contains NAME, so the step that makes the throwaway project does not run, and the check fails on "The project ID is missing" instead of on what it asserts. A teeth check run that way proves nothing; break the assertion and run the whole suite. The runner (`checks/console/run.mjs`) writes each suite's log to `.state/sessions/<session>/<checkout>/console-checks/logs/`, not under the checkout's own `.state`.
 
+### `run.mjs console-shell` takes over 20 minutes when it fails
+
+`console-shell` runs about 12 minutes, and the runner runs a failing suite a second time, so a failing run takes about 25 minutes. Run it in the background, never under a `timeout`: when the timeout kills the runner, the suites queued after it never start. Compare a run against a baseline by its `PASS`/`FAIL` lines, since a suite can already fail on main.
+
 ## A worktree server does not rebuild for an embedded file
 
 The worktree server rebuilds on a `.go` write only. An edit to a file the binary embeds — a skill in `server/system/agentic/skills/library/`, `systemagents/assistant.md`, `runtime/human.md` — is not picked up, and `touch` on a `.go` file does not trigger the rebuild either. `worktree.sh down <name>` then `up <name>` does; a shipped agent's stored prompt is rewritten on that boot. Read the change back (`mcp.py call system_skill_lookup '{"skill":"<name>"}'`, or the agent's prompt) before testing against it: a restart run with its output silenced once left the old process serving.
