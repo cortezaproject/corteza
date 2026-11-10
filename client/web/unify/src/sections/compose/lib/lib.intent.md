@@ -11,6 +11,7 @@ touched-by:
 tests:
   - client/web/unify/src/sections/compose/lib/record-filter.test.ts
   - client/web/unify/src/sections/compose/lib/record-sort.test.ts
+  - client/web/unify/src/sections/compose/lib/record-toolbar.test.js
   - client/web/unify/src/sections/compose/lib/chart-color-schemes.test.js
   - client/web/unify/src/sections/compose/lib/script-events.test.js
   - client/web/unify/src/sections/compose/lib/custom-chart.test.js
@@ -55,6 +56,8 @@ test in isolation.
   `[{ field, order }]` shape (order `1`/`-1`, ascending unless `DESC`); the
   record list and its configurator both read a presort through it.
 - `record-sort.test.ts` — vitest spec for the above.
+- `record-toolbar.js` — `recordToolbarButtons(layoutButtons, setting)`: which record-page toolbar buttons show, each on unless the layout's `config.buttons` or the global `compose.ui.record-toolbar` `hide*` flag turns it off.
+- `record-toolbar.test.js` — vitest spec for the above.
 - `charts.js` — `missingChartInputs(chart, report)`: which of a typed report's inputs the chart class's own `dimCheck`/`mtrCheck` still refuses, input by input, for the builder to mark. `chartConstructor(c)`: picks the concrete chart class. A
   `config.custom` object (`isCustomChart`) makes `compose.CustomChart` and is
   checked first, since a custom report's metrics may still carry a type;

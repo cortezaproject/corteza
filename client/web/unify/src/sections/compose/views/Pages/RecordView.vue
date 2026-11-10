@@ -228,6 +228,7 @@ import { evaluatePrefilter, usesRecordVariables } from '@/sections/compose/lib/r
 import { applyPrefillValues } from '@/sections/compose/lib/record-prefill'
 import { isScriptAbort, scriptConstraintMatcher } from '@/sections/compose/lib/script-events'
 import { usePageEditFlag } from '@/sections/compose/lib/record-modal'
+import { recordToolbarButtons } from '@/sections/compose/lib/record-toolbar'
 import { components, useHistoryBack, usePresence, useSaveConflict } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onBeforeUnmount, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -277,6 +278,7 @@ const $SystemAPI = inject('$SystemAPI', null)
 const $Auth = inject('$Auth', {})
 const $eventBus = inject('$eventBus', null)
 const $ScriptBus = inject('$ScriptBus', null)
+const $Settings = inject('$Settings', null)
 
 const { buildExpressionVariables, determineLayout, evaluateBlocks } = usePageVisibility(
   $SystemAPI,
@@ -410,18 +412,13 @@ const mode = ref(routeMode.value)
 
 const isNew = computed(() => mode.value === 'create')
 
-// Button visibility from layout config (all enabled by default when no layout)
-const layoutButtons = computed(() => {
-  const b = layout.value?.config?.buttons ?? {}
-  return {
-    back: b.back?.enabled ?? true,
-    delete: b.delete?.enabled ?? true,
-    clone: b.clone?.enabled ?? true,
-    new: b.new?.enabled ?? true,
-    edit: b.edit?.enabled ?? true,
-    submit: b.submit?.enabled ?? true,
-  }
-})
+// Button visibility from the layout config and the global record-toolbar setting
+const layoutButtons = computed(() =>
+  recordToolbarButtons(
+    layout.value?.config?.buttons,
+    $Settings?.get('compose.ui.record-toolbar', {}),
+  ),
+)
 
 // Show delete button: in view mode if record has permission, or in edit mode for existing record
 const showDeleteButton = computed(() => {

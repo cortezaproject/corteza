@@ -2116,6 +2116,16 @@
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-09-18"
     },
+    "client/web/unify/src/sections/compose/lib/record-toolbar.js": {
+      "h": "602c5ff36c54",
+      "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
+      "t": "2026-11-10"
+    },
+    "client/web/unify/src/sections/compose/lib/record-toolbar.test.js": {
+      "h": "4b54e5b18ef5",
+      "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
+      "t": "2026-11-10"
+    },
     "client/web/unify/src/sections/compose/lib/resource-translations.test.ts": {
       "h": "68486f665e57",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
@@ -2352,9 +2362,9 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/views/Pages/RecordView.vue": {
-      "h": "fca369291b0d",
+      "h": "7ebd415b5379",
       "doc": "client/web/unify/src/sections/compose/views/Pages/RecordView.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-11-10"
     },
     "client/web/unify/src/sections/compose/views/Pages/View.admin-tools.test.js": {
       "h": "cef369fd9e88",
