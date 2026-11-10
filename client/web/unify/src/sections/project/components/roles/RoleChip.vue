@@ -1,8 +1,9 @@
 <template>
   <span
-    class="flex min-w-0 rounded-md border border-surface px-2 py-1.5 text-xs transition-colors"
+    class="flex min-w-0 rounded-md border border-surface px-2 py-1.5 text-xs transition-[opacity,box-shadow]"
     :class="[
       highlighted && 'ring-2 ring-primary',
+      spotlight && !chip.caps.includes(spotlight) && 'opacity-45',
       compact ? 'items-center gap-2' : 'flex-col gap-1.5',
     ]"
     :data-test-id="testId"
@@ -30,7 +31,13 @@
         +{{ chip.overrides }}
       </span>
     </span>
-    <StageCaps :chip="chip" :text="text" :tooltip="tooltip" class="shrink-0" />
+    <StageCaps
+      :chip="chip"
+      :text="text"
+      :tooltip="tooltip"
+      :spotlight="spotlight"
+      class="shrink-0"
+    />
   </span>
 </template>
 
@@ -50,6 +57,8 @@ defineProps({
   text: { type: String, required: true },
   tooltip: { type: String, default: '' },
   highlighted: { type: Boolean, default: false },
+  // A capability lit from the legend: the chip fades when the role lacks it here.
+  spotlight: { type: String, default: '' },
   // Sized to its content, for a row of stages in the list.
   compact: { type: Boolean, default: false },
   testId: { type: String, default: undefined },

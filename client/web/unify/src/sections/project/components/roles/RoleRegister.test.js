@@ -125,6 +125,27 @@ describe('RoleRegister', () => {
     expect(w.find('[data-test-id="companion-banner"]').exists()).toBe(false)
   })
 
+  it('lights a legend capability on every stage chip while hovered', async () => {
+    const w = mountRegister(api, project(), { editable: true })
+    await flushPromises()
+    const chip = () => w.find('[data-test-id="role-chip-builder-context"]')
+    const tag = cap => chip().find(`[data-test-id="role-chip-cap-${cap}"]`)
+
+    await w.find('[data-test-id="roles-legend-grant"]').trigger('mouseenter')
+    expect(chip().classes()).toContain('opacity-45')
+    expect(tag('read').classes()).toContain('opacity-15')
+    expect(tag('grant').classes()).toContain('opacity-60')
+
+    await w.find('[data-test-id="roles-legend-read"]').trigger('mouseenter')
+    expect(chip().classes()).not.toContain('opacity-45')
+    expect(tag('read').classes().join(' ')).toContain('--p-primary-color')
+    expect(tag('edit').classes()).toContain('opacity-15')
+
+    await w.find('[data-test-id="roles-legend-read"]').trigger('mouseleave')
+    expect(w.findAll('.opacity-15')).toHaveLength(0)
+    expect(w.findAll('.opacity-45')).toHaveLength(0)
+  })
+
   it('rings the stages where a role may do what the filter asks', async () => {
     const w = mountRegister(api, project(), { editable: true })
     await flushPromises()

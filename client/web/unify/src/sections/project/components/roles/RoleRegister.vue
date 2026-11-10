@@ -24,7 +24,18 @@
           class="flex items-center gap-3 flex-wrap text-xs text-muted-color"
           data-test-id="roles-legend"
         >
-          <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1.5">
+          <span
+            v-for="cap in CAPS"
+            :key="cap"
+            tabindex="0"
+            class="inline-flex items-center gap-1.5 rounded px-1 py-0.5 cursor-default transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            :class="spotlight === cap && 'bg-emphasis text-color'"
+            :data-test-id="`roles-legend-${cap}`"
+            @mouseenter="spotlight = cap"
+            @mouseleave="spotlight = ''"
+            @focus="spotlight = cap"
+            @blur="spotlight = ''"
+          >
             <span
               class="size-[22px] shrink-0 grid place-items-center rounded-[3px] bg-[var(--p-button-success-background)] text-[0.625rem] font-bold leading-none text-[var(--p-button-success-color)]"
               aria-hidden="true"
@@ -86,6 +97,7 @@
                 :text="chipText(chipFor(r.capabilities, stage))"
                 :tooltip="chipTooltip(r.capabilities, stage)"
                 :highlighted="cellMatches(r, stage)"
+                :spotlight="spotlight"
                 compact
                 :test-id="`role-cell-${r.role}-${stage}`"
               />
@@ -210,6 +222,7 @@
               :text="chipText(chipFor(r.capabilities, stage))"
               :tooltip="chipTooltip(r.capabilities, stage)"
               :highlighted="cellMatches(r, stage)"
+              :spotlight="spotlight"
               :test-id="`role-chip-${r.role}-${stage}`"
             />
           </div>
@@ -389,6 +402,8 @@ const emptyState = computed(() => {
 // stage that answers it is ringed, and the stage asked about is marked as a
 // column of the list.
 const filter = ref({ cap: '', stage: '' })
+// The capability hovered or focused in the legend, lit on every stage chip.
+const spotlight = ref('')
 const filters = computed(() => [
   {
     key: 'cap',
