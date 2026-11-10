@@ -22,49 +22,47 @@
         <i class="pi pi-arrow-left text-xs" aria-hidden="true" />
         {{ $t(`${BASE}.back`, { stage: stageName(stageKey) }) }}
       </RouterLink>
-      <GatePanel
-        v-if="shownGate"
-        :key="shownGate.key"
-        embedded
-        :project="project"
-        :editable="editable"
-        :gate="shownGate"
-      />
-
-      <CPanel
-        v-if="sectionGates.length"
-        :class="{ 'mt-4': shownGate }"
-        :title="$t(`${BASE}.sections.title`)"
-        :description="$t(`${BASE}.sections.lead`, { stage: stageName(stageKey) })"
-        data-test-id="signoff-sections"
+      <!-- The section gates sit in the gate's main column, under its requests;
+           with no stage gate, in a body's main column of their own -->
+      <component
+        :is="shownGate ? GatePanel : PanelBody"
+        :key="shownGate?.key || 'sections'"
+        v-bind="shownGate ? { embedded: true, project, editable, gate: shownGate } : {}"
       >
-        <ul class="flex flex-col divide-y divide-surface">
-          <li v-for="g in sectionGates" :key="g.key">
-            <RouterLink
-              :to="gateRoute(project.projectID, g.key)"
-              class="flex items-center gap-3 py-2.5 px-1 rounded-lg hover:bg-emphasis"
-              :class="{ 'bg-emphasis': focused?.key === g.key }"
-              :aria-current="focused?.key === g.key ? 'true' : undefined"
-              :data-test-id="`signoff-section-${g.key}`"
-              :data-state="g.state"
-            >
-              <CEntityLabel
-                lift
-                size="sm"
-                class="flex-1 min-w-0"
-                :icon="sectionLook(g.key)?.icon"
-                :hue="sectionLook(g.key)?.hue || 'gray'"
-                :title="gateTitle(g.key)"
-                :subtitle="metaOf(g) || signedLine(g)"
-              />
-              <StatusPill :tone="GATE_STATE_TONE[g.state]" :icon="GATE_STATE_ICON[g.state]">
-                {{ stateLabel(g.state) }}
-              </StatusPill>
-              <i class="pi pi-angle-right text-muted-color" aria-hidden="true" />
-            </RouterLink>
-          </li>
-        </ul>
-      </CPanel>
+        <CPanel
+          v-if="sectionGates.length"
+          :title="$t(`${BASE}.sections.title`)"
+          :description="$t(`${BASE}.sections.lead`, { stage: stageName(stageKey) })"
+          data-test-id="signoff-sections"
+        >
+          <ul class="flex flex-col divide-y divide-surface">
+            <li v-for="g in sectionGates" :key="g.key">
+              <RouterLink
+                :to="gateRoute(project.projectID, g.key)"
+                class="flex items-center gap-3 py-2.5 px-1 rounded-lg hover:bg-emphasis"
+                :class="{ 'bg-emphasis': focused?.key === g.key }"
+                :aria-current="focused?.key === g.key ? 'true' : undefined"
+                :data-test-id="`signoff-section-${g.key}`"
+                :data-state="g.state"
+              >
+                <CEntityLabel
+                  lift
+                  size="sm"
+                  class="flex-1 min-w-0"
+                  :icon="sectionLook(g.key)?.icon"
+                  :hue="sectionLook(g.key)?.hue || 'gray'"
+                  :title="gateTitle(g.key)"
+                  :subtitle="metaOf(g) || signedLine(g)"
+                />
+                <StatusPill :tone="GATE_STATE_TONE[g.state]" :icon="GATE_STATE_ICON[g.state]">
+                  {{ stateLabel(g.state) }}
+                </StatusPill>
+                <i class="pi pi-angle-right text-muted-color" aria-hidden="true" />
+              </RouterLink>
+            </li>
+          </ul>
+        </CPanel>
+      </component>
     </template>
   </div>
 </template>
@@ -88,6 +86,7 @@ import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
+import PanelBody from '../shared/PanelBody.vue'
 import GatePanel from './GatePanel.vue'
 
 // A stage's Sign-off: the stage's own approval gate, raised, signed and sent

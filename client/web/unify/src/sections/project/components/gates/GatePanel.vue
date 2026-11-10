@@ -104,6 +104,9 @@
             :faded="n > 0"
           />
         </CPanel>
+
+        <!-- What the page adds under the requests -->
+        <slot />
       </div>
 
       <template #aside>
@@ -184,7 +187,8 @@ import RequestEntry from './RequestEntry.vue'
 // signed for which role, who signs it and the rules they sign by. Requesting,
 // signing and sending back sit in its header: an item header with a way back,
 // or, `embedded` in a stage's Sign-off, a card heading the gate that also
-// says what it covers.
+// says what it covers. The default slot lands in the main column, under the
+// requests.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
