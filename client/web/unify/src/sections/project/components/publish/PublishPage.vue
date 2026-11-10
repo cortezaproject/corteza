@@ -200,7 +200,7 @@
                 :data-state="g.state"
               >
                 <i :class="stageByKey(g.key)?.icon" class="text-muted-color" />
-                <span class="flex-1 text-color">{{ stageName(g.key) }}</span>
+                <span class="flex-1 text-color">{{ gateName(g.key) }}</span>
                 <StatusPill :tone="GATE_STATE_TONE[g.state]" :icon="GATE_STATE_ICON[g.state]">
                   {{ $t(`${G}.states.${g.state}`) }}
                 </StatusPill>
@@ -265,7 +265,7 @@
       v-model:visible="requestOpen"
       :title="$t(`${P}.approval.dialogTitle`)"
       :lead="
-        $t(`${P}.approval.dialogLead`, { gates: toRequest.map(g => stageName(g.key)).join(', ') })
+        $t(`${P}.approval.dialogLead`, { gates: toRequest.map(g => gateName(g.key)).join(', ') })
       "
       :note-label="$t(`${G}.dialog.raise.note`)"
       :confirm-label="$t(`${P}.approval.request`, { count: toRequest.length }, toRequest.length)"
@@ -330,7 +330,7 @@ const { CEmptyState, CInputSelect, CLoadingState, CPanel, CStepNumber, CTypeChip
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
-const { stageName, sectionName } = useRoleText()
+const { stageName, sectionName, gateName } = useRoleText()
 
 const loading = ref(true)
 const failed = ref(false)

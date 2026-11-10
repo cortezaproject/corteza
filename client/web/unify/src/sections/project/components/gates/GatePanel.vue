@@ -171,7 +171,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGates } from '../../composables/useGates'
 import { useRoleText } from '../../composables/useRoleText'
-import { GATE_STATE_ICON, GATE_STATE_TONE, stageOfGate } from '../../config/gates'
+import { GATE_STATE_ICON, GATE_STATE_TONE, sectionOfGate, stageOfGate } from '../../config/gates'
 import { roleLook } from '../../config/projectRoles'
 import { stageByKey } from '../../config/stages'
 import PanelBody from '../shared/PanelBody.vue'
@@ -197,7 +197,7 @@ defineEmits(['close'])
 const BASE = 'project.console.gates'
 
 const { CCount, CEmptyState, CEntityLabel, CPanel } = components
-const { t, te } = useI18n()
+const { t } = useI18n()
 const { roleName } = useRoleText()
 
 const WARN = hue('red').text
@@ -209,6 +209,7 @@ const {
   dialog,
   userName,
   gateTitle,
+  gateText,
   stateLabel,
   signedLine,
   holders,
@@ -224,16 +225,14 @@ const {
   () => props.editable,
 )
 
-const stage = computed(() => stageByKey(stageOfGate(props.gate.key)))
+// The stage the gate is on, or its section; its icon and hue head the gate.
+const stage = computed(() => {
+  const st = stageByKey(stageOfGate(props.gate.key))
+  return st?.sections.find(s => s.key === sectionOfGate(props.gate.key)) || st
+})
 
-// What the gate covers and on what basis; a section without its own text says
-// so by its stage's.
-const catalogue = part =>
-  te(`${BASE}.catalogue.${props.gate.key}.${part}`)
-    ? t(`${BASE}.catalogue.${props.gate.key}.${part}`)
-    : t(`${BASE}.catalogue.${stageOfGate(props.gate.key)}.${part}`)
-const blurb = computed(() => catalogue('blurb'))
-const basis = computed(() => catalogue('basis'))
+const blurb = computed(() => gateText(props.gate.key, 'blurb'))
+const basis = computed(() => gateText(props.gate.key, 'basis'))
 
 const requests = computed(() => (view.value?.requests || []).filter(r => r.gate === props.gate.key))
 

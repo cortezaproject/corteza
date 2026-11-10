@@ -184,7 +184,7 @@ export const checkRows = (t, words, draft) => {
         ? noGrant
             .slice(0, 3)
             .map(g =>
-              t(`${C}.grant.on`, { role: words.roleName(g.role), area: words.stageName(g.key) }),
+              t(`${C}.grant.on`, { role: words.roleName(g.role), area: words.gateName(g.key) }),
             )
             .join(' · ')
         : t(`${C}.grant.ok`),

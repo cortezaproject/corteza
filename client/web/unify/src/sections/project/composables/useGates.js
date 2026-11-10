@@ -2,8 +2,7 @@ import { reactive, ref, computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { readableError } from '../companion/shell'
 import { changeTypeOf } from '../config/approvals'
-import { canRaise, canSign, sectionOfGate, stageOfGate } from '../config/gates'
-import { stageByKey } from '../config/stages'
+import { canRaise, canSign, stageOfGate } from '../config/gates'
 import { useConsoleStore } from '../stores/console'
 import { formatDate } from '../utils/time'
 import { useRoleText } from './useRoleText'
@@ -15,10 +14,10 @@ const BASE = 'project.console.gates'
 // the note dialog those actions go through. `project` and `editable` are
 // getters, read when used.
 export function useGates(project, editable) {
-  const { t, locale } = useI18n()
+  const { t, te, locale } = useI18n()
   const $toast = inject('$toast', null)
   const store = useConsoleStore()
-  const { roleName, stageName } = useRoleText()
+  const { roleName, gateName } = useRoleText()
 
   const view = computed(() => store.gatesFor(project()))
   const roles = computed(() => store.rolesFor(project()))
@@ -28,12 +27,14 @@ export function useGates(project, editable) {
   const userName = id => store.userById(id)?.name || String(id)
   const when = iso => formatDate(iso, locale.value)
 
-  // A stage's gate by the stage's name, a section's by the section's.
-  const gateTitle = key => {
-    const section = sectionOfGate(key)
-    const s = section && stageByKey(stageOfGate(key))?.sections.find(x => x.key === section)
-    return s ? t(s.labelKey) : stageName(stageOfGate(key))
-  }
+  const gateTitle = key => gateName(key)
+
+  // What a gate covers (`blurb`) or its basis (`basis`); a section without its
+  // own text says so by its stage's.
+  const gateText = (key, part) =>
+    te(`${BASE}.catalogue.${key}.${part}`)
+      ? t(`${BASE}.catalogue.${key}.${part}`)
+      : t(`${BASE}.catalogue.${stageOfGate(key)}.${part}`)
 
   const stateLabel = state => t(`${BASE}.states.${state}`)
 
@@ -214,6 +215,7 @@ export function useGates(project, editable) {
     userName,
     when,
     gateTitle,
+    gateText,
     stateLabel,
     signedLine,
     holders,

@@ -68,6 +68,12 @@ describe('gate keys', () => {
     expect(orderGateKeys(['govern', 'setup', 'setup'])).toEqual(['setup', 'govern', 'comply'])
   })
 
+  it('puts each section gate after its stage, in the console order of its sections', () => {
+    expect(
+      orderGateKeys(['build.agents', 'govern', 'build.dataLayer', 'context.policies']),
+    ).toEqual(['context.policies', 'build.dataLayer', 'build.agents', 'govern', 'comply'])
+  })
+
   it('reads the regime a set corresponds to', () => {
     expect(regimeOf(['comply'])).toBe('publication')
     expect(regimeOf(['setup', 'govern'])).toBe('category')
@@ -79,6 +85,13 @@ describe('signatories', () => {
   it("takes the stage's roles, or the one role named", () => {
     expect(signatoriesOf('context', {})).toEqual(['governance-owner', 'data-protection-officer'])
     expect(signatoriesOf('comply', { signatory: 'builder' })).toEqual(['builder'])
+  })
+
+  it("gives a section its own roles where it names them, else its stage's", () => {
+    expect(signatoriesOf('build.dataLayer', {})).toEqual(['data-protection-officer'])
+    expect(signatoriesOf('context.policies', {})).toEqual(['executive-authority'])
+    expect(signatoriesOf('build.pages', {})).toEqual(signatoriesOf('build', {}))
+    expect(signatoriesOf('build.dataLayer', { signatory: 'builder' })).toEqual(['builder'])
   })
 
   it('counts the quorum against the named roles', () => {

@@ -23,6 +23,11 @@ export function useRoleText() {
 
   const stageName = stage => t(stageByKey(stage)?.labelKey || stage)
   const sectionName = section => t(`project.console.sections.${section}`)
+  // A gate by what it is on: a stage, or "Stage › Section".
+  const gateName = key => {
+    const [stage, section] = String(key).split('.')
+    return section ? `${stageName(stage)} › ${sectionName(section)}` : stageName(stage)
+  }
   const capName = cap => t(capLabelKey(cap))
   const capsText = caps => listCaps(caps, capName, t('project.console.roles.nothing'))
 
@@ -69,6 +74,7 @@ export function useRoleText() {
     roleBlurb,
     stageName,
     sectionName,
+    gateName,
     capName,
     chipText,
     chipTooltip,

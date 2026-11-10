@@ -430,6 +430,11 @@ console:
     sections:
       title: Section gates
       lead: Gates on sections of {stage}. Each is raised and signed on its own section.
+    back: All of {stage}'s sign-off
+    section:
+      pill: 'Sign-off · {state}'
+      record: The sign-off record of {gate}
+      signs: 'Signers: {roles} · {needs}'
   gates:
     lead: Nothing on {project} reaches production until every gate below is signed for the version as it stands. Who may ask for a sign-off and who may give one is set on each role in "Project roles and members".
     counts: '{signed} of {total} gates signed'
@@ -470,9 +475,18 @@ console:
       context:
         blurb: The stated purpose, the policies, and the data this system is permitted to learn from.
         basis: ISO 42001 6.1.2 · AI Act Art. 9 · Art. 10
+        policies:
+          blurb: A policy is approved at the level that owns it, and re-approved when its clauses change.
+          basis: ISO 42001 A.2.2 · 5.2
       build:
         blurb: The system as built — modules, agents, pages, and the access each of them holds.
         basis: ISO 42001 8.3 · A.6.2 · AI Act Art. 11 · Annex IV
+        dataLayer:
+          blurb: A field holding personal data cannot reach production until the Data Protection Officer has seen it.
+          basis: AI Act Art. 10(2) · GDPR Art. 35 · ISO 42001 A.7.2
+        agents:
+          blurb: Activating an agent that may write, or reach a connection, is a decision of its own.
+          basis: AI Act Art. 14 · ISO 42001 A.9.3
       govern:
         blurb: Risk scenarios, monitoring rules, and the human oversight actually designed into operation.
         basis: ISO 42001 6.1.3 · AI Act Art. 9 · Art. 14

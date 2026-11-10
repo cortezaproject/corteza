@@ -1,4 +1,16 @@
-import { appReady, byTestId, expect, fillsOnHover, test, watchForCrashes } from '../../fixtures'
+import {
+  appReady,
+  BASE_URL,
+  byTestId,
+  expect,
+  fillsOnHover,
+  signIn,
+  SIGNED_OUT,
+  STORAGE_STATE,
+  test,
+  watchForCrashes,
+} from '../../fixtures'
+import { addOwnerAndBuilder, removeProject } from './_members'
 
 // Setup › Approval Gates (components/gates) shows its gates as cards or as a
 // list from the header's toggle; the choice holds across a reload, and a row
@@ -6,7 +18,9 @@ import { appReady, byTestId, expect, fillsOnHover, test, watchForCrashes } from 
 // in Setup's `panel` query lands there too. A stage's Sign-off holds its own
 // gate and a row per gate on one of its sections, which opens that section,
 // and the stage's menu lists it under its own heading with the gates' state.
-// The project is made and removed here, through the API.
+// A section's own gate is raised by one person and signed by another in a
+// band under the section's title, and its nav row and the Sign-off follow.
+// The projects and members are made and removed here, through the API.
 
 const STAMP = Date.now()
 
@@ -86,5 +100,69 @@ test.describe('Setup › Approval Gates as a list', () => {
     await expect(byTestId(page, 'signoff-none')).toBeVisible()
     await expect(byTestId(page, 'section-signoff')).toHaveCount(0)
     expect(crashes).toEqual([])
+  })
+})
+
+test.describe.serial("a section's own gate", () => {
+  test.use({ storageState: SIGNED_OUT })
+
+  const OWNER = `e2e-gate-owner-${STAMP}@local.dev`
+  const BUILDER = `e2e-gate-builder-${STAMP}@local.dev`
+  const PASSWORD = `Members-${STAMP}!A1`
+  const KEY = 'build.agents'
+  let projectID = ''
+  const userIDs: string[] = []
+
+  test.beforeAll(async ({ api }) => {
+    const project = await api.system('projectCreate', {
+      handle: `e2e_section_gate_${STAMP}`,
+      meta: { name: `e2e section gate ${STAMP}` },
+    })
+    projectID = project.projectID
+    await addOwnerAndBuilder(
+      api,
+      projectID,
+      { owner: OWNER, builder: BUILDER, password: PASSWORD },
+      userIDs,
+    )
+    await api.system('projectUpdateGates', { projectID, keys: [KEY], quorum: 'all' })
+  })
+
+  test.afterAll(async ({ api }) => {
+    await removeProject(api, projectID, userIDs)
+  })
+
+  test('is raised and signed in the band under its title', async ({ page, browser }) => {
+    const admin = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+    const adminPage = await admin.newPage()
+    await adminPage.goto(`/projects/${projectID}/build/agents`)
+    await appReady(adminPage)
+    const band = byTestId(adminPage, `section-gate-${KEY}`)
+    await expect(band).toHaveAttribute('data-state', 'not-requested')
+    await expect(byTestId(adminPage, 'section-gate-line')).toContainText('Governance owner')
+    await byTestId(adminPage, `gate-raise-${KEY}`).click()
+    await byTestId(adminPage, 'gate-note-input').fill(`Two agents may now write ${STAMP}`)
+    await byTestId(adminPage, 'gate-note-confirm').click()
+    await expect(band).toHaveAttribute('data-state', 'awaiting')
+    await admin.close()
+
+    await signIn(page.context(), OWNER, PASSWORD)
+    await page.goto(`/projects/${projectID}/build/agents`)
+    await appReady(page)
+    const owned = byTestId(page, `section-gate-${KEY}`)
+    await expect(owned).toHaveAttribute('data-state', 'awaiting')
+    await expect(byTestId(page, 'section-mark-agents')).toHaveAttribute('data-state', 'awaiting')
+    await byTestId(page, `gate-sign-${KEY}`).click()
+    await byTestId(page, 'gate-note-input').fill('Reviewed the write access')
+    await byTestId(page, 'gate-note-confirm').click()
+    await expect(owned).toHaveAttribute('data-state', 'signed')
+    await expect(byTestId(page, 'section-mark-agents')).toHaveAttribute('data-state', 'signed')
+
+    await byTestId(page, 'section-gate-state').click()
+    await expect(page).toHaveURL(
+      new RegExp(`/projects/${projectID}/build/signoff\\?gate=build\\.agents$`),
+    )
+    await expect(byTestId(page, `gate-head-${KEY}`)).toBeVisible()
+    await expect(byTestId(page, 'gate-panel-requests')).toContainText('Reviewed the write access')
   })
 })

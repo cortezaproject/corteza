@@ -243,4 +243,23 @@ describe('SectionNav', () => {
     expect(desk.get('[data-test-id="section-count-triage"]').attributes('data-tone')).toBe('purple')
     expect(desk.get('[data-test-id="section-count-my"]').attributes('data-tone')).toBe('neutral')
   })
+
+  // A row with a mark ends in it: its icon, tone and name.
+  it('ends a marked row in its mark', () => {
+    const wrapper = mountNav({
+      marks: {
+        agents: {
+          state: 'awaiting',
+          icon: 'pi pi-clock',
+          tone: 'text-amber-600',
+          label: 'Awaiting',
+        },
+      },
+    })
+    const mark = wrapper.get('[data-test-id="section-agents"] [data-test-id="section-mark-agents"]')
+    expect(mark.attributes('data-state')).toBe('awaiting')
+    expect(mark.attributes('aria-label')).toBe('Awaiting')
+    expect(mark.classes()).toEqual(expect.arrayContaining(['pi-clock', 'text-amber-600']))
+    expect(wrapper.find('[data-test-id="section-mark-dataLayer"]').exists()).toBe(false)
+  })
 })

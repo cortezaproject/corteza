@@ -13,17 +13,27 @@
     </CEmptyState>
 
     <template v-else>
+      <RouterLink
+        v-if="focused"
+        :to="{ query: {} }"
+        class="self-start mb-3 inline-flex items-center gap-2 text-sm text-muted-color hover:text-color"
+        data-test-id="signoff-back"
+      >
+        <i class="pi pi-arrow-left text-xs" aria-hidden="true" />
+        {{ $t(`${BASE}.back`, { stage: stageName(stageKey) }) }}
+      </RouterLink>
       <GatePanel
-        v-if="stageGate"
+        v-if="shownGate"
+        :key="shownGate.key"
         embedded
         :project="project"
         :editable="editable"
-        :gate="stageGate"
+        :gate="shownGate"
       />
 
       <CPanel
         v-if="sectionGates.length"
-        :class="{ 'mt-4': stageGate }"
+        :class="{ 'mt-4': shownGate }"
         :title="$t(`${BASE}.sections.title`)"
         :description="$t(`${BASE}.sections.lead`, { stage: stageName(stageKey) })"
         data-test-id="signoff-sections"
@@ -33,6 +43,8 @@
             <RouterLink
               :to="gateRoute(project.projectID, g.key)"
               class="flex items-center gap-3 py-2.5 px-1 rounded-lg hover:bg-emphasis"
+              :class="{ 'bg-emphasis': focused?.key === g.key }"
+              :aria-current="focused?.key === g.key ? 'true' : undefined"
               :data-test-id="`signoff-section-${g.key}`"
               :data-state="g.state"
             >
@@ -80,8 +92,9 @@ import GatePanel from './GatePanel.vue'
 
 // A stage's Sign-off: the stage's own approval gate, raised, signed and sent
 // back here, and a row for each gate on one of its sections, which opens that
-// section, where it is signed. Readers see it all; the actions show only to
-// those who may take them.
+// section, where it is signed. A section gate's record shows in the stage
+// gate's place while the `gate` query names it. Readers see it all; the
+// actions show only to those who may take them.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -111,6 +124,11 @@ const gates = computed(() =>
 )
 const stageGate = computed(() => gates.value.find(g => g.key === stageKey.value) || null)
 const sectionGates = computed(() => gates.value.filter(g => sectionOfGate(g.key)))
+// A section gate's record, when the `gate` query names one; else the stage's own.
+const focused = computed(
+  () => sectionGates.value.find(g => g.key === String(route.query.gate || '')) || null,
+)
+const shownGate = computed(() => focused.value || stageGate.value)
 
 const sectionLook = key =>
   stageByKey(stageOfGate(key))?.sections.find(s => s.key === sectionOfGate(key)) || null

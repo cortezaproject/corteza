@@ -275,7 +275,7 @@ const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CSegmented, 
   components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
-const { roleName, stageName } = useRoleText()
+const { roleName, gateName } = useRoleText()
 const { openId, open, close } = useOpenPanel()
 
 const deskVersion = computed(() =>
@@ -371,7 +371,7 @@ const filterSpecs = computed(() =>
       all: t(`${INBOX}.any.gate`),
       options: uniq(items.value.map(r => r.gate)).map(value => ({
         value,
-        label: stageName(value),
+        label: gateName(value),
       })),
     },
     props.allVersions &&
@@ -421,13 +421,13 @@ const shown = computed(() =>
   scoped.value.filter(
     r =>
       passes(r, filter.value) &&
-      textMatches(query.value, r.note, stageName(r.gate), userName(r.requestedBy)),
+      textMatches(query.value, r.note, gateName(r.gate), userName(r.requestedBy)),
   ),
 )
 
 const userName = id => store.userById(id)?.name || String(id)
 const when = iso => formatDate(iso, locale.value)
-const gateTitle = key => stageName(key)
+const gateTitle = key => gateName(key)
 
 const holders = (role, item) => rolesOf(item).find(r => r.role === role)?.userIDs || []
 const { linesOf } = useApprovalLines(holders)

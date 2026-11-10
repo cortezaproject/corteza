@@ -15,6 +15,7 @@ const words = {
   roleName: r => `<${r}>`,
   stageName: s => s,
   sectionName: s => s,
+  gateName: k => k,
 }
 
 const view = settings => ({

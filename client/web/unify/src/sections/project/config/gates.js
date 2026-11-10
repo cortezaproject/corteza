@@ -1,4 +1,4 @@
-import { areaCaps, roleCan, STAGE_KEYS } from './projectRoles'
+import { areaCaps, roleCan, sectionsOf, STAGE_KEYS } from './projectRoles'
 
 // Approval gates: which stages of a version, and which sections of a stage,
 // need sign-off before it can be published, and who signs each; a gate key is
@@ -7,8 +7,12 @@ import { areaCaps, roleCan, STAGE_KEYS } from './projectRoles'
 
 export const REQUIRED_GATE = 'comply'
 
-// The roles appropriate to each stage.
+// The roles appropriate to each stage, and to the sections that name their
+// own; any other section is signed by its stage's.
 const SIGNATORIES = {
+  'build.dataLayer': ['data-protection-officer'],
+  'build.agents': ['governance-owner'],
+  'context.policies': ['executive-authority'],
   setup: ['executive-authority', 'governance-owner'],
   context: ['governance-owner', 'data-protection-officer'],
   build: ['governance-owner'],
@@ -54,14 +58,20 @@ export const gateRoute = (projectId, key) => ({
   },
 })
 
-// Keys deduplicated, comply added, in stage order.
+// Keys deduplicated, comply added, in console order: each stage, then the
+// sections inside it.
 export const orderGateKeys = keys => {
   const set = new Set([...(keys || []), REQUIRED_GATE])
-  return STAGE_KEYS.filter(stage => set.has(stage))
+  return STAGE_KEYS.flatMap(stage => [
+    stage,
+    ...sectionsOf(stage).map(s => `${stage}.${s}`),
+  ]).filter(key => set.has(key))
 }
 
 export const signatoriesOf = (key, settings) =>
-  settings?.signatory ? [settings.signatory] : [...(SIGNATORIES[key] || [])]
+  settings?.signatory
+    ? [settings.signatory]
+    : [...(SIGNATORIES[key] || SIGNATORIES[stageOfGate(key)] || [])]
 
 export const neededOf = (count, quorum) =>
   quorum === 'one' ? Math.min(1, count) : quorum === 'two' ? Math.min(2, count) : count

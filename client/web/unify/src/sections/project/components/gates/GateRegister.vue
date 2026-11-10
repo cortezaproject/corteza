@@ -247,6 +247,7 @@ const failed = ref(false)
 const {
   view: gateView,
   gateTitle,
+  gateText,
   stateLabel,
   signedLine,
   signatoryLabel,
@@ -283,9 +284,9 @@ watch(
 // A stepper circle's icon: the state's.
 const statusIcon = state => STEP_ICON[state] || GATE_STATE_ICON[state] || 'pi pi-minus'
 
-const blurbOf = key => t(`${BASE}.catalogue.${key}.blurb`)
+const blurbOf = key => gateText(key, 'blurb')
 
-const basisOf = key => t(`${BASE}.catalogue.${key}.basis`)
+const basisOf = key => gateText(key, 'basis')
 
 // One step per stage, read across every gate on it: signed only once all
 // of them are. The circle shows the state; the stage's own icon sits by its

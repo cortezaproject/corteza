@@ -97,6 +97,13 @@
               />
             </template>
             <template #toolbar>
+              <!-- The section's own approval gate, signed here -->
+              <SectionGate
+                v-if="sectionGate && !restricted"
+                :project="project"
+                :editable="isDraft"
+                :gate="sectionGate"
+              />
               <!-- A register's toolbar, under the title in the same card -->
               <div id="pane-toolbar" class="empty:hidden" />
             </template>
@@ -182,6 +189,7 @@ import TopbarActions from '../components/TopbarActions.vue'
 import OperationsMenu from '../components/OperationsMenu.vue'
 import ViewMenu from '../components/ViewMenu.vue'
 import CompanionModal from '../companion/CompanionModal.vue'
+import SectionGate from '../components/gates/SectionGate.vue'
 import { useViewMode } from '../composables/useViewMode'
 import {
   itemIsOpen,
@@ -192,7 +200,13 @@ import {
   sectionIsChainWide,
 } from '../config/sectionBodies'
 import { rolesHeldBy, waitsOn } from '../config/approvals'
-import { GATE_STATE_ICON, gateRoute, stageGateState } from '../config/gates'
+import {
+  GATE_STATE_ICON,
+  gateRoute,
+  sectionOfGate,
+  stageGateState,
+  stageOfGate,
+} from '../config/gates'
 import { projectIcon, projectTile } from '../config/projects'
 import { userReads } from '../config/projectRoles'
 import {
@@ -416,7 +430,16 @@ const approvalsWaiting = computed(() => {
   ).length
 })
 
-// The Sign-off row's mark: the stage's gate standing.
+// The section's own approval gate, signed in its header.
+const sectionGate = computed(
+  () =>
+    store
+      .gatesFor(project.value)
+      ?.gates.find(g => g.key === `${stageKey.value}.${sectionKey.value}`) || null,
+)
+
+// The marks at the end of a section's row: the Sign-off's the stage's gate
+// standing, a gated section's its own gate's.
 const MARK_TONE = {
   signed: hue('teal').text,
   awaiting: hue('amber').text,
@@ -424,16 +447,20 @@ const MARK_TONE = {
   lapsed: hue('rose').text,
   'not-requested': 'text-muted-color',
 }
+const markOf = state => ({
+  state,
+  icon: GATE_STATE_ICON[state],
+  tone: MARK_TONE[state],
+  label: t(`project.console.gates.states.${state}`),
+})
 const marks = computed(() => {
-  const state = signoffState.value
-  if (state === 'none') return {}
+  if (signoffState.value === 'none') return {}
+  const gates = (store.gatesFor(project.value)?.gates || []).filter(
+    g => stageOfGate(g.key) === stageKey.value && sectionOfGate(g.key),
+  )
   return {
-    signoff: {
-      state,
-      icon: GATE_STATE_ICON[state],
-      tone: MARK_TONE[state],
-      label: t(`project.console.gates.states.${state}`),
-    },
+    ...Object.fromEntries(gates.map(g => [sectionOfGate(g.key), markOf(g.state)])),
+    signoff: markOf(signoffState.value),
   }
 })
 
