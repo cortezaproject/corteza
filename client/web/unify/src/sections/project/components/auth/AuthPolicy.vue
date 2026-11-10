@@ -26,7 +26,6 @@
           class="flex items-start gap-3 px-4 py-3 border-b border-surface last:border-b-0 transition-colors hover:bg-emphasis"
           :data-test-id="`auth-signIn-${m.key}`"
         >
-          <CIconTile :icon="m.icon" :hue="m.on ? 'blue' : 'gray'" tile="soft" size="sm" />
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-sm font-semibold">{{ $t(`${BASE}.signIn.${m.key}.label`) }}</span>
@@ -178,7 +177,7 @@ defineProps({
 
 defineOptions({ inheritAttrs: false })
 
-const { CCardGrid, CEmptyState, CIconTile, CPanel, CPill } = components
+const { CCardGrid, CEmptyState, CPanel, CPill } = components
 
 const BASE = 'project.console.auth'
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
@@ -232,9 +231,8 @@ const period = seconds => {
 const methods = computed(() => {
   const p = policy.value
   const sso = p.providers.length > 0
-  const factor = (key, icon, extra = {}) => ({
+  const factor = (key, extra = {}) => ({
     key,
-    icon,
     on: p.factors[key] !== 'off',
     tag: p.factors[key] === 'off' ? '' : t(`${BASE}.signIn.${p.factors[key]}`),
     tagTone: p.factors[key] === 'required' ? 'positive' : 'neutral',
@@ -246,13 +244,11 @@ const methods = computed(() => {
   return [
     {
       key: 'password',
-      icon: 'pi pi-shield',
       on: p.password,
       note: t(`${BASE}.signIn.password.note`),
     },
     {
       key: 'sso',
-      icon: 'pi pi-building',
       on: sso,
       tag: t(`${BASE}.signIn.sso.tag`),
       tagTone: 'neutral',
@@ -263,8 +259,8 @@ const methods = computed(() => {
           : t(`${BASE}.signIn.sso.noProvider`),
       ].join(' '),
     },
-    factor('totp', 'pi pi-mobile'),
-    factor('emailOTP', 'pi pi-envelope', { valid: period(p.emailCodeSeconds) }),
+    factor('totp'),
+    factor('emailOTP', { valid: period(p.emailCodeSeconds) }),
   ]
 })
 
