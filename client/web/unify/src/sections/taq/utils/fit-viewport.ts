@@ -17,19 +17,16 @@ import { ADD_TRIGGER_GAP, NODE_DIMENSIONS } from './flow-constants'
 
 export const FIT_PAD = 32
 export const FIT_MIN_ZOOM = 0.2
-// A TAQ opens at no more than 100%, so its steps read at the picker's size;
-// the fit button may zoom a small flow in to fill the canvas.
-export const FIT_OPEN_MAX_ZOOM = 1
 export const FIT_MAX_ZOOM = 1.5
 
 // The viewport that fits `bounds` (the flow, in flow coordinates) into the part
-// of the canvas `area` leaves uncovered, padded, never past `maxZoom` nor
+// of the canvas `area` leaves uncovered, padded, never past FIT_MAX_ZOOM nor
 // below FIT_MIN_ZOOM; a flow too large even then starts at the area's top left.
-export function fitViewport(bounds: Rect, area: FitArea, maxZoom = FIT_MAX_ZOOM) {
+export function fitViewport(bounds: Rect, area: FitArea) {
   const width = area.width - area.right - 2 * FIT_PAD
   const height = area.height - area.top - 2 * FIT_PAD
   const zoom = Math.min(
-    maxZoom,
+    FIT_MAX_ZOOM,
     Math.max(FIT_MIN_ZOOM, Math.min(width / bounds.width, height / bounds.height)),
   )
   return {

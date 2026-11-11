@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { FIT_OPEN_MAX_ZOOM, FIT_PAD, fitViewport, withAddTrigger } from './fit-viewport'
+import { FIT_PAD, fitViewport, withAddTrigger } from './fit-viewport'
 
 // Fitting places the flow in the canvas left uncovered by the top-left cards
 // and the open side panels.
@@ -34,13 +34,6 @@ describe('fitViewport', () => {
     const s = screen(small, v)
     expect((s.left + s.right) / 2).toBeCloseTo((1000 - 400) / 2)
     expect((s.top + s.bottom) / 2).toBeCloseTo(200 + (800 - 200) / 2)
-  })
-
-  it('opens a small flow at no more than 100%', () => {
-    const tiny = { x: 0, y: 0, width: 100, height: 50 }
-    const area = { width: 1000, height: 800, top: 0, right: 0 }
-    expect(fitViewport(tiny, area).zoom).toBe(1.5)
-    expect(fitViewport(tiny, area, FIT_OPEN_MAX_ZOOM).zoom).toBe(1)
   })
 
   it('zooms out below 50% for a flow that needs it, but not past 20%', () => {

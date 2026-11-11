@@ -589,13 +589,7 @@
 <script setup>
 import { Background } from '@vue-flow/background'
 import { VueFlow, getRectOfNodes, useVueFlow } from '@vue-flow/core'
-import {
-  FIT_MAX_ZOOM,
-  FIT_MIN_ZOOM,
-  FIT_OPEN_MAX_ZOOM,
-  fitViewport,
-  withAddTrigger,
-} from '@/sections/taq/utils/fit-viewport'
+import { FIT_MIN_ZOOM, fitViewport, withAddTrigger } from '@/sections/taq/utils/fit-viewport'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 
@@ -736,7 +730,7 @@ onNodesInitialized(() => {
   editor.setNodeHeights(renderedHeights())
   if (!hasInitiallyFit) {
     hasInitiallyFit = true
-    nextTick(fitOnOpen)
+    nextTick(fitToScreen)
   }
 })
 
@@ -972,14 +966,6 @@ const overlayRef = ref(null)
 const canvasRef = ref(null)
 
 function fitToScreen() {
-  fitInto(FIT_MAX_ZOOM)
-}
-
-function fitOnOpen() {
-  fitInto(FIT_OPEN_MAX_ZOOM)
-}
-
-function fitInto(maxZoom) {
   const box = canvasRef.value?.getBoundingClientRect()
   const nodes = getNodes.value
   if (!box?.width || !box?.height || !nodes.length) return
@@ -1004,16 +990,12 @@ function fitInto(maxZoom) {
     .filter(left => left > box.left)
 
   setViewport(
-    fitViewport(
-      bounds,
-      {
-        width: box.width,
-        height: box.height,
-        top: Math.max(0, ...cards.map(r => r.bottom - box.top)),
-        right: Math.max(0, ...panels.map(left => box.right - left)),
-      },
-      maxZoom,
-    ),
+    fitViewport(bounds, {
+      width: box.width,
+      height: box.height,
+      top: Math.max(0, ...cards.map(r => r.bottom - box.top)),
+      right: Math.max(0, ...panels.map(left => box.right - left)),
+    }),
     { duration: 150 },
   )
 }
@@ -1409,7 +1391,7 @@ watch(
       nextTick(() => {
         setTimeout(() => {
           if (!hasInitiallyFit) {
-            fitOnOpen()
+            fitToScreen()
             hasInitiallyFit = true
           }
         }, 100)
