@@ -37,7 +37,7 @@
       </template>
       <Background :gap="24" :size="1.5" />
     </VueFlow>
-    <!-- Zoom out, zoom in and fit, bottom centre -->
+    <!-- Zoom out, fit and zoom in, bottom centre -->
     <div
       class="absolute z-10 bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-0.5 p-1 rounded-lg border border-surface bg-surface shadow-md"
       :data-test-id="`${testId}-zoom`"
@@ -279,13 +279,13 @@ const controls = computed(() => [
     label: t('project.console.graph.zoomOut'),
     run: () => zoomOut(ZOOM),
   },
+  { key: 'fit', icon: 'pi pi-expand', label: t('project.console.graph.fit'), run: fit },
   {
     key: 'zoom-in',
     icon: 'pi pi-plus',
     label: t('project.console.graph.zoomIn'),
     run: () => zoomIn(ZOOM),
   },
-  { key: 'fit', icon: 'pi pi-expand', label: t('project.console.graph.fit'), run: fit },
 ])
 
 defineExpose({ fit })
