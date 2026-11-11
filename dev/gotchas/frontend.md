@@ -262,3 +262,7 @@ PrimeVue's `DataTable` calls `rowClass(row)` for every row, so `row-class="curso
 ### A `width: 100%` column under `useGrowOnlyColumns` grows on every refetch
 
 The composable measures natural widths with the table at `max-content`, where a percentage column reads wider than its content, and holds that as the column's min-width — RecordListBlock's stretched last column gained 60px per sort. Any column given a percentage width must be passed as `flexible`, so it is never held.
+
+### A due reminder for the e2e user is a card on every screen
+
+Reminders are the shell's, so any reminder of `agent@local.dev` whose time has come drops into the toast deck on whatever screen a spec opens, as a `role="alert"` card at the top centre. Specs that count alerts or toasts, or click near the top of the page, then fail for no reason of their own (`corredor-admin-slots`, `user-password`, `corredor-step` all did). A spec that counts deck cards serves an empty reminder list (`toast-stack.spec.ts`); data seeded by hand for the agent user is deleted before e2e runs, in every database cloned from it.
