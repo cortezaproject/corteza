@@ -74,14 +74,6 @@
           />
         </CFormGroup>
 
-        <CFormGroup :label="$t('reminder.edit.assigneeLabel')">
-          <CInputUser
-            v-model="localReminder.assignedTo"
-            data-test-id="select-assignee"
-            :placeholder="$t('reminder.edit.assigneePlaceholder')"
-          />
-        </CFormGroup>
-
         <CFormGroup v-if="localReminder.payload?.link" :label="$t('reminder.edit.linkLabel')">
           <div class="flex items-center gap-2">
             <InputText
@@ -114,10 +106,11 @@ import { useRouter } from 'vue-router'
 import { recordRoute } from './reminderLinks'
 import { QUICK_TIMES } from './reminderTime'
 
-const { CInputDateTime, CInputUser } = components
+const { CInputDateTime } = components
 
 // A reminder's form, new or existing: Back and Save in its header, and quick
-// times that set When from now.
+// times that set When from now. A reminder is always the person's own, so it
+// asks for no assignee.
 const props = defineProps({
   reminder: { type: Object, default: () => null },
   processing: { type: Boolean, default: false },

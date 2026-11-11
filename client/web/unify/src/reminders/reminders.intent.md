@@ -45,6 +45,8 @@ Notifications panel beside it.
 - `ReminderEdit.vue` — the form: Back, "New reminder" / "Edit reminder" and
   Save in its header; quick times (30 min, 1 hour, 3 hours, 1 day, 1 week)
   above When set it from now. Done is the list's and the card's, not the form's.
+  It asks for no assignee: a reminder is always the person's own, the one
+  `startCreate` assigns.
 - `ReminderToastHost.vue` / `ReminderToastBody.vue` — each due reminder as a
   `reminder` card in the toast deck (lib/vue `useToastStackStore`): notes, due
   time, View record, Done, snooze 5m/15m/1h/1d. Closing hides it, never marks

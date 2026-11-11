@@ -9,11 +9,7 @@ const NOW = new Date('2026-11-11T14:00:00Z')
 let wrapper
 
 function mountEdit(reminder) {
-  wrapper = mountWithContext(
-    ReminderEdit,
-    {},
-    { props: { reminder }, attachTo: document.body, global: { stubs: { CInputUser: true } } },
-  )
+  wrapper = mountWithContext(ReminderEdit, {}, { props: { reminder }, attachTo: document.body })
   return wrapper
 }
 
@@ -62,6 +58,12 @@ describe('ReminderEdit', () => {
     expect(wrapper.find('[data-test-id="reminder-quick-hour3"]').attributes('aria-pressed')).toBe(
       'true',
     )
+  })
+
+  it("asks for no assignee: a reminder is always the person's own", () => {
+    mountEdit(fresh())
+    expect(wrapper.find('[data-test-id="select-assignee"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('reminder.edit.assigneeLabel')
   })
 
   it('saves nothing without a title', async () => {
