@@ -56,10 +56,12 @@
           {{ t('project.console.graph.problems.count', { count: problems }, problems) }}
         </CPill>
         <span class="flex-1" />
-        <CInputSwitchInline
-          v-model="access"
-          :label="t('project.console.graph.access')"
+        <CSegmented
+          v-model="accessView"
+          :options="accessViews"
+          :aria-label="t('project.console.graph.access')"
           test-id="dependency-graph-access"
+          data-test-id="dependency-graph-access"
         />
         <IconField class="min-w-0 w-full sm:w-64">
           <InputIcon class="pi pi-search" />
@@ -145,7 +147,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'update:wide', 'update:width', 'problems'])
 
-const { CEmptyState, CInputSwitchInline, CLoadingState, CPill, CResizeHandle } = components
+const { CEmptyState, CLoadingState, CPill, CResizeHandle, CSegmented } = components
 const { t } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
@@ -156,6 +158,15 @@ const loading = ref(true)
 const selected = ref(null)
 const query = ref('')
 const access = ref(sectionShowsAccess(props.section))
+// End-user roles and end-users, left off or drawn.
+const accessViews = computed(() => [
+  { value: 'off', icon: 'pi pi-sitemap', label: t('project.console.graph.accessOff') },
+  { value: 'on', icon: 'pi pi-users', label: t('project.console.graph.accessOn') },
+])
+const accessView = computed({
+  get: () => (access.value ? 'on' : 'off'),
+  set: v => (access.value = v === 'on'),
+})
 
 const visible = computed(() => withAccess(graph.value, access.value))
 const drawn = computed(() => drawnGraph(graph.value, { access: access.value }))

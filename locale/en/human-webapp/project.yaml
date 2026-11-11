@@ -3134,6 +3134,8 @@ console:
     aria: 'Diagram of {count} project resources and the links between them'
     search: Search resources
     access: End-user roles and end-users
+    accessOff: Without end-users
+    accessOn: With end-users
     fit: Fit to view
     zoomIn: Zoom in
     zoomOut: Zoom out
