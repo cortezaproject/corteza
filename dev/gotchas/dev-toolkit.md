@@ -305,3 +305,7 @@ A spec's `shot(page, name)` writes only when `SHOT_DIR` is set, and `dev_e2e_run
 ### A `.go` write restarts a worktree's server mid-e2e
 
 The worktree server rebuilds and restarts on any `.go` write (about 15 s), whatever the edit is for, including a teeth check's temporary mutation. An e2e run in flight against that worktree then sees requests fail or an auth bounce. Do Go teeth checks before or after an e2e run, never during one, and re-run a spec that failed in that window before believing it.
+
+### `board.sh done` acts on the session's task, not the checkout it runs in
+
+A session that declared a task on the primary and then again in a worktree has one board task. `board.sh done` run from the primary to clear the primary's line takes the worktree's task off the board too. Run `set` from the worktree once the work moves there and leave `done` until the task is finished.
