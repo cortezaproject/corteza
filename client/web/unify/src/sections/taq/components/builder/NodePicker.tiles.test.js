@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 
 // The picker lists its categories under the console's concern headings, each
 // as a tile in its heading's hue: soft at rest, solid for the active category
-// and the highlighted step.
+// and the highlighted step; a browsed category opens with no step highlighted.
 
 const store = { functions: [], triggers: [] }
 
@@ -96,8 +96,19 @@ describe('NodePicker — concern headings and tiles', () => {
     expect(rows[1].find('[data-icon-tile]').classes()).toContain('bg-indigo-100')
   })
 
-  it('fills the highlighted step tile only', () => {
+  it('opens a category with no step highlighted, and fills the one the pointer is on', async () => {
     mountPicker()
+    const rows = wrapper.findAll('.node-item')
+    expect(rows.map(r => tileOf(r).attributes('data-taq-tile'))).toEqual(['soft', 'soft'])
+    expect(rows.map(r => r.attributes('aria-selected'))).toEqual(['false', 'false'])
+
+    await rows[1].trigger('mousemove')
+    expect(rows.map(r => tileOf(r).attributes('data-taq-tile'))).toEqual(['soft', 'solid'])
+  })
+
+  it('highlights the first match while searching, so Enter picks it', async () => {
+    mountPicker()
+    await wrapper.find('.search-input').setValue('create')
     const rows = wrapper.findAll('.node-item')
     expect(rows.map(r => tileOf(r).attributes('data-taq-tile'))).toEqual(['solid', 'soft'])
   })

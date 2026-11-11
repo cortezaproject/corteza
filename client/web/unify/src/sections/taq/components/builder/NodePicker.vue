@@ -45,7 +45,7 @@
     <!-- Panes -->
     <div class="flex flex-1 overflow-hidden">
       <!-- Left Pane: Groups under their concern headings -->
-      <div class="w-1/3 border-r border-surface p-3 overflow-y-auto">
+      <div class="w-72 shrink-0 border-r border-surface p-3 overflow-y-auto">
         <section
           v-for="heading in headedCategories"
           :key="heading.key"
@@ -128,7 +128,7 @@
               @mousemove="!node.disabled && (highlighted = index)"
               @click="selectNode(node)"
             >
-              <div class="flex items-center gap-3">
+              <div class="flex items-start gap-3">
                 <TaqTile
                   :icon="node.icon"
                   :hue="node.hue"
@@ -391,7 +391,8 @@ const visibleNodes = computed(() => {
   return activeCategory.value ? rowsOf(activeCategory.value) : []
 })
 
-// Keyboard-highlighted row index into visibleNodes, -1 for none
+// Highlighted row index into visibleNodes, -1 for none: a browsed category
+// starts with none, a search with its first enabled match so Enter picks it
 const highlighted = ref(-1)
 const rowEls = []
 
@@ -402,7 +403,7 @@ function firstEnabled() {
 watch(
   [searchQuery, selectedGroup, visibleNodes],
   () => {
-    highlighted.value = firstEnabled()
+    highlighted.value = isSearching.value ? firstEnabled() : -1
   },
   { immediate: true },
 )

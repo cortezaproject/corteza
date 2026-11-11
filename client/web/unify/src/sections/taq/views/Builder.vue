@@ -441,7 +441,7 @@
               : $t('builder.addStep')
       "
       :pt="{ content: { class: 'p-0' } }"
-      size="lg"
+      size="xl"
     >
       <NodePicker
         :filter-category="nodePickerCategory"
