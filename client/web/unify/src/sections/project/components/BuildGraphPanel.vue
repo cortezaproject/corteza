@@ -52,10 +52,6 @@
         v-if="!loading && graph.nodes.length"
         class="shrink-0 flex flex-wrap items-center gap-2 px-4 py-2 border-b border-surface"
       >
-        <CPill :tone="problems ? 'negative' : 'positive'" data-test-id="dependency-graph-problems">
-          {{ t('project.console.graph.problems.count', { count: problems }, problems) }}
-        </CPill>
-        <span class="flex-1" />
         <CSegmented
           v-model="accessView"
           :options="accessViews"
@@ -63,6 +59,10 @@
           test-id="dependency-graph-access"
           data-test-id="dependency-graph-access"
         />
+        <span class="flex-1" />
+        <CPill v-if="problems" tone="negative" data-test-id="dependency-graph-problems">
+          {{ t('project.console.graph.problems.count', { count: problems }, problems) }}
+        </CPill>
         <IconField class="min-w-0 w-full sm:w-64">
           <InputIcon class="pi pi-search" />
           <InputText
