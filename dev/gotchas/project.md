@@ -90,3 +90,11 @@ Manage in the project console works the draft's requests only; on a live or arch
 ## Comply's PDF export specs need gotenberg, which nothing in `dev/` starts
 
 `server/.env` points the template renderer at `http://localhost:3124` (`TEMPLATE_RENDERER_GOTENBERG_ADDRESS`), but no script here runs the container. Without it the export tests time out waiting for a download: `comply-eu.spec.ts:166`, `comply-iso.spec.ts:80`, `comply-gdpr.spec.ts:81`. Check `curl -s localhost:3124/health` before reading those three as a regression. Where Docker is not reachable (WSL without Docker Desktop's integration), run the rest of the spec with `dev_e2e_run` `grep: ^(?!.*exports as a PDF)`: the specs are serial, so a timed-out export otherwise skips the tests after it.
+
+## A pane header's description has two sources, both held to 85 characters
+
+The shell draws `project.console.leads.<section>` (or `subLeads`) under the pane title, but a register mounting `SectionLead :text` replaces it with its own key while mounted — `gates.lead`, `aiProviders.blurb`, `infraProviders.blurb`, `connections.permits.blurb`, `eventLog.lead`, `changeLog.lead*`, `approvals.lead.*`, `signoff.lead`, `publishFlow.lead*`, `desk.settings.<tab>.lead`. Each must fit one line beside a count and the Cards/List switch at 1536px (1920×1080 at 125%); `config/headerLeads.test.js` lists the keys and fails past 85 characters. A new override key goes on that list.
+
+## A project's handle and namespace slug come from its name, once
+
+`onCreate` mints the handle (and the namespace slug, which is the same string) from `meta.short`; a project created unnamed gets `project[_N]`, and `nameFirstDraft` re-mints both from the first name it is given while it is still an unpublished root draft. Every later rename leaves them alone, so a page URL keeps the slug the project was first named with.
