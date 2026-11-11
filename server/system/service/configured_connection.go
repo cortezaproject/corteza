@@ -962,6 +962,16 @@ func constructIcon(item *types.ConnectionIcon, brandSlug string) *atypes.NgAutom
 	return nil
 }
 
+// connectorGroupIcon is the group icon of a connector's steps and triggers:
+// its brand logo, or the connection glyph when it has none. Only a
+// connector's constructs carry a group icon.
+func connectorGroupIcon(brandSlug string) *atypes.NgAutomationIcon {
+	if icon := constructIcon(nil, brandSlug); icon != nil {
+		return icon
+	}
+	return &atypes.NgAutomationIcon{Type: "name", Value: "link"}
+}
+
 func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection, op types.ConnectionOperation) atypes.ConstructFunction {
 	ref := fmt.Sprintf("conn_%d_%s", conn.ID, op.Handle)
 
@@ -1052,7 +1062,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 		Ref:       ref,
 		Kind:      "function",
 		Groups:    []string{conn.Meta.Short},
-		GroupIcon: constructIcon(nil, conn.Meta.Icon),
+		GroupIcon: connectorGroupIcon(conn.Meta.Icon),
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       op.Meta.Short,
 			Description: op.Meta.Description,
@@ -1899,7 +1909,7 @@ func (svc *configuredConnection) registerWebhookTriggers(cc types.ConfiguredConn
 				ResourceType: rt,
 				EventType:    wh.Event,
 				Groups:       []string{cc.Connection.Meta.Short},
-				GroupIcon:    constructIcon(nil, cc.Connection.Meta.Icon),
+				GroupIcon:    connectorGroupIcon(cc.Connection.Meta.Icon),
 				Properties:   props,
 				Constraints:  cons,
 				Segments:     segments,
