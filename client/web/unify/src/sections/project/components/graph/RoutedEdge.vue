@@ -7,11 +7,11 @@ import { BaseEdge } from '@vue-flow/core'
 import { computed } from 'vue'
 import { LANE_GAP, LANE_START } from '../../utils/graphLayout'
 
-// A link from its source's right edge to its target's left edge, through the
+// A link from its source's left edge to its target's right edge, through the
 // gaps the layout kept for it in every column between (`data.route`, each
 // { x1, x2, y }): a curve between columns, straight across each gap. A link
-// within one column (`data.lane`) runs right to its lane, along it, and back
-// into its target's right edge, with rounded corners.
+// within one column (`data.lane`) runs left to its lane, along it, and back
+// into its target's left edge, with rounded corners.
 const props = defineProps({
   id: { type: String, required: true },
   sourceX: { type: Number, required: true },
@@ -31,13 +31,13 @@ const curve = (a, b) => {
 const RADIUS = 6
 
 const lanePath = lane => {
-  const x = Math.max(props.sourceX, props.targetX) + LANE_START + lane * LANE_GAP
+  const x = Math.min(props.sourceX, props.targetX) - LANE_START - lane * LANE_GAP
   const [y1, y2] = [props.sourceY, props.targetY]
   const dir = y2 >= y1 ? 1 : -1
   const r = Math.min(RADIUS, Math.abs(y2 - y1) / 2)
   return (
-    `M ${props.sourceX} ${y1} H ${x - r} Q ${x} ${y1} ${x} ${y1 + dir * r}` +
-    ` V ${y2 - dir * r} Q ${x} ${y2} ${x - r} ${y2} H ${props.targetX}`
+    `M ${props.sourceX} ${y1} H ${x + r} Q ${x} ${y1} ${x} ${y1 + dir * r}` +
+    ` V ${y2 - dir * r} Q ${x} ${y2} ${x + r} ${y2} H ${props.targetX}`
   )
 }
 

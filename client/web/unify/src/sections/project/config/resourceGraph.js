@@ -19,9 +19,10 @@ const KINDS = Object.fromEntries([
 
 export const GRAPH_KINDS = Object.keys(KINDS)
 
-// The map's columns, left to right: who uses the project, what they use, the
-// logic and reports behind it, the data, and what lies outside.
-export const TIERS = ['access', 'interfaces', 'logic', 'data', 'connections']
+// The map's columns, left to right: what lies outside, the data, the logic
+// and reports on it, what people use, and who uses the project. Links run
+// right to left, from what uses to what is used.
+export const TIERS = ['connections', 'data', 'logic', 'interfaces', 'access']
 
 // The kinds in each column, in the order they stack.
 export const TIER_KINDS = {

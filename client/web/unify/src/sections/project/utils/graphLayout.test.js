@@ -21,11 +21,11 @@ const EDGES = [
 ]
 
 describe('layOut', () => {
-  it('puts each tier in its own column, left to right', () => {
+  it('puts each tier in its own column, data first and interfaces last', () => {
     const { positions, columns } = layOut(NODES, EDGES)
-    expect(columns.map(c => c.tier)).toEqual(['interfaces', 'logic', 'data'])
-    expect(positions.p1.x).toBeLessThan(positions.a1.x)
-    expect(positions.a1.x).toBeLessThan(positions.m1.x)
+    expect(columns.map(c => c.tier)).toEqual(['data', 'logic', 'interfaces'])
+    expect(positions.m1.x).toBeLessThan(positions.a1.x)
+    expect(positions.a1.x).toBeLessThan(positions.p1.x)
     expect(positions.m1.x).toBe(positions.m2.x)
   })
 

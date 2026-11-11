@@ -5,7 +5,7 @@ import { TIER_KINDS, TIERS } from '../config/resourceGraph'
 // each kind's nodes are ordered to sit level with what they link to, so lines
 // cross less. A link that skips a column passes through a gap kept for it in
 // every column between, never across a node. A link within one column runs
-// out to a lane of its own right of the column and back. The same nodes and
+// out to a lane of its own left of the column and back. The same nodes and
 // links always give the same places.
 
 export const NODE_WIDTH = 210
@@ -13,7 +13,7 @@ export const COLUMN_GAP = 96
 export const ROW_GAP = 12
 // The height of the gap a passing link takes in a column, between row gaps.
 export const PASS_HEIGHT = 4
-// Lanes for links within a column: the first sits LANE_START right of the
+// Lanes for links within a column: the first sits LANE_START left of the
 // column, each next one LANE_GAP further out.
 export const LANE_START = 12
 export const LANE_GAP = 10

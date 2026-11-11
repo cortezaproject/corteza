@@ -18,7 +18,7 @@
     <Handle
       id="in"
       type="target"
-      :position="Position.Left"
+      :position="Position.Right"
       class="!opacity-0 !pointer-events-none"
     />
     <span class="relative shrink-0 flex">
@@ -49,13 +49,13 @@
     <Handle
       id="out"
       type="source"
-      :position="Position.Right"
+      :position="Position.Left"
       class="!opacity-0 !pointer-events-none"
     />
     <Handle
       id="beside"
       type="target"
-      :position="Position.Right"
+      :position="Position.Left"
       class="!opacity-0 !pointer-events-none"
     />
   </div>

@@ -55,11 +55,14 @@ import {
   nodeHeight,
   routeKey,
 } from '../../utils/graphLayout'
+import { isAccessKind } from '../../config/resourceGraph'
 import DependencyNode from './DependencyNode.vue'
 import RoutedEdge from './RoutedEdge.vue'
 
 // The project's resources in tier columns, each link an arrow from what uses
-// to what is used, routed around the nodes between. With `selected`, that
+// to what is used, routed around the nodes between. A link from an end-user
+// role or an end-user is drawn only while one of its ends is selected, as
+// those outnumber the rest. With `selected`, that
 // node and the nodes it links to keep their colours and the rest turn grey;
 // otherwise a `query` greys what does not match. With `picked` (a set of
 // node ids) the map picks instead: those nodes are marked and the links
@@ -98,6 +101,8 @@ const touches = e => {
   const sel = props.selected
   return e.source === sel || e.target === sel || e.target === `all:${byId.value.get(sel)?.kind}`
 }
+
+const onDemand = e => isAccessKind(byId.value.get(e.source)?.kind)
 
 const lit = computed(() => {
   if (!props.selected) return null
@@ -168,6 +173,7 @@ const flowEdges = computed(() => {
   const picked = props.picked
   return props.edges
     .filter(e => isShown(e.source) && isShown(e.target))
+    .filter(e => !onDemand(e) || (!!lit.value && touches(e)))
     .map(e => {
       const hot = picked ? picked.has(e.source) && picked.has(e.target) : !!lit.value && touches(e)
       // A link within one column runs out to its lane right of it and back in.
@@ -207,7 +213,7 @@ const onNodeClick = ({ node }) => {
 // Every column across the box's width, at most full size, from the top; a
 // column taller than the box is scrolled. A box narrower than NARROW keeps
 // the names readable and is dragged sideways instead. The arc is the room
-// right of the last column, where links within it run in their lanes.
+// left of the first column, where links within it run in their lanes.
 const PAD = 16
 const LANE = 36
 const ARC = 56
@@ -223,8 +229,8 @@ const fit = () => {
   const floor = width < NARROW ? 0.55 : 0.2
   const room = arc()
   const zoom = Math.max(floor, Math.min(1, (width - 2 * PAD - room) / layout.value.width))
-  const x = Math.max(PAD, (width - room * zoom - layout.value.width * zoom) / 2)
-  setViewport({ x, y: PAD + LANE * zoom, zoom })
+  const left = Math.max(PAD, (width - room * zoom - layout.value.width * zoom) / 2)
+  setViewport({ x: left + room * zoom, y: PAD + LANE * zoom, zoom })
 }
 
 // A new set of nodes is a new layout: fit it to the box.
