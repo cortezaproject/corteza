@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"os"
 	"path"
@@ -177,7 +176,9 @@ func MountSiteAssets(r chi.Router, base string) {
 
 			doc, err := html.Parse(strings.NewReader(snippet.Script))
 			if err != nil {
-				log.Fatal(err)
+				logger.Default().Error("could not parse a code snippet", zap.String("id", snippet.ID), zap.Error(err))
+				http.Error(w, "could not load the code snippets", http.StatusInternalServerError)
+				return
 			}
 
 			scriptsAttrs = append(scriptsAttrs, traverseScriptsNode(doc)...)
@@ -186,7 +187,9 @@ func MountSiteAssets(r chi.Router, base string) {
 		//create a javascript array of objects
 		snippetScriptsJson, err := json.Marshal(scriptsAttrs)
 		if err != nil {
-			log.Fatal(err)
+			logger.Default().Error("could not encode the code snippets", zap.Error(err))
+			http.Error(w, "could not load the code snippets", http.StatusInternalServerError)
+			return
 		}
 
 		jsScripts := fmt.Sprintf(
