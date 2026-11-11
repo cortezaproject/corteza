@@ -2016,10 +2016,20 @@
       "doc": "client/web/unify/src/sections/compose/components/Reminders/Reminders.intent.md",
       "t": "2026-08-13"
     },
-    "client/web/unify/src/sections/compose/components/Reminders/ReminderToastHost.vue": {
-      "h": "ba42192b8399",
+    "client/web/unify/src/sections/compose/components/Reminders/ReminderToastBody.vue": {
+      "h": "be0cdbd14070",
       "doc": "client/web/unify/src/sections/compose/components/Reminders/Reminders.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/sections/compose/components/Reminders/ReminderToastHost.test.js": {
+      "h": "71f57f357458",
+      "doc": "client/web/unify/src/sections/compose/components/Reminders/Reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/sections/compose/components/Reminders/ReminderToastHost.vue": {
+      "h": "e0d07b44fb6d",
+      "doc": "client/web/unify/src/sections/compose/components/Reminders/Reminders.intent.md",
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/compose/components/Translator/CTranslatorButton.vue": {
       "h": "5dcfacd819c3",

@@ -12,7 +12,6 @@
     "sections/agentic/views/Editor.vue": 1,
     "sections/compose/components/Record/RecordModal.vue": 1,
     "sections/compose/components/Reminders/ReminderList.vue": 1,
-    "sections/compose/components/Reminders/ReminderToastHost.vue": 1,
     "sections/compose/views/Admin/Pages/PageTreeBranch.vue": 1,
     "sections/compose/views/Admin/Pages/PageTreeDragLayer.vue": 2,
     "sections/workflow/components/Configurator/Function.vue": 6,
@@ -65,7 +64,6 @@
   "dialog": {},
   "panel": {
     "sections/admin/components/Permissions/CPermissionGrid.vue": 2,
-    "sections/compose/components/Reminders/ReminderToastHost.vue": 1,
     "sections/project/components/BuildGraphPanel.vue": 1,
     "sections/project/components/SectionNav.vue": 1,
     "sections/project/components/pages/PageBuilder.vue": 1,
