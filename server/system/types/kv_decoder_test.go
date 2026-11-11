@@ -187,3 +187,34 @@ func TestDecodeKV_WithFinalTag(t *testing.T) {
 	r.Equal(aux.IsFinal.Foo, "final42")
 	r.Equal(aux.IsFinal.Sub.SubFoo, 42)
 }
+
+func TestDecodeKV_SliceReadWhole(t *testing.T) {
+	type (
+		item struct {
+			Name    string `json:"name"`
+			Enabled bool   `json:"enabled"`
+		}
+
+		dst struct {
+			Items []item `kv:"items"`
+		}
+	)
+
+	var (
+		r   = require.New(t)
+		aux = dst{}
+	)
+
+	r.NoError(DecodeKV(SettingsKV{"items": types.JSONText(`[{"name":"a","enabled":true}]`)}, &aux))
+	r.Equal([]item{{Name: "a", Enabled: true}}, aux.Items)
+
+	r.NoError(DecodeKV(SettingsKV{"items": types.JSONText(`[{"name":"b"}]`)}, &aux))
+	r.Equal([]item{{Name: "b"}}, aux.Items, "an entry keeps no field from the one stored before it")
+
+	r.NoError(DecodeKV(SettingsKV{"items": types.JSONText(`null`)}, &aux))
+	r.Empty(aux.Items, "null empties the list")
+
+	aux.Items = []item{{Name: "kept"}}
+	r.NoError(DecodeKV(SettingsKV{"items": types.JSONText(`"not a list"`)}, &aux))
+	r.Equal([]item{{Name: "kept"}}, aux.Items, "a value that does not decode leaves the list as it was")
+}

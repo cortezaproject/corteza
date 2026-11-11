@@ -154,6 +154,20 @@ func DecodeKV(kv SettingsKV, dst interface{}, pp ...string) (err error) {
 					structField.SetUint(0)
 				case reflect.Float32, reflect.Float64:
 					structField.SetFloat(0)
+				case reflect.Slice:
+					structField.Set(reflect.Zero(structFType.Type))
+				}
+
+				continue
+			}
+
+			// A list is read whole into a new slice, so no entry keeps a field
+			// from the one stored in its place before. One that does not decode
+			// leaves the field as it was.
+			if structField.Kind() == reflect.Slice {
+				fresh := reflect.New(structFType.Type)
+				if val.Unmarshal(fresh.Interface()) == nil {
+					structField.Set(fresh.Elem())
 				}
 
 				continue
