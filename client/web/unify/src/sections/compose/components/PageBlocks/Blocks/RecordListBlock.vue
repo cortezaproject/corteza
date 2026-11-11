@@ -2626,7 +2626,7 @@ function createReminder(record) {
   if (recordPageID.value) {
     payload.link = {
       name: 'page.record',
-      label: t('reminder.recordPageLink'),
+      label: title || t('reminder.recordPageLink'),
       params: {
         slug: props.namespace.slug || props.namespace.namespaceID,
         pageID: recordPageID.value,

@@ -461,6 +461,18 @@ describe('RecordListBlock reminders', () => {
     expect(spies.startCreate.mock.calls[0][0].payload.title).toBe('Big deal')
   })
 
+  it('names the record link after the record, not after the button', async () => {
+    spies.pages = [{ pageID: 'P9', moduleID: '100' }]
+    const w = mountList()
+    await flushPromises()
+    const state = w.vm.$.setupState
+    state.createReminder(state.records[0])
+    expect(spies.startCreate.mock.calls[0][0].payload.link).toMatchObject({
+      label: 'Big deal',
+      params: { pageID: 'P9' },
+    })
+  })
+
   it('reads columns stored as objects too', async () => {
     const w = mountList({ fields: [{ name: 'stage' }] })
     await flushPromises()
