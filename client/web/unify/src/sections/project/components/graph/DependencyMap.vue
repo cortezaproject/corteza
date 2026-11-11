@@ -228,8 +228,9 @@ const onNodeClick = ({ node }) => {
   emit('select', node.id === props.selected ? null : node.id)
 }
 
-// Every column across the box's width, at most full size, from the top; a
-// column taller than the box is scrolled. A box narrower than NARROW keeps
+// Every column across the box's width, at most full size, centred in the
+// box above the zoom bar; a graph taller than that starts at the top and is
+// scrolled. A box narrower than NARROW keeps
 // the names readable and is dragged sideways instead. The arc is the room
 // left of the first column, where links within it run in their lanes.
 const PAD = 16
@@ -241,14 +242,19 @@ const arc = () =>
     LANE_START + (Math.max(-1, ...Object.values(layout.value.lanes)) + 1) * LANE_GAP + 16,
   )
 const NARROW = 640
+// The room the zoom bar takes at the bottom.
+const BAR = 56
 const fit = () => {
   const width = box.value?.clientWidth || 0
+  const height = box.value?.clientHeight || 0
   if (!width || !layout.value.width) return
   const floor = width < NARROW ? 0.55 : 0.2
   const room = arc()
   const zoom = Math.max(floor, Math.min(1, (width - 2 * PAD - room) / layout.value.width))
   const left = Math.max(PAD, (width - room * zoom - layout.value.width * zoom) / 2)
-  setViewport({ x: left + room * zoom, y: PAD + LANE * zoom, zoom })
+  const tall = (layout.value.height + LANE) * zoom
+  const top = Math.max(PAD, (height - BAR - tall) / 2)
+  setViewport({ x: left + room * zoom, y: top + LANE * zoom, zoom })
 }
 
 // A new set of nodes is a new layout: fit it to the box.
