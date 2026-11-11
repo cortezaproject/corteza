@@ -4,11 +4,10 @@
     class="flow-node group relative"
     :class="{ 'opacity-40': traceActive && !traceFrame }"
   >
-    <IssueBadge :node-id="id" />
     <Handle type="target" :position="Position.Top" />
 
     <Card
-      class="rounded-border overflow-hidden border hover:scale-[1.02] hover:shadow transition-all cursor-pointer"
+      class="peer rounded-border overflow-hidden border hover:scale-[1.02] hover:shadow transition-all cursor-pointer"
       :class="[
         selected ? '!border-primary scale-[1.02] shadow' : '',
         !selected && traceFrame?.error ? '!border-red-500' : '',
@@ -59,6 +58,7 @@
         </div>
       </template>
     </Card>
+    <IssueBadge :node-id="id" :selected="selected" />
 
     <Menu
       ref="menuRef"

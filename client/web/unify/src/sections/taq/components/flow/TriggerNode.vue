@@ -4,9 +4,8 @@
     class="flow-node group relative"
     :class="{ 'opacity-40': traceActive && !traceRan }"
   >
-    <IssueBadge :node-id="id" />
     <Card
-      class="rounded-border overflow-hidden border hover:scale-[1.02] hover:shadow transition-all cursor-pointer"
+      class="peer rounded-border overflow-hidden border hover:scale-[1.02] hover:shadow transition-all cursor-pointer"
       :class="[
         selected ? '!border-primary scale-[1.02] shadow' : '',
         !selected && traceActive && traceRan ? '!border-green-500' : '',
@@ -56,6 +55,7 @@
         </div>
       </template>
     </Card>
+    <IssueBadge :node-id="id" :selected="selected" />
 
     <Menu
       ref="menuRef"
