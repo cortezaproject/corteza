@@ -78,7 +78,7 @@
       </div>
 
       <div class="graph-body flex-1 min-h-0 flex flex-col">
-        <div class="flex-1 min-h-[20rem] min-w-0 flex flex-col p-3">
+        <div class="relative flex-1 min-h-[20rem] min-w-0 flex flex-col p-3">
           <CLoadingState v-if="loading" fill />
           <CEmptyState v-else-if="!graph.nodes.length">
             {{ t('project.console.graph.empty') }}
@@ -94,19 +94,22 @@
             class="flex-1 min-h-0"
             @select="selected = $event"
           />
-        </div>
-        <div
-          v-if="!loading && selectedNode"
-          class="graph-detail shrink-0 overflow-y-auto border-surface p-4"
-        >
-          <GraphDetail
-            :graph="visible"
-            :selected="selected"
-            :project-id="String(project.projectID)"
-            :open="item"
-            @select="selected = $event"
-            @open="open"
-          />
+          <!-- The picked resource, in a card over the map's top right -->
+          <div
+            v-if="!loading && selectedNode"
+            class="graph-detail absolute z-10 top-6 right-6 w-80 overflow-y-auto rounded-xl border border-surface bg-surface shadow-xl p-4"
+            data-test-id="dependency-detail-card"
+          >
+            <GraphDetail
+              :graph="visible"
+              :selected="selected"
+              :project-id="String(project.projectID)"
+              :open="item"
+              @select="selected = $event"
+              @open="open"
+              @close="selected = null"
+            />
+          </div>
         </div>
       </div>
     </aside>
@@ -204,33 +207,27 @@ watch(() => props.project.projectID, load)
 </script>
 
 <style scoped>
-/* A narrow panel stacks the detail under the map, so the map keeps the
-   panel's width; a wide one puts it in a column beside. */
+/* The picked resource's card stays inside the map; on a phone-wide panel
+   it spans the map. */
 .graph-panel {
   container-type: inline-size;
 }
 
 .graph-detail {
-  max-height: 40%;
-  border-top-width: 1px;
+  max-width: calc(100% - 3rem);
+  max-height: calc(100% - 3rem);
+}
+
+@container (max-width: 39.99rem) {
+  .graph-detail {
+    left: 1.5rem;
+    width: auto;
+  }
 }
 
 @container (max-width: 47.99rem) {
   .graph-fit :deep(.p-button-label) {
     display: none;
-  }
-}
-
-@container (min-width: 64rem) {
-  .graph-body {
-    flex-direction: row;
-  }
-
-  .graph-detail {
-    width: 20rem;
-    max-height: none;
-    border-top-width: 0;
-    border-left-width: 1px;
   }
 }
 </style>

@@ -3,10 +3,21 @@
     <template v-if="node">
       <div class="flex items-center gap-3">
         <CIconTile :icon="`pi ${node.icon}`" :hue="node.hue" size="md" />
-        <div class="min-w-0">
+        <div class="flex-1 min-w-0">
           <div class="font-semibold text-color whitespace-normal break-words">{{ node.name }}</div>
           <div class="text-xs text-muted-color">{{ t(`${G}.kind.${node.kind}`) }}</div>
         </div>
+        <Button
+          icon="pi pi-times"
+          :aria-label="t('general.label.close')"
+          class="self-start shrink-0"
+          severity="secondary"
+          text
+          rounded
+          size="small"
+          data-test-id="dependency-detail-close"
+          @click="$emit('close')"
+        />
       </div>
       <Button
         v-if="target && node.id !== open"
@@ -54,16 +65,20 @@
           v-for="item in list.items"
           :key="item.node.id"
           type="button"
-          class="flex items-center gap-2 rounded-md px-1.5 py-1 text-left text-[0.8rem] text-color hover:bg-emphasis"
+          class="flex items-start gap-2 rounded-md px-1.5 py-1 text-left text-[0.8rem] text-color hover:bg-emphasis"
           :data-test-id="`dependency-detail-${list.key}-row`"
           @click="$emit('select', item.node.id)"
         >
-          <CIconTile :icon="`pi ${item.node.icon}`" :hue="item.node.hue" size="xs" />
-          <span class="flex-1 min-w-0 whitespace-normal break-words">{{ item.node.name }}</span>
-          <span
-            class="shrink-0 max-w-[45%] text-right text-[0.7rem] text-muted-color whitespace-normal"
-          >
-            {{ reasonText(item) }}
+          <CIconTile :icon="`pi ${item.node.icon}`" :hue="item.node.hue" size="xs" class="mt-px" />
+          <span class="flex-1 min-w-0 flex flex-col gap-0.5">
+            <span class="whitespace-normal break-words leading-snug">{{ item.node.name }}</span>
+            <span
+              v-if="reasonText(item)"
+              class="text-[0.7rem] leading-snug text-muted-color whitespace-normal break-words"
+              data-test-id="dependency-detail-reason"
+            >
+              {{ reasonText(item) }}
+            </span>
           </span>
         </button>
       </section>
@@ -77,8 +92,9 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { neighbours, openTarget } from '../../config/resourceGraph'
 
-// Beside the map: the selected resource, where it is edited, its broken
-// links, what it uses and what uses it, each with the reason for the link.
+// Over the map: the selected resource, where it is edited, its broken
+// links, what it uses and what uses it, each with the reason for the link
+// under its name, and a button that closes it.
 const props = defineProps({
   graph: { type: Object, required: true },
   selected: { type: String, default: null },
@@ -87,7 +103,7 @@ const props = defineProps({
   open: { type: String, default: null },
 })
 
-defineEmits(['select', 'open'])
+defineEmits(['select', 'open', 'close'])
 
 const { CIconTile } = components
 const { t, te } = useI18n()
