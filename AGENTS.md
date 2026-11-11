@@ -115,13 +115,17 @@ in CI; `check --changed` is the scoped form.
   review) keeps its plain form, listed in `dev/mcp/tools/brand-name.json`.
   `client/web/unify/src/brand-name.test.js` holds both, and
   `dev_commit_create` warns on a commit that adds either.
-- **Square chips name a type, rounded pills a status**: what kind of thing
-  something is (a field type, a record page's module, a kind) is a square
-  `CTypeChip`; a state it is in (Hidden, Draft, Active, Enabled) is a rounded
-  pill (`CPill` or a `rounded` Tag). Never one shape for both.
-- **A card's top right is its status**: the one field every card in the
-  register has (status, state, stage) sits top right in `CCard`'s `aside`;
-  the item's own facts (priority, level, kind, counts) are chips bottom left.
+- **Square chips name a type, rounded pills a status or a scale**: what kind
+  of thing something is (a field type, a record page's module, a kind) is a
+  square `CTypeChip`; a state it is in (Hidden, Draft, Active, Enabled), or
+  its place on a coloured scale (priority, severity, sensitivity level), is a
+  rounded tone pill (`CPill`, `StatusPill` or a `rounded` Tag). Never one
+  shape for both.
+- **A card's top right is its status**: the one status every card in the
+  register has (status, state, stage) sits top right in `CCard`'s `aside`,
+  and a register without one leaves it empty. The item's own facts sit
+  bottom left: kind and counts as square chips, priority, severity and level
+  as rounded tone pills.
 - **Tests**: run the touched package's suite (e.g. `cd client/web/unify && npx
 vitest run`) before committing behavior changes. Baseline every suite you will
   verify with, e2e included, **before** editing — a failure first seen
