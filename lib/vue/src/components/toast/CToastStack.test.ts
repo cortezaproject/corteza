@@ -149,4 +149,35 @@ describe('CToastStack', () => {
     expect(cards()[0].attributes('data-toast-prompt')).toBe('')
     expect(cards()[0].find('[data-prompt-body]').text()).toBe('body')
   })
+
+  it('sits 8px from the top of the window, over the top bar', async () => {
+    const { stack } = mountStack()
+    stack.push({ kind: 'info', title: 'Hello' })
+    await nextTick()
+
+    expect(wrapper!.find('[data-toast-stack]').classes()).toContain('top-2')
+  })
+
+  it('shows a reminder with a clock on an amber tile', async () => {
+    const { stack } = mountStack()
+    stack.push({ kind: 'reminder', title: 'Call Acme' })
+    await nextTick()
+
+    expect(cards()[0].attributes('data-toast')).toBe('reminder')
+    expect(cards()[0].find('[data-icon-tile] i').classes()).toContain('pi-clock')
+    expect(cards()[0].find('[data-icon-tile]').classes().join(' ')).toContain('amber')
+  })
+
+  it('drops each card in and lifts it off the bar on a ring in its kind’s hue', async () => {
+    const { stack } = mountStack()
+    stack.push({ kind: 'error', title: 'Broken' })
+    stack.push({ kind: 'notification', title: 'Assigned' })
+    await nextTick()
+
+    const [notification, error] = cards().map(c => c.classes())
+    expect(notification).toEqual(expect.arrayContaining(['toast-drop', '!shadow-xl', 'ring-1']))
+    expect(notification).toContain('ring-indigo-200')
+    expect(error).toContain('ring-red-200')
+    expect(notification).toContain('motion-reduce:animate-none')
+  })
 })

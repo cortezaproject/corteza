@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, markRaw, ref, type Component } from 'vue'
 
-export type ToastKind = 'success' | 'error' | 'warn' | 'info' | 'notification'
+export type ToastKind = 'success' | 'error' | 'warn' | 'info' | 'notification' | 'reminder'
 
 export interface ToastAction {
   label: string

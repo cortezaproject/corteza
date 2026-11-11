@@ -2,7 +2,7 @@
   <section
     v-if="items.length"
     ref="region"
-    class="pointer-events-none fixed left-1/2 top-3 z-[1200] w-[min(48rem,calc(100vw-2rem))] -translate-x-1/2"
+    class="pointer-events-none fixed left-1/2 top-2 z-[1200] w-[min(48rem,calc(100vw-2rem))] -translate-x-1/2"
     :aria-label="$t('general.toasts')"
     data-toast-stack
     :data-expanded="expanded || undefined"
@@ -32,7 +32,8 @@
           role="alert"
           :icon="KIND[item.kind].icon"
           :hue="KIND[item.kind].hue"
-          class="overflow-hidden !shadow-lg transition-[height] duration-300 ease-out motion-reduce:transition-none"
+          class="toast-drop overflow-hidden !shadow-xl ring-1 transition-[height] duration-300 ease-out motion-reduce:animate-none motion-reduce:transition-none"
+          :class="hueOf(KIND[item.kind].hue).ring"
           :style="{ height: !expanded && i > 0 ? `${frontHeight}px` : undefined }"
           :data-toast="item.kind"
           :data-toast-prompt="item.component ? '' : undefined"
@@ -86,11 +87,14 @@ import ToastEventBus from 'primevue/toasteventbus'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } from 'vue'
 import { useToastStackStore, type ToastItem, type ToastKind } from '../../stores/useToastStackStore'
 import CCard from '../card/CCard.vue'
+import { hue as hueOf } from '../../utils/hues'
 import { fromPrimeMessage } from './primeMessage'
 
 // The app's toasts as one deck of cards at the top centre, over the top bar's
 // empty middle: the newest in front with up to two peeking beneath, fanned out
-// into a list while hovered or focused, when every timer stops. It shows what the stack store holds and
+// into a list while hovered or focused, when every timer stops. A card drops
+// in as it arrives and stands off the bar on a deep shadow and a ring in its
+// kind's hue. It shows what the stack store holds and
 // takes PrimeVue's toast messages into it, so `$toast` and `useToast()` both
 // land here.
 defineOptions({ name: 'CToastStack' })
@@ -107,6 +111,7 @@ const KIND: Record<ToastKind, { icon: string; hue: string }> = {
   warn: { icon: 'pi pi-exclamation-triangle', hue: 'amber' },
   info: { icon: 'pi pi-info-circle', hue: 'blue' },
   notification: { icon: 'pi pi-bell', hue: 'indigo' },
+  reminder: { icon: 'pi pi-clock', hue: 'amber' },
 }
 
 const stack = useToastStackStore()
@@ -242,3 +247,20 @@ onBeforeUnmount(() => {
   observers.clear()
 })
 </script>
+
+<style>
+.toast-drop {
+  animation: toast-drop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+@keyframes toast-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+</style>

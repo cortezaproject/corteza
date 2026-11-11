@@ -286,6 +286,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-09"
     },
+    "client/web/unify/e2e/sections/shell/toast-stack.spec.ts": {
+      "h": "f79552b04ba6",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-11"
+    },
     "client/web/unify/e2e/sections/taq/builder-blockers.spec.ts": {
       "h": "84be8464e953",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -6026,6 +6031,21 @@
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-08-13"
     },
+    "lib/vue/src/components/toast/CToastStack.gallery.ts": {
+      "h": "9bd0b3c1f7c3",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-11"
+    },
+    "lib/vue/src/components/toast/CToastStack.test.ts": {
+      "h": "3a342c08fc54",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-11"
+    },
+    "lib/vue/src/components/toast/CToastStack.vue": {
+      "h": "f314383ca610",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-11-11"
+    },
     "lib/vue/src/components/ui-ratchet.test.ts": {
       "h": "50098e8b3c74",
       "doc": "lib/vue/src/components/components.intent.md",
@@ -6535,6 +6555,11 @@
       "h": "de0764a6c7ee",
       "doc": "lib/vue/src/stores/useRightSidebarStore.intent.md",
       "t": "2026-07-23"
+    },
+    "lib/vue/src/stores/useToastStackStore.ts": {
+      "h": "e0d08b4d3776",
+      "doc": "lib/vue/src/stores/stores.intent.md",
+      "t": "2026-11-11"
     },
     "lib/vue/src/stores/useUserStore.js": {
       "h": "7aac2d2fd3f8",

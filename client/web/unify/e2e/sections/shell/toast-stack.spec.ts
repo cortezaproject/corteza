@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
 import { appReady, clientsOn, expect, test } from '../../fixtures'
 
-// Toasts, workflow prompts and arriving notifications share one deck of cards
-// under the top bar: the newest in front, a repeat counted on one card, a
+// Toasts, workflow prompts, arriving notifications and due reminders share one
+// deck of cards over the top bar: the newest in front, a repeat counted on one card, a
 // prompt ahead of messages, the deck fanned out while hovered
 // (lib/vue/src/components/toast/CToastStack.vue).
 
@@ -35,12 +35,11 @@ test('toasts stack as one deck at top centre and fan out on hover', async ({ pag
     await expect(page.locator('[data-toast="success"] [data-toast-count]')).toHaveText('×2')
   })
 
-  await test.step('the deck sits centred at the top, over the top bar', async () => {
+  await test.step('the deck sits centred 8px from the top, over the top bar', async () => {
     const box = (await stack.boundingBox())!
     const width = page.viewportSize()!.width
     expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2)
-    expect(box.y).toBeGreaterThanOrEqual(8)
-    expect(box.y).toBeLessThanOrEqual(16)
+    expect(Math.abs(box.y - 8)).toBeLessThanOrEqual(1)
   })
 
   const cardTops = () =>
