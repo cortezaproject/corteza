@@ -147,8 +147,9 @@ Not enforced yet:
 5. The project-delete permission covers the whole cascade.
 6. `can*` flags stay RBAC-only. They can advertise a delete that the status lock then refuses.
 7. Compose create, update and delete on a non-draft project fail with `project.errors.locked`. Records stay writable.
+8. A project's own details (Setup › Project Summary: name, description, domain, labels, privacy, QMS) change only on its draft; an update of any other version fails with `project.errors.locked`, through REST and MCP alike.
 
-Implemented: 3 to 5 in `system/service/project_cascade.go` — deleting any version deletes the whole chain and everything each version owns, restoring brings back only what was stamped with the same deletion time, and something deleted on its own earlier stays deleted; records and rules held by other roles on the project's resources are left in place, so a restore finds them, and only a hard purge removes them. 7 in `guardProjectWritable` / `guardNamespaceWritable` (`compose/service/guard.go`; create calls the guard by hand).
+Implemented: 3 to 5 in `system/service/project_cascade.go` — deleting any version deletes the whole chain and everything each version owns, restoring brings back only what was stamped with the same deletion time, and something deleted on its own earlier stays deleted; records and rules held by other roles on the project's resources are left in place, so a restore finds them, and only a hard purge removes them. 7 in `guardProjectWritable` / `guardNamespaceWritable` (`compose/service/guard.go`; create calls the guard by hand). 8 in `project.beforeUpdate` (`system/service/project.go`) and `requireDraftProject` for the MCP tool.
 
 Not implemented: 1 and 2. `onDelete` (`system/service/project.go`) checks the delete permission and no status, so any version's delete takes the chain; a draft's bound namespace deletes like a standalone one, since only the status lock guards it. The delete confirmation in `project.yaml` says "can't be undone", although the delete is soft.
 
