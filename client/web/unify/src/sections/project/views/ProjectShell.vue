@@ -76,6 +76,7 @@
         <BuildGraphPanel
           v-if="graphOpen && project"
           v-model:wide="graphWide"
+          v-model:width="graphWidth"
           :project="project"
           :section="sectionKey"
           :item="graphItem"
@@ -409,11 +410,12 @@ onMounted(() => {
 })
 
 // The dependency graph, opened from the top bar on every screen and kept
-// open, and as wide, across sections; its problems counted on the button,
+// open, as wide and at the width it was dragged to, across sections; its problems counted on the button,
 // fetched again on each section.
 const graphOpen = ref(false)
 const graphProblems = ref(0)
 const graphWide = ref(false)
+const graphWidth = ref(null)
 const graphItem = computed(() => openNode(sectionKey.value, route.query))
 watch(graphOpen, open => open || (graphWide.value = false))
 watch(

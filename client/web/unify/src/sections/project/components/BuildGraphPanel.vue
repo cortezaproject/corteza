@@ -1,15 +1,24 @@
 <template>
   <Teleport to="#app-main" :disabled="!wide">
     <aside
+      ref="panel"
       class="graph-panel absolute z-20 flex flex-col overflow-hidden bg-surface border border-surface rounded-xl shadow-xl"
       :class="
         wide
           ? 'top-0 inset-x-2 bottom-2 lg:inset-x-4 lg:bottom-4'
           : 'inset-y-0 right-0 max-lg:left-0 lg:w-[50vw] lg:min-w-[32rem] lg:max-w-full'
       "
+      :style="!wide && width ? { width: `${width}px` } : undefined"
       :aria-label="t('project.console.graph.title')"
       data-test-id="dependency-graph"
     >
+      <!-- Dragged to widen or narrow the half-screen panel from its left edge -->
+      <CResizeHandle
+        v-if="!wide"
+        class="absolute inset-y-0 left-0 z-30 max-lg:hidden"
+        data-test-id="dependency-graph-resize"
+        @mousedown="startResize"
+      />
       <div class="shrink-0 flex items-center gap-3 px-4 py-3 border-b border-surface">
         <i class="pi pi-sitemap text-violet-700 dark:text-violet-300" />
         <span class="flex-1 min-w-0 text-sm font-semibold text-color">
@@ -130,11 +139,13 @@ const props = defineProps({
   wide: { type: Boolean, default: false },
   section: { type: String, default: '' },
   item: { type: String, default: null },
+  // The half-screen panel's width in px, once dragged; null is half the screen.
+  width: { type: Number, default: null },
 })
 
-const emit = defineEmits(['close', 'update:wide', 'problems'])
+const emit = defineEmits(['close', 'update:wide', 'update:width', 'problems'])
 
-const { CEmptyState, CInputSwitchInline, CLoadingState, CPill } = components
+const { CEmptyState, CInputSwitchInline, CLoadingState, CPill, CResizeHandle } = components
 const { t } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
@@ -179,6 +190,27 @@ const load = async () => {
     selected.value = props.item
     emit('problems', problems.value)
   }
+}
+
+// Its left edge follows the pointer, between 32rem and the section's width.
+const MIN_WIDTH = 512
+const panel = ref(null)
+const startResize = down => {
+  down.preventDefault()
+  const right = panel.value.getBoundingClientRect().right
+  const room = panel.value.offsetParent?.clientWidth || window.innerWidth
+  const move = e =>
+    emit('update:width', Math.round(Math.max(MIN_WIDTH, Math.min(room, right - e.clientX))))
+  const stop = () => {
+    document.removeEventListener('mousemove', move)
+    document.removeEventListener('mouseup', stop)
+    document.body.style.userSelect = ''
+    document.body.style.cursor = ''
+  }
+  document.body.style.userSelect = 'none'
+  document.body.style.cursor = 'ew-resize'
+  document.addEventListener('mousemove', move)
+  document.addEventListener('mouseup', stop)
 }
 
 const open = node => {
