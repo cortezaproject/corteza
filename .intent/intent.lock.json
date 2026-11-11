@@ -2872,9 +2872,9 @@
       "t": "2026-09-22"
     },
     "client/web/unify/src/sections/taq/components/builder/NodePicker.disabled.test.js": {
-      "h": "755cb6c26bc6",
+      "h": "68f33551d802",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
-      "t": "2026-09-22"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/builder/NodePicker.search.test.js": {
       "h": "563f04a380cc",
@@ -2882,12 +2882,12 @@
       "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/builder/NodePicker.tiles.test.js": {
-      "h": "28c3b7bcea88",
+      "h": "2aa578f72994",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/builder/NodePicker.vue": {
-      "h": "e093272c3a44",
+      "h": "ce2b132b1460",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-11-11"
     },
@@ -3032,12 +3032,12 @@
       "t": "2026-09-22"
     },
     "client/web/unify/src/sections/taq/config/categories.js": {
-      "h": "f37719a95273",
+      "h": "657a449e5d94",
       "doc": "client/web/unify/src/sections/taq/config/config.intent.md",
       "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/config/categories.test.js": {
-      "h": "fda302546858",
+      "h": "87abef106adc",
       "doc": "client/web/unify/src/sections/taq/config/config.intent.md",
       "t": "2026-11-11"
     },

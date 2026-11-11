@@ -3721,27 +3721,6 @@ Takes every path whose condition is true.
 
 Each path out of the branch carries its own condition, an [expression](/reference/expressions/) that decides whether the path is taken.
 
-## Corredor
-
-### Run Corredor script {#corredorExec}
-
-`corredorExec` · Needs Corredor (`CORREDOR_ENABLED`)
-
-Run a manual Corredor server script and return what it returns.
-
-**Inputs**
-
-| Input | Type | Required | Description |
-| --- | --- | --- | --- |
-| Script | `String` | Yes | Name of the server script to run, e.g. /server-scripts/hello.js:default. |
-| Arguments | `Vars` | | Values the script receives as its arguments. |
-
-**Outputs**
-
-| Output | Type |
-| --- | --- |
-| `results` | `Vars` |
-
 ## Email
 
 ### Send Email {#ngEmailSend}
@@ -4042,6 +4021,25 @@ Update an existing record.
 | `record` | `ComposeRecord` |
 
 ## Script
+
+### Run Corredor script {#corredorExec}
+
+`corredorExec` · Needs Corredor (`CORREDOR_ENABLED`)
+
+Run a manual Corredor server script and return what it returns.
+
+**Inputs**
+
+| Input | Type | Required | Description |
+| --- | --- | --- | --- |
+| Script | `String` | Yes | Name of the server script to run, e.g. /server-scripts/hello.js:default. |
+| Arguments | `Vars` | | Values the script receives as its arguments. |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `results` | `Vars` |
 
 ### Run script {#scriptRun}
 
@@ -7001,7 +6999,7 @@ Replace the capability matrix of one project role: what everyone holding it may 
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `capabilities` | string | Yes | JSON object: area → capabilities. {"setup":\["read"],"context":\["read","edit","request"],"build":\["read","edit","request"],"build.dataLayer":\["read"],"govern":\["read"],"manage":\["read"],"comply":\["read"]}. An area is a stage (setup, context, build, govern, manage, comply) or a section of one ("build.dataLayer"), which otherwise inherits its stage. Sections: setup (members, gates, auth, encryption, aiProviders, infraProviders, cdn, connections, labels, history); context (policies, sensitiveData, privacyNotice, riskScenarios); build (dataLayer, connections, automations, agents, roles, permissions, users, clients, pages, customApp, chatbots, externalForms, pwa, guide); govern (sensitiveData, dpia, privacyNotice, knowledgeBases, aiSystems, riskScenarios, runtimeEnforcement, monitoringRules, residualRisk); manage (approvals, incidents, features, privacy, tasks, reviews, backlog, eventLog); comply (euAiAct, iso42001, uk, gdpr). Capabilities: read, edit, request (ask for approval), grant (approve). |
+| `capabilities` | string | Yes | JSON object: area → capabilities. {"setup":\["read"],"context":\["read","edit","request"],"build":\["read","edit","request"],"build.dataLayer":\["read"],"govern":\["read"],"manage":\["read"],"comply":\["read"]}. An area is a stage (setup, context, build, govern, manage, comply) or a section of one ("build.dataLayer"), which otherwise inherits its stage. Sections: setup (summary, members, gates, auth, encryption, aiProviders, infraProviders, cdn, connections, labels, history); context (policies, sensitiveData, privacyNotice, riskScenarios); build (dataLayer, connections, automations, agents, roles, permissions, users, clients, pages, customApp, chatbots, externalForms, pwa, guide); govern (sensitiveData, dpia, privacyNotice, knowledgeBases, aiSystems, riskScenarios, runtimeEnforcement, monitoringRules, residualRisk); manage (approvals, incidents, features, privacy, tasks, reviews, backlog, eventLog); comply (euAiAct, iso42001, uk, gdpr). Capabilities: read, edit, request (ask for approval), grant (approve). |
 | `projectID` | string | Yes | Project ID as a string: any version of the project. Members and role matrices are shared by every version. |
 | `role` | string | Yes | Project role: project-owner, builder, governance-owner, executive-authority or data-protection-officer. organisation-owner is implicit (the organisation's super-admins) and cannot be assigned. |
 

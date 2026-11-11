@@ -28,6 +28,8 @@ const FUNCTIONS = [
   fn('recordDelete', 'Records', 'Delete record', 'trash'),
   fn('usersCreate', 'Users', 'Create user', 'user-plus'),
   fn('logInfo', 'Logging', 'Log info', 'info-circle'),
+  fn('remindersCreate', 'Reminders', 'Create reminder', 'calendar-plus'),
+  fn('templatesRender', 'Templates', 'Render template', 'eye'),
 ]
 
 const InputText = {
@@ -60,10 +62,18 @@ afterEach(() => {
 })
 
 describe('NodePicker — concern headings and tiles', () => {
-  it('lists categories under their headings, in Build order', () => {
+  it('lists headings and their categories most used first', () => {
     mountPicker()
-    expect(headings()).toEqual(['data', 'automation', 'access', 'interface', 'housekeeping'])
+    expect(headings()).toEqual(['data', 'interface', 'automation', 'access', 'housekeeping'])
     expect(wrapper.find('[data-heading="data"] h3').text()).toBe('builder.nodePicker.headings.data')
+  })
+
+  it("lists a heading's categories by usage, not by name", () => {
+    mountPicker()
+    const interfaceCats = wrapper
+      .findAll('[data-heading="interface"] .picker-category')
+      .map(b => b.text())
+    expect(interfaceCats).toEqual(['Email', 'Templates', 'Reminders'])
   })
 
   it('fills the active category tile and leaves the rest soft', async () => {
@@ -110,13 +120,17 @@ describe('NodePicker — concern headings and tiles', () => {
     mountPicker()
     await wrapper.find('.search-input').setValue('create')
     const rows = wrapper.findAll('.node-item')
-    expect(rows.map(r => tileOf(r).attributes('data-taq-tile'))).toEqual(['solid', 'soft'])
+    expect(rows.map(r => tileOf(r).attributes('data-taq-tile'))).toEqual(['solid', 'soft', 'soft'])
   })
 
   it('keeps the headings while searching', async () => {
     mountPicker()
     await wrapper.find('.search-input').setValue('create')
-    expect(headings()).toEqual(['data', 'access'])
-    expect(wrapper.findAll('.search-group').map(g => g.text())).toEqual(['Records1', 'Users1'])
+    expect(headings()).toEqual(['data', 'interface', 'access'])
+    expect(wrapper.findAll('.search-group').map(g => g.text())).toEqual([
+      'Records1',
+      'Reminders1',
+      'Users1',
+    ])
   })
 })

@@ -40,7 +40,7 @@ func (h ngCorredorHandler) Exec() atypes.ConstructFunction {
 	return atypes.ConstructFunction{
 		Ref:      "corredorExec",
 		Kind:     "function",
-		Groups:   []string{"Corredor"},
+		Groups:   []string{"Script"},
 		Labels:   map[string]string{"corredor": "step,workflow"},
 		Disabled: !h.enabled,
 		Meta: &atypes.ConstructFunctionMeta{

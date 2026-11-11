@@ -25,8 +25,10 @@ category reads the same colour wherever the console shows its concern.
 
 ## Map
 
-- `categories.js` — `HEADINGS` (Data, Automation, AI, Access, Interface,
-  Providers, Housekeeping, in Build-stage order, each listing its categories),
+- `categories.js` — `HEADINGS` (Data, Interface, Automation, AI, Access,
+  Providers, Housekeeping, each listing its categories; headings and
+  categories alike most used first, `byUsage` ordering a heading's categories
+  with unlisted ones last by name),
   `CATEGORY_ICONS` (a category's glyph, its resource kind's where it has one),
   `categoryTile` (heading, hue and glyph of a category), and `stepHue` /
   `triggerHue` (a canvas node's hue from its catalog entry).
@@ -35,5 +37,7 @@ category reads the same colour wherever the console shows its concern.
 
 - A category the server adds lands under Automation until it is listed here;
   one whose steps carry a logo (a connector's) lands under Providers.
+- Corredor's step sits in the Script category beside Run script: one place
+  for running code, two steps.
 - A step's own glyph is the server's `meta.icon`; within a category no two
   steps share one (`server/tests/automation/catalog_icons_test.go`).

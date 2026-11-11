@@ -13,7 +13,7 @@ import { BASE_URL, expect, STORAGE_STATE, test } from '../../fixtures'
 //   system-level server scripts, keeping a name the list does not carry.
 //
 // What each group would have caught:
-// - the picker: the construct declares `Groups: ["Corredor"]` server-side; a
+// - the picker: the construct declares `Groups: ["Script"]` server-side; a
 //   picker that grouped by `Labels` instead dropped the step into a group named
 //   after the empty string, where nobody could find it.
 // - the script field: the registry maps `input.type` to a component, and an
@@ -27,13 +27,13 @@ import { BASE_URL, expect, STORAGE_STATE, test } from '../../fixtures'
 // The three tests share one builder, each going on from where the last left
 // it. Nothing is saved, so there is nothing to clean up.
 
-const CORREDOR_GROUP = 'Corredor'
+const CORREDOR_GROUP = 'Script'
 const CORREDOR_STEP = 'Run Corredor script'
 const FIXTURE_SCRIPT = 'System ping (server)'
 const TYPED_SCRIPT = '/server-scripts/e2e-typed-by-hand.js:default'
 
 /** Opens the builder, adds the first trigger the catalog offers and opens the
- *  step picker on its Corredor group. Returns why the Corredor step cannot be
+ *  step picker on its Script group. Returns why the Corredor step cannot be
  *  exercised here, empty when it can. */
 async function openCorredorGroup(page: Page): Promise<string> {
   await page.goto('/taq/builder')
@@ -52,15 +52,15 @@ async function openCorredorGroup(page: Page): Promise<string> {
   const picker = page.getByRole('dialog')
   await expect(picker.locator('.node-item').first()).toBeVisible({ timeout: 30000 })
 
-  const group = picker.getByRole('button', { name: CORREDOR_GROUP })
+  const group = picker.getByRole('button', { name: CORREDOR_GROUP, exact: true })
   if ((await group.count()) === 0) {
-    return 'the construct catalog has no Corredor group — this server registers no corredorExec at all, which is older than the disabled-construct contract'
+    return 'the construct catalog has no Script group — this server registers no corredorExec at all, which is older than the disabled-construct contract'
   }
 
   await group.click()
   const step = picker.locator('.node-item').filter({ hasText: CORREDOR_STEP })
   if ((await step.count()) === 0) {
-    return 'the Corredor group carries no Run Corredor script step on this stack'
+    return 'the Script group carries no Run Corredor script step on this stack'
   }
 
   if ((await step.getAttribute('aria-disabled')) === 'true') {
@@ -89,7 +89,7 @@ test.describe.serial('the corredor step in the TAQ builder', () => {
     await page?.context().close()
   })
 
-  test('the step picker offers Run Corredor script in a Corredor group', async () => {
+  test('the step picker offers Run Corredor script in the Script group', async () => {
     test.skip(!!unavailable, unavailable)
 
     const step = page.getByRole('dialog').locator('.node-item').filter({ hasText: CORREDOR_STEP })

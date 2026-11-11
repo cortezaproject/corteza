@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { CONCERN_HUES } from '@planetcrust/human-vue/src/utils/hues'
-import { CATEGORY_ICONS, HEADINGS, categoryTile, headingOf, hueOfGroup } from './categories'
+import {
+  CATEGORY_ICONS,
+  HEADINGS,
+  byUsage,
+  categoryTile,
+  headingOf,
+  hueOfGroup,
+} from './categories'
 
 // The TAQ builder's categories sit under the console's concern headings, each
 // drawn in its concern's hue.
@@ -12,7 +19,6 @@ const SERVER_GROUPS = [
   'Attachments',
   'Branches',
   'Chatbot',
-  'Corredor',
   'Email',
   'HTTP',
   'Logging',
@@ -47,6 +53,29 @@ describe('TAQ categories', () => {
       expect(CATEGORY_ICONS[id], g).toBeTruthy()
       expect(categoryTile(g).icon.value).not.toBe('folder')
     }
+  })
+
+  it('orders a heading by usage, not by name, with unlisted categories last', () => {
+    const cats = ['Reminders', 'Templates', 'Email', 'Zapier', 'Notifications'].map(label => ({
+      id: label.toLowerCase(),
+      label,
+    }))
+    expect(cats.sort(byUsage('interface')).map(c => c.label)).toEqual([
+      'Email',
+      'Notifications',
+      'Templates',
+      'Reminders',
+      'Zapier',
+    ])
+    expect(HEADINGS.map(h => h.key)).toEqual([
+      'data',
+      'interface',
+      'automation',
+      'ai',
+      'access',
+      'providers',
+      'housekeeping',
+    ])
   })
 
   it('lists each category under one heading only', () => {

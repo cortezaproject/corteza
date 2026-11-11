@@ -17,14 +17,14 @@ import NodePicker from './NodePicker.vue'
 const corredorExec = {
   ref: 'corredorExec',
   kind: 'function',
-  groups: ['Corredor'],
+  groups: ['Script'],
   meta: { short: 'Run Corredor script', description: 'Runs a Corredor server script' },
 }
 
 const otherOff = {
   ref: 'someOtherStep',
   kind: 'function',
-  groups: ['Corredor'],
+  groups: ['Script'],
   meta: { short: 'Some other step', description: 'Does something else' },
   disabled: true,
 }
@@ -32,13 +32,13 @@ const otherOff = {
 const logStep = {
   ref: 'logInfo',
   kind: 'function',
-  groups: ['Corredor'],
+  groups: ['Script'],
   meta: { short: 'Log message' },
 }
 
 let wrapper
 
-// Mounts the picker and opens the Corredor group (Branches is listed first).
+// Mounts the picker and opens the Script group (Branches is listed first).
 async function mountPicker(functions) {
   store.functions = functions
   wrapper = mount(NodePicker, {
@@ -49,7 +49,7 @@ async function mountPicker(functions) {
   })
   await wrapper
     .findAll('button')
-    .find(b => b.text() === 'Corredor')
+    .find(b => b.text() === 'Script')
     .trigger('click')
   return wrapper
 }

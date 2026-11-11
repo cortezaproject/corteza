@@ -173,7 +173,7 @@ import {
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TaqTile from '../common/TaqTile.vue'
-import { HEADINGS, categoryId, categoryTile } from '../../config/categories'
+import { HEADINGS, byUsage, categoryId, categoryTile } from '../../config/categories'
 import CTypeChip from '@planetcrust/human-vue/src/components/chip/CTypeChip.vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
 import {
@@ -331,13 +331,15 @@ const filteredCategories = computed(() => {
   return categories
 })
 
-// The matching categories under their headings, in the headings' order; a
-// heading with none is left out.
+// The matching categories under their headings, most used first; a heading
+// with none is left out.
 const headedCategories = computed(() =>
   HEADINGS.map(heading => ({
     key: heading.key,
     label: t(`builder.nodePicker.headings.${heading.key}`),
-    categories: filteredCategories.value.filter(c => c.heading === heading.key),
+    categories: filteredCategories.value
+      .filter(c => c.heading === heading.key)
+      .sort(byUsage(heading.key)),
   })).filter(heading => heading.categories.length > 0),
 )
 

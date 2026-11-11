@@ -154,31 +154,6 @@ Takes every path whose condition is true.
 
 Each path out of the branch carries its own condition, an [expression](/reference/expressions/) that decides whether the path is taken.
 
-## Corredor
-
-### Run Corredor script {#corredorExec}
-
-<div class="env-meta">
-
-`corredorExec` · Needs Corredor (`CORREDOR_ENABLED`)
-
-</div>
-
-Run a manual Corredor server script and return what it returns.
-
-**Inputs**
-
-| Input | Type | Required | Description |
-| --- | --- | --- | --- |
-| Script | `String` | Yes | Name of the server script to run, e.g. /server-scripts/hello.js:default. |
-| Arguments | `Vars` | | Values the script receives as its arguments. |
-
-**Outputs**
-
-| Output | Type |
-| --- | --- |
-| `results` | `Vars` |
-
 ## Email
 
 ### Send Email {#ngEmailSend}
@@ -539,6 +514,29 @@ Update an existing record.
 | `record` | `ComposeRecord` |
 
 ## Script
+
+### Run Corredor script {#corredorExec}
+
+<div class="env-meta">
+
+`corredorExec` · Needs Corredor (`CORREDOR_ENABLED`)
+
+</div>
+
+Run a manual Corredor server script and return what it returns.
+
+**Inputs**
+
+| Input | Type | Required | Description |
+| --- | --- | --- | --- |
+| Script | `String` | Yes | Name of the server script to run, e.g. /server-scripts/hello.js:default. |
+| Arguments | `Vars` | | Values the script receives as its arguments. |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `results` | `Vars` |
 
 ### Run script {#scriptRun}
 
