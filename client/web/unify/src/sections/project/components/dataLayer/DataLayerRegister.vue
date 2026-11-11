@@ -133,7 +133,6 @@
         :icon="identityOf(m).icon"
         :hue="identityOf(m).hue"
         clickable
-        :tile="linkState(m) === 'target' ? 'solid' : 'soft'"
         :class="LINK_CARD[linkState(m)]"
         :data-linked="linkState(m) || undefined"
         :data-test-id="`dl-card-${m.moduleID}`"
@@ -280,9 +279,8 @@ const pages = useClientPages(shown, { resetOn: () => query.value })
 const paged = pages.rows
 
 // A hovered or focused relation chip points at the module it links to: that
-// card is outlined with a filled tile, or its row tinted with a bar, and the
-// rest but the chip's own module fade. Only while the target is in view;
-// otherwise nothing changes.
+// card is outlined, or its row tinted with a bar, and the rest but the chip's
+// own module fade. Only while the target is in view; otherwise nothing changes.
 const pointing = ref(null)
 const pointAt = (m, to) => (pointing.value = to ? { from: String(m.moduleID), to } : null)
 const linkState = m => {
