@@ -61,8 +61,7 @@ import RoutedEdge from './RoutedEdge.vue'
 // The project's resources in tier columns, each link an arrow from what uses
 // to what is used, routed around the nodes between. With `selected`, that
 // node and the nodes it links to keep their colours and the rest turn grey;
-// otherwise a `query` greys what does not match, and kinds other than the
-// `focusKinds` (the section's own) have muted names. With `picked` (a set of
+// otherwise a `query` greys what does not match. With `picked` (a set of
 // node ids) the map picks instead: those nodes are marked and the links
 // between them lit, and a click emits `pick`. `shown` (a set of node ids)
 // draws only those nodes, in the places the whole graph gives them. Places
@@ -72,7 +71,6 @@ const props = defineProps({
   edges: { type: Array, default: () => [] },
   selected: { type: String, default: null },
   query: { type: String, default: '' },
-  focusKinds: { type: Array, default: () => [] },
   picked: { type: Object, default: null },
   shown: { type: Object, default: null },
   // The label of a node standing for every node of its kind.
@@ -125,8 +123,7 @@ const stateOf = n => {
   }
   if (lit.value) return n.id === props.selected ? 'selected' : lit.value.has(n.id) ? 'plain' : 'dim'
   if (matches.value) return matches.value.has(n.id) ? 'focus' : 'dim'
-  if (!props.focusKinds.length) return 'plain'
-  return props.focusKinds.includes(n.kind) ? 'focus' : 'muted'
+  return 'plain'
 }
 
 const isShown = id => !props.shown || props.shown.has(id)

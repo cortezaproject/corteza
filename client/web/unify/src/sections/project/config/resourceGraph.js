@@ -177,6 +177,12 @@ const SECTION_OF = {
   connection: ['connections'],
 }
 
+// The node of the resource open in `section`, from the route's `query`.
+export const openNode = (section, query) => {
+  const [, param] = Object.values(SECTION_OF).find(([s]) => s === section) || []
+  return (param && query?.[param] && String(query[param])) || null
+}
+
 export const openTarget = (node, projectId) => {
   switch (node.kind) {
     case 'automation':

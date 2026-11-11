@@ -9,7 +9,7 @@
         </div>
       </div>
       <Button
-        v-if="target"
+        v-if="target && node.id !== open"
         :label="
           target.section
             ? t(`${G}.openIn`, { section: sectionLabel(target.section) })
@@ -83,6 +83,8 @@ const props = defineProps({
   graph: { type: Object, required: true },
   selected: { type: String, default: null },
   projectId: { type: String, required: true },
+  // The resource already open beside the map, which needs no Open button.
+  open: { type: String, default: null },
 })
 
 defineEmits(['select', 'open'])

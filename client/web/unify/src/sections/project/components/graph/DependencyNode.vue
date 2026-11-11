@@ -4,11 +4,10 @@
     :class="[
       data.state === 'dim' || data.state === 'muted' ? 'text-muted-color' : 'text-color',
       data.state === 'selected'
-        ? 'border-2 border-primary shadow-lg shadow-primary/25 font-semibold'
+        ? 'border-2 border-primary shadow-lg shadow-primary/25'
         : data.state === 'picked'
-          ? 'border-2 border-primary font-semibold'
+          ? 'border-2 border-primary'
           : 'border-surface',
-      data.state === 'focus' ? 'font-semibold' : '',
       data.node.all ? 'border-dashed' : '',
     ]"
     :style="{ width: `${width}px`, minHeight: `${height}px` }"
@@ -69,9 +68,9 @@ import { Handle, Position } from '@vue-flow/core'
 // One resource on the dependency map: its kind's tile, its name in full, and
 // a red count of its broken links. `data.state` is selected (a primary border
 // and shadow), picked (a primary border and a check on the tile), focus (a
-// search match or a kind the section is about, in bold), muted (another kind,
-// or not picked: its name muted), dim (outside the selection or the search: a
-// grey tile and a muted name) or plain. Nothing fades.
+// search match), muted (not picked: its name muted), dim (outside the
+// selection or the search: a grey tile and a muted name) or plain. No name is
+// bold and nothing fades.
 defineProps({
   data: { type: Object, required: true },
   width: { type: Number, required: true },

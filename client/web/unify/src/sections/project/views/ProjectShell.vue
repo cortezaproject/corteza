@@ -84,6 +84,7 @@
           v-model:wide="graphWide"
           :project="project"
           :section="sectionKey"
+          :item="graphItem"
           @close="graphOpen = false"
         />
         <!-- Drawn once the section's code is in, so its header, toolbar and body
@@ -219,6 +220,7 @@ import {
   sectionIsChainWide,
 } from '../config/sectionBodies'
 import { rolesHeldBy, waitsOn } from '../config/approvals'
+import { openNode } from '../config/resourceGraph'
 import {
   GATE_STATE_ICON,
   gateRoute,
@@ -418,6 +420,7 @@ onMounted(() => {
 const hasGraph = computed(() => sectionHasGraph(stageKey.value, sectionKey.value))
 const graphOpen = ref(false)
 const graphWide = ref(false)
+const graphItem = computed(() => openNode(sectionKey.value, route.query))
 watch(graphOpen, open => open || (graphWide.value = false))
 
 // A published or archived version's requests are worked in the Service Desk,

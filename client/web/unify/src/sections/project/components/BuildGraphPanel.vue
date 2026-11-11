@@ -93,7 +93,6 @@
             :edges="drawn.edges"
             :selected="selected"
             :query="query"
-            :focus-kinds="focusKinds"
             :all-label="n => t(`project.console.graph.all.${n.kind}`)"
             class="flex-1 min-h-0"
             @select="selected = $event"
@@ -107,6 +106,7 @@
             :graph="visible"
             :selected="selected"
             :project-id="String(project.projectID)"
+            :open="item"
             @select="selected = $event"
             @open="open"
           />
@@ -125,7 +125,6 @@ import {
   dependencyGraph,
   drawnGraph,
   openTarget,
-  sectionKinds,
   sectionShowsAccess,
   withAccess,
 } from '../config/resourceGraph'
@@ -135,13 +134,14 @@ import GraphDetail from './graph/GraphDetail.vue'
 // The project's resources and the links between them, in a card over the
 // section's body beside it, or across the whole working area (`#app-main`,
 // below the top bar and beside the sidebar, inset as the project screen's
-// content is) while `wide`. It opens with
-// the kinds of `section` picked out, and with end-user roles and end-users
-// drawn when the section is about them.
+// content is) while `wide`. It opens on `item`, the resource open in the
+// section, and with end-user roles and end-users drawn when the section is
+// about them.
 const props = defineProps({
   project: { type: Object, required: true },
   wide: { type: Boolean, default: false },
   section: { type: String, default: '' },
+  item: { type: String, default: null },
 })
 
 defineEmits(['close', 'update:wide'])
@@ -159,7 +159,6 @@ const query = ref('')
 const access = ref(sectionShowsAccess(props.section))
 const map = ref(null)
 
-const focusKinds = computed(() => sectionKinds(props.section))
 const visible = computed(() => withAccess(graph.value, access.value))
 const drawn = computed(() => drawnGraph(graph.value, { access: access.value }))
 const selectedNode = computed(() => visible.value.nodes.find(n => n.id === selected.value))
@@ -171,8 +170,13 @@ watch(
   () => props.section,
   section => {
     access.value = sectionShowsAccess(section)
-    selected.value = null
+    selected.value = props.item
   },
+)
+
+watch(
+  () => props.item,
+  item => (selected.value = item),
 )
 
 const load = async () => {
@@ -187,6 +191,7 @@ const load = async () => {
     $toast?.toastErrorHandler(t('project.console.graph.loadFailed'))(err)
   } finally {
     loading.value = false
+    selected.value = props.item
   }
 }
 

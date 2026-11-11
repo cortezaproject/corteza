@@ -3,6 +3,7 @@ import {
   dependencyGraph,
   drawnGraph,
   neighbours,
+  openNode,
   openTarget,
   sectionKinds,
   sectionShowsAccess,
@@ -139,6 +140,14 @@ describe('sections and opening', () => {
     expect(sectionKinds('clients')).toEqual([])
     expect(sectionShowsAccess('users')).toBe(true)
     expect(sectionShowsAccess('dataLayer')).toBe(false)
+  })
+
+  it('finds the node of the resource open in a section', () => {
+    expect(openNode('dataLayer', { panel: '5' })).toBe('5')
+    expect(openNode('pages', { page: '7' })).toBe('7')
+    expect(openNode('pages', { panel: '7' })).toBe(null)
+    expect(openNode('connections', { panel: '3' })).toBe(null)
+    expect(openNode('dataLayer', {})).toBe(null)
   })
 
   it('opens a node in its section panel or its own editor', () => {
