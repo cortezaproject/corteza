@@ -74,24 +74,15 @@
         </Column>
         <Column :header="$t('project.console.dataLayer.columns.fields')" body-class="align-top">
           <template #body="{ data: m }">
-            <FieldChips v-if="userFields(m).length" :fields="userFields(m)" test-id="dl-row" />
+            <FieldChips
+              v-if="userFields(m).length"
+              :fields="userFields(m)"
+              :targets="relationTargets(m, modules)"
+              test-id="dl-row"
+            />
             <span v-else class="text-sm text-muted-color">
               {{ $t('project.console.dataLayer.noFieldsShort') }}
             </span>
-          </template>
-        </Column>
-        <Column :header="$t('project.console.dataLayer.columns.relations')" body-class="align-top">
-          <template #body="{ data: m }">
-            <div v-if="linkedModules(m).length" class="flex flex-wrap gap-1.5">
-              <RelationChip
-                v-for="r in linkedModules(m)"
-                :key="r.target"
-                :target="r.target"
-                :fields="r.fields"
-                data-test-id="dl-row-relation"
-              />
-            </div>
-            <span v-else class="text-sm text-muted-color">—</span>
           </template>
         </Column>
         <Column
@@ -158,6 +149,7 @@
             v-if="userFields(m).length"
             class="mt-auto"
             :fields="userFields(m)"
+            :targets="relationTargets(m, modules)"
             one-line
             test-id="dl-card"
           />
@@ -165,15 +157,6 @@
             {{ $t('project.console.dataLayer.noFields') }}
           </span>
         </div>
-        <template v-if="linkedModules(m).length" #chips>
-          <RelationChip
-            v-for="r in linkedModules(m)"
-            :key="r.target"
-            :target="r.target"
-            :fields="r.fields"
-            data-test-id="dl-card-relation"
-          />
-        </template>
         <template #meta>
           <span data-test-id="dl-card-count">{{ fieldCountOf(m) }}</span>
         </template>
@@ -234,7 +217,6 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ModulePanel from './ModulePanel.vue'
 import FieldChips from '../shared/FieldChips.vue'
-import RelationChip from './RelationChip.vue'
 
 // Build › Data Layer: the modules of the shown version's namespace as cards or
 // a list, each with its labels, its field count, field kinds and relations.
@@ -315,15 +297,6 @@ const fieldCountOf = m => {
   return t('project.console.dataLayer.fieldCount', { count: n }, n)
 }
 const identityOf = m => moduleTile(m)
-
-// The modules `m` links to, each once, with the fields that link there.
-const linkedModules = m =>
-  Object.values(
-    relationTargets(m, modules.value).reduce((by, { field, target }) => {
-      ;(by[target] ||= { target, fields: [] }).fields.push(field)
-      return by
-    }, {}),
-  )
 
 const updatedOf = m =>
   t('project.console.card.updated', {

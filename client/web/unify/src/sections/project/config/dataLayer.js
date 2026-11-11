@@ -66,16 +66,17 @@ export const kindCount = module => new Set(userFields(module).map(f => f.kind)).
 
 const fieldLabel = f => f.label || f.name
 
-// A Record field's target as `{ field, target }` labels, one per relation,
-// the target named by its module (its ID when the module is not in `modules`).
+// The module each Record field of `module` links to, keyed by the field's
+// name: the target's name, or its ID when the module is not in `modules`.
 export const relationTargets = (module, modules = []) =>
-  userFields(module)
-    .filter(isRelation)
-    .map(f => {
-      const id = targetModuleID(f)
-      const target = modules.find(m => String(m.moduleID) === id)
-      return { field: fieldLabel(f), target: target?.name || id }
-    })
+  Object.fromEntries(
+    userFields(module)
+      .filter(isRelation)
+      .map(f => {
+        const id = targetModuleID(f)
+        return [f.name, modules.find(m => String(m.moduleID) === id)?.name || id]
+      }),
+  )
 
 // The first `max` field labels joined, with a trailing ellipsis when there
 // are more; empty when the module has no fields.

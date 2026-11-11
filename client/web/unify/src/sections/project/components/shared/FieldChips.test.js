@@ -3,7 +3,14 @@ import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (k, p) => (k.endsWith('moreFields') ? `+${p.count} more` : k) }),
+  useI18n: () => ({
+    t: (k, p) =>
+      k.endsWith('moreFields')
+        ? `+${p.count} more`
+        : k.endsWith('relationTooltip')
+          ? `${p.fields} links to ${p.target}`
+          : k,
+  }),
 }))
 
 import FieldChips from './FieldChips.vue'
@@ -118,5 +125,21 @@ describe('FieldChips', () => {
     await nextTick()
     expect(shown(w)).toEqual(['aaaa'])
     expect(more(w).text()).toBe('+3 more')
+  })
+
+  it('draws a relation field in place, blue, with its target in the tooltip', () => {
+    const w = mountChips({ targets: { bbbb: 'Patients' } })
+    const chips = w.findAll('[data-test-id="t-field"]')
+    expect(chips.map(c => c.text())).toEqual(['aaaa', 'bbbb', 'cccc *', 'dddd'])
+    const link = chips[1]
+    expect(link.classes()).toEqual(
+      expect.arrayContaining(['bg-blue-50', 'border-blue-200', 'font-semibold']),
+    )
+    expect(link.attributes('data-target')).toBe('Patients')
+    expect(link.element.dataset.tip).toBe('bbbb links to Patients')
+    expect(link.attributes('title')).toBeUndefined()
+    expect(chips[0].classes()).toContain('border-surface')
+    expect(chips[0].attributes('data-target')).toBeUndefined()
+    expect(chips[0].element.dataset.tip).toBe('')
   })
 })

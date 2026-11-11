@@ -37,6 +37,11 @@ const safeState = () => {
 const squash = s => s.replace(/\s+/g, ' ').trim()
 const text = async (page, sel) => squash(await page.text(sel))
 const texts = async (page, sel) => (await page.raw.locator(sel).allInnerTexts()).map(squash)
+// The modules the relation chips among the `field` chips under `sel` link to.
+const linkTargets = (page, sel, field) =>
+  page.raw
+    .locator(`${sel} ${tid(field)}[data-target]`)
+    .evaluateAll(els => els.map(e => e.dataset.target))
 const url = (projectID, record) =>
   `/projects/${projectID}/build/dataLayer${record ? `?panel=${record}` : ''}`
 
@@ -165,7 +170,7 @@ drive('New module makes "Module 1" with a Name field and opens it in the pane', 
   check('card count 1 field', (await text(page, `${card} ${tid('dl-card-count')}`)) === '1 field')
   const chips = await texts(page, `${card} ${tid('dl-card-field')}`)
   check('card names its one field, Name', JSON.stringify(chips) === '["Name"]', chips.join())
-  check('no relations', (await count(page, `${card} ${tid('dl-relation-target')}`)) === 0)
+  check('no relations', (await linkTargets(page, card, 'dl-card-field')).length === 0)
   check('no description', (await count(page, `${card} ${tid('dl-card-description')}`)) === 0)
   check('last change', (await text(page, `${card} ${tid('dl-card-updated')}`)).length > 0)
   check(
@@ -353,7 +358,7 @@ drive('a Relation field points at another module and counts as a relation', asyn
   )
   await page.click(tid('dl-back'), { until: tid('dl-grid') })
   const card = tid(`dl-card-${first}`)
-  const targets = await texts(page, `${card} ${tid('dl-relation-target')}`)
+  const targets = await linkTargets(page, card, 'dl-card-field')
   check('card names the related module', JSON.stringify(targets) === '["Module 2"]', targets.join())
   const chips = await texts(page, `${card} ${tid('dl-card-field')}`)
   check(
@@ -367,7 +372,7 @@ drive('a Relation field points at another module and counts as a relation', asyn
   )
   check(
     'Module 2 has none',
-    (await count(page, `${tid(`dl-card-${second}`)} ${tid('dl-relation-target')}`)) === 0,
+    (await linkTargets(page, tid(`dl-card-${second}`), 'dl-card-field')).length === 0,
   )
 })
 
@@ -861,7 +866,7 @@ drive('Cards/List toggles to a table with the same facts', async page => {
     name: await text(page, `${card} ${tid('dl-card-name')}`),
     description: await text(page, `${card} ${tid('dl-card-description')}`),
     fields: await texts(page, `${card} ${tid('dl-card-field')}`),
-    relations: await texts(page, `${card} ${tid('dl-relation-target')}`),
+    relations: await linkTargets(page, card, 'dl-card-field'),
     updated: await text(page, `${card} ${tid('dl-card-updated')}`),
   }
   check(
@@ -880,7 +885,7 @@ drive('Cards/List toggles to a table with the same facts', async page => {
     name: cell.startsWith(`${onCard.name} `) ? onCard.name : cell,
     description: await text(page, `${row} ${tid('dl-row-description')}`),
     fields: await texts(page, `${row} ${tid('dl-row-field')}`),
-    relations: await texts(page, `${row} ${tid('dl-relation-target')}`),
+    relations: await linkTargets(page, row, 'dl-row-field'),
     updated: await text(page, `${row} ${tid('dl-row-updated')}`),
   }
   check('the row', JSON.stringify(onRow) === JSON.stringify(onCard), JSON.stringify(onRow))

@@ -302,15 +302,13 @@ describe('field key on relabel', () => {
 })
 
 describe('relation targets', () => {
-  it('names each Record field and the module it points at, skipping unset targets', () => {
+  it('maps each Record field to the module it points at, skipping unset targets', () => {
     const modules = [{ moduleID: '42', name: 'Counsellor' }]
-    expect(relationTargets(student, modules)).toEqual([
-      { field: 'Counsellor', target: 'Counsellor' },
-    ])
+    expect(relationTargets(student, modules)).toEqual({ [handleFrom('Counsellor')]: 'Counsellor' })
   })
 
   it('falls back to the target ID when the module is not listed', () => {
-    expect(relationTargets(student, [])).toEqual([{ field: 'Counsellor', target: '42' }])
+    expect(relationTargets(student, [])).toEqual({ [handleFrom('Counsellor')]: '42' })
   })
 })
 

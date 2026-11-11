@@ -7226,7 +7226,6 @@ console:
       module: Module
       fields: Fields
       updated: Last change
-      relations: Relations
     field:
       label: Label
       kind: Type

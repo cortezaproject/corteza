@@ -8,13 +8,23 @@
       <span
         v-for="(f, i) in layer === MEASURE ? fields : shown"
         :key="f.name"
-        class="inline-flex items-center gap-1.5 rounded-md border border-surface px-2 py-1 text-xs text-color"
-        :class="[chipWrap(layer, i), { 'pr-0.5': removable }]"
-        :title="kindLabelKey(f.kind) ? $t(kindLabelKey(f.kind)) : f.kind"
+        v-tooltip.bottom="layer === MEASURE ? '' : relationTip(f)"
+        class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
+        :class="[
+          chipWrap(layer, i),
+          isLink(f) ? LINK : 'border-surface text-color',
+          { 'pr-0.5': removable },
+        ]"
+        :title="isLink(f) ? undefined : kindLabelKey(f.kind) ? $t(kindLabelKey(f.kind)) : f.kind"
+        :aria-label="isLink(f) && layer !== MEASURE ? relationTip(f) : undefined"
+        :data-target="isLink(f) ? targets[f.name] : undefined"
         :data-measure="layer === MEASURE ? 'chip' : undefined"
         :data-test-id="layer === MEASURE ? undefined : `${testId}-field`"
       >
-        <i :class="kindIcon(f.kind)" class="text-[0.7rem] text-muted-color" />
+        <i
+          :class="[kindIcon(f.kind), isLink(f) ? LINK_ICON : 'text-muted-color']"
+          class="text-[0.7rem]"
+        />
         {{ f.label || f.name }}
         <span v-if="f.isRequired" class="text-red-500" aria-hidden="true">*</span>
         <button
@@ -48,18 +58,22 @@
 </template>
 
 <script setup>
+import { hue } from '@planetcrust/human-vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { kindIcon, kindLabelKey } from '../../config/dataLayer'
 import { fitChips } from '../../utils/fitChips'
 
 // A module's fields as square chips, each with its kind's icon and a mark when
-// required. They wrap, up to `max`; `oneLine` keeps them to the one line the
-// width allows instead. Either way the last chip counts the fields left out
-// and lists them in its tooltip. Removable, each chip carries a remove control
+// required; a field named in `targets` (field name → module name) is a
+// relation, filled blue like RelationChip with its target in the tooltip.
+// They wrap, up to `max`; `oneLine` keeps them to the one line the width
+// allows instead. Either way the last chip counts the fields left out and
+// lists them in its tooltip. Removable, each chip carries a remove control
 // that emits the field's name.
 const props = defineProps({
   fields: { type: Array, required: true },
+  targets: { type: Object, default: () => ({}) },
   max: { type: Number, default: Infinity },
   oneLine: { type: Boolean, default: false },
   removable: { type: Boolean, default: false },
@@ -86,6 +100,20 @@ const hiddenNames = computed(() =>
   hidden.value.map(f => `${f.label || f.name}${f.isRequired ? ' *' : ''}`),
 )
 const hiddenList = computed(() => hiddenNames.value.join('\n'))
+
+const BLUE = hue('blue')
+const LINK = `${BLUE.bg} ${BLUE.border} ${BLUE.text} font-semibold`
+const LINK_ICON = BLUE.text
+
+const isLink = f => f.name in props.targets
+const relationTip = f =>
+  isLink(f)
+    ? t(
+        'project.console.dataLayer.relationTooltip',
+        { target: props.targets[f.name], fields: f.label || f.name },
+        1,
+      )
+    : ''
 
 const moreLabel = n => t('project.console.dataLayer.moreFields', { count: n })
 
