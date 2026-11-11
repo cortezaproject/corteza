@@ -292,7 +292,7 @@ const linkState = m => {
   return id === p.to ? 'target' : id === p.from ? 'source' : 'other'
 }
 const LINK_CARD = {
-  target: 'ring-2 ring-blue-500',
+  target: 'ring-2 ring-inset ring-blue-500',
   other: 'opacity-50 transition-opacity',
 }
 const LINK_ROW = {
