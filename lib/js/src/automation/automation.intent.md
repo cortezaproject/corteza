@@ -29,7 +29,7 @@ Query** (never "Task Queue").
 - `types/values.ts` — `Typed`/`Vars` wire format (`{'@type', '@value'}`) and `Encode`/`IsTyped` for exchanging typed values with the automation engine.
 - `types/function.ts`, `types/param.ts` — workflow function catalog entries and their parameter definitions.
 - `types/trace.ts` — execution results/stack frames/statuses for run inspection UIs; an `ExecutionResult` names the trigger the run started from (`entryPoint`).
-- `types/prompt.ts`, `types/icon.ts` — workflow prompts; step icon defs (`IconDef`, `normalizeIcon`, `DEFAULT_ICONS`).
+- `types/prompt.ts`, `types/icon.ts` — workflow prompts; step icon defs (`IconDef`, `normalizeIcon`, `DEFAULT_ICONS`, `branchIcon` — a branch's icon by its gateway).
 
 ## Contract (what apps may rely on)
 

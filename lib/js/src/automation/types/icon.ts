@@ -48,7 +48,16 @@ export function normalizeIcon(icon: string | IconDef | undefined): IconDef | und
 export const DEFAULT_ICONS = {
   TRIGGER: { type: 'name', value: 'bolt' } as IconDef,
   ACTION: { type: 'name', value: 'cog' } as IconDef,
-  BRANCH: { type: 'name', value: 'sitemap' } as IconDef,
+  BRANCH: { type: 'name', value: 'directions-alt' } as IconDef,
+  BRANCH_ALL: { type: 'name', value: 'share-alt' } as IconDef,
   ITERATOR: { type: 'name', value: 'refresh' } as IconDef,
   END: { type: 'name', value: 'stop-circle' } as IconDef,
+}
+
+/**
+ * A branch's icon by its gateway: every matching path (inclusive) or the
+ * first one (exclusive).
+ */
+export function branchIcon(gateway?: string): IconDef {
+  return gateway === 'gatewayInclusive' ? DEFAULT_ICONS.BRANCH_ALL : DEFAULT_ICONS.BRANCH
 }

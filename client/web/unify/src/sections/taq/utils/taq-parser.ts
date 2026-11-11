@@ -1,6 +1,10 @@
 import type { automation } from '@planetcrust/human-js'
 import type { IconDef } from '@planetcrust/human-js/src/automation/types/icon'
-import { DEFAULT_ICONS, normalizeIcon } from '@planetcrust/human-js/src/automation/types/icon'
+import {
+  DEFAULT_ICONS,
+  branchIcon,
+  normalizeIcon,
+} from '@planetcrust/human-js/src/automation/types/icon'
 import type { Edge, Node } from '@vue-flow/core'
 import dagre from 'dagre'
 
@@ -117,9 +121,7 @@ export function automationToVueFlow(
       data: {
         label: trigger.meta?.short || trigger.eventType || labels.trigger,
         description: trigger.meta?.description || '',
-        icon:
-          normalizeIcon(trigger.meta?.icon) ||
-          getTriggerIcon(trigger.eventType, catalog, trigger.resourceType),
+        icon: getTriggerIcon(trigger.eventType, catalog, trigger.resourceType, trigger.meta?.icon),
         nodeType: trigger.eventType || 'trigger',
         config: trigger.input || {},
         arguments: [],
@@ -158,8 +160,7 @@ export function automationToVueFlow(
         description: step.meta?.description || '',
         icon: isTermination
           ? DEFAULT_ICONS.END
-          : normalizeIcon(step.meta?.icon) ||
-            getStepIcon(step.ref, isCondition, catalog, isIterator),
+          : getStepIcon(step.ref, isCondition, catalog, isIterator, step.meta?.icon),
         nodeType: isTermination ? 'termination' : step.ref,
         config: {},
         arguments: fromWireArguments(step.arguments as any) as typeof step.arguments,
@@ -460,17 +461,25 @@ export function applyDagreLayout(state: VueFlowState, heights: NodeHeights = {})
   return { nodes: layoutedNodes, edges: state.edges }
 }
 
-// Helper: Resolve trigger icon from catalog, TRIGGER_META, or fallback
+// A trigger's icon: the catalog's for its event on its resource, else the one
+// saved with the TAQ, TRIGGER_META's, or the default. A saved icon is the
+// catalog's as it was at save time, so the catalog's current one wins.
 function getTriggerIcon(
   eventType?: string,
   catalog?: ConversionCatalog,
   resourceType?: string,
+  saved?: unknown,
 ): IconDef {
   if (catalog?.triggers && eventType) {
-    const catalogTrigger = catalog.triggers.find(t => t.eventType === eventType)
+    const catalogTrigger =
+      catalog.triggers.find(t => t.eventType === eventType && t.resourceType === resourceType) ||
+      catalog.triggers.find(t => t.eventType === eventType)
     const catalogIcon = normalizeIcon(catalogTrigger?.meta?.icon)
     if (catalogIcon) return catalogIcon
   }
+
+  const savedIcon = normalizeIcon(saved as IconDef | undefined)
+  if (savedIcon) return savedIcon
 
   if (eventType) {
     const meta = getTriggerMeta(eventType, resourceType)
@@ -480,14 +489,16 @@ function getTriggerIcon(
   return DEFAULT_TRIGGER_ICON
 }
 
-// Helper: Resolve step icon from catalog or fallback
+// A step's icon: a branch's by its gateway, else the catalog's for its
+// function, the one saved with the TAQ, or the default.
 function getStepIcon(
   ref?: string,
   isCondition?: boolean,
   catalog?: ConversionCatalog,
   isIterator?: boolean,
+  saved?: unknown,
 ): IconDef {
-  if (isCondition) return DEFAULT_ICONS.BRANCH
+  if (isCondition) return branchIcon(ref)
 
   // Check catalog for function-specific icon (both regular functions and iterators)
   if (catalog?.functions && ref) {
@@ -495,6 +506,9 @@ function getStepIcon(
     const catalogIcon = normalizeIcon(catalogFn?.meta?.icon)
     if (catalogIcon) return catalogIcon
   }
+
+  const savedIcon = normalizeIcon(saved as IconDef | undefined)
+  if (savedIcon) return savedIcon
 
   if (isIterator) return DEFAULT_ICONS.ITERATOR
   return DEFAULT_ICONS.ACTION

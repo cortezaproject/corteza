@@ -3,13 +3,12 @@
     <!-- Header -->
     <div class="flex items-start justify-between py-2 pr-2 group/header">
       <div class="flex items-center gap-3 flex-1 min-w-0 pr-2">
-        <div class="w-10 h-10 rounded-border flex items-center justify-center shrink-0">
-          <TaqIcon
-            :icon="node.data?.icon"
-            :fallback="node.type === 'trigger' ? DEFAULT_ICONS.TRIGGER : DEFAULT_ICONS.ACTION"
-            class="text-lg text-primary"
-          />
-        </div>
+        <TaqTile
+          :icon="node.data?.icon"
+          :fallback="node.type === 'trigger' ? DEFAULT_ICONS.TRIGGER : DEFAULT_ICONS.ACTION"
+          :hue="tileHue"
+          solid
+        />
         <div class="flex-1 min-w-0">
           <div v-if="isEditingLabel" class="flex items-center gap-2">
             <InputText
@@ -250,7 +249,8 @@ import { DEFAULT_ICONS } from '@planetcrust/human-js/src/automation/types/icon'
 import { computed, inject, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { conditionToShort, opLabels } from '@/sections/taq/utils/taq-parser'
-import TaqIcon from '../common/TaqIcon.vue'
+import TaqTile from '../common/TaqTile.vue'
+import { hueOfHeading, stepHue, triggerHue } from '../../config/categories'
 import ConditionBuilder from './condition/ConditionBuilder.vue'
 import EndReturnsForm from './form/EndReturnsForm.vue'
 import FunctionForm from './form/FunctionForm.vue'
@@ -269,6 +269,15 @@ const props = defineProps({
   triggers: { type: Array, default: () => [] },
   upstreamResults: { type: Array, default: () => [] },
   readOnly: { type: Boolean, default: false },
+})
+
+// The selected node's tile, solid as it is on the canvas, in its category's hue.
+const tileHue = computed(() => {
+  const data = props.node.data || {}
+  if (props.node.type === 'trigger')
+    return triggerHue(data.nodeType, data.resourceType, props.triggers)
+  if (props.node.type === 'branch') return hueOfHeading('automation')
+  return stepHue(data.nodeType, props.functions)
 })
 
 import { provide, toRef } from 'vue'

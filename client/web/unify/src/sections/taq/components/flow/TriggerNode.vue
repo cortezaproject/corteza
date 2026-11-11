@@ -19,16 +19,13 @@
     >
       <template #content>
         <div class="flex items-center gap-3">
-          <div
-            class="w-10 h-10 rounded-border flex items-center justify-center shrink-0"
+          <TaqTile
+            :icon="freshNode.data?.icon"
+            :fallback="DEFAULT_ICONS.TRIGGER"
+            :hue="tileHue"
+            :solid="selected"
             data-node-part="icon"
-          >
-            <TaqIcon
-              :icon="freshNode.data?.icon"
-              :fallback="DEFAULT_ICONS.TRIGGER"
-              class="text-lg text-primary"
-            />
-          </div>
+          />
           <div class="flex-1 min-w-0">
             <div class="flex items-start gap-1">
               <div class="flex-1 min-w-0 min-h-7 flex items-center">
@@ -101,7 +98,8 @@
 </template>
 
 <script setup>
-import TaqIcon from '@/sections/taq/components/common/TaqIcon.vue'
+import TaqTile from '@/sections/taq/components/common/TaqTile.vue'
+import { triggerHue } from '@/sections/taq/config/categories'
 import IssueBadge from '@/sections/taq/components/flow/IssueBadge.vue'
 import StepPreviewPopover from '@/sections/taq/components/flow/StepPreviewPopover.vue'
 import { NODE_DIMENSIONS } from '@/sections/taq/utils/flow-constants'
@@ -138,6 +136,11 @@ let hoverTimer = null
 const freshNode = computed(() => {
   return props.nodes.find(n => n.id === props.id) || { type: 'trigger', data: props.data }
 })
+
+// The hue of the node's tile: its category's.
+const tileHue = computed(() =>
+  triggerHue(freshNode.value.data?.nodeType, freshNode.value.data?.resourceType, props.triggers),
+)
 
 // The flow's triggers sit in one row; the add card goes after the rightmost
 const isLastTrigger = computed(() => {

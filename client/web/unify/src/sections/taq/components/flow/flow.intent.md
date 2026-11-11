@@ -8,7 +8,8 @@ depends-on:
   - client/web/unify/src/sections/taq/utils/taq-parser.ts
 touched-by:
   - client/web/unify/src/sections/taq/views/Builder.vue
-tests: []
+tests:
+  - client/web/unify/src/sections/taq/components/flow/StepNode.tile.test.js
 ---
 
 # TAQ flow canvas renderers
@@ -22,9 +23,10 @@ the passed `nodes` array, never from VueFlow's (possibly stale) props.
 
 ## Map
 
-- `TriggerNode.vue` — flow root; shows trigger label/icon from the triggers catalog; context menu (replace, add another trigger, delete); the rightmost trigger carries the "Add trigger" card beside it. In a trace only the trigger the run started from is lit (`traceRan`); the others are dimmed like steps the run never reached.
+- Every node's icon is a `TaqTile` in its category's hue (`config/categories.js`): soft at rest, solid while the node is selected.
+- `TriggerNode.vue` — flow root; shows trigger label and icon from the triggers catalog; context menu (replace, add another trigger, delete); the rightmost trigger carries the "Add trigger" card beside it. In a trace only the trigger the run started from is lit (`traceRan`); the others are dimmed like steps the run never reached.
 - `StepNode.vue` — function step card; hover (or "show all") opens `StepPreviewPopover`; trace tint when executed.
-- `BranchNode.vue` — gateway (exclusive/inclusive) with N ordered outputs; per-path condition labels on edges.
+- `BranchNode.vue` — gateway (exclusive/inclusive, each with its own icon) with N ordered outputs; per-path condition labels on edges.
 - `IteratorNode.vue` — loop-over-collection step with two outputs: body (ends in a loop node) and done.
 - `EndNode.vue` — non-selectable leaf; persisted as a termination step.
 - `LoopNode.vue` — non-selectable marker closing an iterator body.

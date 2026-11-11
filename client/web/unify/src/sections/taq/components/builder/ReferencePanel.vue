@@ -28,7 +28,7 @@
         >
           <AccordionHeader>
             <div class="flex items-start gap-2 p-1 flex-1 min-w-0">
-              <TaqIcon v-if="step.icon" :icon="step.icon" class="text-lg text-primary mt-0.5" />
+              <TaqTile v-if="step.icon" :icon="step.icon" :hue="step.hue" size="sm" />
               <div class="flex flex-col gap-0.5 min-w-0">
                 <span class="text-sm font-medium">{{ step.label }}</span>
                 <span
@@ -301,7 +301,7 @@
 import { computed, inject, reactive, watch, ref } from 'vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
-import TaqIcon from '@/sections/taq/components/common/TaqIcon.vue'
+import TaqTile from '@/sections/taq/components/common/TaqTile.vue'
 import { STRUCT_FIELDS } from '@/sections/taq/utils/struct-fields'
 
 const props = defineProps({

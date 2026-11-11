@@ -12,6 +12,7 @@ touched-by:
 tests:
   - client/web/unify/src/sections/taq/components/builder/NodePicker.disabled.test.js
   - client/web/unify/src/sections/taq/components/builder/NodePicker.search.test.js
+  - client/web/unify/src/sections/taq/components/builder/NodePicker.tiles.test.js
   - client/web/unify/src/sections/taq/components/builder/form/EndReturnsForm.test.js
   - client/web/unify/src/sections/taq/components/builder/form/end-returns.test.js
   - client/web/unify/e2e/sections/taq/corredor-step.spec.ts
@@ -30,9 +31,9 @@ editing forms.
 
 ## Map
 
-- `NodePicker.vue` — the step palette dialog: triggers and function steps from the catalog, grouped (`groups[0]`) with fixed group icons; branches and loops pinned under the search box; search lists matches from every group at once, each with its group chip, picked by arrow keys and Enter; emits the chosen node type. A construct the catalog marks `disabled` (today only `corredorExec`, while `CORREDOR_ENABLED` is off) is listed greyed with a hint and cannot be picked, so a step's absence is never mistaken for a missing feature.
-- `ConfigSidebar.vue` — right drawer for the selected node: inline label/description edit, `TriggerForm`/`FunctionForm` dispatch, agent-trigger `InputSchemaEditor`, End `EndReturnsForm` (an End has no rename and no delete), gateway type switch, drag-reorderable branch list with per-path `ConditionBuilder`; relays all changes as events and exposes `applyReference()`.
-- `ReferencePanel.vue` — accordion of upstream sources (invoker/runner, trigger properties, step results); expandable typed values (e.g. ComposeRecord loads module fields) emit `{scope, source}` selections. A step several triggers reach sees their properties as one Trigger group, each marked with the triggers that do not provide it; a step one trigger reaches sees that trigger alone.
+- `NodePicker.vue` — the step palette dialog: triggers and function steps from the catalog, grouped (`groups[0]`) under the console's concern headings (`config/categories.js`), each group and step a `TaqTile` in its heading's hue — soft at rest, solid for the active group and the highlighted step; branches and loops pinned under the search box; search lists matches from every group at once, each with its group chip, picked by arrow keys and Enter; emits the chosen node type. A construct the catalog marks `disabled` (today only `corredorExec`, while `CORREDOR_ENABLED` is off) is listed greyed with a hint and cannot be picked, so a step's absence is never mistaken for a missing feature.
+- `ConfigSidebar.vue` — right drawer for the selected node, headed by its tile, solid as on the canvas: inline label/description edit, `TriggerForm`/`FunctionForm` dispatch, agent-trigger `InputSchemaEditor`, End `EndReturnsForm` (an End has no rename and no delete), gateway type switch, drag-reorderable branch list with per-path `ConditionBuilder`; relays all changes as events and exposes `applyReference()`.
+- `ReferencePanel.vue` — accordion of upstream sources (invoker/runner, trigger properties, step results), each under its tile in its category's hue; expandable typed values (e.g. ComposeRecord loads module fields) emit `{scope, source}` selections. A step several triggers reach sees their properties as one Trigger group, each marked with the triggers that do not provide it; a step one trigger reaches sees that trigger alone.
 - `RunModal.vue` — pre-run input: renders only supported trigger property types, prefills from constraint values, emits the run scope. A TAQ with several triggers gets a "Start from" choice of them (`v-model:entryPoint`); the inputs are the picked trigger's and start over when it changes.
 - `TracePanel.vue` — input/scope/output tabs for one executed step's frame, searchable, error display (parses JSON errors).
 - `TraceValueTree.vue` / `TraceValueRow.vue` — recursive typed-value tree (unwraps `{@type,@value}`), search auto-expands matches.

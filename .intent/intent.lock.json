@@ -2662,9 +2662,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/taq/components/builder/ConfigSidebar.vue": {
-      "h": "462ab9138d04",
+      "h": "4bd77c1b8502",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
-      "t": "2026-11-05"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/builder/form/CReferenceChip.vue": {
       "h": "ef2990901333",
@@ -2861,15 +2861,25 @@
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-09-22"
     },
-    "client/web/unify/src/sections/taq/components/builder/NodePicker.vue": {
-      "h": "99d01a57ca07",
+    "client/web/unify/src/sections/taq/components/builder/NodePicker.search.test.js": {
+      "h": "563f04a380cc",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/sections/taq/components/builder/NodePicker.tiles.test.js": {
+      "h": "afcd2a78fb54",
+      "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/sections/taq/components/builder/NodePicker.vue": {
+      "h": "23423eedf2ab",
+      "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/builder/ReferencePanel.vue": {
-      "h": "46c837d05294",
+      "h": "8422f8c9381d",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/builder/RunModal.required.test.js": {
       "h": "d9bd8d202213",
@@ -2911,15 +2921,20 @@
       "doc": "client/web/unify/src/sections/taq/components/common/common.intent.md",
       "t": "2026-08-13"
     },
+    "client/web/unify/src/sections/taq/components/common/TaqTile.vue": {
+      "h": "db8249e072f9",
+      "doc": "client/web/unify/src/sections/taq/components/common/common.intent.md",
+      "t": "2026-11-11"
+    },
     "client/web/unify/src/sections/taq/components/flow/AddableEdge.vue": {
       "h": "e7d6d9063fd9",
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
       "t": "2026-10-22"
     },
     "client/web/unify/src/sections/taq/components/flow/BranchNode.vue": {
-      "h": "fd41c30aad69",
+      "h": "198fbd2636dd",
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/flow/EndNode.vue": {
       "h": "b533d44ef362",
@@ -2927,19 +2942,24 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/taq/components/flow/IteratorNode.vue": {
-      "h": "ad95885ec8ba",
+      "h": "515011f2aab7",
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/flow/LoopNode.vue": {
       "h": "5b771ef7ad3c",
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
       "t": "2026-08-13"
     },
-    "client/web/unify/src/sections/taq/components/flow/StepNode.vue": {
-      "h": "8101a61f0f64",
+    "client/web/unify/src/sections/taq/components/flow/StepNode.tile.test.js": {
+      "h": "b8db60ed1249",
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/sections/taq/components/flow/StepNode.vue": {
+      "h": "a9587fff8849",
+      "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/flow/StepPreviewPopover.vue": {
       "h": "f2d2b34488aa",
@@ -2947,9 +2967,9 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/taq/components/flow/TriggerNode.vue": {
-      "h": "f896ccaf0e2f",
+      "h": "bbb1455cbb38",
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/composables/useFlowEditor.entry.test.ts": {
       "h": "dbabbdce39ef",
@@ -2982,9 +3002,9 @@
       "t": "2026-10-22"
     },
     "client/web/unify/src/sections/taq/composables/useFlowEditor.ts": {
-      "h": "0dc83315029a",
+      "h": "69f86571967a",
       "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
-      "t": "2026-10-22"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/composables/useSegmentForm.placeholder.test.ts": {
       "h": "bd0a3fda46e9",
@@ -2995,6 +3015,16 @@
       "h": "115b0561986f",
       "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
       "t": "2026-09-22"
+    },
+    "client/web/unify/src/sections/taq/config/categories.js": {
+      "h": "f37719a95273",
+      "doc": "client/web/unify/src/sections/taq/config/config.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/sections/taq/config/categories.test.js": {
+      "h": "fda302546858",
+      "doc": "client/web/unify/src/sections/taq/config/config.intent.md",
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/index.js": {
       "h": "efb14212fd1a",
@@ -3021,15 +3051,20 @@
       "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
       "t": "2026-10-22"
     },
+    "client/web/unify/src/sections/taq/utils/taq-parser.icons.test.ts": {
+      "h": "0dd303aeab22",
+      "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
+      "t": "2026-11-11"
+    },
     "client/web/unify/src/sections/taq/utils/taq-parser.layout.test.ts": {
       "h": "de9f81d546ac",
       "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
       "t": "2026-10-22"
     },
     "client/web/unify/src/sections/taq/utils/taq-parser.ts": {
-      "h": "5c3ef9f75375",
+      "h": "1bae44a14041",
       "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
-      "t": "2026-10-22"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/utils/trace-path.test.ts": {
       "h": "8401fb6745c1",
@@ -3407,9 +3442,9 @@
       "t": "2026-07-23"
     },
     "lib/js/src/automation/types/icon.ts": {
-      "h": "b44ef7befdbb",
+      "h": "bff3bfbdb607",
       "doc": "lib/js/src/automation/automation.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-11-11"
     },
     "lib/js/src/automation/types/param.ts": {
       "h": "474c1c071e1b",

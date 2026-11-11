@@ -179,6 +179,14 @@ nodePicker:
   disabled:
     corredor: Corredor is turned off on this server (CORREDOR_ENABLED), so this step cannot run
     generic: This step is turned off on this server, so it cannot be added to an automation
+  headings:
+    access: Access
+    ai: AI
+    automation: Automation
+    data: Data
+    housekeeping: Housekeeping
+    interface: Interface
+    providers: Providers
   noResults: No nodes found matching "{query}"
   nodes:
     branches:

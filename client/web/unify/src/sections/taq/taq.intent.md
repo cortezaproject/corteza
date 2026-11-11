@@ -27,7 +27,8 @@ builder here (`/taq/builder/<automationID>`, opened in a new tab).
 
 - `index.js` — section registration: id `taq`, sidebar component, three routes (below).
 - `views/` — route targets `List.vue` and `Builder.vue`; each carries its own sidecar.
-- `components/` — `flow/` (canvas node/edge renderers), `builder/` (picker, config sidebar, forms, trace), `common/` (config modal, icon).
+- `components/` — `flow/` (canvas node/edge renderers), `builder/` (picker, config sidebar, forms, trace), `common/` (config modal, icon, icon tile).
+- `config/` — the builder's categories under the console's concern headings, with their hues and glyphs.
 - `composables/` — `useFlowEditor` (the builder's entire model) and `useSegmentForm`.
 - `sidebar/TaqSidebar.vue` — drawer nav listing all automations (see `sidebar/sidebar.intent.md`).
 - `utils/` — API↔VueFlow conversion, dagre layout, icon/dimension constants.

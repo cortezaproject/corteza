@@ -94,9 +94,10 @@ describe('NodePicker — search across groups', () => {
 
     await search('email')
 
-    expect(rowLabels()).toEqual(['Send email', 'Create record'])
-    expect(wrapper.findAll('.node-group-chip').map(c => c.text())).toEqual(['Email', 'Records'])
-    expect(wrapper.findAll('.search-group').map(g => g.text())).toEqual(['Email1', 'Records1'])
+    // Groups follow their headings: Data (Records) before Interface (Email).
+    expect(rowLabels()).toEqual(['Create record', 'Send email'])
+    expect(wrapper.findAll('.node-group-chip').map(c => c.text())).toEqual(['Records', 'Email'])
+    expect(wrapper.findAll('.search-group').map(g => g.text())).toEqual(['Records1', 'Email1'])
   })
 
   it('ArrowDown then Enter picks the second enabled row', async () => {

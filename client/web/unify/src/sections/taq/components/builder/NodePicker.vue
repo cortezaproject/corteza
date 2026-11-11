@@ -29,14 +29,14 @@
           v-for="node in pinnedNodes"
           :key="node.id"
           type="button"
-          class="pinned-node flex items-center gap-2 px-2 py-1 rounded-border border border-surface text-sm text-color transition-colors"
+          class="pinned-node group flex items-center gap-2 pl-1 pr-2 py-1 rounded-border border border-surface text-sm text-color transition-colors"
           :class="node.disabled ? 'opacity-60 cursor-not-allowed' : 'hover:bg-emphasis'"
           :data-pinned-ref="node.ref"
           :aria-disabled="node.disabled"
           :title="node.description"
           @click="selectNode(node)"
         >
-          <TaqIcon :icon="node.icon" class="text-primary" />
+          <TaqTile :icon="node.icon" :hue="node.hue" size="xs" :lift="!node.disabled" />
           <span class="whitespace-normal break-words text-left">{{ node.label }}</span>
         </button>
       </div>
@@ -44,44 +44,66 @@
 
     <!-- Panes -->
     <div class="flex flex-1 overflow-hidden">
-      <!-- Left Pane: Groups -->
-      <div class="w-1/3 border-r border-surface p-4 overflow-y-auto">
-        <!-- Searching: the groups holding a match, with their match counts -->
-        <div v-if="isSearching" class="space-y-1">
-          <div
-            v-for="category in filteredCategories"
-            :key="category.id"
-            class="search-group w-full flex items-center gap-3 px-3 py-2 rounded-border text-color"
+      <!-- Left Pane: Groups under their concern headings -->
+      <div class="w-1/3 border-r border-surface p-3 overflow-y-auto">
+        <section
+          v-for="heading in headedCategories"
+          :key="heading.key"
+          class="picker-heading mb-2 last:mb-0"
+          :data-heading="heading.key"
+        >
+          <h3
+            class="px-3 pt-1 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-color"
           >
-            <TaqIcon :icon="category.icon" class="text-lg" />
-            <span class="flex-1 font-medium whitespace-normal break-words">
-              {{ category.label }}
-            </span>
-            <span class="search-group-count text-xs text-muted-color">
-              {{ category.nodes.length }}
-            </span>
-          </div>
-        </div>
+            {{ heading.label }}
+          </h3>
 
-        <!-- Browsing: pick a group -->
-        <div v-else class="space-y-1">
-          <button
-            v-for="category in filteredCategories"
-            :key="category.id"
-            class="w-full flex items-center gap-3 px-3 py-2 rounded-border text-left transition-colors"
-            :class="
-              selectedGroup === category.id
-                ? 'bg-primary text-primary-contrast'
-                : 'hover:bg-emphasis text-color'
-            "
-            @click="selectedGroup = category.id"
-          >
-            <TaqIcon :icon="category.icon" class="text-lg" />
-            <span class="flex-1 font-medium whitespace-normal break-words">
-              {{ category.label }}
-            </span>
-          </button>
-        </div>
+          <!-- Searching: the groups holding a match, with their match counts -->
+          <div v-if="isSearching" class="space-y-0.5">
+            <div
+              v-for="category in heading.categories"
+              :key="category.id"
+              class="search-group w-full flex items-center gap-3 px-3 py-1.5 rounded-border text-color"
+            >
+              <TaqTile :icon="category.icon" :hue="category.hue" size="sm" />
+              <span class="flex-1 font-medium whitespace-normal break-words">
+                {{ category.label }}
+              </span>
+              <span class="search-group-count text-xs text-muted-color">
+                {{ category.nodes.length }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Browsing: pick a group -->
+          <div v-else class="space-y-0.5">
+            <button
+              v-for="category in heading.categories"
+              :key="category.id"
+              type="button"
+              class="picker-category group w-full flex items-center gap-3 px-3 py-1.5 rounded-border text-left text-color transition-colors"
+              :class="
+                selectedGroup === category.id ? 'bg-emphasis font-semibold' : 'hover:bg-emphasis'
+              "
+              :aria-current="selectedGroup === category.id ? 'true' : undefined"
+              @click="selectedGroup = category.id"
+            >
+              <TaqTile
+                :icon="category.icon"
+                :hue="category.hue"
+                size="sm"
+                :solid="selectedGroup === category.id"
+                lift
+              />
+              <span
+                class="flex-1 whitespace-normal break-words"
+                :class="selectedGroup === category.id ? 'font-semibold' : 'font-medium'"
+              >
+                {{ category.label }}
+              </span>
+            </button>
+          </div>
+        </section>
       </div>
 
       <!-- Right Pane: Items -->
@@ -94,7 +116,7 @@
               :key="key"
               :ref="el => (rowEls[index] = el)"
               role="option"
-              class="node-item p-3 rounded-border border border-surface transition-colors"
+              class="node-item group p-3 rounded-border border border-surface transition-colors"
               :class="[
                 node.disabled
                   ? 'opacity-60 cursor-not-allowed'
@@ -107,9 +129,12 @@
               @click="selectNode(node)"
             >
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-border flex items-center justify-center shrink-0">
-                  <TaqIcon :icon="node.icon" class="text-lg text-primary" />
-                </div>
+                <TaqTile
+                  :icon="node.icon"
+                  :hue="node.hue"
+                  :solid="index === highlighted"
+                  :lift="!node.disabled"
+                />
                 <div class="flex-1 min-w-0">
                   <div class="font-medium text-color">{{ node.label }}</div>
                   <div class="text-description">
@@ -140,11 +165,15 @@
 </template>
 
 <script setup>
-import { normalizeIcon } from '@planetcrust/human-js/src/automation/types/icon'
-import { DEFAULT_ICONS } from '@planetcrust/human-js/src/automation/types/icon'
+import {
+  DEFAULT_ICONS,
+  branchIcon,
+  normalizeIcon,
+} from '@planetcrust/human-js/src/automation/types/icon'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import TaqIcon from '../common/TaqIcon.vue'
+import TaqTile from '../common/TaqTile.vue'
+import { HEADINGS, categoryId, categoryTile } from '../../config/categories'
 import CTypeChip from '@planetcrust/human-vue/src/components/chip/CTypeChip.vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
 import {
@@ -168,53 +197,11 @@ const emit = defineEmits(['select', 'close'])
 const searchQuery = ref('')
 const selectedGroup = ref(null)
 
-// Helper to reliably sanitize group names for IDs
-function slugify(text) {
-  return (text || '')
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[^\w-]/g, '')
-}
-
-// Icon mapping for groups
-const GROUP_ICONS = {
-  // Step categories
-  branches: { type: 'name', value: 'sitemap' },
-  loops: { type: 'name', value: 'refresh' },
-  records: { type: 'name', value: 'database' },
-  attachments: { type: 'name', value: 'paperclip' },
-  notifications: { type: 'name', value: 'bell' },
-  users: { type: 'name', value: 'user' },
-  roles: { type: 'name', value: 'users' },
-  reminders: { type: 'name', value: 'clock' },
-  templates: { type: 'name', value: 'file' },
-  email: { type: 'name', value: 'envelope' },
-  http: { type: 'name', value: 'link' },
-  agents: { type: 'name', value: 'sparkles' },
-  logging: { type: 'name', value: 'list' },
-
-  // Trigger categories
-  manual: { type: 'name', value: 'user' },
-  schedule: { type: 'name', value: 'calendar' },
-  general: { type: 'name', value: 'bolt' },
-  system: { type: 'name', value: 'cog' },
-}
-
-function getGroupIcon(groupName) {
-  const slug = slugify(groupName)
-  return GROUP_ICONS[slug] || null
-}
-
-// Connector groups have no fixed icon; use the connector's brand mark (groupIcon)
-// so the category shows its own logo regardless of per-node icons.
-function groupIconFor(label, node) {
-  const mapped = getGroupIcon(label)
-  if (mapped) return mapped
+// A connector's logo, when a node carries one: its group's or its own.
+function logoOf(node) {
   if (node.groupIcon) return node.groupIcon
-  if (node.icon && (node.icon.type === 'brand' || node.icon.type === 'url')) {
-    return node.icon
-  }
-  return { type: 'name', value: 'folder' }
+  if (node.icon && node.icon.type !== 'name') return node.icon
+  return undefined
 }
 
 // Helper to map a trigger to a node format
@@ -241,7 +228,7 @@ const branchNodes = computed(() => [
     id: 'branchExclusive',
     type: 'condition',
     label: t('builder.nodePicker.nodes.branches.exclusive.label'),
-    icon: DEFAULT_ICONS.BRANCH,
+    icon: branchIcon('gatewayExclusive'),
     description: t('builder.nodePicker.nodes.branches.exclusive.description'),
     ref: 'gatewayExclusive',
     group: 'Branches',
@@ -251,7 +238,7 @@ const branchNodes = computed(() => [
     id: 'branchInclusive',
     type: 'condition',
     label: t('builder.nodePicker.nodes.branches.inclusive.label'),
-    icon: DEFAULT_ICONS.BRANCH,
+    icon: branchIcon('gatewayInclusive'),
     description: t('builder.nodePicker.nodes.branches.inclusive.description'),
     ref: 'gatewayInclusive',
     group: 'Branches',
@@ -283,7 +270,9 @@ const functionNodes = computed(() =>
 // Flow-control constructs pinned under the search box: branches and iterators
 const pinnedNodes = computed(() => {
   if (props.filterCategory === 'trigger') return []
-  return [...branchNodes.value, ...functionNodes.value.filter(n => n.kind === 'iterator')]
+  return [...branchNodes.value, ...functionNodes.value.filter(n => n.kind === 'iterator')].map(
+    node => ({ ...node, hue: categoryTile(node.group, logoOf(node)).hue }),
+  )
 })
 
 // Compute all available categories based on `filterCategory`
@@ -292,17 +281,12 @@ const availableCategories = computed(() => {
 
   const addNodeToGroup = node => {
     const label = node.group || 'System'
-    const id = slugify(label)
+    const id = categoryId(label)
 
     if (!groupsMap[id]) {
-      groupsMap[id] = {
-        id,
-        label,
-        icon: groupIconFor(label, node),
-        nodes: [],
-      }
+      groupsMap[id] = { id, label, ...categoryTile(label, logoOf(node)), nodes: [] }
     }
-    groupsMap[id].nodes.push(node)
+    groupsMap[id].nodes.push({ ...node, hue: groupsMap[id].hue })
   }
 
   // Populate Triggers (if filterCategory is 'trigger')
@@ -314,11 +298,12 @@ const availableCategories = computed(() => {
 
   // Populate Steps/Actions (if filterCategory isn't 'trigger')
   if (props.filterCategory !== 'trigger') {
+    const tile = categoryTile('branches')
     groupsMap['branches'] = {
       id: 'branches',
       label: t('builder.nodePicker.categories.branches'),
-      icon: getGroupIcon('branches'),
-      nodes: [...branchNodes.value],
+      ...tile,
+      nodes: branchNodes.value.map(node => ({ ...node, hue: tile.hue })),
     }
     functionNodes.value.forEach(addNodeToGroup)
   }
@@ -346,9 +331,22 @@ const filteredCategories = computed(() => {
   return categories
 })
 
+// The matching categories under their headings, in the headings' order; a
+// heading with none is left out.
+const headedCategories = computed(() =>
+  HEADINGS.map(heading => ({
+    key: heading.key,
+    label: t(`builder.nodePicker.headings.${heading.key}`),
+    categories: filteredCategories.value.filter(c => c.heading === heading.key),
+  })).filter(heading => heading.categories.length > 0),
+)
+
+// The categories in the order the left pane lists them.
+const orderedCategories = computed(() => headedCategories.value.flatMap(h => h.categories))
+
 // Auto-select the first category when the modal opens or search changes
 watch(
-  filteredCategories,
+  orderedCategories,
   newVal => {
     if (!selectedGroup.value || !newVal.find(c => c.id === selectedGroup.value)) {
       if (newVal.length > 0) {
@@ -389,7 +387,7 @@ function rowsOf(category) {
 
 // The listed rows ({ key, groupLabel, node }): every match across all groups while searching, else the active group's nodes
 const visibleNodes = computed(() => {
-  if (isSearching.value) return filteredCategories.value.flatMap(rowsOf)
+  if (isSearching.value) return orderedCategories.value.flatMap(rowsOf)
   return activeCategory.value ? rowsOf(activeCategory.value) : []
 })
 

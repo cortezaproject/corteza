@@ -6,13 +6,14 @@ import type {
 } from '@planetcrust/human-js/src/automation/types/trace'
 import { useSaveConflict, withMinDuration } from '@planetcrust/human-vue'
 import type { IconDef } from '@planetcrust/human-js/src/automation/types/icon'
-import { DEFAULT_ICONS } from '@planetcrust/human-js/src/automation/types/icon'
+import { DEFAULT_ICONS, branchIcon } from '@planetcrust/human-js/src/automation/types/icon'
 import type { Edge, Node } from '@vue-flow/core'
 import { computed, inject, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 import { useAutomationStore } from '@planetcrust/human-vue'
+import { hueOfHeading, stepHue, triggerHue } from '@/sections/taq/config/categories'
 import {
   ANY_TRIGGER_SCOPE,
   rebindArguments,
@@ -1370,6 +1371,7 @@ export function useFlowEditor() {
       handle: string
       label: string
       icon?: IconDef
+      hue?: string
       results?: Array<{
         name: string
         sourceName: string
@@ -1495,6 +1497,7 @@ export function useFlowEditor() {
         label: t('builder.referencePanel.invoker'),
         description: t('builder.referencePanel.invokerDescription'),
         icon: { type: 'name', value: 'user' },
+        hue: hueOfHeading('access'),
         properties: SYSTEM_USER_FIELDS,
       },
       {
@@ -1502,6 +1505,7 @@ export function useFlowEditor() {
         label: t('builder.referencePanel.runner'),
         description: t('builder.referencePanel.runnerDescription'),
         icon: { type: 'name', value: 'id-card' },
+        hue: hueOfHeading('access'),
         properties: SYSTEM_USER_FIELDS,
       },
     )
@@ -1533,6 +1537,7 @@ export function useFlowEditor() {
             label: node.data?.label || t('builder.referencePanel.agentInvoked'),
             description: (node.data?.description as string | undefined) || undefined,
             icon: node.data?.icon as IconDef | undefined,
+            hue: triggerHue(eventType, resourceType, store.triggers),
             properties: schema
               .filter(p => p.name)
               .map(p => ({
@@ -1557,6 +1562,7 @@ export function useFlowEditor() {
             triggerDef.meta?.description ||
             undefined,
           icon: (triggerDef.meta?.icon || node.data?.icon) as IconDef | undefined,
+          hue: triggerHue(eventType, resourceType, store.triggers),
           properties: triggerDef.properties.map(p => {
             const result: any = {
               name: p.meta?.short || p.name,
@@ -1590,6 +1596,7 @@ export function useFlowEditor() {
             funcDef.meta?.description ||
             undefined,
           icon: (funcDef.meta?.icon || node.data?.icon) as IconDef | undefined,
+          hue: stepHue(funcDef.ref, store.functions),
           results: funcDef.results.map(r => {
             const result: any = {
               name: r.argumentName,
@@ -1656,6 +1663,7 @@ export function useFlowEditor() {
       label: t('builder.referencePanel.anyTrigger'),
       description: t('builder.referencePanel.anyTriggerDescription', { count: groups.length }),
       icon: DEFAULT_ICONS.TRIGGER,
+      hue: hueOfHeading('automation'),
       properties: [...merged.values()].map(({ property, from }) => {
         const missing = groups.map((_, i) => i).filter(i => !from.includes(i))
         if (!missing.length) return property
@@ -1881,7 +1889,13 @@ export function useFlowEditor() {
       : t('builder.nodePicker.nodes.branches.inclusive.description')
 
     // Directly mutate node data properties for VueFlow reactivity
-    node.data = { ...node.data, nodeType: newGatewayRef, label, description }
+    node.data = {
+      ...node.data,
+      nodeType: newGatewayRef,
+      label,
+      description,
+      icon: branchIcon(newGatewayRef),
+    }
 
     // Also update the automation model
     if (node.data?.stepID) {

@@ -11,6 +11,7 @@ touched-by:
 tests:
   - client/web/unify/src/sections/taq/utils/trace-path.test.ts
   - client/web/unify/src/sections/taq/utils/reference-binding.test.ts
+  - client/web/unify/src/sections/taq/utils/taq-parser.icons.test.ts
 ---
 
 # TAQ utils
@@ -22,7 +23,7 @@ its execution traces — and the VueFlow canvas, plus shared visual constants.
 
 ## Map
 
-- `taq-parser.ts` — `automationToVueFlow` (triggers/steps/paths → typed nodes and `addable` edges; resolves icons from the catalog; defines the `FlowNodeData` contract every node/panel reads), `applyDagreLayout` (top-down auto-layout; the only source of node positions; triggers share the top row, and where lanes join the join takes a drop of its own above the node they lead into), `conditionToShort` / `conditionToSegments` (human-readable branch condition summaries for edges and previews).
+- `taq-parser.ts` — `automationToVueFlow` (triggers/steps/paths → typed nodes and `addable` edges; resolves icons from the catalog first — an icon saved with a step is the catalog's at save time — matching a trigger on its event and resource, and a branch by its gateway; defines the `FlowNodeData` contract every node/panel reads), `applyDagreLayout` (top-down auto-layout; the only source of node positions; triggers share the top row, and where lanes join the join takes a drop of its own above the node they lead into), `conditionToShort` / `conditionToSegments` (human-readable branch condition summaries for edges and previews).
 - `trace-path.ts` — resolves an execution trace onto the canvas: `traceFrameFor` and `nodeHasTrace` (node → its frame, matched on handle then stepID; a trigger ran when a `trigger` frame carries its handle, and every trigger counts in a trace without trigger frames), and `isEdgeTraversed` (did control flow along this edge).
 - `reference-binding.ts` — `toWireArgument`/`fromWireArgument` and `toWireCondition`/`fromWireCondition`: the identity scopes the reference panel offers (`invoker`, `runner`) are fields of the global execution scope, not step outputs, so they cross the API boundary spelled the way the runtime resolves them and come back as a scope. `ANY_TRIGGER_SCOPE` (`global`, the run's input) is where steps read trigger values when a TAQ has several triggers; `rebindArguments`/`rebindCondition` move references between scopes.
 - `flow-constants.ts` — `EVENT_ICONS`/`getTriggerMeta` (trigger eventType → icon fallbacks), default trigger/action icons, `NODE_DIMENSIONS` (node size, dagre separations, the fork and join drops), `getNodeCenterOffset` for viewport centering.
