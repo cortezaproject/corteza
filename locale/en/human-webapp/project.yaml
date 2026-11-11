@@ -3131,7 +3131,6 @@ console:
     narrow: Back to the side panel
     empty: This version holds no resources to draw yet.
     loadFailed: The dependency graph could not be loaded
-    chipTitle: Show or hide this kind
     aria: 'Diagram of {count} project resources and the links between them'
     search: Search resources
     access: End-user roles and end-users
