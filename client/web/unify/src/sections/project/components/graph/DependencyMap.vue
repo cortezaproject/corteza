@@ -228,10 +228,11 @@ const onNodeClick = ({ node }) => {
   emit('select', node.id === props.selected ? null : node.id)
 }
 
-// Every column across the box's width, at most full size, centred in the
-// box above the zoom bar; a graph taller than that starts at the top and is
-// scrolled. A box narrower than NARROW keeps
-// the names readable and is dragged sideways instead. The arc is the room
+// Every column across the box's width, centred in the box above the zoom
+// bar, and zoomed past full size (up to MAX_FIT) while the whole graph still
+// fits that height; a graph taller than that starts at the top and is
+// scrolled. A box narrower than NARROW keeps the names readable and is
+// dragged sideways instead. The arc is the room
 // left of the first column, where links within it run in their lanes.
 const PAD = 16
 const LANE = 36
@@ -244,13 +245,16 @@ const arc = () =>
 const NARROW = 640
 // The room the zoom bar takes at the bottom.
 const BAR = 56
+const MAX_FIT = 1.3
 const fit = () => {
   const width = box.value?.clientWidth || 0
   const height = box.value?.clientHeight || 0
   if (!width || !layout.value.width) return
   const floor = width < NARROW ? 0.55 : 0.2
   const room = arc()
-  const zoom = Math.max(floor, Math.min(1, (width - 2 * PAD - room) / layout.value.width))
+  const across = (width - 2 * PAD - room) / layout.value.width
+  const down = (height - BAR - 2 * PAD) / (layout.value.height + LANE)
+  const zoom = Math.max(floor, Math.min(across, Math.max(1, Math.min(MAX_FIT, down))))
   const left = Math.max(PAD, (width - room * zoom - layout.value.width * zoom) / 2)
   const tall = (layout.value.height + LANE) * zoom
   const top = Math.max(PAD, (height - BAR - tall) / 2)
