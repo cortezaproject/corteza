@@ -95,7 +95,7 @@
           <!-- The picked resource, in a card over the map's bottom right -->
           <div
             v-if="!loading && selectedNode"
-            class="graph-detail absolute z-10 bottom-6 right-6 w-80 overflow-y-auto rounded-xl border border-surface bg-surface shadow-xl p-4"
+            class="graph-detail absolute z-10 bottom-6 right-6 w-96 overflow-y-auto rounded-xl border border-surface bg-surface shadow-xl p-4"
             data-test-id="dependency-detail-card"
           >
             <GraphDetail
@@ -248,7 +248,7 @@ watch(() => props.project.projectID, load)
   max-height: calc(100% - 3rem);
 }
 
-@container (max-width: 52rem) {
+@container (max-width: 60rem) {
   .graph-detail {
     bottom: 4.5rem;
     max-height: calc(100% - 6rem);
