@@ -23,6 +23,17 @@
         :test-id="`${testId}-show`"
         :data-test-id="`${testId}-show`"
       />
+      <IconField v-if="mode === 'diagram'" class="min-w-0 w-full sm:w-64">
+        <InputIcon class="pi pi-search" />
+        <InputText
+          v-model="query"
+          :placeholder="$t('project.console.graph.search')"
+          :aria-label="$t('project.console.graph.search')"
+          size="small"
+          class="w-full"
+          :data-test-id="`${testId}-search`"
+        />
+      </IconField>
       <span class="flex-1" />
       <span class="text-xs text-muted-color whitespace-nowrap" :data-test-id="`${testId}-count`">
         {{
@@ -111,18 +122,17 @@
       </div>
     </div>
 
-    <ResourceGraph
-      v-else
-      :nodes="nodes"
-      :edges="edges"
-      :selectable="editable"
-      :selected="selected"
-      :only-selected="show === 'selected'"
-      height="32rem"
-      class="p-3"
-      :test-id="`${testId}-graph`"
-      @toggle="toggle"
-    />
+    <div v-else class="h-[32rem] p-3">
+      <DependencyMap
+        :nodes="mapNodes"
+        :edges="edges"
+        :picked="picked"
+        :shown="show === 'selected' ? picked : null"
+        :query="query"
+        :test-id="`${testId}-graph`"
+        @pick="id => toggle(nodes.find(n => n.id === id))"
+      />
+    </div>
   </CPanel>
 </template>
 
@@ -140,12 +150,13 @@ import {
 } from '../../config/aiSystems'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import { useSectionReader } from '../../composables/useAreaCapability'
-import ResourceGraph from '../shared/ResourceGraph.vue'
+import { tierOf } from '../../config/resourceGraph'
+import DependencyMap from '../graph/DependencyMap.vue'
 
 const { CEmptyState, CPanel, CSegmented, CValueUnset } = components
 
 // The components an AI system is built from, picked from the project's own:
-// checkable rows grouped by kind, or the project's resource diagram, over one
+// checkable rows grouped by kind, or the project's dependency map, over one
 // selection. `copy` is the key prefix of its title and hints, which name what
 // the components make up.
 const props = defineProps({
@@ -166,6 +177,7 @@ const { t } = useI18n()
 
 const mode = ref('checklist')
 const show = ref('all')
+const query = ref('')
 
 const modes = computed(() => [
   {
@@ -191,6 +203,13 @@ const restricted = kind =>
   !reads.value(REGISTER_SECTIONS[ENTRY_REGISTERS[kind]])
 
 const selected = computed(() => entryKeys(props.modelValue))
+// The project's components on the dependency map, and the ids of the picked.
+const mapNodes = computed(() =>
+  props.nodes.map(n => ({ ...n, tier: tierOf(n.kind), problems: [] })),
+)
+const picked = computed(
+  () => new Set(props.nodes.filter(n => selected.value.has(nodeKey(n))).map(n => n.id)),
+)
 const selectedCount = computed(() => props.nodes.filter(n => selected.value.has(nodeKey(n))).length)
 
 const visible = n => show.value === 'all' || selected.value.has(nodeKey(n))

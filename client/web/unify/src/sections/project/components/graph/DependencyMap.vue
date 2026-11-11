@@ -18,7 +18,7 @@
       :min-zoom="0.2"
       :max-zoom="1.5"
       @node-click="onNodeClick"
-      @pane-click="emit('select', null)"
+      @pane-click="picked || emit('select', null)"
       @nodes-initialized="fit"
     >
       <template #node-dep="p">
@@ -62,20 +62,25 @@ import RoutedEdge from './RoutedEdge.vue'
 // to what is used, routed around the nodes between. With `selected`, that
 // node and the nodes it links to keep their colours and the rest turn grey;
 // otherwise a `query` greys what does not match, and kinds other than the
-// `focusKinds` (the section's own) have muted names. Places come from the
-// layout alone, so the same graph always draws the same way.
+// `focusKinds` (the section's own) have muted names. With `picked` (a set of
+// node ids) the map picks instead: those nodes are marked and the links
+// between them lit, and a click emits `pick`. `shown` (a set of node ids)
+// draws only those nodes, in the places the whole graph gives them. Places
+// come from the layout alone, so the same graph always draws the same way.
 const props = defineProps({
   nodes: { type: Array, required: true },
   edges: { type: Array, default: () => [] },
   selected: { type: String, default: null },
   query: { type: String, default: '' },
   focusKinds: { type: Array, default: () => [] },
+  picked: { type: Object, default: null },
+  shown: { type: Object, default: null },
   // The label of a node standing for every node of its kind.
   allLabel: { type: Function, default: n => n.name },
   testId: { type: String, default: 'dependency-graph-view' },
 })
 
-const emit = defineEmits(['select'])
+const emit = defineEmits(['select', 'pick'])
 
 const { t } = useI18n()
 const isDark = useIsDark()
@@ -113,11 +118,19 @@ const matches = computed(() => {
 })
 
 const stateOf = n => {
+  if (props.picked) {
+    if (props.picked.has(n.id)) return 'picked'
+    if (matches.value) return matches.value.has(n.id) ? 'focus' : 'dim'
+    return 'muted'
+  }
   if (lit.value) return n.id === props.selected ? 'selected' : lit.value.has(n.id) ? 'plain' : 'dim'
   if (matches.value) return matches.value.has(n.id) ? 'focus' : 'dim'
   if (!props.focusKinds.length) return 'plain'
   return props.focusKinds.includes(n.kind) ? 'focus' : 'muted'
 }
+
+const isShown = id => !props.shown || props.shown.has(id)
+const drawnNodes = computed(() => props.nodes.filter(n => isShown(n.id)))
 
 const flowNodes = computed(() => [
   ...layout.value.columns.map(c => ({
@@ -128,7 +141,7 @@ const flowNodes = computed(() => [
     focusable: false,
     data: { label: t(`project.console.graph.tiers.${c.tier}`) },
   })),
-  ...props.nodes.map(n => ({
+  ...drawnNodes.value.map(n => ({
     id: n.id,
     type: 'dep',
     position: layout.value.positions[n.id],
@@ -155,36 +168,42 @@ const flowEdges = computed(() => {
   isDark.value
   const on = cssVar('--p-primary-color', '#0f9488')
   const off = cssVar('--p-content-border-color', '#d4d4d8')
-  return props.edges.map(e => {
-    const hot = !!lit.value && touches(e)
-    // A link within one column runs out to its lane right of it and back in.
-    const beside = byId.value.get(e.source)?.tier === byId.value.get(e.target)?.tier
-    const faded = (!!lit.value && !hot) || (!!matches.value && !lit.value)
-    const color = hot ? on : off
-    return {
-      id: `${e.source}>${e.target}`,
-      source: e.source,
-      target: e.target,
-      type: 'routed',
-      data: beside
-        ? { lane: layout.value.lanes[routeKey(e)] ?? 0 }
-        : { route: layout.value.routes[routeKey(e)] || [] },
-      sourceHandle: 'out',
-      targetHandle: beside ? 'beside' : 'in',
-      markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
-      style: {
-        stroke: color,
-        strokeWidth: hot ? 2 : 1.3,
-        strokeDasharray: e.wildcard ? '5 4' : undefined,
-        opacity: faded ? 0.5 : 1,
-      },
-      zIndex: hot ? 1 : 0,
-    }
-  })
+  const picked = props.picked
+  return props.edges
+    .filter(e => isShown(e.source) && isShown(e.target))
+    .map(e => {
+      const hot = picked ? picked.has(e.source) && picked.has(e.target) : !!lit.value && touches(e)
+      // A link within one column runs out to its lane right of it and back in.
+      const beside = byId.value.get(e.source)?.tier === byId.value.get(e.target)?.tier
+      const faded = picked
+        ? !!matches.value && !hot
+        : (!!lit.value && !hot) || (!!matches.value && !lit.value)
+      const color = hot ? on : off
+      return {
+        id: `${e.source}>${e.target}`,
+        source: e.source,
+        target: e.target,
+        type: 'routed',
+        data: beside
+          ? { lane: layout.value.lanes[routeKey(e)] ?? 0 }
+          : { route: layout.value.routes[routeKey(e)] || [] },
+        sourceHandle: 'out',
+        targetHandle: beside ? 'beside' : 'in',
+        markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
+        style: {
+          stroke: color,
+          strokeWidth: hot ? 2 : 1.3,
+          strokeDasharray: e.wildcard ? '5 4' : undefined,
+          opacity: faded ? 0.5 : 1,
+        },
+        zIndex: hot ? 1 : 0,
+      }
+    })
 })
 
 const onNodeClick = ({ node }) => {
   if (node.type !== 'dep') return
+  if (props.picked) return emit('pick', node.id)
   emit('select', node.id === props.selected ? null : node.id)
 }
 

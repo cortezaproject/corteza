@@ -5,7 +5,9 @@
       data.state === 'dim' || data.state === 'muted' ? 'text-muted-color' : 'text-color',
       data.state === 'selected'
         ? 'border-2 border-primary shadow-lg shadow-primary/25 font-semibold'
-        : 'border-surface',
+        : data.state === 'picked'
+          ? 'border-2 border-primary font-semibold'
+          : 'border-surface',
       data.state === 'focus' ? 'font-semibold' : '',
       data.node.all ? 'border-dashed' : '',
     ]"
@@ -20,12 +22,22 @@
       :position="Position.Left"
       class="!opacity-0 !pointer-events-none"
     />
-    <CIconTile
-      :icon="`pi ${data.node.icon}`"
-      :hue="data.state === 'dim' ? 'gray' : data.node.hue"
-      :tile="data.state === 'dim' ? 'soft' : 'solid'"
-      size="sm"
-    />
+    <span class="relative shrink-0 flex">
+      <CIconTile
+        :icon="`pi ${data.node.icon}`"
+        :hue="data.state === 'dim' ? 'gray' : data.node.hue"
+        :tile="data.state === 'dim' ? 'soft' : 'solid'"
+        size="sm"
+      />
+      <span
+        v-if="data.state === 'picked'"
+        class="absolute -right-1 -bottom-1 w-3.5 h-3.5 rounded-full grid place-items-center bg-primary text-primary-contrast ring-2 ring-surface-0 dark:ring-surface-900"
+        aria-hidden="true"
+        data-test-id="dependency-node-picked"
+      >
+        <i class="pi pi-check text-[0.5rem] font-bold" />
+      </span>
+    </span>
     <span class="flex-1 min-w-0 whitespace-normal break-words">{{ data.label }}</span>
     <span
       v-if="data.node.problems.length"
@@ -56,9 +68,10 @@ import { Handle, Position } from '@vue-flow/core'
 
 // One resource on the dependency map: its kind's tile, its name in full, and
 // a red count of its broken links. `data.state` is selected (a primary border
-// and shadow), focus (a search match or a kind the section is about, in
-// bold), muted (another kind, its name muted), dim (outside the selection or
-// the search: a grey tile and a muted name) or plain. Nothing fades.
+// and shadow), picked (a primary border and a check on the tile), focus (a
+// search match or a kind the section is about, in bold), muted (another kind,
+// or not picked: its name muted), dim (outside the selection or the search: a
+// grey tile and a muted name) or plain. Nothing fades.
 defineProps({
   data: { type: Object, required: true },
   width: { type: Number, required: true },

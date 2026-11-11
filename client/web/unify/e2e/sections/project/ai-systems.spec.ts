@@ -191,7 +191,8 @@ test.describe.serial('an AI system defined in a project', () => {
     await byTestId(page, 'ais-tab-components').click()
 
     await byTestId(page, 'ais-picker-mode').getByText('Diagram').click()
-    await expect(byTestId(page, 'ais-picker-graph-canvas')).toBeVisible()
+    await expect(byTestId(page, 'ais-picker-graph')).toBeVisible()
+    await expect(byTestId(page, 'dependency-node-picked')).toHaveCount(2)
     await shot(page, 'ais-diagram')
 
     await byTestId(page, 'panel-back').click()

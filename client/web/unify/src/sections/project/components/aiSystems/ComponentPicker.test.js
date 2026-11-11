@@ -27,7 +27,7 @@ describe('ComponentPicker', () => {
           project: { projectID: '11', rootProjectID: '10' },
           ...props,
         },
-        global: { stubs: { ResourceGraph: true } },
+        global: { stubs: { DependencyMap: true } },
       },
     )
 
@@ -67,6 +67,41 @@ describe('ComponentPicker', () => {
     await flushPromises()
 
     expect(w.find('[data-test-id="ais-picker-group-agent-restricted"]').exists()).toBe(true)
+  })
+
+  it('draws the components on the dependency map, the included ones picked', async () => {
+    api.projectListRoles = vi.fn().mockResolvedValue({ set: rolesWith(READS) })
+    const w = mountPicker({ editable: true })
+    await flushPromises()
+    await w.find('[data-test-id="ais-picker-mode"]').findAll('button')[1].trigger('click')
+
+    const map = w.findComponent({ name: 'DependencyMap' })
+    expect(map.props('nodes').map(n => [n.id, n.tier])).toEqual([
+      ['7', 'logic'],
+      ['8', 'interfaces'],
+    ])
+    expect([...map.props('picked')]).toEqual(['7'])
+    expect(map.props('shown')).toBe(null)
+
+    map.vm.$emit('pick', '8')
+    map.vm.$emit('pick', '7')
+    expect(w.emitted('update:modelValue')).toEqual([
+      [['corteza::system:agent/7', 'corteza::system:chatbot/8']],
+      [[]],
+    ])
+  })
+
+  it('draws only the included components on the map when showing the selected', async () => {
+    api.projectListRoles = vi.fn().mockResolvedValue({ set: rolesWith(READS) })
+    const w = mountPicker()
+    await flushPromises()
+    await w.find('[data-test-id="ais-picker-mode"]').findAll('button')[1].trigger('click')
+    await w.find('[data-test-id="ais-picker-show"]').findAll('button')[1].trigger('click')
+
+    const map = w.findComponent({ name: 'DependencyMap' })
+    expect([...map.props('shown')]).toEqual(['7'])
+    map.vm.$emit('pick', '8')
+    expect(w.emitted('update:modelValue')).toBeUndefined()
   })
 
   it('shows every kind without a project to read roles of', async () => {
