@@ -3,14 +3,14 @@
     clickable
     :icon="projectIcon(project)"
     :hue="projectColor(project)"
-    :title="project.name"
+    :title="projectName(project, $t)"
     :subtitle="versionLine"
     :data-test-id="`project-card-${project.projectID}`"
     @click="$emit('open', project)"
   >
     <template #title>
       <span class="flex flex-col gap-1">
-        {{ project.name }}
+        {{ projectName(project, $t) }}
         <CLabelList :labels="project.labels" />
       </span>
     </template>
@@ -42,7 +42,13 @@ import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useProjectFace } from '../composables/useProjectFace'
-import { lastChangeOf, projectColor, projectIcon, projectStatus } from '../config/projects'
+import {
+  lastChangeOf,
+  projectColor,
+  projectIcon,
+  projectName,
+  projectStatus,
+} from '../config/projects'
 import { versionLabel } from '../stores/console'
 import { relativeTime } from '../utils/time'
 import StatusPill from './StatusPill.vue'

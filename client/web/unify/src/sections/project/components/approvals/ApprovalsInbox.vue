@@ -224,7 +224,7 @@ import {
   WINDOWS,
 } from '../../config/approvals'
 import { stageOfGate } from '../../config/gates'
-import { CARD_MIN_WIDTH } from '../../config/projects'
+import { CARD_MIN_WIDTH, projectName } from '../../config/projects'
 import { textMatches } from '../../config/registerFilters'
 import { SLA_TEXT } from '../../config/sla'
 import { stageByKey } from '../../config/stages'
@@ -462,7 +462,7 @@ const clockOf = r => {
 
 // Every project's chain name, by its root.
 const chainNames = computed(() =>
-  Object.fromEntries(store.heads.map(p => [store.rootOf(p), p.name || p.handle])),
+  Object.fromEntries(store.heads.map(p => [store.rootOf(p), projectName(p, t)])),
 )
 
 const subOf = r => {

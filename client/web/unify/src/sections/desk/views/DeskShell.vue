@@ -157,6 +157,7 @@ import {
   sectionFilter,
   viewQuery,
 } from '../../project/config/desk'
+import { projectName } from '../../project/config/projects'
 import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
 import { DESK, landingSection, paneLook, queueValue, subOf } from '../../project/config/stages'
@@ -221,7 +222,7 @@ onMounted(() => {
 // The project picked.
 const picked = computed(() => {
   const p = store.heads.find(h => store.rootOf(h) === projectFilter.value)
-  return p ? { root: projectFilter.value, name: p.name || p.handle || '' } : null
+  return p ? { root: projectFilter.value, name: projectName(p, t) } : null
 })
 
 const versions = computed(() =>

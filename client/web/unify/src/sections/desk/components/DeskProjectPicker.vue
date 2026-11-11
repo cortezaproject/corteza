@@ -63,7 +63,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
-import { projectColor, projectIcon } from '../../project/config/projects'
+import { projectColor, projectIcon, projectName } from '../../project/config/projects'
 import { useConsoleStore } from '../../project/stores/console'
 
 const { CIconTile, CInputSelect } = components
@@ -91,7 +91,7 @@ const chains = computed(() =>
   store.heads
     .map(p => ({
       root: store.rootOf(p),
-      name: p.name || p.handle || '',
+      name: projectName(p, t),
       icon: projectIcon(p),
       hue: projectColor(p),
     }))

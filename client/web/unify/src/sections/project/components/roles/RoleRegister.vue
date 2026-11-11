@@ -1,6 +1,6 @@
 <template>
   <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="role-register">
-    <SectionLead :text="$t('project.console.leads.members', { project: project.name })">
+    <SectionLead :text="$t('project.console.leads.members', { project: projectName(project, $t) })">
       <span
         v-if="!loading && !failed"
         class="text-xs text-muted-color whitespace-nowrap"
@@ -297,7 +297,7 @@
 </template>
 
 <script setup>
-import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT, projectName } from '../../config/projects'
 import {
   components,
   hue,

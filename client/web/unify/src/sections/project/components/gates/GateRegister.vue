@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-3 lg:gap-4" data-test-id="gate-register">
-    <SectionLead :text="$t('project.console.gates.lead', { project: project.name })">
+    <SectionLead :text="$t('project.console.gates.lead', { project: projectName(project, $t) })">
       <span
         v-if="gateView"
         class="text-xs text-muted-color whitespace-nowrap"
@@ -206,7 +206,7 @@ import {
   stageSignoff,
   STEP_ICON,
 } from '../../config/gates'
-import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT, projectName } from '../../config/projects'
 import { STAGE_KEYS } from '../../config/projectRoles'
 import { stageByKey } from '../../config/stages'
 import { useCompanionStore } from '../../stores/companion'

@@ -89,13 +89,13 @@
                     size="sm"
                     :icon="projectIcon(p)"
                     :hue="projectColor(p)"
-                    :title="p.name"
+                    :title="projectName(p, $t)"
                     :subtitle="$t('project.console.card.noDescription')"
                     :data-test-id="`project-row-${p.projectID}`"
                   >
                     <template #title>
                       <span class="flex flex-col gap-1">
-                        {{ p.name }}
+                        {{ projectName(p, $t) }}
                         <CLabelList :labels="p.labels" />
                       </span>
                     </template>
@@ -280,6 +280,7 @@ import {
   lastChangeOf,
   projectColor,
   projectIcon,
+  projectName,
   projectStatus,
 } from '../config/projects'
 import { textMatches } from '../config/registerFilters'
@@ -383,7 +384,9 @@ const query = ref('')
 
 // The scoped projects whose name or description holds the search text.
 const projects = computed(() =>
-  store.scopedProjects.filter(p => textMatches(query.value, p.name, p.meta?.description)),
+  store.scopedProjects.filter(p =>
+    textMatches(query.value, projectName(p, t), p.meta?.description),
+  ),
 )
 
 const { statusLabel, memberPeople } = useProjectFace()

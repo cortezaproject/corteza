@@ -201,6 +201,19 @@ test.describe.serial('Setup › Project Summary', () => {
     projectIDs.push(id)
     await expect(byTestId(page, 'summary-name')).toHaveValue('')
     await expect(byTestId(page, 'summary-name')).toBeFocused()
+
+    // Unnamed, it is Untitled in the top bar and the pane's lead, not its address name.
+    await expect(byTestId(page, 'topbar-project-name')).toHaveText('Untitled project')
+    await expect(byTestId(page, 'pane-header')).toContainText('Untitled project')
+
+    // The top bar follows the name as it is typed, and drops it when the
+    // summary is left unsaved.
+    await byTestId(page, 'summary-name').fill(CREATED)
+    await expect(byTestId(page, 'topbar-project-name')).toHaveText(CREATED)
+    await byTestId(page, 'section-gates').click()
+    await page.getByRole('button', { name: 'Discard changes' }).click()
+    await expect(byTestId(page, 'topbar-project-name')).toHaveText('Untitled project')
+    await byTestId(page, 'section-summary').click()
     await byTestId(page, 'summary-name').fill(CREATED)
     await byTestId(page, 'summary-domain').fill('Logistics')
     await save(page)

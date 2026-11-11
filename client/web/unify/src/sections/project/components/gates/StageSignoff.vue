@@ -81,7 +81,7 @@ import {
   sectionOfGate,
   stageOfGate,
 } from '../../config/gates'
-import { CARD_MIN_WIDTH } from '../../config/projects'
+import { CARD_MIN_WIDTH, projectName } from '../../config/projects'
 import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
@@ -133,7 +133,7 @@ const sectionLook = key =>
   stageByKey(stageOfGate(key))?.sections.find(s => s.key === sectionOfGate(key)) || null
 
 const leadText = computed(() =>
-  t(`${BASE}.lead`, { stage: stageName(stageKey.value), project: props.project.name }),
+  t(`${BASE}.lead`, { stage: stageName(stageKey.value), project: projectName(props.project, t) }),
 )
 
 const loading = ref(!view.value)

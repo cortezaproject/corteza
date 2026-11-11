@@ -16,7 +16,7 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { itemNavGroups, itemRow } from '../../../utils/itemNav'
-import { projectColor } from '../config/projects'
+import { projectColor, projectName } from '../config/projects'
 import { useConsoleStore } from '../stores/console'
 
 // The section's project switcher: every project, searchable, the open one
@@ -51,7 +51,7 @@ const groups = computed(() =>
     items: store.heads.map(p =>
       itemRow({
         key: chainOf(p),
-        label: p.name || t('project.list.untitled'),
+        label: projectName(p, t),
         icon: p.meta?.icon,
         color: projectColor(p),
         to: { name: 'project.open', params: { projectId: String(p.projectID) } },

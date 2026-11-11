@@ -225,7 +225,7 @@
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import {
@@ -279,6 +279,17 @@ const form = ref(copy(saved.value))
 watch(saved, (now, was) => {
   if (!summaryChanges(form.value, was).length) form.value = copy(now)
 })
+
+// The top bar shows the name and look as they are typed, until this closes.
+const preview = inject('projectSummaryPreview', null)
+if (preview) {
+  watch(
+    () => (canEdit.value ? [form.value.name, form.value.icon, form.value.color] : null),
+    look => (preview.value = look && { name: look[0], icon: look[1], color: look[2] }),
+    { immediate: true },
+  )
+  onBeforeUnmount(() => (preview.value = null))
+}
 
 const dirty = computed(() => canEdit.value && summaryChanges(form.value, saved.value).length > 0)
 useUnsavedGuard(dirty)

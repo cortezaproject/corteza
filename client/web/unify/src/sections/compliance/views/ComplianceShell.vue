@@ -118,6 +118,7 @@ import {
   gapsOf,
   todoCount,
 } from '../../project/config/compliance'
+import { projectName as nameOfProject } from '../../project/config/projects'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
 
 const { CEmptyState, CNotice } = components
@@ -206,7 +207,7 @@ const rows = computed(() => {
 
 const projectName = computed(() => {
   const p = store.heads.find(h => store.rootOf(h) === projectFilter.value)
-  return p ? p.name || p.handle || '' : ''
+  return p ? nameOfProject(p, t) : ''
 })
 
 const paneTitle = computed(() =>

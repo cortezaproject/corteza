@@ -11,6 +11,11 @@ export const projectColor = project => project?.meta?.color || DEFAULT_PROJECT_C
 
 export const projectTile = project => hue(projectColor(project)).solid
 
+// A project's name as people see it: the name it was given, else "Untitled
+// project", never its address name.
+export const projectName = (project, t) =>
+  String(project?.meta?.short || '').trim() || t('project.list.untitled')
+
 const STATUS_TONE = {
   draft: 'draft',
   active: 'live',

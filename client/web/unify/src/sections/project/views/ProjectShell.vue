@@ -3,16 +3,16 @@
     <span v-if="project" class="flex items-center gap-3 min-w-0" data-test-id="topbar-project">
       <span
         class="w-9 h-9 rounded-lg grid place-items-center shrink-0 text-base"
-        :class="projectTile(project)"
+        :class="projectTile(shown)"
       >
-        <i :class="projectIcon(project)" />
+        <i :class="projectIcon(shown)" />
       </span>
       <span
         class="max-w-2xl break-words text-lg font-semibold leading-tight text-color"
         :class="nameWraps ? 'min-w-40 whitespace-normal' : 'whitespace-nowrap'"
         data-test-id="topbar-project-name"
       >
-        {{ project.name }}
+        {{ shownName }}
       </span>
       <span v-if="version" hidden data-test-id="topbar-project-version">· {{ version.label }}</span>
       <TopbarActions
@@ -232,7 +232,7 @@ import {
   stageGateState,
   stageOfGate,
 } from '../config/gates'
-import { projectIcon, projectTile } from '../config/projects'
+import { projectIcon, projectName, projectTile } from '../config/projects'
 import { userReads } from '../config/projectRoles'
 import {
   landingSection,
@@ -325,7 +325,21 @@ const restricted = computed(() =>
 const versions = computed(() => store.versionsFor(project.value))
 // A name longer than the 10rem it may shrink to wraps there in a narrow top
 // bar; a shorter one keeps one line at its own width.
-const nameWraps = computed(() => (project.value?.name || '').length > 16)
+// The name, icon and colour the Project Summary holds while they are edited,
+// shown in the top bar before they are saved; null while it is closed.
+const summaryPreview = ref(null)
+provide('projectSummaryPreview', summaryPreview)
+watch(projectId, () => (summaryPreview.value = null))
+
+// What the top bar shows: the project, with the Summary's unsaved look over it.
+const shown = computed(() => {
+  const p = project.value
+  const edit = summaryPreview.value
+  if (!p || !edit) return p
+  return { meta: { ...p.meta, short: edit.name, icon: edit.icon, color: edit.color } }
+})
+const shownName = computed(() => projectName(shown.value, t))
+const nameWraps = computed(() => shownName.value.length > 16)
 const version = computed(() => (project.value ? toVersion(project.value) : null))
 const members = computed(() => store.membersFor(project.value))
 const isDraft = computed(() => version.value?.state === 'draft')
@@ -524,7 +538,7 @@ const namespaceRoute = computed(() => {
 
 const lead = computed(() =>
   section.value && te(section.value.leadKey)
-    ? t(section.value.leadKey, { project: project.value?.name })
+    ? t(section.value.leadKey, { project: projectName(project.value, t) })
     : '',
 )
 
@@ -532,7 +546,7 @@ const lead = computed(() =>
 const look = computed(() => paneLook(section.value, subKey.value))
 const headerLead = computed(() =>
   look.value.leadKey !== section.value?.leadKey && te(look.value.leadKey)
-    ? t(look.value.leadKey, { project: project.value?.name })
+    ? t(look.value.leadKey, { project: projectName(project.value, t) })
     : lead.value,
 )
 
