@@ -3006,10 +3006,15 @@
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
       "t": "2026-11-11"
     },
-    "client/web/unify/src/sections/taq/components/flow/EndNode.vue": {
-      "h": "b533d44ef362",
+    "client/web/unify/src/sections/taq/components/flow/EndNode.test.js": {
+      "h": "d0a1893bf5a9",
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/sections/taq/components/flow/EndNode.vue": {
+      "h": "9f716f522946",
+      "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/flow/IssueBadge.test.js": {
       "h": "61ce8a41a6af",
