@@ -28,9 +28,9 @@
           />
           <div class="flex-1 min-w-0 min-h-10 flex flex-col justify-center">
             <div class="flex items-start gap-1">
-              <div class="flex-1 min-w-0 min-h-7 flex items-center">
+              <div class="flex-1 min-w-0">
                 <span
-                  class="font-medium leading-tight text-color min-w-0 whitespace-normal break-words"
+                  class="block font-medium leading-tight text-color min-w-0 whitespace-normal break-words"
                   data-node-part="name"
                 >
                   {{ freshNode.data?.label || $t('builder.nodes.trigger') }}
@@ -42,7 +42,7 @@
                 text
                 size="small"
                 severity="secondary"
-                class="shrink-0 transition-opacity !w-7 !h-7"
+                class="shrink-0 transition-opacity !w-7 !h-7 -my-1.5"
                 :aria-label="$t('builder.nodes.menu.open')"
                 :class="menuOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"
                 @click.stop="toggle"

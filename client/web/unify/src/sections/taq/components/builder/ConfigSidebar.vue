@@ -1,43 +1,75 @@
 <template>
   <div class="flex flex-col h-full flex-1 overflow-auto">
-    <!-- Header -->
-    <div class="flex items-start justify-between py-2 pr-2 group/header">
-      <div class="flex items-center gap-3 flex-1 min-w-0 pr-2">
-        <TaqTile
-          :icon="node.data?.icon"
-          :fallback="node.type === 'trigger' ? DEFAULT_ICONS.TRIGGER : DEFAULT_ICONS.ACTION"
-          :hue="tileHue"
-          solid
-        />
-        <div class="flex-1 min-w-0">
-          <div v-if="isEditingLabel" class="flex items-center gap-2">
-            <InputText
-              ref="labelInputRef"
-              v-model="editLabelValue"
-              @keyup.enter="saveLabel"
-              @blur="saveLabel"
-              size="small"
-              class="w-full"
-            />
-          </div>
-          <h3 v-else class="text-lg font-semibold text-color min-w-0 flex items-center gap-2">
-            <span class="min-w-0 whitespace-normal break-words">
-              {{ node.data?.label || $t('builder.configSidebar.node') }}
-            </span>
+    <!-- Header: laid out as the console's header card -->
+    <div class="flex items-start gap-3 px-4 py-3 group/header" data-test-id="taq-step-header">
+      <TaqTile
+        :icon="node.data?.icon"
+        :fallback="node.type === 'trigger' ? DEFAULT_ICONS.TRIGGER : DEFAULT_ICONS.ACTION"
+        :hue="tileHue"
+        solid
+      />
+      <div class="flex-1 min-w-0 min-h-10 flex flex-col justify-center">
+        <div v-if="isEditingLabel" class="flex items-center gap-2">
+          <InputText
+            ref="labelInputRef"
+            v-model="editLabelValue"
+            @keyup.enter="saveLabel"
+            @blur="saveLabel"
+            size="small"
+            class="w-full"
+          />
+        </div>
+        <h3
+          v-else
+          class="text-lg font-semibold leading-tight text-color min-w-0 flex items-start gap-2"
+        >
+          <span class="min-w-0 whitespace-normal break-words">
+            {{ node.data?.label || $t('builder.configSidebar.node') }}
+          </span>
+          <Button
+            v-if="!readOnly && node.type !== 'end'"
+            icon="pi pi-pencil"
+            text
+            rounded
+            size="small"
+            :aria-label="$t('builder.configSidebar.editName')"
+            class="opacity-0 group-hover/header:opacity-100 transition-opacity !w-6 !h-6 !p-0 shrink-0 -my-0.5"
+            @click="startEditLabel"
+          />
+        </h3>
+
+        <!-- Description -->
+        <div class="mt-0.5 group/desc">
+          <Textarea
+            v-if="isEditingDescription"
+            ref="descriptionInputRef"
+            v-model="editDescriptionValue"
+            autoResize
+            rows="2"
+            class="w-full text-sm"
+            @blur="saveDescription"
+          />
+          <div v-else class="flex items-start gap-2">
+            <div
+              class="text-description whitespace-pre-wrap"
+              :class="{ 'italic opacity-75': !node.data?.description }"
+            >
+              {{ node.data?.description || $t('builder.configSidebar.noDescription') }}
+            </div>
             <Button
-              v-if="!readOnly && node.type !== 'end'"
+              v-if="!readOnly"
               icon="pi pi-pencil"
               text
               rounded
               size="small"
-              :aria-label="$t('builder.configSidebar.editName')"
-              class="opacity-0 group-hover/header:opacity-100 transition-opacity !w-6 !h-6 !p-0 shrink-0"
-              @click="startEditLabel"
+              :aria-label="$t('builder.configSidebar.editDescription')"
+              class="opacity-0 group-hover/desc:opacity-100 transition-opacity !w-6 !h-6 !p-0 shrink-0 -my-1"
+              @click="startEditDescription"
             />
-          </h3>
+          </div>
         </div>
       </div>
-      <div class="flex items-center gap-1 shrink-0 mt-1">
+      <div class="flex items-center gap-1 shrink-0 -my-1">
         <Button
           v-if="hasConfiguration"
           icon="pi pi-refresh"
@@ -60,41 +92,9 @@
       </div>
     </div>
 
-    <!-- Description -->
-    <div class="mb-5 px-2 group/desc relative">
-      <div v-if="isEditingDescription">
-        <Textarea
-          ref="descriptionInputRef"
-          v-model="editDescriptionValue"
-          autoResize
-          rows="2"
-          class="w-full text-sm"
-          @blur="saveDescription"
-        />
-      </div>
-      <div v-else class="flex items-start gap-2 min-h-6">
-        <div
-          class="text-sm text-muted-color whitespace-pre-wrap"
-          :class="{ 'italic opacity-75': !node.data?.description }"
-        >
-          {{ node.data?.description || $t('builder.configSidebar.noDescription') }}
-        </div>
-        <Button
-          v-if="!readOnly"
-          icon="pi pi-pencil"
-          text
-          rounded
-          size="small"
-          :aria-label="$t('builder.configSidebar.editDescription')"
-          class="opacity-0 group-hover/desc:opacity-100 transition-opacity !w-6 !h-6 !p-0 shrink-0"
-          @click="startEditDescription"
-        />
-      </div>
-    </div>
-
     <!-- A read-only TAQ shows its settings but takes no input in them. -->
     <div
-      class="flex-1 overflow-auto p-2"
+      class="flex-1 overflow-auto px-4 pt-2 pb-4"
       :inert="readOnly || undefined"
       data-test-id="taq-step-settings"
     >
@@ -230,7 +230,7 @@
     </div>
 
     <!-- Delete action at bottom -->
-    <div v-if="!readOnly && node.type !== 'end'" class="p-2 flex flex-col">
+    <div v-if="!readOnly && node.type !== 'end'" class="px-4 pb-4 flex flex-col">
       <CInputDelete
         :label="$t('builder.configSidebar.deleteNode')"
         :message="$t('builder.confirmDelete.message')"

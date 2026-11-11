@@ -728,7 +728,7 @@ onNodesInitialized(() => {
   editor.setNodeHeights(renderedHeights())
   if (!hasInitiallyFit) {
     hasInitiallyFit = true
-    nextTick(() => fitView({ padding: 0.2, maxZoom: 1.2 }))
+    nextTick(() => fitView({ padding: 0.2, maxZoom: 1 }))
   }
 })
 
@@ -958,7 +958,7 @@ function zoomOut() {
 }
 
 function fitToScreen() {
-  fitView({ padding: 0.2, maxZoom: 1.2 })
+  fitView({ padding: 0.2, maxZoom: 1 })
 }
 
 function toggleEnabled(val) {
@@ -1352,7 +1352,7 @@ watch(
       nextTick(() => {
         setTimeout(() => {
           if (!hasInitiallyFit) {
-            fitView({ padding: 0.2, maxZoom: 1.2 })
+            fitView({ padding: 0.2, maxZoom: 1 })
             hasInitiallyFit = true
           }
         }, 100)
