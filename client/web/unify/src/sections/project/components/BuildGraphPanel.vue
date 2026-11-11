@@ -43,6 +43,15 @@
         v-if="!loading && graph.nodes.length"
         class="shrink-0 flex flex-wrap items-center gap-2 px-4 py-2 border-b border-surface"
       >
+        <CPill :tone="problems ? 'negative' : 'positive'" data-test-id="dependency-graph-problems">
+          {{ t('project.console.graph.problems.count', { count: problems }, problems) }}
+        </CPill>
+        <span class="flex-1" />
+        <CInputSwitchInline
+          v-model="access"
+          :label="t('project.console.graph.access')"
+          test-id="dependency-graph-access"
+        />
         <IconField class="min-w-0 w-full sm:w-64">
           <InputIcon class="pi pi-search" />
           <InputText
@@ -54,27 +63,6 @@
             data-test-id="dependency-graph-search"
           />
         </IconField>
-        <CInputSwitchInline
-          v-model="access"
-          :label="t('project.console.graph.access')"
-          test-id="dependency-graph-access"
-        />
-        <CPill :tone="problems ? 'negative' : 'positive'" data-test-id="dependency-graph-problems">
-          {{ t('project.console.graph.problems.count', { count: problems }, problems) }}
-        </CPill>
-        <span class="flex-1" />
-        <Button
-          :label="t('project.console.graph.fit')"
-          :aria-label="t('project.console.graph.fit')"
-          v-tooltip.bottom="t('project.console.graph.fit')"
-          icon="pi pi-expand"
-          class="graph-fit"
-          severity="secondary"
-          outlined
-          size="small"
-          data-test-id="dependency-graph-fit"
-          @click="map?.fit()"
-        />
       </div>
 
       <div class="graph-body flex-1 min-h-0 flex flex-col">
@@ -85,7 +73,6 @@
           </CEmptyState>
           <DependencyMap
             v-else
-            ref="map"
             :nodes="drawn.nodes"
             :edges="drawn.edges"
             :selected="selected"
@@ -94,10 +81,10 @@
             class="flex-1 min-h-0"
             @select="selected = $event"
           />
-          <!-- The picked resource, in a card over the map's top right -->
+          <!-- The picked resource, in a card over the map's bottom right -->
           <div
             v-if="!loading && selectedNode"
-            class="graph-detail absolute z-10 top-6 right-6 w-80 overflow-y-auto rounded-xl border border-surface bg-surface shadow-xl p-4"
+            class="graph-detail absolute z-10 bottom-6 right-6 w-80 overflow-y-auto rounded-xl border border-surface bg-surface shadow-xl p-4"
             data-test-id="dependency-detail-card"
           >
             <GraphDetail
@@ -158,7 +145,6 @@ const loading = ref(true)
 const selected = ref(null)
 const query = ref('')
 const access = ref(sectionShowsAccess(props.section))
-const map = ref(null)
 
 const visible = computed(() => withAccess(graph.value, access.value))
 const drawn = computed(() => drawnGraph(graph.value, { access: access.value }))
@@ -207,8 +193,9 @@ watch(() => props.project.projectID, load)
 </script>
 
 <style scoped>
-/* The picked resource's card stays inside the map; on a phone-wide panel
-   it spans the map. */
+/* The picked resource's card grows up from the map's bottom right. Where
+   the map is too narrow for it beside the zoom bar it sits above that bar,
+   and on a phone-wide panel it spans the map. */
 .graph-panel {
   container-type: inline-size;
 }
@@ -218,16 +205,17 @@ watch(() => props.project.projectID, load)
   max-height: calc(100% - 3rem);
 }
 
+@container (max-width: 52rem) {
+  .graph-detail {
+    bottom: 4.5rem;
+    max-height: calc(100% - 6rem);
+  }
+}
+
 @container (max-width: 39.99rem) {
   .graph-detail {
     left: 1.5rem;
     width: auto;
-  }
-}
-
-@container (max-width: 47.99rem) {
-  .graph-fit :deep(.p-button-label) {
-    display: none;
   }
 }
 </style>

@@ -37,6 +37,24 @@
       </template>
       <Background :gap="24" :size="1.5" />
     </VueFlow>
+    <!-- Zoom out, zoom in and fit, bottom centre -->
+    <div
+      class="absolute z-10 bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-0.5 p-1 rounded-lg border border-surface bg-surface shadow-md"
+      :data-test-id="`${testId}-zoom`"
+    >
+      <Button
+        v-for="c in controls"
+        :key="c.key"
+        :icon="c.icon"
+        :aria-label="c.label"
+        v-tooltip.top="c.label"
+        severity="secondary"
+        text
+        size="small"
+        :data-test-id="`${testId}-${c.key}`"
+        @click="c.run"
+      />
+    </div>
   </div>
 </template>
 
@@ -86,7 +104,7 @@ const emit = defineEmits(['select', 'pick'])
 const { t } = useI18n()
 const isDark = useIsDark()
 const flowId = `dependency-map-${Math.random().toString(36).slice(2)}`
-const { setViewport } = useVueFlow(flowId)
+const { setViewport, zoomIn, zoomOut } = useVueFlow(flowId)
 const box = ref(null)
 
 const labelOf = n => (n.all ? props.allLabel(n) : n.name)
@@ -252,6 +270,23 @@ onMounted(() => {
   resize.observe(box.value)
 })
 onBeforeUnmount(() => resize?.disconnect())
+
+const ZOOM = { duration: 150 }
+const controls = computed(() => [
+  {
+    key: 'zoom-out',
+    icon: 'pi pi-minus',
+    label: t('project.console.graph.zoomOut'),
+    run: () => zoomOut(ZOOM),
+  },
+  {
+    key: 'zoom-in',
+    icon: 'pi pi-plus',
+    label: t('project.console.graph.zoomIn'),
+    run: () => zoomIn(ZOOM),
+  },
+  { key: 'fit', icon: 'pi pi-expand', label: t('project.console.graph.fit'), run: fit },
+])
 
 defineExpose({ fit })
 </script>

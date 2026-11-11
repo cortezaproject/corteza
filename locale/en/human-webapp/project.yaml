@@ -3135,6 +3135,8 @@ console:
     search: Search resources
     access: End-user roles and end-users
     fit: Fit to view
+    zoomIn: Zoom in
+    zoomOut: Zoom out
     uses: 'Uses · {count}'
     usedBy: 'Used by · {count}'
     none:
