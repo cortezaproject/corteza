@@ -93,9 +93,9 @@
             @select="selected = $event"
           />
           <!-- The picked resource, in a card over the map's bottom right -->
-          <div
+          <CPanel
             v-if="!loading && selectedNode"
-            class="graph-detail absolute z-10 bottom-6 right-6 w-96 overflow-y-auto rounded-xl border border-surface bg-surface shadow-xl p-4"
+            class="graph-detail absolute z-10 bottom-6 right-6 w-96 overflow-y-auto shadow-xl"
             data-test-id="dependency-detail-card"
           >
             <GraphDetail
@@ -107,7 +107,7 @@
               @open="open"
               @close="selected = null"
             />
-          </div>
+          </CPanel>
         </div>
       </div>
     </aside>
@@ -147,7 +147,8 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'update:wide', 'update:width', 'problems'])
 
-const { CEmptyState, CIconTile, CLoadingState, CPill, CResizeHandle, CSegmented } = components
+const { CEmptyState, CIconTile, CLoadingState, CPanel, CPill, CResizeHandle, CSegmented } =
+  components
 const { t } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')

@@ -122,7 +122,7 @@
               :key="key"
               :ref="el => (rowEls[index] = el)"
               role="option"
-              class="node-item group px-4 py-3 rounded-xl border border-surface bg-surface transition-colors"
+              class="node-item group px-4 py-3 rounded-xl border border-surface transition-colors"
               :class="[
                 node.disabled
                   ? 'opacity-60 cursor-not-allowed'
