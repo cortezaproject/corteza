@@ -74,12 +74,7 @@
         </Column>
         <Column :header="$t('project.console.dataLayer.columns.fields')" body-class="align-top">
           <template #body="{ data: m }">
-            <FieldChips
-              v-if="userFields(m).length"
-              :fields="userFields(m)"
-              :max="CARD_FIELDS"
-              test-id="dl-row"
-            />
+            <FieldChips v-if="userFields(m).length" :fields="userFields(m)" test-id="dl-row" />
             <span v-else class="text-sm text-muted-color">
               {{ $t('project.console.dataLayer.noFieldsShort') }}
             </span>
@@ -102,7 +97,7 @@
         <Column
           :header="$t('project.console.dataLayer.columns.updated')"
           body-class="align-top text-right"
-          header-class="text-right"
+          :pt="{ columnHeaderContent: 'justify-end' }"
         >
           <template #body="{ data: m }">
             <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="dl-row-updated">
@@ -163,7 +158,7 @@
             v-if="userFields(m).length"
             class="mt-auto"
             :fields="userFields(m)"
-            :max="CARD_FIELDS"
+            one-line
             test-id="dl-card"
           />
           <span v-else class="mt-auto" data-test-id="dl-card-excerpt">
@@ -329,10 +324,6 @@ const linkedModules = m =>
       return by
     }, {}),
   )
-
-// Fields a card names before it says how many more there are, so cards keep
-// one height whatever a module holds.
-const CARD_FIELDS = 5
 
 const updatedOf = m =>
   t('project.console.card.updated', {
