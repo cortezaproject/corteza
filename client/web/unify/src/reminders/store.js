@@ -268,6 +268,7 @@ export const useReminderStore = defineStore('reminder', () => {
 
     hideToast(reminder.reminderID)
     await fetchReminders()
+    return remindAt
   }
 
   function handleRealtimeReminder(raw) {

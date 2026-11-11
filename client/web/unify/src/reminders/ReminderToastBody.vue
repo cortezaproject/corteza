@@ -29,16 +29,36 @@
         data-test-id="reminder-toast-done"
         @click="emit('dismiss')"
       />
-      <Button
-        v-for="option in SNOOZE_OPTIONS"
-        :key="option.label"
-        size="small"
-        severity="secondary"
-        outlined
-        :label="option.label"
-        :data-test-id="`reminder-snooze-${option.label}`"
-        @click="emit('snooze', option.duration)"
-      />
+      <div class="inline-flex">
+        <Button
+          size="small"
+          severity="secondary"
+          outlined
+          icon="pi pi-clock"
+          class="!rounded-r-none"
+          :label="$t('reminder.snooze.default')"
+          data-test-id="reminder-snooze"
+          @click="emit('snooze', SNOOZE_DEFAULT)"
+        />
+        <Button
+          size="small"
+          severity="secondary"
+          outlined
+          icon="pi pi-chevron-down"
+          class="!rounded-l-none !border-l-0 after:!hidden"
+          :aria-label="$t('reminder.snooze.more')"
+          aria-haspopup="true"
+          data-test-id="reminder-snooze-more"
+          @click="snoozeMenu?.toggle($event)"
+        />
+      </div>
+      <Menu ref="snoozeMenu" :model="snoozeItems" popup :base-z-index="300">
+        <template #item="{ item, props }">
+          <a v-bind="props.action" :data-test-id="`reminder-snooze-${item.key}`">
+            <span>{{ item.label }}</span>
+          </a>
+        </template>
+      </Menu>
     </div>
   </div>
 </template>
@@ -46,9 +66,13 @@
 <script setup>
 import MarkdownText from '@/components/MarkdownText.vue'
 import { filters } from '@planetcrust/human-vue'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { SNOOZE_DEFAULT, SNOOZE_TIMES } from './reminderTime'
 
 // A due reminder's card body in the toast deck: its notes, when it was due,
-// and the record page, done and snooze choices.
+// and the record page, done and snooze choices. Snooze is 15 minutes in one
+// click; its menu, above the deck, holds the other times.
 defineProps({
   reminder: { type: Object, required: true },
   hasRecord: { type: Boolean, default: false },
@@ -58,11 +82,14 @@ const emit = defineEmits(['open', 'dismiss', 'snooze'])
 
 const { locFullDateTime } = filters
 
-const MINUTE = 1000 * 60
-const SNOOZE_OPTIONS = [
-  { label: '5m', duration: 5 * MINUTE },
-  { label: '15m', duration: 15 * MINUTE },
-  { label: '1h', duration: 60 * MINUTE },
-  { label: '1d', duration: 24 * 60 * MINUTE },
-]
+const { t } = useI18n()
+
+const snoozeMenu = ref()
+const snoozeItems = computed(() =>
+  SNOOZE_TIMES.filter(({ ms }) => ms !== SNOOZE_DEFAULT).map(({ key, ms }) => ({
+    key,
+    label: t(`reminder.snooze.${key}`),
+    command: () => emit('snooze', ms),
+  })),
+)
 </script>

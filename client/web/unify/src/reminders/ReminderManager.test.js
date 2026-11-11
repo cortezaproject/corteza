@@ -3,12 +3,14 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import Badge from 'primevue/badge'
 import PrimeVue from 'primevue/config'
+import Menu from 'primevue/menu'
 import Tab from 'primevue/tab'
 import TabList from 'primevue/tablist'
 import TabPanel from 'primevue/tabpanel'
 import TabPanels from 'primevue/tabpanels'
 import Tabs from 'primevue/tabs'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useToastStackStore } from '@planetcrust/human-vue'
 import { useReminderStore } from './store'
 import ReminderManager from './ReminderManager.vue'
 
@@ -51,6 +53,9 @@ function mountManager() {
       find(reminderID).dismissedAt = undefined
     }),
     reminderDelete: vi.fn(async () => ({})),
+    reminderSnooze: vi.fn(async ({ reminderID, remindAt }) => {
+      Object.assign(find(reminderID), { remindAt, snoozeCount: 1 })
+    }),
   }
   wrapper = mountWithContext(
     ReminderManager,
@@ -59,7 +64,7 @@ function mountManager() {
       attachTo: document.body,
       global: {
         plugins: [[PrimeVue, { unstyled: true }]],
-        components: { Badge, Tabs, TabList, Tab, TabPanels, TabPanel },
+        components: { Badge, Menu, Tabs, TabList, Tab, TabPanels, TabPanel },
       },
     },
   )
@@ -137,6 +142,46 @@ describe('ReminderManager', () => {
     await items()[0].find('[data-test-id="reminder-done"]').trigger('click')
     await flushPromises()
     expect(api.reminderUndismiss).toHaveBeenCalledWith({ reminderID: '1' })
+  })
+
+  it('snoozes an open reminder from its menu and says until when', async () => {
+    const store = mountManager()
+    await store.fetchReminders()
+    await flushPromises()
+
+    await items()[0].find('[data-test-id="reminder-menu"]').trigger('click')
+    await flushPromises()
+    const snoozes = [...document.body.querySelectorAll('[data-test-id^="reminder-menu-snooze-"]')]
+    expect(snoozes.map(el => el.dataset.testId)).toEqual([
+      'reminder-menu-snooze-min5',
+      'reminder-menu-snooze-min15',
+      'reminder-menu-snooze-hour1',
+      'reminder-menu-snooze-day1',
+    ])
+
+    document.body.querySelector('[data-test-id="reminder-menu-snooze-day1"]').click()
+    await flushPromises()
+    const { reminderID, remindAt } = api.reminderSnooze.mock.lastCall[0]
+    expect(reminderID).toBe('1')
+    expect(new Date(remindAt).getTime() - Date.now()).toBeGreaterThan(23.9 * HOUR)
+    expect(useToastStackStore().items[0]).toMatchObject({
+      kind: 'success',
+      title: 'reminder.snooze.until',
+      detail: 'Send the Acme renewal quote',
+    })
+  })
+
+  it('offers no snooze for a reminder that is done', async () => {
+    const store = mountManager()
+    await store.fetchReminders()
+    await flushPromises()
+    await wrapper.find('[data-test-id="reminder-tab-done"]').trigger('click')
+    await flushPromises()
+
+    await items()[0].find('[data-test-id="reminder-menu"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('[data-test-id="reminder-menu-edit"]')).not.toBeNull()
+    expect(document.body.querySelector('[data-test-id^="reminder-menu-snooze-"]')).toBeNull()
   })
 
   it('opens the form from the header, a personal reminder off any namespace', async () => {

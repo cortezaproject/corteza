@@ -11,6 +11,15 @@ export const QUICK_TIMES = [
   { key: 'week1', ms: 7 * DAY },
 ]
 
+// The times a reminder can be snoozed for, and the one a single click takes.
+export const SNOOZE_TIMES = [
+  { key: 'min5', ms: 5 * MINUTE },
+  { key: 'min15', ms: 15 * MINUTE },
+  { key: 'hour1', ms: HOUR },
+  { key: 'day1', ms: DAY },
+]
+export const SNOOZE_DEFAULT = 15 * MINUTE
+
 const sameDay = (a, b) =>
   a.getFullYear() === b.getFullYear() &&
   a.getMonth() === b.getMonth() &&

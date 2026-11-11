@@ -40,7 +40,8 @@ Notifications panel beside it.
 - `ReminderList.vue` — one tab's reminders as cards: a round check marks one
   done (or not), the title wraps, notes, when it fires (`reminderTime.js`) and
   what it belongs to (the record its link names, else its namespace, as a
-  `CEntityTag`); Edit, View record and Delete in a ⋯ menu. An empty tab is a
+  `CEntityTag`); Edit, View record, Snooze (5 min, 15 min, 1 hour, 1 day,
+  under a heading, only while it is open) and Delete in a ⋯ menu. An empty tab is a
   `CEmptyState`, Upcoming's with New reminder.
 - `ReminderEdit.vue` — the form: Back, "New reminder" / "Edit reminder" and
   Save in its header; quick times (30 min, 1 hour, 3 hours, 1 day, 1 week)
@@ -49,9 +50,12 @@ Notifications panel beside it.
   `startCreate` assigns.
 - `ReminderToastHost.vue` / `ReminderToastBody.vue` — each due reminder as a
   `reminder` card in the toast deck (lib/vue `useToastStackStore`): notes, due
-  time, View record, Done, snooze 5m/15m/1h/1d. Closing hides it, never marks
+  time, View record, Done, and "Snooze 15 min" with a ▾ menu of 5 min, 1 hour
+  and 1 day, placed on the body above the deck. Closing hides it, never marks
   it done.
-- `reminderTime.js` — "Due 3 minutes ago · 2:39 PM", "In 2 hours · 4:42 PM",
+- `useSnooze.js` — the one way the card and the panel snooze: snooze, then a
+  `success` card "Snoozed until <time>" with the reminder's title; no Undo.
+- `reminderTime.js` — the quick and snooze times; "Due 3 minutes ago · 2:39 PM", "In 2 hours · 4:42 PM",
   "Done 5 minutes ago"; `reminderLinks.js` — a reminder's title and record route.
 
 ## When changing this

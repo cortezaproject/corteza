@@ -2,6 +2,8 @@ import { mountWithContext } from '@planetcrust/human-test-utils'
 import { components, useToastStackStore } from '@planetcrust/human-vue'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import PrimeVue from 'primevue/config'
+import Menu from 'primevue/menu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { useReminderStore } from '@/reminders/store'
@@ -39,12 +41,20 @@ function mountHost() {
   wrapper = mountWithContext(
     { render: () => [h(ReminderToastHost), h(CToastStack)] },
     { systemAPI: api, auth: { user: { userID: USER } } },
-    { attachTo: document.body },
+    {
+      attachTo: document.body,
+      global: { plugins: [[PrimeVue, { unstyled: true }]], components: { Menu } },
+    },
   )
   return { store: useReminderStore(), stack: useToastStackStore() }
 }
 
 const cards = () => wrapper.findAll('[data-toast="reminder"]')
+const MINUTE = 6e4
+const snoozedFor = () =>
+  new Date(api.reminderSnooze.mock.lastCall[0].remindAt).getTime() - Date.now()
+// The deck's snooze menu is placed on the body, outside the card.
+const inBody = sel => document.body.querySelector(sel)
 
 beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => {
@@ -91,10 +101,45 @@ describe('ReminderToastHost', () => {
     expect(api.reminderDismiss).toHaveBeenCalledWith({ reminderID: '2' })
     expect(cards()).toHaveLength(1)
 
-    await wrapper.find('[data-test-id="reminder-snooze-5m"]').trigger('click')
+    await wrapper.find('[data-test-id="reminder-snooze"]').trigger('click')
     await flushPromises()
     expect(api.reminderSnooze).toHaveBeenCalledWith(expect.objectContaining({ reminderID: '1' }))
+    expect(snoozedFor()).toBeGreaterThan(14 * MINUTE)
+    expect(snoozedFor()).toBeLessThanOrEqual(15 * MINUTE)
     expect(cards()).toHaveLength(0)
+  })
+
+  it('snoozes for another time from the menu next to Snooze', async () => {
+    const { store } = mountHost()
+    held = [due()]
+    store.handleRealtimeReminder({ ...held[0] })
+    await flushPromises()
+
+    await wrapper.find('[data-test-id="reminder-snooze-more"]').trigger('click')
+    await flushPromises()
+    const keys = [...document.body.querySelectorAll('[data-test-id^="reminder-snooze-"]')]
+      .map(el => el.dataset.testId)
+      .filter(id => id !== 'reminder-snooze-more')
+    expect(keys).toEqual(['reminder-snooze-min5', 'reminder-snooze-hour1', 'reminder-snooze-day1'])
+
+    inBody('[data-test-id="reminder-snooze-hour1"]').click()
+    await flushPromises()
+    expect(snoozedFor()).toBeGreaterThan(59 * MINUTE)
+    expect(snoozedFor()).toBeLessThanOrEqual(60 * MINUTE)
+    expect(cards()).toHaveLength(0)
+  })
+
+  it('says when a snoozed reminder comes back, with its title', async () => {
+    const { store, stack } = mountHost()
+    held = [due()]
+    store.handleRealtimeReminder({ ...held[0] })
+    await flushPromises()
+
+    await wrapper.find('[data-test-id="reminder-snooze"]').trigger('click')
+    await flushPromises()
+    const said = stack.items.find(it => it.kind === 'success')
+    expect(said).toMatchObject({ title: 'reminder.snooze.until', detail: 'Call back Acme' })
+    expect(said.life).toBeGreaterThan(0)
   })
 
   it('shows the record page button for a reminder linked to a record', async () => {

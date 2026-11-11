@@ -96,7 +96,14 @@
       </template>
     </CEmptyState>
 
-    <Menu ref="menu" :model="menuItems" popup data-test-id="reminder-menu-popup" />
+    <Menu ref="menu" :model="menuItems" popup data-test-id="reminder-menu-popup">
+      <template #item="{ item, props }">
+        <a v-bind="props.action" :data-test-id="item.testId">
+          <span v-if="item.icon" v-bind="props.icon" />
+          <span v-bind="props.label">{{ item.label }}</span>
+        </a>
+      </template>
+    </Menu>
   </div>
 </template>
 
@@ -106,19 +113,19 @@ import { components, resourceKind, useNamespaceStore } from '@planetcrust/human-
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { recordRoute, titleOf } from './reminderLinks'
-import { reminderTime } from './reminderTime'
+import { SNOOZE_TIMES, reminderTime } from './reminderTime'
 
 const { CEmptyState, CEntityTag } = components
 
 // One tab's reminders as cards: a round check to mark one done (or not done),
-// its title, notes, when it fires and what it belongs to; edit, open and delete
-// sit in its menu.
+// its title, notes, when it fires and what it belongs to; edit, open, snooze
+// (while it is open) and delete sit in its menu.
 defineProps({
   reminders: { type: Array, default: () => [] },
   done: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['create', 'edit', 'done', 'delete', 'open'])
+const emit = defineEmits(['create', 'edit', 'done', 'delete', 'open', 'snooze'])
 
 const { t } = useI18n()
 const namespaceStore = useNamespaceStore()
@@ -152,20 +159,40 @@ const menuItems = computed(() => {
   const reminder = active.value
   if (!reminder) return []
   return [
-    { label: t('general.label.edit'), icon: 'pi pi-pencil', command: () => emit('edit', reminder) },
+    {
+      label: t('general.label.edit'),
+      icon: 'pi pi-pencil',
+      testId: 'reminder-menu-edit',
+      command: () => emit('edit', reminder),
+    },
     ...(recordRoute(reminder)
       ? [
           {
             label: t('reminder.recordPageLink'),
             icon: 'pi pi-external-link',
+            testId: 'reminder-menu-open',
             command: () => emit('open', reminder),
           },
         ]
       : []),
+    ...(reminder.dismissedAt
+      ? []
+      : [
+          {
+            label: t('reminder.snooze.label'),
+            items: SNOOZE_TIMES.map(({ key, ms }) => ({
+              label: t(`reminder.snooze.${key}`),
+              icon: 'pi pi-clock',
+              testId: `reminder-menu-snooze-${key}`,
+              command: () => emit('snooze', { reminder, duration: ms }),
+            })),
+          },
+        ]),
     { separator: true },
     {
       label: t('reminder.delete'),
       icon: 'pi pi-trash',
+      testId: 'reminder-menu-delete',
       command: () => emit('delete', reminder),
     },
   ]

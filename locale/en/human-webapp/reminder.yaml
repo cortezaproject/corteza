@@ -26,6 +26,15 @@ quick:
   week1: 1 week
 recordPageLink: View record
 reopen: Mark as not done
+snooze:
+  day1: 1 day
+  default: Snooze 15 min
+  hour1: 1 hour
+  label: Snooze
+  min15: 15 min
+  min5: 5 min
+  more: More snooze times
+  until: Snoozed until {when}
 tabs:
   done: Done
   upcoming: Upcoming

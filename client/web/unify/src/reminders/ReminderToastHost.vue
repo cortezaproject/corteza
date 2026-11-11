@@ -8,12 +8,14 @@ import { onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useReminderStore } from '@/reminders/store'
 import ReminderToastBody from './ReminderToastBody.vue'
+import { useSnooze } from './useSnooze'
 
 // Each due reminder as a card in the app's toast deck, kept until it is
 // dismissed, snoozed or closed; closing hides it without dismissing.
 const router = useRouter()
 const store = useReminderStore()
 const stack = useToastStackStore()
+const snooze = useSnooze()
 
 const PREFIX = 'reminder:'
 const stackID = reminder => `${PREFIX}${reminder.reminderID}`
@@ -50,7 +52,7 @@ function push(reminder) {
         if (route) router.push(route)
       },
       dismiss: () => store.setDismissed(current(reminderID) || reminder, true),
-      snooze: duration => store.snoozeReminder(current(reminderID) || reminder, duration),
+      snooze: duration => snooze(current(reminderID) || reminder, duration),
     },
     onClose: () => {
       pushed.delete(id)

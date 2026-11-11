@@ -287,7 +287,7 @@
       "t": "2026-11-09"
     },
     "client/web/unify/e2e/sections/shell/reminders.spec.ts": {
-      "h": "1e1ec66d5557",
+      "h": "564895996d94",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-11"
     },
@@ -427,17 +427,17 @@
       "t": "2026-11-11"
     },
     "client/web/unify/src/reminders/ReminderList.vue": {
-      "h": "da64f54a63f8",
+      "h": "5241e7a99a6a",
       "doc": "client/web/unify/src/reminders/reminders.intent.md",
       "t": "2026-11-11"
     },
     "client/web/unify/src/reminders/ReminderManager.test.js": {
-      "h": "76d850efa639",
+      "h": "68df0f321948",
       "doc": "client/web/unify/src/reminders/reminders.intent.md",
       "t": "2026-11-11"
     },
     "client/web/unify/src/reminders/ReminderManager.vue": {
-      "h": "1664c421e0fd",
+      "h": "fb854b553968",
       "doc": "client/web/unify/src/reminders/reminders.intent.md",
       "t": "2026-11-11"
     },
@@ -447,7 +447,7 @@
       "t": "2026-11-11"
     },
     "client/web/unify/src/reminders/reminderTime.js": {
-      "h": "31da60345029",
+      "h": "c9f70bd3fe86",
       "doc": "client/web/unify/src/reminders/reminders.intent.md",
       "t": "2026-11-11"
     },
@@ -457,22 +457,27 @@
       "t": "2026-11-11"
     },
     "client/web/unify/src/reminders/ReminderToastBody.vue": {
-      "h": "db5e02766712",
+      "h": "bbc0e6aa395d",
       "doc": "client/web/unify/src/reminders/reminders.intent.md",
       "t": "2026-11-11"
     },
     "client/web/unify/src/reminders/ReminderToastHost.test.js": {
-      "h": "89a7b1cde267",
+      "h": "dcaba699a058",
       "doc": "client/web/unify/src/reminders/reminders.intent.md",
       "t": "2026-11-11"
     },
     "client/web/unify/src/reminders/ReminderToastHost.vue": {
-      "h": "f91191f23cf0",
+      "h": "7a8310d9166f",
       "doc": "client/web/unify/src/reminders/reminders.intent.md",
       "t": "2026-11-11"
     },
     "client/web/unify/src/reminders/store.js": {
-      "h": "79fce82efadb",
+      "h": "0dd45717d62c",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/useSnooze.js": {
+      "h": "dc48543860a0",
       "doc": "client/web/unify/src/reminders/reminders.intent.md",
       "t": "2026-11-11"
     },

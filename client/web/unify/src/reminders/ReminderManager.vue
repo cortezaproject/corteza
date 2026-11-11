@@ -52,6 +52,7 @@
               @done="store.setDismissed($event.reminder, $event.value)"
               @delete="store.deleteReminder($event)"
               @open="open"
+              @snooze="snooze($event.reminder, $event.duration)"
             />
           </TabPanel>
           <TabPanel value="done" class="h-full !p-0">
@@ -78,6 +79,7 @@ import { useReminderStore } from './store'
 import { recordRoute } from './reminderLinks'
 import ReminderEdit from './ReminderEdit.vue'
 import ReminderList from './ReminderList.vue'
+import { useSnooze } from './useSnooze'
 
 const { CIconTile } = components
 
@@ -89,6 +91,8 @@ const router = useRouter()
 const namespaceStore = useNamespaceStore()
 const store = useReminderStore()
 const $Auth = inject('$Auth', {})
+
+const snooze = useSnooze()
 
 const tab = ref('upcoming')
 
