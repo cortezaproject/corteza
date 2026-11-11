@@ -147,7 +147,14 @@ func serveConfig(r chi.Router, config webappConfig) {
 		}
 	})
 
-	r.Get(options.CleanBase(config.appUrl, "custom.css"), func(w http.ResponseWriter, r *http.Request) {
+	MountSiteAssets(r, config.appUrl)
+}
+
+// MountSiteAssets serves the webapp's custom.css and code-snippets.js under
+// base. The server hosting the webapp mounts them beside it; without that, they
+// are still served for a dev server that proxies them here.
+func MountSiteAssets(r chi.Router, base string) {
+	r.Get(options.CleanBase(base, "custom.css"), func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Add("Content-Type", "text/css")
 
 		stylesheet := service.FetchCSS()
@@ -156,7 +163,7 @@ func serveConfig(r chi.Router, config webappConfig) {
 	})
 
 	// serve code-snippets.js
-	r.Get(options.CleanBase(config.appUrl, "code-snippets.js"), func(w http.ResponseWriter, r *http.Request) {
+	r.Get(options.CleanBase(base, "code-snippets.js"), func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Add("Content-Type", "text/javascript")
 
 		codeSnippets := service.CurrentSettings.CodeSnippets

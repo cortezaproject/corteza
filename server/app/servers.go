@@ -74,6 +74,7 @@ func (app *HumanApp) mountHttpRoutes(r chi.Router) {
 
 		if !ho.WebappEnabled {
 			app.Log.Info("client web applications disabled")
+			webapp.MountSiteAssets(r, options.CleanBase(ho.BaseUrl))
 			return
 		}
 
