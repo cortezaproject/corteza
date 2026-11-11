@@ -42,9 +42,10 @@
     </CEmptyState>
   </div>
 
-  <div v-else class="builder-layout h-full flex flex-col relative overflow-hidden">
+  <div v-else ref="layoutRef" class="builder-layout h-full flex flex-col relative overflow-hidden">
     <!-- Top-left overlay actions -->
     <div
+      ref="overlayRef"
       class="absolute top-3 left-3 bottom-20 z-20 flex flex-col gap-2 max-w-screen-lg pointer-events-none [&>*]:pointer-events-auto"
     >
       <RouterLink
@@ -260,12 +261,12 @@
     </div>
 
     <!-- VueFlow Canvas -->
-    <div class="flex-1 min-h-0" @auxclick="onMiddleMouseClick">
+    <div ref="canvasRef" class="flex-1 min-h-0" @auxclick="onMiddleMouseClick">
       <VueFlow
         v-model:nodes="editor.nodes.value"
         v-model:edges="editor.edges.value"
         :default-viewport="{ zoom: 1.5 }"
-        :min-zoom="0.5"
+        :min-zoom="FIT_MIN_ZOOM"
         :max-zoom="2"
         :nodes-draggable="false"
         :nodes-connectable="false"
@@ -378,7 +379,7 @@
               @click="zoomOut"
             />
             <Button
-              icon="pi pi-arrows-alt"
+              icon="pi pi-expand"
               severity="secondary"
               :aria-label="$t('builder.canvas.fitView')"
               @click="fitToScreen"
@@ -587,7 +588,8 @@
 
 <script setup>
 import { Background } from '@vue-flow/background'
-import { VueFlow, useVueFlow } from '@vue-flow/core'
+import { VueFlow, getRectOfNodes, useVueFlow } from '@vue-flow/core'
+import { FIT_MIN_ZOOM, fitViewport } from '@/sections/taq/utils/fit-viewport'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 
@@ -696,8 +698,8 @@ function updateRunAs(val) {
 
 // VueFlow instance for viewport control and selection
 const {
-  fitView,
   getViewport,
+  setViewport,
   setCenter,
   zoomIn: vfZoomIn,
   zoomOut: vfZoomOut,
@@ -728,7 +730,7 @@ onNodesInitialized(() => {
   editor.setNodeHeights(renderedHeights())
   if (!hasInitiallyFit) {
     hasInitiallyFit = true
-    nextTick(() => fitView({ padding: 0.2, maxZoom: 1 }))
+    nextTick(fitToScreen)
   }
 })
 
@@ -957,8 +959,35 @@ function zoomOut() {
   vfZoomOut()
 }
 
+// Fitting fits the flow into the part of the canvas left uncovered: below the
+// top-left cards and left of the open side panels.
+const layoutRef = ref(null)
+const overlayRef = ref(null)
+const canvasRef = ref(null)
+
 function fitToScreen() {
-  fitView({ padding: 0.2, maxZoom: 1 })
+  const box = canvasRef.value?.getBoundingClientRect()
+  const nodes = getNodes.value
+  if (!box?.width || !box?.height || !nodes.length) return
+  const bounds = getRectOfNodes(nodes)
+  if (!bounds.width || !bounds.height) return
+
+  const cards = [...(overlayRef.value?.children || [])]
+    .map(c => c.getBoundingClientRect())
+    .filter(r => r.height > 0)
+  const panels = [...(layoutRef.value?.querySelectorAll('.right-sidebar') || [])]
+    .map(p => p.getBoundingClientRect().left)
+    .filter(left => left > box.left)
+
+  setViewport(
+    fitViewport(bounds, {
+      width: box.width,
+      height: box.height,
+      top: Math.max(0, ...cards.map(r => r.bottom - box.top)),
+      right: Math.max(0, ...panels.map(left => box.right - left)),
+    }),
+    { duration: 150 },
+  )
 }
 
 function toggleEnabled(val) {
@@ -1352,7 +1381,7 @@ watch(
       nextTick(() => {
         setTimeout(() => {
           if (!hasInitiallyFit) {
-            fitView({ padding: 0.2, maxZoom: 1 })
+            fitToScreen()
             hasInitiallyFit = true
           }
         }, 100)

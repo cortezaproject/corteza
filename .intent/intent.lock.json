@@ -3106,6 +3106,16 @@
       "doc": "client/web/unify/src/sections/taq/sidebar/sidebar.intent.md",
       "t": "2026-07-23"
     },
+    "client/web/unify/src/sections/taq/utils/fit-viewport.test.ts": {
+      "h": "3666d0b7868b",
+      "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/sections/taq/utils/fit-viewport.ts": {
+      "h": "7c8d9d69a450",
+      "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
+      "t": "2026-11-11"
+    },
     "client/web/unify/src/sections/taq/utils/flow-constants.ts": {
       "h": "351d4658459d",
       "doc": "client/web/unify/src/sections/taq/utils/utils.intent.md",
@@ -3147,7 +3157,7 @@
       "t": "2026-10-22"
     },
     "client/web/unify/src/sections/taq/views/Builder.vue": {
-      "h": "368c83371167",
+      "h": "9420dcd32204",
       "doc": "client/web/unify/src/sections/taq/views/Builder.intent.md",
       "t": "2026-11-11"
     },
