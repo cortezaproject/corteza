@@ -420,8 +420,8 @@ sidebar:
     noProviderAdmin: This agent needs an AI provider before it can answer. Add one under [Administration → LLM providers](/admin/system/llm-providers).
     waiting: Waiting for an AI provider to be set up
   thinking: Thinking...
-  title: "{'@'}Human Assistant"
-  workingTooltip: "{'@'}Human Assistant — working on your request"
+  title: Assistant
+  workingTooltip: Assistant — working on your request
 tokenUsage:
   agentDescription: Every model call this agent made, the guard checks included, counted in the tokens its provider reported. Shown to people who can edit the agent.
   chartTitle: Tokens over time
