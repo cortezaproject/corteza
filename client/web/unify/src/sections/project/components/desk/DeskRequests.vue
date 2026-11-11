@@ -115,6 +115,9 @@
       v-else-if="loading"
       loading
     />
+    <CEmptyState v-else-if="failed" data-test-id="requests-failed">
+      {{ $t('project.console.panel.loadFailed') }}
+    </CEmptyState>
     <DeskBoard
       v-else-if="isBoard"
       class="flex-1 min-h-0"
@@ -564,6 +567,7 @@ const categoryOf = r =>
 const items = ref([])
 const loading = ref(false)
 const loaded = ref(false)
+const failed = ref(false)
 
 // The list's API filter: the draft shown in Manage, or the desk's filter.
 // The team views are everybody's open work; the other work views what the
@@ -607,6 +611,7 @@ async function load() {
   if (benchClosed.value) return
   const asked = ++loads
   loading.value = true
+  failed.value = false
   try {
     const { set = [] } = await $SystemAPI.projectRequestDeskList({ ...listQuery(), limit: 500 })
     if (asked !== loads) return
@@ -616,6 +621,7 @@ async function load() {
     loaded.value = true
     if (isDesk.value) loadChains([rootID.value, ...items.value.map(r => r.projectID)])
   } catch (err) {
+    if (asked === loads) failed.value = true
     $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err)
   } finally {
     if (asked === loads) loading.value = false

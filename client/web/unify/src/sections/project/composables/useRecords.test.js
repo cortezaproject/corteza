@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 const api = {
+  thingList: vi.fn(async () => ({ set: [{ thingID: '1', name: 'a' }] })),
   thingCreate: vi.fn(async body => ({ thingID: '9', ...body })),
   thingUpdate: vi.fn(async body => body),
 }
@@ -16,6 +17,7 @@ const records = () =>
   useRecords(
     { projectID: '1' },
     {
+      list: 'thingList',
       create: 'thingCreate',
       update: 'thingUpdate',
       idKey: 'thingID',
@@ -40,5 +42,21 @@ describe('useRecords save stamp', () => {
 
     await r.save({ name: 'new', createdAt: null, updatedAt: null })
     expect(api.thingCreate.mock.lastCall[0]).not.toHaveProperty('updatedAt')
+  })
+})
+
+describe('useRecords load', () => {
+  it('says the list failed until a load goes through, and still rejects', async () => {
+    const r = records()
+    api.thingList.mockRejectedValueOnce(new Error('down'))
+
+    await expect(r.load()).rejects.toThrow('down')
+    expect(r.failed.value).toBe(true)
+    expect(r.loading.value).toBe(false)
+    expect(r.items.value).toEqual([])
+
+    await r.load()
+    expect(r.failed.value).toBe(false)
+    expect(r.items.value).toEqual([{ id: '1', name: 'a' }])
   })
 })

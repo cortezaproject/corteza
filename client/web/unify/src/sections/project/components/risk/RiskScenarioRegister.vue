@@ -846,6 +846,8 @@ const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {
+  if (scenarios.failed.value)
+    return { id: 'risk-failed', text: t('project.console.panel.loadFailed') }
   if (!shown.value.length)
     return {
       id: 'risk-empty',

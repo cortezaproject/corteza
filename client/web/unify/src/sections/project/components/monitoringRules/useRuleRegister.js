@@ -58,7 +58,7 @@ export function useRuleRegister(props) {
     fromApi: ruleFromApi,
     toPayload: rulePayload,
   })
-  const { items, loading } = records
+  const { items, loading, failed } = records
   const pending = useHeldLoading(loading)
 
   // The event catalogue, and the version's scenarios, AI systems, enforcements
@@ -231,6 +231,7 @@ export function useRuleRegister(props) {
     records,
     items,
     loading,
+    failed,
     pending,
     catalogue,
     scenarios,

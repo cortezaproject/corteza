@@ -678,7 +678,7 @@ const records = useRecords(toRef(props, 'project'), {
   fromApi: sensitiveDataFromApi,
   toPayload: sensitiveDataPayload,
 })
-const { items, loading } = records
+const { items, loading, failed } = records
 const pending = useHeldLoading(loading)
 
 onMounted(() =>
@@ -750,6 +750,7 @@ const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {
+  if (failed.value) return { id: 'sdr-failed', text: t('project.console.panel.loadFailed') }
   if (!shown.value.length)
     return {
       id: 'sdr-empty',

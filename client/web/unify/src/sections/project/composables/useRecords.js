@@ -3,20 +3,27 @@ import { computed, inject, ref, unref } from 'vue'
 // One project-scoped register on the backend: list, save (create or update
 // by whether the record has an id) and delete. `fromApi` maps a row to the
 // flat record the views edit; `toPayload` maps it back to the request body.
+// `failed` holds while the last load of the list failed; the load still
+// rejects, for the caller to report.
 export function useRecords(project, { list, create, update, remove, idKey, fromApi, toPayload }) {
   const $SystemAPI = inject('$SystemAPI')
 
   const items = ref([])
   const loading = ref(false)
   const loaded = ref(false)
+  const failed = ref(false)
   const projectID = computed(() => String(unref(project)?.projectID || ''))
 
   async function load() {
     loading.value = true
+    failed.value = false
     try {
       const { set = [] } = await $SystemAPI[list]({ projectID: projectID.value, limit: 500 })
       items.value = (set || []).map(fromApi)
       loaded.value = true
+    } catch (err) {
+      failed.value = true
+      throw err
     } finally {
       loading.value = false
     }
@@ -47,5 +54,5 @@ export function useRecords(project, { list, create, update, remove, idKey, fromA
 
   const byId = id => items.value.find(r => r.id === String(id)) || null
 
-  return { items, loading, loaded, load, save, destroy, byId }
+  return { items, loading, loaded, failed, load, save, destroy, byId }
 }

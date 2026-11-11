@@ -699,7 +699,7 @@ const records = useRecords(project, {
   fromApi: knowledgeRegisterFromApi,
   toPayload: knowledgeRegisterPayload,
 })
-const { items, loading } = records
+const { items, loading, failed } = records
 const pending = useHeldLoading(loading)
 const { modules, load: loadModules, moduleOf } = useProjectModules(project)
 
@@ -809,6 +809,7 @@ const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {
+  if (failed.value) return { id: 'kr-failed', text: t('project.console.panel.loadFailed') }
   if (!shown.value.length)
     return {
       id: 'kr-empty',

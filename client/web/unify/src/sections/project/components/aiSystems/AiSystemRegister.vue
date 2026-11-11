@@ -526,7 +526,7 @@ const records = useRecords(project, {
   fromApi: aiSystemFromApi,
   toPayload: aiSystemPayload,
 })
-const { items, loading } = records
+const { items, loading, failed } = records
 const pending = useHeldLoading(loading)
 
 // The project's resources and their links, and its risk scenarios.
@@ -634,6 +634,7 @@ const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {
+  if (failed.value) return { id: 'ais-failed', text: t('project.console.panel.loadFailed') }
   if (!shown.value.length)
     return {
       id: 'ais-empty',
