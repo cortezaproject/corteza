@@ -1,5 +1,14 @@
 <template>
   <div class="flex flex-col" data-test-id="dl-panel">
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.module')"
+      :conflict="saving.conflict.value"
+      :busy="saveStatus === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
     <PanelHeader
       :title="draft.module.name || $t('project.console.dataLayer.untitledModule')"
       :subtitle="subtitle"
@@ -259,7 +268,7 @@ const props = defineProps({
   sensitiveData: { type: Array, default: () => [] },
 })
 
-const { CConsequencesDialog, CInputLabel, CPanel, CPill } = components
+const { CConsequencesDialog, CInputLabel, CPanel, CPill, CSaveConflictDialog } = components
 
 // Whether the viewer's project roles read the Sensitive Data Registry; a
 // field's level shows as restricted when they do not.
@@ -303,11 +312,18 @@ const tabs = computed(() => [
 ])
 
 // Saves the module, then gives fields that were new the IDs the server
-// assigned, so the next save updates them rather than adding them again.
-const write = async ({ module: m }) => {
+// assigned, so the next save updates them rather than adding them again. The
+// save carries the stamp the module was opened with (its createdAt until its
+// first update), so another person's save in between is refused as stale;
+// `overwrite` sends none.
+const write = async ({ module: m }, { overwrite = false } = {}) => {
   const saved = new compose.Module(
     await $ComposeAPI.moduleUpdate(
-      Object.assign(m.clone(), { confirmConsequences: confirmed, fixUses: !!fixUses }),
+      Object.assign(m.clone(), {
+        confirmConsequences: confirmed,
+        fixUses: !!fixUses,
+        updatedAt: overwrite ? undefined : m.updatedAt || m.createdAt || undefined,
+      }),
     ),
   )
   removed.clear()
@@ -328,6 +344,7 @@ const saving = usePanelSave({
   snapshot: d => moduleSnapshot(d.module),
   write,
   onError: err => $toast?.toastErrorHandler(t('project.console.dataLayer.saveFailed'))(err),
+  reload: () => reloadModule(),
 })
 const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 const save = () => saving.save()
@@ -378,6 +395,20 @@ const readHasRecords = async () => {
 }
 
 readHasRecords()
+
+// The stored module replaces the open one, edits dropped; the register gets
+// it too.
+const reloadModule = async () => {
+  const { namespaceID, moduleID } = props.module
+  const fresh = new compose.Module(await $ComposeAPI.moduleRead({ namespaceID, moduleID }))
+  emit('saved', fresh)
+  draft.value = wrap(fresh)
+  removed.clear()
+  confirmed = false
+  fixUses = null
+  editing.value = ''
+  saving.reset()
+}
 
 watch(
   () => props.module.moduleID,
