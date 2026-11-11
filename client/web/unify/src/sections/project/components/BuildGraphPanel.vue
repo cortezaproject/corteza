@@ -20,7 +20,7 @@
         @mousedown="startResize"
       />
       <div class="shrink-0 flex items-center gap-3 px-4 py-3 border-b border-surface">
-        <i class="pi pi-sitemap text-violet-700 dark:text-violet-300" />
+        <CIconTile icon="pi pi-sitemap" hue="violet" size="sm" />
         <span class="flex-1 min-w-0 text-sm font-semibold text-color">
           {{ t('project.console.graph.title') }}
         </span>
@@ -147,7 +147,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'update:wide', 'update:width', 'problems'])
 
-const { CEmptyState, CLoadingState, CPill, CResizeHandle, CSegmented } = components
+const { CEmptyState, CIconTile, CLoadingState, CPill, CResizeHandle, CSegmented } = components
 const { t } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')

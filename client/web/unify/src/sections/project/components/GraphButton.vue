@@ -10,7 +10,13 @@
     :data-test-id="testId"
     @click="$emit('toggle')"
   >
-    <i class="pi pi-sitemap" />
+    <CIconTile
+      icon="pi pi-sitemap"
+      :hue="open ? 'violet' : 'gray'"
+      :tile="open ? 'solid' : 'soft'"
+      size="xs"
+      data-test-id="dependency-graph-open-icon"
+    />
     <span :class="{ 'max-lg:hidden': compact }">{{ t('project.console.graph.title') }}</span>
     <CPill v-if="problems" tone="negative" :data-test-id="`${testId}-problems`">
       {{ problems }}
@@ -23,8 +29,9 @@ import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-// Opens the project's dependency graph: white like the version picker,
-// pressed while the graph is open, with a red pill counting its problems.
+// Opens the project's dependency graph: white like the version picker, its
+// icon tile grey while closed and violet while the graph is open, with a red
+// pill counting its problems.
 // `compact` hides the label below the large breakpoint.
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -35,7 +42,7 @@ const props = defineProps({
 
 defineEmits(['toggle'])
 
-const { CPill } = components
+const { CIconTile, CPill } = components
 const { t } = useI18n()
 
 const problemsText = computed(() =>
