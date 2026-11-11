@@ -188,7 +188,10 @@ const flowEdges = computed(() => {
   // eslint-disable-next-line no-unused-expressions
   isDark.value
   const on = cssVar('--p-primary-color', '#0f9488')
-  const off = cssVar('--p-content-border-color', '#d4d4d8')
+  // A mid grey that reads on the canvas in both themes, darker than a border.
+  const off = isDark.value
+    ? cssVar('--p-surface-500', '#71717a')
+    : cssVar('--p-surface-400', '#a1a1aa')
   const picked = props.picked
   return props.edges
     .filter(e => isShown(e.source) && isShown(e.target))
