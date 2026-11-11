@@ -6,7 +6,7 @@
           v-if="allowNoneIcon"
           type="button"
           :disabled="disabled"
-          class="w-7 h-7 rounded-md text-sm grid place-items-center border border-dashed transition-colors disabled:cursor-default"
+          class="w-8 h-8 rounded-md text-base grid place-items-center border border-dashed transition-colors disabled:cursor-default"
           :class="
             !icon
               ? 'border-primary bg-emphasis text-color'
@@ -24,7 +24,7 @@
           :key="name"
           type="button"
           :disabled="disabled"
-          class="w-7 h-7 rounded-md text-sm grid place-items-center border transition-colors disabled:cursor-default"
+          class="w-8 h-8 rounded-md text-base grid place-items-center border transition-colors disabled:cursor-default"
           :class="
             name === icon
               ? isHue(color)
@@ -49,7 +49,7 @@
           :key="name || 'none'"
           type="button"
           :disabled="disabled || colorDisabled"
-          class="w-5 h-5 rounded-full border disabled:cursor-default disabled:opacity-40"
+          class="w-6 h-6 rounded-full border disabled:cursor-default disabled:opacity-40"
           :class="[
             name ? `${tile(name)} border-transparent` : 'bg-surface border-surface',
             name === (color || '') ? 'ring-2 ring-primary' : '',
