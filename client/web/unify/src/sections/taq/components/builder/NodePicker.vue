@@ -369,9 +369,12 @@ const activeCategory = computed(() => {
 
 const isSearching = computed(() => searchQuery.value.trim() !== '')
 
-// By weight, then alphabetically
+// Usable steps before turned-off ones, then by weight, then alphabetically
 function sortNodes(nodes) {
   return [...nodes].sort((a, b) => {
+    if (!!a.disabled !== !!b.disabled) {
+      return a.disabled ? 1 : -1
+    }
     if (a.weight !== b.weight) {
       return a.weight - b.weight
     }

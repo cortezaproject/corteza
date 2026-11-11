@@ -100,11 +100,12 @@ describe('NodePicker — search across groups', () => {
     expect(wrapper.findAll('.search-group').map(g => g.text())).toEqual(['Records1', 'Email1'])
   })
 
-  it('ArrowDown then Enter picks the second enabled row', async () => {
+  it('ArrowDown then Enter picks the second enabled row, and the arrows skip a turned-off one', async () => {
     mountPicker([sendEmail, recordCreate, recordBlock, recordArchive])
 
     await search('record')
-    expect(rowLabels()).toEqual(['Archive record', 'Block record', 'Create record'])
+    // A turned-off step is listed after the ones that can be added.
+    expect(rowLabels()).toEqual(['Archive record', 'Create record', 'Block record'])
     expect(wrapper.findAll('.node-item').map(n => n.attributes('aria-selected'))).toEqual([
       'true',
       'false',
@@ -114,9 +115,14 @@ describe('NodePicker — search across groups', () => {
     const input = wrapper.find('.search-input')
     await input.trigger('keydown', { key: 'ArrowDown' })
 
-    const third = wrapper.findAll('.node-item')[2]
-    expect(third.attributes('aria-selected')).toBe('true')
-    expect(third.classes()).toContain('bg-emphasis')
+    const second = wrapper.findAll('.node-item')[1]
+    expect(second.attributes('aria-selected')).toBe('true')
+    expect(second.classes()).toContain('bg-emphasis')
+
+    // Past the last usable row the highlight wraps over the turned-off one.
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    expect(wrapper.findAll('.node-item')[0].attributes('aria-selected')).toBe('true')
+    await input.trigger('keydown', { key: 'ArrowDown' })
 
     await input.trigger('keydown', { key: 'Enter' })
 

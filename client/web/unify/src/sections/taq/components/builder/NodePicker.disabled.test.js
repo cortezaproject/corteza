@@ -117,6 +117,16 @@ describe('NodePicker — a construct the server has turned off', () => {
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
+  it('lists it after the steps that can be added, whatever its name', async () => {
+    const writeLog = { ...logStep, ref: 'logWrite', meta: { short: 'Write log' } }
+    await mountPicker([{ ...corredorExec, disabled: true }, writeLog])
+
+    expect(wrapper.findAll('.node-item').map(n => n.find('.font-medium').text())).toEqual([
+      'Write log',
+      'Run Corredor script',
+    ])
+  })
+
   it('leaves the enabled steps beside it addable', async () => {
     await mountPicker([{ ...corredorExec, disabled: true }, logStep])
 
