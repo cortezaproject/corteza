@@ -161,6 +161,8 @@ Writes (`PATCH /settings/`) use the kebab `kv:` name (`ui.main-logo`), reads (`/
 
 A `final` map (`desk.queues`) is unmarshalled into the map already in `CurrentSettings`, so a key a write leaves out lingers there until the server restarts while the stored row lost it. Clear an entry by writing it empty, never by omitting it.
 
+Code snippets and the theme's custom CSS reach a page as `/code-snippets.js` and `/custom.css`, read from `CurrentSettings` on every request. Dev runs with `HTTP_WEBAPP_ENABLED=false`, so the server mounts only those two at its root (`webapp.MountSiteAssets`) for vite's proxy to fetch; `config.js` is vite's own `public/config.js`. Snippets come in on the next page load, not on a hot reload.
+
 ## Connector library
 
 - A library connector's text (names, descriptions, operations, triggers) is not in this repo: `APPSTORE_URL` serves it from `human-appstore-api`, whose `catalog/` (e.g. `catalog/google/gmail/query-find-email.md`, the JSON block's `meta.description`) is embedded in the binary. A change goes live only by redeploying that service (its `DEPLOY.md`); there is no fetch or webhook. An installed connector then shows Update available and takes the new text only on Update (resync).
