@@ -4,7 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
-import { useReminderStore } from '@/sections/compose/stores/reminder'
+import { useReminderStore } from '@/reminders/store'
 import ReminderToastHost from './ReminderToastHost.vue'
 
 const { CToastStack } = components
@@ -86,7 +86,7 @@ describe('ReminderToastHost', () => {
     await flushPromises()
     expect(cards()).toHaveLength(2)
 
-    await wrapper.find('[data-test-id="reminder-dismiss"]').trigger('click')
+    await wrapper.find('[data-test-id="reminder-toast-done"]').trigger('click')
     await flushPromises()
     expect(api.reminderDismiss).toHaveBeenCalledWith({ reminderID: '2' })
     expect(cards()).toHaveLength(1)

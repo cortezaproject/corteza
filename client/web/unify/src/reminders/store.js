@@ -36,7 +36,7 @@ function reminderVersion(reminder) {
   ].join('|')
 }
 
-export const useReminderStore = defineStore('compose-reminder', () => {
+export const useReminderStore = defineStore('reminder', () => {
   const $SystemAPI = inject('$SystemAPI')
   const $Auth = inject('$Auth', {})
   const rightSidebarStore = useRightSidebarStore()

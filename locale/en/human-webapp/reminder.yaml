@@ -1,22 +1,38 @@
+actions: Actions for this reminder
 add: Add a reminder
 delete: Delete reminder
-dismiss: Dismiss
-dismissed: Dismissed
-dismissedAt: Dismissed at
+done: Done
 edit:
-  assigneeLabel: Assignee
+  assigneeLabel: For
   assigneePlaceholder: Myself (default)
-  label: Edit reminder
+  linkLabel: Label for the record link
+  newTitle: New reminder
   notesLabel: Notes
-  notesPlaceholder: Notes
-  remindAtLabel: Remind me at
-  remindAtNone: Never
+  notesPlaceholder: Anything you want to remember with it
+  remindAtLabel: When
+  title: Edit reminder
   titleLabel: Title
-  titlePlaceholder: Title
+  titlePlaceholder: What should we remind you of?
+empty:
+  detail: Add one here, or from a record's row menu on any page.
+  done: Nothing is done yet.
+  upcoming: No reminders coming up.
 listLabel: Reminders
+markDone: Mark as done
+new: New reminder
+quick:
+  day1: 1 day
+  hour1: 1 hour
+  hour3: 3 hours
+  min30: 30 min
+  week1: 1 week
 recordPageLink: View record
-routesTo: Label for page link
-snooze:
-  count: Snooze count
-  label: Snooze
-undismiss: Undismiss
+reopen: Mark as not done
+tabs:
+  done: Done
+  upcoming: Upcoming
+time:
+  done: Done {when}
+  due: Due {when}
+  none: No time set
+untitled: Untitled reminder

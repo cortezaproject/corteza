@@ -37,7 +37,7 @@ vi.mock('../../Public/Record/Exporter/index.vue', () => ({ default: { template: 
 vi.mock('../../Common/RecordListFilter.vue', () => ({
   default: { name: 'RecordListFilter', props: ['presets'], template: '<div class="filter" />' },
 }))
-vi.mock('@/sections/compose/stores/reminder', () => ({ useReminderStore: () => ({}) }))
+vi.mock('@/reminders/store', () => ({ useReminderStore: () => ({}) }))
 
 const stores = vi.hoisted(() => ({ modules: {} }))
 

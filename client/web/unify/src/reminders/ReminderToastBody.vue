@@ -24,9 +24,9 @@
       />
       <Button
         size="small"
-        severity="warning"
-        :label="$t('reminder.dismiss')"
-        data-test-id="reminder-dismiss"
+        icon="pi pi-check"
+        :label="$t('reminder.done')"
+        data-test-id="reminder-toast-done"
         @click="emit('dismiss')"
       />
       <Button
@@ -48,7 +48,7 @@ import MarkdownText from '@/components/MarkdownText.vue'
 import { filters } from '@planetcrust/human-vue'
 
 // A due reminder's card body in the toast deck: its notes, when it was due,
-// and the record page, dismiss and snooze choices.
+// and the record page, done and snooze choices.
 defineProps({
   reminder: { type: Object, required: true },
   hasRecord: { type: Boolean, default: false },

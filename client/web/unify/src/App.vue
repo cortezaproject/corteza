@@ -96,6 +96,8 @@
 
     <CPrompts />
     <CNotificationSidebar />
+    <ReminderSidebar />
+    <ReminderToastHost />
     <CAgentSidebar v-if="assistantOpen" :context-provider="agentContextProvider" />
     <CPermissionsDialog />
     <CTopbarSearch
@@ -121,6 +123,9 @@ import { sectionById } from '@/sections'
 import { previewsSwitchedOffApp } from '@/sections/app/preview'
 import { useAssistantOpen } from '@/sections/assistant/access'
 import { appDescription } from '@/sections/home/builtinApps'
+import ReminderSidebar from '@/reminders/ReminderSidebar.vue'
+import ReminderToastHost from '@/reminders/ReminderToastHost.vue'
+import { useReminderStore } from '@/reminders/store'
 import {
   components,
   openTint,
@@ -187,6 +192,7 @@ const $eventBus = inject('$eventBus', null)
 
 const applicationsStore = useApplicationsStore()
 const notificationsStore = useNotificationsStore()
+const reminderStore = useReminderStore()
 const presenceStore = usePresenceStore()
 const agentChatStore = useAgentChatStore()
 // The configured app icon for the OS colour scheme: it is drawn on the
@@ -258,9 +264,18 @@ const agentContextProvider = () => {
   return enrich ? enrich(ctx) : ctx
 }
 
-// Topbar profile-menu items contributed by the active section (e.g. compose
-// reminders). `t` is passed in so section modules don't call useI18n() outside setup.
-const customProfileItems = computed(() => activeSection.value?.profileItems?.(t) || [])
+// Topbar profile-menu items: Reminders, on every screen, with the count of
+// open ones; then whatever the active section contributes. `t` is passed in so
+// section modules don't call useI18n() outside setup.
+const customProfileItems = computed(() => [
+  {
+    label: t('navigation.userSettings.reminders'),
+    icon: 'pi pi-clock',
+    badge: reminderStore.activeCount || undefined,
+    command: () => rightSidebarStore.toggle('reminders'),
+  },
+  ...(activeSection.value?.profileItems?.(t) || []),
+])
 
 // --- Sidebar expand/collapse -------------------------------------------------
 const expanded = ref(false)
@@ -384,6 +399,7 @@ onMounted(async () => {
     // list before this mounted, and re-fetching would double the request.
     applicationsStore.ready(),
     notificationsStore.fetchNotifications(),
+    reminderStore.fetchReminders(),
     workflowPromptsStore.update(currentWebapp.value),
     rbacStore.load(),
     // Preload bounded reference data once; both are cache-guarded so they
@@ -419,7 +435,7 @@ onMounted(async () => {
     onMessage: ({ data }) => {
       const msg = JSON.parse(data)
       // Re-broadcast every realtime message so active sections can react to
-      // their own types (e.g. compose handles 'reminder').
+      // their own types.
       $eventBus?.emit('realtime', msg)
       // Notification.* types are owned by the notifications store; a new one
       // is also shown as a toast here, or by the OS while no @Human tab has focus.
@@ -435,6 +451,9 @@ onMounted(async () => {
       // The person's assistant runs starting and ending, on any screen.
       if (agentChatStore.handleRealtime(msg)) return
       switch (msg['@type']) {
+        case 'reminder':
+          reminderStore.handleRealtimeReminder(msg['@value'])
+          break
         case 'workflowSessionPrompt':
           workflowPromptsStore.newPrompt(msg['@value'], currentWebapp.value)
           break
@@ -451,5 +470,6 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
   realtimeClient?.disconnect?.()
+  reminderStore.dispose()
 })
 </script>

@@ -14,26 +14,20 @@
     >
       <CResizeHandle @mousedown="startDrawerResize" />
       <div class="flex-1 flex flex-col min-w-0">
-        <div class="flex items-center justify-between pl-3 pt-3 pb-2 pr-1">
-          <h3 class="m-0 text-lg font-semibold">
-            {{ $t('reminder.listLabel') }}
-          </h3>
-
-          <Button
-            icon="pi pi-times"
-            severity="secondary"
-            variant="text"
-            rounded
-            size="small"
-            @click="isVisible = false"
-          />
-        </div>
-
-        <div class="flex min-h-0 flex-1 flex-col">
-          <div class="min-h-0 flex-1">
-            <ReminderManager />
-          </div>
-        </div>
+        <ReminderManager class="min-h-0 flex-1">
+          <template #actions>
+            <Button
+              icon="pi pi-times"
+              severity="secondary"
+              variant="text"
+              rounded
+              size="small"
+              :aria-label="$t('general.label.close')"
+              data-test-id="reminder-close"
+              @click="isVisible = false"
+            />
+          </template>
+        </ReminderManager>
       </div>
     </div>
   </Transition>
@@ -41,7 +35,7 @@
 
 <script setup>
 import { computed, watch } from 'vue'
-import { useReminderStore } from '@/sections/compose/stores/reminder'
+import { useReminderStore } from '@/reminders/store'
 import ReminderManager from './ReminderManager.vue'
 import { components, useRightSidebarResize, useRightSidebarStore } from '@planetcrust/human-vue'
 

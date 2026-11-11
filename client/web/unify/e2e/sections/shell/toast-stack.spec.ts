@@ -7,6 +7,10 @@ import { appReady, clientsOn, expect, test } from '../../fixtures'
 // (lib/vue/src/components/toast/CToastStack.vue).
 
 const openHome = async (page: Page) => {
+  // The person's own due reminders would join the deck; this spec counts cards.
+  await page.route(/\/api\/system\/reminder\/(\?.*)?$/, route =>
+    route.fulfill({ json: { response: { filter: {}, set: [] } } }),
+  )
   await page.goto('/')
   await expect(page.getByTestId('app-topbar')).toBeVisible({ timeout: 30_000 })
   await appReady(page)

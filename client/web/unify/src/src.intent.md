@@ -20,7 +20,7 @@ chrome (topbar, per-section sidebar, global overlays) around the active section.
 - `config-check.js` — hard-fails boot when `window.HumanAPI` is missing (imported first by `main.js`)
 - `main.js` — createApp → `setupAndAuthenticate` → mount on `#app`; nothing renders before auth resolves
 - `App.vue` — shell chrome (own `App.intent.md`)
-- `router/`, `plugins/`, `utils/`, `sections/` — own intent doc each
+- `router/`, `plugins/`, `utils/`, `sections/`, `reminders/` — own intent doc each
 - `ui-ratchet.test.js` — the UI ratchet (lib/vue `test/ratchet.ts`, `test/uiRules.ts`) over the webapp; today's offences are in `ui-ratchet.allow.json`, which may only shrink
 - `brand-name.test.js` — every tracked file names the product @Human, and every webapp message compiles in vue-i18n (`{'@'}` for a literal @); its exceptions are `dev/mcp/tools/brand-name.json`, shared with `dev_commit_create`
 

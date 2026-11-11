@@ -6,7 +6,7 @@
 import { useToastStackStore } from '@planetcrust/human-vue'
 import { onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useReminderStore } from '@/sections/compose/stores/reminder'
+import { useReminderStore } from '@/reminders/store'
 import ReminderToastBody from './ReminderToastBody.vue'
 
 // Each due reminder as a card in the app's toast deck, kept until it is

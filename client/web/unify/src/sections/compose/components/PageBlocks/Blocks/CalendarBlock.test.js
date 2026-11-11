@@ -24,7 +24,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   components: { CLoadingState: { name: 'CLoadingState', template: '<div />' } },
 }))
 
-vi.mock('@/sections/compose/stores/reminder', () => ({
+vi.mock('@/reminders/store', () => ({
   useReminderStore: () => ({ reminders: [] }),
 }))
 

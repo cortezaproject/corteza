@@ -62,7 +62,7 @@ const spies = vi.hoisted(() => ({
   push: null,
 }))
 
-vi.mock('@/sections/compose/stores/reminder', () => ({
+vi.mock('@/reminders/store', () => ({
   useReminderStore: () => ({ startCreate: (...a) => spies.startCreate(...a) }),
 }))
 

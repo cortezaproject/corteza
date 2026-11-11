@@ -23,13 +23,11 @@ tests:
 
 Compose-specific Pinia stores. The shared module/namespace/record/user/page
 stores live in lib/vue (`@planetcrust/human-vue`) and are provided by the
-shell — this folder holds only the extras compose alone needs: reminders and
-the resource-translator UI state.
+shell — this folder holds only the extras compose alone needs: the
+resource-translator UI state. Reminders are the shell's (`src/reminders/`).
 
 ## Map
 
-- `reminder.js` — reminders sidebar/toast state + System reminder API (own
-  sidecar doc).
 - `languages.ts` — server locale list for the translator (own sidecar doc).
 - `translator.ts` — translator dialog visibility + per-invocation config (own
   sidecar doc).

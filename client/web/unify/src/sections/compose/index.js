@@ -8,9 +8,7 @@ import { composeRoutes } from './routes'
 import ComposeSidebar from './sidebar/ComposeSidebar.vue'
 import { useModuleStore, useNamespaceStore, useRecordStore } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
-import { useReminderStore } from './stores/reminder'
 import { namespaceHidesSidebar } from './utils/sidebarHidden'
-import { useRightSidebarStore } from '@planetcrust/human-vue'
 
 const PREFIX = '/compose'
 
@@ -79,22 +77,6 @@ function agentContext(ctx) {
   return ctx
 }
 
-// Reminders entry in the topbar profile menu (t passed in from the shell).
-function profileItems(t) {
-  const reminderStore = useReminderStore()
-  const label =
-    reminderStore.activeCount > 0
-      ? `${t('navigation.userSettings.reminders')} (${reminderStore.activeCount})`
-      : t('navigation.userSettings.reminders')
-  return [
-    {
-      label,
-      icon: 'pi pi-clock',
-      command: () => useRightSidebarStore().toggle('reminders'),
-    },
-  ]
-}
-
 // The namespace a compose screen is in, by its RBAC path, for presence.
 function presenceContainer(route) {
   const slug = route.params?.slug
@@ -126,5 +108,4 @@ export default {
   sidebarHidden,
   agentContext,
   presenceContainer,
-  profileItems,
 }

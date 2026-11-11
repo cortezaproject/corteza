@@ -40,10 +40,6 @@ realtime socket, shared stores) to the unify shell.
 - `presenceContainer(route)`: the namespace the route's `slug` resolves to, as
   `corteza::compose:namespace/<id>`, so somebody on a page is shown only to
   people who may read its namespace; '' when there is none.
-- `profileItems(t)`: one "Reminders" topbar profile entry showing
-  `reminderStore.activeCount`, toggling the shared right sidebar's `reminders`
-  panel. Reminders are a compose feature by design — they do not move to the
-  shell.
 
 ## Namespace administration
 
@@ -66,10 +62,9 @@ without ever touching the sidebar.
 
 ## Map
 
-- `ComposeHost.vue` — section layout: RouterView + compose-only overlays
-  (ReminderSidebar, ReminderToastHost, CTranslatorDialog). Fetches reminders on
-  mount, forwards `reminder` messages from the shell's `$eventBus` `realtime`
-  events to the reminder store, disposes timers on unmount.
+- `ComposeHost.vue` — section layout: RouterView + the compose-only
+  CTranslatorDialog. Reminders are the shell's (`src/reminders/`); a record
+  list's and a calendar's "add reminder" use its store.
 - `routes.js` — raw legacy compose route tree (see contract above).
 - `sidebar/` — section sidebar (own doc).
 - `views/`, `components/` — route targets and their building blocks (own docs).

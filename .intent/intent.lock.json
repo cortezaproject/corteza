@@ -286,8 +286,13 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-09"
     },
+    "client/web/unify/e2e/sections/shell/reminders.spec.ts": {
+      "h": "1e1ec66d5557",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-11"
+    },
     "client/web/unify/e2e/sections/shell/toast-stack.spec.ts": {
-      "h": "f79552b04ba6",
+      "h": "2602860f252c",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-11-11"
     },
@@ -337,9 +342,9 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "056b335e2622",
+      "h": "155fa26828b8",
       "doc": "client/web/unify/src/App.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/brand-name.test.js": {
       "h": "5a23b22a3d18",
@@ -405,6 +410,71 @@
       "h": "42c14ad5f294",
       "doc": "client/web/unify/src/public/public.intent.md",
       "t": "2026-11-09"
+    },
+    "client/web/unify/src/reminders/ReminderEdit.test.js": {
+      "h": "0d2b5f4be161",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/ReminderEdit.vue": {
+      "h": "bd80d765b1b0",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/reminderLinks.js": {
+      "h": "241a2716d6c9",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/ReminderList.vue": {
+      "h": "da64f54a63f8",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/ReminderManager.test.js": {
+      "h": "76d850efa639",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/ReminderManager.vue": {
+      "h": "1664c421e0fd",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/ReminderSidebar.vue": {
+      "h": "112994bc2120",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/reminderTime.js": {
+      "h": "31da60345029",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/reminderTime.test.js": {
+      "h": "39a4231c5b83",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/ReminderToastBody.vue": {
+      "h": "db5e02766712",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/ReminderToastHost.test.js": {
+      "h": "89a7b1cde267",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/ReminderToastHost.vue": {
+      "h": "f91191f23cf0",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/reminders/store.js": {
+      "h": "79fce82efadb",
+      "doc": "client/web/unify/src/reminders/reminders.intent.md",
+      "t": "2026-11-11"
     },
     "client/web/unify/src/router/index.js": {
       "h": "54a2e89fa7c8",
@@ -1591,10 +1661,15 @@
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-10-27"
     },
-    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CalendarBlock.vue": {
-      "h": "4037779d168d",
+    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CalendarBlock.test.js": {
+      "h": "571dcc35d315",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CalendarBlock.vue": {
+      "h": "3afd6753a3a6",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CBulkRecordEditModal.test.js": {
       "h": "ed2e6a0bc9d8",
@@ -1742,29 +1817,29 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordListBlock.blockOptions.test.js": {
-      "h": "7982fead796b",
+      "h": "f90d8d46ba7b",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordListBlock.options.test.js": {
-      "h": "fb890518ee16",
+      "h": "904c0a588983",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordListBlock.paths.test.js": {
-      "h": "91faf75d2bfd",
+      "h": "5e8b73b5175d",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordListBlock.recordState.test.js": {
-      "h": "ab205ec9e49e",
+      "h": "cb55b6c4ad5a",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordListBlock.vue": {
-      "h": "fa1a380b4aff",
+      "h": "ac715924687f",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordOrganizerBlock.vue": {
       "h": "475c99516f8c",
@@ -2037,14 +2112,14 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/compose/ComposeHost.vue": {
-      "h": "52e69a22b8df",
+      "h": "44298535f32f",
       "doc": "client/web/unify/src/sections/compose/compose.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/compose/index.js": {
-      "h": "b91681ee04cc",
+      "h": "1dfb334c522f",
       "doc": "client/web/unify/src/sections/compose/compose.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/compose/lib/chart-color-schemes.js": {
       "h": "e770a9a17ca4",

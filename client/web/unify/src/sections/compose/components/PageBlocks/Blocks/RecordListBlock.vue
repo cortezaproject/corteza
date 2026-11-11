@@ -892,7 +892,7 @@ const {
 } = components
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
-import { useReminderStore } from '@/sections/compose/stores/reminder'
+import { useReminderStore } from '@/reminders/store'
 import PageBlock from './PageBlock.vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import CBulkRecordEditModal from './CBulkRecordEditModal.vue'

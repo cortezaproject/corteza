@@ -11,7 +11,6 @@
     "sections/agentic/components/AiTrace.vue": 1,
     "sections/agentic/views/Editor.vue": 1,
     "sections/compose/components/Record/RecordModal.vue": 1,
-    "sections/compose/components/Reminders/ReminderList.vue": 1,
     "sections/compose/views/Admin/Pages/PageTreeBranch.vue": 1,
     "sections/compose/views/Admin/Pages/PageTreeDragLayer.vue": 2,
     "sections/workflow/components/Configurator/Function.vue": 6,

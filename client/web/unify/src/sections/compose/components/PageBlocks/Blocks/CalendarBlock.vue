@@ -75,7 +75,7 @@ import {
   useRecordStore,
 } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
-import { useReminderStore } from '@/sections/compose/stores/reminder'
+import { useReminderStore } from '@/reminders/store'
 import PageBlock from './PageBlock.vue'
 import FullCalendar from '@fullcalendar/vue3'
 import dayGridPlugin from '@fullcalendar/daygrid'
