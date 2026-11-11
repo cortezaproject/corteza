@@ -135,7 +135,12 @@
             </template>
           </PaneHeader>
 
-          <div class="relative flex-1 min-h-0 flex flex-col">
+          <!-- An item opened beside the half-screen graph sits left of it -->
+          <div
+            class="relative flex-1 min-h-0 flex flex-col"
+            :class="{ 'xl:mr-[calc(50vw+1rem)]': besideGraph }"
+            data-test-id="pane-content"
+          >
             <div
               class="flex-1 min-h-0 overflow-auto"
               :class="
@@ -418,6 +423,9 @@ onMounted(() => {
 const hasGraph = computed(() => sectionHasGraph(stageKey.value, sectionKey.value))
 const graphOpen = ref(false)
 const graphWide = ref(false)
+const besideGraph = computed(
+  () => graphOpen.value && hasGraph.value && !graphWide.value && itemOpen.value,
+)
 watch(graphOpen, open => open || (graphWide.value = false))
 
 // A published or archived version's requests are worked in the Service Desk,
