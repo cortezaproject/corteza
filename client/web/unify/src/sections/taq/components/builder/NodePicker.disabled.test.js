@@ -121,7 +121,7 @@ describe('NodePicker — a construct the server has turned off', () => {
     const writeLog = { ...logStep, ref: 'logWrite', meta: { short: 'Write log' } }
     await mountPicker([{ ...corredorExec, disabled: true }, writeLog])
 
-    expect(wrapper.findAll('.node-item').map(n => n.find('.font-medium').text())).toEqual([
+    expect(wrapper.findAll('.node-item').map(n => n.find('.node-title').text())).toEqual([
       'Write log',
       'Run Corredor script',
     ])

@@ -2872,12 +2872,12 @@
       "t": "2026-09-22"
     },
     "client/web/unify/src/sections/taq/components/builder/NodePicker.disabled.test.js": {
-      "h": "714837b4a5bc",
+      "h": "8bde375fe92d",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/builder/NodePicker.search.test.js": {
-      "h": "853b79974b9c",
+      "h": "b774e414e5ec",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-11-11"
     },
@@ -2887,7 +2887,7 @@
       "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/builder/NodePicker.vue": {
-      "h": "cffc2d0f13ed",
+      "h": "6abc617d6af1",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-11-11"
     },

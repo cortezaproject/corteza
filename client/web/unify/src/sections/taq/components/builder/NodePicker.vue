@@ -116,7 +116,7 @@
               :key="key"
               :ref="el => (rowEls[index] = el)"
               role="option"
-              class="node-item group p-3 rounded-border border border-surface transition-colors"
+              class="node-item group px-4 py-3 rounded-xl border border-surface bg-surface transition-colors"
               :class="[
                 node.disabled
                   ? 'opacity-60 cursor-not-allowed'
@@ -135,12 +135,19 @@
                   :solid="index === highlighted"
                   :lift="!node.disabled"
                 />
-                <div class="flex-1 min-w-0">
-                  <div class="font-medium text-color">{{ node.label }}</div>
-                  <div class="text-description">
+                <div class="flex-1 min-w-0 min-h-10 flex flex-col justify-center">
+                  <div
+                    class="node-title text-lg font-semibold leading-tight text-color whitespace-normal break-words"
+                  >
+                    {{ node.label }}
+                  </div>
+                  <div v-if="node.description" class="text-description mt-0.5">
                     {{ node.description }}
                   </div>
-                  <div v-if="node.disabled" class="node-disabled-hint text-xs text-muted-color">
+                  <div
+                    v-if="node.disabled"
+                    class="node-disabled-hint text-xs text-muted-color mt-0.5"
+                  >
                     {{ disabledHint(node) }}
                   </div>
                 </div>

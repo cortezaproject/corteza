@@ -80,7 +80,7 @@ async function search(query) {
 }
 
 function rowLabels() {
-  return wrapper.findAll('.node-item').map(n => n.find('.font-medium').text())
+  return wrapper.findAll('.node-item').map(n => n.find('.node-title').text())
 }
 
 afterEach(() => {
