@@ -16,7 +16,7 @@
     </CIconTile>
     <span
       v-if="badge"
-      class="absolute -right-0.5 -bottom-0.5 grid place-items-center rounded ring-[1.5px] ring-white dark:ring-surface-900"
+      class="absolute -right-[2px] -bottom-[2px] grid place-items-center rounded ring-[1.5px] ring-white dark:ring-surface-900"
       :class="[BADGE[size].box, hueOf(hue).solid]"
       data-taq-badge
     >
@@ -71,8 +71,8 @@ const LOGO = { md: 'w-6 h-6', sm: 'w-5 h-5', xs: 'w-3 h-3' }
 // The badge and its glyph; the glyph is sized on the icon itself, as the
 // icon font sets its own size.
 const BADGE = {
-  md: { box: 'w-[1.125rem] h-[1.125rem]', glyph: '!text-[0.625rem]' },
-  sm: { box: 'w-4 h-4', glyph: '!text-[0.5rem]' },
+  md: { box: 'w-[18px] h-[18px]', glyph: 'block !text-[10px] !leading-none' },
+  sm: { box: 'w-[14px] h-[14px]', glyph: 'block !text-[8px] !leading-none' },
 }
 
 const resolved = computed(() => props.icon ?? props.fallback)

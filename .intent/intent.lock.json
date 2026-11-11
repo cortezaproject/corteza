@@ -2987,12 +2987,12 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/taq/components/common/TaqTile.test.js": {
-      "h": "3887daa60534",
+      "h": "e18c299f0360",
       "doc": "client/web/unify/src/sections/taq/components/common/common.intent.md",
       "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/common/TaqTile.vue": {
-      "h": "9411a1dcc50a",
+      "h": "4e342eda3d28",
       "doc": "client/web/unify/src/sections/taq/components/common/common.intent.md",
       "t": "2026-11-11"
     },
