@@ -81,9 +81,9 @@ drive('a new project starts with the End user role', async page => {
   await page.open(url(), { until: tid('eur-grid') })
   check('no read-only note on the draft', (await count(page, tid('read-only-note'))) === 0)
   check(
-    'the lead names the next step',
-    (await text(page, tid('section-lead'))).startsWith(
-      'Define the access roles for this project and the people in each.',
+    'the lead',
+    (await text(page, `${tid('pane-header')} [data-page-part="description"]`)).startsWith(
+      'The access roles for this project and the people in each.',
     ),
   )
   check('one card', JSON.stringify(await cardIds(page)) === JSON.stringify([S.endUser]))

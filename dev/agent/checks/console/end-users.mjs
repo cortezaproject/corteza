@@ -135,7 +135,7 @@ drive('an empty project offers New user', async page => {
   check(
     'the lead',
     (await text(page, LEAD)).startsWith(
-      'The people who use this application, and the access role each one holds.',
+      'The people who use this application and the access role each one holds.',
     ),
   )
   check(
