@@ -82,6 +82,10 @@ export const dependencyGraph = graph => {
   return { nodes, edges }
 }
 
+// How many problems the graph's nodes have between them.
+export const problemCount = graph =>
+  (graph?.nodes || []).reduce((sum, n) => sum + n.problems.length, 0)
+
 // What a node uses (its links out) and what uses it (its links in), each
 // entry the node at the other end with the link's reasons, by name.
 export const neighbours = (graph, id) => {

@@ -27,20 +27,14 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
-    <Button
-      v-if="project && hasGraph"
+    <GraphButton
+      v-if="project"
       class="self-center"
-      severity="secondary"
-      outlined
-      size="small"
-      :aria-label="$t('project.console.graph.title')"
-      :aria-pressed="graphOpen ? 'true' : 'false'"
-      data-test-id="dependency-graph-open"
-      @click="graphOpen = !graphOpen"
-    >
-      <i class="pi pi-sitemap" />
-      <span class="max-lg:hidden">{{ $t('project.console.graph.title') }}</span>
-    </Button>
+      compact
+      :open="graphOpen"
+      :problems="graphProblems"
+      @toggle="graphOpen = !graphOpen"
+    />
     <OperationsMenu v-if="project" :desk-route="deskRoute" :compliance-route="complianceRoute" />
     <ViewMenu
       v-if="project"
@@ -80,12 +74,13 @@
       >
         <!-- The dependency graph opens over the section, its header included -->
         <BuildGraphPanel
-          v-if="graphOpen && hasGraph"
+          v-if="graphOpen && project"
           v-model:wide="graphWide"
           :project="project"
           :section="sectionKey"
           :item="graphItem"
           @close="graphOpen = false"
+          @problems="graphProblems = $event"
         />
         <!-- Drawn once the section's code is in, so its header, toolbar and body
              arrive in one frame -->
@@ -101,18 +96,14 @@
             :lead="paneLead?.text || headerLead"
             :named="solo"
           >
-            <template v-if="phone ? hasGraph : showViews" #actions>
+            <template v-if="phone || showViews" #actions>
               <!-- A phone's top bar has no tools, so the graph opens from here -->
-              <Button
-                v-if="phone && hasGraph"
-                :label="$t('project.console.graph.title')"
-                icon="pi pi-sitemap"
-                severity="secondary"
-                outlined
-                size="small"
-                :aria-pressed="graphOpen ? 'true' : 'false'"
-                data-test-id="dependency-graph-open-phone"
-                @click="graphOpen = !graphOpen"
+              <GraphButton
+                v-if="phone"
+                :open="graphOpen"
+                :problems="graphProblems"
+                test-id="dependency-graph-open-phone"
+                @toggle="graphOpen = !graphOpen"
               />
               <CSegmented
                 v-if="!phone && showViews"
@@ -197,10 +188,11 @@
 
 <script setup>
 import { components, hue, useAgentScreen } from '@planetcrust/human-vue'
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import BuildGraphPanel from '../components/BuildGraphPanel.vue'
+import GraphButton from '../components/GraphButton.vue'
 import PaneHeader from '../components/PaneHeader.vue'
 import SectionPlaceholder from '../components/SectionPlaceholder.vue'
 import SectionNav from '../components/SectionNav.vue'
@@ -215,12 +207,11 @@ import {
   itemIsOpen,
   prefetchSectionBodies,
   sectionBody,
-  sectionHasGraph,
   sectionHasViews,
   sectionIsChainWide,
 } from '../config/sectionBodies'
 import { rolesHeldBy, waitsOn } from '../config/approvals'
-import { openNode } from '../config/resourceGraph'
+import { dependencyGraph, openNode, problemCount } from '../config/resourceGraph'
 import {
   GATE_STATE_ICON,
   gateRoute,
@@ -260,6 +251,7 @@ const route = useRoute()
 const router = useRouter()
 const { t, te } = useI18n()
 const store = useConsoleStore()
+const $SystemAPI = inject('$SystemAPI')
 
 const loading = ref(false)
 const loadedId = ref('')
@@ -415,13 +407,28 @@ onMounted(() => {
   idle(() => prefetchSectionBodies())
 })
 
-// The dependency graph, opened from the section header and kept open, and
-// as wide, across the sections that offer it.
-const hasGraph = computed(() => sectionHasGraph(stageKey.value, sectionKey.value))
+// The dependency graph, opened from the top bar on every screen and kept
+// open, and as wide, across sections; its problems counted on the button,
+// fetched again on each section.
 const graphOpen = ref(false)
+const graphProblems = ref(0)
 const graphWide = ref(false)
 const graphItem = computed(() => openNode(sectionKey.value, route.query))
 watch(graphOpen, open => open || (graphWide.value = false))
+watch(
+  () => [project.value?.projectID, sectionKey.value],
+  async ([id]) => {
+    if (!id) return (graphProblems.value = 0)
+    try {
+      const graph = await $SystemAPI.projectGraph({ projectID: String(id) })
+      if (String(project.value?.projectID) === String(id))
+        graphProblems.value = problemCount(dependencyGraph(graph))
+    } catch {
+      graphProblems.value = 0
+    }
+  },
+  { immediate: true },
+)
 
 // A published or archived version's requests are worked in the Service Desk,
 // so its Manage has no list to show as cards or rows.

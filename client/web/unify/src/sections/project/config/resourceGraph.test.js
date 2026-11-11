@@ -4,6 +4,7 @@ import {
   drawnGraph,
   neighbours,
   openNode,
+  problemCount,
   openTarget,
   sectionKinds,
   sectionShowsAccess,
@@ -131,6 +132,25 @@ describe('drawnGraph', () => {
     expect(edges.filter(e => e.source === '10')).toEqual([
       { source: '10', target: '1', reasons: ['role-rbac'], wildcard: true },
     ])
+  })
+})
+
+describe('problemCount', () => {
+  it("counts every node's problems, an empty graph none", () => {
+    const g = dependencyGraph({
+      nodes: [
+        { id: '1', kind: 'module', name: 'Ticket' },
+        { id: '2', kind: 'role', name: 'Agent' },
+      ],
+      missing: [
+        { sourceID: '1', kind: 'module', targetID: '9', reason: 'module-field-ref' },
+        { sourceID: '2', kind: 'page', targetID: '8', reason: 'role-rbac' },
+      ],
+      warnings: [{ sourceID: '1', kind: 'connection', reason: 'runtime' }],
+    })
+    expect(problemCount(g)).toBe(3)
+    expect(problemCount({ nodes: [] })).toBe(0)
+    expect(problemCount(null)).toBe(0)
   })
 })
 

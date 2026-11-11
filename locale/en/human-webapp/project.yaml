@@ -3170,6 +3170,7 @@ console:
       user: All end-users
     problems:
       count: 'No problems | 1 problem | {count} problems'
+      inGraph: 'No problems in the dependency graph | 1 problem in the dependency graph | {count} problems in the dependency graph'
       missing: 'Points to something this version does not hold: {kind} {target} · {reason}'
       runtime: 'Points to something known only while it runs: {kind} · {reason}'
       resource: resource
@@ -7209,6 +7210,7 @@ console:
     fieldCount: 'No fields | 1 field | {count} fields'
     relations: 'No relations | 1 relation | {count} relations'
     moreFields: '+{count} more'
+    relationLinks: '{field} links to {target}'
     relationTooltip: 'Relation: records here link to a {target} record through the field {fields}. | Relation: records here link to a {target} record through the field {fields}. | Relation: records here link to {target} records through the fields {fields}.'
     noFields: No fields yet — nothing can be stored against this module.
     noFieldsShort: No fields yet

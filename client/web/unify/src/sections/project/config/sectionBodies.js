@@ -195,23 +195,6 @@ export const viewSections = () =>
 
 export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(section)
 
-// Sections that open the project's dependency graph from their header.
-const GRAPH = {
-  build: [
-    'dataLayer',
-    'connections',
-    'automations',
-    'agents',
-    'roles',
-    'permissions',
-    'users',
-    'pages',
-    'chatbots',
-  ],
-}
-
-export const sectionHasGraph = (stage, section) => !!GRAPH[stage]?.includes(section)
-
 // Sections whose content every version shares, editable on any version. Who
 // holds a project role and the privacy notice are chain-wide; what a role may
 // do stays draft-only. Manage requests and the auth clients belong to the

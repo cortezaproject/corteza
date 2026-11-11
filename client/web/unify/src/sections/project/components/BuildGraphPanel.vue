@@ -59,11 +59,8 @@
           :label="t('project.console.graph.access')"
           test-id="dependency-graph-access"
         />
-        <CPill
-          :tone="problemCount ? 'negative' : 'positive'"
-          data-test-id="dependency-graph-problems"
-        >
-          {{ t('project.console.graph.problems.count', { count: problemCount }, problemCount) }}
+        <CPill :tone="problems ? 'negative' : 'positive'" data-test-id="dependency-graph-problems">
+          {{ t('project.console.graph.problems.count', { count: problems }, problems) }}
         </CPill>
         <span class="flex-1" />
         <Button
@@ -125,6 +122,7 @@ import {
   dependencyGraph,
   drawnGraph,
   openTarget,
+  problemCount,
   sectionShowsAccess,
   withAccess,
 } from '../config/resourceGraph'
@@ -144,7 +142,7 @@ const props = defineProps({
   item: { type: String, default: null },
 })
 
-defineEmits(['close', 'update:wide'])
+const emit = defineEmits(['close', 'update:wide', 'problems'])
 
 const { CEmptyState, CInputSwitchInline, CLoadingState, CPill } = components
 const { t } = useI18n()
@@ -162,9 +160,7 @@ const map = ref(null)
 const visible = computed(() => withAccess(graph.value, access.value))
 const drawn = computed(() => drawnGraph(graph.value, { access: access.value }))
 const selectedNode = computed(() => visible.value.nodes.find(n => n.id === selected.value))
-const problemCount = computed(() =>
-  visible.value.nodes.reduce((sum, n) => sum + n.problems.length, 0),
-)
+const problems = computed(() => problemCount(graph.value))
 
 watch(
   () => props.section,
@@ -192,6 +188,7 @@ const load = async () => {
   } finally {
     loading.value = false
     selected.value = props.item
+    emit('problems', problems.value)
   }
 }
 
