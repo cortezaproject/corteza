@@ -17,10 +17,10 @@
     <span
       v-if="badge"
       class="absolute -right-0.5 -bottom-0.5 grid place-items-center rounded ring-[1.5px] ring-white dark:ring-surface-900"
-      :class="[BADGE[size], hueOf(hue).solid]"
+      :class="[BADGE[size].box, hueOf(hue).solid]"
       data-taq-badge
     >
-      <i :class="'pi pi-' + badge" aria-hidden="true" />
+      <i :class="['pi pi-' + badge, BADGE[size].glyph]" aria-hidden="true" />
     </span>
   </span>
   <CIconTile
@@ -68,7 +68,12 @@ const props = defineProps({
 
 const LOGO_ICON = { md: 'text-xl', sm: 'text-base', xs: 'text-[0.7rem]' }
 const LOGO = { md: 'w-6 h-6', sm: 'w-5 h-5', xs: 'w-3 h-3' }
-const BADGE = { md: 'w-3.5 h-3.5 text-[0.45rem]', sm: 'w-3 h-3 text-[0.375rem]' }
+// The badge and its glyph; the glyph is sized on the icon itself, as the
+// icon font sets its own size.
+const BADGE = {
+  md: { box: 'w-[1.125rem] h-[1.125rem]', glyph: '!text-[0.625rem]' },
+  sm: { box: 'w-4 h-4', glyph: '!text-[0.5rem]' },
+}
 
 const resolved = computed(() => props.icon ?? props.fallback)
 const logo = computed(() => !!resolved.value && resolved.value.type !== 'name')

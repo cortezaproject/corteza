@@ -21,6 +21,8 @@ describe('TaqTile — connectors', () => {
     expect(w.find('img').attributes('src')).toContain('gmail')
     expect(w.find('[data-taq-badge]').classes()).toContain('bg-slate-800')
     expect(w.find('[data-taq-badge] i').classes()).toContain('pi-send')
+    // The icon font sets its own size, so the glyph is sized on the icon to fit the badge.
+    expect(w.find('[data-taq-badge] i').classes()).toContain('!text-[0.625rem]')
   })
 
   it('falls back to the initial on the name hue, without a logo or when it fails', async () => {

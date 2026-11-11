@@ -2917,7 +2917,7 @@
       "t": "2026-09-22"
     },
     "client/web/unify/src/sections/taq/components/builder/NodePicker.connectors.test.js": {
-      "h": "a55bbb504e95",
+      "h": "91fde8b1a626",
       "doc": "client/web/unify/src/sections/taq/components/builder/builder.intent.md",
       "t": "2026-11-11"
     },
@@ -2987,12 +2987,12 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/taq/components/common/TaqTile.test.js": {
-      "h": "cd554b974287",
+      "h": "3887daa60534",
       "doc": "client/web/unify/src/sections/taq/components/common/common.intent.md",
       "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/components/common/TaqTile.vue": {
-      "h": "5cb558685016",
+      "h": "9411a1dcc50a",
       "doc": "client/web/unify/src/sections/taq/components/common/common.intent.md",
       "t": "2026-11-11"
     },

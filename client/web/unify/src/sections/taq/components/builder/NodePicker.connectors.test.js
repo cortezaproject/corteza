@@ -85,9 +85,13 @@ describe('NodePicker — connectors', () => {
       'logo',
       'logo',
     ])
-    expect(rows.map(r => r.find('[data-taq-badge] i').classes())).toEqual([
-      ['pi', 'pi-search'],
-      ['pi', 'pi-send'],
-    ])
+    expect(
+      rows.map(r =>
+        r
+          .find('[data-taq-badge] i')
+          .classes()
+          .find(c => c.startsWith('pi-')),
+      ),
+    ).toEqual(['pi-search', 'pi-send'])
   })
 })
