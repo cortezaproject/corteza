@@ -785,7 +785,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const look = (icon, color) => ({ ...(icon ? { icon } : {}), ...(color ? { color } : {}) })
 
   async function create({
-    name,
+    name = '',
     description = '',
     domain = '',
     icon = '',

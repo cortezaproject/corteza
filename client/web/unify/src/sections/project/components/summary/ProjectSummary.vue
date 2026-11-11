@@ -36,6 +36,7 @@
           >
             <InputText
               id="summary-name"
+              ref="nameInput"
               v-model="form.name"
               :disabled="!canEdit"
               :invalid="problems.includes('name')"
@@ -224,7 +225,7 @@
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components } from '@planetcrust/human-vue'
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import {
@@ -283,6 +284,12 @@ const dirty = computed(() => canEdit.value && summaryChanges(form.value, saved.v
 useUnsavedGuard(dirty)
 
 const problems = computed(() => summaryProblems(form.value))
+
+// A project not yet named opens with its name field focused.
+const nameInput = ref(null)
+onMounted(() => {
+  if (canEdit.value && !saved.value.name) nameInput.value?.$el?.focus()
+})
 
 const gdprOptions = computed(() =>
   GDPR_ROLES.map(value => ({ value, label: t(`${S}.privacy.gdprRoles.${value}`) })),

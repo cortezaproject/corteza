@@ -187,14 +187,23 @@ test.describe.serial('Setup › Project Summary', () => {
       timeout: 30000,
     })
     await byTestId(page, 'landing-add').click()
-    await byTestId(page, 'project-name').fill(CREATED)
-    await byTestId(page, 'project-domain').fill('Logistics')
-    await byTestId(page, 'project-submit').click()
 
+    // It opens unnamed, its name field focused, and takes its slug from the
+    // name it is first given.
     await expect(page).toHaveURL(/\/setup\/summary/, { timeout: 30000 })
     const id = page.url().match(/\/projects\/(\d+)\//)?.[1] || ''
     projectIDs.push(id)
-    await expect(byTestId(page, 'summary-domain')).toHaveValue('Logistics')
+    await expect(byTestId(page, 'summary-name')).toHaveValue('')
+    await expect(byTestId(page, 'summary-name')).toBeFocused()
+    await byTestId(page, 'summary-name').fill(CREATED)
+    await byTestId(page, 'summary-domain').fill('Logistics')
+    await save(page)
+
+    const created = await api.system('projectRead', { projectID: id })
+    expect(created.meta.short).toBe(CREATED)
+    expect(created.handle).toMatch(/^e2e_summary_created_/)
+    const ns = await api.compose('namespaceRead', { namespaceID: created.config.namespaceID })
+    expect(ns.slug).toBe(created.handle)
 
     // Nobody holds the DPO role on it yet.
     await byTestId(page, 'summary-tab-privacy').click()

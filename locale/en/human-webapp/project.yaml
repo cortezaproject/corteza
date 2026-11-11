@@ -832,14 +832,7 @@ console:
       active: Active
       suspended: Suspended
   newProject:
-    title: Add a new project
-    name: Name
-    description: Description
-    domain: Domain
-    domainPlaceholder: e.g. Procurement · ERP
-    create: Create project
-    cancel: Cancel
-    failed: The project could not be saved
+    failed: The project could not be created
   newItem:
     name: Name
     description: Description

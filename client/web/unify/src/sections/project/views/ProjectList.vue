@@ -65,6 +65,7 @@
               icon="pi pi-plus"
               size="small"
               data-test-id="landing-add"
+              :loading="creating"
               @click="openCreate"
             />
           </template>
@@ -157,6 +158,7 @@
                       icon="pi pi-plus"
                       size="small"
                       data-test-id="landing-empty-add"
+                      :loading="creating"
                       @click="openCreate"
                     />
                   </template>
@@ -184,6 +186,7 @@
                 icon="pi pi-plus"
                 size="small"
                 data-test-id="landing-empty-add"
+                :loading="creating"
                 @click="openCreate"
               />
             </template>
@@ -253,75 +256,11 @@
       </CPanel>
     </div>
   </CViewContainer>
-
-  <CDialog
-    v-model:visible="dialog.visible"
-    :title="$t('project.console.newProject.title')"
-    data-test-id="project-dialog"
-    size="sm"
-  >
-    <div class="flex flex-col gap-4">
-      <CFormGroup input-id="project-name" :label="$t('project.console.newProject.name')">
-        <InputText
-          id="project-name"
-          v-model.trim="dialog.name"
-          autofocus
-          data-test-id="project-name"
-        />
-      </CFormGroup>
-      <CFormGroup
-        input-id="project-description"
-        :label="$t('project.console.newProject.description')"
-      >
-        <MarkdownTextarea
-          id="project-description"
-          :html="false"
-          v-model.trim="dialog.description"
-          :rows="3"
-          data-test-id="project-description"
-        />
-      </CFormGroup>
-      <CFormGroup input-id="project-domain" :label="$t('project.console.newProject.domain')">
-        <InputText
-          id="project-domain"
-          v-model.trim="dialog.domain"
-          :placeholder="$t('project.console.newProject.domainPlaceholder')"
-          data-test-id="project-domain"
-        />
-      </CFormGroup>
-      <ItemTileInput v-model:icon="dialog.icon" v-model:color="dialog.color" test-id="project" />
-      <CFormGroup
-        :label="$t('general.resourceLabels.field.label')"
-        :description="$t('general.resourceLabels.field.help')"
-      >
-        <CInputLabel v-model="dialog.labels" data-test-id="project-labels" />
-      </CFormGroup>
-    </div>
-    <template #footer>
-      <Button
-        size="small"
-        :label="$t('project.console.newProject.cancel')"
-        severity="secondary"
-        variant="text"
-        @click="dialog.visible = false"
-      />
-      <Button
-        size="small"
-        :label="$t('project.console.newProject.create')"
-        :disabled="!dialog.name"
-        :loading="dialog.saving"
-        data-test-id="project-submit"
-        @click="submit"
-      />
-    </template>
-  </CDialog>
 </template>
 
 <script setup>
-import ItemTileInput from '@/components/ItemTileInput.vue'
-import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, resourceKind, useHeldLoading } from '@planetcrust/human-vue'
-import { computed, inject, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PaneHeader from '../components/PaneHeader.vue'
@@ -360,7 +299,6 @@ const {
   CCardGrid,
   CEmptyState,
   CEntityLabel,
-  CInputLabel,
   CLabelList,
   CMarkdownLine,
   CPanel,
@@ -454,49 +392,23 @@ const people = project => memberPeople(store.membersFor(project))
 const openProject = project =>
   router.push({ name: 'project.open', params: { projectId: project.projectID } })
 
-const dialog = reactive({
-  visible: false,
-  name: '',
-  description: '',
-  domain: '',
-  icon: DEFAULT_PROJECT_ICON,
-  color: DEFAULT_PROJECT_COLOR,
-  labels: {},
-  saving: false,
-})
+const creating = ref(false)
 
-const openCreate = () => {
-  Object.assign(dialog, {
-    visible: true,
-    name: '',
-    description: '',
-    domain: '',
-    icon: DEFAULT_PROJECT_ICON,
-    color: DEFAULT_PROJECT_COLOR,
-    labels: {},
-    saving: false,
-  })
-}
-
-const submit = async () => {
-  if (!dialog.name || dialog.saving) return
-  dialog.saving = true
-  const payload = {
-    name: dialog.name,
-    description: dialog.description,
-    domain: dialog.domain,
-    icon: dialog.icon,
-    color: dialog.color,
-    labels: dialog.labels,
-  }
+// A new project starts unnamed with the default tile and opens on its Summary,
+// where it is named.
+const openCreate = async () => {
+  if (creating.value) return
+  creating.value = true
   try {
-    const project = await store.create(payload)
-    dialog.visible = false
-    openProject(project)
+    const project = await store.create({ icon: DEFAULT_PROJECT_ICON, color: DEFAULT_PROJECT_COLOR })
+    router.push({
+      name: 'project.stage',
+      params: { projectId: project.projectID, stage: 'setup', section: 'summary' },
+    })
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.newProject.failed'))(err)
   } finally {
-    dialog.saving = false
+    creating.value = false
   }
 }
 </script>

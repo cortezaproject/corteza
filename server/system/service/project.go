@@ -284,6 +284,35 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	return nil
 }
 
+// nameFirstDraft gives a project created without a name the handle, namespace
+// slug and namespace name of the name it is first given, while it is still its
+// first draft and no revision has borrowed its handle.
+func (svc *project) nameFirstDraft(ctx context.Context, upd, res *types.Project) error {
+	name := strings.TrimSpace(upd.Meta.Short)
+	if strings.TrimSpace(res.Meta.Short) != "" || name == "" ||
+		res.Status != types.ProjectStatusDraft || res.ParentRevisionID != 0 || res.Revision > 1 {
+		return nil
+	}
+
+	h, err := mintProjectHandle(ctx, svc.store, name)
+	if err != nil {
+		return err
+	}
+	upd.Handle = h
+
+	if res.Config.NamespaceID == 0 {
+		return nil
+	}
+	ns, err := store.LookupComposeNamespaceByID(ctx, svc.store, res.Config.NamespaceID)
+	if errors.IsNotFound(err) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	ns.Slug, ns.Name, ns.UpdatedAt = h, name, now()
+	return store.UpdateComposeNamespace(ctx, svc.store, ns)
+}
+
 // mintProjectHandle derives a handle from a project's name for a project
 // created without one: the namespace slug is the project's handle, and a
 // namespace with a slug is one an agent or a person can name. It is numbered
@@ -357,6 +386,10 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 	// A version's own details change only while it is the draft.
 	if res.Status != types.ProjectStatusDraft {
 		return ProjectLockedErr(ctx, svc.store, res, "system:project", "system")
+	}
+
+	if err := svc.nameFirstDraft(ctx, upd, res); err != nil {
+		return err
 	}
 
 	if upd.Handle != res.Handle {
