@@ -10,6 +10,7 @@ touched-by:
   - client/web/unify/src/sections/taq/views/Builder.vue
 tests:
   - client/web/unify/src/sections/taq/components/flow/StepNode.tile.test.js
+  - client/web/unify/src/sections/taq/components/flow/IssueBadge.test.js
 ---
 
 # TAQ flow canvas renderers
@@ -23,6 +24,7 @@ the passed `nodes` array, never from VueFlow's (possibly stale) props.
 
 ## Map
 
+- A node with issues carries `IssueBadge` on its top right corner: filled in the console's negative hue (`PILL_MEANINGS.negative`, as the dependency graph's problems pill), white warning glyph, its messages as the tooltip.
 - Every node's icon is a `TaqTile` in its category's hue (`config/categories.js`), a connector's step's its connector's logo badged with the step's glyph: soft at rest, solid while the node is selected, top-aligned with the title and description beside it as in the console's header card, in the picker card's type, which the canvas shows at no more than its own size.
 - `TriggerNode.vue` — flow root; shows trigger label and icon from the triggers catalog; context menu (replace, add another trigger, delete); the rightmost trigger carries the "Add trigger" card beside it. In a trace only the trigger the run started from is lit (`traceRan`); the others are dimmed like steps the run never reached.
 - `StepNode.vue` — function step card; hover (or "show all") opens `StepPreviewPopover`; trace tint when executed.

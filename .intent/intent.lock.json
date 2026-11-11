@@ -3011,6 +3011,16 @@
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
       "t": "2026-08-13"
     },
+    "client/web/unify/src/sections/taq/components/flow/IssueBadge.test.js": {
+      "h": "578cc140f6ed",
+      "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
+      "t": "2026-11-11"
+    },
+    "client/web/unify/src/sections/taq/components/flow/IssueBadge.vue": {
+      "h": "df9d06bb14fc",
+      "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
+      "t": "2026-11-11"
+    },
     "client/web/unify/src/sections/taq/components/flow/IteratorNode.vue": {
       "h": "b4634ea4aa1d",
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
