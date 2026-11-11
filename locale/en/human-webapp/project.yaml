@@ -3135,6 +3135,15 @@ console:
     fit: Fit to view
     zoomIn: Zoom in
     zoomOut: Zoom out
+    key:
+      title: What the map shows
+      uses: 'Uses: the arrow points at what is used'
+      wholeKind: Through a grant on every one of a kind
+      every: Stands for every resource of its kind
+      selected: A link of the selected resource
+      faded: Outside the selection or the search
+      access: 'Access: holds this role, or the role may use this. Shown when you click either end.'
+      problems: 'Problems: broken links, or links known only when they run'
     uses: 'Uses · {count}'
     usedBy: 'Used by · {count}'
     none:

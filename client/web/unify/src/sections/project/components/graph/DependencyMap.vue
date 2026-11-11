@@ -18,7 +18,7 @@
       :min-zoom="0.2"
       :max-zoom="1.5"
       @node-click="onNodeClick"
-      @pane-click="picked || emit('select', null)"
+      @pane-click="onPaneClick"
       @nodes-initialized="fit"
     >
       <template #node-dep="p">
@@ -54,7 +54,29 @@
         :data-test-id="`${testId}-${c.key}`"
         @click="c.run"
       />
+      <template v-if="!picked">
+        <span class="w-px h-5 mx-1 bg-surface-200 dark:bg-surface-700" aria-hidden="true" />
+        <Button
+          icon="pi pi-info-circle"
+          :aria-label="t('project.console.graph.key.title')"
+          :aria-expanded="keyOpen ? 'true' : 'false'"
+          v-tooltip.top="keyOpen ? null : t('project.console.graph.key.title')"
+          severity="secondary"
+          :text="!keyOpen"
+          size="small"
+          :data-test-id="`${testId}-key`"
+          @click="keyOpen = !keyOpen"
+        />
+      </template>
     </div>
+    <!-- What the lines, boxes and counts mean, above the zoom bar -->
+    <GraphKey
+      v-if="keyOpen && !picked"
+      class="absolute z-20 bottom-16 left-1/2 -translate-x-1/2"
+      :has="drawnKinds"
+      :colors="colors"
+      @close="keyOpen = false"
+    />
   </div>
 </template>
 
@@ -75,6 +97,7 @@ import {
 } from '../../utils/graphLayout'
 import { isAccessKind } from '../../config/resourceGraph'
 import DependencyNode from './DependencyNode.vue'
+import GraphKey from './GraphKey.vue'
 import RoutedEdge from './RoutedEdge.vue'
 
 // The project's resources in tier columns, each link an arrow from what uses
@@ -184,14 +207,17 @@ const flowNodes = computed(() => [
 const cssVar = (name, fallback) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
 
+// The selected resource's links in the primary colour, the rest a mid grey
+// that reads on the canvas in both themes, and access links (from end-user
+// roles and end-users) in the roles' violet, so they never read as "uses".
+const colors = computed(() => ({
+  on: cssVar('--p-primary-color', '#0f9488'),
+  off: isDark.value ? cssVar('--p-surface-500', '#71717a') : cssVar('--p-surface-400', '#a1a1aa'),
+  access: isDark.value ? cssVar('--p-purple-400', '#c084fc') : cssVar('--p-purple-600', '#9333ea'),
+}))
+
 const flowEdges = computed(() => {
-  // eslint-disable-next-line no-unused-expressions
-  isDark.value
-  const on = cssVar('--p-primary-color', '#0f9488')
-  // A mid grey that reads on the canvas in both themes, darker than a border.
-  const off = isDark.value
-    ? cssVar('--p-surface-500', '#71717a')
-    : cssVar('--p-surface-400', '#a1a1aa')
+  const { on, off, access } = colors.value
   const picked = props.picked
   return props.edges
     .filter(e => isShown(e.source) && isShown(e.target))
@@ -203,7 +229,7 @@ const flowEdges = computed(() => {
       const faded = picked
         ? !!matches.value && !hot
         : (!!lit.value && !hot) || (!!matches.value && !lit.value)
-      const color = hot ? on : off
+      const color = onDemand(e) ? access : hot ? on : off
       return {
         id: `${e.source}>${e.target}`,
         source: e.source,
@@ -225,6 +251,20 @@ const flowEdges = computed(() => {
       }
     })
 })
+
+// The key, opened from the zoom bar, lists only what the map draws.
+const keyOpen = ref(false)
+const drawnKinds = computed(() => ({
+  wildcard: props.edges.some(e => e.wildcard),
+  every: props.nodes.some(n => n.all),
+  access: props.nodes.some(n => isAccessKind(n.kind)),
+  problems: props.nodes.some(n => n.problems?.length),
+}))
+
+const onPaneClick = () => {
+  keyOpen.value = false
+  if (!props.picked) emit('select', null)
+}
 
 const onNodeClick = ({ node }) => {
   if (node.type !== 'dep') return
