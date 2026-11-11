@@ -112,3 +112,23 @@ func TestCodeSnippetsParsedApart(t *testing.T) {
 	req.NoError(json.Unmarshal([]byte(m[1]), &scripts))
 	req.Equal([]scriptAttrs{{"content": "window.a=1"}, {"content": "window.b=1"}}, scripts)
 }
+
+func TestCodeSnippetsLoaderWaitsInOrder(t *testing.T) {
+	req := require.New(t)
+
+	prev := service.CurrentSettings
+	service.CurrentSettings = &types.AppSettings{}
+	t.Cleanup(func() { service.CurrentSettings = prev })
+
+	r := chi.NewRouter()
+	MountSiteAssets(r, "/")
+
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest("GET", "/code-snippets.js", nil))
+	js := rec.Body.String()
+
+	req.Contains(js, `const waits = "src" in s && !("async" in s) && runs(s);`)
+	req.Contains(js, `el.addEventListener("load", () => add(i + 1), { once: true });`)
+	req.Contains(js, `el.addEventListener("error", () => add(i + 1), { once: true });`)
+	req.NotContains(js, "snippetScripts.forEach")
+}

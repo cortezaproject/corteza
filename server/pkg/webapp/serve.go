@@ -193,23 +193,40 @@ func MountSiteAssets(r chi.Router, base string) {
 			`
 const snippetScripts = %s;
 
-if (snippetScripts !== null) {
-	snippetScripts.forEach(snippetScript => {
-		const scriptAttr = document.createElement("script");
+// Adds the scripts one at a time, in order. An external script the browser
+// will fetch, and that is not async, is waited for (loaded or failed) before
+// the next one is added.
+(function () {
+	const runs = s =>
+		!("nomodule" in s) &&
+		(!s.type || s.type === "module" || /^(text|application)\/(x-)?(java|ecma)script$/i.test(s.type));
 
-		Object.keys(snippetScript).forEach(k => {
+	const add = i => {
+		if (snippetScripts === null || i >= snippetScripts.length) return;
+
+		const s = snippetScripts[i];
+		const el = document.createElement("script");
+		Object.keys(s).forEach(k => {
 			if (k === "content") {
-				scriptAttr.textContent = snippetScript[k];
+				el.textContent = s[k];
 			} else {
-				scriptAttr.setAttribute(k, snippetScript[k]);
+				el.setAttribute(k, s[k]);
 			}
 		});
 
-		document.head.appendChild(scriptAttr);
-	});
-}
+		const waits = "src" in s && !("async" in s) && runs(s);
+		if (waits) {
+			el.addEventListener("load", () => add(i + 1), { once: true });
+			el.addEventListener("error", () => add(i + 1), { once: true });
+		}
 
-            `, string(snippetScriptsJson))
+		document.head.appendChild(el);
+		if (!waits) add(i + 1);
+	};
+
+	add(0);
+})();
+`, string(snippetScriptsJson))
 
 		_, _ = fmt.Fprint(w, jsScripts)
 	})

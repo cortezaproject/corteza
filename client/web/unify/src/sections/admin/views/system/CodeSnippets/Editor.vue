@@ -232,9 +232,7 @@ const resolver = ref(({ values }) => {
 const preview = computed(() => injectionPreview(snippet.value?.script))
 
 function loadingMode(s) {
-  return [s.type === 'module' && 'module', s.async && 'async', s.defer && 'defer']
-    .filter(Boolean)
-    .join(' · ')
+  return [s.type === 'module' && 'module', s.async && 'async'].filter(Boolean).join(' · ')
 }
 
 function ignoredLabel({ tag, count }) {
