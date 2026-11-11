@@ -18,9 +18,13 @@ export const PASS_HEIGHT = 4
 export const LANE_START = 12
 export const LANE_GAP = 10
 
-// A node's height for its name, which wraps beside a 32px tile.
-export const nodeHeight = (name = '') =>
-  Math.max(44, 20 + Math.ceil(Math.max(1, name.length * 7) / (NODE_WIDTH - 60)) * 17)
+// A node's height for its name, which wraps beside a 32px tile, and the
+// line naming its kind under it (`kind`).
+export const nodeHeight = (name = '', kind = true) =>
+  Math.max(
+    44,
+    20 + Math.ceil(Math.max(1, name.length * 7.5) / (NODE_WIDTH - 60)) * 17 + (kind ? 14 : 0),
+  )
 
 const SWEEPS = 4
 
@@ -144,8 +148,8 @@ export function layOut(nodes, edges, { label = n => n.name || '' } = {}) {
         y += PASS_HEIGHT + ROW_GAP
       } else {
         positions[n.id] = { x, y }
-        middle[n.id] = y + nodeHeight(n.label) / 2
-        y += nodeHeight(n.label) + ROW_GAP
+        middle[n.id] = y + nodeHeight(n.label, !n.all) / 2
+        y += nodeHeight(n.label, !n.all) + ROW_GAP
       }
     }
     height = Math.max(height, y - ROW_GAP)

@@ -37,7 +37,12 @@
         <i class="pi pi-check text-[0.5rem] font-bold" />
       </span>
     </span>
-    <span class="flex-1 min-w-0 whitespace-normal break-words">{{ data.label }}</span>
+    <span class="flex-1 min-w-0 flex flex-col">
+      <span class="font-semibold whitespace-normal break-words">{{ data.label }}</span>
+      <span v-if="data.kindLabel" class="text-[0.65rem] leading-snug font-normal text-muted-color">
+        {{ data.kindLabel }}
+      </span>
+    </span>
     <span
       v-if="data.node.problems.length"
       class="shrink-0 rounded-full px-1.5 text-[0.65rem] font-bold bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
@@ -65,12 +70,13 @@
 import { components } from '@planetcrust/human-vue'
 import { Handle, Position } from '@vue-flow/core'
 
-// One resource on the dependency map: its kind's tile, its name in full, and
+// One resource on the dependency map, drawn like a small inspector heading:
+// its kind's tile, its name in full in semibold with its kind under it, and
 // a red count of its broken links. `data.state` is selected (a primary border
 // and shadow), picked (a primary border and a check on the tile), focus (a
 // search match), muted (not picked: its name muted), dim (outside the
-// selection or the search: a grey tile and a muted name) or plain. No name is
-// bold and nothing fades.
+// selection or the search: a grey tile and a muted name) or plain. Nothing
+// fades.
 defineProps({
   data: { type: Object, required: true },
   width: { type: Number, required: true },

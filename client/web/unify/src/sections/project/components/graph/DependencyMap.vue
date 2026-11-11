@@ -169,7 +169,8 @@ const flowNodes = computed(() => [
       node: n,
       label: labelOf(n),
       state: stateOf(n),
-      height: nodeHeight(labelOf(n)),
+      kindLabel: n.all ? '' : t(`project.console.graph.kind.${n.kind}`),
+      height: nodeHeight(labelOf(n), !n.all),
       problemsTitle: t(
         'project.console.graph.problems.count',
         { count: n.problems.length },
