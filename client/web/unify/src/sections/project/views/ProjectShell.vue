@@ -100,6 +100,7 @@
               <!-- A phone's top bar has no tools, so the graph opens from here -->
               <GraphButton
                 v-if="phone"
+                compact
                 :open="graphOpen"
                 :problems="graphProblems"
                 test-id="dependency-graph-open-phone"
