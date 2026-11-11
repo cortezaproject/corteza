@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 
-export function useRightSidebarResize(defaultWidth = 360) {
+export function useRightSidebarResize(defaultWidth = 440) {
   const drawerWidth = ref(defaultWidth)
   const isResizingDrawer = ref(false)
 

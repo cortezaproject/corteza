@@ -732,7 +732,7 @@ onNodesInitialized(() => {
   }
 })
 
-const { drawerWidth, startDrawerResize } = useRightSidebarResize(360)
+const { drawerWidth, startDrawerResize } = useRightSidebarResize()
 
 // Node picker state
 const showAllPreviews = ref(false)

@@ -611,7 +611,7 @@ const labelsStore = useLabelsStore()
 const activeToolbarTooltip = ref(null)
 const toolbarTooltipStyle = ref({ top: '0px', left: '0px' })
 
-const { drawerWidth, startDrawerResize } = useRightSidebarResize(380)
+const { drawerWidth, startDrawerResize } = useRightSidebarResize()
 
 const editor = ref(null)
 

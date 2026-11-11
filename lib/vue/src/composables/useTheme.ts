@@ -115,7 +115,7 @@ export function getTheme(theme: Theme) {
         --topbar-bg: ${variables['topbar-bg']};
         --sidebar-width: 20rem;
         --sidebar-bg: ${variables['sidebar-bg']};
-        --right-sidebar-width: 360px;
+        --right-sidebar-width: 440px;
         --right-sidebar-bottom: calc(58px + 0.75rem);
         --body-bg: ${variables['body-bg']};
         --p-drawer-border-color: #ffffff00;

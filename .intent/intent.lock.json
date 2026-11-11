@@ -3042,9 +3042,9 @@
       "t": "2026-10-22"
     },
     "client/web/unify/src/sections/taq/views/Builder.vue": {
-      "h": "5b328859cdfd",
+      "h": "fc0c9ae025d6",
       "doc": "client/web/unify/src/sections/taq/views/Builder.intent.md",
-      "t": "2026-11-05"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/taq/views/List.vue": {
       "h": "9ff18bfbf921",
@@ -3207,9 +3207,9 @@
       "t": "2026-10-29"
     },
     "client/web/unify/src/sections/workflow/components/WorkflowEditor.vue": {
-      "h": "e9169cf8280e",
+      "h": "3c592c8dd20f",
       "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-11"
     },
     "client/web/unify/src/sections/workflow/composables/useNodePreview.js": {
       "h": "a9196c22aec0",
@@ -6202,9 +6202,9 @@
       "t": "2026-09-25"
     },
     "lib/vue/src/composables/useRightSidebarResize.ts": {
-      "h": "2d501bcad76e",
+      "h": "63723d7c7068",
       "doc": "lib/vue/src/composables/composables.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-11-11"
     },
     "lib/vue/src/composables/useSaveConflict.test.ts": {
       "h": "4e30789472e2",
@@ -6222,9 +6222,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/composables/useTheme.ts": {
-      "h": "b67b86ea6b81",
+      "h": "d764c411b4e5",
       "doc": "lib/vue/src/composables/composables.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-11-11"
     },
     "lib/vue/src/composables/useTyping.test.ts": {
       "h": "dfa19d6da525",
