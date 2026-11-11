@@ -1,6 +1,6 @@
 <template>
   <CConversationList
-    :items="rows"
+    :items="items"
     :labels="labels"
     :loading="historyLoading"
     :agents="agentChoices"
@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { onMounted, watch } from 'vue'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import CConversationList from './CConversationList.vue'
 import { useConversationList } from './conversationList'
@@ -40,10 +40,6 @@ const {
   agents: () => agentStore.availableAgents,
   translations: () => props.translations,
 })
-
-// Each row is the conversation alone; the open one's agent is in the chat's
-// header.
-const rows = computed(() => items.value.map(({ agentLabel: _agent, ...row }) => row))
 
 onMounted(() => {
   if (agentIDs.value.length) loadAllHistory()

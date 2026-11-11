@@ -27,7 +27,7 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 - `CConversationList.vue` — the person's conversations with every agent the
   chat offers, grouped Today / Yesterday / Earlier, newest first: each row its
   title (its whole first question, wrapped, until it has one; the question on
-  hover), its agent when there are several, a spinner while its run goes, ⚠
+  hover), never its agent (the chat's header names it), a spinner while its run goes, ⚠
   when its last turn did not finish, a dot for a reply nobody has seen, and an
   empty ring otherwise, all in one slot so every name starts in the same place. A ⋯ that shows on hover holds Delete, which
   asks first. New chat on top asks which agent when there are several; a
@@ -93,7 +93,7 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   Continue.
 - `CAgentConversations.vue` — that list on its own, over the drawer's agents,
   always open, for a host that shows it beside a chat of its own (the
-  Assistant page's sidebar). Its rows name no agent; the chat's header does. Each
+  Assistant page's sidebar). Each
   row is one line that fades out at its end (`singleLine`), the whole name in
   a tooltip after half a second.
 - `CConversationTabs.vue` — multi-conversation tab strip; no surface uses it.

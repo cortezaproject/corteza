@@ -72,16 +72,11 @@ export function useConversationList(opts: {
 
   // Every conversation with the offered agents: the stored ones, and any open
   // here that is not stored yet. The open one is marked, and so is one working
-  // or with a reply not seen. With several agents each names its agent.
+  // or with a reply not seen. A row names no agent; the chat's header does.
   const items = computed(() => {
     const active = activeConversation.value as any
-    const several = agentIDs.value.length > 1
     const out: any[] = []
-    const item = (agentID: string, fields: any) => ({
-      agentID,
-      agentLabel: several ? agentLabel(agentID) : undefined,
-      ...fields,
-    })
+    const item = (agentID: string, fields: any) => ({ agentID, ...fields })
 
     for (const agentID of agentIDs.value) {
       const open = (agentStore.getAllConversations(agentID) || []) as any[]

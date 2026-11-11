@@ -164,8 +164,8 @@ describe('CAgentChat conversation list beside the drawer', () => {
     expect(w.findComponent({ name: 'Select' }).exists()).toBe(false)
   })
 
-  // With several agents the list holds all their conversations, each naming
-  // its agent; picking one switches to its agent, and New chat asks which.
+  // With several agents the list holds all their conversations, naming no
+  // agent; picking one switches to its agent, and New chat asks which.
   it('lists every agent and chooses the agent at New chat', async () => {
     const { w } = mountDrawer({
       agents: [assistant, analyst],
@@ -174,8 +174,8 @@ describe('CAgentChat conversation list beside the drawer', () => {
     await settle()
     const ctx = (w.vm as any).$.setupState
 
-    expect(row('For the assistant').textContent).toContain('Assistant')
-    expect(row('For the analyst').textContent).toContain('Analyst')
+    expect(row('For the assistant').textContent).not.toMatch(/Assistant|Analyst/)
+    expect(row('For the analyst').textContent).not.toMatch(/Assistant|Analyst/)
 
     // The analyst sorts first, so it starts active.
     expect(ctx.agentStore.activeAgentID).toBe('2')

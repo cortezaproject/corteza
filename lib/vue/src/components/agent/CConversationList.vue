@@ -91,9 +91,6 @@
             >
               {{ item.label }}
             </div>
-            <div v-if="item.agentLabel" class="text-caption">
-              {{ item.agentLabel }}
-            </div>
           </div>
           <Button
             v-if="item.conversationID"
@@ -140,8 +137,7 @@ export interface ConversationListItem {
   label: string
   // Its whole first question, shown on hover when the label is a title.
   question?: string
-  // The agent it is with, when the list holds several agents' conversations.
-  agentLabel?: string
+  // The agent it is with.
   agentID?: string
   // ISO time it last changed; it decides the day it is listed under.
   time?: string

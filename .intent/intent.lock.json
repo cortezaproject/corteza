@@ -4317,9 +4317,9 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentChat.list.test.ts": {
-      "h": "40c580fed4e4",
+      "h": "c9416b6e3abb",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-11"
     },
     "lib/vue/src/components/agent/CAgentChat.queue.test.ts": {
       "h": "9620e591c03b",
@@ -4347,9 +4347,9 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CAgentConversations.vue": {
-      "h": "3dfc90636061",
+      "h": "d6ff004ffb89",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-11"
     },
     "lib/vue/src/components/agent/CAgentSidebar.vue": {
       "h": "809b8a8a48c6",
@@ -4387,9 +4387,9 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/CConversationList.vue": {
-      "h": "b9bbdb408170",
+      "h": "389d69540edb",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-11"
     },
     "lib/vue/src/components/agent/CConversationTabs.vue": {
       "h": "c9e5ae98c943",
@@ -4407,9 +4407,9 @@
       "t": "2026-11-09"
     },
     "lib/vue/src/components/agent/conversationList.ts": {
-      "h": "b7576f99d19e",
+      "h": "a3ed327fe637",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-11"
     },
     "lib/vue/src/components/agent/index.ts": {
       "h": "ee93ed62baeb",
