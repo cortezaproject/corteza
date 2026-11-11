@@ -3,7 +3,6 @@
     size="small"
     severity="secondary"
     class="graph-button"
-    :class="{ 'graph-button-open': open }"
     :aria-label="ariaLabel"
     :aria-pressed="open ? 'true' : 'false'"
     v-tooltip.bottom="problems ? problemsText : null"
@@ -12,7 +11,7 @@
   >
     <CIconTile
       icon="pi pi-sitemap"
-      :hue="open ? 'violet' : 'gray'"
+      hue="violet"
       :tile="open ? 'solid' : 'soft'"
       size="xs"
       data-test-id="dependency-graph-open-icon"
@@ -29,8 +28,8 @@ import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-// Opens the project's dependency graph: white like the version picker, its
-// icon tile grey while closed and violet while the graph is open, with a red
+// Opens the project's dependency graph: white like the version picker whether open or not, its
+// icon tile a light violet while closed and solid violet while open, with a red
 // pill counting its problems.
 // `compact` hides the label below the large breakpoint.
 const props = defineProps({
@@ -65,9 +64,5 @@ const ariaLabel = computed(() =>
   background: var(--p-content-hover-background);
   border-color: var(--p-content-border-color);
   color: var(--p-text-color);
-}
-.graph-button-open,
-.graph-button-open:not(:disabled):hover {
-  background: var(--p-content-hover-background);
 }
 </style>
