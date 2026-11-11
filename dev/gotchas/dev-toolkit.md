@@ -174,6 +174,10 @@ A PrimeVue `<Button icon>` renders a `<span class="p-button-icon …">`, so `but
 
 The sidebar is a PrimeVue `Drawer` (`data-testid="app-sidebar"`) whose open state is per section in `localStorage` `ui.sidebar.expanded`, so a fresh context can show zero rows (`page.expandSidebar(section)`); open, its search box is the first textbox in the DOM. Scrolling a long `CResourceList` to a row's menu item closes the popup; narrow the list with its search box first.
 
+### `dev_ui_verify` and `drive.mjs` lay a screen out ~300px apart
+
+`dev_ui_verify` renders with the agent user's stored projects sidebar open; a `drive.mjs` context starts with it closed. The same window width gives a project screen about 300px more room under `drive.mjs`, so a narrow-width fault seen in one needs a smaller width to show in the other.
+
 ### Probes that stop testing
 
 A loop exercising one control against one resource hits domain rules after the first pass (a workflow trigger holds one outbound edge), and reads as a broken control; give each attempt fresh state and run the probe on unmodified code first. `verify-ui.mjs` reports a lone iframe-backed block as empty; read its screenshot. `--mask` hides paint, not size, so pass the same masks to `--baseline` and `--compare`. `performance.getEntriesByType('resource')` holds 250 entries and a cold vite page fills it; raise the buffer before asking whether a request was made.
