@@ -25,7 +25,8 @@
           <TaqTile
             :icon="freshNode.data?.icon"
             :fallback="DEFAULT_ICONS.ACTION"
-            :hue="tileHue"
+            :hue="tile.hue"
+            :connector="tile.connector"
             :solid="selected"
             data-node-part="icon"
           />
@@ -82,7 +83,7 @@
 
 <script setup>
 import TaqTile from '@/sections/taq/components/common/TaqTile.vue'
-import { stepHue } from '@/sections/taq/config/categories'
+import { stepTile } from '@/sections/taq/config/categories'
 import IssueBadge from '@/sections/taq/components/flow/IssueBadge.vue'
 import StepPreviewPopover from '@/sections/taq/components/flow/StepPreviewPopover.vue'
 import { NODE_DIMENSIONS } from '@/sections/taq/utils/flow-constants'
@@ -119,7 +120,7 @@ const freshNode = computed(() => {
 })
 
 // The hue of the node's tile: its category's.
-const tileHue = computed(() => stepHue(freshNode.value.data?.nodeType, props.functions))
+const tile = computed(() => stepTile(freshNode.value.data?.nodeType, props.functions))
 
 const menuItems = [
   {

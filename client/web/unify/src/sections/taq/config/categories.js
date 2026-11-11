@@ -7,8 +7,10 @@ import { RESOURCE_KINDS } from '@planetcrust/human-vue/src/utils/resourceKinds'
 // here follows the listed ones, alphabetically. Every category under
 // a heading is drawn in that concern's hue; its glyph is its resource kind's
 // where it has one, so a category looks as it does in the admin drawer. A
-// category the server adds later sits under Automation, and a connector's
-// (a category whose steps carry a brand or image icon) under Providers.
+// category the server adds later sits under Automation. A connector's steps
+// and triggers (a construct the server sends with a group icon) sit under
+// Connectors, one category per connector, apart from any built-in category
+// of the same name.
 
 const kindIcon = type => RESOURCE_KINDS[type].icon.replace(/^pi pi-/, '')
 
@@ -27,6 +29,7 @@ export const HEADINGS = [
   { key: 'ai', concern: 'ai', categories: ['agents', 'chatbot'] },
   { key: 'access', concern: 'access', categories: ['users', 'roles'] },
   { key: 'providers', concern: 'providers', categories: ['http'] },
+  { key: 'connectors', concern: 'providers', categories: [] },
   { key: 'housekeeping', concern: 'housekeeping', categories: ['logging'] },
 ]
 
@@ -53,7 +56,7 @@ export const CATEGORY_ICONS = {
 }
 
 export const FALLBACK_HEADING = 'automation'
-export const CONNECTOR_HEADING = 'providers'
+export const CONNECTOR_HEADING = 'connectors'
 
 // A category's id from its label, as the picker keys it.
 export function categoryId(label) {
@@ -65,14 +68,23 @@ export function categoryId(label) {
 
 const HEADING_OF = Object.fromEntries(HEADINGS.flatMap(h => h.categories.map(c => [c, h.key])))
 
-const isImage = icon => !!icon && icon.type !== 'name'
+// The connector a catalog step or trigger belongs to — its name and logo —
+// or undefined for a built-in one.
+export function connectorOf(construct) {
+  if (!construct?.groupIcon) return undefined
+  return { name: construct.groups?.[0] || '', logo: construct.groupIcon }
+}
 
-// The heading a category sits under. `connector` marks a category whose steps
-// carry a logo rather than a named icon.
+// The picker's key for a category: a connector's is apart from a built-in
+// category of the same name.
+export function categoryKey(label, connector = false) {
+  return connector ? `connector:${categoryId(label)}` : categoryId(label)
+}
+
+// The heading a category sits under.
 export function headingOf(label, { connector = false } = {}) {
-  const id = categoryId(label)
-  if (HEADING_OF[id]) return HEADING_OF[id]
-  return connector ? CONNECTOR_HEADING : FALLBACK_HEADING
+  if (connector) return CONNECTOR_HEADING
+  return HEADING_OF[categoryId(label)] || FALLBACK_HEADING
 }
 
 export function hueOfHeading(key) {
@@ -81,20 +93,16 @@ export function hueOfHeading(key) {
 }
 
 // The tile a category is drawn with: its heading, that heading's hue, and its
-// glyph — a connector's own logo (`logo`, an IconDef) where it has one.
-export function categoryTile(label, logo) {
-  const id = categoryId(label)
-  const connector = isImage(logo)
-  const heading = headingOf(label, { connector })
-  const name = CATEGORY_ICONS[id]
+// glyph — or, for a connector's (`groupIcon` set), the connector to draw.
+export function categoryTile(label, groupIcon) {
+  const connector = groupIcon ? { name: label, logo: groupIcon } : undefined
+  const heading = headingOf(label, { connector: !!connector })
+  const name = CATEGORY_ICONS[categoryId(label)]
   return {
     heading,
     hue: hueOfHeading(heading),
-    icon: name
-      ? { type: 'name', value: name }
-      : connector
-        ? logo
-        : { type: 'name', value: 'folder' },
+    icon: connector ? undefined : { type: 'name', value: name || 'folder' },
+    connector,
   }
 }
 
@@ -103,21 +111,30 @@ export function hueOfGroup(groups, { connector = false } = {}) {
   return hueOfHeading(headingOf(groups?.[0], { connector }))
 }
 
-// The hue of a step on the canvas: its catalog function's category's. A step
-// the catalog does not hold is drawn as Automation.
-export function stepHue(ref, functions) {
-  const fn = functions?.find(f => f.ref === ref)
-  return hueOfGroup(fn?.groups, { connector: isImage(fn?.groupIcon) || isImage(fn?.meta?.icon) })
+// How a catalog step or trigger is tiled: its category's hue and, for a
+// connector's, the connector. One the catalog does not hold is Automation's.
+function constructTile(construct) {
+  const connector = connectorOf(construct)
+  return { hue: hueOfGroup(construct?.groups, { connector: !!connector }), connector }
 }
 
-// The hue of a trigger on the canvas: its catalog trigger's category's,
-// matched on event and resource.
-export function triggerHue(eventType, resourceType, triggers) {
-  const tr =
-    triggers?.find(t => t.eventType === eventType && t.resourceType === resourceType) ||
-    triggers?.find(t => t.eventType === eventType)
-  return hueOfGroup(tr?.groups, { connector: isImage(tr?.groupIcon) || isImage(tr?.meta?.icon) })
+// The tile of a step on the canvas, from its catalog function.
+export function stepTile(ref, functions) {
+  return constructTile(functions?.find(f => f.ref === ref))
 }
+
+// The tile of a trigger on the canvas, from its catalog trigger matched on
+// event and resource.
+export function triggerTile(eventType, resourceType, triggers) {
+  return constructTile(
+    triggers?.find(t => t.eventType === eventType && t.resourceType === resourceType) ||
+      triggers?.find(t => t.eventType === eventType),
+  )
+}
+
+export const stepHue = (ref, functions) => stepTile(ref, functions).hue
+export const triggerHue = (eventType, resourceType, triggers) =>
+  triggerTile(eventType, resourceType, triggers).hue
 
 // Orders the categories under one heading: listed ones by their place in
 // HEADINGS, then the rest by label.

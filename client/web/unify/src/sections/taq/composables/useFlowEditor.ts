@@ -13,7 +13,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 import { useAutomationStore } from '@planetcrust/human-vue'
-import { hueOfHeading, stepHue, triggerHue } from '@/sections/taq/config/categories'
+import { hueOfHeading, stepTile, triggerTile } from '@/sections/taq/config/categories'
 import {
   ANY_TRIGGER_SCOPE,
   rebindArguments,
@@ -1372,6 +1372,7 @@ export function useFlowEditor() {
       label: string
       icon?: IconDef
       hue?: string
+      connector?: { name: string; logo: IconDef }
       results?: Array<{
         name: string
         sourceName: string
@@ -1537,7 +1538,7 @@ export function useFlowEditor() {
             label: node.data?.label || t('builder.referencePanel.agentInvoked'),
             description: (node.data?.description as string | undefined) || undefined,
             icon: node.data?.icon as IconDef | undefined,
-            hue: triggerHue(eventType, resourceType, store.triggers),
+            ...triggerTile(eventType, resourceType, store.triggers),
             properties: schema
               .filter(p => p.name)
               .map(p => ({
@@ -1562,7 +1563,7 @@ export function useFlowEditor() {
             triggerDef.meta?.description ||
             undefined,
           icon: (triggerDef.meta?.icon || node.data?.icon) as IconDef | undefined,
-          hue: triggerHue(eventType, resourceType, store.triggers),
+          ...triggerTile(eventType, resourceType, store.triggers),
           properties: triggerDef.properties.map(p => {
             const result: any = {
               name: p.meta?.short || p.name,
@@ -1596,7 +1597,7 @@ export function useFlowEditor() {
             funcDef.meta?.description ||
             undefined,
           icon: (funcDef.meta?.icon || node.data?.icon) as IconDef | undefined,
-          hue: stepHue(funcDef.ref, store.functions),
+          ...stepTile(funcDef.ref, store.functions),
           results: funcDef.results.map(r => {
             const result: any = {
               name: r.argumentName,

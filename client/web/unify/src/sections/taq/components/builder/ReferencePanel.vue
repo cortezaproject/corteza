@@ -28,7 +28,13 @@
         >
           <AccordionHeader>
             <div class="flex items-start gap-2 p-1 flex-1 min-w-0">
-              <TaqTile v-if="step.icon" :icon="step.icon" :hue="step.hue" size="sm" />
+              <TaqTile
+                v-if="step.icon || step.connector"
+                :icon="step.icon"
+                :hue="step.hue"
+                :connector="step.connector"
+                size="sm"
+              />
               <div class="flex flex-col gap-0.5 min-w-0">
                 <span class="text-sm font-medium">{{ step.label }}</span>
                 <span

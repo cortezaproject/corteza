@@ -37,6 +37,9 @@ which manages DAL/database connections.
   `changed` instead of a route, no permissions button, and its list stays
   off the page URL. `readOnly` leaves viewing and checking; `canCreate`
   false offers no new instance.
+- `ConnectorLogo.vue` — a connector's logo, or its initial on the hue
+  `hueForName` fixes to its name; the TAQ builder draws a logo-less connector
+  the same way.
 - `tags.js` — a connector tag's readable name: its `system.connections.tags`
   translation, else the tag in words; never the raw slug on screen.
 

@@ -183,6 +183,7 @@ nodePicker:
     access: Access
     ai: AI
     automation: Automation
+    connectors: Connectors
     data: Data
     housekeeping: Housekeeping
     interface: Interface

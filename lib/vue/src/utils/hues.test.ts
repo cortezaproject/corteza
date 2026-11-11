@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { CONCERN_HUES, HUES, HUE_NAMES, hue, isHue, tile } from './hues'
+import { CONCERN_HUES, HUES, HUE_NAMES, hue, hueForName, isHue, tile } from './hues'
 
 describe('hues', () => {
   it('maps a hue name to its class set', () => {
@@ -55,5 +55,26 @@ describe('hues', () => {
     expect(hues).not.toEqual(expect.arrayContaining(['green']))
     expect(hues).not.toEqual(expect.arrayContaining(['amber']))
     expect(hues).not.toEqual(expect.arrayContaining(['red']))
+  })
+
+  it('fixes a hue to a name, spread over the pickable hues but no state or neutral', () => {
+    expect(hueForName('Acme CRM')).toBe(hueForName('Acme CRM'))
+    const names = [
+      'Acme CRM',
+      'Billing API',
+      'Zapier',
+      'Stripe',
+      'Notion',
+      'Jira',
+      'Slack',
+      'HubSpot',
+    ]
+    const hues = new Set(names.map(hueForName))
+    expect(hues.size).toBeGreaterThan(3)
+    for (const h of hues) {
+      expect(HUE_NAMES).toContain(h)
+      expect(['green', 'amber', 'red', 'slate', 'gray']).not.toContain(h)
+    }
+    expect(HUE_NAMES).toContain(hueForName(''))
   })
 })

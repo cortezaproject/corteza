@@ -5,7 +5,8 @@
       <TaqTile
         :icon="node.data?.icon"
         :fallback="node.type === 'trigger' ? DEFAULT_ICONS.TRIGGER : DEFAULT_ICONS.ACTION"
-        :hue="tileHue"
+        :hue="tile.hue"
+        :connector="tile.connector"
         solid
       />
       <div class="flex-1 min-w-0 min-h-10 flex flex-col justify-center">
@@ -250,7 +251,7 @@ import { computed, inject, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { conditionToShort, opLabels } from '@/sections/taq/utils/taq-parser'
 import TaqTile from '../common/TaqTile.vue'
-import { hueOfHeading, stepHue, triggerHue } from '../../config/categories'
+import { hueOfHeading, stepTile, triggerTile } from '../../config/categories'
 import ConditionBuilder from './condition/ConditionBuilder.vue'
 import EndReturnsForm from './form/EndReturnsForm.vue'
 import FunctionForm from './form/FunctionForm.vue'
@@ -272,12 +273,12 @@ const props = defineProps({
 })
 
 // The selected node's tile, solid as it is on the canvas, in its category's hue.
-const tileHue = computed(() => {
+const tile = computed(() => {
   const data = props.node.data || {}
   if (props.node.type === 'trigger')
-    return triggerHue(data.nodeType, data.resourceType, props.triggers)
-  if (props.node.type === 'branch') return hueOfHeading('automation')
-  return stepHue(data.nodeType, props.functions)
+    return triggerTile(data.nodeType, data.resourceType, props.triggers)
+  if (props.node.type === 'branch') return { hue: hueOfHeading('automation') }
+  return stepTile(data.nodeType, props.functions)
 })
 
 import { provide, toRef } from 'vue'

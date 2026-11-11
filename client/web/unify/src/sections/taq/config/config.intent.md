@@ -26,17 +26,23 @@ category reads the same colour wherever the console shows its concern.
 ## Map
 
 - `categories.js` — `HEADINGS` (Data, Interface, Automation, AI, Access,
-  Providers, Housekeeping, each listing its categories; headings and
+  Providers, Connectors, Housekeeping, each listing its categories; headings and
   categories alike most used first, `byUsage` ordering a heading's categories
   with unlisted ones last by name),
   `CATEGORY_ICONS` (a category's glyph, its resource kind's where it has one),
-  `categoryTile` (heading, hue and glyph of a category), and `stepHue` /
-  `triggerHue` (a canvas node's hue from its catalog entry).
+  `categoryTile` (heading, hue and glyph of a category, or the connector it
+  draws), `categoryKey` (the picker's key, a connector's apart from a built-in
+  of the same name), `connectorOf`, and `stepTile` / `triggerTile` (a canvas
+  node's hue and connector from its catalog entry; `stepHue` / `triggerHue`
+  their hue alone).
 
 ## When changing this
 
 - A category the server adds lands under Automation until it is listed here;
-  one whose steps carry a logo (a connector's) lands under Providers.
+  a connector's (a construct the server sends with a `groupIcon`) lands
+  under Connectors, one category per connector, never merged into a built-in
+  category of the same name. Connectors share Providers' hue; HTTP stays a
+  Provider.
 - Corredor's step sits in the Script category beside Run script: one place
   for running code, two steps.
 - A step's own glyph is the server's `meta.icon`; within a category no two

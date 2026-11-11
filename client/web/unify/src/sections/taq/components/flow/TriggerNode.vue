@@ -22,7 +22,8 @@
           <TaqTile
             :icon="freshNode.data?.icon"
             :fallback="DEFAULT_ICONS.TRIGGER"
-            :hue="tileHue"
+            :hue="tile.hue"
+            :connector="tile.connector"
             :solid="selected"
             data-node-part="icon"
           />
@@ -99,7 +100,7 @@
 
 <script setup>
 import TaqTile from '@/sections/taq/components/common/TaqTile.vue'
-import { triggerHue } from '@/sections/taq/config/categories'
+import { triggerTile } from '@/sections/taq/config/categories'
 import IssueBadge from '@/sections/taq/components/flow/IssueBadge.vue'
 import StepPreviewPopover from '@/sections/taq/components/flow/StepPreviewPopover.vue'
 import { NODE_DIMENSIONS } from '@/sections/taq/utils/flow-constants'
@@ -138,8 +139,8 @@ const freshNode = computed(() => {
 })
 
 // The hue of the node's tile: its category's.
-const tileHue = computed(() =>
-  triggerHue(freshNode.value.data?.nodeType, freshNode.value.data?.resourceType, props.triggers),
+const tile = computed(() =>
+  triggerTile(freshNode.value.data?.nodeType, freshNode.value.data?.resourceType, props.triggers),
 )
 
 // The flow's triggers sit in one row; the add card goes after the rightmost

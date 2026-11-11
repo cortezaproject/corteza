@@ -65,7 +65,12 @@
               :key="category.id"
               class="search-group w-full flex items-center gap-3 px-3 py-1.5 rounded-border text-color"
             >
-              <TaqTile :icon="category.icon" :hue="category.hue" size="sm" />
+              <TaqTile
+                :icon="category.icon"
+                :hue="category.hue"
+                :connector="category.connector"
+                size="sm"
+              />
               <span class="flex-1 font-medium whitespace-normal break-words">
                 {{ category.label }}
               </span>
@@ -91,6 +96,7 @@
               <TaqTile
                 :icon="category.icon"
                 :hue="category.hue"
+                :connector="category.connector"
                 size="sm"
                 :solid="selectedGroup === category.id"
                 lift
@@ -132,6 +138,7 @@
                 <TaqTile
                   :icon="node.icon"
                   :hue="node.hue"
+                  :connector="node.connector"
                   :solid="index === highlighted"
                   :lift="!node.disabled"
                 />
@@ -180,7 +187,7 @@ import {
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TaqTile from '../common/TaqTile.vue'
-import { HEADINGS, byUsage, categoryId, categoryTile } from '../../config/categories'
+import { HEADINGS, byUsage, categoryKey, categoryTile } from '../../config/categories'
 import CTypeChip from '@planetcrust/human-vue/src/components/chip/CTypeChip.vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
 import {
@@ -203,13 +210,6 @@ const emit = defineEmits(['select', 'close'])
 
 const searchQuery = ref('')
 const selectedGroup = ref(null)
-
-// A connector's logo, when a node carries one: its group's or its own.
-function logoOf(node) {
-  if (node.groupIcon) return node.groupIcon
-  if (node.icon && node.icon.type !== 'name') return node.icon
-  return undefined
-}
 
 // Helper to map a trigger to a node format
 function mapTriggerNode(trigger) {
@@ -278,7 +278,7 @@ const functionNodes = computed(() =>
 const pinnedNodes = computed(() => {
   if (props.filterCategory === 'trigger') return []
   return [...branchNodes.value, ...functionNodes.value.filter(n => n.kind === 'iterator')].map(
-    node => ({ ...node, hue: categoryTile(node.group, logoOf(node)).hue }),
+    node => ({ ...node, hue: categoryTile(node.group, node.groupIcon).hue }),
   )
 })
 
@@ -288,12 +288,13 @@ const availableCategories = computed(() => {
 
   const addNodeToGroup = node => {
     const label = node.group || 'System'
-    const id = categoryId(label)
+    const id = categoryKey(label, !!node.groupIcon)
 
     if (!groupsMap[id]) {
-      groupsMap[id] = { id, label, ...categoryTile(label, logoOf(node)), nodes: [] }
+      groupsMap[id] = { id, label, ...categoryTile(label, node.groupIcon), nodes: [] }
     }
-    groupsMap[id].nodes.push({ ...node, hue: groupsMap[id].hue })
+    const group = groupsMap[id]
+    groupsMap[id].nodes.push({ ...node, hue: group.hue, connector: group.connector })
   }
 
   // Populate Triggers (if filterCategory is 'trigger')

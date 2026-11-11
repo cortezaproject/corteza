@@ -4,9 +4,12 @@ import {
   CATEGORY_ICONS,
   HEADINGS,
   byUsage,
+  categoryKey,
   categoryTile,
   headingOf,
   hueOfGroup,
+  stepTile,
+  triggerTile,
 } from './categories'
 
 // The TAQ builder's categories sit under the console's concern headings, each
@@ -74,6 +77,7 @@ describe('TAQ categories', () => {
       'ai',
       'access',
       'providers',
+      'connectors',
       'housekeeping',
     ])
   })
@@ -90,16 +94,51 @@ describe('TAQ categories', () => {
     expect(categoryTile('Branches').icon.value).not.toBe(categoryTile('Workflows').icon.value)
   })
 
-  it('puts a connector under Providers with its own logo, any other new group under Automation', () => {
-    const logo = { type: 'brand', value: 'slack' }
-    expect(categoryTile('Slack', logo)).toEqual({
-      heading: 'providers',
+  it('puts a connector under Connectors with its logo, any other new group under Automation', () => {
+    const logo = { type: 'brand', value: 'gmail' }
+    expect(categoryTile('Gmail', logo)).toEqual({
+      heading: 'connectors',
       hue: CONCERN_HUES.providers,
-      icon: logo,
+      icon: undefined,
+      connector: { name: 'Gmail', logo },
     })
     expect(headingOf('Something new')).toBe('automation')
     expect(categoryTile('Something new').icon).toEqual({ type: 'name', value: 'folder' })
+    expect(categoryTile('Something new').connector).toBeUndefined()
     expect(hueOfGroup(['Records'])).toBe(CONCERN_HUES.data)
     expect(hueOfGroup(undefined)).toBe(CONCERN_HUES.automation)
+  })
+
+  it('keeps a connector apart from a built-in category of the same name', () => {
+    const link = { type: 'name', value: 'link' }
+    expect(categoryTile('Email', link).heading).toBe('connectors')
+    expect(categoryTile('Email').heading).toBe('interface')
+    expect(categoryKey('Email', true)).not.toBe(categoryKey('Email'))
+  })
+
+  it("tiles a connector's step and trigger with the connector, a built-in one without", () => {
+    const gmail = { type: 'brand', value: 'gmail' }
+    const functions = [
+      { ref: 'conn_1_send', groups: ['Gmail'], groupIcon: gmail },
+      { ref: 'emailSend', groups: ['Email'] },
+    ]
+    expect(stepTile('conn_1_send', functions)).toEqual({
+      hue: CONCERN_HUES.providers,
+      connector: { name: 'Gmail', logo: gmail },
+    })
+    expect(stepTile('emailSend', functions)).toEqual({
+      hue: CONCERN_HUES.interface,
+      connector: undefined,
+    })
+    expect(stepTile('gone', functions).hue).toBe(CONCERN_HUES.automation)
+
+    const link = { type: 'name', value: 'link' }
+    const triggers = [
+      { eventType: 'onRow', resourceType: 'conn/2', groups: ['Acme CRM'], groupIcon: link },
+    ]
+    expect(triggerTile('onRow', 'conn/2', triggers).connector).toEqual({
+      name: 'Acme CRM',
+      logo: link,
+    })
   })
 })

@@ -228,3 +228,18 @@ export const hue = (name?: string | null): Hue => (isHue(name) ? HUES[name] : HU
 
 // An icon tile in a hue: filled, with a white glyph.
 export const tile = (name?: string | null): string => hue(name).solid
+
+// The hues a name is spread over when the thing it names has no colour of its
+// own: every pickable hue but the states' and the neutrals.
+const NAME_HUES: HueName[] = HUE_NAMES.filter(
+  n => !['green', 'amber', 'red', 'slate', 'gray'].includes(n),
+)
+
+// The hue fixed to a name, as a connector without a logo is drawn: the same
+// name always lands on the same hue.
+export const hueForName = (name?: string | null): HueName => {
+  const s = name || '?'
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973
+  return NAME_HUES[h % NAME_HUES.length]
+}
