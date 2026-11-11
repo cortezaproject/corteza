@@ -7,8 +7,8 @@ vi.mock('vue-i18n', () => ({
     t: (k, p) =>
       k.endsWith('moreFields')
         ? `+${p.count} more`
-        : k.endsWith('relationTooltip')
-          ? `${p.fields} links to ${p.target}`
+        : k.endsWith('relationLinks')
+          ? `${p.field} links to ${p.target}`
           : k,
   }),
 }))
@@ -128,7 +128,7 @@ describe('FieldChips', () => {
   })
 
   it('draws a relation field in place, blue, with its target in the tooltip', () => {
-    const w = mountChips({ targets: { bbbb: 'Patients' } })
+    const w = mountChips({ targets: { bbbb: { id: '7', name: 'Patients' } } })
     const chips = w.findAll('[data-test-id="t-field"]')
     expect(chips.map(c => c.text())).toEqual(['aaaa', 'bbbb', 'cccc *', 'dddd'])
     const link = chips[1]
@@ -141,5 +141,18 @@ describe('FieldChips', () => {
     expect(chips[0].classes()).toContain('border-surface')
     expect(chips[0].attributes('data-target')).toBeUndefined()
     expect(chips[0].element.dataset.tip).toBe('')
+  })
+
+  it('points at the target while a relation chip is hovered or focused', async () => {
+    const w = mountChips({ targets: { bbbb: { id: '7', name: 'Patients' } } })
+    const [plain, link] = w.findAll('[data-test-id="t-field"]')
+    expect(link.attributes('tabindex')).toBe('0')
+    expect(plain.attributes('tabindex')).toBeUndefined()
+    await link.trigger('mouseenter')
+    await link.trigger('mouseleave')
+    await link.trigger('focus')
+    await link.trigger('blur')
+    await plain.trigger('mouseenter')
+    expect(w.emitted('link-hover')).toEqual([['7'], [''], ['7'], ['']])
   })
 })

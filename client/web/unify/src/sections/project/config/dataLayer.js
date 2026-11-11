@@ -67,14 +67,15 @@ export const kindCount = module => new Set(userFields(module).map(f => f.kind)).
 const fieldLabel = f => f.label || f.name
 
 // The module each Record field of `module` links to, keyed by the field's
-// name: the target's name, or its ID when the module is not in `modules`.
+// name: `{ id, name }`, the name falling back to the ID when the module is not
+// in `modules`.
 export const relationTargets = (module, modules = []) =>
   Object.fromEntries(
     userFields(module)
       .filter(isRelation)
       .map(f => {
         const id = targetModuleID(f)
-        return [f.name, modules.find(m => String(m.moduleID) === id)?.name || id]
+        return [f.name, { id, name: modules.find(m => String(m.moduleID) === id)?.name || id }]
       }),
   )
 

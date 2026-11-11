@@ -9,17 +9,19 @@
         v-for="(f, i) in layer === MEASURE ? fields : shown"
         :key="f.name"
         v-tooltip.bottom="layer === MEASURE ? '' : relationTip(f)"
-        class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
+        class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         :class="[
           chipWrap(layer, i),
           isLink(f) ? LINK : 'border-surface text-color',
           { 'pr-0.5': removable },
         ]"
+        :tabindex="isLink(f) && layer !== MEASURE ? 0 : undefined"
         :title="isLink(f) ? undefined : kindLabelKey(f.kind) ? $t(kindLabelKey(f.kind)) : f.kind"
         :aria-label="isLink(f) && layer !== MEASURE ? relationTip(f) : undefined"
-        :data-target="isLink(f) ? targets[f.name] : undefined"
+        :data-target="isLink(f) ? targets[f.name].name : undefined"
         :data-measure="layer === MEASURE ? 'chip' : undefined"
         :data-test-id="layer === MEASURE ? undefined : `${testId}-field`"
+        v-on="isLink(f) && layer !== MEASURE ? linkEvents(f) : {}"
       >
         <i
           :class="[kindIcon(f.kind), isLink(f) ? LINK_ICON : 'text-muted-color']"
@@ -65,8 +67,10 @@ import { kindIcon, kindLabelKey } from '../../config/dataLayer'
 import { fitChips } from '../../utils/fitChips'
 
 // A module's fields as square chips, each with its kind's icon and a mark when
-// required; a field named in `targets` (field name → module name) is a
-// relation, filled blue like RelationChip with its target in the tooltip.
+// required; a field named in `targets` (field name → `{ id, name }` of the
+// module it links to) is a relation, filled blue like RelationChip, naming its
+// target in the tooltip and emitting `link-hover` with the target's ID while
+// hovered or focused, then with ''.
 // They wrap, up to `max`; `oneLine` keeps them to the one line the width
 // allows instead. Either way the last chip counts the fields left out and
 // lists them in its tooltip. Removable, each chip carries a remove control
@@ -80,7 +84,7 @@ const props = defineProps({
   testId: { type: String, required: true },
 })
 
-defineEmits(['remove'])
+const emit = defineEmits(['remove', 'link-hover'])
 
 const { t } = useI18n()
 
@@ -108,12 +112,17 @@ const LINK_ICON = BLUE.text
 const isLink = f => f.name in props.targets
 const relationTip = f =>
   isLink(f)
-    ? t(
-        'project.console.dataLayer.relationTooltip',
-        { target: props.targets[f.name], fields: f.label || f.name },
-        1,
-      )
+    ? t('project.console.dataLayer.relationLinks', {
+        field: f.label || f.name,
+        target: props.targets[f.name].name,
+      })
     : ''
+
+const linkEvents = f => {
+  const on = () => emit('link-hover', props.targets[f.name].id)
+  const off = () => emit('link-hover', '')
+  return { mouseenter: on, focus: on, mouseleave: off, blur: off }
+}
 
 const moreLabel = n => t('project.console.dataLayer.moreFields', { count: n })
 

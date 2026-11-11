@@ -374,6 +374,14 @@ drive('a Relation field points at another module and counts as a relation', asyn
     'Module 2 has none',
     (await linkTargets(page, tid(`dl-card-${second}`), 'dl-card-field')).length === 0,
   )
+  const linked = id => page.raw.locator(tid(`dl-card-${id}`)).getAttribute('data-linked')
+  await page.raw.locator(`${card} ${tid('dl-card-field')}[data-target="Module 2"]`).hover()
+  check(
+    'hovering Counsellor lights up Module 2',
+    (await linked(second)) === 'target' && (await linked(first)) === 'source',
+  )
+  await page.raw.mouse.move(1, 1)
+  check('leaving it clears the light', (await linked(second)) === null)
 })
 
 drive('a Select field takes options, and a field is deleted after confirmation', async page => {

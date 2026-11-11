@@ -44,7 +44,7 @@
         :value="pending ? [] : paged"
         data-key="moduleID"
         row-hover
-        :row-class="() => 'cursor-pointer'"
+        :row-class="m => `cursor-pointer ${LINK_ROW[linkState(m)] || ''}`"
         :pt="LIST_PT"
         data-test-id="dl-table"
         @row-click="open($event.data.moduleID)"
@@ -79,6 +79,7 @@
               :fields="userFields(m)"
               :targets="relationTargets(m, modules)"
               test-id="dl-row"
+              @link-hover="to => pointAt(m, to)"
             />
             <span v-else class="text-sm text-muted-color">
               {{ $t('project.console.dataLayer.noFieldsShort') }}
@@ -132,6 +133,9 @@
         :icon="identityOf(m).icon"
         :hue="identityOf(m).hue"
         clickable
+        :tile="linkState(m) === 'target' ? 'solid' : 'soft'"
+        :class="LINK_CARD[linkState(m)]"
+        :data-linked="linkState(m) || undefined"
         :data-test-id="`dl-card-${m.moduleID}`"
         @click="open(m.moduleID)"
       >
@@ -152,6 +156,7 @@
             :targets="relationTargets(m, modules)"
             one-line
             test-id="dl-card"
+            @link-hover="to => pointAt(m, to)"
           />
           <span v-else class="mt-auto" data-test-id="dl-card-excerpt">
             {{ $t('project.console.dataLayer.noFields') }}
@@ -273,6 +278,28 @@ const shown = computed(() =>
 
 const pages = useClientPages(shown, { resetOn: () => query.value })
 const paged = pages.rows
+
+// A hovered or focused relation chip points at the module it links to: that
+// card is outlined with a filled tile, or its row tinted with a bar, and the
+// rest but the chip's own module fade. Only while the target is in view;
+// otherwise nothing changes.
+const pointing = ref(null)
+const pointAt = (m, to) => (pointing.value = to ? { from: String(m.moduleID), to } : null)
+const linkState = m => {
+  const p = pointing.value
+  if (!p || !paged.value.some(x => String(x.moduleID) === p.to)) return ''
+  const id = String(m.moduleID)
+  return id === p.to ? 'target' : id === p.from ? 'source' : 'other'
+}
+const LINK_CARD = {
+  target: 'ring-2 ring-blue-500',
+  other: 'opacity-50 transition-opacity',
+}
+const LINK_ROW = {
+  target:
+    '[&>td]:bg-blue-50 dark:[&>td]:bg-blue-950/40 [&>td:first-child]:shadow-[inset_3px_0_0_theme(colors.blue.500)]',
+  other: 'opacity-50 transition-opacity',
+}
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {
