@@ -168,19 +168,20 @@ func MountSiteAssets(r chi.Router, base string) {
 
 		codeSnippets := service.CurrentSettings.CodeSnippets
 
-		snippetScripts := ""
+		// Each snippet is parsed on its own, so one left unclosed ends with it.
+		var scriptsAttrs []scriptAttrs
 		for _, snippet := range codeSnippets {
-			if snippet.Enabled {
-				snippetScripts += snippet.Script
+			if !snippet.Enabled {
+				continue
 			}
-		}
 
-		doc, err := html.Parse(strings.NewReader(snippetScripts))
-		if err != nil {
-			log.Fatal(err)
-		}
+			doc, err := html.Parse(strings.NewReader(snippet.Script))
+			if err != nil {
+				log.Fatal(err)
+			}
 
-		scriptsAttrs := traverseScriptsNode(doc)
+			scriptsAttrs = append(scriptsAttrs, traverseScriptsNode(doc)...)
+		}
 
 		//create a javascript array of objects
 		snippetScriptsJson, err := json.Marshal(scriptsAttrs)

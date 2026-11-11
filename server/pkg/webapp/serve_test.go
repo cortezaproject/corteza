@@ -1,7 +1,9 @@
 package webapp
 
 import (
+	"encoding/json"
 	"net/http/httptest"
+	"regexp"
 	"testing"
 
 	"github.com/crusttech/human/server/system/service"
@@ -79,4 +81,34 @@ func TestMountSiteAssets(t *testing.T) {
 	css := get("/custom.css")
 	req.Equal(200, css.Code)
 	req.Equal("text/css", css.Header().Get("Content-Type"))
+}
+
+func TestCodeSnippetsParsedApart(t *testing.T) {
+	req := require.New(t)
+
+	current := &types.AppSettings{}
+	req.NoError(types.SettingValueSet{{
+		Name: types.CodeSnippetsSettingName,
+		Value: sqlxtypes.JSONText(`[
+			{"id":"1","name":"unclosed","script":"<script>window.a=1","enabled":true},
+			{"id":"2","name":"after","script":"<script>window.b=1</script>","enabled":true}
+		]`),
+	}}.KV().Decode(current))
+
+	prev := service.CurrentSettings
+	service.CurrentSettings = current
+	t.Cleanup(func() { service.CurrentSettings = prev })
+
+	r := chi.NewRouter()
+	MountSiteAssets(r, "/")
+
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest("GET", "/code-snippets.js", nil))
+
+	m := regexp.MustCompile(`const snippetScripts = (.*);`).FindStringSubmatch(rec.Body.String())
+	req.Len(m, 2)
+
+	var scripts []scriptAttrs
+	req.NoError(json.Unmarshal([]byte(m[1]), &scripts))
+	req.Equal([]scriptAttrs{{"content": "window.a=1"}, {"content": "window.b=1"}}, scripts)
 }
