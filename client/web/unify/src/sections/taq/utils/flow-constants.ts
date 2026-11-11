@@ -33,6 +33,9 @@ export function getTriggerMeta(eventType: string, _resourceType?: string): { ico
   }
 }
 
+// The gap between the rightmost trigger and the Add trigger card beside it
+export const ADD_TRIGGER_GAP = 48
+
 export const NODE_DIMENSIONS = {
   // Default node dimensions
   WIDTH: 300,

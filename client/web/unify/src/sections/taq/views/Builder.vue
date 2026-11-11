@@ -589,7 +589,13 @@
 <script setup>
 import { Background } from '@vue-flow/background'
 import { VueFlow, getRectOfNodes, useVueFlow } from '@vue-flow/core'
-import { FIT_MIN_ZOOM, fitViewport } from '@/sections/taq/utils/fit-viewport'
+import {
+  FIT_MAX_ZOOM,
+  FIT_MIN_ZOOM,
+  FIT_OPEN_MAX_ZOOM,
+  fitViewport,
+  withAddTrigger,
+} from '@/sections/taq/utils/fit-viewport'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 
@@ -730,7 +736,7 @@ onNodesInitialized(() => {
   editor.setNodeHeights(renderedHeights())
   if (!hasInitiallyFit) {
     hasInitiallyFit = true
-    nextTick(fitToScreen)
+    nextTick(fitOnOpen)
   }
 })
 
@@ -966,10 +972,28 @@ const overlayRef = ref(null)
 const canvasRef = ref(null)
 
 function fitToScreen() {
+  fitInto(FIT_MAX_ZOOM)
+}
+
+function fitOnOpen() {
+  fitInto(FIT_OPEN_MAX_ZOOM)
+}
+
+function fitInto(maxZoom) {
   const box = canvasRef.value?.getBoundingClientRect()
   const nodes = getNodes.value
   if (!box?.width || !box?.height || !nodes.length) return
-  const bounds = getRectOfNodes(nodes)
+  const triggers = nodes.filter(n => n.type === 'trigger')
+  const last = triggers.reduce(
+    (a, b) => ((b.position?.x ?? 0) > (a.position?.x ?? 0) ? b : a),
+    triggers[0],
+  )
+  const bounds = withAddTrigger(
+    getRectOfNodes(nodes),
+    !editor.readOnly.value && last
+      ? { x: last.computedPosition?.x ?? last.position.x, width: last.dimensions?.width || 0 }
+      : undefined,
+  )
   if (!bounds.width || !bounds.height) return
 
   const cards = [...(overlayRef.value?.children || [])]
@@ -980,12 +1004,16 @@ function fitToScreen() {
     .filter(left => left > box.left)
 
   setViewport(
-    fitViewport(bounds, {
-      width: box.width,
-      height: box.height,
-      top: Math.max(0, ...cards.map(r => r.bottom - box.top)),
-      right: Math.max(0, ...panels.map(left => box.right - left)),
-    }),
+    fitViewport(
+      bounds,
+      {
+        width: box.width,
+        height: box.height,
+        top: Math.max(0, ...cards.map(r => r.bottom - box.top)),
+        right: Math.max(0, ...panels.map(left => box.right - left)),
+      },
+      maxZoom,
+    ),
     { duration: 150 },
   )
 }
@@ -1381,7 +1409,7 @@ watch(
       nextTick(() => {
         setTimeout(() => {
           if (!hasInitiallyFit) {
-            fitToScreen()
+            fitOnOpen()
             hasInitiallyFit = true
           }
         }, 100)

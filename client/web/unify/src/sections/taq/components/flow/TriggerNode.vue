@@ -103,7 +103,7 @@ import TaqTile from '@/sections/taq/components/common/TaqTile.vue'
 import { triggerTile } from '@/sections/taq/config/categories'
 import IssueBadge from '@/sections/taq/components/flow/IssueBadge.vue'
 import StepPreviewPopover from '@/sections/taq/components/flow/StepPreviewPopover.vue'
-import { NODE_DIMENSIONS } from '@/sections/taq/utils/flow-constants'
+import { ADD_TRIGGER_GAP, NODE_DIMENSIONS } from '@/sections/taq/utils/flow-constants'
 import { DEFAULT_ICONS } from '@planetcrust/human-js/src/automation/types/icon'
 import { Handle, Position } from '@vue-flow/core'
 import { computed, inject, ref } from 'vue'
@@ -126,7 +126,6 @@ const props = defineProps({
 
 const emit = defineEmits(['delete', 'replace', 'add-trigger'])
 
-const ADD_TRIGGER_GAP = 48
 const { t } = useI18n()
 const nodeRef = ref(null)
 const menuRef = ref()
