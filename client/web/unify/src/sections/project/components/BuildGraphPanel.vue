@@ -1,11 +1,11 @@
 <template>
   <Teleport to="#app-main" :disabled="!wide">
     <aside
-      class="absolute z-20 flex flex-col overflow-hidden bg-surface border border-surface rounded-xl shadow-xl"
+      class="graph-panel absolute z-20 flex flex-col overflow-hidden bg-surface border border-surface rounded-xl shadow-xl"
       :class="
         wide
           ? 'top-0 inset-x-2 bottom-2 lg:inset-x-4 lg:bottom-4'
-          : 'inset-y-0 right-0 max-lg:left-0 lg:w-4/5 lg:min-w-[32rem] lg:max-w-[72rem]'
+          : 'inset-y-0 right-0 max-lg:left-0 lg:w-[50vw] lg:min-w-[32rem] lg:max-w-full'
       "
       :aria-label="t('project.console.graph.title')"
       data-test-id="dependency-graph"
@@ -72,7 +72,10 @@
         <span class="flex-1" />
         <Button
           :label="t('project.console.graph.fit')"
+          :aria-label="t('project.console.graph.fit')"
+          v-tooltip.bottom="t('project.console.graph.fit')"
           icon="pi pi-expand"
+          class="graph-fit"
           severity="secondary"
           outlined
           size="small"
@@ -81,7 +84,7 @@
         />
       </div>
 
-      <div class="flex-1 min-h-0 flex max-lg:flex-col">
+      <div class="graph-body flex-1 min-h-0 flex flex-col">
         <div class="flex-1 min-h-[20rem] min-w-0 flex flex-col p-3">
           <CLoadingState v-if="loading" fill />
           <CEmptyState v-else-if="!graph.nodes.length">
@@ -102,7 +105,7 @@
         </div>
         <div
           v-if="!loading && graph.nodes.length"
-          class="shrink-0 lg:w-80 overflow-y-auto border-surface max-lg:border-t lg:border-l p-4"
+          class="graph-detail shrink-0 overflow-y-auto border-surface p-4"
         >
           <GraphDetail
             :graph="visible"
@@ -201,3 +204,35 @@ const open = node => {
 onMounted(load)
 watch(() => props.project.projectID, load)
 </script>
+
+<style scoped>
+/* A narrow panel stacks the detail under the map, so the map keeps the
+   panel's width; a wide one puts it in a column beside. */
+.graph-panel {
+  container-type: inline-size;
+}
+
+.graph-detail {
+  max-height: 40%;
+  border-top-width: 1px;
+}
+
+@container (max-width: 47.99rem) {
+  .graph-fit :deep(.p-button-label) {
+    display: none;
+  }
+}
+
+@container (min-width: 64rem) {
+  .graph-body {
+    flex-direction: row;
+  }
+
+  .graph-detail {
+    width: 20rem;
+    max-height: none;
+    border-top-width: 0;
+    border-left-width: 1px;
+  }
+}
+</style>

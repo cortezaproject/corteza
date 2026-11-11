@@ -27,6 +27,20 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
+    <Button
+      v-if="project && hasGraph"
+      class="self-center"
+      severity="secondary"
+      outlined
+      size="small"
+      :aria-label="$t('project.console.graph.title')"
+      :aria-pressed="graphOpen ? 'true' : 'false'"
+      data-test-id="dependency-graph-open"
+      @click="graphOpen = !graphOpen"
+    >
+      <i class="pi pi-sitemap" />
+      <span class="max-lg:hidden">{{ $t('project.console.graph.title') }}</span>
+    </Button>
     <OperationsMenu v-if="project" :desk-route="deskRoute" :compliance-route="complianceRoute" />
     <ViewMenu
       v-if="project"
@@ -60,7 +74,18 @@
         @select-queue="goQueue"
       />
 
-      <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
+      <div
+        class="relative flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4"
+        data-test-id="section-pane"
+      >
+        <!-- The dependency graph opens over the section, its header included -->
+        <BuildGraphPanel
+          v-if="graphOpen && hasGraph"
+          v-model:wide="graphWide"
+          :project="project"
+          :section="sectionKey"
+          @close="graphOpen = false"
+        />
         <!-- Drawn once the section's code is in, so its header, toolbar and body
              arrive in one frame -->
         <template v-if="bodyReady">
@@ -75,21 +100,22 @@
             :lead="paneLead?.text || headerLead"
             :named="solo"
           >
-            <template v-if="(showViews && !phone) || hasGraph" #actions>
+            <template v-if="phone ? hasGraph : showViews" #actions>
+              <!-- A phone's top bar has no tools, so the graph opens from here -->
               <Button
-                v-if="hasGraph"
+                v-if="phone && hasGraph"
                 :label="$t('project.console.graph.title')"
                 icon="pi pi-sitemap"
                 severity="secondary"
                 outlined
                 size="small"
                 :aria-pressed="graphOpen ? 'true' : 'false'"
-                data-test-id="dependency-graph-open"
+                data-test-id="dependency-graph-open-phone"
                 @click="graphOpen = !graphOpen"
               />
               <CSegmented
+                v-if="!phone && showViews"
                 option-value="key"
-                v-if="showViews && !phone"
                 :model-value="view"
                 :options="viewOptions"
                 test-id="view"
@@ -110,13 +136,6 @@
           </PaneHeader>
 
           <div class="relative flex-1 min-h-0 flex flex-col">
-            <BuildGraphPanel
-              v-if="graphOpen && hasGraph"
-              v-model:wide="graphWide"
-              :project="project"
-              :section="sectionKey"
-              @close="graphOpen = false"
-            />
             <div
               class="flex-1 min-h-0 overflow-auto"
               :class="
