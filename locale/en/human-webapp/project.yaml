@@ -3135,7 +3135,6 @@ console:
     search: Search resources
     access: End-user roles and end-users
     fit: Fit to view
-    pick: Pick a resource on the map to see what it uses and what uses it.
     uses: 'Uses · {count}'
     usedBy: 'Used by · {count}'
     none:
@@ -3170,8 +3169,6 @@ console:
       role: All end-user roles
       user: All end-users
     problems:
-      title: Broken links
-      none: No resource in this project has a broken link.
       count: 'No problems | 1 problem | {count} problems'
       missing: 'Points to something this version does not hold: {kind} {target} · {reason}'
       runtime: 'Points to something known only while it runs: {kind} · {reason}'

@@ -59,16 +59,12 @@
           :label="t('project.console.graph.access')"
           test-id="dependency-graph-access"
         />
-        <button
-          type="button"
-          class="rounded-full"
+        <CPill
+          :tone="problemCount ? 'negative' : 'positive'"
           data-test-id="dependency-graph-problems"
-          @click="selected = null"
         >
-          <CPill :tone="problemCount ? 'negative' : 'positive'">
-            {{ t('project.console.graph.problems.count', { count: problemCount }, problemCount) }}
-          </CPill>
-        </button>
+          {{ t('project.console.graph.problems.count', { count: problemCount }, problemCount) }}
+        </CPill>
         <span class="flex-1" />
         <Button
           :label="t('project.console.graph.fit')"
@@ -104,12 +100,12 @@
           />
         </div>
         <div
-          v-if="!loading && graph.nodes.length"
+          v-if="!loading && selectedNode"
           class="graph-detail shrink-0 overflow-y-auto border-surface p-4"
         >
           <GraphDetail
             :graph="visible"
-            :selected="selectedNode ? selected : null"
+            :selected="selected"
             :project-id="String(project.projectID)"
             @select="selected = $event"
             @open="open"

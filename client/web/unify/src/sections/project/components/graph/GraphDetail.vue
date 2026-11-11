@@ -68,31 +68,6 @@
         </button>
       </section>
     </template>
-
-    <template v-else>
-      <p class="m-0 text-sm text-muted-color">{{ t(`${G}.pick`) }}</p>
-      <section class="flex flex-col gap-0.5" data-test-id="dependency-detail-all-problems">
-        <h4 class="m-0 mb-1 text-[0.7rem] font-semibold uppercase tracking-wider text-muted-color">
-          {{ t(`${G}.problems.title`) }}
-        </h4>
-        <p v-if="!problemNodes.length" class="m-0 text-xs text-muted-color">
-          {{ t(`${G}.problems.none`) }}
-        </p>
-        <button
-          v-for="n in problemNodes"
-          :key="n.id"
-          type="button"
-          class="flex items-center gap-2 rounded-md px-1.5 py-1 text-left text-[0.8rem] text-color hover:bg-emphasis"
-          @click="$emit('select', n.id)"
-        >
-          <CIconTile :icon="`pi ${n.icon}`" :hue="n.hue" size="xs" />
-          <span class="flex-1 min-w-0 whitespace-normal break-words">{{ n.name }}</span>
-          <span class="shrink-0 text-[0.7rem] font-bold text-red-700 dark:text-red-300">
-            {{ t(`${G}.problems.count`, { count: n.problems.length }, n.problems.length) }}
-          </span>
-        </button>
-      </section>
-    </template>
   </div>
 </template>
 
@@ -104,7 +79,6 @@ import { neighbours, openTarget } from '../../config/resourceGraph'
 
 // Beside the map: the selected resource, where it is edited, its broken
 // links, what it uses and what uses it, each with the reason for the link.
-// With nothing selected, every resource with a broken link.
 const props = defineProps({
   graph: { type: Object, required: true },
   selected: { type: String, default: null },
@@ -127,8 +101,6 @@ const lists = computed(() => {
     { key: 'usedBy', items: usedBy },
   ]
 })
-
-const problemNodes = computed(() => props.graph.nodes.filter(n => n.problems.length))
 
 const sectionLabel = section => t(`${G}.sections.${section}`)
 
