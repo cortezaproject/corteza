@@ -128,7 +128,22 @@
             </template>
           </Button>
 
-          <TieredMenu ref="profileMenu" :model="profileMenuItems" popup />
+          <TieredMenu ref="profileMenu" :model="profileMenuItems" popup>
+            <template #item="{ item, props: itemProps, hasSubmenu }">
+              <a v-bind="itemProps.action" :href="item.url" :target="item.target || undefined">
+                <span v-if="item.icon" v-bind="itemProps.icon" />
+                <span v-bind="itemProps.label">{{ item.label }}</span>
+                <CCount
+                  v-if="item.badge"
+                  :value="item.badge"
+                  tone="attention"
+                  class="ml-auto"
+                  data-profile-item-badge
+                />
+                <span v-if="hasSubmenu" v-bind="itemProps.submenuicon" class="pi pi-angle-right" />
+              </a>
+            </template>
+          </TieredMenu>
         </div>
       </div>
     </div>
@@ -143,6 +158,7 @@ import { userAvatarColors, userAvatarSrc, userDisplayName } from '../../utils/av
 import CAvatar from '../avatar/CAvatar.vue'
 import { useUserStore } from '../../stores/useUserStore'
 import CNotificationButton from '../notifications/CNotificationButton.vue'
+import CCount from '../chip/CCount.vue'
 import CAgentSidebarButton from '../agent/CAgentSidebarButton.vue'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 import { openTint } from '../../utils/resourceKinds'
@@ -184,6 +200,8 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  // Profile-menu items after the built-in ones; one may carry `badge`, a count
+  // shown as a pill after its label.
   customProfileItems: {
     type: Array,
     default: () => [],

@@ -1996,41 +1996,6 @@
       "doc": "client/web/unify/src/sections/compose/components/Record/Record.intent.md",
       "t": "2026-10-27"
     },
-    "client/web/unify/src/sections/compose/components/Reminders/ReminderEdit.vue": {
-      "h": "88121cf3c02d",
-      "doc": "client/web/unify/src/sections/compose/components/Reminders/Reminders.intent.md",
-      "t": "2026-10-27"
-    },
-    "client/web/unify/src/sections/compose/components/Reminders/ReminderList.vue": {
-      "h": "f5d888a967e2",
-      "doc": "client/web/unify/src/sections/compose/components/Reminders/Reminders.intent.md",
-      "t": "2026-10-27"
-    },
-    "client/web/unify/src/sections/compose/components/Reminders/ReminderManager.vue": {
-      "h": "1e0a70a39006",
-      "doc": "client/web/unify/src/sections/compose/components/Reminders/Reminders.intent.md",
-      "t": "2026-08-13"
-    },
-    "client/web/unify/src/sections/compose/components/Reminders/ReminderSidebar.vue": {
-      "h": "5081d18a874f",
-      "doc": "client/web/unify/src/sections/compose/components/Reminders/Reminders.intent.md",
-      "t": "2026-08-13"
-    },
-    "client/web/unify/src/sections/compose/components/Reminders/ReminderToastBody.vue": {
-      "h": "be0cdbd14070",
-      "doc": "client/web/unify/src/sections/compose/components/Reminders/Reminders.intent.md",
-      "t": "2026-11-11"
-    },
-    "client/web/unify/src/sections/compose/components/Reminders/ReminderToastHost.test.js": {
-      "h": "71f57f357458",
-      "doc": "client/web/unify/src/sections/compose/components/Reminders/Reminders.intent.md",
-      "t": "2026-11-11"
-    },
-    "client/web/unify/src/sections/compose/components/Reminders/ReminderToastHost.vue": {
-      "h": "e0d07b44fb6d",
-      "doc": "client/web/unify/src/sections/compose/components/Reminders/Reminders.intent.md",
-      "t": "2026-11-11"
-    },
     "client/web/unify/src/sections/compose/components/Translator/CTranslatorButton.vue": {
       "h": "5dcfacd819c3",
       "doc": "client/web/unify/src/sections/compose/components/Translator/Translator.intent.md",
@@ -2204,11 +2169,6 @@
     "client/web/unify/src/sections/compose/stores/record.test.ts": {
       "h": "268a0841b807",
       "doc": "client/web/unify/src/sections/compose/stores/stores.intent.md",
-      "t": "2026-08-13"
-    },
-    "client/web/unify/src/sections/compose/stores/reminder.js": {
-      "h": "34850d40e30e",
-      "doc": "client/web/unify/src/sections/compose/stores/reminder.intent.md",
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/compose/stores/translator.ts": {
@@ -5751,15 +5711,20 @@
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-11-09"
     },
+    "lib/vue/src/components/navigation/CTopbar.profileItems.test.ts": {
+      "h": "46b5f09ac966",
+      "doc": "lib/vue/src/components/navigation/navigation.intent.md",
+      "t": "2026-11-11"
+    },
     "lib/vue/src/components/navigation/CTopbar.version.test.ts": {
       "h": "6dabd5dd739e",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-10-01"
     },
     "lib/vue/src/components/navigation/CTopbar.vue": {
-      "h": "7f7c2a62e7f4",
+      "h": "d8b703f1f004",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-11"
     },
     "lib/vue/src/components/navigation/index.ts": {
       "h": "929828136c25",
