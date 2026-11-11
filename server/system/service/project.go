@@ -354,6 +354,11 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 	// status change means publishing or branching, both of which have their own
 	// endpoints and their own permissions.
 
+	// A version's own details change only while it is the draft.
+	if res.Status != types.ProjectStatusDraft {
+		return ProjectLockedErr(ctx, svc.store, res, "system:project", "system")
+	}
+
 	if upd.Handle != res.Handle {
 		if err := svc.uniqueCheck(ctx, upd); err != nil {
 			return err

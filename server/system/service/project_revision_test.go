@@ -381,9 +381,10 @@ func TestCreateRevision_ChainCanBeRevisedRepeatedly(t *testing.T) {
 
 // TestProjectStatusIsNotClientWritable locks the other half of the split: a
 // live project could be flipped back to draft with a plain update, which
-// unlocked its schema for editing while its records were live. Status is now
-// written only by the lifecycle endpoints, and archiving — the one status
-// change a user makes directly — has its own field.
+// unlocked its schema for editing while its records were live. Status is
+// written only by the lifecycle endpoints, a live project refuses a plain
+// update outright, and archiving — the one status change a user makes
+// directly — has its own field.
 func TestProjectStatusIsNotClientWritable(t *testing.T) {
 	svc, s := newTestProjectRevisionService(t)
 	ctx := context.Background()
@@ -394,9 +395,21 @@ func TestProjectStatusIsNotClientWritable(t *testing.T) {
 	upd.Status = types.ProjectStatusDraft
 	upd.Meta.Short = "renamed"
 
+	_, err := svc.Update(ctx, &upd)
+	require.Error(t, err, "a live project refuses a plain update")
+	stored, err := store.LookupProjectByID(ctx, s, p.ID)
+	require.NoError(t, err)
+	require.Equal(t, types.ProjectStatusActive, stored.Status, "update must not move the lifecycle")
+	require.Empty(t, stored.Meta.Short)
+
+	draft, err := svc.CreateRevision(ctx, p.ID)
+	require.NoError(t, err)
+	upd = *draft
+	upd.Status = types.ProjectStatusActive
+	upd.Meta.Short = "renamed"
 	got, err := svc.Update(ctx, &upd)
 	require.NoError(t, err)
-	require.Equal(t, types.ProjectStatusActive, got.Status, "update must not move the lifecycle")
+	require.Equal(t, types.ProjectStatusDraft, got.Status, "a draft's update must not publish it")
 	require.Equal(t, "renamed", got.Meta.Short, "the rest of the update still applies")
 
 	archived, err := svc.Archive(ctx, p.ID)

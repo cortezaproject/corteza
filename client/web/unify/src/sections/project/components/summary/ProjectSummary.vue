@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-3 lg:gap-4" data-test-id="project-summary">
-    <CNotice v-if="!canEdit" tone="neutral" data-test-id="summary-read-only">
+    <CNotice v-if="editable && !canEdit" tone="neutral" data-test-id="summary-read-only">
       {{ $t(`${S}.readOnly`) }}
     </CNotice>
 
@@ -246,9 +246,11 @@ import SaveStatus from '../shared/SaveStatus.vue'
 // Setup › Project Summary: the version's name, description, domain, tile and
 // labels; its role under the GDPR and its Data Protection Officer, picked
 // from the members holding that role; and its quality management system.
-// Edited on any version the person may update, each version on its own.
+// Edited on the draft by whoever may update the project; any other version
+// reads only.
 const props = defineProps({
   project: { type: Object, required: true },
+  editable: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
 })
 
@@ -261,7 +263,7 @@ const store = useConsoleStore()
 const paneToolbar = inject('projectPaneToolbar', null)
 const paneActions = inject('projectPaneActions', null)
 
-const canEdit = computed(() => !!props.project.canUpdateProject)
+const canEdit = computed(() => props.editable && !!props.project.canUpdateProject)
 
 const tab = ref('details')
 const tabs = computed(() => SUMMARY_TABS.map(key => ({ key, label: t(`${S}.tabs.${key}`) })))

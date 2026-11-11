@@ -19,7 +19,19 @@ func TestProjectSummaryFieldsRoundTripAndBranch(t *testing.T) {
 
 	p := seedRevisionProject(t, s, "project-summary-roundtrip")
 
-	upd := *p
+	// A new draft starts from its parent's Summary.
+	p.Meta.Domain = "Finance"
+	p.Meta.Privacy = &types.ProjectPrivacy{GdprRole: "controller", DpoEmail: "dpo@example.com"}
+	p.Meta.Qms = "QUALITY MANAGEMENT SYSTEM"
+	require.NoError(t, store.UpdateProject(ctx, s, p))
+	draft, err := svc.CreateRevision(ctx, p.ID)
+	require.NoError(t, err)
+	require.Equal(t, "Finance", draft.Meta.Domain)
+	require.Equal(t, "dpo@example.com", draft.Meta.Privacy.DpoEmail)
+	require.Equal(t, "QUALITY MANAGEMENT SYSTEM", draft.Meta.Qms)
+
+	// Only the draft edits it.
+	upd := *draft
 	upd.Meta.Domain = "Procurement · ERP"
 	upd.Meta.Privacy = &types.ProjectPrivacy{
 		GdprRole:   "controller",
@@ -28,16 +40,16 @@ func TestProjectSummaryFieldsRoundTripAndBranch(t *testing.T) {
 		DpoPhone:   "+31 20 555 0142",
 		DpoAddress: "Keizersgracht 241, Amsterdam",
 	}
-	upd.Meta.Qms = "QUALITY MANAGEMENT SYSTEM"
+	upd.Meta.Qms = "QUALITY MANAGEMENT SYSTEM, revised"
 
 	got, err := svc.Update(ctx, &upd)
 	require.NoError(t, err)
 
-	stored, err := store.LookupProjectByID(ctx, s, p.ID)
+	stored, err := store.LookupProjectByID(ctx, s, draft.ID)
 	require.NoError(t, err)
 	require.Equal(t, "Procurement · ERP", stored.Meta.Domain)
 	require.Equal(t, *upd.Meta.Privacy, *stored.Meta.Privacy)
-	require.Equal(t, "QUALITY MANAGEMENT SYSTEM", stored.Meta.Qms)
+	require.Equal(t, "QUALITY MANAGEMENT SYSTEM, revised", stored.Meta.Qms)
 	require.NotNil(t, stored.Meta.QmsUpdatedAt, "a QMS change is stamped")
 	require.Equal(t, editor.ID, stored.Meta.QmsUpdatedBy)
 
@@ -52,13 +64,6 @@ func TestProjectSummaryFieldsRoundTripAndBranch(t *testing.T) {
 	require.Equal(t, editor.ID, got.Meta.QmsUpdatedBy)
 	require.NotNil(t, got.Meta.QmsUpdatedAt)
 	require.True(t, stamp.Equal(*got.Meta.QmsUpdatedAt))
-
-	// A new draft starts from its parent's Summary.
-	draft, err := svc.CreateRevision(ctx, p.ID)
-	require.NoError(t, err)
-	require.Equal(t, "Finance", draft.Meta.Domain)
-	require.Equal(t, "dpo@example.com", draft.Meta.Privacy.DpoEmail)
-	require.Equal(t, "QUALITY MANAGEMENT SYSTEM", draft.Meta.Qms)
 }
 
 func TestProjectSummaryRefusesAnUnknownGdprRole(t *testing.T) {
@@ -66,10 +71,12 @@ func TestProjectSummaryRefusesAnUnknownGdprRole(t *testing.T) {
 	ctx := context.Background()
 
 	p := seedRevisionProject(t, s, "project-summary-gdpr")
+	draft, err := svc.CreateRevision(ctx, p.ID)
+	require.NoError(t, err)
 
-	upd := *p
+	upd := *draft
 	upd.Meta.Privacy = &types.ProjectPrivacy{GdprRole: "overlord"}
-	_, err := svc.Update(ctx, &upd)
+	_, err = svc.Update(ctx, &upd)
 	require.Error(t, err)
 
 	upd.Meta.Privacy.GdprRole = "joint-controller"

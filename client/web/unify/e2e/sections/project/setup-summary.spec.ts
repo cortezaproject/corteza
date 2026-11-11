@@ -4,9 +4,9 @@ import { removeProject } from './_members'
 
 // Setup › Project Summary (components/summary/ProjectSummary): a version's
 // own name, description, domain and tile, its GDPR role and Data Protection
-// Officer, and its quality management system. Each version keeps its own, and
-// the landing shows a chain's live version. Edit is gone from the landing:
-// Summary is where a project's details change.
+// Officer, and its quality management system. Each version keeps its own, only
+// the draft edits them, and the landing shows a chain's live version. Edit is
+// gone from the landing: Summary is where a project's details change.
 //
 // One chain (live v1, draft v2) with a member holding the DPO role is made
 // through the API; a second project is made through the landing's dialog.
@@ -117,12 +117,26 @@ test.describe.serial('Setup › Project Summary', () => {
     await expect(card(page)).toContainText(V1)
     await expect(card(page)).not.toContainText(`${V1} v2`)
 
-    // The live version is edited too, and the landing follows it.
+    // The live version reads only: the version's lock, no Save, no rights notice.
     await open(page, liveID)
-    await byTestId(page, 'summary-name').fill(`${V1} live`)
-    await save(page)
-    await page.goto('/projects')
-    await expect(card(page)).toContainText(`${V1} live`)
+    await expect(byTestId(page, 'read-only-note')).toBeVisible()
+    await expect(byTestId(page, 'summary-name')).toBeDisabled()
+    await expect(byTestId(page, 'summary-save')).toHaveCount(0)
+    await expect(byTestId(page, 'summary-read-only')).toHaveCount(0)
+  })
+
+  test('the API refuses to change a live version', async ({ api }) => {
+    const live = await api.system('projectRead', { projectID: liveID })
+    await expect(
+      api.system('projectUpdate', {
+        projectID: liveID,
+        handle: live.handle,
+        config: live.config,
+        meta: { ...live.meta, short: `${V1} live` },
+        updatedAt: live.updatedAt,
+      }),
+    ).rejects.toThrow(/read-only|draft/i)
+    expect((await api.system('projectRead', { projectID: liveID })).meta.short).toBe(V1)
   })
 
   test('privacy and the quality management system are kept', async ({ page }) => {
