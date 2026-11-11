@@ -30,7 +30,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Send Email from Template",
 			Description: "Send an email whose body is a rendered template — pick a template to render here with variables, or drag in a rendered result from an earlier step.",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "envelope"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "file-export"},
 		},
 
 		Parameters: []*atypes.Param{

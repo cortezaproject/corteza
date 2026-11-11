@@ -61,7 +61,7 @@ func (h ngAttachmentHandler) Lookup() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Find Attachment",
 			Description: "Find the attachment on a record's file field",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "paperclip"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "search"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -202,7 +202,7 @@ func (h ngAttachmentHandler) Create() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Create Attachment from Upload",
 			Description: "Upload a file and output it as an attachment",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "paperclip"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "upload"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -264,7 +264,7 @@ func (h ngAttachmentHandler) CreateFromStep() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Create Attachment from Step",
 			Description: "Turn an earlier step's content into an attachment",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "paperclip"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "file-plus"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -342,7 +342,7 @@ func (h ngAttachmentHandler) Delete() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Delete Attachment",
 			Description: "Delete an attachment",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "paperclip"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "trash"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -392,7 +392,7 @@ func (h ngAttachmentHandler) OpenOriginal() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Open Attachment",
 			Description: "Open and read attachment content",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "paperclip"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "external-link"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -481,7 +481,7 @@ func (h ngAttachmentHandler) OpenPreview() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Preview Attachment",
 			Description: "Generate a preview of an attachment",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "paperclip"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "eye"},
 		},
 
 		Parameters: []*atypes.Param{

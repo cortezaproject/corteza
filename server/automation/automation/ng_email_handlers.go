@@ -43,7 +43,7 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Send Email",
 			Description: "Send and configure an email message. Combines functionality of Message, Setting properties, and Sending.",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "envelope"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "send"},
 		},
 
 		Parameters: []*atypes.Param{

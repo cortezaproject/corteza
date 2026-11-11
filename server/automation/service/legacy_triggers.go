@@ -193,7 +193,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "After Chatbot Step",
 				Description: "Triggered after a chatbot scenario step completes. steps contains state from all steps including the current one.",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "comments"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "reply"},
 			},
 			Properties: chatbotStepProperties(),
 		},
@@ -217,7 +217,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "Interval",
 				Description: "Triggered on interval",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "refresh"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "calendar-clock"},
 			},
 			Segments: []types.ConstructSegment{{
 				Sections: []types.ConstructSection{{
@@ -278,7 +278,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "Before Record Create",
 				Description: "Triggered before record is created",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "database"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "plus"},
 			},
 			Properties:  recordProperties(),
 			Segments:    recordSegments(),
@@ -291,7 +291,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "After Record Create",
 				Description: "Triggered after record is created",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "database"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "plus"},
 			},
 			Properties:  recordProperties(),
 			Segments:    recordSegments(),
@@ -304,7 +304,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "Before Record Update",
 				Description: "Triggered before record is updated",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "database"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "pencil"},
 			},
 			Properties:  recordProperties(),
 			Segments:    recordSegments(),
@@ -317,7 +317,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "After Record Update",
 				Description: "Triggered after record is updated",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "database"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "pencil"},
 			},
 			Properties:  recordProperties(),
 			Segments:    recordSegments(),
@@ -330,7 +330,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "Before Record Delete",
 				Description: "Triggered before record is deleted",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "database"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "trash"},
 			},
 			Properties:  recordProperties(),
 			Segments:    recordSegments(),
@@ -343,7 +343,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "After Record Delete",
 				Description: "Triggered after record is deleted",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "database"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "trash"},
 			},
 			Properties:  recordProperties(),
 			Segments:    recordSegments(),
@@ -356,7 +356,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "Before Record Undelete",
 				Description: "Triggered before record is undeleted",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "database"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "undo"},
 			},
 			Properties:  recordProperties(),
 			Segments:    recordSegments(),
@@ -369,7 +369,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "After Record Undelete",
 				Description: "Triggered after record is undeleted",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "database"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "undo"},
 			},
 			Properties:  recordProperties(),
 			Segments:    recordSegments(),
@@ -382,7 +382,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "Before User Create",
 				Description: "Triggered before user is created",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "users"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-plus"},
 			},
 			Properties:  userProperties(),
 			Segments:    userSegments(),
@@ -395,7 +395,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "After User Create",
 				Description: "Triggered after user is created",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "users"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-plus"},
 			},
 			Properties:  userProperties(),
 			Segments:    userSegments(),
@@ -408,7 +408,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "Before User Update",
 				Description: "Triggered before user is updated",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "users"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-edit"},
 			},
 			Properties:  userProperties(),
 			Segments:    userSegments(),
@@ -421,7 +421,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "After User Update",
 				Description: "Triggered after user is updated",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "users"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-edit"},
 			},
 			Properties:  userProperties(),
 			Segments:    userSegments(),
@@ -434,7 +434,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "Before User Delete",
 				Description: "Triggered before user is deleted",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "users"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-minus"},
 			},
 			Properties:  userProperties(),
 			Segments:    userSegments(),
@@ -447,7 +447,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "After User Delete",
 				Description: "Triggered after user is deleted",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "users"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "user-minus"},
 			},
 			Properties:  userProperties(),
 			Segments:    userSegments(),
@@ -460,7 +460,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "Before User Suspend",
 				Description: "Triggered before user is suspended",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "users"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "ban"},
 			},
 			Properties:  userProperties(),
 			Segments:    userSegments(),
@@ -473,7 +473,7 @@ func init() {
 			Meta: &types.ConstructTriggerMeta{
 				Short:       "After User Suspend",
 				Description: "Triggered after user is suspended",
-				Icon:        &types.NgAutomationIcon{Type: "name", Value: "users"},
+				Icon:        &types.NgAutomationIcon{Type: "name", Value: "ban"},
 			},
 			Properties:  userProperties(),
 			Segments:    userSegments(),

@@ -51,7 +51,7 @@ func (h ngLoopHandler) Sequence() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Count",
 			Description: "Iterate from first to last by step",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "refresh"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "sort-numeric-up"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -172,7 +172,7 @@ func (h ngLoopHandler) Do() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "While",
 			Description: "Iterate while condition is true",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "refresh"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "replay"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -239,7 +239,7 @@ func (h ngLoopHandler) Each() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Each",
 			Description: "Iterate over items in a collection",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "refresh"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "list"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -296,7 +296,7 @@ func (h ngLoopHandler) Lines() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Lines",
 			Description: "Iterate over lines of a string",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "refresh"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "align-left"},
 		},
 
 		Parameters: []*atypes.Param{

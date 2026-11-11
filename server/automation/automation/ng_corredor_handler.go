@@ -46,7 +46,7 @@ func (h ngCorredorHandler) Exec() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Run Corredor script",
 			Description: "Run a manual Corredor server script and return what it returns",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "code"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "file-edit"},
 		},
 
 		Parameters: []*atypes.Param{

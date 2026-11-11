@@ -47,7 +47,7 @@ func (h ngHttpRequestHandler) Send() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Send HTTP Request",
 			Description: "Sends HTTP requests",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "link"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "globe"},
 		},
 
 		Parameters: []*atypes.Param{

@@ -70,7 +70,7 @@ func (h ngRecordsHandler) Lookup() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Find Record",
 			Description: "Lookup record by ID",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "database"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "search"},
 		},
 
 		Labels: map[string]string{"compose": "step,workflow", "record": "step,workflow"},
@@ -257,7 +257,7 @@ func (h ngRecordsHandler) Create() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Create Record",
 			Description: "Add new record to module",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "database"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "plus"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -480,7 +480,7 @@ func (h ngRecordsHandler) Each() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Each Record",
 			Description: "Iterate over records matching a query",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "refresh"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "table"},
 		},
 
 		Labels: map[string]string{"compose": "step,workflow", "record": "step,workflow"},
@@ -833,7 +833,7 @@ func (h ngRecordsHandler) Delete() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Delete Record",
 			Description: "Delete a record by ID",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "database"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "trash"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -1022,7 +1022,7 @@ func (h ngRecordsHandler) Update() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Update Record",
 			Description: "Update an existing record",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "database"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "pencil"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -1413,7 +1413,7 @@ func (h ngRecordsHandler) First() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Find Oldest Record",
 			Description: "Find the oldest record in a module",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "database"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "sort-amount-up-alt"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -1549,7 +1549,7 @@ func (h ngRecordsHandler) Last() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Find Newest Record",
 			Description: "Find the newest record in a module",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "database"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "sort-amount-down"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -1742,7 +1742,7 @@ func (h ngRecordsHandler) Clone() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Clone Record",
 			Description: "Creates a copy of an existing record",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "database"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "clone"},
 		},
 
 		Parameters: []*atypes.Param{

@@ -183,7 +183,7 @@ func (h ngAgentHandler) Continue() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Continue Conversation",
 			Description: "Continue an existing agent conversation",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "sparkles"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "comment"},
 			Weight:      2,
 		},
 

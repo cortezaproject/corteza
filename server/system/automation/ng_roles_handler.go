@@ -41,7 +41,7 @@ func (h ngRolesHandler) Lookup() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Find Role",
 			Description: "Look up a role by ID or handle",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "users"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "search"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -106,7 +106,7 @@ func (h ngRolesHandler) AddMember() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Add Role Member",
 			Description: "Add a user to a role",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "users"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "user-plus"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -175,7 +175,7 @@ func (h ngRolesHandler) RemoveMember() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Remove Role Member",
 			Description: "Remove a user from a role",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "users"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "user-minus"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -244,7 +244,7 @@ func (h ngRolesHandler) Create() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Create Role",
 			Description: "Create a new role",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "users"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "plus"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -305,7 +305,7 @@ func (h ngRolesHandler) Update() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Update Role",
 			Description: "Update an existing role",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "users"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "pencil"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -358,7 +358,7 @@ func (h ngRolesHandler) Delete() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Delete Role",
 			Description: "Delete a role",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "users"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "trash"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -410,7 +410,7 @@ func (h ngRolesHandler) Archive() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Archive Role",
 			Description: "Archive a role",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "users"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "inbox"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -462,7 +462,7 @@ func (h ngRolesHandler) Unarchive() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Unarchive Role",
 			Description: "Unarchive a role",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "users"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "replay"},
 		},
 
 		Parameters: []*atypes.Param{

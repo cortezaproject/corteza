@@ -49,7 +49,7 @@ func (h ngNotificationHandler) SendRecord() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Send Record Notification",
 			Description: "Sends a notification that links to a specific record",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "bell"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "megaphone"},
 		},
 
 		Parameters: []*atypes.Param{

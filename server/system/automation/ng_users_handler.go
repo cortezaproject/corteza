@@ -50,7 +50,7 @@ func (h ngUsersHandler) Lookup() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Find User",
 			Description: "Look up a user by ID, email, or handle",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "user"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "search"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -121,7 +121,7 @@ func (h ngUsersHandler) Create() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Create User",
 			Description: "Create a new user account",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "user"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "user-plus"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -196,7 +196,7 @@ func (h ngUsersHandler) Update() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Update User",
 			Description: "Update an existing user account",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "user"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "user-edit"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -296,7 +296,7 @@ func (h ngUsersHandler) Delete() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Delete User",
 			Description: "Delete a user account",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "user"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "user-minus"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -354,7 +354,7 @@ func (h ngUsersHandler) Suspend() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Suspend User",
 			Description: "Suspend a user account",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "user"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "ban"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -412,7 +412,7 @@ func (h ngUsersHandler) Unsuspend() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Unsuspend User",
 			Description: "Reactivate a suspended user account",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "user"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "check-circle"},
 		},
 
 		Parameters: []*atypes.Param{

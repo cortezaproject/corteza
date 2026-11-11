@@ -66,7 +66,7 @@ func (h ngTemplatesHandler) Lookup() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Find Template",
 			Description: "Look up a template by ID or handle",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "file"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "search"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -131,7 +131,7 @@ func (h ngTemplatesHandler) Search() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Search Templates",
 			Description: "Search templates with filters",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "file"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "filter"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -221,7 +221,7 @@ func (h ngTemplatesHandler) Create() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Create Template",
 			Description: "Create a new template",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "file"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "file-plus"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -304,7 +304,7 @@ func (h ngTemplatesHandler) Update() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Update Template",
 			Description: "Update an existing template",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "file"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "pencil"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -357,7 +357,7 @@ func (h ngTemplatesHandler) Delete() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Delete Template",
 			Description: "Delete a template",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "file"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "trash"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -409,7 +409,7 @@ func (h ngTemplatesHandler) Render() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Render Template",
 			Description: "Render a template with given variables",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "file"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "eye"},
 		},
 
 		Parameters: []*atypes.Param{

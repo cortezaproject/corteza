@@ -38,7 +38,7 @@ func (h ngRemindersHandler) Lookup() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Find Reminder",
 			Description: "Look up a reminder by ID",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "clock"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "search"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -106,7 +106,7 @@ func (h ngRemindersHandler) Search() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Search Reminders",
 			Description: "Search reminders with filters",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "clock"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "filter"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -200,7 +200,7 @@ func (h ngRemindersHandler) Create() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Create Reminder",
 			Description: "Create a new reminder",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "clock"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "calendar-plus"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -265,7 +265,7 @@ func (h ngRemindersHandler) Update() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Update Reminder",
 			Description: "Update an existing reminder",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "clock"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "pencil"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -343,7 +343,7 @@ func (h ngRemindersHandler) Dismiss() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Dismiss Reminder",
 			Description: "Dismiss a reminder",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "clock"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "check"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -446,7 +446,7 @@ func (h ngRemindersHandler) Delete() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Delete Reminder",
 			Description: "Delete a reminder",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "clock"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "calendar-times"},
 		},
 
 		Parameters: []*atypes.Param{

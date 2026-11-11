@@ -37,7 +37,7 @@ func (h ngLogHandler) Debug() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Log Debug",
 			Description: "Write a debug-level log message",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "list"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "wrench"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -82,7 +82,7 @@ func (h ngLogHandler) Info() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Log Info",
 			Description: "Write an info-level log message",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "list"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "info-circle"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -127,7 +127,7 @@ func (h ngLogHandler) Warn() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Log Warning",
 			Description: "Write a warning-level log message",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "list"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "exclamation-triangle"},
 		},
 
 		Parameters: []*atypes.Param{
@@ -172,7 +172,7 @@ func (h ngLogHandler) Error() atypes.ConstructFunction {
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Log Error",
 			Description: "Write an error-level log message",
-			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "list"},
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "times-circle"},
 		},
 
 		Parameters: []*atypes.Param{
