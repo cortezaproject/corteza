@@ -60,8 +60,8 @@ console:
     text: Your project roles do not include read access to this section. A project owner can change that in the role's permission matrix under Setup, Members.
     inline: Restricted for your role
   changeLog:
-    lead: 'Every configuration change recorded against {version} of this project, most recent first.'
-    leadReadOnly: 'Every configuration change recorded against {version} of this project, most recent first. This version is read-only; open the draft to make changes.'
+    lead: "Every configuration change recorded against {version}, most recent first."
+    leadReadOnly: "Every configuration change recorded against {version}, which is read-only."
     search: Search the change log…
     loadFailed: The change log could not be loaded.
     count: 'No changes | 1 change | {count} changes'
@@ -145,7 +145,7 @@ console:
       memberAdd: 'Added "{name}" to the end-user role "{role}"'
       memberRemove: 'Removed "{name}" from the end-user role "{role}"'
   eventLog:
-    lead: 'Everything recorded against {version} of this project, most recent first: configuration and operations alike, failures included.'
+    lead: "Everything recorded against {version} of this project, failures included."
     search: Search the events on this page…
     refresh: Load the latest events
     loadFailed: The event log could not be loaded.
@@ -230,7 +230,7 @@ console:
         project-dpia: DPIA
         project-submission: compliance submission
   publishFlow:
-    lead: '{version} replaces {live} as the live project. Check what changes, decide what happens to the live data, get every gate signed, then put it live.'
+    lead: "{version} replaces {live} as the live project once every gate is signed."
     leadFirst: '{version} is the first version of this project. Get every gate signed, then put it live.'
     changelog: See what was changed in this version
     notDraft: Only a draft can be published. Open the draft from the version button to publish it.
@@ -320,9 +320,9 @@ console:
       open: Open the live project
   approvals:
     lead:
-      one: The approval-gate requests raised on this version that you may see — the ones you sent, and the ones addressed to a role you hold. Open one to sign it or send it back.
-      all: The approval-gate requests raised on every version of this project that you may see — the ones you sent, and the ones addressed to a role you hold. Open one to sign it or send it back.
-      every: The approval-gate requests raised on every version of every project you can see — the ones you sent, and the ones addressed to a role you hold. Open one to sign it or send it back.
+      one: "The approval-gate requests on this version sent by you or addressed to your roles."
+      all: "The approval-gate requests on every version sent by you or addressed to your roles."
+      every: "The approval-gate requests on every project sent by you or addressed to your roles."
     count: 'No requests | 1 request | {count} requests'
     search: Search requests…
     loadFailed: The requests could not be loaded.
@@ -424,7 +424,7 @@ console:
       yoursAlone: You sent this request, so you cannot decide it for this role, and nobody else holds it. Name another holder in "Project roles and members".
       shared: Any one holder can decide
   signoff:
-    lead: What {stage} needs signed before this version of {project} can be published, and who signs it. A gate on one of its sections is signed on that section.
+    lead: "What {stage} needs signed before this version goes live, and who signs it."
     loadFailed: The sign-off for this stage could not be loaded.
     none: '{stage} carries no approval gate on this version. Which stages and sections need a sign-off is set in Setup › Approval Gates.'
     sections:
@@ -436,7 +436,7 @@ console:
       record: The sign-off record of {gate}
       signs: 'Signers: {roles} · {needs}'
   gates:
-    lead: Nothing on {project} reaches production until every gate below is signed for the version as it stands. Who may ask for a sign-off and who may give one is set on each role in "Project roles and members".
+    lead: "The gates to sign before this version of {project} goes live."
     counts: '{signed} of {total} gates signed'
     kind:
       stage: Category gate · blocks publication
@@ -757,18 +757,18 @@ console:
     features:
       featureRequests: Requests for new or changed capability. Accepted ones become backlog in the Draft.
     privacy:
-      subjectAccess: Requests under GDPR Articles 15 to 22 other than erasure and rectification — access, restriction, portability and objection.
+      subjectAccess: "Access, restriction, portability and objection requests under GDPR Articles 15 to 22."
       erasure: GDPR Art. 16–17 requests.
-      breach: Possible personal data breaches. The authority is told within 72 hours if notification is required.
-      complaints: Complaints about how personal data is handled. Under UK DPA 2018 s.164A each is acknowledged within 30 days.
+      breach: "Possible personal data breaches, reported within 72 hours where required."
+      complaints: "Complaints about personal data handling, acknowledged within 30 days (UK DPA 2018)."
     tasks:
       operationalTasks: Planned and follow-up work.
     reviews:
       oversightReviews: Scheduled human-oversight samples and audits.
       postIncidentReviews: Opened automatically when a major incident is resolved.
     backlog:
-      correctiveActions: Actions that stop an incident, breach or review finding happening again. Each runs to a due date.
-      fixes: Problem fixes and changes made in the Draft version. A fix in the Draft passes through its approval gates.
+      correctiveActions: "Actions that stop an incident, breach or finding recurring, each with a due date."
+      fixes: "Fixes and changes made in the Draft, each passing through its approval gates."
       workItems: Specific pieces of work a request needs before it can be resolved.
   version:
     label: Version
@@ -792,8 +792,8 @@ console:
     add: Add a new project
     none: No projects yet. A project holds one product or application — its data, pages, automations and agents — from its first draft to publication. Start one with a name and a short description.
     blurb:
-      projects: Every project is one product or application, walked through six stages from Setup to Comply. Open one to continue where it stands, or start a new one.
-      members: Everyone who holds a role on at least one project, the roles they hold, and whether their account is active.
+      projects: "Each project is one product or application, taken from Setup to Comply in six stages."
+      members: "Everyone with a role on a project, the roles they hold and whether they are active."
     scopes:
       mine: My projects
       all: All projects
@@ -2305,12 +2305,12 @@ console:
       deadlines: Deadlines
       gaps: Evidence gaps
     leads:
-      overview: "What {project} owes its regulators: its records under each regime, how much of each is sourced, and what is due."
-      overviewNone: "What a project owes its regulators: its records under each regime, how much of each is sourced, and what is due."
+      overview: "What {project} owes its regulators: its records and what is due."
+      overviewNone: "What a project owes its regulators: its records under each regime, and what is due."
       regime: "{count} record · {todo} needing attention. A record opens in Comply. | {count} records · {todo} needing attention. A record opens in Comply."
       deadlines: Nothing is past its date. What is coming, soonest first.
       deadlinesLate: "{count} record is past its date. Overdue first, then what is coming. | {count} records are past their date. Overdue first, then what is coming."
-      gaps: "Items {'@'}Human could not source from the project, the records with the most first. A person writes and accepts each one before the record can go out."
+      gaps: "Items {'@'}Human could not source, most first; a person writes and accepts each one."
     pick:
       title: Pick a project
       text: Compliance shows one project at a time. Pick the project in the top bar to see what it owes its regulators.
@@ -2389,7 +2389,7 @@ console:
         emergencyHours: 'Emergency change decision target: {from} → {to}'
       approvals:
         title: Approval decision targets
-        lead: Gate approvals are changes, not incidents, so they run to a decision target per change type rather than the P1–P4 policy. The clock stops when every approver has decided or one sends the request back. A new target applies to requests raised after it.
+        lead: "The decision target for gate approvals, per change type."
         normal: Normal change
         emergency: Emergency change
         types: Change types
@@ -2397,7 +2397,7 @@ console:
           normal: Every approver the gate names must approve. One send-back returns it to the sender to revise and resend.
           emergency: The same approvers decide it, to the shorter target. The person raising the request picks it.
       intake:
-        lead: How requests filed outside the desk — by a rule, an agent, the API or an automation — are triaged before anyone works them.
+        lead: "How requests filed outside the desk are triaged before anyone works them."
         title: Triage advisor
         hint: An AI model reads each request as it arrives in Triage and recommends its queue, impact, urgency and who should work it, with why. Nothing changes until a person accepts the recommendation or classifies the request themselves.
         'on': Recommend how to triage each request
@@ -2420,7 +2420,7 @@ console:
           permits: "A project that does not permit the provider gets no recommendation; its requests say why. A project permits providers in its Setup › AI Providers."
           usage: The tokens each recommendation uses are recorded against the request's project, as triage.
       sla:
-        lead: The service levels every request is raised with. A change applies to requests raised after it, and to an open request whose priority or queue changes; the others keep the targets they started with. A new warning share applies to every open request at once.
+        lead: "The service levels every request is raised with."
         matrix: Impact × urgency
         matrixHint: Every request's priority comes from this table. A changed cell applies to new requests and to any request that is reclassified; an open request keeps the priority it has.
         matrixAxes: Impact ↓ Urgency →
@@ -2451,11 +2451,11 @@ console:
           statutory_72h: GDPR Art. 33(1) — a personal data breach is notified to the supervisory authority within 72 hours of becoming aware of it, unless it is unlikely to result in a risk to people; a later notification gives the reasons for the delay. The clock never stops.
           due_date: Corrective actions, fixes and work items run to the due date set on each item.
       log:
-        lead: Every save of the desk settings, newest first, with who made it, when, what it changed and why.
+        lead: "Every save of the desk settings, newest first, with who, when, what and why."
         empty: Nothing in the desk settings has been changed yet.
         why: 'Why: {reason}'
       queues:
-        lead: Who owns each queue, and when the way it is worked is next reviewed. The queue's page shows both.
+        lead: "Who owns each queue, and when the way it is worked is next reviewed."
         queue: Queue
         owner: Owner
         review: Next review
@@ -2474,8 +2474,8 @@ console:
       currentVersion: Current version
     eventLogPick: Pick a project above to see its event log.
     leads:
-      my: Everything you work, as its assignee or a collaborator, across the projects and categories you can see, the nearest service level first.
-      approvals: Gate requests raised on the picked project, on every version, and where each one stands.
+      my: "Everything you work as assignee or collaborator, the nearest service level first."
+      approvals: "Gate requests on the picked project, across its versions, and where each one stands."
     emptyMine: Nothing open here is assigned to you or has you as a collaborator.
     emptyWatching: You are not watching anything open here. Open a request and choose Watch to follow it.
     emptyNearBreach: Nothing open here has used 75% of its service level target or gone past it.
@@ -7370,7 +7370,7 @@ console:
       Geometry: Location
   # Setup › AI Providers: the LLM providers a project's agents may run on.
   aiProviders:
-    blurb: Every AI provider this project's agents may run on, and the Project AI a new agent starts on. Build › Agents can only choose from the providers ticked here, and an agent is refused when it names any other.
+    blurb: "The AI providers this project's agents may run on, and the default for a new agent."
     count: '{permitted} of {total} permitted'
     title: Production AI providers
     lead: Choose every provider this project may use in production. Pick as many as you like — each agent can run on a different one, and a second provider is what keeps the application working when the first fails.
@@ -7617,7 +7617,7 @@ console:
       deletion:
         label: Deletion
   infraProviders:
-    blurb: The infrastructure this project runs on, and where its backups are held. Every entry is this project's own declaration; a backup on the same environment as production is not continuity.
+    blurb: "The infrastructure this project runs on, and where its backups are held."
     count: 'No environment runs production | {count} environment runs production | {count} environments run production'
     title: Permitted infrastructure and continuity
     lead: Declare every environment this project runs on or keeps its backups on, with its region. Tick the ones that run production.
@@ -7703,7 +7703,7 @@ console:
   # (the project's own configured connections of them).
   connections:
     permits:
-      blurb: Add the pre-built systems this project may connect to from a TAQ automation. The Connections step in Build can only choose from what is added here, so leave out anything nobody has agreed to yet.
+      blurb: "The pre-built systems this project's TAQ automations may connect to."
       count: '{permitted} of {total} added'
       noDescription: No description given for this connector.
       missing: An administrator has removed this connector from the instance, so nothing in this project can use it. It stays on this project until you remove it.
@@ -7845,50 +7845,50 @@ console:
     changelog: Change log
     signoff: Sign-off
   leads:
-    summary: "The details {project} was created with, its standing under the GDPR and its quality management system. Each version keeps its own: a change here changes only the version you are on."
-    members: The roles a person can hold on {project}, what each one may do, and who holds it. One person may hold several roles here, and a different role on another project.
+    summary: "The details of {project}, its GDPR standing and its quality system."
+    members: "The roles on {project}, what each one may do, and who holds them."
     gates: Which changes need a sign-off before they take effect, and from whom.
     signoff: What this stage needs signed before the draft can be published, and who signs it.
-    auth: How people prove who they are on this project — the organisation's sign-in policy, which every project shares.
-    encryption: "How this project's data is protected in transit and at rest — reported by the {'@'}Human server, or declared by your organisation where the server cannot see it."
-    aiProviders: The AI providers this project's agents may run on, and the Project AI a new agent starts on.
+    auth: "How people sign in to this project, under the organisation's shared sign-in policy."
+    encryption: "How this project's data is protected in transit and at rest."
+    aiProviders: "The AI providers this project's agents may run on, and the default for a new agent."
     infraProviders: The infrastructure this project runs on, and where its backups are held.
-    clients: "The auth clients this project's interfaces and outside systems sign in through: the platform's shared client for Pages and Custom apps, and one each for External Forms, Progressive web apps and the outside systems that call the project."
-    cdn: The only external hosts custom code in this project may load files from. Each entry says what the CDN is, why it is needed, what it serves, whether what it serves is an AI system, and who approved it. Anything not listed here is blocked by the project's content security policy.
-    labels: The labels this project's resources can carry, with a name, a colour and an icon. Its own labels are made here and stay in this project; the global ones come from Admin › Labels and can be used everywhere.
-    connections: Connect the external systems and data sources this project draws on. Pick one from the catalogue and enter its credentials so later steps can reuse it.
-    history: "Every session an MCP client — Claude Desktop, Claude Code, a Claude.ai connector — opened against the {'@'}Human MCP server for this project: who authorised it, which tools it called, what changed, and where it is recorded. The server records tool calls, not the chat around them. Each new session opens a new card."
-    policies: The written policies this project is governed by. Draft them here, number their clauses, and keep each one tied to the project version it applies to.
-    sensitiveData: One entry per kind of sensitive data this project touches — what it is, whose it is, why it is processed, every place it appears, and how it is handled.
-    privacyNotice: The notice every end-user reads and acknowledges before they use the application, written from the sensitive data register. Acknowledging it is not consent. Publishing a new version asks everyone to acknowledge it again. One notice, shared by Policies and Risk and Govern and by every version of the project.
-    riskScenarios: What could go wrong, or go right, for the people this project affects. Drafted here from the policies and the project's purpose, re-evaluated in Govern; one shared register.
-    agents: Add the AI agents that act within this project. Name each one here, then configure its behaviour, model and access in the agent builder.
-    dataLayer: Define the modules (data tables) that hold your project's data, along with the fields on each. Everything in Build, Govern and Manage resolves back to what is defined here.
-    automations: Automate record actions and background jobs. TAQs fire on events and schedules and are built in the automation builder; workflows are flows of steps drawn in the workflow editor.
-    chatbots: Add the conversational chatbots for this project. Name each one here, then design its scenarios, styling and channels in the chatbot builder.
-    customApp: A single-file web app served inside the project's sandbox, built by Claude from the project's data.
-    externalForms: "Forms built outside {'@'}Human. Public or sign-in, each one reaches {'@'}Human through an auth client, meets the security controls for its access type, keeps its source here and names who maintains it."
-    pwa: "Progressive web apps built outside {'@'}Human. Each one signs its users in through an {'@'}Human auth client, encrypts what it stores, keeps its source here and names who maintains it."
-    pages: The screens people see in this application. The tree is the app's menu, in the order shown; a page marked Hidden stays out of the menu and is reached through a link or button, or, for a record page, by opening one of its module's records.
-    roles: Define the access roles for this project and the people in each. You grant every role its resource permissions in the next step.
-    permissions: What each end-user role may do in the running application — open it, work with the records in each module, view pages, use agents and chatbots, and run automations. Pick a records capability with the switch, then allow or deny it per role — on every record, or only on the records each person owns — and open a module to hide single fields from a role. Building and changing the application is not granted here.
-    users: The people who use this application, and the access role each one holds. A user without a role can sign in and see nothing.
-    guide: The written guide for the people who use this project day to day — what each page is for, who may do what, and the steps to follow when something needs a human.
-    knowledgeBases: Every body of reference material this project's AI retrieves from — what it holds, where it comes from, how it is used, who owns it and when it is reviewed. The same records appear on each AI system built on their modules.
-    dpia: A Data Protection Impact Assessment covers one processing operation under GDPR Art. 35 — a named set of this project's resources that together process personal data for one purpose. Unlike an AI System, a process does not need to contain an AI Agent. Classify each process to see whether a DPIA is required.
-    aiSystems: An AI System is the unit the EU AI Act regulates — a named set of this project's resources that work together for one intended purpose. Define them here before documenting each one.
-    runtimeEnforcement: Every agentic turn is inspected before it reaches the screen. A term on an enforcement’s blacklist means the output is blocked, or the agent is asked to rethink it — and either way the enforcement is logged under its own title, with the flagged terms as metadata.
-    monitoringRules: A monitoring rule watches the log for the pattern of events that would tell you a risk scenario is materialising. Every rule belongs to one risk scenario; a scenario may have as many rules as it needs.
-    residualRisk: What remains after the controls in this project are applied and their limits are taken into account, calculated per harm scenario and for the system as a whole.
-    my: Everything you work, as its assignee or a collaborator, across the categories you can see, the nearest service level first.
-    watching: Requests you follow but do not work on. When one changes status, is reassigned or is resolved, you get a notification.
-    triage: Requests filed by a monitoring rule, an agent, the API or an automation, waiting for a person to confirm them as filed or to classify them. A request someone raises on the desk is classified as it is raised.
-    nearBreach: Every open request you can see whose first response or resolution has used 75% or more of its target, or gone past it, the most urgent first. Paused requests are left out until their clock runs again.
+    clients: "The auth clients this project's interfaces and outside systems sign in through."
+    cdn: "The only external hosts custom code in this project may load files from."
+    labels: "The labels this project's resources can carry: its own and the global ones."
+    connections: "The external systems and data sources this project draws on, with their credentials."
+    history: "Every MCP client session opened on this project, who authorised it and what changed."
+    policies: "The written policies this project is governed by, clause by clause, per version."
+    sensitiveData: "Each kind of sensitive data this project touches, whose it is and how it is handled."
+    privacyNotice: "The notice every end-user reads and acknowledges before using the application."
+    riskScenarios: "What could go wrong, or go right, for the people this project affects."
+    agents: "The AI agents that act within this project, each configured in the agent builder."
+    dataLayer: "The modules (data tables) and fields that hold this project's data."
+    automations: "The TAQs and workflows that act on this project's records, events and schedules."
+    chatbots: "The chatbots of this project, each designed in the chatbot builder."
+    customApp: "A single-file web app in the project's sandbox, built by Claude from its data."
+    externalForms: "Forms built outside {'@'}Human, each signing in through an auth client."
+    pwa: "Progressive web apps built outside {'@'}Human, each signing in through an auth client."
+    pages: "The screens of this application; the tree is its menu, in the order shown."
+    roles: "The access roles for this project and the people in each."
+    permissions: "What each end-user role may do in the running application, module by module."
+    users: "The people who use this application and the access role each one holds."
+    guide: "The written guide for the people who use this project day to day."
+    knowledgeBases: "The reference material this project's AI retrieves from, its owner and its review."
+    dpia: "Data Protection Impact Assessments, one per processing operation under GDPR Art. 35."
+    aiSystems: "The AI Systems the EU AI Act regulates: this project's resources grouped by purpose."
+    runtimeEnforcement: "Checks on every agentic turn that block, or send back, output with flagged terms."
+    monitoringRules: "Rules that watch the log for the events showing a risk scenario is materialising."
+    residualRisk: "The risk left once this project's controls apply, per harm scenario and overall."
+    my: "Everything you work as assignee or collaborator, the nearest service level first."
+    watching: "Requests you follow but do not work on; you are notified when one changes."
+    triage: "Requests filed by a rule, an agent, the API or an automation, waiting for a person."
+    nearBreach: "Open requests at 75% or more of their service-level target, the most urgent first."
     major: Incidents at Critical priority. One raised here starts at Critical.
-    board: Every open request, by who is working it, its status or its priority. Drag one to another column to hand it to another member of its project, or to change its status. Priority comes from impact and urgency, changed on the request.
-    overview: Every queue on the desk and how it is holding against its service level, counting the requests you can read, with the share of the last 30 days' resolved requests that met it. Below, every open request whose clock has warned or escalated, the most urgent first, and who was told.
-    deskSettings: "How the desk runs: its service levels, its queues and who works each one, the approval matrix, the channels requests arrive by, the projects it serves, its members, and the change log of all of it."
-    eventLog: Everything recorded against this version of the project, configuration and operations alike, failures included.
+    board: "Every open request by assignee, status or priority; drag one to hand it on."
+    overview: "Every queue on the desk and how it is holding against its service level."
+    deskSettings: "How the desk runs: service levels, queues, approvals, channels, projects, members."
+    eventLog: "Everything recorded against this version of the project, failures included."
     incidents: Something went wrong in production and somebody has to respond.
     features: Requested changes to what the system does.
     privacy: Requests and obligations about personal data.
@@ -7896,9 +7896,9 @@ console:
     reviews: Periodic checks that what was promised is still true.
     approvals: Gate requests raised on this project, and where each one stands.
     backlog: Everything filed but not yet scheduled.
-    euAiAct: The EU AI Act reports and records this catalogue covers, generated from what is already recorded in Policies, Build, Govern and Manage.
-    iso42001: The documented information ISO/IEC 42001 asks an AI management system to hold, drafted from what this project already records.
-    uk: One evidence record per evidence area, tagged with the UK principle it serves and the regulator that would ask for it.
-    gdpr: The records the GDPR asks a controller to hold that this catalogue covers, drafted from what Policies, Build, Govern and Manage already record.
-    publish: Release the draft version as the live one, once every gate that applies has been passed.
+    euAiAct: "The EU AI Act reports and records, generated from what this project already records."
+    iso42001: "The documented information ISO/IEC 42001 asks for, drafted from this project."
+    uk: "One evidence record per area, tagged with its UK principle and its regulator."
+    gdpr: "The records the GDPR asks a controller to hold, drafted from this project's records."
+    publish: "Release the draft as the live version once every gate that applies is passed."
     changelog: What each published version changed, who approved it and when.
