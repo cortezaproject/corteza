@@ -51,16 +51,18 @@ drive('landing lists every chain head and the members', async page => {
 
 drive('a new project is created on the backend and opens on Setup as v1 draft', async page => {
   await page.open(P, { until: '[data-test-id="landing-add"]' })
-  await page.click('[data-test-id="landing-add"]', { until: '[data-test-id="project-name"]' })
-  await page.fill('[data-test-id="project-name"]', NAME)
-  await page.fill('[data-test-id="project-description"]', 'Created by the console drive suite')
-  await page.click('[data-test-id="project-submit"]', { until: '[data-test-id="stage-bar"]' })
-  const m = page.path().match(/^\/projects\/(\d+)\/setup\/members$/)
-  check('lands on /projects/<id>/setup/members', !!m, `at ${page.path()}`)
+  await page.click('[data-test-id="landing-add"]', { until: '[data-test-id="summary-name"]' })
+  const m = page.path().match(/^\/projects\/(\d+)\/setup\/summary$/)
+  check('lands on /projects/<id>/setup/summary', !!m, `at ${page.path()}`)
   if (m) {
     writeFileSync(STATE, JSON.stringify({ projectID: m[1], name: NAME }))
     deleteAfter(m[1])
   }
+  await page.fill('[data-test-id="summary-name"]', NAME)
+  await page.fill('[data-test-id="summary-description"]', 'Created by the console drive suite')
+  await page.click('[data-test-id="summary-save"]', {
+    until: '[data-test-id="panel-status"][data-status="saved"]',
+  })
   check(
     'fresh project is v1 draft',
     (await page.text('[data-test-id="topbar-version"]')).includes('v1 · Draft'),
