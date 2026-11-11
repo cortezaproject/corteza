@@ -136,9 +136,7 @@
                   :lift="!node.disabled"
                 />
                 <div class="flex-1 min-w-0 min-h-10 flex flex-col justify-center">
-                  <div
-                    class="node-title text-lg font-semibold leading-tight text-color whitespace-normal break-words"
-                  >
+                  <div class="node-title font-medium text-color whitespace-normal break-words">
                     {{ node.label }}
                   </div>
                   <div v-if="node.description" class="text-description mt-0.5">
