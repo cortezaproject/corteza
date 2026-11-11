@@ -149,12 +149,9 @@
         </Column>
         <Column :header="$t('project.console.risk.columns.kind')">
           <template #body="{ data: s }">
-            <StatusPill
-              :tone="s.kind === 'benefit' ? 'live' : 'high'"
-              :icon="scenarioKindIcon(s.kind)"
-            >
+            <CTypeChip :icon="scenarioKindIcon(s.kind)" :hue="kindHue(s.kind)">
               {{ $t(`project.console.risk.kinds.${s.kind}`) }}
-            </StatusPill>
+            </CTypeChip>
           </template>
         </Column>
         <Column :header="$t('project.console.risk.columns.severity')">
@@ -217,20 +214,22 @@
         <template #subtitle>
           <span data-test-id="risk-card-meta">{{ metaLine(s) }}</span>
         </template>
-        <template #aside>
-          <StatusPill v-if="s.severity" :tone="SEVERITY_TONE[s.kind][s.severity]">
-            {{ severityLabel(s.kind, s.severity) }}
-          </StatusPill>
-        </template>
         <MarkdownText v-if="s.description" :source="s.description" />
         <template v-else>{{ $t('project.console.risk.noDescription') }}</template>
         <template #chips>
-          <StatusPill
-            :tone="s.kind === 'benefit' ? 'live' : 'high'"
+          <CTypeChip
             :icon="scenarioKindIcon(s.kind)"
+            :hue="kindHue(s.kind)"
             data-test-id="risk-card-kind"
           >
             {{ $t(`project.console.risk.kinds.${s.kind}`) }}
+          </CTypeChip>
+          <StatusPill
+            v-if="s.severity"
+            :tone="SEVERITY_TONE[s.kind][s.severity]"
+            data-test-id="risk-card-severity"
+          >
+            {{ severityLabel(s.kind, s.severity) }}
           </StatusPill>
         </template>
       </CCard>
@@ -665,6 +664,7 @@ const {
   CSaveConflictDialog,
   CStepNumber,
   CTableSkeleton,
+  CTypeChip,
 } = components
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -857,6 +857,9 @@ const emptyState = computed(() => {
     }
   return null
 })
+
+// A scenario's kind tints its chip's glyph: a harm red, a benefit green.
+const kindHue = kind => (kind === 'benefit' ? 'green' : 'red')
 
 const severityLabel = (k, sev) => t(`project.console.risk.severity.${k}.${sev}.label`)
 
