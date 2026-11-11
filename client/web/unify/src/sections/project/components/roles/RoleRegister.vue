@@ -72,10 +72,13 @@
             >
               <template #subtitle>
                 <span class="flex items-center gap-2 flex-wrap">
-                  <span v-if="r.implicit" v-tooltip.bottom="$t('project.console.roles.implicit')">
+                  <CTypeChip
+                    v-if="r.implicit"
+                    v-tooltip.bottom="$t('project.console.roles.implicit')"
+                  >
                     {{ $t('project.console.roles.implicitTag') }}
-                  </span>
-                  <span v-else>{{ $t('project.console.roles.standard') }}</span>
+                  </CTypeChip>
+                  <CTypeChip v-else>{{ $t('project.console.roles.standard') }}</CTypeChip>
                   <StatusPill v-if="r.customised" tone="governance" icon="pi pi-sliders-h">
                     {{ $t('project.console.roles.customised') }}
                   </StatusPill>
@@ -183,16 +186,16 @@
       >
         <template #subtitle>
           <div class="flex items-center gap-2 flex-wrap">
-            <span
+            <CTypeChip
               v-if="r.implicit"
               v-tooltip.bottom="$t('project.console.roles.implicit')"
               :data-test-id="`role-implicit-${r.role}`"
             >
               {{ $t('project.console.roles.implicitTag') }}
-            </span>
-            <span v-else :data-test-id="`role-kind-${r.role}`">
+            </CTypeChip>
+            <CTypeChip v-else :data-test-id="`role-kind-${r.role}`">
               {{ $t('project.console.roles.standard') }}
-            </span>
+            </CTypeChip>
             <span
               v-if="r.customised"
               v-tooltip.bottom="$t('project.console.roles.customisedHint')"
@@ -348,8 +351,16 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '1.1'
 
-const { CAvatarStack, CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CTableSkeleton } =
-  components
+const {
+  CAvatarStack,
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CPanel,
+  CTableSkeleton,
+  CTypeChip,
+} = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

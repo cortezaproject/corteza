@@ -18,17 +18,16 @@
       @save="save"
     >
       <template #tags>
-        <StatusPill
+        <CTypeChip
           v-if="role.implicit"
           v-tooltip.bottom="$t('project.console.roles.implicit')"
-          tone="neutral"
           data-test-id="role-panel-kind"
         >
           {{ $t('project.console.roles.implicitTag') }}
-        </StatusPill>
-        <StatusPill v-else tone="neutral" data-test-id="role-panel-kind">
+        </CTypeChip>
+        <CTypeChip v-else data-test-id="role-panel-kind">
           {{ $t('project.console.roles.standard') }}
-        </StatusPill>
+        </CTypeChip>
         <StatusPill v-if="role.customised" tone="governance" icon="pi pi-sliders-h">
           {{ $t('project.console.roles.customised') }}
         </StatusPill>
@@ -161,7 +160,7 @@ defineEmits(['close'])
 
 const FLOW = '1.1'
 
-const { CInputUser, CPanel } = components
+const { CInputUser, CPanel, CTypeChip } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

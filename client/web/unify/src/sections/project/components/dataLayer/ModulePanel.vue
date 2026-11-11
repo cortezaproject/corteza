@@ -27,16 +27,16 @@
       @save="save"
     >
       <template #tags>
-        <StatusPill data-test-id="dl-panel-count">
+        <CTypeChip icon="pi pi-list" data-test-id="dl-panel-count">
           {{ $t('project.console.dataLayer.fieldCount', { count: fields.length }, fields.length) }}
-        </StatusPill>
-        <CPill
-          variant="outline"
-          :tone="relations ? 'blue' : 'plain'"
+        </CTypeChip>
+        <CTypeChip
+          icon="pi pi-link"
+          :hue="relations ? 'blue' : ''"
           data-test-id="dl-panel-relations"
         >
           {{ $t('project.console.dataLayer.relations', { count: relations }, relations) }}
-        </CPill>
+        </CTypeChip>
         <StatusPill
           :tone="VERSION_TONE[version.state]"
           :icon="VERSION_ICON[version.state]"
@@ -268,7 +268,7 @@ const props = defineProps({
   sensitiveData: { type: Array, default: () => [] },
 })
 
-const { CConsequencesDialog, CInputLabel, CPanel, CPill, CSaveConflictDialog } = components
+const { CConsequencesDialog, CInputLabel, CPanel, CSaveConflictDialog, CTypeChip } = components
 
 // Whether the viewer's project roles read the Sensitive Data Registry; a
 // field's level shows as restricted when they do not.
