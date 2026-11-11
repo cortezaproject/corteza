@@ -66,10 +66,10 @@ export const STATUSES = ['auto', 'draft', 'overdue', 'review', 'submitted', 'ack
 
 export const STATUS_TONE = {
   auto: 'violet',
-  draft: 'neutral',
+  draft: 'info',
   overdue: 'negative',
   review: 'attention',
-  submitted: 'info',
+  submitted: 'teal',
   ack: 'positive',
 }
 
