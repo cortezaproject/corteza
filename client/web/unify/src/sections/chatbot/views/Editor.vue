@@ -3,7 +3,7 @@
     <span v-if="isCreate">{{ $t('chatbot.editor.titleCreate') }}</span>
     <template v-else>
       <TopbarTile v-bind="topbarTile" />
-      <span class="font-semibold">
+      <span>
         {{ chatbot?.name || chatbot?.handle || $t('chatbot.editor.titleEdit') }}
       </span>
     </template>

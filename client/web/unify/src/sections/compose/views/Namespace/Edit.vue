@@ -3,7 +3,7 @@
     <NamespaceTile
       v-if="isEdit && namespace"
       :namespace="namespace"
-      class="mr-1"
+      data-topbar-part="tile"
       data-title-exclude
     />
     <span>{{ pageTitle }}</span>

@@ -5,7 +5,6 @@
     :hue="hue"
     tile="solid"
     size="md"
-    class="mr-1"
     data-topbar-part="tile"
     data-title-exclude
   >

@@ -1,14 +1,9 @@
 <template>
   <Teleport to="#topbar-title" defer>
     <span v-if="project" class="flex items-center gap-3 min-w-0" data-test-id="topbar-project">
+      <TopbarTile :icon="projectIcon(shown)" :hue="projectColor(shown)" />
       <span
-        class="w-9 h-9 rounded-lg grid place-items-center shrink-0 text-base"
-        :class="projectTile(shown)"
-      >
-        <i :class="projectIcon(shown)" />
-      </span>
-      <span
-        class="max-w-2xl break-words text-lg font-semibold leading-tight text-color"
+        class="max-w-2xl break-words"
         :class="nameWraps ? 'min-w-40 whitespace-normal' : 'whitespace-nowrap'"
         data-test-id="topbar-project-name"
       >
@@ -209,6 +204,7 @@ import PaneHeader from '../components/PaneHeader.vue'
 import SectionPlaceholder from '../components/SectionPlaceholder.vue'
 import SectionNav from '../components/SectionNav.vue'
 import StageBar from '../components/StageBar.vue'
+import TopbarTile from '@/components/TopbarTile.vue'
 import TopbarActions from '../components/TopbarActions.vue'
 import VersionLockNotice from '../components/VersionLockNotice.vue'
 import OperationsMenu from '../components/OperationsMenu.vue'
@@ -232,7 +228,7 @@ import {
   stageGateState,
   stageOfGate,
 } from '../config/gates'
-import { projectIcon, projectName, projectTile } from '../config/projects'
+import { projectColor, projectIcon, projectName } from '../config/projects'
 import { userReads } from '../config/projectRoles'
 import {
   landingSection,

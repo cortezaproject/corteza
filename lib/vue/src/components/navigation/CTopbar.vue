@@ -39,7 +39,7 @@
       <div
         id="topbar-title"
         ref="titleEl"
-        class="topbar-title flex items-center min-w-48 whitespace-normal break-words text-2xl font-medium text-color mb-0"
+        class="topbar-title flex items-center gap-3 min-w-48 whitespace-normal break-words text-lg font-semibold leading-tight text-color mb-0"
       />
 
       <div v-if="visiblePageButtons.length" class="flex items-center gap-2">
@@ -473,6 +473,16 @@ const logout = () => {
   container-type: inline-size;
 }
 
+/* The tile a screen puts before its title, one size on every screen. */
+.topbar-title :deep([data-topbar-part='tile']) {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.topbar-title :deep([data-topbar-part='tile'] > i) {
+  font-size: 1rem;
+}
+
 .tools-wrapper > :deep(*) {
   display: flex;
   justify-content: flex-end;
@@ -489,7 +499,7 @@ const logout = () => {
   }
 
   .topbar-title {
-    font-size: 1.25rem;
+    font-size: 1rem;
   }
 
   .topbar-tools {

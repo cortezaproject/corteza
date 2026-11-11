@@ -3,7 +3,7 @@
     <span v-if="isCreate">{{ $t('agent.editor.titleCreate') }}</span>
     <template v-else>
       <TopbarTile v-bind="topbarTile" />
-      <span class="font-semibold">
+      <span>
         {{ agent?.meta?.short || agent?.handle || $t('agent.editor.titleEdit') }}
       </span>
     </template>

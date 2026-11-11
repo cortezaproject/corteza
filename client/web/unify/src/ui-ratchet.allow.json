@@ -34,8 +34,7 @@
     "sections/project/components/monitoringRules/EventLogReference.vue": 1,
     "sections/project/components/monitoringRules/EvidenceModal.vue": 1,
     "sections/project/components/monitoringRules/RuleActions.vue": 1,
-    "sections/project/components/pages/PageBuilder.vue": 1,
-    "sections/project/views/ProjectShell.vue": 1
+    "sections/project/components/pages/PageBuilder.vue": 1
   },
   "step-number": {},
   "count-pill": {},

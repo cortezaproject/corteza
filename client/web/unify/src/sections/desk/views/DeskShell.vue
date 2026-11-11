@@ -1,7 +1,7 @@
 <template>
   <Teleport to="#topbar-title" defer>
     <span class="flex items-center gap-3 min-w-0" data-test-id="topbar-desk">
-      <span class="text-lg font-semibold leading-tight text-color whitespace-nowrap">
+      <span class="whitespace-nowrap">
         {{ $t('project.console.desk.title') }}
       </span>
     </span>
