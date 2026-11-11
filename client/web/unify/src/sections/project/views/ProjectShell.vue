@@ -28,7 +28,7 @@
 
   <Teleport to="#topbar-tools" defer>
     <GraphButton
-      v-if="project"
+      v-if="project && graphLinked"
       class="self-center"
       compact
       :open="graphOpen"
@@ -74,7 +74,7 @@
       >
         <!-- The dependency graph opens over the section, its header included -->
         <BuildGraphPanel
-          v-if="graphOpen && project"
+          v-if="graphOpen && graphLinked"
           v-model:wide="graphWide"
           v-model:width="graphWidth"
           :project="project"
@@ -100,7 +100,7 @@
             <template v-if="phone || showViews" #actions>
               <!-- A phone's top bar has no tools, so the graph opens from here -->
               <GraphButton
-                v-if="phone"
+                v-if="phone && graphLinked"
                 compact
                 :open="graphOpen"
                 :problems="graphProblems"
@@ -409,25 +409,36 @@ onMounted(() => {
   idle(() => prefetchSectionBodies())
 })
 
-// The dependency graph, opened from the top bar on every screen and kept
-// open, as wide and at the width it was dragged to, across sections; its problems counted on the button,
-// fetched again on each section.
+// The dependency graph, opened from the top bar on every screen of a
+// version with links, and kept open, as wide and at the width it was dragged
+// to, across sections; its problems counted on the button, fetched again on
+// each section.
 const graphOpen = ref(false)
 const graphProblems = ref(0)
+// Whether the version has any links to draw; the graph is offered only then.
+const graphLinked = ref(false)
 const graphWide = ref(false)
 const graphWidth = ref(null)
 const graphItem = computed(() => openNode(sectionKey.value, route.query))
 watch(graphOpen, open => open || (graphWide.value = false))
+watch(graphLinked, linked => linked || (graphOpen.value = false))
 watch(
   () => [project.value?.projectID, sectionKey.value],
   async ([id]) => {
-    if (!id) return (graphProblems.value = 0)
+    if (!id) {
+      graphProblems.value = 0
+      graphLinked.value = false
+      return
+    }
     try {
       const graph = await $SystemAPI.projectGraph({ projectID: String(id) })
-      if (String(project.value?.projectID) === String(id))
-        graphProblems.value = problemCount(dependencyGraph(graph))
+      if (String(project.value?.projectID) !== String(id)) return
+      const drawn = dependencyGraph(graph)
+      graphProblems.value = problemCount(drawn)
+      graphLinked.value = drawn.edges.length > 0
     } catch {
       graphProblems.value = 0
+      graphLinked.value = true
     }
   },
   { immediate: true },
