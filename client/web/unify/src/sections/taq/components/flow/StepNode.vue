@@ -21,7 +21,7 @@
       @mouseleave="onMouseLeave"
     >
       <template #content>
-        <div class="flex items-center gap-3">
+        <div class="flex items-start gap-3">
           <TaqTile
             :icon="freshNode.data?.icon"
             :fallback="DEFAULT_ICONS.ACTION"
@@ -29,11 +29,11 @@
             :solid="selected"
             data-node-part="icon"
           />
-          <div class="flex-1 min-w-0">
+          <div class="flex-1 min-w-0 min-h-10 flex flex-col justify-center">
             <div class="flex items-start gap-1">
               <div class="flex-1 min-w-0 min-h-7 flex items-center">
                 <span
-                  class="font-medium text-color min-w-0 whitespace-normal break-words"
+                  class="font-medium leading-tight text-color min-w-0 whitespace-normal break-words"
                   data-node-part="name"
                 >
                   {{ freshNode.data?.label || $t('builder.nodes.step') }}
@@ -51,7 +51,7 @@
                 @click.stop="toggle"
               />
             </div>
-            <div v-if="freshNode.data?.description" class="text-description mb-1">
+            <div v-if="freshNode.data?.description" class="text-description mt-0.5">
               {{ freshNode.data.description }}
             </div>
           </div>
