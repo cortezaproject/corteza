@@ -415,10 +415,6 @@ provide('projectPaneActions', '#pane-actions')
 
 // The desk picks the version in its own scope, so a register offers none.
 provide('deskPicksVersion', true)
-provide(
-  'projectReadOnly',
-  computed(() => ''),
-)
 
 const { mode: view, setMode: setView } = useViewMode(sectionKey)
 const showViews = computed(() => sectionHasViews('manage', sectionKey.value) && !itemOpen.value)

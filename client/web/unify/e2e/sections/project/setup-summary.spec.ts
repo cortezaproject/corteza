@@ -123,6 +123,12 @@ test.describe.serial('Setup › Project Summary', () => {
     await expect(byTestId(page, 'summary-name')).toBeDisabled()
     await expect(byTestId(page, 'summary-save')).toHaveCount(0)
     await expect(byTestId(page, 'summary-read-only')).toHaveCount(0)
+
+    // The lock band opens the draft on the same section, where it is gone.
+    await byTestId(page, 'read-only-open-draft').click()
+    await expect(page).toHaveURL(new RegExp(`/projects/${draftID}/setup/summary`))
+    await expect(byTestId(page, 'summary-details')).toBeVisible()
+    await expect(byTestId(page, 'read-only-note')).toHaveCount(0)
   })
 
   test('the API refuses to change a live version', async ({ api }) => {

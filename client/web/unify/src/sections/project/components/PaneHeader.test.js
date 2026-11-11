@@ -5,7 +5,7 @@ import PaneHeader from './PaneHeader.vue'
 const mountHeader = props =>
   mount(PaneHeader, {
     props: { title: 'Publish', icon: 'pi pi-send', ...props },
-    global: { mocks: { $t: k => k }, stubs: { ReadOnlyPill: true } },
+    global: { mocks: { $t: k => k } },
   })
 
 const titleOf = wrapper =>

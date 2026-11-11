@@ -52,8 +52,11 @@ console:
     current: Current
   publish: Publish
   changelog: Change log
-  readOnly: '{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes.'
-  readOnlyShort: Read-only
+  readOnly:
+    active: '{version} is live and cannot be edited.'
+    archive: '{version} is archived and cannot be edited.'
+    toDraft: Your changes go into the draft, {draft}.
+    openDraft: Open draft {draft}
   placeholder: This section is not built yet. What it will hold is described above.
   restricted:
     title: Restricted for your role

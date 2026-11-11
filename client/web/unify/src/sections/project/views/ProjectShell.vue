@@ -50,6 +50,16 @@
   >
     <StageBar :stages="navStages" :current="stageKey" :can-publish="isDraft" @select="goStage" />
 
+    <!-- A version that cannot be edited, said once for every section under it -->
+    <div v-if="locked" class="px-2 lg:px-4 pt-2">
+      <VersionLockNotice
+        :label="version.label"
+        :state="version.state"
+        :draft="draftVersion?.label || ''"
+        @open-draft="selectVersion(draftVersion)"
+      />
+    </div>
+
     <!-- A page of one section takes the list column of CViewContainer, the
          width the projects list and other registers stop at -->
     <div
@@ -200,6 +210,7 @@ import SectionPlaceholder from '../components/SectionPlaceholder.vue'
 import SectionNav from '../components/SectionNav.vue'
 import StageBar from '../components/StageBar.vue'
 import TopbarActions from '../components/TopbarActions.vue'
+import VersionLockNotice from '../components/VersionLockNotice.vue'
 import OperationsMenu from '../components/OperationsMenu.vue'
 import ViewMenu from '../components/ViewMenu.vue'
 import CompanionModal from '../companion/CompanionModal.vue'
@@ -349,11 +360,6 @@ watch(
   { immediate: true },
 )
 
-const versionState = computed(() =>
-  version.value?.state === 'active'
-    ? t('project.console.version.current')
-    : t(`project.console.version.${version.value?.state}`),
-)
 provide(
   'projectPaneSection',
   computed(() =>
@@ -379,16 +385,10 @@ provide('projectPaneViews', paneViews)
 const { mode: view, setMode: setView } = useViewMode(sectionKey)
 const chainWide = computed(() => sectionIsChainWide(stageKey.value, sectionKey.value))
 
-// Why the shown version cannot be edited, for the pane and item headers'
-// read-only pill; empty on a draft and in chain-wide sections.
-provide(
-  'projectReadOnly',
-  computed(() =>
-    !isDraft.value && !chainWide.value
-      ? t('project.console.readOnly', { version: version.value.label, state: versionState.value })
-      : '',
-  ),
-)
+// The shown version cannot be edited, outside the chain-wide sections; the
+// lock band names it and opens the chain's draft, when there is one.
+const locked = computed(() => !!version.value && !isDraft.value && !chainWide.value)
+const draftVersion = computed(() => versions.value.find(v => v.state === 'draft') || null)
 
 // Below sm a register always shows cards; the remembered mode is kept for wider screens.
 const PHONE = '(max-width: 639.98px)'

@@ -25,7 +25,6 @@
       </template>
       <template #actions>
         <slot name="tags" />
-        <ReadOnlyPill />
         <template v-if="editable">
           <SaveStatus
             :status="status"
@@ -68,7 +67,6 @@
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
-import ReadOnlyPill from './ReadOnlyPill.vue'
 import SaveStatus from './SaveStatus.vue'
 
 const { CIconTile, CPageHeader } = components
