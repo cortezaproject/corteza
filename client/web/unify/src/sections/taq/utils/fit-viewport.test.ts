@@ -44,10 +44,12 @@ describe('fitViewport', () => {
     expect(fitViewport({ x: 0, y: 0, width: 50000, height: 500 }, area).zoom).toBe(0.2)
   })
 
-  it('counts the Add trigger card beside the rightmost trigger', () => {
+  it('keeps the Add trigger card in view without moving the flow off centre', () => {
     const flow = { x: 0, y: 0, width: 300, height: 400 }
-    // trigger at x 0, 300 wide: the card spans 348 to 648
-    expect(withAddTrigger(flow, { x: 0, width: 300 })).toEqual({ ...flow, width: 648 })
+    // trigger at x 0, 300 wide: the card spans 348 to 648, 348 past the flow
+    const b = withAddTrigger(flow, { x: 0, width: 300 })
+    expect(b).toEqual({ ...flow, x: -348, width: 996 })
+    expect(b.x + b.width / 2).toBe(flow.x + flow.width / 2)
     expect(withAddTrigger(flow, undefined)).toBe(flow)
     const wide = { x: 0, y: 0, width: 2000, height: 400 }
     expect(withAddTrigger(wide, { x: 0, width: 300 }).width).toBe(2000)

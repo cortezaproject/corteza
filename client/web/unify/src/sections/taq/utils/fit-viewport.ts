@@ -36,10 +36,13 @@ export function fitViewport(bounds: Rect, area: FitArea) {
   }
 }
 
-// The flow's bounds with the Add trigger card the rightmost trigger carries
-// beside it (`trigger`: that trigger's position and width), when it shows.
+// The flow's bounds widened to keep the Add trigger card the rightmost
+// trigger carries beside it (`trigger`: that trigger's position and width) in
+// view: by its overhang on the right and as much on the left, so the flow
+// itself stays centred.
 export function withAddTrigger(bounds: Rect, trigger?: { x: number; width: number }): Rect {
   if (!trigger) return bounds
   const right = trigger.x + trigger.width + ADD_TRIGGER_GAP + NODE_DIMENSIONS.WIDTH
-  return { ...bounds, width: Math.max(bounds.x + bounds.width, right) - bounds.x }
+  const overhang = Math.max(0, right - (bounds.x + bounds.width))
+  return { ...bounds, x: bounds.x - overhang, width: bounds.width + 2 * overhang }
 }
