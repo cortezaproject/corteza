@@ -850,16 +850,16 @@ defines webhooks, its events appear as triggers too.
 
 Steps are the actions. The step picker groups them:
 
-| Group             | Steps                                                                                                          |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Records**       | Find Record, Find Oldest Record, Find Newest Record, Create Record, Update Record, Clone Record, Delete Record |
-| **Users**         | Create User, Update User, Suspend User, Delete User                                                            |
-| **Notifications** | Send Notification, Send Record Notification (see [notifications](./home#notifications))                        |
-| **Agents**        | Prompt Agent, Continue Conversation                                                                            |
-| **Loops**         | Each Record, Count, While                                                                                      |
-| **Branches**      | First Match, All Matches                                                                                       |
-| **Workflows**     | Run Workflow                                                                                                   |
-| **Corredor**      | Run Corredor script, available only when [`CORREDOR_ENABLED`](/reference/environment#CORREDOR_ENABLED) is on   |
+| Group             | Steps                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Records**       | Find Record, Find Oldest Record, Find Newest Record, Create Record, Update Record, Clone Record, Delete Record           |
+| **Users**         | Create User, Update User, Suspend User, Delete User                                                                      |
+| **Notifications** | Send Notification, Send Record Notification (see [notifications](./home#notifications))                                  |
+| **Agents**        | Prompt Agent, Continue Conversation                                                                                      |
+| **Loops**         | Each Record, Count, While                                                                                                |
+| **Branches**      | First Match, All Matches                                                                                                 |
+| **Workflows**     | Run Workflow                                                                                                             |
+| **Script**        | Run script; Run Corredor script, available only when [`CORREDOR_ENABLED`](/reference/environment#CORREDOR_ENABLED) is on |
 
 A configured [connection](./administration#connections-and-data-sources) adds
 its own operations as steps, grouped under the connection's name.
