@@ -61,6 +61,7 @@
         >
           <template #actions>
             <Button
+              v-if="canCreateProject"
               :label="$t('project.console.landing.add')"
               icon="pi pi-plus"
               size="small"
@@ -147,12 +148,8 @@
               <template #empty>
                 <CTableSkeleton v-if="pending" />
                 <CEmptyState v-else bare data-test-id="landing-empty">
-                  {{
-                    store.scopeCounts.all
-                      ? $t('project.console.landing.empty')
-                      : $t('project.console.landing.none')
-                  }}
-                  <template v-if="!store.scopeCounts.all" #action>
+                  {{ emptyText }}
+                  <template v-if="canCreateProject && !store.scopeCounts.all" #action>
                     <Button
                       :label="$t('project.console.landing.add')"
                       icon="pi pi-plus"
@@ -175,12 +172,8 @@
           />
 
           <CEmptyState v-else-if="!projects.length" data-test-id="landing-empty">
-            {{
-              store.scopeCounts.all
-                ? $t('project.console.landing.empty')
-                : $t('project.console.landing.none')
-            }}
-            <template v-if="!store.scopeCounts.all" #action>
+            {{ emptyText }}
+            <template v-if="canCreateProject && !store.scopeCounts.all" #action>
               <Button
                 :label="$t('project.console.landing.add')"
                 icon="pi pi-plus"
@@ -259,7 +252,7 @@
 </template>
 
 <script setup>
-import { components, resourceKind, useHeldLoading } from '@planetcrust/human-vue'
+import { components, resourceKind, useHeldLoading, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -312,6 +305,19 @@ const { t, locale } = useI18n()
 const { roleName } = useRoleText()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
+const rbac = useRBACStore()
+const canCreateProject = computed(() => rbac.can('system/', 'project.create'))
+// The empty list's text; it offers to start a project only to who may.
+const emptyText = computed(() => {
+  if (store.scopeCounts.all) {
+    return canCreateProject.value
+      ? t('project.console.landing.empty')
+      : t('project.console.landing.emptyCannotCreate')
+  }
+  return canCreateProject.value
+    ? t('project.console.landing.none')
+    : t('project.console.landing.noneCannotCreate')
+})
 
 const tab = ref('projects')
 const loading = ref(!store.loaded)

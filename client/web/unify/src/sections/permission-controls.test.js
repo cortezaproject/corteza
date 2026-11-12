@@ -25,8 +25,9 @@ const UPDATE_GATE =
 function skip(name) {
   return (
     name.includes('.test.') ||
-    // the project section gates wholesale on the project role preset, not RBAC
-    name.startsWith('project/')
+    // the project section gates wholesale on the project role preset, not
+    // RBAC; its list of projects, outside any project, is RBAC's
+    (name.startsWith('project/') && name !== 'project/views/ProjectList.vue')
   )
 }
 
@@ -40,12 +41,15 @@ describe('permission-gated controls', () => {
   // The pre-existing bug this guards: ten admin lists drew "New X" for a user
   // with no create right, and seven editors drew Save for one who could not
   // update. Both silently failed at the server.
+  // The labels a create control reads: an admin list's New, a register's Add.
+  const CREATE_LABELS = ['list.new', 'list.add-button', 'landing.add']
   const creators = views.filter(
-    s => /<(Button|CRouterLinkButton)\b/.test(s.text) && /list\.new|list\.add-button/.test(s.text),
+    s =>
+      /<(Button|CRouterLinkButton)\b/.test(s.text) && CREATE_LABELS.some(l => s.text.includes(l)),
   )
 
   it.each(creators.map(s => [s.name, s.text]))('%s gates its create control', (name, text) => {
-    for (const idx of indexesOf(text, 'list.new').concat(indexesOf(text, 'list.add-button'))) {
+    for (const idx of CREATE_LABELS.flatMap(l => indexesOf(text, l))) {
       // only the control itself, not the resourceSingle translation entry
       const line = text.slice(text.lastIndexOf('\n', idx) + 1, text.indexOf('\n', idx))
       if (!line.includes(':label=') && !line.includes('label:')) continue

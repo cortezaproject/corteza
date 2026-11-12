@@ -3,6 +3,7 @@ import {
   createTestPinia,
   mountWithContext,
 } from '@planetcrust/human-test-utils'
+import { useRBACStore } from '@planetcrust/human-vue'
 import { flushPromises } from '@vue/test-utils'
 import Button from 'primevue/button'
 import Column from 'primevue/column'
@@ -48,11 +49,16 @@ const shownIDs = (w, prefix) =>
 
 describe('ProjectList', () => {
   let api
+  let mayCreate
 
   beforeEach(() => {
     window.localStorage.clear()
     api = createMockSystemAPI()
     createTestPinia({ $SystemAPI: api, $Auth: { user: { userID: ME } } })
+    mayCreate = true
+    vi.spyOn(useRBACStore(), 'can').mockImplementation(
+      (res, op) => res === 'system/' && op === 'project.create' && mayCreate,
+    )
     const mine = { members: [{ userID: ME, role: 'builder' }] }
     api.projectList = vi.fn().mockResolvedValue({
       set: [project('1', 'Alpha', mine), project('2', 'Bravo', mine), project('3', 'Charlie')],
@@ -120,6 +126,17 @@ describe('ProjectList', () => {
     await flushPromises()
 
     expect(w.find('[data-test-id="landing-empty-add"]').exists()).toBe(true)
+  })
+
+  it('offers no way to start a project to someone who may not create one', async () => {
+    mayCreate = false
+    api.projectList = vi.fn().mockResolvedValue({ set: [] })
+    const w = mountList(api)
+    await flushPromises()
+
+    expect(w.find('[data-test-id="landing-add"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="landing-empty-add"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="landing-empty"]').text()).toContain('landing.noneCannotCreate')
   })
 
   it('says the search matched nothing when projects exist', async () => {

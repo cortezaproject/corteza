@@ -794,6 +794,7 @@ console:
     globalAdmin: Global Admin
     add: Add a new project
     none: No projects yet. A project holds one product or application — its data, pages, automations and agents — from its first draft to publication. Start one with a name and a short description.
+    noneCannotCreate: No projects yet. A project holds one product or application — its data, pages, automations and agents — from its first draft to publication. You can't start one yourself; you'll see a project here once someone gives you a role on it.
     blurb:
       projects: "Each project is one product or application, taken from Setup to Comply in six stages."
       members: "Everyone with a role on a project, the roles they hold and whether they are active."
@@ -809,6 +810,7 @@ console:
       updated: Updated
     showing: 'Showing {count} project | Showing {count} projects'
     empty: No project matches this scope. Start a new one, or widen the scope.
+    emptyCannotCreate: No project matches this scope. Widen the scope to see more.
     loadFailed: The projects could not be loaded
   card:
     noDescription: No description yet.
