@@ -128,6 +128,33 @@ const WRITES = `
 })()
 </script>`
 
+// Two buttons: one creates a record, the other creates one and deletes it.
+// Each action writes `<count>:<outcome>` so a test can wait for the nth.
+const ASKS = `
+<script>__BRIDGE__</script>
+<button id="create">create</button><button id="delete">delete</button><p id="log"></p>
+<script>
+var n = 0
+var log = text => { document.getElementById('log').textContent = (++n) + ':' + text }
+var made = () => human.records.create({ module: 'e2e_probes', values: { name: 'asked' } })
+document.getElementById('create').onclick = () =>
+  made().then(() => log('done'), e => log('refused ' + e.message))
+document.getElementById('delete').onclick = () =>
+  made()
+    .then(r => human.records.delete({ module: 'e2e_probes', recordID: r.record.recordID }))
+    .then(() => log('done'), e => log('refused ' + e.message))
+</script>`
+
+// When an app asks before it changes or deletes records, per declared mode.
+const ASK_MODES: Record<string, Record<string, string>> = {
+  writesNever: { askWrites: 'never' },
+  writesOnce: { askWrites: '' },
+  writesAlways: { askWrites: 'always' },
+  deletesNever: { askWrites: 'never', askDeletes: 'never' },
+  deletesOnce: { askWrites: 'never', askDeletes: '' },
+  deletesAlways: { askWrites: 'never', askDeletes: 'always' },
+}
+
 const probeSource = (version: number) =>
   PROBE.replace('__BRIDGE__', BRIDGE_SCRIPT.replace(/v: \d+ \}/, `v: ${version} }`))
 
@@ -250,6 +277,9 @@ test.describe.serial('custom app gotchas', () => {
       writes: WRITES.replace('__BRIDGE__', BRIDGE_SCRIPT),
       throws: THROWS.replace('__BRIDGE__', BRIDGE_SCRIPT),
       form: FORM.replace('__BRIDGE__', BRIDGE_SCRIPT),
+      ...Object.fromEntries(
+        Object.keys(ASK_MODES).map(mode => [mode, ASKS.replace('__BRIDGE__', BRIDGE_SCRIPT)]),
+      ),
     }
     for (const [version, source] of Object.entries(sources)) {
       const created = await api.system('applicationCreate', {
@@ -267,6 +297,9 @@ test.describe.serial('custom app gotchas', () => {
         writes: version === 'writes' || version === 'form' ? ['e2e_probes'] : [],
         links: version === 'links' || version === 'quietLinks',
         askLinks: version === 'quietLinks' ? 'never' : '',
+        ...(ASK_MODES[version]
+          ? { writes: ['e2e_probes'], deletes: ['e2e_probes'], ...ASK_MODES[version] }
+          : {}),
       })
       apps[version] = created.applicationID
     }
@@ -565,4 +598,38 @@ test.describe.serial('custom app gotchas', () => {
     await expect(out).not.toBeEmpty({ timeout: 20000 })
     expect(JSON.parse(await out.innerText()).ok).toBeTruthy()
   })
+
+  // Each mode asks as often as it says over two actions, and the change goes
+  // through once the viewer agrees.
+  for (const [mode, asks] of [
+    ['writesNever', 0],
+    ['writesOnce', 1],
+    ['writesAlways', 2],
+    ['deletesNever', 0],
+    ['deletesOnce', 1],
+    ['deletesAlways', 2],
+  ] as const) {
+    test(`${mode} asks ${asks} times over two actions`, async () => {
+      await viewer.goto(`/app/${apps[mode]}`)
+      const frame = appFrame(viewer)
+      const button = frame.locator(mode.startsWith('writes') ? '#create' : '#delete')
+      const dialog = viewer.getByRole('alertdialog')
+      let asked = 0
+      for (const nth of [1, 2]) {
+        await button.click()
+        const done = frame.locator('#log', { hasText: `${nth}:` })
+        // The question is outside the frame and the log inside it, so the
+        // two are polled rather than combined into one locator.
+        await expect
+          .poll(async () => (await dialog.isVisible()) || (await done.isVisible()))
+          .toBe(true)
+        if (await dialog.isVisible()) {
+          asked++
+          await dialog.getByRole('button').last().click()
+        }
+        await expect(done).toHaveText(`${nth}:done`)
+      }
+      expect(asked).toBe(asks)
+    })
+  }
 })

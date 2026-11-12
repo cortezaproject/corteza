@@ -117,9 +117,9 @@
       "t": "2026-11-12"
     },
     "client/web/unify/e2e/sections/app/gotchas.spec.ts": {
-      "h": "ca661086fff0",
+      "h": "25de4ba8a0a1",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-12"
     },
     "client/web/unify/e2e/sections/app/public.spec.ts": {
       "h": "abebc01f1996",
