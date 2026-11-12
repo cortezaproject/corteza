@@ -7,19 +7,20 @@
     data-test-id="topbar-view"
     @click="open"
   >
-    <i class="pi pi-window-maximize" />
+    <i class="pi pi-external-link" />
     <span>{{ $t('project.console.topbar.view') }}</span>
     <i class="pi pi-chevron-down text-xs" />
   </Button>
   <Menu id="topbar-view-menu" ref="menu" :model="items" popup>
     <template #item="{ item, props: itemProps }">
-      <router-link v-if="item.route" v-slot="{ href, navigate }" :to="item.route" custom>
+      <router-link v-if="item.route" v-slot="{ href }" :to="item.route" custom>
         <a
           v-bind="itemProps.action"
           :href="href"
+          target="_blank"
+          rel="noopener"
           class="group flex items-center gap-2"
           :data-test-id="item.testId"
-          @click="navigate"
         >
           <CIconTile :icon="item.tile.icon" :hue="item.tile.hue" size="sm" lift />
           <span>{{ item.label }}</span>
@@ -46,8 +47,8 @@ import { customAppName, isCustomApp, sortCustomApps } from '../config/customApps
 
 const { CIconTile } = components
 
-// The topbar's View menu: where the project runs, opened in this tab — the
-// version's compose namespace and its custom apps, read as the menu opens,
+// The topbar's View menu: where the project runs, each opened in a new tab —
+// the version's compose namespace and its custom apps, read as the menu opens,
 // each with its own tile.
 const props = defineProps({
   namespaceRoute: { type: String, default: '' },

@@ -1,4 +1,5 @@
 import {
+  appReady,
   byTestId,
   clientsOn,
   expect as baseExpect,
@@ -268,24 +269,29 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     )
 
     await byTestId(page, 'topbar-operations').click()
-    await byTestId(page, 'topbar-operations-desk').click()
-    await expect(page).toHaveURL(new RegExp(`/desk/[a-z]+\\?project=${projectID}$`))
-    await byTestId(page, 'queue-firstLine').click()
-    await expect(page).toHaveURL(new RegExp(`/desk/incidents\\?project=${projectID}`))
-    await expect(byTestId(page, 'requests-empty')).toBeVisible()
-    await expect(byTestId(page, `requests-card-${requestID}`)).toHaveCount(0)
+    const [desk] = await Promise.all([
+      page.context().waitForEvent('page'),
+      byTestId(page, 'topbar-operations-desk').click(),
+    ])
+    await expect(page).toHaveURL(new RegExp(`/projects/${projectID}/manage/incidents`))
+    await expect(desk).toHaveURL(new RegExp(`/desk/[a-z]+\\?project=${projectID}$`))
+    await appReady(desk)
+    await byTestId(desk, 'queue-firstLine').click()
+    await expect(desk).toHaveURL(new RegExp(`/desk/incidents\\?project=${projectID}`))
+    await expect(byTestId(desk, 'requests-empty')).toBeVisible()
+    await expect(byTestId(desk, `requests-card-${requestID}`)).toHaveCount(0)
 
-    await byTestId(page, 'requests-new').click()
-    await byTestId(page, 'request-title').fill(LIVE_TITLE)
-    await byTestId(page, 'panel-save').click()
-    await expect(page).toHaveURL(/[?&]panel=\d+/)
-    liveID = new URL(page.url()).searchParams.get('panel') || ''
+    await byTestId(desk, 'requests-new').click()
+    await byTestId(desk, 'request-title').fill(LIVE_TITLE)
+    await byTestId(desk, 'panel-save').click()
+    await expect(desk).toHaveURL(/[?&]panel=\d+/)
+    liveID = new URL(desk.url()).searchParams.get('panel') || ''
     expect(await stored(api, liveID)).toMatchObject({ ref: 'INC-0001', test: false, status: 'new' })
 
-    await byTestId(page, 'request-action-start').click()
-    await expect(byTestId(page, 'request-status-pill')).toHaveText('In progress')
+    await byTestId(desk, 'request-action-start').click()
+    await expect(byTestId(desk, 'request-status-pill')).toHaveText('In progress')
     await expect.poll(async () => (await stored(api, liveID)).status).toBe('in_progress')
-    await shot(page, 'desk-incident-live')
+    await shot(desk, 'desk-incident-live')
   })
 
   test('the next draft is an empty bench and its publish carries the live one over', async ({

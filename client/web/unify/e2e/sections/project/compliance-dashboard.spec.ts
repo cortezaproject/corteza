@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { byTestId, expect, test } from '../../fixtures'
+import { appReady, byTestId, expect, test } from '../../fixtures'
 
 // The Compliance application (compliance/views/ComplianceShell.vue): one
 // project's Comply records as a ring per regime by status with what is still
@@ -114,13 +114,18 @@ test.describe.serial('the Compliance dashboard', () => {
       'href',
       new RegExp(`/desk\\?project=${projectID}$`),
     )
-    await byTestId(page, 'topbar-operations-compliance').click()
-    await expect(page).toHaveURL(new RegExp(`/compliance/overview\\?project=${projectID}$`))
-    await expect(byTestId(page, 'compliance-overview')).toBeVisible()
+    const [tab] = await Promise.all([
+      page.context().waitForEvent('page'),
+      byTestId(page, 'topbar-operations-compliance').click(),
+    ])
+    await expect(page).toHaveURL(new RegExp(`/projects/${projectID}/setup`))
+    await expect(tab).toHaveURL(new RegExp(`/compliance/overview\\?project=${projectID}$`))
+    await appReady(tab)
+    await expect(byTestId(tab, 'compliance-overview')).toBeVisible()
 
-    await byTestId(page, 'app-selector').click()
+    await byTestId(tab, 'app-selector').click()
     await expect(
-      page.locator('[data-test-id="app-tile-description"]', {
+      tab.locator('[data-test-id="app-tile-description"]', {
         hasText: 'What each project owes its regulators',
       }),
     ).toBeVisible()

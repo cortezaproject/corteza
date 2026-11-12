@@ -14,13 +14,14 @@
   </Button>
   <Menu id="topbar-operations-menu" ref="menu" :model="items" popup>
     <template #item="{ item, props: itemProps }">
-      <router-link v-slot="{ href, navigate }" :to="item.route" custom>
+      <router-link v-slot="{ href }" :to="item.route" custom>
         <a
           v-bind="itemProps.action"
           :href="href"
+          target="_blank"
+          rel="noopener"
           class="group flex items-center gap-2"
           :data-test-id="item.testId"
-          @click="navigate"
         >
           <CIconTile :icon="item.tile.icon" :hue="item.tile.hue" size="sm" lift />
           <span>{{ item.label }}</span>
@@ -38,8 +39,9 @@ import { builtinKey } from '../../home/builtinApps'
 
 const { CIconTile } = components
 
-// The topbar's Operations menu: the project in the Service Desk, at its live
-// requests, or in Compliance, at what it owes its regulators. Each item wears
+// The topbar's Operations menu, each item opened in a new tab: the project in
+// the Service Desk, at its live requests, or in Compliance, at what it owes its
+// regulators. Each item wears
 // its application's tile, the shipped one until the applications load.
 const SHIPPED = {
   desk: { icon: 'pi pi-ticket', hue: 'amber' },

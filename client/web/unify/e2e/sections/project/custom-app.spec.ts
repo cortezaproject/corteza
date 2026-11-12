@@ -12,7 +12,7 @@ import {
 // Build › Custom apps (sections/project/components/customApps): a builder of
 // a project, who is no administrator, creates a custom app in the draft,
 // writes its page in the console, opens it, opens it again from the top bar's
-// Apps menu in the same tab, and disables and enables it; on the
+// Apps menu in a new tab, and disables and enables it; on the
 // published version the app is read only.
 //
 // The project, the builder and the app are made and removed here, through the
@@ -98,7 +98,7 @@ test.describe.serial('a custom app built in a project', () => {
     await expect(appFrame(page).locator('#mark')).toHaveText(MARK)
   })
 
-  test("the top bar's Apps menu opens the app in this tab", async ({ page }) => {
+  test("the top bar's Apps menu opens the app in a new tab", async ({ page }) => {
     test.skip(!applicationID, 'the application was not created')
     await signIn(page.context(), BUILDER, PASSWORD)
     await page.goto(`/projects/${projectID}/setup`)
@@ -106,12 +106,17 @@ test.describe.serial('a custom app built in a project', () => {
 
     await expect(byTestId(page, 'topbar-view')).toContainText('Apps')
     await byTestId(page, 'topbar-view').click()
+    await expect(byTestId(page, 'topbar-view-namespace')).toHaveAttribute('target', '_blank')
     await expect(byTestId(page, `topbar-view-app-${applicationID}`)).toContainText(NAME)
-    await byTestId(page, `topbar-view-app-${applicationID}`).click()
+    const [tab] = await Promise.all([
+      page.context().waitForEvent('page'),
+      byTestId(page, `topbar-view-app-${applicationID}`).click(),
+    ])
 
-    await expect(page).toHaveURL(new RegExp(`/app/${applicationID}$`))
-    expect(page.context().pages()).toHaveLength(1)
-    await expect(appFrame(page).locator('#mark')).toHaveText(MARK)
+    await expect(tab).toHaveURL(new RegExp(`/app/${applicationID}$`))
+    await expect(page).toHaveURL(new RegExp(`/projects/${projectID}/setup`))
+    await appReady(tab)
+    await expect(appFrame(tab).locator('#mark')).toHaveText(MARK)
   })
 
   test('a builder disables the app and enables it again', async ({ page, api }) => {
