@@ -255,18 +255,19 @@
                 </button>
               </span>
             </div>
-            <CInputSelect
-              v-if="roleOptions.length"
-              input-id="ug-roles"
-              :model-value="null"
-              :options="roleOptions"
-              option-label="name"
-              option-value="roleID"
-              filter
-              :placeholder="$t(`${BASE}.form.rolesSearch`)"
-              data-test-id="ug-panel-role-add"
-              @update:model-value="id => id && setRole(roleById(id), true)"
-            />
+            <div v-if="roleOptions.length" class="w-full max-w-sm">
+              <CInputSelect
+                input-id="ug-roles"
+                :model-value="null"
+                :options="roleOptions"
+                option-label="name"
+                option-value="roleID"
+                filter
+                :placeholder="$t(`${BASE}.form.rolesSearch`)"
+                data-test-id="ug-panel-role-add"
+                @update:model-value="id => id && setRole(roleById(id), true)"
+              />
+            </div>
           </div>
         </CFormGroup>
 
@@ -295,30 +296,31 @@
             <p v-else class="text-sm text-muted-color" data-test-id="ug-panel-nobody">
               {{ $t(`${BASE}.nobody`) }}
             </p>
-            <CInputSelect
-              v-if="formManagesMembers && memberOptions.length"
-              input-id="ug-members"
-              :model-value="null"
-              :options="memberOptions"
-              option-label="name"
-              option-value="id"
-              filter
-              :placeholder="$t(`${BASE}.form.membersSearch`)"
-              data-test-id="ug-panel-member-add"
-              @update:model-value="id => id && setMember(id, true)"
-            >
-              <template #option="{ option }">
-                <span
-                  class="w-full min-w-0 flex items-start justify-between gap-3"
-                  :data-test-id="`ug-member-option-${option.id}`"
-                >
-                  <span class="min-w-0 whitespace-normal break-words">{{ option.name }}</span>
-                  <span class="text-xs text-muted-color whitespace-normal break-words">
-                    {{ option.where }}
+            <div v-if="formManagesMembers && memberOptions.length" class="w-full max-w-sm">
+              <CInputSelect
+                input-id="ug-members"
+                :model-value="null"
+                :options="memberOptions"
+                option-label="name"
+                option-value="id"
+                filter
+                :placeholder="$t(`${BASE}.form.membersSearch`)"
+                data-test-id="ug-panel-member-add"
+                @update:model-value="id => id && setMember(id, true)"
+              >
+                <template #option="{ option }">
+                  <span
+                    class="w-full min-w-0 flex items-start justify-between gap-3"
+                    :data-test-id="`ug-member-option-${option.id}`"
+                  >
+                    <span class="min-w-0 whitespace-normal break-words">{{ option.name }}</span>
+                    <span class="text-xs text-muted-color whitespace-normal break-words">
+                      {{ option.where }}
+                    </span>
                   </span>
-                </span>
-              </template>
-            </CInputSelect>
+                </template>
+              </CInputSelect>
+            </div>
           </div>
         </CFormGroup>
       </CPanel>
