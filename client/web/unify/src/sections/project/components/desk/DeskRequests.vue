@@ -188,7 +188,7 @@
       </div>
       <DataTable
         :pt="LIST_PT"
-        :value="shown"
+        :value="paged"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -311,7 +311,7 @@
       data-test-id="requests-grid"
     >
       <CCard
-        v-for="r in shown"
+        v-for="r in paged"
         :key="r.id"
         :title="r.title"
         :subtitle="`${r.ref} · ${kindLabel(r.type)}`"
@@ -363,6 +363,7 @@
         </template>
       </CCard>
     </CCardGrid>
+    <RegisterPager v-if="!isBoard && !failed" :pages="pages" test-id="requests" />
   </div>
   <RequestPanel
     v-else-if="panelProject && !reading"
@@ -381,7 +382,13 @@
   />
 </template>
 <script setup>
-import { components, hue, resourceKind, useHeldLoading } from '@planetcrust/human-vue'
+import {
+  components,
+  hue,
+  resourceKind,
+  useClientPages,
+  useHeldLoading,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -425,6 +432,7 @@ import { useDeskSettingsLoad } from '../../composables/useDeskSettingsLoad'
 import { relativeTime } from '../../utils/time'
 import RequestSlaClock from '../requests/RequestSlaClock.vue'
 import { useMinuteNow } from '../requests/useSla'
+import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import DeskBoard from './DeskBoard.vue'
@@ -608,6 +616,10 @@ function loadChains(roots) {
   }
 }
 
+// Every request is read, DESK_READ at a time, DESK_READS reads at most.
+const DESK_READ = 500
+const DESK_READS = 20
+
 // Only the latest load lands: an earlier one answering late is dropped.
 let loads = 0
 async function load() {
@@ -616,9 +628,20 @@ async function load() {
   loading.value = true
   failed.value = false
   try {
-    const { set = [] } = await $SystemAPI.projectRequestDeskList({ ...listQuery(), limit: 500 })
-    if (asked !== loads) return
-    const list = (set || []).map(requestFromApi)
+    const set = []
+    let cursor = ''
+    for (let reads = 0; reads < DESK_READS; reads++) {
+      const { set: page = [], filter: paging = {} } = await $SystemAPI.projectRequestDeskList({
+        ...listQuery(),
+        limit: DESK_READ,
+        ...(cursor ? { pageCursor: cursor } : {}),
+      })
+      if (asked !== loads) return
+      set.push(...(page || []))
+      cursor = paging?.nextPage || ''
+      if (!cursor) break
+    }
+    const list = set.map(requestFromApi)
     // The desk's current versions: the requests not archived.
     items.value = isDesk.value && !props.desk.versionID ? list.filter(r => !r.archived) : list
     loaded.value = true
@@ -728,6 +751,12 @@ const shown = computed(() =>
     .filter(slaMatches)
     .sort(bySlaFirst.value ? bySla(now.value) : byNewest),
 )
+// The list and cards a page at a time; the board shows every request.
+const pages = useClientPages(shown, {
+  resetOn: () => [tab.value, query.value, filter.value.sla, props.section, props.view],
+})
+const paged = pages.rows
+
 const emptyText = computed(() => {
   if (query.value.trim() || filter.value.sla) return t('project.console.register.none')
   if (tab.value === 'resolved') return t(isDesk.value ? `${D}.emptyResolved` : `${T}.emptyResolved`)
@@ -756,7 +785,7 @@ const mayBulk = computed(
     bulkMembers.value.some(m => m.id === me.value),
 )
 const isSelectable = r => r.canUpdate && !r.archived
-const selectable = computed(() => shown.value.filter(isSelectable).map(r => r.id))
+const selectable = computed(() => paged.value.filter(isSelectable).map(r => r.id))
 const selected = ref([])
 const allSelected = computed(
   () => !!selectable.value.length && selectable.value.every(id => selected.value.includes(id)),
