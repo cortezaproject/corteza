@@ -267,3 +267,12 @@ The composable measures natural widths with the table at `max-content`, where a 
 ### A due reminder for the e2e user is a card on every screen
 
 Reminders are the shell's, so any reminder of `agent@local.dev` whose time has come drops into the toast deck on whatever screen a spec opens, as a `role="alert"` card at the top centre. Specs that count alerts or toasts, or click near the top of the page, then fail for no reason of their own (`corredor-admin-slots`, `user-password`, `corredor-step` all did). A spec that counts deck cards serves an empty reminder list (`toast-stack.spec.ts`); data seeded by hand for the agent user is deleted before e2e runs, in every database cloned from it.
+
+## An open custom app keeps the declaration it opened with
+
+`AppView` reads an application's page and declaration once, when the route
+opens it; saving the app's settings in an editor does not reach a tab that
+already shows it. A report of an app that "still asks" after its ask setting
+was set to never is, first, a page opened before the save: reload it before
+debugging the consent gate (`host.js` `consentGate`, held by
+`gotchas.spec.ts`'s ask-mode cases).
