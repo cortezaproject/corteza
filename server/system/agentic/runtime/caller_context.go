@@ -162,7 +162,8 @@ func collectStrings(b *strings.Builder, v any, depth int) {
 }
 
 // callerContextValueKeys are the parts of the context that carry data read out
-// of the database rather than identifiers supplied by the surface.
+// of the database rather than identifiers supplied by the surface: a page
+// block's top-level recordValues, and the drawer's record.values.
 var callerContextValueKeys = []string{"recordValues"}
 
 // scopeCallerContext removes record data the agent is not allowed to read.
@@ -175,24 +176,24 @@ var callerContextValueKeys = []string{"recordValues"}
 // verbatim, without making a single tool call.
 //
 // The check is the one the agent would face if it fetched the record itself,
-// so a correctly-granted agent loses nothing.
+// so a correctly-granted agent loses nothing. Surfaces name the namespace and
+// module at the top level (a page block) or nested (the drawer: namespace,
+// module, record, page); values that come with no namespace cannot be checked
+// and are withheld.
 func scopeCallerContext(ctx context.Context, agent *types.Agent, execCtx map[string]any) map[string]any {
-	if len(execCtx) == 0 {
+	if len(execCtx) == 0 || !carriesRecordValues(execCtx) {
 		return execCtx
 	}
 
-	nsID, _ := execCtx["namespaceID"].(string)
-	if nsID == "" {
-		return execCtx
-	}
+	if nsID := contextID(execCtx, "namespaceID", "namespace"); nsID != "" {
+		args := policy.MapValues{"namespaceID": nsID}
+		if modID := contextID(execCtx, "moduleID", "module", "record", "page"); modID != "" {
+			args["moduleID"] = modID
+		}
 
-	args := policy.MapValues{"namespaceID": nsID}
-	if modID, ok := execCtx["moduleID"].(string); ok && modID != "" {
-		args["moduleID"] = modID
-	}
-
-	if d := policy.Evaluate(ctx, agent, "compose_record_lookup", args, nil); d.Allowed {
-		return execCtx
+		if d := policy.Evaluate(ctx, agent, "compose_record_lookup", args, nil); d.Allowed {
+			return execCtx
+		}
 	}
 
 	out := make(map[string]any, len(execCtx))
@@ -200,18 +201,48 @@ func scopeCallerContext(ctx context.Context, agent *types.Agent, execCtx map[str
 		out[k] = v
 	}
 
-	var dropped bool
 	for _, k := range callerContextValueKeys {
-		if _, ok := out[k]; ok {
-			delete(out, k)
-			dropped = true
-		}
+		delete(out, k)
 	}
-	if !dropped {
-		return execCtx
+	if rec, ok := out["record"].(map[string]any); ok {
+		trimmed := make(map[string]any, len(rec))
+		for k, v := range rec {
+			if k != "values" {
+				trimmed[k] = v
+			}
+		}
+		out["record"] = trimmed
 	}
 
 	out["note"] = "This agent is not allowed to read records here, so the record's values were withheld. " +
 		"Do not guess at them: say you cannot see this record."
 	return out
+}
+
+// carriesRecordValues reports whether the context holds any record data.
+func carriesRecordValues(execCtx map[string]any) bool {
+	for _, k := range callerContextValueKeys {
+		if _, ok := execCtx[k]; ok {
+			return true
+		}
+	}
+	rec, _ := execCtx["record"].(map[string]any)
+	_, ok := rec["values"]
+	return ok
+}
+
+// contextID is the ID under key at the top level, else under the same key in
+// the first of the nested objects that carries one.
+func contextID(execCtx map[string]any, key string, nested ...string) string {
+	if v, _ := execCtx[key].(string); v != "" {
+		return v
+	}
+	for _, n := range nested {
+		if obj, ok := execCtx[n].(map[string]any); ok {
+			if v, _ := obj[key].(string); v != "" {
+				return v
+			}
+		}
+	}
+	return ""
 }

@@ -173,6 +173,54 @@ func TestScopeCallerContextWithholdsUngrantedValues(t *testing.T) {
 	})
 }
 
+// The drawer names the namespace, module and record nested, and carries the
+// record's values under record.values.
+func TestScopeCallerContextWithholdsTheDrawersValues(t *testing.T) {
+	drawer := func() map[string]any {
+		return map[string]any{
+			"routeName": "pages.record",
+			"namespace": map[string]any{"namespaceID": "100", "slug": "crm"},
+			"module":    map[string]any{"moduleID": "11"},
+			"record": map[string]any{
+				"recordID": "7",
+				"moduleID": "11",
+				"values":   map[string]any{"secret": "marker"},
+			},
+		}
+	}
+
+	t.Run("a granted namespace keeps its values", func(t *testing.T) {
+		got := scopeCallerContext(nil, ctxAgent(100), drawer())
+		assert.Equal(t, "marker", got["record"].(map[string]any)["values"].(map[string]any)["secret"])
+		assert.NotContains(t, got, "note")
+	})
+
+	t.Run("an ungranted namespace loses them", func(t *testing.T) {
+		in := drawer()
+		got := scopeCallerContext(nil, ctxAgent(200), in)
+		rec := got["record"].(map[string]any)
+		assert.NotContains(t, rec, "values")
+		assert.Equal(t, "7", rec["recordID"])
+		assert.Contains(t, got, "note")
+
+		// The caller's map must not be edited under them.
+		assert.Contains(t, in["record"].(map[string]any), "values")
+	})
+}
+
+// Values that name no namespace cannot be checked against a grant.
+func TestScopeCallerContextWithholdsValuesWithNoNamespace(t *testing.T) {
+	nested := map[string]any{"record": map[string]any{"recordID": "7", "values": map[string]any{"secret": "marker"}}}
+	got := scopeCallerContext(nil, ctxAgent(100), nested)
+	assert.NotContains(t, got["record"].(map[string]any), "values")
+	assert.Contains(t, got, "note")
+
+	flat := map[string]any{"recordID": "7", "recordValues": map[string]any{"secret": "marker"}}
+	got = scopeCallerContext(nil, ctxAgent(100), flat)
+	assert.NotContains(t, got, "recordValues")
+	assert.Contains(t, got, "note")
+}
+
 func TestScopeCallerContextLeavesWhatItCannotJudge(t *testing.T) {
 	// No namespace named: nothing to check the values against, and nothing
 	// claiming to be from a namespace either.
