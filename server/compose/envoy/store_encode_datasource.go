@@ -181,6 +181,24 @@ func (e StoreEncoder) encodeRecordDatasource(ctx context.Context, p envoyx.Encod
 			mapped[m.Field] = true
 		}
 	}
+
+	// flush saves the rows still waiting for their batch
+	flush := func() error {
+		if len(creates) > 0 {
+			if _, err := dalutils.ComposeRecordCreate(ctx, dl, mod, creates...); err != nil {
+				return err
+			}
+			creates = nil
+		}
+		if len(updates) > 0 {
+			if err := dalutils.ComposeRecordUpdate(ctx, dl, mod, updates...); err != nil {
+				return err
+			}
+			updates = nil
+		}
+		return nil
+	}
+
 	for {
 		ident, more, err = ds.Next(ctx, auxRec)
 		if err != nil {
@@ -264,6 +282,11 @@ func (e StoreEncoder) encodeRecordDatasource(ctx context.Context, p envoyx.Encod
 				err = p.DeferNok(err)
 			}
 			if err != nil {
+				// the import stops at this row; the rows before it were
+				// counted as imported, so they are saved
+				if ferr := flush(); ferr != nil {
+					return fmt.Errorf("%w (the rows before it could not be saved: %v)", err, ferr)
+				}
 				return
 			}
 		} else if p.DeferOk != nil {
@@ -271,14 +294,7 @@ func (e StoreEncoder) encodeRecordDatasource(ctx context.Context, p envoyx.Encod
 		}
 	}
 
-	if len(creates) > 0 {
-		_, err = dalutils.ComposeRecordCreate(ctx, dl, mod, creates...)
-	}
-
-	if len(updates) > 0 {
-		err = dalutils.ComposeRecordUpdate(ctx, dl, mod, updates...)
-	}
-	return
+	return flush()
 }
 
 // checkRecordImport checks one imported row as a save by hand: an existing
