@@ -92,7 +92,10 @@
           </template>
         </template>
 
-        <CFormGroup input-id="eu-roles" :label="required($t(`${BASE}.roles`))">
+        <CFormGroup
+          input-id="eu-roles"
+          :label="user?.group ? $t(`${BASE}.roles`) : required($t(`${BASE}.roles`))"
+        >
           <CInputSelect
             v-model="form.roleIDs"
             multiple
@@ -113,6 +116,37 @@
               </span>
             </template>
           </CInputSelect>
+        </CFormGroup>
+
+        <CFormGroup
+          v-if="editing && groups.length"
+          input-id="eu-group"
+          :label="$t(`${BASE}.group`)"
+          :description="$t(`${BASE}.groupHint`)"
+        >
+          <CInputSelect
+            :model-value="user.group?.userGroupID || null"
+            input-id="eu-group"
+            :options="groupOptions"
+            option-label="name"
+            option-value="userGroupID"
+            show-clear
+            :placeholder="$t(`${BASE}.groupNone`)"
+            data-test-id="eu-panel-group"
+            @update:model-value="$emit('group', $event || '')"
+          />
+          <div v-if="user.groupRoles.length" class="flex flex-wrap gap-1.5 pt-1">
+            <CPill
+              v-for="r in user.groupRoles"
+              :key="r.roleID"
+              tone="purple"
+              variant="outline"
+              icon="pi pi-id-card"
+              :data-test-id="`eu-panel-group-role-${r.roleID}`"
+            >
+              {{ r.name }}
+            </CPill>
+          </div>
         </CFormGroup>
 
         <div
@@ -187,7 +221,7 @@ import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 // for Save; going back asks before dropping them. An acceptance of the
 // current privacy notice version given outside the app can be recorded on
 // their behalf, with a note on how it was given.
-const { CInputSelect, CInputUser, CPanel, CSegmented } = components
+const { CInputSelect, CInputUser, CPanel, CPill, CSegmented } = components
 
 const props = defineProps({
   // Whether the end-user being edited may be removed from the project.
@@ -195,6 +229,8 @@ const props = defineProps({
   // The end-user being edited; none when adding.
   user: { type: Object, default: null },
   roles: { type: Array, default: () => [] },
+  // The project's user groups; the person's group changes on the spot.
+  groups: { type: Array, default: () => [] },
   // IDs of people who already hold a role, left out of the search.
   exclude: { type: Array, default: () => [] },
   canCreateUsers: { type: Boolean, default: false },
@@ -210,7 +246,7 @@ const props = defineProps({
   describeDetail: { type: Function, default: () => '' },
 })
 
-const emit = defineEmits(['back', 'submit', 'remove'])
+const emit = defineEmits(['back', 'submit', 'remove', 'group'])
 
 const BASE = 'project.console.endUsers.form'
 const GREEN = hue('green').text
@@ -251,6 +287,12 @@ const tabs = computed(() => [
 
 const roleOptions = computed(() => props.roles.map(r => ({ roleID: r.roleID, name: r.name })))
 
+const groupOptions = computed(() =>
+  props.groups
+    .filter(g => g.canManageMembers)
+    .map(g => ({ userGroupID: g.userGroupID, name: g.name })),
+)
+
 const emailOk = computed(() => isEmail(form.email))
 
 const required = label => `${label} *`
@@ -277,7 +319,7 @@ watch(
 )
 
 const ready = computed(() => {
-  if (editing.value) return form.roleIDs.length > 0 && changed.value
+  if (editing.value) return (form.roleIDs.length > 0 || !!props.user.group) && changed.value
   if (form.tab === 'new' && !props.canCreateUsers) return false
   return addFormReady(form)
 })

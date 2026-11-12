@@ -12,7 +12,7 @@ export const sortEndUserRoles = roles =>
     (a, b) => created(a) - created(b) || String(a.roleID).localeCompare(String(b.roleID)),
   )
 
-export const toEndUserRole = (raw, userIDs = []) => ({
+export const toEndUserRole = (raw, userIDs = [], groupIDs = raw.memberGroupIDs || []) => ({
   roleID: String(raw.roleID),
   name: endUserRoleName(raw),
   handle: raw.handle || '',
@@ -26,6 +26,7 @@ export const toEndUserRole = (raw, userIDs = []) => ({
   canDelete: !!raw.canDeleteRole,
   canManageMembers: !!raw.canManageMembersOnRole,
   userIDs: (userIDs || []).map(String),
+  groupIDs: (groupIDs || []).map(String),
 })
 
 export const endUserRoleNameTaken = (name, roles = [], exceptID = '') => {
@@ -89,5 +90,13 @@ export const heldBy = names => {
   return { key: 'heldByMore', values: { a, b, count: n - 2 } }
 }
 
-// People holding at least one of the roles.
-export const holderCount = roles => new Set((roles || []).flatMap(r => r.userIDs || [])).size
+// People holding at least one of the roles, directly or through one of
+// `groups`.
+export const holderCount = (roles, groups = []) => {
+  const ids = new Set((roles || []).flatMap(r => r.userIDs || []))
+  for (const g of groups || []) {
+    if ((roles || []).some(r => (r.groupIDs || []).includes(g.userGroupID)))
+      g.memberIDs.forEach(id => ids.add(id))
+  }
+  return ids.size
+}

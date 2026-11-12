@@ -6,24 +6,40 @@
 const byName = (a, b) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id)
 
-// One entry per person holding a role of `roles`: `userOf(id)` names them and
-// `privacyOf(id)` is where they stand with the privacy notice (privacyStatus).
-export const endUsersOf = (roles, userOf, privacyOf = () => null) => {
+// One entry per person holding a role of `roles` or in one of the project's
+// `groups`: `userOf(id)` names them and `privacyOf(id)` is where they stand
+// with the privacy notice (privacyStatus). Each has the roles they hold
+// themselves, their group, and the roles that group gives them besides.
+export const endUsersOf = (roles, userOf, privacyOf = () => null, groups = []) => {
   const people = new Map()
+  const person = key => {
+    if (!people.has(key)) {
+      const u = userOf(key) || {}
+      people.set(key, {
+        id: key,
+        name: u.name || key,
+        email: u.email || '',
+        roles: [],
+        group: null,
+        groupRoles: [],
+        privacy: privacyOf(key) || null,
+      })
+    }
+    return people.get(key)
+  }
   for (const r of roles || []) {
     for (const id of r.userIDs || []) {
-      const key = String(id)
-      if (!people.has(key)) {
-        const u = userOf(key) || {}
-        people.set(key, {
-          id: key,
-          name: u.name || key,
-          email: u.email || '',
-          roles: [],
-          privacy: privacyOf(key) || null,
-        })
+      person(String(id)).roles.push({ roleID: r.roleID, name: r.name })
+    }
+  }
+  for (const g of groups || []) {
+    for (const id of g.memberIDs || []) {
+      const p = person(String(id))
+      p.group = { userGroupID: g.userGroupID, name: g.name }
+      for (const r of roles || []) {
+        if ((r.groupIDs || []).includes(g.userGroupID) && !p.roles.some(x => x.roleID === r.roleID))
+          p.groupRoles.push({ roleID: r.roleID, name: r.name })
       }
-      people.get(key).roles.push({ roleID: r.roleID, name: r.name })
     }
   }
   return [...people.values()].sort(byName)

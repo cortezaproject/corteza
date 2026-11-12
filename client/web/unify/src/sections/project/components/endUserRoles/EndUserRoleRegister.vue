@@ -134,7 +134,7 @@
         <template #chips>
           <CPill
             variant="outline"
-            :tone="r.userIDs.length ? 'positive' : 'plain'"
+            :tone="holdersOf(r).length ? 'positive' : 'plain'"
             data-test-id="eur-card-count"
           >
             {{ countOf(r) }}
@@ -220,12 +220,15 @@
         <CFormGroup v-if="formRole" input-id="eur-holders" :label="$t(`${BASE}.form.holders`)">
           <EndUserRoleHolders
             :role="formRole"
+            :groups="groups"
             :manageable="canManage(formRole)"
             :name-of="userName"
             :busy="busyFor(formRole)"
             test-id="eur-panel"
             @add="addHolder(formRole, $event)"
             @remove="removeHolder(formRole, $event)"
+            @add-group="setGroup(formRole, $event, true)"
+            @remove-group="setGroup(formRole, $event, false)"
           />
         </CFormGroup>
       </CPanel>
@@ -256,6 +259,7 @@ import { isEqual } from 'lodash-es'
 import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUserRoles'
+import { roleHolderIDs } from '../../config/userGroups'
 import { textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
@@ -310,6 +314,7 @@ const busy = ref({})
 const query = ref('')
 
 const roles = computed(() => store.endUserRolesFor(props.project))
+const groups = computed(() => store.userGroupsFor(props.project))
 
 const shown = computed(() =>
   roles.value.filter(r => textMatches(query.value, r.name, r.description)),
@@ -330,7 +335,7 @@ const emptyState = computed(() => {
 
 const countsLabel = computed(() => {
   const n = roles.value.length
-  const people = holderCount(roles.value)
+  const people = holderCount(roles.value, groups.value)
   return [t(`${BASE}.count`, { count: n }, n), t(`${BASE}.peopleCount`, { count: people }, people)]
     .filter(Boolean)
     .join(' · ')
@@ -338,12 +343,18 @@ const countsLabel = computed(() => {
 
 const userName = id => store.userById(id)?.name || id
 
-const countOf = r => t(`${BASE}.members`, { count: r.userIDs.length }, r.userIDs.length)
+// Everyone holding the role, directly or through one of the project's groups.
+const holdersOf = r => roleHolderIDs(r, groups.value)
+
+const countOf = r => t(`${BASE}.members`, { count: holdersOf(r).length }, holdersOf(r).length)
 
 const descriptionOf = r => r.description || t(`${BASE}.noDescription`)
 
+const groupName = id => groups.value.find(g => g.userGroupID === id)?.name || id
+
+// The groups holding the role first, then its people.
 const heldByOf = r => {
-  const { key, values } = heldBy(r.userIDs.map(userName))
+  const { key, values } = heldBy([...r.groupIDs.map(groupName), ...r.userIDs.map(userName)])
   return t(`${BASE}.${key}`, values)
 }
 
@@ -355,7 +366,11 @@ const load = async () => {
   loading.value = true
   failed.value = false
   try {
-    await store.loadEndUserRoles(props.project)
+    await Promise.all([
+      store.loadEndUserRoles(props.project),
+      // groups the caller may not list leave the holders as the roles say
+      store.loadUserGroups(props.project).catch(() => []),
+    ])
   } catch (err) {
     failed.value = true
     $toast?.toastErrorHandler(t(`${BASE}.loadFailed`))(err)
@@ -497,6 +512,17 @@ const addHolder = (r, user) => {
       .catch(err => $toast?.toastErrorHandler(t(`${BASE}.addFailed`))(err)),
   )
 }
+
+const setGroup = (r, groupID, held) =>
+  withBusy(`${r.roleID}:${groupID}`, () =>
+    store
+      .setEndUserGroupHolder(props.project, r, groupID, held)
+      .catch(err =>
+        $toast?.toastErrorHandler(
+          t(`project.console.userGroups.${held ? 'giveFailed' : 'takeFailed'}`),
+        )(err),
+      ),
+  )
 
 const removeHolder = (r, userID) =>
   withBusy(`${r.roleID}:${userID}`, () =>

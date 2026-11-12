@@ -65,6 +65,7 @@ describe('STAGES', () => {
         'roles',
         'permissions',
         'users',
+        'userGroups',
         'clients',
         'pages',
         'customApp',

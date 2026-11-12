@@ -91,6 +91,9 @@ const BODIES = {
       () => import('../components/permissions/PermissionMatrix.vue'),
     ),
     users: defineAsyncComponent(() => import('../components/endUsers/EndUserRegister.vue')),
+    userGroups: defineAsyncComponent(
+      () => import('../components/userGroups/UserGroupRegister.vue'),
+    ),
     clients: defineAsyncComponent(() => import('../components/authClients/AuthClientRegister.vue')),
     customApp: defineAsyncComponent(() => import('../components/customApps/CustomAppRegister.vue')),
     externalForms: defineAsyncComponent(
@@ -156,6 +159,7 @@ const VIEWS = {
     'chatbots',
     'roles',
     'users',
+    'userGroups',
     'clients',
     'customApp',
     'externalForms',
@@ -197,12 +201,13 @@ export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(sect
 
 // Sections whose content every version shares, editable on any version. Who
 // holds a project role and the privacy notice are chain-wide; what a role may
-// do stays draft-only. Manage requests and the auth clients belong to the
-// chain and are worked on any version, as are compliance submissions.
+// do stays draft-only. Manage requests, the auth clients and the user groups
+// belong to the chain and are worked on any version, as are compliance
+// submissions.
 const CHAIN_WIDE = {
   setup: ['members'],
   context: ['privacyNotice'],
-  build: ['users', 'clients'],
+  build: ['users', 'userGroups', 'clients'],
   govern: ['privacyNotice'],
   comply: ['euAiAct', 'iso42001', 'gdpr', 'uk'],
   manage: [

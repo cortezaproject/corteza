@@ -40,7 +40,12 @@ describe('end-user roles', () => {
       canDelete: false,
       canManageMembers: true,
       userIDs: ['7', '8'],
+      groupIDs: [],
     })
+  })
+
+  it('reads the groups holding a role apart from its people', () => {
+    expect(toEndUserRole(raw({ memberGroupIDs: [30] }), [7]).groupIDs).toEqual(['30'])
   })
 
   it('orders roles by when they were made, then by ID', () => {

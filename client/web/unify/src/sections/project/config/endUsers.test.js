@@ -44,6 +44,8 @@ describe('end-users', () => {
           { roleID: '1', name: 'End user' },
           { roleID: '2', name: 'Field agent' },
         ],
+        group: null,
+        groupRoles: [],
         privacy: { state: 'accepted', current: 1, last: null },
       },
       {
@@ -51,9 +53,35 @@ describe('end-users', () => {
         name: 'zoe',
         email: 'zoe@x.io',
         roles: [{ roleID: '1', name: 'End user' }],
+        group: null,
+        groupRoles: [],
         privacy: null,
       },
     ])
+  })
+
+  it('adds the members of the project groups, with the roles their group gives apart', () => {
+    const withGroup = [
+      { roleID: '1', name: 'End user', userIDs: ['7'], groupIDs: [] },
+      { roleID: '2', name: 'Recruiter', userIDs: [], groupIDs: ['g1'] },
+    ]
+    const groups = [{ userGroupID: 'g1', name: 'Hiring team', memberIDs: ['7', '9'] }]
+    const got = endUsersOf(
+      withGroup,
+      id => users[id],
+      () => null,
+      groups,
+    )
+    expect(got.map(u => u.id)).toEqual(['9', '7'])
+    expect(got.find(u => u.id === '7')).toMatchObject({
+      group: { userGroupID: 'g1', name: 'Hiring team' },
+      roles: [{ roleID: '1', name: 'End user' }],
+      groupRoles: [{ roleID: '2', name: 'Recruiter' }],
+    })
+    expect(got.find(u => u.id === '9')).toMatchObject({
+      roles: [],
+      groupRoles: [{ roleID: '2', name: 'Recruiter' }],
+    })
   })
 
   it('names an unknown holder by ID', () => {

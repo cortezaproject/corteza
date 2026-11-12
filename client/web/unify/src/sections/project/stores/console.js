@@ -15,6 +15,12 @@ import {
   roleChanges,
   toNotice,
 } from '../config/endUsers'
+import {
+  newUserGroupPayload,
+  sortUserGroups,
+  toUserGroup,
+  updatedUserGroupPayload,
+} from '../config/userGroups'
 import { ownerRoleBase, ownerRolePayload } from '../config/permissions'
 import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
 import { deskQuery, personQuery, queueCounts, sectionFilter, viewQuery } from '../config/desk'
@@ -89,6 +95,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const membersByRoot = ref({})
   const rolesByVersion = ref({})
   const endUserRolesByVersion = ref({})
+  const userGroupsByRoot = ref({})
   const gatesByVersion = ref({})
   const approvalsByKey = ref({})
   const privacyByRoot = ref({})
@@ -610,9 +617,97 @@ export const useConsoleStore = defineStore('project-console', () => {
   async function setEndUserHolder(project, role, userID, held) {
     const call = held ? 'roleMemberAdd' : 'roleMemberRemove'
     await $SystemAPI[call]({ roleID: role.roleID, userID })
-    const userIDs = await endUserHolders(role.roleID)
+    // the member list names the groups holding the role as well
+    const userIDs = (await endUserHolders(role.roleID)).filter(id => !role.groupIDs.includes(id))
     await ensureUsers(userIDs)
     return putEndUserRole(project, { ...role, userIDs })
+  }
+
+  // Gives the project's user group `groupID` the role (`held`) or takes it
+  // away.
+  async function setEndUserGroupHolder(project, role, groupID, held) {
+    const call = held ? 'roleMemberAddGroup' : 'roleMemberRemoveGroup'
+    await $SystemAPI[call]({ roleID: role.roleID, userGroupID: groupID })
+    const ids = new Set(role.groupIDs)
+    if (held) ids.add(String(groupID))
+    else ids.delete(String(groupID))
+    return putEndUserRole(project, { ...role, groupIDs: [...ids] })
+  }
+
+  // Build › User groups: the project's own user groups, shared by every
+  // version, each with the IDs of its members.
+  const userGroupsFor = computed(() => project => userGroupsByRoot.value[rootOf(project)] || [])
+
+  const groupMemberIDs = userGroupID =>
+    $SystemAPI
+      .userGroupMemberList({ userGroupID })
+      .then(ids => (Array.isArray(ids) ? ids.map(String) : []))
+
+  async function loadUserGroups(project) {
+    const root = rootOf(project)
+    const { set = [] } = await $SystemAPI.userGroupList({ projectID: root, limit: 1000 })
+    const groups = await Promise.all(
+      sortUserGroups(set || []).map(async raw =>
+        toUserGroup(raw, await groupMemberIDs(raw.userGroupID)),
+      ),
+    )
+    await ensureUsers(groups.flatMap(g => g.memberIDs))
+    userGroupsByRoot.value[root] = groups
+    return groups
+  }
+
+  const putUserGroup = (project, group) => {
+    const root = rootOf(project)
+    const list = userGroupsByRoot.value[root] || []
+    const at = list.findIndex(g => g.userGroupID === group.userGroupID)
+    userGroupsByRoot.value[root] =
+      at < 0 ? [...list, group] : list.map((g, i) => (i === at ? group : g))
+    return group
+  }
+
+  async function createUserGroup(project, values) {
+    const raw = await $SystemAPI.userGroupCreate(
+      newUserGroupPayload({ ...values, projectID: project.projectID }),
+    )
+    return putUserGroup(project, toUserGroup(raw))
+  }
+
+  async function updateUserGroup(project, group, values) {
+    const raw = await $SystemAPI.userGroupUpdate(updatedUserGroupPayload(group, values))
+    return putUserGroup(project, toUserGroup(raw, group.memberIDs))
+  }
+
+  async function deleteUserGroup(project, group) {
+    await $SystemAPI.userGroupDelete({ userGroupID: group.userGroupID })
+    const root = rootOf(project)
+    userGroupsByRoot.value[root] = (userGroupsByRoot.value[root] || []).filter(
+      g => g.userGroupID !== group.userGroupID,
+    )
+    for (const r of endUserRolesFor.value(project)) {
+      if (r.groupIDs.includes(group.userGroupID))
+        putEndUserRole(project, {
+          ...r,
+          groupIDs: r.groupIDs.filter(id => id !== group.userGroupID),
+        })
+    }
+  }
+
+  // Puts `userID` in the group (`member`), out of whichever of the project's
+  // groups they were in, or takes them out, back to the default group; then
+  // reads every group's members back.
+  async function setUserGroupMember(project, group, userID, member) {
+    const call = member ? 'userGroupMemberAdd' : 'userGroupMemberRemove'
+    await $SystemAPI[call]({ userGroupID: group.userGroupID, userID })
+    const root = rootOf(project)
+    const groups = await Promise.all(
+      (userGroupsByRoot.value[root] || []).map(async g => ({
+        ...g,
+        memberIDs: await groupMemberIDs(g.userGroupID),
+      })),
+    )
+    await ensureUsers(groups.flatMap(g => g.memberIDs))
+    userGroupsByRoot.value[root] = groups
+    return groups.find(g => g.userGroupID === group.userGroupID)
   }
 
   // End-users: the people holding a version's end-user roles. Who holds a
@@ -657,6 +752,8 @@ export const useConsoleStore = defineStore('project-console', () => {
   async function loadEndUsers(project) {
     await Promise.all([
       loadEndUserRoles(project),
+      // groups the caller may not list leave the people as their roles say
+      loadUserGroups(project).catch(() => []),
       loadPrivacyNotices(project),
       loadPrivacyNotice(project),
     ])
@@ -949,6 +1046,13 @@ export const useConsoleStore = defineStore('project-console', () => {
     updateEndUserRole,
     deleteEndUserRole,
     setEndUserHolder,
+    setEndUserGroupHolder,
+    userGroupsFor,
+    loadUserGroups,
+    createUserGroup,
+    updateUserGroup,
+    deleteUserGroup,
+    setUserGroupMember,
     privacyNoticeFor,
     privacyStatusFor,
     loadEndUsers,

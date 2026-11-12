@@ -84,6 +84,7 @@ describe('SectionNav', () => {
       'roles',
       'permissions',
       'users',
+      'userGroups',
       'clients',
       'pages',
       'customApp',
@@ -96,7 +97,7 @@ describe('SectionNav', () => {
 
     const list = wrapper.get('[data-test-id="nav-fold-list"]').element
     const rails = [...list.querySelectorAll('div.border-l-2')]
-    expect(rails).toHaveLength(14 - 6)
+    expect(rails).toHaveLength(15 - 6)
   })
 
   // A role that reads one category keeps the work views beside it, and the

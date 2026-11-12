@@ -1,0 +1,616 @@
+<template>
+  <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="ug-register">
+    <SectionLead :text="lead">
+      <span
+        v-if="!loading && !failed"
+        class="text-xs text-muted-color whitespace-nowrap"
+        data-test-id="ug-counts"
+      >
+        {{ countsLabel }}
+      </span>
+    </SectionLead>
+
+    <RegisterToolbar
+      v-if="!failed"
+      v-model:query="query"
+      :search-placeholder="$t(`${BASE}.search`)"
+      test-id="ug"
+    >
+      <template v-if="canCreate" #actions>
+        <Button
+          :label="$t(`${BASE}.new`)"
+          icon="pi pi-plus"
+          size="small"
+          data-test-id="ug-new"
+          @click="openNew"
+        />
+      </template>
+    </RegisterToolbar>
+
+    <CPanel flush v-if="view === 'list' && !failed">
+      <DataTable
+        :pt="LIST_PT"
+        :value="pending ? [] : paged"
+        data-key="userGroupID"
+        row-hover
+        :row-class="() => 'cursor-pointer'"
+        data-test-id="ug-table"
+        @row-click="openGroup($event.data)"
+      >
+        <Column :header="$t(`${BASE}.columns.group`)">
+          <template #body="{ data: g }">
+            <CEntityLabel
+              lift
+              size="sm"
+              :icon="TILE.icon"
+              :hue="TILE.hue"
+              :data-test-id="`ug-row-${g.userGroupID}`"
+            >
+              <template #title>
+                <span class="inline-flex flex-wrap items-center gap-1.5">
+                  <span data-test-id="ug-row-name">{{ g.name }}</span>
+                  <CLabelList :labels="g.labels" :projectID="project.projectID" small />
+                </span>
+              </template>
+              <template #subtitle>
+                <MarkdownText v-if="g.description" :source="g.description" />
+                <span v-else>{{ $t(`${BASE}.noDescription`) }}</span>
+              </template>
+            </CEntityLabel>
+          </template>
+        </Column>
+        <Column :header="$t(`${BASE}.columns.members`)">
+          <template #body="{ data: g }">
+            <span class="text-sm text-color whitespace-nowrap" data-test-id="ug-row-count">
+              {{ countOf(g) }}
+            </span>
+          </template>
+        </Column>
+        <Column :header="$t(`${BASE}.columns.roles`)">
+          <template #body="{ data: g }">
+            <span class="flex flex-wrap gap-1.5">
+              <CPill
+                v-for="r in rolesOf(g)"
+                :key="r.roleID"
+                tone="purple"
+                variant="outline"
+                icon="pi pi-id-card"
+              >
+                {{ r.name }}
+              </CPill>
+            </span>
+          </template>
+        </Column>
+        <template #empty>
+          <CTableSkeleton v-if="pending" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
+      </DataTable>
+    </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="pending"
+      loading
+    />
+
+    <CEmptyState v-else-if="failed" data-test-id="ug-failed">
+      {{ $t(`${BASE}.loadFailed`) }}
+    </CEmptyState>
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else
+      data-test-id="ug-grid"
+    >
+      <CCard
+        v-for="g in paged"
+        :key="g.userGroupID"
+        :icon="TILE.icon"
+        :hue="TILE.hue"
+        clickable
+        :data-test-id="`ug-card-${g.userGroupID}`"
+        @click="openGroup(g)"
+      >
+        <template #title>
+          <span class="inline-flex flex-wrap items-center gap-1.5">
+            <span data-test-id="ug-card-name">{{ g.name }}</span>
+            <CLabelList :labels="g.labels" :projectID="project.projectID" small />
+          </span>
+        </template>
+        <template #subtitle>
+          <span>{{ $t(`${BASE}.kind`) }}</span>
+        </template>
+        <MarkdownText v-if="g.description" :source="g.description" />
+        <span v-else>{{ $t(`${BASE}.noDescription`) }}</span>
+        <template #chips>
+          <CPill
+            variant="outline"
+            :tone="g.memberIDs.length ? 'positive' : 'plain'"
+            data-test-id="ug-card-count"
+          >
+            {{ countOf(g) }}
+          </CPill>
+          <CPill
+            v-for="r in rolesOf(g)"
+            :key="r.roleID"
+            tone="purple"
+            variant="outline"
+            icon="pi pi-id-card"
+            :data-test-id="`ug-card-role-${r.roleID}`"
+          >
+            {{ r.name }}
+          </CPill>
+        </template>
+        <template #meta>
+          <span data-test-id="ug-card-meta">{{ membersLine(g) }}</span>
+        </template>
+      </CCard>
+    </CCardGrid>
+
+    <RegisterPager :pages="pages" test-id="ug" />
+  </div>
+
+  <div v-else-if="openId === 'new' || formGroup" class="flex flex-col" data-test-id="ug-panel">
+    <PanelHeader
+      :title="formGroup ? formGroup.name : $t(`${BASE}.form.newTitle`)"
+      :subtitle="formGroup ? formGroup.description || countOf(formGroup) : ''"
+      :icon="TILE.icon"
+      :tint="TILE.hue"
+      :back-label="$t('project.console.sections.userGroups')"
+      back-test-id="ug-back"
+      :delete-label="$t(`${BASE}.deleteHeader`)"
+      :editable="formWritable || (!!formGroup && formGroup.canDelete)"
+      :deletable="!!formGroup && formGroup.canDelete"
+      :savable="formWritable"
+      :save-label="$t(`${BASE}.form.${formGroup ? 'save' : 'create'}`)"
+      save-test-id="ug-panel-submit"
+      :can-save="!!form.name.trim()"
+      :status="form.saving ? 'saving' : savedAt && !formDirty ? 'saved' : 'idle'"
+      :saved-at="savedAt"
+      :dirty="formDirty"
+      @back="close"
+      @save="submit"
+      @delete="remove(formGroup)"
+    />
+
+    <PanelBody class="flex flex-col gap-4">
+      <CPanel>
+        <CFormGroup input-id="ug-name" :label="$t(`${BASE}.form.name`)">
+          <InputText
+            id="ug-name"
+            v-model="form.name"
+            :disabled="!formWritable"
+            autofocus
+            data-test-id="ug-panel-name"
+            @keydown.enter="submit"
+          />
+        </CFormGroup>
+        <CFormGroup
+          input-id="ug-description"
+          :label="$t(`${BASE}.form.description`)"
+          :description="$t(`${BASE}.form.descriptionHint`)"
+        >
+          <MarkdownTextarea
+            id="ug-description"
+            v-model="form.description"
+            :disabled="!formWritable"
+            rows="3"
+            auto-resize
+            data-test-id="ug-panel-description"
+          />
+        </CFormGroup>
+        <CFormGroup
+          :label="$t('general.resourceLabels.field.label')"
+          :description="$t('general.resourceLabels.field.help')"
+          data-test-id="ug-panel-labels"
+        >
+          <CInputLabel
+            v-model="form.labels"
+            :projectID="project.projectID"
+            :disabled="!formWritable"
+          />
+        </CFormGroup>
+
+        <CFormGroup
+          v-if="formGroup"
+          input-id="ug-roles"
+          :label="$t(`${BASE}.form.roles`)"
+          :description="$t(`${BASE}.form.rolesHint`)"
+        >
+          <div
+            class="w-full flex flex-col gap-2 rounded-lg border border-surface p-3"
+            data-test-id="ug-panel-roles"
+          >
+            <div v-if="rolesOf(formGroup).length" class="flex flex-wrap gap-1.5">
+              <span
+                v-for="r in rolesOf(formGroup)"
+                :key="r.roleID"
+                class="inline-flex items-center gap-1 rounded-full border border-surface py-0.5 pl-2 pr-1 text-xs font-medium whitespace-nowrap"
+                :data-test-id="`ug-role-${r.roleID}`"
+              >
+                <i class="pi pi-id-card text-xs text-muted-color" aria-hidden="true" />
+                {{ r.name }}
+                <button
+                  v-if="r.canManageMembers"
+                  v-tooltip.bottom="removeRoleLabel(r)"
+                  type="button"
+                  class="w-5 h-5 rounded-full grid place-items-center text-muted-color hover:bg-emphasis hover:text-color"
+                  :aria-label="removeRoleLabel(r)"
+                  :disabled="!!busy[`role:${r.roleID}`]"
+                  :data-test-id="`ug-role-remove-${r.roleID}`"
+                  @click="setRole(r, false)"
+                >
+                  <i
+                    class="pi text-xs"
+                    :class="busy[`role:${r.roleID}`] ? 'pi-spin pi-spinner' : 'pi-times'"
+                  />
+                </button>
+              </span>
+            </div>
+            <CInputSelect
+              v-if="roleOptions.length"
+              input-id="ug-roles"
+              :model-value="null"
+              :options="roleOptions"
+              option-label="name"
+              option-value="roleID"
+              filter
+              :placeholder="$t(`${BASE}.form.rolesSearch`)"
+              data-test-id="ug-panel-role-add"
+              @update:model-value="id => id && setRole(roleById(id), true)"
+            />
+          </div>
+        </CFormGroup>
+
+        <CFormGroup
+          v-if="formGroup"
+          input-id="ug-members"
+          :label="$t(`${BASE}.form.members`)"
+          :description="$t(`${BASE}.form.membersHint`)"
+        >
+          <div
+            class="w-full flex flex-col gap-2 rounded-lg border border-surface p-3"
+            data-test-id="ug-panel-members"
+          >
+            <div v-if="formGroup.memberIDs.length" class="flex flex-wrap gap-1.5">
+              <span v-for="id in formGroup.memberIDs" :key="id" :data-test-id="`ug-member-${id}`">
+                <HolderPill
+                  :userID="id"
+                  :name="userName(id)"
+                  :removable="formGroup.canManageMembers"
+                  :remove-label="
+                    $t(`${BASE}.remove`, { name: userName(id), group: formGroup.name })
+                  "
+                  :busy="!!busy[`member:${id}`]"
+                  :test-id="`ug-member-remove-${id}`"
+                  @remove="setMember(id, false)"
+                />
+              </span>
+            </div>
+            <p v-else class="text-sm text-muted-color" data-test-id="ug-panel-nobody">
+              {{ $t(`${BASE}.nobody`) }}
+            </p>
+            <CInputSelect
+              v-if="formGroup.canManageMembers && memberOptions.length"
+              input-id="ug-members"
+              :model-value="null"
+              :options="memberOptions"
+              option-label="name"
+              option-value="id"
+              filter
+              :placeholder="$t(`${BASE}.form.membersSearch`)"
+              data-test-id="ug-panel-member-add"
+              @update:model-value="id => id && setMember(id, true)"
+            >
+              <template #option="{ option }">
+                <span
+                  class="w-full min-w-0 flex items-start justify-between gap-3"
+                  :data-test-id="`ug-member-option-${option.id}`"
+                >
+                  <span class="min-w-0 whitespace-normal break-words">{{ option.name }}</span>
+                  <span class="text-xs text-muted-color whitespace-normal break-words">
+                    {{ option.where }}
+                  </span>
+                </span>
+              </template>
+            </CInputSelect>
+          </div>
+        </CFormGroup>
+      </CPanel>
+    </PanelBody>
+  </div>
+
+  <PanelMissing
+    v-else-if="!loading"
+    :back-label="$t('project.console.sections.userGroups')"
+    back-test-id="ug-back"
+    @back="close"
+  />
+</template>
+
+<script setup>
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import MarkdownText from '@/components/MarkdownText.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import {
+  components,
+  useConfirmDelete,
+  useHeldLoading,
+  useClientPages,
+} from '@planetcrust/human-vue'
+import { cardTile } from '@/utils/itemNav'
+import { isEqual } from 'lodash-es'
+import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { heldByAll, nextUserGroupNumber, rolesGivenBy } from '../../config/userGroups'
+import { endUsersOf } from '../../config/endUsers'
+import { textMatches } from '../../config/registerFilters'
+import { useOpenPanel } from '../../composables/useOpenPanel'
+import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { useConsoleStore } from '../../stores/console'
+import PanelBody from '../shared/PanelBody.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
+import RegisterPager from '../shared/RegisterPager.vue'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
+import SectionLead from '../shared/SectionLead.vue'
+import HolderPill from '../roles/HolderPill.vue'
+
+// Build › User groups: the project's own user groups, the same on every
+// version, as cards or a list. A group opens in the pane with its name,
+// description and labels, which wait for Save, and the roles it gives and its
+// members, which change on the spot. Only the project's end-users can be
+// members: a person is in one group at a time, so the server refuses anyone
+// it would pull out of an organisation group.
+const props = defineProps({
+  project: { type: Object, required: true },
+  editable: { type: Boolean, default: false },
+  lead: { type: String, default: '' },
+  view: { type: String, default: 'cards' },
+})
+
+defineOptions({ inheritAttrs: false })
+
+const BASE = 'project.console.userGroups'
+const TILE = cardTile({ kind: 'system:user-group' })
+
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CInputLabel,
+  CInputSelect,
+  CLabelList,
+  CPanel,
+  CPill,
+  CTableSkeleton,
+} = components
+const { t } = useI18n()
+const $toast = inject('$toast', null)
+const store = useConsoleStore()
+const { confirmDelete } = useConfirmDelete()
+
+const loading = ref(true)
+const pending = useHeldLoading(loading)
+const failed = ref(false)
+const busy = ref({})
+const query = ref('')
+
+const groups = computed(() => store.userGroupsFor(props.project))
+const roles = computed(() => store.endUserRolesFor(props.project))
+
+const shown = computed(() =>
+  groups.value.filter(g => textMatches(query.value, g.name, g.description)),
+)
+
+const pages = useClientPages(shown, { resetOn: () => query.value })
+const paged = pages.rows
+
+const emptyState = computed(() => {
+  if (!shown.value.length)
+    return {
+      id: 'ug-empty',
+      text: groups.value.length ? t('project.console.register.none') : t(`${BASE}.empty`),
+    }
+  return null
+})
+
+const countsLabel = computed(() => {
+  const n = groups.value.length
+  const people = new Set(groups.value.flatMap(g => g.memberIDs)).size
+  return [t(`${BASE}.count`, { count: n }, n), t(`${BASE}.peopleCount`, { count: people }, people)]
+    .filter(Boolean)
+    .join(' · ')
+})
+
+const canCreate = computed(() => props.editable)
+
+const userName = id => store.userById(id)?.name || id
+
+const countOf = g => t(`${BASE}.members`, { count: g.memberIDs.length }, g.memberIDs.length)
+
+const rolesOf = g => rolesGivenBy(roles.value, g.userGroupID)
+
+const membersLine = g => {
+  const { key, values } = heldByAll(g.memberIDs.map(userName))
+  return t(`${BASE}.${key}`, values)
+}
+
+const removeRoleLabel = r => t(`${BASE}.removeRole`, { role: r.name, group: formGroup.value?.name })
+
+const load = async () => {
+  loading.value = true
+  failed.value = false
+  try {
+    await Promise.all([store.loadUserGroups(props.project), store.loadEndUserRoles(props.project)])
+  } catch (err) {
+    failed.value = true
+    $toast?.toastErrorHandler(t(`${BASE}.loadFailed`))(err)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
+
+// --- create and edit -------------------------------------------------------
+
+const { openId, open, replace, close } = useOpenPanel()
+
+const formGroup = computed(() =>
+  openId.value && openId.value !== 'new'
+    ? groups.value.find(g => g.userGroupID === openId.value) || null
+    : null,
+)
+
+const form = reactive({ name: '', description: '', labels: {}, saving: false })
+const savedAt = ref(null)
+
+const nameOfNew = n => t(`${BASE}.newName`, { n })
+
+watch(
+  [openId, () => formGroup.value?.userGroupID],
+  () => {
+    savedAt.value = null
+    const g = formGroup.value
+    Object.assign(form, {
+      name: g ? g.name : nameOfNew(nextUserGroupNumber(groups.value, nameOfNew)),
+      description: g ? g.description : '',
+      labels: { ...(g?.labels || {}) },
+      saving: false,
+    })
+  },
+  { immediate: true },
+)
+
+const formWritable = computed(() => (formGroup.value ? formGroup.value.canUpdate : canCreate.value))
+
+const formDirty = computed(() =>
+  formGroup.value
+    ? form.name !== formGroup.value.name ||
+      form.description !== formGroup.value.description ||
+      !isEqual(form.labels, formGroup.value.labels || {})
+    : openId.value === 'new',
+)
+
+useUnsavedGuard(formDirty)
+
+const openNew = () => open('new')
+const openGroup = g => open(g.userGroupID)
+
+const submit = async () => {
+  if (!form.name.trim() || form.saving || !formDirty.value) return
+  form.saving = true
+  const values = { name: form.name, description: form.description, labels: form.labels }
+  const existing = formGroup.value
+  try {
+    if (existing) {
+      await store.updateUserGroup(props.project, existing, values)
+      savedAt.value = new Date()
+    } else {
+      const created = await store.createUserGroup(props.project, values)
+      replace(created.userGroupID)
+    }
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${BASE}.${existing ? 'saveFailed' : 'createFailed'}`))(err)
+  } finally {
+    form.saving = false
+  }
+}
+
+// A group with members is not deleted: they are taken out of it first.
+const remove = g => {
+  if (g.memberIDs.length) {
+    $toast?.toastWarning(t(`${BASE}.deleteHasMembers`, { name: g.name }))
+    return
+  }
+  confirmDelete({
+    header: t(`${BASE}.deleteHeader`),
+    message: t(`${BASE}.deleteConfirm`, { name: g.name }),
+    acceptProps: { 'data-test-id': 'ug-delete-confirm' },
+    onConfirm: async () => {
+      try {
+        await store.deleteUserGroup(props.project, g)
+        if (openId.value === g.userGroupID) close()
+      } catch (err) {
+        $toast?.toastErrorHandler(t(`${BASE}.deleteFailed`))(err)
+      }
+    },
+  })
+}
+
+// --- roles and members -----------------------------------------------------
+
+const withBusy = async (key, fn) => {
+  busy.value = { ...busy.value, [key]: true }
+  try {
+    await fn()
+  } finally {
+    const { [key]: _, ...rest } = busy.value
+    busy.value = rest
+  }
+}
+
+const roleById = id => roles.value.find(r => r.roleID === id)
+
+// The end-user roles the open group could be given.
+const roleOptions = computed(() =>
+  formGroup.value
+    ? roles.value.filter(
+        r => r.canManageMembers && !r.groupIDs.includes(formGroup.value.userGroupID),
+      )
+    : [],
+)
+
+const setRole = (r, held) => {
+  const g = formGroup.value
+  if (!r || !g) return
+  return withBusy(`role:${r.roleID}`, () =>
+    store
+      .setEndUserGroupHolder(props.project, r, g.userGroupID, held)
+      .catch(err =>
+        $toast?.toastErrorHandler(t(`${BASE}.${held ? 'giveFailed' : 'takeFailed'}`))(err),
+      ),
+  )
+}
+
+// The project's end-users not in the open group, each with where they are now.
+const memberOptions = computed(() => {
+  const g = formGroup.value
+  if (!g) return []
+  return endUsersOf(
+    roles.value,
+    id => store.userById(id),
+    () => null,
+    groups.value,
+  )
+    .filter(u => !g.memberIDs.includes(u.id))
+    .map(u => ({
+      id: u.id,
+      name: u.name,
+      where: u.group ? t(`${BASE}.inGroup`, { group: u.group.name }) : t(`${BASE}.inNoGroup`),
+    }))
+})
+
+const setMember = (userID, member) => {
+  const g = formGroup.value
+  if (!g) return
+  return withBusy(`member:${userID}`, () =>
+    store
+      .setUserGroupMember(props.project, g, userID, member)
+      .catch(err =>
+        $toast?.toastErrorHandler(t(`${BASE}.${member ? 'addFailed' : 'removeFailed'}`))(err),
+      ),
+  )
+}
+</script>

@@ -6003,7 +6003,9 @@ console:
     heldByMore: 'Held by {a}, {b} and {count} more'
     holders: People who hold {role}
     search: Search people to add…
+    searchGroups: Add one of the project's user groups…
     remove: Remove {name} from {role}
+    removeGroup: Take {role} from the group {group}
     delete: Delete role
     empty: This version has no end-user roles yet.
     loadFailed: The end-user roles of this project version could not be loaded
@@ -6029,6 +6031,54 @@ console:
       members: Members
       updated: Last change
       holders: Held by
+  userGroups:
+    new: New group
+    newName: Group {n}
+    search: Search groups…
+    count: 'No groups | 1 group | {count} groups'
+    peopleCount: 'nobody in one | 1 end-user in one | {count} end-users in one'
+    kind: User group
+    members: '0 members | 1 member | {count} members'
+    noDescription: No description yet.
+    givesRole: 'Gives {role}'
+    nobody: Nobody is in this group yet
+    heldByOne: '{a}'
+    heldByTwo: '{a} and {b}'
+    heldByMore: '{a}, {b} and {count} more'
+    empty: This project has no user groups yet. Group end-users who need the same roles, and give the roles to the group once.
+    loadFailed: The user groups of this project could not be loaded
+    createFailed: The group could not be created
+    saveFailed: The group could not be saved
+    deleteFailed: The group could not be deleted
+    deleteHasMembers: 'The group “{name}” still has members. Take every member out of the group before deleting it.'
+    addFailed: The person could not be added to the group
+    removeFailed: The person could not be taken out of the group
+    giveFailed: The group could not be given the role
+    takeFailed: The role could not be taken from the group
+    deleteHeader: Delete group
+    deleteConfirm: 'Delete the group “{name}”? It is the same on every version of this project.'
+    remove: Take {name} out of {group}
+    removeRole: Take {role} from {group}
+    inGroup: 'in {group}'
+    inNoGroup: in no group
+    form:
+      newTitle: New user group
+      name: Name
+      description: Description
+      descriptionHint: Who is in this group and what they do in the application.
+      roles: Roles it gives
+      rolesHint: Everyone in the group holds these end-user roles while they are in it.
+      rolesSearch: Search roles to add…
+      members: Members
+      membersHint: "Only this project's end-users. A person is in one group at a time; the group they are in now shows in the list."
+      membersSearch: Search end-users to add…
+      create: Create group
+      save: Save
+    columns:
+      group: Group
+      members: Members
+      roles: Roles it gives
+      updated: Last change
   permissions:
     counts: '{roles} · {resources}'
     roleCount: 'No end-user roles | 1 end-user role | {count} end-user roles'
@@ -6175,6 +6225,9 @@ console:
       cannotCreate: You don't have permission to create platform users. Pick an existing user instead, or ask an administrator to create the account.
       roles: Roles
       rolesPlaceholder: Assign one or more roles
+      group: Group
+      groupHint: The project's user group this person is in, and the roles it gives them. It changes as soon as it is picked.
+      groupNone: In no group
       privacy: Privacy notice
       privacyNoNotice: No privacy notice is published yet. Publish one under Privacy notice; end-users then read and acknowledge it themselves when they open the application.
       recordOnBehalf: Record acknowledgement on their behalf
@@ -7843,6 +7896,7 @@ console:
     roles: End-user roles
     permissions: Permissions
     users: End-users
+    userGroups: User groups
     guide: End-user guide
     knowledgeBases: Knowledge Bases
     dpia: DPIA
@@ -7902,6 +7956,7 @@ console:
     roles: "The access roles for this project and the people in each."
     permissions: "What each end-user role may do in the running application, module by module."
     users: "The people who use this application and the access role each one holds."
+    userGroups: "Groups of this project's end-users and the end-user roles each one gives."
     guide: "The written guide for the people who use this project day to day."
     knowledgeBases: "The reference material this project's AI retrieves from, its owner and its review."
     dpia: "Data Protection Impact Assessments, one per processing operation under GDPR Art. 35."

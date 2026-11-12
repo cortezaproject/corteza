@@ -67,7 +67,16 @@
           <template #body="{ data: u }">
             <div class="flex flex-wrap gap-1.5" data-test-id="eu-row-roles">
               <CPill
-                v-for="r in u.roles"
+                v-if="u.group"
+                tone="purple"
+                variant="outline"
+                icon="pi pi-users"
+                :data-test-id="`eu-group-${u.group.userGroupID}`"
+              >
+                {{ u.group.name }}
+              </CPill>
+              <CPill
+                v-for="r in [...u.roles, ...u.groupRoles]"
                 :key="r.roleID"
                 tone="purple"
                 variant="outline"
@@ -182,7 +191,16 @@
         </template>
         <template #chips>
           <CPill
-            v-for="r in u.roles"
+            v-if="u.group"
+            tone="purple"
+            variant="outline"
+            icon="pi pi-users"
+            :data-test-id="`eu-group-${u.group.userGroupID}`"
+          >
+            {{ u.group.name }}
+          </CPill>
+          <CPill
+            v-for="r in [...u.roles, ...u.groupRoles]"
             :key="r.roleID"
             tone="purple"
             variant="outline"
@@ -230,6 +248,7 @@
     :describe-acceptance="privacyOf"
     :describe-detail="privacyDetail"
     :roles="manageableRoles"
+    :groups="groups"
     :exclude="people.map(u => u.id)"
     :can-create-users="canCreateUsers"
     :saving="saving"
@@ -238,6 +257,7 @@
     @back="close"
     @submit="submit"
     @remove="remove"
+    @group="moveToGroup"
   />
 
   <PanelMissing
@@ -312,8 +332,15 @@ const canCreateUsers = computed(() => rbac.can('system/', 'user.create'))
 
 const notice = computed(() => store.privacyNoticeFor(props.project))
 
+const groups = computed(() => store.userGroupsFor(props.project))
+
 const people = computed(() =>
-  endUsersOf(roles.value, id => store.userById(id), store.privacyStatusFor(props.project)),
+  endUsersOf(
+    roles.value,
+    id => store.userById(id),
+    store.privacyStatusFor(props.project),
+    groups.value,
+  ),
 )
 
 const query = ref('')
@@ -542,6 +569,21 @@ const submit = async form => {
   }
 }
 
+// Puts the open person in the project's group `groupID`, or out of theirs
+// when it is empty.
+const moveToGroup = async groupID => {
+  const u = openUser.value
+  if (!u) return
+  const to = groups.value.find(g => g.userGroupID === groupID)
+  const from = u.group && groups.value.find(g => g.userGroupID === u.group.userGroupID)
+  try {
+    if (to) await store.setUserGroupMember(props.project, to, u.id, true)
+    else if (from) await store.setUserGroupMember(props.project, from, u.id, false)
+  } catch (err) {
+    $toast?.toastErrorHandler(t('project.console.userGroups.addFailed'))(err)
+  }
+}
+
 const remove = u =>
   confirmDelete({
     header: t(`${BASE}.removeHeader`),
@@ -550,6 +592,8 @@ const remove = u =>
     onConfirm: async () => {
       try {
         await store.setEndUserRoles(props.project, u.id, unmanaged(u))
+        const g = u.group && groups.value.find(x => x.userGroupID === u.group.userGroupID)
+        if (g) await store.setUserGroupMember(props.project, g, u.id, false)
         close()
       } catch (err) {
         $toast?.toastErrorHandler(t(`${BASE}.removeFailed`))(err)

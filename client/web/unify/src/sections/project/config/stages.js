@@ -244,6 +244,7 @@ export const STAGES = [
           kindSection('roles', 'system:role'),
           section('permissions', 'pi-lock'),
           kindSection('users', 'system:user'),
+          kindSection('userGroups', 'system:user-group'),
           kindSection('clients', 'system:auth-client'),
         ],
       ],
