@@ -29,8 +29,6 @@ _applicationDefs: {
 				// The cap, in KB, on a custom application's HTML source; 0 means
 				// the default.
 				{ name: "SourceMaxSize", type: "int", json: "sourceMaxSize,omitempty" },
-				// The home page group: "build", "run" or "administer"; "" is build.
-				{ name: "Group", type: "string", json: "group,omitempty" },
 			]}
 			// What the app view needs to know about the source without loading
 			// it: the launcher payload carries this, never the HTML itself.

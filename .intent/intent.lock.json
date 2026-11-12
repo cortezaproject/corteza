@@ -852,9 +852,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/admin/views/system/Application/Editor.vue": {
-      "h": "2f27988e0ae6",
+      "h": "ecea978217b0",
       "doc": "client/web/unify/src/sections/admin/views/system/Application/Editor.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-12"
     },
     "client/web/unify/src/sections/admin/views/system/Application/List.vue": {
       "h": "f311fd02e2f5",
@@ -2487,14 +2487,14 @@
       "t": "2026-11-06"
     },
     "client/web/unify/src/sections/home/builtinApps.js": {
-      "h": "99a3e857446a",
+      "h": "cab3fb4afc85",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
-      "t": "2026-11-10"
+      "t": "2026-11-12"
     },
     "client/web/unify/src/sections/home/builtinApps.test.js": {
-      "h": "4a77a1f8843f",
+      "h": "ee1c7b64f5db",
       "doc": "client/web/unify/src/sections/home/home.intent.md",
-      "t": "2026-11-10"
+      "t": "2026-11-12"
     },
     "client/web/unify/src/sections/home/chatRedirect.test.js": {
       "h": "242da0fb221d",
@@ -4267,9 +4267,9 @@
       "t": "2026-10-12"
     },
     "lib/js/src/system/types/application.ts": {
-      "h": "2c53b8915abb",
+      "h": "f5aa74f533c9",
       "doc": "lib/js/src/system/system.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-12"
     },
     "lib/js/src/system/types/authClient.ts": {
       "h": "8edca48cfb88",
@@ -5756,15 +5756,10 @@
       "doc": "lib/vue/src/components/map/map.intent.md",
       "t": "2026-11-10"
     },
-    "lib/vue/src/components/navigation/CAppList.group.test.ts": {
-      "h": "f7ea9d86f25d",
-      "doc": "lib/vue/src/components/navigation/navigation.intent.md",
-      "t": "2026-11-06"
-    },
     "lib/vue/src/components/navigation/CAppList.vue": {
-      "h": "eef9b454a50d",
+      "h": "d4114b167adb",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
-      "t": "2026-11-06"
+      "t": "2026-11-12"
     },
     "lib/vue/src/components/navigation/CAppListSidebar.vue": {
       "h": "bf7271410bbe",

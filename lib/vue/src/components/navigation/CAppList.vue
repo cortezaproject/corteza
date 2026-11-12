@@ -150,8 +150,8 @@
     </TransitionGroup>
   </CDraggableList>
 
-  <!-- Empty state; a grouped list leaves it to its host -->
-  <div v-else-if="!group" :class="emptyClass">
+  <!-- Empty state -->
+  <div v-else :class="emptyClass">
     <span :class="variant === 'grid' ? 'text-muted-color text-lg' : 'text-muted-color text-sm'">
       {{ query ? noResultsText : noAppsText }}
     </span>
@@ -162,7 +162,7 @@
 
 <script setup>
 import CMarkdownLine from '../CMarkdownLine.vue'
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
@@ -196,16 +196,6 @@ const props = defineProps({
   variant: {
     type: String,
     default: 'list', // 'list' | 'grid' | 'tile'
-  },
-  // Lists only the applications in this home page group ('' lists them all).
-  group: {
-    type: String,
-    default: '',
-  },
-  // The group an application sits in; the host may fill in one it leaves empty.
-  groupOf: {
-    type: Function,
-    default: app => app.unify?.group || 'build',
   },
   // The one line under an application's name.
   describe: {
@@ -268,7 +258,6 @@ const canReorder = computed(() => applicationsStore.apps.some(a => a.canUpdateAp
 const normalizedQuery = computed(() => (props.query || '').trim().toUpperCase())
 
 const isAppVisible = app => {
-  if (props.group && props.groupOf(app) !== props.group) return false
   const q = normalizedQuery.value
   if (!q) return true
   return (
@@ -279,14 +268,6 @@ const isAppVisible = app => {
 
 const filteredApps = computed(() => apps.value.filter(isAppVisible))
 const areAppsVisible = computed(() => filteredApps.value.length > 0)
-
-// How many entries show, so a host can hide the heading of an empty group.
-const emit = defineEmits(['visible-count'])
-watch(
-  () => filteredApps.value.length,
-  count => emit('visible-count', count),
-  { immediate: true },
-)
 
 const getAppLogoUrl = app => resolveAppLogoUrl(app, $SystemAPI.baseURL, $appIconMap)
 const onAppLogoError = appIconFallback($appIconMap)

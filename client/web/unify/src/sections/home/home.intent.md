@@ -49,12 +49,10 @@ instance up for someone who can, a once-only welcome for everyone else.
   makes redundant; the app selector (whose tile menu picks the person's home
   application and orders the list) and notifications stay.
 - `views/Home.vue` — the page (see `views/Home.intent.md`).
-- `builtinApps.js` — the home page groups (`build`, `run`, `administer`) and,
-  for a built-in application provisioned without them, its group and the
-  shipped one-line description, keyed by its URL. A value on the application
-  always wins; any other application without a group sits under build.
-  Nothing on Home lists the applications now; the descriptions serve the
-  welcome's starters.
+- `builtinApps.js` — which applications are built in, keyed by URL, and for
+  one provisioned without a description, the shipped one-line description; a
+  description on the application always wins. Nothing on Home lists the
+  applications; the descriptions serve the welcome's starters.
 - `band.js` — the band rule, pure and tested (`band.test.js`):
   - Setup steps (AI provider, email, sign-up, team, first project), each shown
     only to someone holding its permission (`llm-provider.create`,

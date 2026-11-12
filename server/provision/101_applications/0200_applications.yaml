@@ -21,7 +21,6 @@ applications:
     unify:
       listed: true
       url: project/
-      group: build
 
   - name: Service Desk
     (envoy): { skipIf: '!missing' }
@@ -34,7 +33,6 @@ applications:
     unify:
       listed: true
       url: desk/
-      group: run
 
   - name: Compliance
     (envoy): { skipIf: '!missing' }
@@ -47,7 +45,6 @@ applications:
     unify:
       listed: true
       url: compliance/
-      group: run
 
   - name: Assistant
     (envoy): { skipIf: '!missing' }
@@ -60,7 +57,6 @@ applications:
     unify:
       listed: true
       url: assistant/
-      group: run
 
   - name: Agentic
     (envoy): { skipIf: '!missing' }
@@ -73,7 +69,6 @@ applications:
     unify:
       listed: true
       url: agentic/
-      group: build
 
   - name: Chatbot
     (envoy): { skipIf: '!missing' }
@@ -86,7 +81,6 @@ applications:
     unify:
       listed: true
       url: chatbot/
-      group: build
 
   - name: Automation (TAQ)
     (envoy): { skipIf: '!missing' }
@@ -99,7 +93,6 @@ applications:
     unify:
       listed: true
       url: taq/
-      group: build
 
   - name: Namespaces
     (envoy): { skipIf: '!missing' }
@@ -112,7 +105,6 @@ applications:
     unify:
       listed: true
       url: compose/
-      group: build
 
   - name: Admin Area
     (envoy): { skipIf: '!missing' }
@@ -125,7 +117,6 @@ applications:
     unify:
       listed: true
       url: admin/
-      group: administer
 
   - name: Automation (Workflows)
     (envoy): { skipIf: '!missing' }
@@ -138,7 +129,6 @@ applications:
     unify:
       listed: false
       url: workflow/
-      group: build
 
   - name: One
     (envoy): { skipIf: '!missing' }
@@ -151,4 +141,3 @@ applications:
     unify:
       listed: false
       url: one/
-      group: run

@@ -56,7 +56,6 @@ type (
 		Kind          string `json:"kind,omitempty"`
 		Home          bool   `json:"home,omitempty"`
 		SourceMaxSize int    `json:"sourceMaxSize,omitempty"`
-		Group         string `json:"group,omitempty"`
 	}
 
 	ApplicationSourceMeta struct {
@@ -293,10 +292,6 @@ func (r ApplicationUnify) Diff(cmp *ApplicationUnify) []*revisions.Change {
 
 	if r.SourceMaxSize != cmp.SourceMaxSize {
 		out = append(out, &revisions.Change{Key: "sourceMaxSize", Old: []any{cmp.SourceMaxSize}, New: []any{r.SourceMaxSize}})
-	}
-
-	if r.Group != cmp.Group {
-		out = append(out, &revisions.Change{Key: "group", Old: []any{cmp.Group}, New: []any{r.Group}})
 	}
 
 	return out

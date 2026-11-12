@@ -64,8 +64,7 @@
   "logoID": "uint64",
   "kind": "string",
   "home": "bool",
-  "sourceMaxSize": "int",
-  "group": "string"
+  "sourceMaxSize": "int"
 },
   "-": "string",
   "sourceMeta": {

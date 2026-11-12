@@ -1,22 +1,20 @@
-// What the built-in applications are for and where the home page lists them,
-// for an install whose applications were provisioned without a group or a
-// description. A value set on the application always wins.
+// What the built-in applications are for, for an install whose applications
+// were provisioned without a description. A description set on the
+// application always wins.
 
-export const GROUPS = ['build', 'run', 'administer']
-
-const BUILTIN = {
-  project: 'build',
-  compose: 'build',
-  agentic: 'build',
-  chatbot: 'build',
-  taq: 'build',
-  workflow: 'build',
-  desk: 'run',
-  compliance: 'run',
-  assistant: 'run',
-  one: 'run',
-  admin: 'administer',
-}
+const BUILTIN = new Set([
+  'project',
+  'compose',
+  'agentic',
+  'chatbot',
+  'taq',
+  'workflow',
+  'desk',
+  'compliance',
+  'assistant',
+  'one',
+  'admin',
+])
 
 // The built-in an application opens, by its URL ('desk/', '/desk' → 'desk');
 // '' for anything else.
@@ -25,13 +23,7 @@ export function builtinKey(app) {
     .trim()
     .toLowerCase()
     .replace(/^\/+|\/+$/g, '')
-  return Object.prototype.hasOwnProperty.call(BUILTIN, key) ? key : ''
-}
-
-export function appGroup(app) {
-  const own = app?.unify?.group
-  if (GROUPS.includes(own)) return own
-  return BUILTIN[builtinKey(app)] || 'build'
+  return BUILTIN.has(key) ? key : ''
 }
 
 // t is vue-i18n's; a built-in without its own description takes the shipped one.

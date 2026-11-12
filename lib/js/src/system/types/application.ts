@@ -30,8 +30,6 @@ interface Unify {
   home?: boolean
   // A custom application's source cap in KB; unset means the server default.
   sourceMaxSize?: number
-  // The home page group: 'build', 'run' or 'administer'; '' is build.
-  group?: string
 }
 
 // What is known about a custom application's source without loading it.
