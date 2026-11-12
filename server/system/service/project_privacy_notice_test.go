@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -34,7 +35,8 @@ func holdRole(t *testing.T, s store.Storer, roleID, userID uint64) {
 // writes one draft, the next number after the newest version; publishing it
 // makes it current and the next edit starts a new draft. A draft needs a
 // title, a publish needs a draft with text, and only someone who may manage
-// the version's end-user role members edits or publishes.
+// the version's end-user role members, or edit a Privacy Notice section by
+// the chain's live matrices, edits or publishes.
 func TestProject_PrivacyNoticeVersions(t *testing.T) {
 	svc, s := newTestProjectRevisionService(t)
 	ctx := asUser(4242)
@@ -133,6 +135,19 @@ func TestProject_PrivacyNoticeVersions(t *testing.T) {
 		st, err := svc.PrivacyNotice(ctx, live.ID)
 		require.NoError(t, err)
 		require.Nil(t, st.Draft, "the refused edit did not land")
+	})
+
+	t.Run("an editor of a Privacy Notice section edits and publishes it", func(t *testing.T) {
+		editor := &project{store: s, ac: noticeEditorAccess{}, services: svc.services}
+		_, err := editor.SavePrivacyNoticeDraft(ctx, live.ID, "Privacy notice", "Written by the governance owner.", nil)
+		require.NoError(t, err)
+		v, err := editor.PublishPrivacyNotice(ctx, live.ID)
+		require.NoError(t, err)
+
+		st, err := svc.PrivacyNotice(ctx, live.ID)
+		require.NoError(t, err)
+		require.Equal(t, v.ID, st.Current.ID)
+		require.Equal(t, "Written by the governance owner.", st.Current.Body)
 	})
 
 	t.Run("someone who may not read the project is refused", func(t *testing.T) {
@@ -292,4 +307,12 @@ func TestProject_PrivacyNoticeChecklist(t *testing.T) {
 	st, err = svc.PrivacyNotice(ctx, live.ID)
 	require.NoError(t, err)
 	require.Equal(t, []string{"controller", "rights"}, st.Current.Meta.Checklist, "the published version keeps its own")
+}
+
+// noticeEditorAccess manages no end-user role's members but edits a Privacy
+// Notice section of the chain.
+type noticeEditorAccess struct{ noRoleMembersAccess }
+
+func (noticeEditorAccess) CanEditChainSection(_ context.Context, _ uint64, areas ...string) bool {
+	return slices.Equal(areas, types.ProjectPrivacyNoticeSections)
 }

@@ -75,6 +75,9 @@ func (permissiveProjectAccess) CanManageMembersOnProject(context.Context, *types
 func (permissiveProjectAccess) CanManageMembersOnRole(context.Context, *types.Role) bool {
 	return true
 }
+func (permissiveProjectAccess) CanEditChainSection(context.Context, uint64, ...string) bool {
+	return true
+}
 
 // newTestProjectRevisionService wires a project service against a real
 // in-memory sqlite store (schema applied via store.Upgrade) plus the fake

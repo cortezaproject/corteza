@@ -72,6 +72,7 @@ type (
 		CanReviseProject(ctx context.Context, p *types.Project) bool
 		CanPublishProject(ctx context.Context, p *types.Project) bool
 		CanManageMembersOnRole(ctx context.Context, r *types.Role) bool
+		CanEditChainSection(ctx context.Context, projectID uint64, areas ...string) bool
 	}
 
 	ProjectService interface {

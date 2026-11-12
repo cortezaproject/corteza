@@ -195,6 +195,10 @@ func (svc *project) noticeManageableProject(ctx context.Context, projectID uint6
 		return nil, err
 	}
 
+	if svc.ac.CanEditChainSection(ctx, p.ID, types.ProjectPrivacyNoticeSections...) {
+		return p, nil
+	}
+
 	if ok, err := svc.canManageEndUsers(ctx, p); err != nil {
 		return nil, err
 	} else if !ok {

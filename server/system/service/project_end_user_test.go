@@ -52,7 +52,8 @@ func (m *recordingMemberAdder) MemberAdd(_ context.Context, roleID, userID uint6
 
 func (g fixedUserGroup) DefaultUserGroupID(context.Context) (uint64, error) { return uint64(g), nil }
 
-func (noRoleMembersAccess) CanManageMembersOnRole(context.Context, *types.Role) bool { return false }
+func (noRoleMembersAccess) CanManageMembersOnRole(context.Context, *types.Role) bool    { return false }
+func (noRoleMembersAccess) CanEditChainSection(context.Context, uint64, ...string) bool { return false }
 
 // TL;DR: an admin records on an end-user's behalf that they accepted the
 // current privacy notice version, with a note, on the chain root from any

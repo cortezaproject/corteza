@@ -35,6 +35,7 @@ var (
 	ProjectRuntimeEnforcementSections = []string{"govern.runtimeEnforcement"}
 	ProjectCdnSections                = []string{"setup.cdn"}
 	ProjectMonitoringRuleSections     = []string{"govern.monitoringRules"}
+	ProjectPrivacyNoticeSections      = []string{"context.privacyNotice", "govern.privacyNotice"}
 )
 
 // The Build sections each kind is shown in; read on one of them lets a project

@@ -26,8 +26,9 @@ import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { useAreaCapability } from '../../composables/useAreaCapability'
 import { endUsersOf } from '../../config/endUsers'
-import { useConsoleStore } from '../../stores/console'
+import { liveVersion, useConsoleStore, workingVersion } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import PrivacyNoticeCard from './PrivacyNoticeCard.vue'
 import PrivacyNoticePanel from './PrivacyNoticePanel.vue'
@@ -36,7 +37,8 @@ import PrivacyNoticePanel from './PrivacyNoticePanel.vue'
 // notice the project's end-users accept, with its draft, history and
 // versions open in the pane (`notice` in the query). The notice is shared by
 // every version, managed on any version by whoever may manage the members of
-// the project's end-user roles.
+// the project's end-user roles or edit a Privacy Notice section by the
+// chain's live matrices.
 const props = defineProps({
   project: { type: Object, required: true },
   lead: { type: String, default: '' },
@@ -53,7 +55,19 @@ const loading = ref(true)
 const failed = ref(false)
 
 const roles = computed(() => store.endUserRolesFor(props.project))
-const canManage = computed(() => roles.value.some(r => r.canManageMembers))
+
+// The chain's live version, or its draft before the first publish: its
+// matrices say who edits the notice.
+const roleVersion = computed(() => {
+  const versions = store.versionsFor(props.project)
+  const v = liveVersion(versions) || workingVersion(versions)
+  return v ? { projectID: v.id, rootProjectID: store.rootOf(props.project) } : props.project
+})
+const editsContext = useAreaCapability(roleVersion, 'context.privacyNotice', 'edit')
+const editsGovern = useAreaCapability(roleVersion, 'govern.privacyNotice', 'edit')
+const canManage = computed(
+  () => editsContext.value || editsGovern.value || roles.value.some(r => r.canManageMembers),
+)
 
 const people = computed(() =>
   endUsersOf(roles.value, id => store.userById(id), store.privacyStatusFor(props.project)),
