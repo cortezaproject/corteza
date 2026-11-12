@@ -140,7 +140,8 @@ const result = computed(() => classify(answers.value))
 const steps = computed(() => progress(answers.value))
 const dutyList = computed(() => duties(answers.value))
 
-// A duty's start date as the reader's locale writes a day ("2 Dec 2027").
+// A duty's start date as the reader's locale writes a day ("2 Dec 2027"). It is
+// a calendar date, so it is read in UTC: no time zone moves it a day.
 const fromDate = iso =>
   new Date(iso).toLocaleDateString(locale.value, {
     day: 'numeric',
