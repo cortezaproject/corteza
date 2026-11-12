@@ -129,6 +129,7 @@
         :picked="picked"
         :shown="show === 'selected' ? picked : null"
         :query="query"
+        quiet
         :test-id="`${testId}-graph`"
         @pick="id => toggle(nodes.find(n => n.id === id))"
       />
