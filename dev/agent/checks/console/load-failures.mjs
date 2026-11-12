@@ -53,3 +53,33 @@ for (const [section, list, prefix] of REGISTERS) {
     { allowProblems: true },
   )
 }
+
+// The Service Desk settings (service levels, queues, approval targets) failing
+// to load say so once, rather than leaving the desk on its defaults. The app
+// is open before the settings are refused, so only the in-app load fails.
+const SETTINGS = /\/system\/settings\/current(\?|$)/
+drive(
+  'manage: failed Service Desk settings say so, once',
+  async page => {
+    await page.open(`/projects/${projectID()}/setup/summary`, { until: tid('project-summary') })
+    let refused = 0
+    await page.raw.route(SETTINGS, route => {
+      if (route.request().method() !== 'GET') return route.continue()
+      refused++
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { message: 'refused by the drive suite' } }),
+      })
+    })
+    await page.raw.locator(tid('stage-manage')).first().click()
+    await page.raw.waitForTimeout(3000)
+    // CToastStack draws each toast as an alert.
+    const toasts = await page.raw.locator('[role="alert"]').allTextContents()
+    const said = toasts.filter(t => t.includes('Service Desk settings could not be loaded'))
+    check('the settings were asked for and refused', refused > 0, `refused=${refused}`)
+    check('one toast says so', said.length === 1, JSON.stringify(toasts))
+    await page.raw.unroute(SETTINGS)
+  },
+  { allowProblems: true },
+)
