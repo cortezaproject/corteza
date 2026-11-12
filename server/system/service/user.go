@@ -28,9 +28,11 @@ import (
 	"go.uber.org/zap"
 )
 
+// What a user's email and name read as to a caller the privacy mask hides
+// them from
 const (
-	maskPrivateDataEmail = "####.#######@######.###"
-	maskPrivateDataName  = "##### ##########"
+	MaskedEmail = "####.#######@######.###"
+	MaskedName  = "##### ##########"
 )
 
 type (
@@ -243,11 +245,11 @@ func (svc user) checkLimits(ctx context.Context) error {
 // Masks (or leaves as-is) private data on user
 func (svc user) handlePrivateData(ctx context.Context, u *types.User) {
 	if svc.maskEmail(ctx, u) {
-		u.Email = maskPrivateDataEmail
+		u.Email = MaskedEmail
 	}
 
 	if svc.maskName(ctx, u) {
-		u.Name = maskPrivateDataName
+		u.Name = MaskedName
 	}
 }
 

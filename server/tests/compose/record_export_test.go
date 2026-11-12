@@ -1,14 +1,20 @@
 package compose
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
 	"strconv"
 	"testing"
+	"time"
 
+	"github.com/crusttech/human/server/compose/service"
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/id"
+	"github.com/crusttech/human/server/store"
+	systemService "github.com/crusttech/human/server/system/service"
+	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/crusttech/human/server/tests/helpers"
 )
 
@@ -219,4 +225,58 @@ func TestRecordExport_needsRecordSearch(t *testing.T) {
 		Expect(t).
 		Assert(helpers.AssertError("record.errors.notAllowedToSearch")).
 		End()
+}
+
+// A resolved User field shows only what the exporter may see of that user:
+// nothing of a user they may not read, and no email the privacy mask hides
+func TestRecordExport_resolvedUserLabel(t *testing.T) {
+	h := newHelper(t)
+	h.clearRecords()
+
+	email := fmt.Sprintf("nohandle_%d@example.test", id.Next())
+	u := &sysTypes.User{ID: id.Next(), Name: "Nora Nohandle", Email: email, CreatedAt: time.Now()}
+	h.noError(store.CreateUser(context.Background(), service.DefaultStore, u))
+	userID := strconv.FormatUint(u.ID, 10)
+
+	module := h.repoMakeRecordModuleWithFields("record export user module",
+		&types.ModuleField{Name: "assignee", Kind: "User"},
+	)
+	helpers.AllowMe(h, module.RbacResource(), "records.search")
+	helpers.AllowMe(h, sysTypes.UserRbacResource(0), "read")
+	h.makeRecord(module, &types.RecordValue{Name: "assignee", Value: userID})
+
+	export := func() string {
+		rsp := h.apiInit().
+			Get(fmt.Sprintf("/namespace/%d/module/%d/record/export.csv", module.NamespaceID, module.ID)).
+			Query("fields", "assignee").
+			Query("resolveRefs", "true").
+			Expect(t).
+			Status(http.StatusOK).
+			End()
+
+		raw, err := io.ReadAll(rsp.Response.Body)
+		h.noError(err)
+		return string(raw)
+	}
+
+	unsearched := export()
+	h.a.NotContains(unsearched, email, "an exporter who may not search users gets no labels")
+	h.a.Contains(unsearched, userID, "but the export still succeeds, with the IDs")
+
+	helpers.AllowMe(h, sysTypes.ComponentRbacResource(), "users.search")
+	h.a.Contains(export(), email, "a readable user resolves to their label")
+
+	systemService.CurrentSettings.Privacy.Mask.Email = true
+	defer func() { systemService.CurrentSettings.Privacy.Mask.Email = false }()
+	masked := export()
+	h.a.NotContains(masked, email, "a masked email stays out of the export")
+	h.a.NotContains(masked, "#", "and so does the mask")
+	h.a.Contains(masked, "Nora Nohandle", "the label falls through to the name")
+
+	helpers.DenyMe(h, sysTypes.UserRbacResource(u.ID), "read")
+	out := export()
+	h.a.NotContains(out, "Nora Nohandle", "a user the exporter may not read keeps their name to themselves")
+	h.a.NotContains(out, "#", "and shows no mask either")
+	h.a.NotContains(out, email, "nor their email")
+	h.a.Contains(out, userID)
 }

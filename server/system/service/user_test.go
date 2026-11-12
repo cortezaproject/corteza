@@ -80,8 +80,8 @@ func TestUser_ProtectedSearch(t *testing.T) {
 		set, _, err = svc.Find(ctx, types.UserFilter{Query: "email"})
 		req.NoError(err)
 		req.Len(set, 2)
-		req.NotEqual(set[0].Email, maskPrivateDataEmail)
-		req.NotEqual(set[1].Email, maskPrivateDataEmail)
+		req.NotEqual(set[0].Email, MaskedEmail)
+		req.NotEqual(set[1].Email, MaskedEmail)
 	})
 
 	t.Run("with enabled privacy", func(t *testing.T) {

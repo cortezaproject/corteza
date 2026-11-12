@@ -15,6 +15,7 @@ import (
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/store"
+	systemService "github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
 	"github.com/modern-go/reflect2"
 	"github.com/spf13/cast"
@@ -642,8 +643,12 @@ func mkRecordRefWrap(ctx context.Context, s store.Storer, f *types.ModuleField) 
 	return
 }
 
+// resolveUsers labels user values with what the exporter may see of each
+// user: the users service leaves out who they may not read and masks private
+// data, so those values keep their ID, as do all of them for an exporter who
+// may not search users
 func (ip *iteratorProvider) resolveUsers(ctx context.Context, s store.Storer) (err error) {
-	if len(ip.userFields) == 0 || s == nil {
+	if len(ip.userFields) == 0 || s == nil || systemService.DefaultUser == nil {
 		return
 	}
 
@@ -666,10 +671,13 @@ func (ip *iteratorProvider) resolveUsers(ctx context.Context, s store.Storer) (e
 		ids = append(ids, id)
 	}
 
-	uu, _, err := store.SearchUsers(ctx, s, systemTypes.UserFilter{
+	uu, _, err := systemService.DefaultUser.Search(ctx, systemTypes.UserFilter{
 		UserID: ids,
 		Paging: filter.Paging{Limit: 0},
 	})
+	if errors.Is(err, systemService.UserErrNotAllowedToSearch()) {
+		return nil
+	}
 	if err != nil {
 		return
 	}
@@ -700,10 +708,10 @@ func userLabel(u *systemTypes.User) string {
 	if u.Handle != "" {
 		return u.Handle
 	}
-	if u.Email != "" {
+	if u.Email != "" && u.Email != systemService.MaskedEmail {
 		return u.Email
 	}
-	if u.Name != "" {
+	if u.Name != "" && u.Name != systemService.MaskedName {
 		return u.Name
 	}
 	return strconv.FormatUint(u.ID, 10)
