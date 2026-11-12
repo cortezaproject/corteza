@@ -18,7 +18,9 @@
       test-id="changelog"
     />
 
-    <CLoadingState v-if="loading" />
+    <CPanel v-if="pending" flush data-test-id="changelog-loading">
+      <CTableSkeleton />
+    </CPanel>
 
     <CEmptyState v-else-if="failed" data-test-id="changelog-failed">
       {{ $t(`${C}.loadFailed`) }}
@@ -64,7 +66,7 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEventWords } from '../../composables/useEventWords'
@@ -90,13 +92,14 @@ defineOptions({ inheritAttrs: false })
 const C = 'project.console.changeLog'
 const PAGE = 50
 
-const { CEmptyState, CLoadingState, CPanel } = components
+const { CEmptyState, CPanel, CTableSkeleton } = components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
 const { userName, who, areaLabel, words } = useEventWords()
 
 const entries = ref([])
 const loading = ref(true)
+const pending = useHeldLoading(loading)
 const loadingMore = ref(false)
 const failed = ref(false)
 const more = ref(false)

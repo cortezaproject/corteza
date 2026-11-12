@@ -2,7 +2,7 @@
   <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="kr-register">
     <SectionLead :text="lead">
       <span
-        v-if="!loading"
+        v-if="!loading && !failed"
         class="text-xs text-muted-color whitespace-nowrap"
         data-test-id="kr-counts"
       >

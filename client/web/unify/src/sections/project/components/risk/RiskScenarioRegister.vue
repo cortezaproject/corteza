@@ -19,7 +19,7 @@
   <div v-else-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="risk-register">
     <SectionLead :text="lead">
       <span
-        v-if="!loading"
+        v-if="!loading && !scenarios.failed.value"
         class="text-xs text-muted-color whitespace-nowrap"
         data-test-id="risk-counts"
       >

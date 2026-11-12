@@ -79,7 +79,7 @@
           </template>
         </Column>
         <template #empty>
-          <span class="text-sm text-muted-color">{{ $t(`${BASE}.empty`) }}</span>
+          <CEmptyState bare data-test-id="lbl-empty">{{ $t(`${BASE}.empty`) }}</CEmptyState>
         </template>
       </DataTable>
     </CPanel>
@@ -143,7 +143,7 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.labels'
-const { CLabel, CLabelForm, CPanel } = components
+const { CEmptyState, CLabel, CLabelForm, CPanel } = components
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)

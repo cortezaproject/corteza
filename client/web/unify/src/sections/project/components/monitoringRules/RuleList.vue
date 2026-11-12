@@ -1,7 +1,11 @@
 <template>
   <div class="flex flex-col gap-3 lg:gap-4" data-test-id="mr-register">
     <SectionLead :text="lead">
-      <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="mr-counts">
+      <span
+        v-if="!loading && !failed"
+        class="text-xs text-muted-color whitespace-nowrap"
+        data-test-id="mr-counts"
+      >
         {{ countLine }}
       </span>
     </SectionLead>

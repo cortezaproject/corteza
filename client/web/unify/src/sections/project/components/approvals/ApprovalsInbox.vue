@@ -46,7 +46,7 @@
       </span>
     </div>
 
-    <CCardGrid v-if="loading" :min-width="CARD_MIN_WIDTH" :max-columns="2" loading :skeletons="2" />
+    <CCardGrid v-if="pending" :min-width="CARD_MIN_WIDTH" :max-columns="2" loading :skeletons="2" />
 
     <CEmptyState v-else-if="failed" data-test-id="approvals-failed">
       {{ $t(`${INBOX}.loadFailed`) }}
@@ -204,7 +204,7 @@
 
 <script setup>
 import { markdownLine } from '@planetcrust/human-js'
-import { components, hue } from '@planetcrust/human-vue'
+import { components, hue, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApprovalLines } from '../../composables/useApprovalLines'
@@ -285,6 +285,7 @@ const deskVersion = computed(() =>
 )
 
 const loading = ref(true)
+const pending = useHeldLoading(loading)
 const failed = ref(false)
 
 const items = computed(() =>

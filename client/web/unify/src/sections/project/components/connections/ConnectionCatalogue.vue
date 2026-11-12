@@ -35,7 +35,7 @@
       {{ $t(`${BASE}.readOnly`) }}
     </ReadOnlyNotice>
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
+    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="pending" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="cc-failed">
       {{ $t(`${BASE}.loadFailed`) }}
@@ -192,7 +192,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components } from '@planetcrust/human-vue'
+import { components, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -246,6 +246,7 @@ const $toast = inject('$toast', null)
 
 const list = ref([])
 const loading = ref(true)
+const pending = useHeldLoading(loading)
 const failed = ref(false)
 const route = useRoute()
 const router = useRouter()

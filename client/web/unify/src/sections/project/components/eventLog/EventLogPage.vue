@@ -86,15 +86,11 @@
         </div>
       </div>
 
-      <CLoadingState v-if="loading && !entries.length" />
+      <CTableSkeleton v-if="pending && !entries.length" data-test-id="event-log-loading" />
 
-      <div
-        v-else-if="!shown.length"
-        class="mx-4 mb-6 mt-2 p-5 rounded-lg border border-surface body-bg text-center text-sm text-muted-color"
-        data-test-id="event-log-empty"
-      >
+      <CEmptyState v-else-if="!shown.length" class="mx-4 mb-6 mt-2" data-test-id="event-log-empty">
         {{ entries.length || filtered ? $t(`${E}.noMatch`) : $t(`${E}.empty`) }}
-      </div>
+      </CEmptyState>
 
       <div v-else data-test-id="event-log-list">
         <section v-for="g in groups" :key="g.key">
@@ -126,7 +122,7 @@
 </template>
 
 <script setup>
-import { components, useCursorPages } from '@planetcrust/human-vue'
+import { components, useCursorPages, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -151,13 +147,14 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const E = 'project.console.eventLog'
-const { CEmptyState, CLoadingState, CPagerBar, CPanel } = components
+const { CEmptyState, CPagerBar, CPanel, CTableSkeleton } = components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
 const { userName, who, areaLabel, words } = useEventWords()
 
 const counts = ref(null)
 const loading = ref(true)
+const pending = useHeldLoading(loading)
 const failed = ref(false)
 // Everyone the counts have named so far, so picking one keeps the others.
 const actors = ref([])

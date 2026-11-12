@@ -1,7 +1,11 @@
 <template>
   <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="ais-register">
     <SectionLead :text="lead">
-      <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="ais-counts">
+      <span
+        v-if="!loading && !failed"
+        class="text-xs text-muted-color whitespace-nowrap"
+        data-test-id="ais-counts"
+      >
         {{ $t('project.console.aiSystems.count', { count: items.length }, items.length) }}
       </span>
     </SectionLead>

@@ -112,7 +112,7 @@
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
-      v-else-if="loading"
+      v-else-if="pending"
       loading
     />
     <CEmptyState v-else-if="failed" data-test-id="requests-failed">
@@ -381,7 +381,7 @@
   />
 </template>
 <script setup>
-import { components, hue, resourceKind } from '@planetcrust/human-vue'
+import { components, hue, resourceKind, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -568,6 +568,7 @@ const categoryOf = r =>
 
 const items = ref([])
 const loading = ref(false)
+const pending = useHeldLoading(loading)
 const loaded = ref(false)
 const failed = ref(false)
 

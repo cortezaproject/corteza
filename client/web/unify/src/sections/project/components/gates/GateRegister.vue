@@ -33,7 +33,7 @@
     <CompanionBanner :flow="FLOW" :project="project" />
 
     <CCardGrid
-      v-if="loading"
+      v-if="pending"
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
       loading
@@ -191,7 +191,7 @@
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components, hue, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
@@ -243,6 +243,7 @@ const router = useRouter()
 const open = key => router.push(gateRoute(props.project.projectID, key))
 
 const loading = ref(true)
+const pending = useHeldLoading(loading)
 const failed = ref(false)
 const {
   view: gateView,
