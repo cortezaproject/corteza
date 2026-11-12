@@ -629,6 +629,13 @@ func mkRecordRefWrap(ctx context.Context, s store.Storer, f *types.ModuleField) 
 		if err != nil {
 			return
 		}
+
+		wrap.modLvl2.Fields, _, err = s.SearchComposeModuleFields(ctx, types.ModuleFieldFilter{
+			ModuleID: []uint64{wrap.modLvl2.ID},
+		})
+		if err != nil {
+			return
+		}
 		wrap.labelLvl2 = f.Options.String("recordLabelField")
 	}
 

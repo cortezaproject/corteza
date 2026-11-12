@@ -147,6 +147,60 @@ func TestRecordExport_hiddenReferenceLabel(t *testing.T) {
 	}
 }
 
+// A two-level label whose second-level field the user may not read exports
+// as the raw reference ID instead of that field's value
+func TestRecordExport_hiddenTwoLevelReferenceLabel(t *testing.T) {
+	h := newHelper(t)
+	h.clearRecords()
+
+	account := h.repoMakeRecordModuleWithFields("record export account module",
+		&types.ModuleField{Name: "name", Kind: "String"},
+	)
+	accountRec := h.makeRecord(account, &types.RecordValue{Name: "name", Value: "Acme Ltd"})
+
+	ns := h.lookupNamespaceByID(account.NamespaceID)
+	contact := h.makeModule(ns, "record export contact module",
+		&types.ModuleField{Name: "account", Kind: "Record", Options: types.ModuleFieldOptions{"moduleID": strconv.FormatUint(account.ID, 10), "labelField": "name"}},
+	)
+	contactRec := h.makeRecord(contact, &types.RecordValue{Name: "account", Value: strconv.FormatUint(accountRec.ID, 10)})
+	contactID := strconv.FormatUint(contactRec.ID, 10)
+
+	note := h.makeModule(ns, "record export note module",
+		&types.ModuleField{Name: "name", Kind: "String"},
+		&types.ModuleField{Name: "contact", Kind: "Record", Options: types.ModuleFieldOptions{
+			"moduleID":         strconv.FormatUint(contact.ID, 10),
+			"labelField":       "account",
+			"recordLabelField": "name",
+		}},
+	)
+	helpers.AllowMe(h, note.RbacResource(), "records.search")
+	h.makeRecord(note,
+		&types.RecordValue{Name: "name", Value: "a"},
+		&types.RecordValue{Name: "contact", Value: contactID},
+	)
+
+	export := func() string {
+		rsp := h.apiInit().
+			Get(fmt.Sprintf("/namespace/%d/module/%d/record/export.csv", note.NamespaceID, note.ID)).
+			Query("fields", "name,contact").
+			Query("resolveRefs", "true").
+			Expect(t).
+			Status(http.StatusOK).
+			End()
+
+		raw, err := io.ReadAll(rsp.Response.Body)
+		h.noError(err)
+		return string(raw)
+	}
+
+	h.a.Contains(export(), "Acme Ltd", "readable two-level reference resolves to its label")
+
+	helpers.DenyMe(h, types.ModuleFieldRbacResource(account.NamespaceID, account.ID, account.Fields.FindByName("name").ID), "record.value.read")
+	out := export()
+	h.a.NotContains(out, "Acme Ltd", "hidden second-level label field keeps its value to itself")
+	h.a.Contains(out, contactID)
+}
+
 // Export needs the same permission as searching the module's records
 func TestRecordExport_needsRecordSearch(t *testing.T) {
 	h := newHelper(t)
