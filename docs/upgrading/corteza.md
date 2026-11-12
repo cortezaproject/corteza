@@ -110,6 +110,13 @@ switch the image back. Corteza also starts on the upgraded database without a
 restore, but it then keeps @Human's roles, permissions and applications,
 including the denied default read access.
 
+If you set `CREDENTIALS_ENCRYPTION_KEY`, Corteza cannot read the credentials
+@Human encrypted, such as external sign-in links, two-factor secrets and
+connection tokens. Before switching back without a restore, start @Human once
+with the key moved to `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` and
+`CREDENTIALS_ENCRYPTION_KEY` unset; see
+[Stored credentials](/platform/administration#stored-credentials).
+
 ## Corredor
 
 Corredor runs automation scripts. Your scripts need no changes: the script API,

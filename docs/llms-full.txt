@@ -1536,6 +1536,38 @@ Anthropic, Mistral or OpenAI-compatible endpoint and its API key. See
 * **Messaging Queues** configures the message queues used by @Human's event
   bus and automation.
 
+### Stored credentials
+
+@Human keeps the credentials it uses on someone's behalf in its database:
+connection tokens, AI provider API keys, service account keys, two-factor
+secrets and links to external sign-in accounts. Passwords are stored as
+bcrypt hashes and cannot be read back either way.
+
+These credentials are stored unencrypted unless the server is given a key,
+and each start logs a warning while it is not. To encrypt them:
+
+1. Generate a key: `openssl rand -base64 32`. Keep it with your other
+   secrets; without it, the stored credentials cannot be read.
+2. Set it as `CREDENTIALS_ENCRYPTION_KEY` on every server that uses the
+   database, and restart them together, not one by one.
+3. On start, @Human encrypts every stored credential. The project's
+   **Setup → Encryption** report then shows them as encrypted.
+
+To **change the key**, set the new one as `CREDENTIALS_ENCRYPTION_KEY` and
+the old one as `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS`, and restart: the
+credentials are encrypted again with the new key, and the old one can then
+be removed.
+
+To **stop encrypting**, for example before rolling back to an earlier
+version or to Corteza, unset `CREDENTIALS_ENCRYPTION_KEY`, set the key as
+`CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` and restart once: the credentials are
+stored unencrypted again. An earlier version, or Corteza, cannot read
+encrypted credentials.
+
+If a credential is encrypted with a key the server does not have, the log
+says so on start and that credential cannot be used until its key is set
+again. See the [environment variables](/reference/environment).
+
 ## Email and templates
 
 * **Email settings** holds the outgoing mail (SMTP) server, with **Test SMTP
@@ -11717,6 +11749,13 @@ Stop @Human, restore the database and the `/data` volume from your backup, and
 switch the image back. Corteza also starts on the upgraded database without a
 restore, but it then keeps @Human's roles, permissions and applications,
 including the denied default read access.
+
+If you set `CREDENTIALS_ENCRYPTION_KEY`, Corteza cannot read the credentials
+@Human encrypted, such as external sign-in links, two-factor secrets and
+connection tokens. Before switching back without a restore, start @Human once
+with the key moved to `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` and
+`CREDENTIALS_ENCRYPTION_KEY` unset; see
+[Stored credentials](/platform/administration#stored-credentials).
 
 ## Corredor
 
