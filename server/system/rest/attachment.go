@@ -90,24 +90,66 @@ func (ctrl Attachment) canDelete(ctx context.Context, a *types.Attachment) bool 
 }
 
 func (ctrl Attachment) Original(ctx context.Context, r *request.AttachmentOriginal) (interface{}, error) {
-	if err := ctrl.isAccessible(r.Kind, r.AttachmentID, r.UserID, r.Sign); err != nil {
+	att, err := ctrl.findForServing(ctx, r.Kind, r.AttachmentID)
+	if err != nil {
+		return notFound, nil
+	}
+
+	if err = ctrl.isAccessible(att, r.UserID, r.Sign); err != nil {
 		return nil, err
 	}
 
-	return ctrl.serve(ctx, r.AttachmentID, false, r.Download)
+	return ctrl.serve(att, false, r.Download)
 }
 
 func (ctrl Attachment) Preview(ctx context.Context, r *request.AttachmentPreview) (interface{}, error) {
-	if err := ctrl.isAccessible(r.Kind, r.AttachmentID, r.UserID, r.Sign); err != nil {
+	att, err := ctrl.findForServing(ctx, r.Kind, r.AttachmentID)
+	if err != nil {
+		return notFound, nil
+	}
+
+	if err = ctrl.isAccessible(att, r.UserID, r.Sign); err != nil {
 		return nil, err
 	}
 
-	return ctrl.serve(ctx, r.AttachmentID, true, false)
+	return ctrl.serve(att, true, false)
 }
 
-func (ctrl Attachment) isAccessible(kind string, attachmentID, userID uint64, signature string) error {
-	if kind == types.AttachmentKindSettings || kind == types.AttachmentKindAvatar {
-		// Attachments on settings are public
+// notFound answers a missing attachment, or one asked for under another kind.
+var notFound = func(w http.ResponseWriter, _ *http.Request) {
+	w.WriteHeader(http.StatusNotFound)
+}
+
+// findForServing loads the attachment the URL names, provided it is of the
+// kind the URL says; avatar and avatar-initials are one kind here, since an
+// initials avatar is requested under the avatar path.
+func (ctrl Attachment) findForServing(ctx context.Context, kind string, attachmentID uint64) (*types.Attachment, error) {
+	att, err := ctrl.attachment.FindByID(ctx, attachmentID)
+	if err != nil {
+		return nil, err
+	}
+
+	if servingKind(att.Kind) != servingKind(kind) {
+		return nil, service.AttachmentErrNotFound()
+	}
+
+	return att, nil
+}
+
+func servingKind(kind string) string {
+	if kind == types.AttachmentKindAvatarInitials {
+		return types.AttachmentKindAvatar
+	}
+	return kind
+}
+
+// isAccessible verifies the signature for non-public kinds
+//
+// Kind of the stored attachment decides, not the one from the request
+func (ctrl Attachment) isAccessible(att *types.Attachment, userID uint64, signature string) error {
+	switch att.Kind {
+	case types.AttachmentKindSettings, types.AttachmentKindAvatar, types.AttachmentKindAvatarInitials:
+		// Public Attachments
 		return nil
 	}
 
@@ -119,27 +161,19 @@ func (ctrl Attachment) isAccessible(kind string, attachmentID, userID uint64, si
 		return fmt.Errorf("missing or invalid user ID")
 	}
 
-	if attachmentID == 0 {
-		return fmt.Errorf("missing or invalid attachment ID")
-	}
-
-	if !auth.DefaultSigner.Verify(signature, userID, attachmentID) {
+	if !auth.DefaultSigner.Verify(signature, userID, att.ID) {
 		return fmt.Errorf("missing or invalid signature")
 	}
 
 	return nil
 }
 
-func (ctrl Attachment) serve(ctx context.Context, attachmentID uint64, preview, download bool) (interface{}, error) {
+func (ctrl Attachment) serve(att *types.Attachment, preview, download bool) (interface{}, error) {
 	return func(w http.ResponseWriter, req *http.Request) {
-		att, err := ctrl.attachment.FindByID(ctx, attachmentID)
-		if err != nil {
-			// Simplify error handling for now
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
-
-		var fh io.ReadSeekCloser
+		var (
+			fh  io.ReadSeekCloser
+			err error
+		)
 
 		if preview {
 			fh, err = ctrl.attachment.OpenPreview(att)
