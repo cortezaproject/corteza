@@ -309,3 +309,7 @@ The worktree server rebuilds and restarts on any `.go` write (about 15 s), whate
 ### `board.sh done` acts on the session's task, not the checkout it runs in
 
 A session that declared a task on the primary and then again in a worktree has one board task. `board.sh done` run from the primary to clear the primary's line takes the worktree's task off the board too. Run `set` from the worktree once the work moves there and leave `done` until the task is finished.
+
+### Toasts are `[role="alert"]`, not `.p-toast-message`
+
+The webapp draws toasts with `CToastStack` (`lib/vue`), one `role="alert"` element each; PrimeVue's `.p-toast-message` never appears. A check that counts `.p-toast-message` sees zero every time: a "no toast" assertion passes whatever happens, and a "toast shown" one always fails. Find a toast by `[role="alert"]` and its text.
