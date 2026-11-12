@@ -28,19 +28,6 @@ func UserHandler(reg toolRegistrar) *userHandler {
 	return h
 }
 
-// Sentinels the user service substitutes for a masked email or name
-// (maskPrivateDataEmail / maskPrivateDataName in system/service/user.go). They
-// are unexported there, so they are restated here rather than reached for.
-//
-// They matter because every read path — FindByAny included — masks in place
-// when privacy masking is enabled and the caller may not unmask. update() below
-// loads the user and writes it back, so without this check a masked value would
-// be persisted over the real one.
-const (
-	maskedUserEmail = "####.#######@######.###"
-	maskedUserName  = "##### ##########"
-)
-
 // userItem is the compact projection returned by list mode. Single-item lookups
 // return the service type unchanged; lists must not, because meta and settings
 // per row are noise when the caller is picking one user out of many.
@@ -194,12 +181,13 @@ func (h *userHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	_, emailGiven := args["email"]
 	_, nameGiven := args["name"]
 
-	// See the maskedUser* comment: refuse rather than persist a mask over a
-	// value the caller was never shown and is not replacing.
-	if u.Email == maskedUserEmail && !emailGiven {
+	// Every read path masks in place when the caller may not unmask, and the
+	// update below writes the loaded user back: refuse rather than persist a
+	// mask over a value the caller was never shown and is not replacing.
+	if u.Email == sysService.MaskedEmail && !emailGiven {
 		return nil, fmt.Errorf("user update refused: this user's email is masked by the privacy settings for your permissions, and updating would overwrite the real address — pass a replacement email, or ask an administrator with unmask permission")
 	}
-	if u.Name == maskedUserName && !nameGiven {
+	if u.Name == sysService.MaskedName && !nameGiven {
 		return nil, fmt.Errorf("user update refused: this user's name is masked by the privacy settings for your permissions, and updating would overwrite the real name — pass a replacement name, or ask an administrator with unmask permission")
 	}
 
