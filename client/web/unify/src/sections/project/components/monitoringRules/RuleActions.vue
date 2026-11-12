@@ -407,6 +407,7 @@ import {
 } from '../../config/ruleActions'
 import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
+import { useDeskSettingsLoad } from '../../composables/useDeskSettingsLoad'
 import PartHeading from '../shared/PartHeading.vue'
 import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
@@ -532,7 +533,8 @@ const levelOptions = computed(() =>
 
 // The priority an action files at, through the desk's table.
 const store = useConsoleStore()
-onMounted(() => store.loadDeskSettings().catch(() => {}))
+const loadDesk = useDeskSettingsLoad()
+onMounted(() => loadDesk({ fresh: true }))
 const priorityOf = a => priorityFor(store.deskSla, a.impact, a.urgency) || a.priority
 
 const roleOptions = computed(() =>

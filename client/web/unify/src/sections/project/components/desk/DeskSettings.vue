@@ -101,6 +101,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { advisorSettings, approvalTargets, deskChanges, slaSettings } from '../../config/sla'
 import { useConsoleStore } from '../../stores/console'
+import { useDeskSettingsLoad } from '../../composables/useDeskSettingsLoad'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelTabs from '../shared/PanelTabs.vue'
@@ -127,6 +128,7 @@ const paneToolbar = inject('projectPaneToolbar', null)
 const paneActions = inject('projectPaneActions', null)
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
+const loadDesk = useDeskSettingsLoad()
 const rbac = useRBACStore()
 const { changeText } = useDeskChanges()
 
@@ -190,6 +192,6 @@ async function save() {
 }
 
 onMounted(() => {
-  store.loadDeskSettings().catch(() => {})
+  loadDesk({ fresh: true })
 })
 </script>

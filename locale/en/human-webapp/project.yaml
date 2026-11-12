@@ -2354,6 +2354,7 @@ console:
       human: "{'@'}Human"
   desk:
     title: Service Desk
+    settingsLoadFailed: The Service Desk settings could not be loaded. Service levels, queues and approval targets show their defaults until you reload.
     empty: 'No open {kinds} in the projects you can see.'
     emptyResolved: Nothing here has been resolved yet.
     openVersion: 'Open {name}, {version}'

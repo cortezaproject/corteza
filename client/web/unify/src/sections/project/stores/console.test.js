@@ -580,3 +580,45 @@ describe('useConsoleStore', () => {
     })
   })
 })
+
+describe('desk settings', () => {
+  let api
+
+  beforeEach(() => {
+    api = createMockSystemAPI()
+    api.llmProviderList = vi.fn().mockResolvedValue({ set: [] })
+    createTestPinia({ $SystemAPI: api, $Auth: { user: { userID: 'U1' } } })
+  })
+
+  it('sends one request for loads that overlap, and fails them together', async () => {
+    let fail
+    api.settingsCurrent = vi.fn(() => new Promise((_, reject) => (fail = reject)))
+    const store = useConsoleStore()
+
+    const first = store.loadDeskSettings()
+    const second = store.loadDeskSettings()
+    expect(api.settingsCurrent).toHaveBeenCalledTimes(1)
+
+    const refused = new Error('refused')
+    fail(refused)
+    const errors = await Promise.all([first.catch(e => e), second.catch(e => e)])
+    expect(errors).toEqual([refused, refused])
+    expect(errors[0]).toBe(errors[1])
+    expect(store.deskSettingsLoaded).toBe(false)
+  })
+
+  it('reads the settings again after a save, not a load already under way', async () => {
+    api.settingsCurrent = vi
+      .fn()
+      .mockResolvedValueOnce({ desk: { sla: { high: 'old' } } })
+      .mockResolvedValue({ desk: { sla: { high: 'new' } } })
+    api.projectRequestDeskSettings = vi.fn().mockResolvedValue({})
+    const store = useConsoleStore()
+
+    const before = store.loadDeskSettings()
+    await store.saveDeskSettings({ sla: {}, queues: {}, advisor: {}, approvals: {}, reason: 'r' })
+    await before
+    expect(api.settingsCurrent).toHaveBeenCalledTimes(2)
+    expect(store.deskSla).toEqual({ high: 'new' })
+  })
+})

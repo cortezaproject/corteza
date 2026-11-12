@@ -229,6 +229,7 @@ import { textMatches } from '../../config/registerFilters'
 import { SLA_TEXT } from '../../config/sla'
 import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
+import { useDeskSettingsLoad } from '../../composables/useDeskSettingsLoad'
 import { formatDate } from '../../utils/time'
 import { useMinuteNow } from '../requests/useSla'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -275,6 +276,7 @@ const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CSegmented, 
   components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
+const loadDesk = useDeskSettingsLoad()
 const { roleName, gateName } = useRoleText()
 const { openId, open, close } = useOpenPanel()
 
@@ -318,7 +320,7 @@ const load = async () => {
 
 onMounted(() => {
   load()
-  if (!store.deskSettingsLoaded) store.loadDeskSettings().catch(() => {})
+  loadDesk()
 })
 
 const rowKey = r => `${r.versionID}-${r.id}`

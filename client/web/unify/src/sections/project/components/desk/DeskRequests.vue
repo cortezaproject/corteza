@@ -421,6 +421,7 @@ import { queuesOf, queueValue, stageByKey, subOf } from '../../config/stages'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { liveVersion, useConsoleStore } from '../../stores/console'
+import { useDeskSettingsLoad } from '../../composables/useDeskSettingsLoad'
 import { relativeTime } from '../../utils/time'
 import RequestSlaClock from '../requests/RequestSlaClock.vue'
 import { useMinuteNow } from '../requests/useSla'
@@ -465,6 +466,7 @@ const { t, locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
+const loadDesk = useDeskSettingsLoad()
 const { openId, open, replace, close } = useOpenPanel()
 
 const isDesk = computed(() => !!props.desk)
@@ -631,7 +633,7 @@ async function load() {
 onMounted(() => {
   load()
   // The desk's warning share; the Service Desk shell loads it for the desk.
-  if (!isDesk.value) store.loadDeskSettings().catch(() => {})
+  if (!isDesk.value) loadDesk({ fresh: true })
 })
 watch([projectID, () => JSON.stringify(props.desk), benchClosed, queue], load)
 

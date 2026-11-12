@@ -495,7 +495,16 @@ export const useConsoleStore = defineStore('project-console', () => {
     deskChangeLog.value = desk.changeLog || []
   }
 
-  async function loadDeskSettings() {
+  // One request at a time: callers that overlap share it, and its failure.
+  let deskLoading = null
+  function loadDeskSettings() {
+    deskLoading ||= fetchDeskSettings().finally(() => {
+      deskLoading = null
+    })
+    return deskLoading
+  }
+
+  async function fetchDeskSettings() {
     const [settings, providers] = await Promise.all([
       $SystemAPI.settingsCurrent(),
       $SystemAPI.llmProviderList({}).catch(() => null),
@@ -516,7 +525,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   // decision targets with why they change; the server logs the save.
   async function saveDeskSettings({ sla, queues, advisor, approvals, reason }) {
     await $SystemAPI.projectRequestDeskSettings({ sla, queues, advisor, approvals, reason })
-    return loadDeskSettings()
+    return fetchDeskSettings()
   }
 
   // End-user roles: system roles of one version (not the chain), each with

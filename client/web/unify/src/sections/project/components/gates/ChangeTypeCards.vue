@@ -49,7 +49,7 @@
 import { onMounted } from 'vue'
 import { useChangeTypes } from '../../composables/useChangeTypes'
 import { CHANGE_TYPES } from '../../config/approvals'
-import { useConsoleStore } from '../../stores/console'
+import { useDeskSettingsLoad } from '../../composables/useDeskSettingsLoad'
 
 // The change type a gate request is raised as: normal, or an emergency the
 // same approvers decide to the desk's shorter target. Each card says what
@@ -61,10 +61,10 @@ defineEmits(['update:modelValue'])
 
 const BASE = 'project.console.gates.changeType'
 
-const store = useConsoleStore()
+const loadDesk = useDeskSettingsLoad()
 const { targetOf } = useChangeTypes()
 
 onMounted(() => {
-  if (!store.deskSettingsLoaded) store.loadDeskSettings().catch(() => {})
+  loadDesk()
 })
 </script>

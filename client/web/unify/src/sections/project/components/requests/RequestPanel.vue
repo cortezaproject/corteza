@@ -853,6 +853,7 @@ import { queuesOf } from '../../config/stages'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useConsoleStore } from '../../stores/console'
+import { useDeskSettingsLoad } from '../../composables/useDeskSettingsLoad'
 import { formatStamp } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -936,6 +937,7 @@ const { t, te, locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
+const loadDesk = useDeskSettingsLoad()
 const paneSection = inject('projectPaneSection', null)
 
 const project = toRef(props, 'project')
@@ -1141,7 +1143,7 @@ const loadRefs = async () => {
 
 onMounted(() => {
   loadRefs().catch(err => $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err))
-  if (!store.deskSettingsLoaded) store.loadDeskSettings().catch(() => {})
+  loadDesk()
 })
 watch(
   () => draft.value?.revisionID,

@@ -162,6 +162,7 @@ import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
 import { DESK, landingSection, paneLook, queueValue, subOf } from '../../project/config/stages'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
+import { useDeskSettingsLoad } from '../../project/composables/useDeskSettingsLoad'
 
 const { CEmptyState, CSegmented } = components
 
@@ -191,6 +192,7 @@ const route = useRoute()
 const router = useRouter()
 const { t, te, locale } = useI18n()
 const store = useConsoleStore()
+const loadDesk = useDeskSettingsLoad()
 const $SystemAPI = inject('$SystemAPI')
 
 const sectionKey = computed(() => String(route.params.section || ''))
@@ -216,7 +218,7 @@ const setFilter = ({ project = projectFilter.value, version = versionFilter.valu
 
 onMounted(() => {
   if (!store.loaded) store.load().catch(() => {})
-  store.loadDeskSettings().catch(() => {})
+  loadDesk({ fresh: true })
 })
 
 // The project picked.
