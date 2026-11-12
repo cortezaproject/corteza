@@ -17,6 +17,7 @@
     :compose-href="composeHref"
     :editable="editable"
     :save-details="saveDetails"
+    :reload-pages="reloadPages"
     @back="showTree"
     @block="openBlock"
     @design="design"
@@ -247,13 +248,19 @@ const createPage = async () => {
   }
 }
 
-// Gives the page shown a new title, description, icon preset and labels, read
-// fresh first so the update carries what is stored now.
-const saveDetails = async ({ id, title, description, icon, hue, labels }) => {
+// Gives the page shown a new title, description, icon preset and labels. The
+// rest of the page is read fresh so the update carries what is stored now;
+// the stamp is the one the details were opened with, so a save over someone
+// else's is refused as stale, unless `overwrite`.
+const saveDetails = async (
+  { id, title, description, icon, hue, labels, updatedAt },
+  { overwrite = false } = {},
+) => {
   const fresh = await $ComposeAPI.pageRead({ namespaceID: namespaceID.value, pageID: id })
-  const saved = await $ComposeAPI.pageUpdate(
-    detailsPayload(fresh, { title, description, icon, hue, labels }),
-  )
+  const saved = await $ComposeAPI.pageUpdate({
+    ...detailsPayload(fresh, { title, description, icon, hue, labels }),
+    updatedAt: overwrite ? null : updatedAt || null,
+  })
   replacePage(saved)
   return saved
 }

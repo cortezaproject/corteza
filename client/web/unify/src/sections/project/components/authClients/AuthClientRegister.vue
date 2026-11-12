@@ -168,6 +168,7 @@
     :users="users"
     :saving="saving"
     :saved-at="savedAt"
+    :reloaded-at="conflict.reloadedAt.value"
     :secret="secret && secret.id === openClient?.id ? secret.value : ''"
     @back="close"
     @submit="submit"
@@ -181,6 +182,15 @@
     :back-label="$t(`${BASE}.back`)"
     back-test-id="ac-back"
     @back="close"
+  />
+  <CSaveConflictDialog
+    :visible="conflict.open.value"
+    :subject="$t('general.editor.conflict.subject.authClient')"
+    :conflict="conflict.info.value"
+    :busy="conflict.busy.value || saving"
+    @keep="conflict.keepEditing()"
+    @overwrite="overwrite"
+    @reload="conflict.reload()"
   />
 </template>
 
@@ -204,6 +214,7 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useAuthClientsStore } from '../../stores/authClients'
 import { liveVersion, useConsoleStore, workingVersion } from '../../stores/console'
+import { useEditConflict } from '../../composables/useEditConflict'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -228,8 +239,17 @@ const BASE = 'project.console.authClients'
 const ICONS = { authorization_code: 'pi pi-sign-in', client_credentials: 'pi pi-server' }
 const TONES = { enabled: 'positive', disabled: 'neutral', scheduled: 'info', expired: 'attention' }
 
-const { CCard, CCardGrid, CEmptyState, CLabelList, CPanel, CPill, CTableSkeleton, CTypeChip } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CLabelList,
+  CPanel,
+  CPill,
+  CSaveConflictDialog,
+  CTableSkeleton,
+  CTypeChip,
+} = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useAuthClientsStore()
@@ -365,13 +385,30 @@ watch(openId, id => {
   if (secret.value?.id !== id) secret.value = null
 })
 
+// Saving over someone else's save opens the conflict dialog.
+const conflict = useEditConflict({
+  item: openClient,
+  write: (form, updatedAt) =>
+    store.update(props.project, {
+      ...authClientPayload(form, { client: openClient.value }),
+      updatedAt,
+    }),
+  reload: () => store.load(props.project),
+  onError: err => $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err),
+})
+
+const overwrite = async () => {
+  saving.value = true
+  if (await conflict.overwrite()) savedAt.value = new Date()
+  saving.value = false
+}
+
 const submit = async form => {
   saving.value = true
   const editing = !!openClient.value
   try {
     if (editing) {
-      await store.update(props.project, authClientPayload(form, { client: openClient.value }))
-      savedAt.value = new Date()
+      if (await conflict.save(form)) savedAt.value = new Date()
     } else {
       const { client, secret: value } = await store.create(
         props.project,

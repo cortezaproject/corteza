@@ -138,6 +138,8 @@ const props = defineProps({
   saving: { type: Boolean, default: false },
   // When the shown framework was last saved; none since opening.
   savedAt: { type: Date, default: null },
+  // A reload after a save conflict: the form takes the stored framework.
+  reloadedAt: { type: Date, default: null },
 })
 
 defineEmits(['back', 'save', 'delete'])
@@ -157,7 +159,7 @@ const handleTouched = ref(false)
 const loaded = ref('')
 
 watch(
-  () => [props.framework?.id, props.savedAt],
+  () => [props.framework?.id, props.savedAt, props.reloadedAt],
   () => {
     form.value = frameworkToForm(props.framework || blankFramework())
     loaded.value = JSON.stringify(form.value)

@@ -41,6 +41,7 @@ export const toCdn = raw => {
     usedBy: toUses(raw.usedBy),
     canUpdate: !!raw.canUpdate,
     canDelete: !!raw.canDelete,
+    createdAt: raw.createdAt || null,
     updatedAt: raw.updatedAt || null,
   }
 }

@@ -1,5 +1,14 @@
 <template>
   <div class="flex flex-col min-h-full" data-test-id="pgb">
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.page')"
+      :conflict="saving.conflict.value"
+      :busy="saveStatus === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
     <PanelHeader
       :title="loading ? '' : draft.title || page.handle || $t(`${BASE}.untitled`)"
       :subtitle="loading ? '' : draft.description.trim() || note"
@@ -271,6 +280,8 @@ const props = defineProps({
   // Stores `{ title, description, icon, hue, labels }` for the page shown; resolves
   // to the page.
   saveDetails: { type: Function, default: null },
+  // Reads the pages again: the conflict dialog's Reload.
+  reloadPages: { type: Function, default: null },
 })
 
 defineEmits(['back', 'block', 'design'])
@@ -286,7 +297,7 @@ const COMPANION_BUTTON = [hue('purple').bg, hue('purple').text, hue('purple').ri
 // block companions.
 const PAGE_FLOWS = ['6.2', ...BLOCK_FLOWS.map(f => f.key)]
 
-const { CEmptyState, CInputLabel, CLoadingState, CPanel } = components
+const { CEmptyState, CInputLabel, CLoadingState, CPanel, CSaveConflictDialog } = components
 const { t, te } = useI18n()
 const $toast = inject('$toast', null)
 const $ComposeAPI = inject('$ComposeAPI', null)
@@ -303,6 +314,7 @@ const page = computed(() => props.entry?.page || {})
 // Save.
 const detailsOf = p => ({
   id: String(p.pageID || ''),
+  updatedAt: p.updatedAt || p.createdAt || null,
   title: p.title || '',
   description: p.description || '',
   labels: { ...(p.labels || {}) },
@@ -323,8 +335,13 @@ const saving = usePanelSave({
   editable: canEdit,
   snapshot: d =>
     JSON.stringify([d.title, d.description, d.icon, d.icon ? d.hue : '', sortedLabels(d.labels)]),
-  write: d => props.saveDetails(d),
+  write: (d, opts) => props.saveDetails(d, opts),
   onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
+  reload: async () => {
+    await props.reloadPages?.()
+    draft.value = detailsOf(page.value)
+    saving.reset()
+  },
 })
 const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 

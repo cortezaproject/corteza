@@ -293,6 +293,8 @@ const props = defineProps({
   users: { type: Array, default: () => [] },
   saving: { type: Boolean, default: false },
   savedAt: { type: Date, default: null },
+  // A reload after a save conflict: the form takes the stored item.
+  reloadedAt: { type: Date, default: null },
   // The client's secret, while it is shown its one time.
   secret: { type: String, default: '' },
 })
@@ -317,6 +319,10 @@ watch(
 // A save lands in `client`; the form follows it.
 watch(
   () => props.savedAt,
+  at => at && Object.assign(form, toForm(props.client)),
+)
+watch(
+  () => props.reloadedAt,
   at => at && Object.assign(form, toForm(props.client)),
 )
 

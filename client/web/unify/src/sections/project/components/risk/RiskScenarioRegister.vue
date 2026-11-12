@@ -5,6 +5,7 @@
     :editable="editable"
     :saving="frameworkSaving"
     :saved-at="frameworkSavedAt"
+    :reloaded-at="frameworkConflict.reloadedAt.value"
     @back="closeFramework"
     @save="saveFramework"
     @delete="removeFramework"
@@ -568,6 +569,15 @@
   </div>
 
   <PanelMissing v-else-if="!loading" :back-label="$t('project.console.risk.back')" @back="close" />
+  <CSaveConflictDialog
+    :visible="frameworkConflict.open.value"
+    :subject="$t('general.editor.conflict.subject.projectRiskFramework')"
+    :conflict="frameworkConflict.info.value"
+    :busy="frameworkConflict.busy.value || frameworkSaving"
+    @keep="frameworkConflict.keepEditing()"
+    @overwrite="overwriteFramework"
+    @reload="frameworkConflict.reload()"
+  />
 </template>
 
 <script setup>
@@ -591,6 +601,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAreaCapability, useSectionRead } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
+import { useEditConflict } from '../../composables/useEditConflict'
 import { useRecords } from '../../composables/useRecords'
 import { aiSystemFromApi } from '../../config/aiSystems'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
@@ -793,14 +804,28 @@ const withFramework = handle => {
 const editFramework = f => router.push({ query: withFramework(f ? f.handle : 'new') })
 const closeFramework = () => router.push({ query: withFramework(null) })
 
+// Saving a framework over someone else's save opens the conflict dialog.
+const frameworkConflict = useEditConflict({
+  item: openFramework,
+  write: (f, updatedAt) => frameworks.save(f, { overwrite: !updatedAt }),
+  reload: () => frameworks.load(),
+  onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
+})
+
+const overwriteFramework = async () => {
+  frameworkSaving.value = true
+  if (await frameworkConflict.overwrite()) frameworkSavedAt.value = new Date()
+  frameworkSaving.value = false
+}
+
 const saveFramework = async f => {
   frameworkSaving.value = true
   try {
-    const saved = await frameworks.save(f)
     if (frameworkPanel.value === 'new') {
+      const saved = await frameworks.save(f)
       const { framework: _f, ...rest } = withFramework(saved.handle)
       router.replace({ query: { ...rest, framework: saved.handle } })
-    } else {
+    } else if (await frameworkConflict.save(f)) {
       frameworkSavedAt.value = new Date()
     }
   } catch (err) {

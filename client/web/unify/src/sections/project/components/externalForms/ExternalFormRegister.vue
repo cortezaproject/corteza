@@ -198,6 +198,7 @@
     :members="members"
     :saving="saving"
     :saved-at="savedAt"
+    :reloaded-at="conflict.reloadedAt.value"
     @back="close"
     @submit="submit"
     @delete="remove"
@@ -208,6 +209,15 @@
     :back-label="$t(`${BASE}.back`)"
     back-test-id="ef-back"
     @back="close"
+  />
+  <CSaveConflictDialog
+    :visible="conflict.open.value"
+    :subject="$t('general.editor.conflict.subject.projectExternalForm')"
+    :conflict="conflict.info.value"
+    :busy="conflict.busy.value || saving"
+    @keep="conflict.keepEditing()"
+    @overwrite="overwrite"
+    @reload="conflict.reload()"
   />
 </template>
 
@@ -236,6 +246,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useAuthClientsStore } from '../../stores/authClients'
 import { useConsoleStore } from '../../stores/console'
 import { useExternalFormsStore } from '../../stores/externalForms'
+import { useEditConflict } from '../../composables/useEditConflict'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -267,8 +278,17 @@ const RULE_ICONS = {
 const MET = hue('green').text
 const OPEN = hue('red').text
 
-const { CCard, CCardGrid, CEmptyState, CNotice, CPanel, CPill, CTableSkeleton, CTypeChip } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CNotice,
+  CPanel,
+  CPill,
+  CSaveConflictDialog,
+  CTableSkeleton,
+  CTypeChip,
+} = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useExternalFormsStore()
@@ -405,17 +425,33 @@ watch(openId, () => {
   savedAt.value = null
 })
 
+// Saving over someone else's save opens the conflict dialog.
+const conflict = useEditConflict({
+  item: openForm,
+  write: (form, updatedAt) => {
+    const projectID = props.project.projectID
+    return store.update(props.project, {
+      ...externalFormPayload(form, { projectID, externalForm: openForm.value }),
+      updatedAt,
+    })
+  },
+  reload: () => store.load(props.project),
+  onError: err => $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err),
+})
+
+const overwrite = async () => {
+  saving.value = true
+  if (await conflict.overwrite()) savedAt.value = new Date()
+  saving.value = false
+}
+
 const submit = async form => {
   saving.value = true
   const editing = !!openForm.value
   const projectID = props.project.projectID
   try {
     if (editing) {
-      await store.update(
-        props.project,
-        externalFormPayload(form, { projectID, externalForm: openForm.value }),
-      )
-      savedAt.value = new Date()
+      if (await conflict.save(form)) savedAt.value = new Date()
     } else {
       const f = await store.create(props.project, externalFormPayload(form, { projectID }))
       replace(f.id)

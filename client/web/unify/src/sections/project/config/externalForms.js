@@ -55,6 +55,7 @@ export const toExternalForm = raw => {
     requirements: toRequirements(raw.requirements),
     canUpdate: !!raw.canUpdate,
     canDelete: !!raw.canDelete,
+    createdAt: raw.createdAt || null,
     updatedAt: raw.updatedAt || null,
   }
 }

@@ -122,6 +122,10 @@ editor:
       projectAiSystem: AI system
       projectKnowledgeRegister: knowledge register entry
       projectRequest: request
+      projectCdn: CDN
+      projectPwa: progressive web app
+      projectExternalForm: external form
+      projectRiskFramework: risk framework
 enable: Enable
 enabled: Enabled
 error: Error

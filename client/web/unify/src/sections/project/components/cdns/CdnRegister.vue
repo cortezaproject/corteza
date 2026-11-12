@@ -202,6 +202,7 @@
     :ai-systems="aiSystems"
     :saving="saving"
     :saved-at="savedAt"
+    :reloaded-at="conflict.reloadedAt.value"
     @back="close"
     @submit="submit"
     @delete="remove"
@@ -212,6 +213,15 @@
     :back-label="$t(`${BASE}.back`)"
     back-test-id="cdn-back"
     @back="close"
+  />
+  <CSaveConflictDialog
+    :visible="conflict.open.value"
+    :subject="$t('general.editor.conflict.subject.projectCdn')"
+    :conflict="conflict.info.value"
+    :busy="conflict.busy.value || saving"
+    @keep="conflict.keepEditing()"
+    @overwrite="overwrite"
+    @reload="conflict.reload()"
   />
 </template>
 
@@ -232,6 +242,7 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useCdnsStore } from '../../stores/cdns'
 import { useConsoleStore } from '../../stores/console'
+import { useEditConflict } from '../../composables/useEditConflict'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -257,8 +268,17 @@ const BASE = 'project.console.cdns'
 const TONES = { approved: 'positive', awaiting: 'attention', declined: 'negative' }
 const USE_ICONS = { application: 'pi pi-th-large', page: 'pi pi-file', template: 'pi pi-file-edit' }
 
-const { CCard, CCardGrid, CEmptyState, CNotice, CPanel, CPill, CTableSkeleton, CTypeChip } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CNotice,
+  CPanel,
+  CPill,
+  CSaveConflictDialog,
+  CTableSkeleton,
+  CTypeChip,
+} = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const $SystemAPI = inject('$SystemAPI')
@@ -449,14 +469,33 @@ watch(openId, () => {
   savedAt.value = null
 })
 
+// Saving over someone else's save opens the conflict dialog.
+const conflict = useEditConflict({
+  item: openCdn,
+  write: (form, updatedAt) => {
+    const projectID = props.project.projectID
+    return store.update(props.project, {
+      ...cdnPayload(form, { projectID, cdn: openCdn.value }),
+      updatedAt,
+    })
+  },
+  reload: () => store.load(props.project),
+  onError: err => $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err),
+})
+
+const overwrite = async () => {
+  saving.value = true
+  if (await conflict.overwrite()) savedAt.value = new Date()
+  saving.value = false
+}
+
 const submit = async form => {
   saving.value = true
   const editing = !!openCdn.value
   const projectID = props.project.projectID
   try {
     if (editing) {
-      await store.update(props.project, cdnPayload(form, { projectID, cdn: openCdn.value }))
-      savedAt.value = new Date()
+      if (await conflict.save(form)) savedAt.value = new Date()
     } else {
       const c = await store.create(props.project, cdnPayload(form, { projectID }))
       replace(c.id)
