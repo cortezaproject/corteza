@@ -148,7 +148,7 @@ func TestEnsureOAuth2Credential_TokenURLLivesOnTheCredential(t *testing.T) {
 
 	t.Run("connecting keeps the token URL, and refresh needs no appstore", func(t *testing.T) {
 		svc := &configuredConnection{store: s}
-		rec, err := svc.upsertOAuth2Credential(ctx, nextID(), "google", "me@example.com", "refresh-token", "https://oauth2.googleapis.com/token")
+		rec, err := svc.upsertOAuth2Credential(ctx, nextID(), "google", "me@example.com", "refresh-token", "https://oauth2.googleapis.com/token", 0)
 		require.NoError(t, err)
 		require.Equal(t, "https://oauth2.googleapis.com/token", credentialTokenURL(rec))
 
@@ -180,10 +180,10 @@ func TestEnsureOAuth2Credential_TokenURLLivesOnTheCredential(t *testing.T) {
 	t.Run("reconnecting keeps other meta and an existing URL when none is given", func(t *testing.T) {
 		svc := &configuredConnection{store: s}
 		owner := nextID()
-		rec, err := svc.upsertOAuth2Credential(ctx, owner, "google", "", "refresh-token", "https://oauth2.googleapis.com/token")
+		rec, err := svc.upsertOAuth2Credential(ctx, owner, "google", "", "refresh-token", "https://oauth2.googleapis.com/token", 0)
 		require.NoError(t, err)
 
-		rec, err = svc.upsertOAuth2Credential(ctx, owner, "google", "", "", "")
+		rec, err = svc.upsertOAuth2Credential(ctx, owner, "google", "", "", "", 0)
 		require.NoError(t, err)
 		require.Equal(t, "https://oauth2.googleapis.com/token", credentialTokenURL(rec))
 	})

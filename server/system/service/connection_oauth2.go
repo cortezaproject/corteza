@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"golang.org/x/oauth2"
 
@@ -142,9 +143,10 @@ func (svc *configuredConnection) OAuth2AuthorizeURL(ctx context.Context, ccID ui
 
 // OAuth2Complete exchanges the authorization code and links the resulting delegated
 // token to the configured connection. It applies Model B: one credential per
-// (oauthApp, user), reused across that provider's connectors — so a user connects a
-// provider once and its connectors share the token (scopes accumulate via the
-// blueprint's include_granted_scopes). Returns the consenting account email, if any.
+// (oauthApp, user, account), reused across that provider's connectors — so a user
+// connects an account once and its connectors share the token (scopes accumulate
+// via the blueprint's include_granted_scopes), while another account of the same
+// provider gets its own. Returns the consenting account email, if any.
 func (svc *configuredConnection) OAuth2Complete(ctx context.Context, ccID uint64, code, verifier string, userID uint64) (email string, err error) {
 	cc, auth, app, redirect, err := svc.resolveOAuth2(ctx, ccID)
 	if err != nil {
@@ -165,8 +167,8 @@ func (svc *configuredConnection) OAuth2Complete(ctx context.Context, ccID uint64
 
 	email = fetchIdentityEmail(ctx, app.IdentityURL, app.IdentityEmailField, tok.AccessToken)
 
-	// Model B: find-or-create one credential per (oauthApp, user).
-	rec, err := svc.upsertOAuth2Credential(ctx, userID, auth.OAuthApp, email, tok.RefreshToken, app.TokenURL)
+	// Model B: find-or-create one credential per (oauthApp, user, account).
+	rec, err := svc.upsertOAuth2Credential(ctx, userID, auth.OAuthApp, email, tok.RefreshToken, app.TokenURL, cc.Config.CredentialID)
 	if err != nil {
 		return "", err
 	}
@@ -200,12 +202,15 @@ func (svc *configuredConnection) OAuth2Complete(ctx context.Context, ccID uint64
 	return email, nil
 }
 
-// upsertOAuth2Credential returns the single credential for (oauthApp, user),
-// creating it or updating its refresh token/label. The refresh token is only
-// overwritten when the provider returned a new one (Google omits it on re-consent
-// without prompt=consent). The token URL is kept on the credential so refreshing
-// it never needs the appstore.
-func (svc *configuredConnection) upsertOAuth2Credential(ctx context.Context, userID uint64, oauthApp, email, refreshToken, tokenURL string) (*types.Credential, error) {
+// upsertOAuth2Credential returns the credential for (oauthApp, user, account),
+// creating it or updating its refresh token/label. The account is the consenting
+// email, and a credential with no account recorded is taken for it; when the
+// provider gives none, the credential the connection already uses (currentID)
+// is kept, then one with no account, then the first one. The
+// refresh token is only overwritten when the provider returned a new one (Google
+// omits it on re-consent without prompt=consent). The token URL is kept on the
+// credential so refreshing it never needs the appstore.
+func (svc *configuredConnection) upsertOAuth2Credential(ctx context.Context, userID uint64, oauthApp, email, refreshToken, tokenURL string, currentID uint64) (*types.Credential, error) {
 	kind := "oauth2:" + oauthApp
 	label := oauthApp
 	if email != "" {
@@ -216,15 +221,21 @@ func (svc *configuredConnection) upsertOAuth2Credential(ctx context.Context, use
 	if err != nil {
 		return nil, err
 	}
+
+	var live types.CredentialSet
 	for _, c := range set {
-		if c.DeletedAt != nil {
-			continue
+		if c.DeletedAt == nil {
+			live = append(live, c)
 		}
+	}
+
+	if c := pickOAuth2Credential(live, oauthApp, email, currentID); c != nil {
 		if refreshToken != "" {
 			c.Credentials = types.CredentialSecret(refreshToken)
 		}
 		if email != "" {
 			c.Label = label
+			setCredentialAccount(c, email)
 		}
 		setCredentialTokenURL(c, tokenURL)
 		c.UpdatedAt = now()
@@ -243,10 +254,75 @@ func (svc *configuredConnection) upsertOAuth2Credential(ctx context.Context, use
 		CreatedAt:   *now(),
 	}
 	setCredentialTokenURL(rec, tokenURL)
+	setCredentialAccount(rec, email)
 	if err = store.CreateCredential(ctx, svc.store, rec); err != nil {
 		return nil, err
 	}
 	return rec, nil
+}
+
+// pickOAuth2Credential finds the credential an OAuth2 consent belongs to
+// among a user's credentials of one provider; nil means a new one
+func pickOAuth2Credential(set types.CredentialSet, oauthApp, email string, currentID uint64) *types.Credential {
+	if email != "" {
+		for _, c := range set {
+			if strings.EqualFold(credentialAccount(c, oauthApp), email) {
+				return c
+			}
+		}
+		// a token whose account was never recorded is taken to be this one
+		for _, c := range set {
+			if credentialAccount(c, oauthApp) == "" {
+				return c
+			}
+		}
+		return nil
+	}
+
+	for _, c := range set {
+		if currentID != 0 && c.ID == currentID {
+			return c
+		}
+	}
+	for _, c := range set {
+		if credentialAccount(c, oauthApp) == "" {
+			return c
+		}
+	}
+	if len(set) > 0 {
+		return set[0]
+	}
+	return nil
+}
+
+// credentialAccount returns the provider account an OAuth2 credential holds a
+// token for: kept in its meta, or read from a label of the form
+// "<oauthApp> <email>"
+func credentialAccount(c *types.Credential, oauthApp string) string {
+	var m map[string]any
+	if len(c.Meta) > 0 && json.Unmarshal(c.Meta, &m) == nil {
+		if a, _ := m["account"].(string); a != "" {
+			return a
+		}
+	}
+	return strings.TrimSpace(strings.TrimPrefix(c.Label, oauthApp))
+}
+
+func setCredentialAccount(c *types.Credential, account string) {
+	if account == "" {
+		return
+	}
+	m := map[string]any{}
+	if len(c.Meta) > 0 {
+		_ = json.Unmarshal(c.Meta, &m)
+		if m == nil {
+			m = map[string]any{}
+		}
+	}
+	m["account"] = account
+	if raw, err := json.Marshal(m); err == nil {
+		c.Meta = raw
+	}
 }
 
 // credentialTokenURL returns the token URL kept in an OAuth2 credential's meta.
