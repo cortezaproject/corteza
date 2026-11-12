@@ -1,8 +1,8 @@
 <template>
   <div class="flex flex-col gap-3 lg:gap-4" data-test-id="project-summary">
-    <CNotice v-if="editable && !canEdit" tone="neutral" data-test-id="summary-read-only">
+    <ReadOnlyNotice v-if="editable && !canEdit" data-test-id="summary-read-only">
       {{ $t(`${S}.readOnly`) }}
-    </CNotice>
+    </ReadOnlyNotice>
 
     <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
       <PanelTabs v-model="tab" :tabs="tabs" test-id="summary" />
@@ -242,6 +242,7 @@ import { relativeTime } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelTabs from '../shared/PanelTabs.vue'
 import PartHeading from '../shared/PartHeading.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SaveStatus from '../shared/SaveStatus.vue'
 
 // Setup › Project Summary: the version's name, description, domain, tile and

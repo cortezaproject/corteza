@@ -53,16 +53,9 @@
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
-    <p
-      v-if="!loading && !failed && !canEdit"
-      class="flex items-start gap-2 text-description"
-      data-test-id="ip-read-only"
-    >
-      <i class="pi pi-lock mt-0.5" />
-      <span>
-        {{ $t(`${BASE}.${project.status === 'draft' ? 'readOnly' : 'readOnlyPublished'}`) }}
-      </span>
-    </p>
+    <ReadOnlyNotice v-if="editable && !loading && !failed && !canEdit" data-test-id="ip-read-only">
+      {{ $t(`${BASE}.readOnly`) }}
+    </ReadOnlyNotice>
 
     <CCardGrid v-if="loading" :max-columns="1" loading :skeletons="2" data-test-id="ip-loading" />
 
@@ -237,6 +230,7 @@ import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import AddRow from '../../companion/kinds/AddRow.vue'
 import { useCompanionStore } from '../../stores/companion'
 import PanelBody from '../shared/PanelBody.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Setup › Infrastructure Providers: what the project declares it runs on,

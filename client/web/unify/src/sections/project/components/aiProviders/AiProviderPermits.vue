@@ -28,16 +28,12 @@
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
-    <p
-      v-if="!loading && !failed && entries.length && !canEdit"
-      class="flex items-start gap-2 text-description"
+    <ReadOnlyNotice
+      v-if="editable && !loading && !failed && entries.length && !canEdit"
       data-test-id="ap-read-only"
     >
-      <i class="pi pi-lock mt-0.5" />
-      <span>
-        {{ $t(`${BASE}.${project.status === 'draft' ? 'readOnly' : 'readOnlyPublished'}`) }}
-      </span>
-    </p>
+      {{ $t(`${BASE}.readOnly`) }}
+    </ReadOnlyNotice>
 
     <CCardGrid v-if="loading" :max-columns="1" loading :skeletons="2" data-test-id="ap-loading" />
 
@@ -138,6 +134,7 @@ import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { useCompanionStore } from '../../stores/companion'
 import PanelBody from '../shared/PanelBody.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Setup › AI Providers: every active LLM provider the project can reach, with

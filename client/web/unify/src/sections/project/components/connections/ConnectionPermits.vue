@@ -10,16 +10,12 @@
       </span>
     </SectionLead>
 
-    <p
-      v-if="!loading && !failed && entries.length && !canEdit"
-      class="flex items-start gap-2 text-description"
+    <ReadOnlyNotice
+      v-if="editable && !loading && !failed && entries.length && !canEdit"
       data-test-id="cp-read-only"
     >
-      <i class="pi pi-lock mt-0.5" />
-      <span>
-        {{ $t(`${BASE}.${project.status === 'draft' ? 'readOnly' : 'readOnlyPublished'}`) }}
-      </span>
-    </p>
+      {{ $t(`${BASE}.readOnly`) }}
+    </ReadOnlyNotice>
 
     <CLoadingState v-if="loading" data-test-id="cp-loading" />
 
@@ -196,6 +192,7 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConnectorLogo from '../../../admin/views/system/Connection/ConnectorLogo.vue'
 import { connectorTagLabel } from '../../../admin/views/system/Connection/tags'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
 import {

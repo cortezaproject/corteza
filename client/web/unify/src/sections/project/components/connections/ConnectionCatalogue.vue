@@ -28,16 +28,12 @@
       </span>
     </SectionLead>
 
-    <p
-      v-if="!loading && !failed && permitted.length && !canEdit"
-      class="flex items-start gap-2 text-description"
+    <ReadOnlyNotice
+      v-if="editable && !loading && !failed && permitted.length && !canEdit"
       data-test-id="cc-read-only"
     >
-      <i class="pi pi-lock mt-0.5" />
-      <span>
-        {{ $t(`${BASE}.${project.status === 'draft' ? 'readOnly' : 'readOnlyPublished'}`) }}
-      </span>
-    </p>
+      {{ $t(`${BASE}.readOnly`) }}
+    </ReadOnlyNotice>
 
     <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
@@ -211,6 +207,7 @@ import {
   permittedConnectors,
 } from '../../config/connections'
 import PanelMissing from '../shared/PanelMissing.vue'
+import ReadOnlyNotice from '../shared/ReadOnlyNotice.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ConnectorSetup from './ConnectorSetup.vue'
 

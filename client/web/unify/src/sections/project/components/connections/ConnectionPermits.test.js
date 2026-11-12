@@ -136,19 +136,20 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
   })
 
   it.each([
-    ['a version that is not a draft', { editable: false }, EDIT_SETUP],
+    ['a version that is not a draft', { editable: false }, EDIT_SETUP, false],
     [
       'a role without Edit on Setup › Connections',
       {},
       { setup: ['read', 'edit'], 'setup.connections': ['read'] },
+      true,
     ],
-  ])('is read-only on %s', async (_, props, builder) => {
+  ])('is read-only on %s', async (_, props, builder, notice) => {
     useRoles(builder)
     const w = mountPermits(api, props)
     await flushPromises()
 
     for (const id of ['1', '2', '3']) expect(changeable(w, id)).toBe(false)
-    expect(w.find('[data-test-id="cp-read-only"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="cp-read-only"]').exists()).toBe(notice)
   })
 
   it('names a permitted connector that is no longer installed and keeps it permitted', async () => {

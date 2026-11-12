@@ -156,14 +156,14 @@ describe('ConnectionCatalogue', () => {
   })
 
   it.each([
-    ['a version that is not a draft', { editable: false }, { build: ['read', 'edit'] }],
-    ['a role without Edit on Build › Connections', {}, { build: ['read'] }],
-  ])('opens the connections read-only on %s', async (_, props, builder) => {
+    ['a version that is not a draft', { editable: false }, { build: ['read', 'edit'] }, false],
+    ['a role without Edit on Build › Connections', {}, { build: ['read'] }, true],
+  ])('opens the connections read-only on %s', async (_, props, builder, notice) => {
     useRoles(builder)
     const w = mountCatalogue(api, props)
     await flushPromises()
 
-    expect(w.find('[data-test-id="cc-read-only"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="cc-read-only"]').exists()).toBe(notice)
     expect(w.find('[data-test-id="cc-card-open-2"]').exists()).toBe(false)
     await w.find('[data-test-id="cc-card-open-3"]').trigger('click')
     await flushPromises()

@@ -151,18 +151,19 @@ describe('AiProviderPermits', () => {
   })
 
   it.each([
-    ['a version that is not a draft', { editable: false }, EDIT_SETUP],
+    ['a version that is not a draft', { editable: false }, EDIT_SETUP, false],
     [
       'a role without Edit on Setup › AI Providers',
       {},
       { setup: ['read', 'edit'], 'setup.aiProviders': ['read'] },
+      true,
     ],
-  ])('is read-only on %s', async (_, props, builder) => {
+  ])('is read-only on %s', async (_, props, builder, notice) => {
     api.projectListRoles = vi.fn().mockResolvedValue({ set: rolesWith(builder) })
     const w = mountPermits(props)
     await flushPromises()
 
-    expect(w.find('[data-test-id="ap-read-only"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="ap-read-only"]').exists()).toBe(notice)
     expect(w.find('[data-test-id="ap-row-3"] input').attributes('disabled')).toBeDefined()
   })
 })

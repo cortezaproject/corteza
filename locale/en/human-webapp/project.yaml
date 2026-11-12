@@ -6628,7 +6628,7 @@ console:
       noClient: "No client linked. This PWA can't sign anyone in, and it can't go live."
       missingClient: An auth client no longer in the project ({id})
   summary:
-    readOnly: You can read this version's summary. Changing it takes the right to update the project.
+    readOnly: Your access to this project lets you read this version's summary, but not change it.
     tabs:
       details: Details
       privacy: Privacy
@@ -7397,8 +7397,7 @@ console:
     missingName: Removed provider
     missing: An administrator has removed or switched off this provider, so no agent can run on it. It stays on this project until you untick it.
     inUse: '{count} agent in this version runs on it. Move it to another provider in Build › Agents before unticking this one. | {count} agents in this version run on it. Move them to another provider in Build › Agents before unticking this one.'
-    readOnly: Only a project role allowed to edit Setup › AI Providers can change which providers this project may use.
-    readOnlyPublished: This version is published, so the providers it may use cannot change here. Open the draft to change them.
+    readOnly: Your access to this project lets you read which AI providers it may use, but not change them.
     none: There are no AI providers to choose from yet. An administrator sets them up in Admin › LLM Providers.
     loadFailed: The AI providers this project may use could not be loaded
     saveFailed: The list of AI providers this project may use could not be saved
@@ -7660,8 +7659,7 @@ console:
       none: No backup location chosen yet, so nothing is restorable.
       allProduction: 'Backups are held on {names}, which all run production. A single environment failure would take the backups with it.'
       offProduction: 'Backups are held on {names}. At least one sits off production, which is what a restore needs.'
-    readOnly: Only a project role allowed to edit Setup › Infrastructure Providers can change what this project declares.
-    readOnlyPublished: This version is published, so what it declares cannot change here. Open the draft to change it.
+    readOnly: Your access to this project lets you read what it declares, but not change it.
     loadFailed: The infrastructure this project declares could not be loaded
     saveFailed: The infrastructure this project declares could not be saved
     companion:
@@ -7728,8 +7726,7 @@ console:
       draft: An administrator is still building this connector and has not enabled it yet. Its connections can be set up, but check with them before relying on it.
       draftTag: Draft
       inUse: 'This project has {count} configured connection of it. Remove it in Build › Connections before removing this connector from the project. | This project has {count} configured connections of it. Remove them in Build › Connections before removing this connector from the project.'
-      readOnly: Only a project role allowed to edit Setup › Connections can change which connectors this project may use.
-      readOnlyPublished: This version is published, so the connectors it may use cannot change here. Open the draft to change them.
+      readOnly: Your access to this project lets you read which connectors it may use, but not change them.
       none: There are no connectors to choose from yet. An administrator can add or build connectors in Admin › Connections.
       loadFailed: The connectors this project may use could not be loaded
       saveFailed: The list of connectors this project may use could not be saved
@@ -7793,8 +7790,7 @@ console:
       noDescription: No description given for this connector.
       missingTag: Removed
       missing: An administrator has removed this connector from the instance. No new connection can be set up and the existing ones cannot be used until it is back; ask an administrator, or delete its connections here and remove it from the project in Setup › Connections.
-      readOnly: Only a project role allowed to edit Build › Connections can set up, change or delete this project's connections.
-      readOnlyPublished: This version is published, so its connections cannot change here. Open the draft to change them.
+      readOnly: Your access to this project lets you see its connections, but not set them up, change or delete them.
       loadFailed: The connectors this project may use could not be loaded
       empty:
         title: This project may not connect to any external system yet.

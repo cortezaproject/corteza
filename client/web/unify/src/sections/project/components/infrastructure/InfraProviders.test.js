@@ -221,4 +221,14 @@ describe('InfraProviders', () => {
     expect(w.find('[data-test-id="ip-new"]').exists()).toBe(false)
     expect(w.find('[data-test-id="ip-remove-a"]').exists()).toBe(false)
   })
+
+  it('is read-only on a version that is not a draft, leaving the notice to the lock band', async () => {
+    api.projectListRoles = vi.fn().mockResolvedValue({ set: rolesWith(EDIT_SETUP) })
+    const w = mountInfra({ editable: false })
+    await flushPromises()
+
+    expect(w.find('[data-test-id="ip-read-only"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="ip-new"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="ip-remove-a"]').exists()).toBe(false)
+  })
 })
