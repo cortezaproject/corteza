@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -81,14 +82,38 @@ func TestRecordImportCellValues(t *testing.T) {
 }
 
 // The report counts as imported exactly the rows that were saved: under Fail
-// the import stops at the bad row, under Skip it carries on past it.
+// a bad row cancels the import and saves none of them, however many batches
+// came before it; under Skip the import carries on past it.
 func TestRecordImportReportsWhatItSaved(t *testing.T) {
-	for onError, wantSaved := range map[string]int{"FAIL": 2, "SKIP": 3} {
-		t.Run(onError, func(t *testing.T) {
+	rows := func(before, after int) string {
+		var b strings.Builder
+		b.WriteString("fname,fnum\n")
+		for i := 0; i < before; i++ {
+			fmt.Fprintf(&b, "r%d,%d\n", i, i)
+		}
+		b.WriteString("bad,\"1,5\"\n")
+		for i := 0; i < after; i++ {
+			fmt.Fprintf(&b, "s%d,%d\n", i, i)
+		}
+		return b.String()
+	}
+
+	for name, c := range map[string]struct {
+		csv       string
+		onError   string
+		wantSaved int
+		badRow    int
+	}{
+		"fail":                    {rows(2, 1), "FAIL", 0, 3},
+		"skip":                    {rows(2, 1), "SKIP", 3, 3},
+		"fail after a full batch": {rows(150, 5), "FAIL", 0, 151},
+		"skip after a full batch": {rows(150, 5), "SKIP", 155, 151},
+	} {
+		t.Run(name, func(t *testing.T) {
 			h := newHelper(t)
 			h.clearRecords()
 
-			module := h.repoMakeRecordModuleWithFields("record import report module "+onError,
+			module := h.repoMakeRecordModuleWithFields("record import report module",
 				&types.ModuleField{Name: "name", Kind: "String"},
 				&types.ModuleField{Name: "num", Kind: "Number", Options: types.ModuleFieldOptions{"precision": 2}},
 			)
@@ -96,12 +121,12 @@ func TestRecordImportReportsWhatItSaved(t *testing.T) {
 
 			url := fmt.Sprintf("/namespace/%d/module/%d/record/import", module.NamespaceID, module.ID)
 			ses := &rImportSession{}
-			h.apiInitRecordImport(h.apiInit(), url, "records.csv", []byte("fname,fnum\na,1\nb,2\nbad,\"1,5\"\nc,3\n")).
+			h.apiInitRecordImport(h.apiInit(), url, "records.csv", []byte(c.csv)).
 				Assert(helpers.AssertNoErrors).
 				End().
 				JSON(ses)
 
-			h.apiRunRecordImport(h.apiInit(), url+"/"+ses.Response.SessionID, `{"fields":{"fname":"name","fnum":"num"},"onError":"`+onError+`","multiValueDelimiter":";"}`).
+			h.apiRunRecordImport(h.apiInit(), url+"/"+ses.Response.SessionID, `{"fields":{"fname":"name","fnum":"num"},"onError":"`+c.onError+`","multiValueDelimiter":";"}`).
 				End()
 
 			var progress struct {
@@ -134,11 +159,11 @@ func TestRecordImportReportsWhatItSaved(t *testing.T) {
 			})
 			h.noError(err)
 
-			h.a.Len(set, wantSaved, "rows saved")
-			h.a.EqualValues(wantSaved, progress.Response.Progress.Completed, "rows reported as imported")
+			h.a.Len(set, c.wantSaved, "rows saved")
+			h.a.EqualValues(c.wantSaved, progress.Response.Progress.Completed, "rows reported as imported")
 			h.a.EqualValues(1, progress.Response.Progress.Failed)
 			h.a.NotNil(progress.Response.Progress.FailLog)
-			h.a.Equal([][]int{{3, 3}}, progress.Response.Progress.FailLog.Records, "the bad row is the third")
+			h.a.Equal([][]int{{c.badRow, c.badRow}}, progress.Response.Progress.FailLog.Records, "the bad row is named")
 		})
 	}
 }

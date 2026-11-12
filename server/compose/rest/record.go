@@ -520,6 +520,8 @@ func (ctrl *Record) ImportRun(ctx context.Context, r *request.RecordImportRun) (
 				Params: map[string]any{
 					"storer": service.DefaultStore,
 					"dal":    dal.Service(),
+					// cancelling on a failed row saves none of the rows
+					composeEnvoy.ParamsKeyAllOrNothing: importSession.OnError != service.IMPORT_ON_ERROR_SKIP,
 				},
 				DeferOk: func() {
 					importSession.Progress.Completed++
@@ -718,6 +720,10 @@ func (ctrl *Record) ImportRun(ctx context.Context, r *request.RecordImportRun) (
 			importSession.Progress.FinishedAt = &now
 			if err != nil {
 				importSession.Progress.FailReason = err.Error()
+				if importSession.OnError != service.IMPORT_ON_ERROR_SKIP {
+					// nothing was saved
+					importSession.Progress.Completed = 0
+				}
 				return
 			}
 			return

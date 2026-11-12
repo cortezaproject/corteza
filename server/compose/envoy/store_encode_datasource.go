@@ -22,6 +22,10 @@ import (
 
 const (
 	recordBatchMaxChunk = 100
+
+	// ParamsKeyAllOrNothing makes a record datasource save its rows only once
+	// every row has passed, and none of them when one fails
+	ParamsKeyAllOrNothing = "allOrNothing"
 )
 
 var (
@@ -182,19 +186,23 @@ func (e StoreEncoder) encodeRecordDatasource(ctx context.Context, p envoyx.Encod
 		}
 	}
 
-	// flush saves the rows still waiting for their batch
+	allOrNothing := cast.ToBool(p.Params[ParamsKeyAllOrNothing])
+
+	// flush saves the rows still waiting, a batch at a time
 	flush := func() error {
-		if len(creates) > 0 {
-			if _, err := dalutils.ComposeRecordCreate(ctx, dl, mod, creates...); err != nil {
+		for len(creates) > 0 {
+			n := min(len(creates), recordBatchMaxChunk)
+			if _, err := dalutils.ComposeRecordCreate(ctx, dl, mod, creates[:n]...); err != nil {
 				return err
 			}
-			creates = nil
+			creates = creates[n:]
 		}
-		if len(updates) > 0 {
-			if err := dalutils.ComposeRecordUpdate(ctx, dl, mod, updates...); err != nil {
+		for len(updates) > 0 {
+			n := min(len(updates), recordBatchMaxChunk)
+			if err := dalutils.ComposeRecordUpdate(ctx, dl, mod, updates[:n]...); err != nil {
 				return err
 			}
-			updates = nil
+			updates = updates[n:]
 		}
 		return nil
 	}
@@ -254,22 +262,8 @@ func (e StoreEncoder) encodeRecordDatasource(ctx context.Context, p envoyx.Encod
 				creates = append(creates, &ax)
 			}
 
-			if len(creates) > recordBatchMaxChunk {
-				_, err = dalutils.ComposeRecordCreate(ctx, dl, mod, creates...)
-				if err != nil {
-					return
-				}
-
-				creates = make(types.RecordSet, 0, recordBatchMaxChunk/2)
-			}
-
-			if len(updates) > recordBatchMaxChunk {
-				err = dalutils.ComposeRecordUpdate(ctx, dl, mod, updates...)
-				if err != nil {
-					return
-				}
-
-				updates = make(types.RecordSet, 0, recordBatchMaxChunk/2)
+			if !allOrNothing && (len(creates) >= recordBatchMaxChunk || len(updates) >= recordBatchMaxChunk) {
+				return flush()
 			}
 			return
 		}()
@@ -282,8 +276,11 @@ func (e StoreEncoder) encodeRecordDatasource(ctx context.Context, p envoyx.Encod
 				err = p.DeferNok(err)
 			}
 			if err != nil {
-				// the import stops at this row; the rows before it were
-				// counted as imported, so they are saved
+				// the import stops at this row: all or nothing drops the rows
+				// held so far, otherwise the rows before it are saved
+				if allOrNothing {
+					return
+				}
 				if ferr := flush(); ferr != nil {
 					return fmt.Errorf("%w (the rows before it could not be saved: %v)", err, ferr)
 				}
