@@ -48,6 +48,7 @@ human: schema.#platform & {
 		options.webapp,
 		options.observability,
 		options.agentic,
+		options.credentials,
 	]
 
 	// platform resources

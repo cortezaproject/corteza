@@ -51,6 +51,7 @@ func encryptionReport(c encryptionConfig, readAt time.Time) types.EncryptionRepo
 		PasswordHash:     "bcrypt",
 		ReadAt:           readAt,
 	}
+	r.CredentialsEncrypted, _ = types.CredentialKeysSet()
 
 	if c.Storage.MinioEndpoint != "" {
 		r.FileStorage = "minio"

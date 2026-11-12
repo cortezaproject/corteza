@@ -383,7 +383,7 @@ func (ctrl *User) ListCredentials(ctx context.Context, r *request.UserListCreden
 			OwnerID:     c.OwnerID,
 			Label:       c.Label,
 			Kind:        c.Kind,
-			Credentials: c.Credentials,
+			Credentials: string(c.Credentials),
 			LastUsedAt:  c.LastUsedAt,
 			ExpiresAt:   c.ExpiresAt,
 			CreatedAt:   c.CreatedAt,

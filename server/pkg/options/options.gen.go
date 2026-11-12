@@ -297,6 +297,11 @@ type (
 		WidgetSessionsPerMinute int    `env:"AGENTIC_WIDGET_SESSIONS_PER_MINUTE"`
 		AnthropicApiVersion     string `env:"AGENTIC_ANTHROPIC_API_VERSION"`
 	}
+
+	CredentialsOpt struct {
+		EncryptionKey         string `env:"CREDENTIALS_ENCRYPTION_KEY"`
+		EncryptionKeyPrevious string `env:"CREDENTIALS_ENCRYPTION_KEY_PREVIOUS"`
+	}
 )
 
 // DB initializes and returns a DBOpt with default values
@@ -1198,6 +1203,31 @@ func Agentic() (o *AgenticOpt) {
 		WidgetSessionsPerMinute: 10,
 		AnthropicApiVersion:     "2023-06-01",
 	}
+
+	// Custom defaults
+	func(o interface{}) {
+		if def, ok := o.(interface{ Defaults() }); ok {
+			def.Defaults()
+		}
+	}(o)
+
+	fill(o)
+
+	// Custom cleanup
+	func(o interface{}) {
+		if def, ok := o.(interface{ Cleanup() }); ok {
+			def.Cleanup()
+		}
+	}(o)
+
+	return
+}
+
+// Credentials initializes and returns a CredentialsOpt with default values
+//
+// This function is auto-generated
+func Credentials() (o *CredentialsOpt) {
+	o = &CredentialsOpt{}
 
 	// Custom defaults
 	func(o interface{}) {

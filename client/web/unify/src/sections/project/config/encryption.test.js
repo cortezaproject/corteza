@@ -28,7 +28,17 @@ describe('the encryption report', () => {
         'database',
         'outbound',
       ],
-      ['records', 'files', 'backups', 'keys', 'keyRotation', 'secrets', 'passwords', 'deletion'],
+      [
+        'records',
+        'files',
+        'backups',
+        'keys',
+        'keyRotation',
+        'secrets',
+        'passwords',
+        'credentials',
+        'deletion',
+      ],
     ])
   })
 
@@ -82,5 +92,32 @@ describe('the encryption report', () => {
     const r = rows(encryption(report, { encryption: { backups: ' Nightly, 35 days ', hsts: ' ' } }))
     expect(r.backups).toEqual({ key: 'backups', declared: 'Nightly, 35 days' })
     expect(DECLARED.filter(k => r[k].unknown)).toEqual(DECLARED.filter(k => k !== 'backups'))
+  })
+
+  it('says whether stored credentials are encrypted, and which keys the server holds', () => {
+    const plain = rows(encryption(report))
+    expect([plain.credentials.says, plain.keys.says]).toEqual(['notEncrypted', 'fileKey'])
+
+    const sealed = rows(encryption({ ...report, credentialsEncrypted: true }))
+    expect([sealed.credentials.says, sealed.keys.says]).toEqual([
+      'encrypted',
+      'fileAndCredentialKeys',
+    ])
+
+    const onlyCredentials = rows(encryption({ credentialsEncrypted: true }))
+    expect(onlyCredentials.keys.says).toBe('credentialKey')
+
+    const chips = r => encryption(r)[1].chip
+    expect([
+      chips({ credentialsEncrypted: true }),
+      chips({ ...report, credentialsEncrypted: true }),
+      chips(report),
+      chips({}),
+    ]).toEqual([
+      'credentialsEncrypted',
+      'filesAndCredentialsEncrypted',
+      'filesEncrypted',
+      'notEncrypted',
+    ])
   })
 })

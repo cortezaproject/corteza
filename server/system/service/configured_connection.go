@@ -371,7 +371,7 @@ func ensureGoogleCredential(ctx context.Context, s store.Storer, cc *types.Confi
 		// Fallback: load from Credential store via CredentialID
 		if saJSON == "" && cc.Config.CredentialID > 0 {
 			if storedCred, loadErr := store.LookupCredentialByID(ctx, s, cc.Config.CredentialID); loadErr == nil {
-				saJSON = storedCred.Credentials
+				saJSON = string(storedCred.Credentials)
 			}
 		}
 
@@ -505,7 +505,7 @@ func ensureOAuth2Credential(ctx context.Context, s store.Storer, cc *types.Confi
 
 	cred := cred_registry.NewOAuth2AuthCodeCredential(
 		cc.ID, app.ClientID, app.ClientSecret, tokenURL, auth.Scopes,
-		"", stored.Credentials, time.Time{},
+		"", string(stored.Credentials), time.Time{},
 	)
 
 	// Persist rotated refresh tokens back to the Credential store, never to
@@ -516,7 +516,7 @@ func ensureOAuth2Credential(ctx context.Context, s store.Storer, cc *types.Confi
 		if err != nil {
 			return err
 		}
-		c.Credentials = refreshToken
+		c.Credentials = types.CredentialSecret(refreshToken)
 		return store.UpdateCredential(ctx, s, c)
 	})
 

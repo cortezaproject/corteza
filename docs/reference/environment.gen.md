@@ -2112,3 +2112,27 @@ MCP server version reported to clients.
 
 How many chatbot widget sessions one client address may open on one chatbot per minute; a session above it is refused with HTTP 429. 0 sets no limit.
 
+## Stored credentials
+
+### `CREDENTIALS_ENCRYPTION_KEY` {#CREDENTIALS_ENCRYPTION_KEY}
+
+<div class="env-meta">
+
+**Type** `string`
+
+</div>
+
+Key that stored credentials (OAuth tokens, API keys, service account keys, MFA secrets) are encrypted with: 32 random bytes, base64 encoded (`openssl rand -base64 32`).
+Unset, credentials are stored unencrypted. Once set, existing credentials are encrypted on the next start; keep the key safe, credentials cannot be read without it.
+
+### `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` {#CREDENTIALS_ENCRYPTION_KEY_PREVIOUS}
+
+<div class="env-meta">
+
+**Type** `string`
+
+</div>
+
+The key credentials were encrypted with before the current one, to change keys: credentials are read with it and encrypted again with `CREDENTIALS_ENCRYPTION_KEY` on the next start.
+Set with `CREDENTIALS_ENCRYPTION_KEY` unset, credentials are decrypted and stored unencrypted again.
+

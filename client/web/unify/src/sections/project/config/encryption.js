@@ -37,6 +37,21 @@ export const encryption = (report = {}, settings = {}) => {
     (declared[key] || '').trim() ? { key, declared: declared[key].trim() } : { key, unknown: true }
   const files =
     report.fileStorage === 'minio' ? (report.filesEncrypted ? 'encrypted' : 'store') : 'disk'
+  const keys = report.filesEncrypted
+    ? report.credentialsEncrypted
+      ? 'fileAndCredentialKeys'
+      : 'fileKey'
+    : report.credentialsEncrypted
+      ? 'credentialKey'
+      : 'none'
+  const credentials = report.credentialsEncrypted ? 'encrypted' : 'notEncrypted'
+  const rest = report.filesEncrypted
+    ? report.credentialsEncrypted
+      ? 'filesAndCredentialsEncrypted'
+      : 'filesEncrypted'
+    : report.credentialsEncrypted
+      ? 'credentialsEncrypted'
+      : 'notEncrypted'
 
   return [
     {
@@ -61,18 +76,19 @@ export const encryption = (report = {}, settings = {}) => {
     },
     {
       key: 'rest',
-      chip: report.filesEncrypted ? 'filesEncrypted' : 'notEncrypted',
-      tone: report.filesEncrypted ? 'positive' : 'attention',
+      chip: rest,
+      tone: rest === 'notEncrypted' ? 'attention' : 'positive',
       rows: [
         row('records', 'notEncrypted'),
         row('files', files, {
           note: report.fileStorage === 'minio' ? (report.fileStorageTLS ? 'tls' : 'noTls') : '',
         }),
         decl('backups'),
-        row('keys', report.filesEncrypted ? 'fileKey' : 'none'),
+        row('keys', keys),
         decl('keyRotation'),
         decl('secrets'),
         row('passwords', report.passwordHash || 'bcrypt'),
+        row('credentials', credentials),
         decl('deletion'),
       ],
     },

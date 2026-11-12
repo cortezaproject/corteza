@@ -173,7 +173,7 @@ func (h *AuthHandlers) handleSuccessfulExternalGenericAuth(w http.ResponseWriter
 
 		// Update
 		if current != nil {
-			current.Credentials = cred.AccessToken
+			current.Credentials = types.CredentialSecret(cred.AccessToken)
 			_, err = h.CredentialsService.Update(ctx, current)
 			if err != nil {
 				handleErr(fmt.Errorf("couldn't update user credentials: %w", err))
@@ -184,7 +184,7 @@ func (h *AuthHandlers) handleSuccessfulExternalGenericAuth(w http.ResponseWriter
 				Label:       fmt.Sprintf("access token %s %s", cred.Provider, au.User.Email),
 				Kind:        kind,
 				OwnerID:     au.User.ID,
-				Credentials: cred.AccessToken,
+				Credentials: types.CredentialSecret(cred.AccessToken),
 			})
 			if err != nil {
 				handleErr(fmt.Errorf("couldn't create user credentials: %w", err))

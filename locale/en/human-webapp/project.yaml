@@ -7557,6 +7557,8 @@ console:
       https: HTTPS
       noHttps: No HTTPS declared
       filesEncrypted: Files encrypted
+      filesAndCredentialsEncrypted: Files and credentials encrypted
+      credentialsEncrypted: Credentials encrypted
       notEncrypted: "Not encrypted by {'@'}Human"
     rows:
       protocol:
@@ -7617,6 +7619,8 @@ console:
         label: Key management
         says:
           fileKey: "The file key is set in the server's environment"
+          credentialKey: "The credentials key is set in the server's environment"
+          fileAndCredentialKeys: "The file key and the credentials key are set in the server's environment"
           none: "{'@'}Human holds no encryption keys"
       keyRotation:
         label: Key rotation
@@ -7628,6 +7632,14 @@ console:
           bcrypt: bcrypt, salted per password
         notes:
           bcrypt: A password is never stored in a form that can be read back.
+      credentials:
+        label: Stored credentials
+        says:
+          encrypted: "Encrypted by {'@'}Human with the credentials key"
+          notEncrypted: "Not encrypted by {'@'}Human"
+        notes:
+          encrypted: Connection tokens, AI provider keys and two-factor secrets are unreadable without the key.
+          notEncrypted: Connection tokens, AI provider keys and two-factor secrets are only as protected as the database. Ask your administrator to set a credentials encryption key.
       deletion:
         label: Deletion
   infraProviders:

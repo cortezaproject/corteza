@@ -592,17 +592,17 @@ type (
 
 	// auxCredential is an auxiliary structure used for transporting to/from RDBMS store
 	auxCredential struct {
-		ID          uint64     `db:"id"`
-		OwnerID     uint64     `db:"owner_id"`
-		Label       string     `db:"label"`
-		Kind        string     `db:"kind"`
-		Credentials string     `db:"credentials"`
-		Meta        rawJson    `db:"meta"`
-		CreatedAt   time.Time  `db:"created_at"`
-		UpdatedAt   *time.Time `db:"updated_at"`
-		DeletedAt   *time.Time `db:"deleted_at"`
-		LastUsedAt  *time.Time `db:"last_used_at"`
-		ExpiresAt   *time.Time `db:"expires_at"`
+		ID          uint64                      `db:"id"`
+		OwnerID     uint64                      `db:"owner_id"`
+		Label       string                      `db:"label"`
+		Kind        string                      `db:"kind"`
+		Credentials systemType.CredentialSecret `db:"credentials"`
+		Meta        rawJson                     `db:"meta"`
+		CreatedAt   time.Time                   `db:"created_at"`
+		UpdatedAt   *time.Time                  `db:"updated_at"`
+		DeletedAt   *time.Time                  `db:"deleted_at"`
+		LastUsedAt  *time.Time                  `db:"last_used_at"`
+		ExpiresAt   *time.Time                  `db:"expires_at"`
 	}
 
 	// auxDalConnection is an auxiliary structure used for transporting to/from RDBMS store

@@ -20,7 +20,7 @@ func allOpts() []interface{} {
 		Auth(), Corredor(), Environment(), Eventbus(), Federation(), Limit(), Locale(),
 		Log(), Messagebus(), Monitor(), ObjectStore(), Provision(), Sentry(), Template(),
 		Upgrade(), WaitFor(), Websocket(), Workflow(), Discovery(), Attachment(), Webapp(),
-		Observability(), Agentic(),
+		Observability(), Agentic(), Credentials(),
 	}
 }
 

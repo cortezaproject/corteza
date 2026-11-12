@@ -53,6 +53,10 @@ func {{ .expIdent }}Filter(d drivers.Dialect, f {{ .goFilterType }})(ee []goqu.E
 		if val := strings.TrimSpace(f.{{ .expIdent }}); len(val) > 0 {
 			ee = append(ee, goqu.C({{ printf "%q" .storeIdent }}).Eq(f.{{ .expIdent }}))
 		}
+		{{ else if eq .goType "types.CredentialSecret" }}
+		if val := strings.TrimSpace(string(f.{{ .expIdent }})); len(val) > 0 {
+			ee = append(ee, goqu.C({{ printf "%q" .storeIdent }}).Eq(f.{{ .expIdent }}))
+		}
 		{{ else if eq .goType "[]string" }}
 		if ss := trimStringSlice(f.{{ .expIdent }}); len(ss) > 0 {
 			ee = append(ee, goqu.C({{ printf "%q" .storeIdent }}).In(ss))

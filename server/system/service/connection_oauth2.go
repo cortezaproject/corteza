@@ -192,7 +192,7 @@ func (svc *configuredConnection) OAuth2Complete(ctx context.Context, ccID uint64
 		if err != nil {
 			return err
 		}
-		c.Credentials = refreshToken
+		c.Credentials = types.CredentialSecret(refreshToken)
 		return store.UpdateCredential(ctx, s, c)
 	})
 	_ = cred_registry.Default().Store(cred, nil)
@@ -221,7 +221,7 @@ func (svc *configuredConnection) upsertOAuth2Credential(ctx context.Context, use
 			continue
 		}
 		if refreshToken != "" {
-			c.Credentials = refreshToken
+			c.Credentials = types.CredentialSecret(refreshToken)
 		}
 		if email != "" {
 			c.Label = label
@@ -239,7 +239,7 @@ func (svc *configuredConnection) upsertOAuth2Credential(ctx context.Context, use
 		OwnerID:     userID,
 		Kind:        kind,
 		Label:       label,
-		Credentials: refreshToken,
+		Credentials: types.CredentialSecret(refreshToken),
 		CreatedAt:   *now(),
 	}
 	setCredentialTokenURL(rec, tokenURL)

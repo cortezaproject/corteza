@@ -35,6 +35,10 @@ type (
 		// How passwords are stored
 		PasswordHash string `json:"passwordHash"`
 
+		// Stored credentials (OAuth tokens, API keys, MFA secrets) are
+		// encrypted with CREDENTIALS_ENCRYPTION_KEY
+		CredentialsEncrypted bool `json:"credentialsEncrypted"`
+
 		// When the server read its configuration
 		ReadAt time.Time `json:"readAt"`
 	}

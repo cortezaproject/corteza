@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/crusttech/human/server/pkg/options"
+	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
 )
 
@@ -57,4 +58,9 @@ func Test_encryptionReport(t *testing.T) {
 	local := encryptionReport(encryptionConfig{DB: options.DBOpt{DSN: "sqlite3://file::memory:"}}, at)
 	require.Equal(t, "local", local.FileStorage)
 	require.False(t, local.FilesEncrypted || local.FileStorageTLS)
+	require.False(t, local.CredentialsEncrypted, "with no credentials key")
+
+	t.Cleanup(func() { _ = types.SetCredentialKeys("", "") })
+	require.NoError(t, types.SetCredentialKeys(newCredentialsKey(t), ""))
+	require.True(t, encryptionReport(c, at).CredentialsEncrypted, "with one")
 }

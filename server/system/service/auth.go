@@ -127,7 +127,7 @@ func (svc *auth) External(ctx context.Context, profile types.ExternalAuthUser) (
 
 		var (
 			cc types.CredentialSet
-			f  = types.CredentialFilter{Kind: profile.Provider, Credentials: profile.UserID}
+			f  = types.CredentialFilter{Kind: profile.Provider, Credentials: types.CredentialSecret(profile.UserID)}
 		)
 
 		if cc, _, err = store.SearchCredentials(ctx, svc.store, f); err == nil {
@@ -269,7 +269,7 @@ func (svc *auth) External(ctx context.Context, profile types.ExternalAuthUser) (
 			CreatedAt:   *now(),
 			Kind:        profile.Provider,
 			OwnerID:     u.ID,
-			Credentials: profile.UserID,
+			Credentials: types.CredentialSecret(profile.UserID),
 			LastUsedAt:  now(),
 		}
 

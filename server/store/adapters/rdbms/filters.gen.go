@@ -1389,7 +1389,7 @@ func CredentialFilter(d drivers.Dialect, f systemType.CredentialFilter) (ee []go
 		ee = append(ee, goqu.C("kind").Eq(f.Kind))
 	}
 
-	if val := strings.TrimSpace(f.Credentials); len(val) > 0 {
+	if val := strings.TrimSpace(string(f.Credentials)); len(val) > 0 {
 		ee = append(ee, goqu.C("credentials").Eq(f.Credentials))
 	}
 

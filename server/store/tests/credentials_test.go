@@ -25,7 +25,7 @@ func testCredentials(t *testing.T, s store.Credentials) {
 				ID:          id.Next(),
 				OwnerID:     id.Next(),
 				Kind:        "test-kind" + name,
-				Credentials: name,
+				Credentials: types.CredentialSecret(name),
 				Label:       "CredentialsCRUD" + name,
 				CreatedAt:   time.Now(),
 			}
@@ -76,7 +76,7 @@ func testCredentials(t *testing.T, s store.Credentials) {
 		req.NoError(s.UpdateCredential(ctx, crd))
 		fetched, err := s.LookupCredentialByID(ctx, crd.ID)
 		req.NoError(err)
-		req.Equal("new-credentials", fetched.Credentials)
+		req.Equal("new-credentials", string(fetched.Credentials))
 	})
 
 	t.Run("update", func(t *testing.T) {
@@ -85,7 +85,7 @@ func testCredentials(t *testing.T, s store.Credentials) {
 		req.NoError(s.UpdateCredential(ctx, crd))
 		fetched, err := s.LookupCredentialByID(ctx, crd.ID)
 		req.NoError(err)
-		req.Equal("new-credentials", fetched.Credentials)
+		req.Equal("new-credentials", string(fetched.Credentials))
 	})
 
 	t.Run("delete", func(t *testing.T) {

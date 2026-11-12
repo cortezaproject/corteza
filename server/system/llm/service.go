@@ -169,7 +169,7 @@ func (svc *Service) Update(ctx context.Context, upd *sysTypes.LlmProvider, apiKe
 				return fmt.Errorf("could not create credential: %w", err)
 			}
 		case apiKey != "":
-			cred.Credentials = apiKey
+			cred.Credentials = sysTypes.CredentialSecret(apiKey)
 			if err := store.UpdateCredential(ctx, s, cred); err != nil {
 				return fmt.Errorf("could not update credential: %w", err)
 			}
@@ -197,7 +197,7 @@ func newKey(p *sysTypes.LlmProvider, apiKey string) *sysTypes.Credential {
 		ID:          id.Next(),
 		Kind:        "api-key",
 		Label:       strings.TrimSpace(name + " API Key"),
-		Credentials: apiKey,
+		Credentials: sysTypes.CredentialSecret(apiKey),
 		CreatedAt:   time.Now().Round(time.Second),
 	}
 }
@@ -438,14 +438,14 @@ func (svc *Service) apiKey(ctx context.Context, p *sysTypes.LlmProvider) (string
 	if err != nil {
 		return "", err
 	}
-	return cred.Credentials, nil
+	return string(cred.Credentials), nil
 }
 
 func keyOf(cred *sysTypes.Credential) string {
 	if cred == nil {
 		return ""
 	}
-	return cred.Credentials
+	return string(cred.Credentials)
 }
 
 func fetchModels(ctx context.Context, provider *sysTypes.LlmProvider, apiKey string, anthropicAPIVersion string) ([]string, error) {

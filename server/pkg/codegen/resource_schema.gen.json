@@ -207,7 +207,7 @@
   "ownerID": "uint64",
   "label": "string",
   "kind": "string",
-  "credentials": "string",
+  "credentials": "CredentialSecret",
   "meta": "rawJson",
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

@@ -18,6 +18,7 @@ credential: {
 				dal: { type: "Text", length: 128 }
 			}
 			credentials: {
+				goType: "types.CredentialSecret"
 				dal: {}
 			}
 			meta: {
@@ -45,7 +46,7 @@ credential: {
 		struct: {
 			owner_id: {goType: "uint64", ident: "ownerID", storeIdent: "rel_owner"}
 			kind: {goType: "string"}
-			credentials: {goType: "string"}
+			credentials: {goType: "types.CredentialSecret"}
 			deleted: {goType: "filter.State", storeIdent: "deleted_at"}
 		}
 
@@ -66,6 +67,15 @@ credential: {
 
 	store: {
 		api: {
+			functions: [
+				{
+					// every credential's ID and its value as stored, for the
+					// boot re-seal
+					expIdent: "SearchCredentialsRaw"
+					args: []
+					return: [ "types.CredentialRawSet"]
+				},
+			]
 			lookups: [
 				{
 					fields: ["id"]

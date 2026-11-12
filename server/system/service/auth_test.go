@@ -69,7 +69,7 @@ func TestAuth_External(t *testing.T) {
 			OwnerID:     validUser.ID,
 			Label:       "credentials for foo provider",
 			Kind:        "foo",
-			Credentials: freshProfileID(),
+			Credentials: types.CredentialSecret(freshProfileID()),
 			CreatedAt:   time.Time{},
 		}
 
@@ -78,7 +78,7 @@ func TestAuth_External(t *testing.T) {
 			OwnerID:     validUser.ID,
 			Label:       "credentials for bar provider",
 			Kind:        "bar",
-			Credentials: freshProfileID(),
+			Credentials: types.CredentialSecret(freshProfileID()),
 			CreatedAt:   time.Time{},
 		}
 
@@ -100,7 +100,7 @@ func TestAuth_External(t *testing.T) {
 				nil},
 			{
 				"profile match by provider ID",
-				types.ExternalAuthUser{goth.User{UserID: fooCredentials.Credentials, Provider: fooCredentials.Kind, Email: "valid+2nd+email@test.example.com"}},
+				types.ExternalAuthUser{goth.User{UserID: string(fooCredentials.Credentials), Provider: fooCredentials.Kind, Email: "valid+2nd+email@test.example.com"}},
 				validUser,
 				nil},
 		}

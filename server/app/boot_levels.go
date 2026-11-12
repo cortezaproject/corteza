@@ -266,6 +266,10 @@ func (app *HumanApp) InitStore(ctx context.Context) (err error) {
 		healthcheck.Defaults().Add(app.Store.Healthcheck, "Primary store")
 	}
 
+	if err = app.initCredentialKeys(ctx); err != nil {
+		return fmt.Errorf("can not initialize credentials encryption: %w", err)
+	}
+
 	{
 		// Initialize Data Access Layer (DAL)
 		if err = app.initDAL(ctx, app.Log); err != nil {

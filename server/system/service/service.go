@@ -721,7 +721,7 @@ func findGuardProvider(ctx context.Context, s store.Storer, log *zap.Logger) (*t
 	if p.CredentialID != 0 {
 		cred, err := store.LookupCredentialByID(ctx, s, p.CredentialID)
 		if err == nil && cred != nil {
-			apiKey = cred.Credentials
+			apiKey = string(cred.Credentials)
 		}
 	}
 	return p, apiKey, nil

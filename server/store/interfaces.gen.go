@@ -548,6 +548,7 @@ type (
 		DeleteCredentialByID(ctx context.Context, id uint64) error
 		TruncateCredentials(ctx context.Context) error
 		LookupCredentialByID(ctx context.Context, id uint64) (*systemType.Credential, error)
+		SearchCredentialsRaw(ctx context.Context) (systemType.CredentialRawSet, error)
 	}
 
 	DalConnections interface {
@@ -3375,6 +3376,13 @@ func TruncateCredentials(ctx context.Context, s Credentials) error {
 // This function is auto-generated
 func LookupCredentialByID(ctx context.Context, s Credentials, id uint64) (*systemType.Credential, error) {
 	return s.LookupCredentialByID(ctx, id)
+}
+
+// SearchCredentialsRaw
+//
+// This function is auto-generated
+func SearchCredentialsRaw(ctx context.Context, s Credentials) (systemType.CredentialRawSet, error) {
+	return s.SearchCredentialsRaw(ctx)
 }
 
 // SearchDalConnections returns all matching DalConnections from store

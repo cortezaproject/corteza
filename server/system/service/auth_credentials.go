@@ -253,7 +253,7 @@ func (svc *auth) createUserToken(ctx context.Context, u *types.User, kind string
 			CreatedAt:   *now(),
 			OwnerID:     u.ID,
 			Kind:        kind,
-			Credentials: token,
+			Credentials: types.CredentialSecret(token),
 			ExpiresAt:   &expiresAt,
 		}
 
@@ -582,7 +582,7 @@ func SetPasswordCredentials(ctx context.Context, s store.Storer, userID uint64, 
 		CreatedAt:   *now(),
 		OwnerID:     userID,
 		Kind:        credentialsTypePassword,
-		Credentials: string(hash),
+		Credentials: types.CredentialSecret(hash),
 	}
 
 	return store.CreateCredential(ctx, s, c)
@@ -752,7 +752,7 @@ func (svc *auth) ValidateTOTP(ctx context.Context, code string) (err error) {
 
 		if c, err = svc.getTOTPSecret(ctx, s, u.ID); err != nil {
 			return err
-		} else if err = svc.validateTOTP(c.Credentials, code); err != nil {
+		} else if err = svc.validateTOTP(string(c.Credentials), code); err != nil {
 			return err
 		} else {
 			c.LastUsedAt = now()
@@ -809,7 +809,7 @@ func (svc *auth) ConfigureTOTP(ctx context.Context, secret string, code string) 
 			CreatedAt:   *now(),
 			OwnerID:     u.ID,
 			Kind:        kind,
-			Credentials: secret,
+			Credentials: types.CredentialSecret(secret),
 		}
 
 		if err = store.CreateCredential(ctx, s, cred); err != nil {
@@ -862,7 +862,7 @@ func (svc *auth) RemoveTOTP(ctx context.Context, userID uint64, code string) (u 
 				return err
 			}
 
-			if err = svc.validateTOTP(c.Credentials, code); err != nil {
+			if err = svc.validateTOTP(string(c.Credentials), code); err != nil {
 				return err
 			}
 		} else if !svc.ac.CanUpdateUser(ctx, u) {
