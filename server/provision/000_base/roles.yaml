@@ -112,6 +112,7 @@ roles:
           - corteza::system:project-request
           - corteza::system:project-submission
           - corteza::system:auth-client
+          - corteza::system:user-group
           - corteza::system:agent
           - corteza::system:chatbot
           - corteza::system:knowledge-base
@@ -166,9 +167,9 @@ roles:
         may edit the section a policy, a sensitive data entry, a knowledge
         register entry, a risk scenario, an AI system, a DPIA process, a
         runtime enforcement, a monitoring rule or a content delivery network
-        is written in: they write those of a draft. Editors of a Manage section work its requests, and
-        editors of Build › Auth clients the project's auth clients, on every
-        version.
+        is written in: they write those of a draft. Editors of a Manage section work its requests,
+        editors of Build › Auth clients the project's auth clients, and editors
+        of Build › User groups the project's user groups, on every version.
       context:
         expr: has(resource.projectContextEditors, userID)
         resourceType:
@@ -185,6 +186,7 @@ roles:
           - corteza::system:project-dpia
           - corteza::system:project-cdn
           - corteza::system:auth-client
+          - corteza::system:user-group
 
   project-setup-editor:
     name: Project setup editor

@@ -1373,6 +1373,76 @@ func UserGroupErrNotAllowedToManageMembers(mm ...*userGroupActionProps) *errors.
 	return e
 }
 
+// UserGroupErrMemberNotInProject returns "system:user-group.memberNotInProject" as *errors.Error
+//
+// This function is auto-generated.
+func UserGroupErrMemberNotInProject(mm ...*userGroupActionProps) *errors.Error {
+	var p = &userGroupActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a project's user group takes only people from the default group or the project's own groups", nil),
+
+		errors.Meta("type", "memberNotInProject"),
+		errors.Meta("resource", "system:user-group"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(userGroupLogMetaKey{}, "refused to move {{member.email}} into project group {{userGroup.handle}}; they are in another group"),
+		errors.Meta(userGroupPropsMetaKey{}, p),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "user-group.errors.memberNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// UserGroupErrNotProjectGroup returns "system:user-group.notProjectGroup" as *errors.Error
+//
+// This function is auto-generated.
+func UserGroupErrNotProjectGroup(mm ...*userGroupActionProps) *errors.Error {
+	var p = &userGroupActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only the members of a project user group can be removed this way", nil),
+
+		errors.Meta("type", "notProjectGroup"),
+		errors.Meta("resource", "system:user-group"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(userGroupLogMetaKey{}, "refused to remove a member from {{userGroup.handle}}; it belongs to no project"),
+		errors.Meta(userGroupPropsMetaKey{}, p),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "user-group.errors.notProjectGroup"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 

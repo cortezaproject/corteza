@@ -448,12 +448,19 @@ func (svc *project) onDelete(ctx context.Context, s store.Storer, p *types.Proje
 	}
 	defer forgetProjectAccess(p.ID)
 
-	// The whole chain goes, with everything its versions own.
+	// The whole chain goes, with everything its versions own; the members of
+	// its user groups go back to the default group first.
+	released, def, err := svc.releaseChainGroups(ctx, s, p.RootProjectID())
+	if err != nil {
+		return err
+	}
+
 	at := now()
 	c, err := cascadeChain(ctx, s, p.RootProjectID(), at, nil)
 	if err != nil {
 		return err
 	}
+	c.released, c.defaultGroup = released, def
 
 	by := a.GetIdentityFromContext(ctx).Identity()
 	for _, v := range c.versions {
@@ -465,6 +472,41 @@ func (svc *project) onDelete(ctx context.Context, s store.Storer, p *types.Proje
 
 	store.AfterCommit(ctx, func() { afterChainCascade(ctx, c) })
 	return nil
+}
+
+// releaseChainGroups puts the members of the chain's live user groups back in
+// the default group, so deleting the groups leaves nobody in a deleted one.
+// Restoring the project brings the groups back empty.
+func (svc *project) releaseChainGroups(ctx context.Context, s store.Storer, rootID uint64) (moved []uint64, def uint64, err error) {
+	gg, _, err := store.SearchUserGroups(ctx, s, types.UserGroupFilter{ProjectID: rootID})
+	if err != nil || len(gg) == 0 {
+		return nil, 0, err
+	}
+
+	if def, err = svc.services.userGroups.DefaultUserGroupID(ctx); err != nil {
+		return nil, 0, err
+	}
+
+	if def == 0 {
+		return nil, 0, ProjectErrNoDefaultUserGroup()
+	}
+
+	for _, g := range gg {
+		uu, _, err := store.SearchUsers(ctx, s, types.UserFilter{UserGroupID: g.ID})
+		if err != nil {
+			return nil, 0, err
+		}
+
+		for _, u := range uu {
+			u.UserGroupID = def
+			if err = store.UpdateUser(ctx, s, u); err != nil {
+				return nil, 0, err
+			}
+			moved = append(moved, u.ID)
+		}
+	}
+
+	return moved, def, nil
 }
 
 // setNamespaceDeleted stamps (or clears) DeletedAt on the project's compose

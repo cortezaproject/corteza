@@ -1344,6 +1344,41 @@ func RoleErrNotAllowedToManageMembers(mm ...*roleActionProps) *errors.Error {
 	return e
 }
 
+// RoleErrGroupNotInProject returns "system:role.groupNotInProject" as *errors.Error
+//
+// This function is auto-generated.
+func RoleErrGroupNotInProject(mm ...*roleActionProps) *errors.Error {
+	var p = &roleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a project's role can be given only to the project's own user groups", nil),
+
+		errors.Meta("type", "groupNotInProject"),
+		errors.Meta("resource", "system:role"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(roleLogMetaKey{}, "refused to give {{role.handle}} to a user group of another project or of the organisation"),
+		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "role.errors.groupNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // RoleErrHandleNotUnique returns "system:role.handleNotUnique" as *errors.Error
 //
 // This function is auto-generated.

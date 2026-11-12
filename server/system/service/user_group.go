@@ -28,6 +28,8 @@ type (
 		CanUpdateUserGroup(context.Context, *types.UserGroup) bool
 		CanDeleteUserGroup(context.Context, *types.UserGroup) bool
 		CanManageMembersOnUserGroup(context.Context, *types.UserGroup) bool
+		CanEditChainSection(context.Context, uint64, ...string) bool
+		CanReadInProject(context.Context, uint64) bool
 	}
 
 	UserGroupService interface {
@@ -44,6 +46,7 @@ type (
 
 		MemberList(ctx context.Context, userGroupID uint64) (types.UserSet, error)
 		MemberAdd(ctx context.Context, userGroupID, userID uint64) error
+		MemberRemove(ctx context.Context, userGroupID, userID uint64) error
 	}
 
 	eventbusUserGroupChangeRegistry interface {
@@ -68,6 +71,7 @@ type (
 		rbac          rbacUserGroupService
 		user          UserService
 		role          RoleService
+		defaultGroup  projectDefaultUserGroup
 		rootUserGroup id.ID
 	}
 )
@@ -78,10 +82,11 @@ func UserGroup(rbac rbacUserGroupService) *userGroup {
 		actionlog: DefaultActionlog,
 		store:     DefaultStore,
 		services: &userGroupServices{
-			eventbus: eventbus.Service(),
-			rbac:     rbac,
-			user:     DefaultUser,
-			role:     DefaultRole,
+			eventbus:     eventbus.Service(),
+			rbac:         rbac,
+			user:         DefaultUser,
+			role:         DefaultRole,
+			defaultGroup: DefaultAuthClient,
 		},
 	}
 }
@@ -184,7 +189,10 @@ func (svc *userGroup) Search(ctx context.Context, filter types.UserGroupFilter) 
 	}
 
 	err = func() error {
-		if !svc.ac.CanSearchUserGroups(ctx) {
+		// A project's groups are listed to whoever reads the project; each is
+		// still checked on its own.
+		filter.ProjectID = rootProjectID(ctx, svc.store, filter.ProjectID)
+		if !svc.ac.CanSearchUserGroups(ctx) && !svc.ac.CanReadInProject(ctx, filter.ProjectID) {
 			return UserGroupErrNotAllowedToSearch()
 		}
 
@@ -325,6 +333,8 @@ func (svc *userGroup) proc(ctx context.Context, r *types.UserGroup, err error) (
 // the incoming record. checkPaths additionally normalises new.Config (defaults
 // it and is the reason it runs before the access check / event in the original).
 func (svc *userGroup) validate(ctx context.Context, new *types.UserGroup) error {
+	svc.placeProjectGroup(ctx, new)
+
 	if !handle.IsValid(new.Handle) {
 		return UserGroupErrInvalidHandle()
 	}
@@ -401,6 +411,11 @@ func (svc *userGroup) Update(ctx context.Context, upd *types.UserGroup) (r *type
 
 		if !handle.IsValid(upd.Handle) {
 			return UserGroupErrInvalidHandle()
+		}
+
+		upd.ProjectID = r.ProjectID
+		if r.ProjectID != 0 {
+			upd.Config = r.Config
 		}
 
 		if !svc.ac.CanUpdateUserGroup(ctx, upd) {
@@ -662,6 +677,10 @@ func (svc *userGroup) onMemberAdd(ctx context.Context, aProps *userGroupActionPr
 
 	aProps.setMember(m)
 
+	if err = svc.checkProjectMember(ctx, g, m); err != nil {
+		return
+	}
+
 	m.UserGroupID = g.ID
 
 	if err = svc.services.eventbus.WaitFor(ctx, event.UserGroupBeforeMemberAdd(g, g)); err != nil {
@@ -683,6 +702,116 @@ func (svc *userGroup) onMemberAdd(ctx context.Context, aProps *userGroupActionPr
 
 	_ = svc.services.eventbus.WaitForEach(ctx, event.UserGroupAfterMemberAdd(g, g))
 	return nil
+}
+
+// onMemberRemove takes a member out of a project's user group and puts them
+// back in the default group. A person is in one group at a time, so an
+// organisation group's member is moved by adding them to another group.
+func (svc *userGroup) onMemberRemove(ctx context.Context, aProps *userGroupActionProps, userGroupID, memberID uint64) (err error) {
+	var (
+		g *types.UserGroup
+		m *types.User
+	)
+
+	aProps.userGroup = &types.UserGroup{ID: userGroupID}
+	aProps.member = &types.User{ID: memberID}
+
+	if userGroupID == 0 || memberID == 0 {
+		return UserGroupErrInvalidID()
+	}
+
+	if g, err = svc.findByID(ctx, userGroupID); err != nil {
+		return
+	}
+
+	aProps.setUserGroup(g)
+
+	if g.ProjectID == 0 {
+		return UserGroupErrNotProjectGroup()
+	}
+
+	if !svc.ac.CanManageMembersOnUserGroup(ctx, g) {
+		return UserGroupErrNotAllowedToManageMembers()
+	}
+
+	if m, err = store.LookupUserByID(ctx, svc.store, memberID); err != nil {
+		return
+	}
+
+	aProps.setMember(m)
+
+	if m.UserGroupID != g.ID {
+		return nil
+	}
+
+	to, err := svc.services.defaultGroup.DefaultUserGroupID(ctx)
+	if err != nil {
+		return err
+	}
+
+	if to == 0 {
+		return ProjectErrNoDefaultUserGroup()
+	}
+
+	m.UserGroupID = to
+	if err = store.UpdateUser(ctx, svc.store, m); err != nil {
+		return
+	}
+
+	return svc.services.rbac.AssignGroupMembers(id.MustNumID(to), id.MustNumID(m.ID))
+}
+
+// checkProjectMember lets a project's user group take only people who lose
+// nothing by moving: those in the default group or in another group of the
+// same project. A person is in one group at a time, so anyone else would be
+// pulled out of their organisation group and the roles it gives them.
+func (svc *userGroup) checkProjectMember(ctx context.Context, g *types.UserGroup, m *types.User) error {
+	if g.ProjectID == 0 || m.UserGroupID == 0 || m.UserGroupID == g.ID {
+		return nil
+	}
+
+	def, err := svc.services.defaultGroup.DefaultUserGroupID(ctx)
+	if err != nil {
+		return err
+	}
+
+	if m.UserGroupID == def {
+		return nil
+	}
+
+	cur, err := store.LookupUserGroupByID(ctx, svc.store, m.UserGroupID)
+	if errors.IsNotFound(err) {
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if cur.DeletedAt == nil && cur.ProjectID != g.ProjectID {
+		return UserGroupErrMemberNotInProject()
+	}
+
+	return nil
+}
+
+// placeProjectGroup puts a project's group on its chain's root, which the whole
+// chain shares it from, and under the root user group: a group without a parent
+// is taken for the root of the org tree.
+func (svc *userGroup) placeProjectGroup(ctx context.Context, g *types.UserGroup) {
+	if g.ProjectID == 0 {
+		return
+	}
+
+	g.ProjectID = rootProjectID(ctx, svc.store, g.ProjectID)
+
+	if g.Config == nil {
+		g.Config = &types.UserGroupConfig{}
+	}
+
+	if len(g.Config.Paths) == 0 && !svc.services.rootUserGroup.IsZero() {
+		g.Config.Paths = []types.UserGroupPath{{SelfID: svc.services.rootUserGroup.Num()}}
+	}
 }
 
 // liveParentPaths keeps a group's parent links to live groups. A non-root group

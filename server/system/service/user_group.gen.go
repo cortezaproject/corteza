@@ -37,7 +37,7 @@ func (svc *userGroup) Create(ctx context.Context, new *types.UserGroup) (res *ty
 		if err = svc.validate(ctx, new); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateUserGroup(ctx) {
+		if !svc.ac.CanCreateUserGroup(ctx) && !svc.ac.CanEditChainSection(ctx, new.ProjectID, "build.userGroups") {
 			return UserGroupErrNotAllowedToCreate()
 		}
 
@@ -138,4 +138,21 @@ func (svc *userGroup) MemberAdd(ctx context.Context, userGroupID uint64, memberI
 	}()
 
 	return svc.recordAction(ctx, aProps, UserGroupActionMemberAdd, err)
+}
+
+func (svc *userGroup) MemberRemove(ctx context.Context, userGroupID uint64, memberID uint64) (err error) {
+	var (
+		aProps = &userGroupActionProps{}
+	)
+
+	err = func() (err error) {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+
+		err = svc.onMemberRemove(ctx, aProps, userGroupID, memberID)
+		return err
+	}()
+
+	return svc.recordAction(ctx, aProps, UserGroupActionMemberRemove, err)
 }

@@ -187,7 +187,7 @@ func TestRole_MembershipIsChainWide(t *testing.T) {
 	})
 
 	t.Run("a group is added on every version and to the org tree for each", func(t *testing.T) {
-		g := seedRoleGroup(t, s)
+		g := seedRoleGroup(t, s, root.ID)
 		require.NoError(t, rsvc.MemberAddGroup(ctx, draft.ID, g.ID))
 		res := fmt.Sprintf("corteza::system:user-group/%d", g.ID)
 		for _, r := range chain {

@@ -27,8 +27,9 @@ func (ctrl *UserGroup) List(ctx context.Context, r *request.UserGroupList) (inte
 
 func (ctrl *UserGroup) Create(ctx context.Context, r *request.UserGroupCreate) (interface{}, error) {
 	res := &types.UserGroup{
-		Handle: r.Handle,
-		Labels: r.Labels,
+		Handle:    r.Handle,
+		ProjectID: r.ProjectID,
+		Labels:    r.Labels,
 	}
 
 	if err := ctrl.beforeCreate(ctx, res, r); err != nil {

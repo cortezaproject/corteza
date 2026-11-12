@@ -100,7 +100,7 @@ func (x *projectAccessIndex) lookup(projectID uint64) projectaccess.Access {
 		chain = x.version(snap, root)
 	}
 	a.ChainReaders = snap.readersOf(root, chain)
-	a.ChainEditors = make(map[string][]uint64, len(types.ProjectRequestTypes)+len(types.AuthClientSections)+len(types.ProjectPrivacyNoticeSections))
+	a.ChainEditors = make(map[string][]uint64, len(types.ProjectRequestTypes)+len(types.AuthClientSections)+len(types.ProjectPrivacyNoticeSections)+len(types.UserGroupEditSections))
 	if chain != nil {
 		for _, t := range types.ProjectRequestTypes {
 			a.ChainEditors[t.Section] = snap.editors(root, chain, t.Section)
@@ -109,6 +109,9 @@ func (x *projectAccessIndex) lookup(projectID uint64) projectaccess.Access {
 			a.ChainEditors[area] = snap.editors(root, chain, area)
 		}
 		for _, area := range types.ProjectPrivacyNoticeSections {
+			a.ChainEditors[area] = snap.editors(root, chain, area)
+		}
+		for _, area := range types.UserGroupEditSections {
 			a.ChainEditors[area] = snap.editors(root, chain, area)
 		}
 	}

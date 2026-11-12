@@ -81,7 +81,7 @@ type (
 		Membership(ctx context.Context, userID uint64) (types.RoleMemberSet, error)
 		MemberList(ctx context.Context, roleID uint64) (types.RoleMemberSet, error)
 		MemberCounts(ctx context.Context, rr types.RoleSet) (map[uint64]types.RoleMemberCount, error)
-		MembersOf(ctx context.Context, rr types.RoleSet) (map[uint64][]uint64, error)
+		MembersOf(ctx context.Context, rr types.RoleSet) (users, groups map[uint64][]uint64, err error)
 		MemberAdd(ctx context.Context, roleID, userID uint64) error
 		MemberAddGroup(ctx context.Context, roleID, userGroupID uint64) error
 		MemberRemove(ctx context.Context, roleID, userID uint64) error
@@ -903,10 +903,10 @@ func (svc *role) MemberCounts(ctx context.Context, rr types.RoleSet) (map[uint64
 	return store.CountRoleMembers(ctx, svc.store, ids)
 }
 
-// MembersOf lists the direct members of each listed role, by the ID each
-// member's resource names, in one query: the members MemberList would answer
-// for every readable role that can hold members.
-func (svc *role) MembersOf(ctx context.Context, rr types.RoleSet) (map[uint64][]uint64, error) {
+// MembersOf lists the direct members of each listed role in one query, the
+// users and the user groups apart: the members MemberList would answer for
+// every readable role that can hold members.
+func (svc *role) MembersOf(ctx context.Context, rr types.RoleSet) (users, groups map[uint64][]uint64, err error) {
 	ids := make([]uint64, 0, len(rr))
 	for _, r := range rr {
 		if !svc.IsClosed(r) && !svc.IsContextual(r) && svc.ac.CanReadRole(ctx, r) {
@@ -914,25 +914,32 @@ func (svc *role) MembersOf(ctx context.Context, rr types.RoleSet) (map[uint64][]
 		}
 	}
 
-	out := make(map[uint64][]uint64, len(ids))
+	users = make(map[uint64][]uint64, len(ids))
+	groups = make(map[uint64][]uint64, len(ids))
 	if len(ids) == 0 {
-		return out, nil
+		return users, groups, nil
 	}
 
 	mm, _, err := store.SearchRoleMembers(ctx, svc.store, types.RoleMemberFilter{RoleIDs: ids})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	for _, id := range ids {
-		out[id] = []uint64{}
+		users[id] = []uint64{}
+		groups[id] = []uint64{}
 	}
 
 	for _, m := range mm {
-		out[m.RoleID] = append(out[m.RoleID], rbac.ResourceID(m.Resource))
+		switch {
+		case strings.HasPrefix(m.Resource, types.UserGroupResourceType+"/"):
+			groups[m.RoleID] = append(groups[m.RoleID], rbac.ResourceID(m.Resource))
+		case strings.HasPrefix(m.Resource, types.UserResourceType+"/"):
+			users[m.RoleID] = append(users[m.RoleID], rbac.ResourceID(m.Resource))
+		}
 	}
 
-	return out, nil
+	return users, groups, nil
 }
 
 // CheckMemberAdd answers whether the caller may add members to the role
@@ -1050,13 +1057,18 @@ func (svc *role) onMemberAddGroup(ctx context.Context, aProps *roleActionProps, 
 		return RoleErrNotAllowedToManageMembers()
 	}
 
-	live, err := svc.liveUserGroup(ctx, userGroupID)
+	g, err := store.LookupUserGroupByID(ctx, svc.store, userGroupID)
+	if errors.IsNotFound(err) || (err == nil && g.DeletedAt != nil) {
+		return UserGroupErrNotFound()
+	}
+
 	if err != nil {
 		return err
 	}
 
-	if !live {
-		return UserGroupErrNotFound()
+	// A project's role goes only to the project's own groups.
+	if r.ProjectID != 0 && g.ProjectID != rootProjectID(ctx, svc.store, r.ProjectID) {
+		return RoleErrGroupNotInProject()
 	}
 
 	resource := fmt.Sprintf("corteza::system:user-group/%d", userGroupID)

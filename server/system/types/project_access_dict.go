@@ -50,9 +50,15 @@ var (
 	RoleSections                 = []string{"build.roles", "build.users", "build.permissions"}
 	AutomationSections           = []string{"build.automations"}
 	AuthClientSections           = []string{"build.clients"}
+	UserGroupSections            = []string{"build.userGroups", "build.roles", "build.users"}
 	ExternalFormSections         = []string{"build.externalForms"}
 	PwaSections                  = []string{"build.pwa"}
 )
+
+// UserGroupEditSections are the sections whose editors manage a project's user
+// groups, on every version; the groups are read wherever roles and end users
+// are shown.
+var UserGroupEditSections = []string{"build.userGroups"}
 
 // ProjectResourceSections are, by RBAC resource type, the console sections a
 // project kind is shown in; read on one of them lets a project role see it.
@@ -76,6 +82,7 @@ var ProjectResourceSections = map[string][]string{
 	ProjectRequestResourceType:            ProjectRequestSections,
 	ProjectSubmissionResourceType:         ProjectSubmissionSections,
 	AuthClientResourceType:                AuthClientSections,
+	UserGroupResourceType:                 UserGroupSections,
 	ProjectExternalFormResourceType:       ExternalFormSections,
 	ProjectPwaResourceType:                PwaSections,
 	ProjectCdnResourceType:                ProjectCdnSections,
@@ -148,6 +155,12 @@ func (r ConfiguredConnection) Dict() map[string]interface{} {
 
 func (r KnowledgeBase) Dict() map[string]interface{} {
 	return projectaccess.DictOfBuildSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, KnowledgeBaseSections...)
+}
+
+// Dict is a project group's by its chain: read wherever roles and end users are
+// shown, managed by the editors of Build › User groups.
+func (r UserGroup) Dict() map[string]interface{} {
+	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, UserGroupSections...)
 }
 
 func (r Role) Dict() map[string]interface{} {

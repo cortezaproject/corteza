@@ -1,5 +1,6 @@
 errors:
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  groupNotInProject: A project's role can be given only to the project's own user groups.
   handleNotUnique: role handle not unique
   invalidHandle: invalid handle
   invalidID: invalid ID

@@ -27,18 +27,20 @@ type (
 		Undelete(context.Context, *request.UserGroupUndelete) (interface{}, error)
 		MemberList(context.Context, *request.UserGroupMemberList) (interface{}, error)
 		MemberAdd(context.Context, *request.UserGroupMemberAdd) (interface{}, error)
+		MemberRemove(context.Context, *request.UserGroupMemberRemove) (interface{}, error)
 	}
 
 	// HTTP API interface
 	UserGroup struct {
-		List       func(http.ResponseWriter, *http.Request)
-		Create     func(http.ResponseWriter, *http.Request)
-		Update     func(http.ResponseWriter, *http.Request)
-		Read       func(http.ResponseWriter, *http.Request)
-		Delete     func(http.ResponseWriter, *http.Request)
-		Undelete   func(http.ResponseWriter, *http.Request)
-		MemberList func(http.ResponseWriter, *http.Request)
-		MemberAdd  func(http.ResponseWriter, *http.Request)
+		List         func(http.ResponseWriter, *http.Request)
+		Create       func(http.ResponseWriter, *http.Request)
+		Update       func(http.ResponseWriter, *http.Request)
+		Read         func(http.ResponseWriter, *http.Request)
+		Delete       func(http.ResponseWriter, *http.Request)
+		Undelete     func(http.ResponseWriter, *http.Request)
+		MemberList   func(http.ResponseWriter, *http.Request)
+		MemberAdd    func(http.ResponseWriter, *http.Request)
+		MemberRemove func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -172,6 +174,22 @@ func NewUserGroup(h UserGroupAPI) *UserGroup {
 
 			api.Send(w, r, value)
 		},
+		MemberRemove: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewUserGroupMemberRemove()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.MemberRemove(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 	}
 }
 
@@ -186,5 +204,6 @@ func (h UserGroup) MountRoutes(r chi.Router, middlewares ...func(http.Handler) h
 		r.Post("/user-groups/{userGroupID}/undelete", h.Undelete)
 		r.Get("/user-groups/{userGroupID}/members", h.MemberList)
 		r.Post("/user-groups/{userGroupID}/member/{userID}", h.MemberAdd)
+		r.Delete("/user-groups/{userGroupID}/member/{userID}", h.MemberRemove)
 	})
 }

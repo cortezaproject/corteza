@@ -9,6 +9,8 @@ import (
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/id"
+	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service/event"
 	"github.com/crusttech/human/server/system/types"
@@ -17,7 +19,7 @@ import (
 // A project is deleted and restored as a whole: every version of its chain,
 // and everything those versions own — the namespace and its modules, fields,
 // pages, layouts and charts, the roles, agents, chatbots, knowledge bases,
-// automations and custom apps, and the policies, registers, risk records,
+// automations, custom apps and user groups, and the policies, registers, risk records,
 // members and Manage requests. Deleting stamps one time on everything not yet
 // deleted; restoring clears it from exactly what carries that time, so what
 // was deleted before stays deleted. Records stay in their modules.
@@ -27,6 +29,12 @@ import (
 type chainCascade struct {
 	versions types.ProjectSet
 	roles    types.RoleSet
+	groups   types.UserGroupSet
+
+	// released are the members of the chain's user groups put back in the
+	// default group, defaultGroup, before the groups were deleted.
+	released     []uint64
+	defaultGroup uint64
 }
 
 // stampDeleted sets `at` on each item not yet deleted when deleting (at is
@@ -133,6 +141,20 @@ func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, linke
 		return err
 	}
 	out.roles = append(out.roles, changedRoles...)
+
+	groups, _, err := store.SearchUserGroups(ctx, s, types.UserGroupFilter{ProjectID: id, Deleted: all, Archived: all})
+	if err != nil {
+		return err
+	}
+	changedGroups, err := stampDeleted(groups,
+		func(g *types.UserGroup) **time.Time { return &g.DeletedAt },
+		func(g *types.UserGroup) error { return store.UpdateUserGroup(ctx, s, g) },
+		at, was,
+	)
+	if err != nil {
+		return err
+	}
+	out.groups = append(out.groups, changedGroups...)
 
 	steps := []func() error{
 		func() error {
@@ -334,6 +356,31 @@ func afterChainCascade(ctx context.Context, c chainCascade) {
 			eventbus.Service().Dispatch(ctx, event.RoleAfterDelete(nil, r))
 		} else {
 			eventbus.Service().Dispatch(ctx, event.RoleAfterUpdate(r, r))
+		}
+	}
+
+	if g := rbac.Global(); g != nil {
+		for _, ug := range c.groups {
+			if ug.DeletedAt != nil {
+				_ = g.RemoveNode(id.MustNumID(ug.ID))
+				continue
+			}
+
+			pp := []rbac.GroupNodePath{}
+			if ug.Config != nil {
+				for _, p := range ug.Config.Paths {
+					pp = append(pp, rbac.GroupNodePath{SelfID: id.MustNumID(p.SelfID), Name: p.Name})
+				}
+			}
+			_ = g.AddNode(id.MustNumID(ug.ID), ug.Handle, pp...)
+		}
+
+		if len(c.released) > 0 {
+			mm := make([]id.ID, len(c.released))
+			for i, u := range c.released {
+				mm[i] = id.MustNumID(u)
+			}
+			_ = g.AssignGroupMembers(id.MustNumID(c.defaultGroup), mm...)
 		}
 	}
 

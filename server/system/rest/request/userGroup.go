@@ -101,6 +101,11 @@ type (
 		// Handle for user group
 		Handle string
 
+		// ProjectID POST parameter
+		//
+		// Project whose chain the group belongs to; 0 for an organisation group
+		ProjectID uint64 `json:",string"`
+
 		// Members POST parameter
 		//
 		// user group member IDs
@@ -188,6 +193,18 @@ type (
 	}
 
 	UserGroupMemberAdd struct {
+		// UserGroupID PATH parameter
+		//
+		// Source User Group ID
+		UserGroupID id.ID
+
+		// UserID PATH parameter
+		//
+		// User ID
+		UserID uint64 `json:",string"`
+	}
+
+	UserGroupMemberRemove struct {
 		// UserGroupID PATH parameter
 		//
 		// Source User Group ID
@@ -373,17 +390,23 @@ func NewUserGroupCreate() *UserGroupCreate {
 // Auditable returns all auditable/loggable parameters
 func (r UserGroupCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"handle":  r.Handle,
-		"members": r.Members,
-		"config":  r.Config,
-		"meta":    r.Meta,
-		"labels":  r.Labels,
+		"handle":    r.Handle,
+		"projectID": r.ProjectID,
+		"members":   r.Members,
+		"config":    r.Config,
+		"meta":      r.Meta,
+		"labels":    r.Labels,
 	}
 }
 
 // Auditable returns all auditable/loggable parameters
 func (r UserGroupCreate) GetHandle() string {
 	return r.Handle
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r UserGroupCreate) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -429,6 +452,13 @@ func (r *UserGroupCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["handle"]; ok && len(val) > 0 {
 				r.Handle, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["projectID"]; ok && len(val) > 0 {
+				r.ProjectID, err = payload.ParseUint64(val[0]), nil
 				if err != nil {
 					return err
 				}
@@ -481,6 +511,13 @@ func (r *UserGroupCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["handle"]; ok && len(val) > 0 {
 			r.Handle, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}
@@ -904,6 +941,53 @@ func (r UserGroupMemberAdd) GetUserID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *UserGroupMemberAdd) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "userGroupID")
+		r.UserGroupID, err = id.ParseID(val)
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "userID")
+		r.UserID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewUserGroupMemberRemove request
+func NewUserGroupMemberRemove() *UserGroupMemberRemove {
+	return &UserGroupMemberRemove{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r UserGroupMemberRemove) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"userGroupID": r.UserGroupID,
+		"userID":      r.UserID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r UserGroupMemberRemove) GetUserGroupID() id.ID {
+	return r.UserGroupID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r UserGroupMemberRemove) GetUserID() uint64 {
+	return r.UserID
+}
+
+// Fill processes request and fills internal variables
+func (r *UserGroupMemberRemove) Fill(req *http.Request) (err error) {
 
 	{
 		var val string

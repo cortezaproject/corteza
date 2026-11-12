@@ -156,6 +156,10 @@ func (ctrl UserGroup) MemberAdd(ctx context.Context, r *request.UserGroupMemberA
 	return api.OK(), ctrl.userGroup.MemberAdd(ctx, r.UserGroupID.Num(), r.UserID)
 }
 
+func (ctrl UserGroup) MemberRemove(ctx context.Context, r *request.UserGroupMemberRemove) (interface{}, error) {
+	return api.OK(), ctrl.userGroup.MemberRemove(ctx, r.UserGroupID.Num(), r.UserID)
+}
+
 func (ctrl UserGroup) makePayload(ctx context.Context, r *types.UserGroup, err error) (*userGroupPayload, error) {
 	if err != nil || r == nil {
 		return nil, err

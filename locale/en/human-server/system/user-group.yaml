@@ -8,6 +8,8 @@ errors:
   invalidHandle: This handle isn't valid. A handle has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
   invalidID: The user group ID is missing or isn't valid.
   invalidSelfID: A parent group link is empty, or the root user group was given a parent. Pick a parent for every link; the root group can't have one.
+  memberNotInProject: A project's user group takes only the project's end users, from the default group or another of the project's groups. This person is in an organisation group, so they can't be moved here.
+  notProjectGroup: Only the members of a project's user group can be removed from it; in an organisation group, move the person to another group instead.
   invalidUpdateStructure: The user group hierarchy isn't valid after this change.
   missingSelfID: Every user group except the root needs a group to report to. Pick at least one parent group.
   nameNotUnique: Another user group already uses this name.

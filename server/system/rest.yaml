@@ -723,6 +723,7 @@ endpoints:
         parameters:
           post:
             - { type: 'string', name: 'handle', title: 'Handle for user group' }
+            - { type: 'uint64', name: 'projectID', title: "Project whose chain the group belongs to; 0 for an organisation group" }
             # members has no UserGroup struct field; the afterCreate hook adds
             # them one-by-one via MemberAdd after the resource (and its id)
             # exists. genHook keeps the generated Create from assigning it.
@@ -845,6 +846,21 @@ endpoints:
       - name: memberAdd
         method: POST
         title: Add member to a user group
+        path: '/{userGroupID}/member/{userID}'
+        parameters:
+          path:
+            - type: 'id.ID'
+              name: userGroupID
+              required: true
+              title: Source User Group ID
+              parser: 'id.ParseID'
+            - type: uint64
+              name: userID
+              required: true
+              title: User ID
+      - name: memberRemove
+        method: DELETE
+        title: Remove a member from a project's user group, back to the default group
         path: '/{userGroupID}/member/{userID}'
         parameters:
           path:

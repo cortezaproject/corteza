@@ -1787,7 +1787,7 @@ export default class System {
 
   // Update user groups details
   async userGroupCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { handle, members, config, meta, labels } = (a as KV) || {}
+    const { handle, projectID, members, config, meta, labels } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'post',
@@ -1795,6 +1795,7 @@ export default class System {
     }
     cfg.data = {
       handle,
+      projectID,
       members,
       config,
       meta,
@@ -2065,6 +2066,49 @@ export default class System {
   }
 
   userGroupMemberAddEndpoint(a: KV): string {
+    const { userGroupID, userID } = a || {}
+    return `/user-groups/${userGroupID}/member/${userID}`
+  }
+
+  // Remove a member from a project&#x27;s user group, back to the default group
+  async userGroupMemberRemove(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { userGroupID, userID } = (a as KV) || {}
+    if (!userGroupID) {
+      throw Error('field userGroupID is empty')
+    }
+    if (!userID) {
+      throw Error('field userID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.userGroupMemberRemoveEndpoint({
+        userGroupID,
+        userID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  userGroupMemberRemoveCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.userGroupMemberRemove(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  userGroupMemberRemoveEndpoint(a: KV): string {
     const { userGroupID, userID } = a || {}
     return `/user-groups/${userGroupID}/member/${userID}`
   }

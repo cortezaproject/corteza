@@ -16231,6 +16231,10 @@ paths:
                                 meta:
                                     type: object
                                     description: Meta
+                                projectID:
+                                    type: string
+                                    format: uint64
+                                    description: Project whose chain the group belongs to; 0 for an organisation group
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -16328,6 +16332,34 @@ paths:
                             schema:
                                 type: object
     /system/user-groups/{userGroupID}/member/{userID}:
+        delete:
+            operationId: userGroup.memberRemove
+            summary: Remove a member from a project's user group, back to the default group
+            tags:
+                - User Groups
+            parameters:
+                - name: userGroupID
+                  in: path
+                  required: true
+                  description: Source User Group ID
+                  schema:
+                    type: object
+                    description: id.ID
+                - name: userID
+                  in: path
+                  required: true
+                  description: User ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
         post:
             operationId: userGroup.memberAdd
             summary: Add member to a user group

@@ -92,6 +92,8 @@ allow:
       - read
     corteza::system:auth-client/*:
       - read
+    corteza::system:user-group/*:
+      - read
     corteza::system:agent/*:
       - read
     corteza::system:chatbot/*:
@@ -149,7 +151,7 @@ allow:
   # Policies, sensitive data, the knowledge register, risk scenarios and
   # frameworks, AI systems, DPIA processes, runtime enforcements and
   # monitoring rules of a draft, by the section each is edited in; Manage
-  # requests and the project's auth clients on every version.
+  # requests, the project's auth clients and its user groups on every version.
   project-context-editor:
     corteza::system:project-policy/*:
       - update
@@ -191,6 +193,10 @@ allow:
     corteza::system:auth-client/*:
       - update
       - delete
+    corteza::system:user-group/*:
+      - update
+      - delete
+      - members.manage
 
   # Setup › Project roles and members: who holds a project role, and what
   # each role may do.

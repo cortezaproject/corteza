@@ -94,11 +94,15 @@ func seedRoleUser(t *testing.T, s store.Storer) *types.User {
 	return u
 }
 
-func seedRoleGroup(t *testing.T, s store.Storer) *types.UserGroup {
+// seedRoleGroup seeds a user group, of the project chain whose root is given.
+func seedRoleGroup(t *testing.T, s store.Storer, projectID ...uint64) *types.UserGroup {
 	t.Helper()
 
 	gid := nextID()
 	g := &types.UserGroup{ID: gid, Handle: fmt.Sprintf("g%d", gid), Meta: &types.UserGroupMeta{}, Config: &types.UserGroupConfig{}, CreatedAt: *now()}
+	if len(projectID) > 0 {
+		g.ProjectID = projectID[0]
+	}
 	require.NoError(t, store.CreateUserGroup(context.Background(), s, g))
 	return g
 }
@@ -202,7 +206,9 @@ func TestRole_ProjectDraftLock(t *testing.T) {
 		{
 			name:    "group add",
 			members: true,
-			run:     func(r *types.Role) error { return svc.MemberAddGroup(ctx, r.ID, group.ID) },
+			run: func(r *types.Role) error {
+				return svc.MemberAddGroup(ctx, r.ID, seedRoleGroup(t, s, r.ProjectID).ID)
+			},
 			landed: func(t *testing.T, r *types.Role) bool {
 				return len(roleMembers(t, s, r.ID)) == 1
 			},

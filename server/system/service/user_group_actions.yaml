@@ -165,3 +165,13 @@ errors:
   - error: notAllowedToManageMembers
     message: 'not allowed to manage user group members'
     log: 'failed to manage {{userGroup.handle}} members; insufficient permissions'
+
+  - error: memberNotInProject
+    message: "a project's user group takes only people from the default group or the project's own groups"
+    log: 'refused to move {{member.email}} into project group {{userGroup.handle}}; they are in another group'
+    severity: warning
+
+  - error: notProjectGroup
+    message: 'only the members of a project user group can be removed this way'
+    log: 'refused to remove a member from {{userGroup.handle}}; it belongs to no project'
+    severity: warning

@@ -45,6 +45,9 @@ type (
 		// roles that can hold members.
 		MemberIDs []string `json:"memberIDs,omitempty"`
 
+		// MemberGroupIDs are the user groups among those members.
+		MemberGroupIDs []string `json:"memberGroupIDs,omitempty"`
+
 		CanGrant               bool `json:"canGrant"`
 		CanUpdateRole          bool `json:"canUpdateRole"`
 		CanDeleteRole          bool `json:"canDeleteRole"`
@@ -262,9 +265,9 @@ func (ctrl Role) makeFilterPayload(ctx context.Context, nn types.RoleSet, f type
 		return nil, err
 	}
 
-	var members map[uint64][]uint64
+	var members, groups map[uint64][]uint64
 	if f.IncMembers {
-		if members, err = ctrl.role.MembersOf(ctx, nn); err != nil {
+		if members, groups, err = ctrl.role.MembersOf(ctx, nn); err != nil {
 			return nil, err
 		}
 	}
@@ -279,6 +282,13 @@ func (ctrl Role) makeFilterPayload(ctx context.Context, nn types.RoleSet, f type
 			msp.Set[i].MemberIDs = make([]string, len(ids))
 			for j, id := range ids {
 				msp.Set[i].MemberIDs[j] = payload.Uint64toa(id)
+			}
+		}
+
+		if ids, ok := groups[nn[i].ID]; ok && len(ids) > 0 {
+			msp.Set[i].MemberGroupIDs = make([]string, len(ids))
+			for j, id := range ids {
+				msp.Set[i].MemberGroupIDs[j] = payload.Uint64toa(id)
 			}
 		}
 	}

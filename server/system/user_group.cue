@@ -148,6 +148,13 @@ user_group: {
 				args: [{name: "userGroupID", goType: "uint64"}, {name: "memberID", goType: "uint64"}]
 				results: [{name: "err", goType: "error"}]
 			},
+			{
+				name:   "MemberRemove"
+				cap:    "write"
+				action: "MemberRemove"
+				args: [{name: "userGroupID", goType: "uint64"}, {name: "memberID", goType: "uint64"}]
+				results: [{name: "err", goType: "error"}]
+			},
 		]
 
 		lookup: false
@@ -159,6 +166,10 @@ user_group: {
 		delete: false
 
 		undelete: false
+
+		// A project's groups belong to its whole chain: Build › User groups
+		// editors make them on any version.
+		projectChainSections: ["build.userGroups"]
 
 		hooks: {
 			validate:     true

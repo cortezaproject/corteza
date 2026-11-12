@@ -470,6 +470,14 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.userGroupMemberAdd(args, extra)
   }
 
+  // Remove a member from a project's user group, back to the default group
+  async userGroupMemberRemove(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.userGroupID = await this.resolveRef('userGroup', args.userGroupID, args)
+    args.userID = await this.resolveRef('user', args.userID, args)
+    return this.SystemAPI.userGroupMemberRemove(args, extra)
+  }
+
   // Create user
   // Mirrors SystemAPI.userCreate.
   createUser(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<User> {

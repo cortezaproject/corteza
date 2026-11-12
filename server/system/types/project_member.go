@@ -104,7 +104,7 @@ var (
 		},
 		ProjectStageContext: {"policies", "sensitiveData", "privacyNotice", "riskScenarios"},
 		ProjectStageBuild: {
-			"dataLayer", "connections", "automations", "agents", "roles", "permissions", "users", "clients",
+			"dataLayer", "connections", "automations", "agents", "roles", "permissions", "users", "userGroups", "clients",
 			"pages", "customApp", "chatbots", "externalForms", "pwa", "guide",
 		},
 		ProjectStageGovern: {

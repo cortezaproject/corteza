@@ -168,6 +168,11 @@ errors:
     message: "not allowed to manage role members"
     log: "failed to manage {{role.handle}} members; insufficient permissions"
 
+  - error: groupNotInProject
+    message: "a project's role can be given only to the project's own user groups"
+    log: "refused to give {{role.handle}} to a user group of another project or of the organisation"
+    severity: warning
+
   - error: handleNotUnique
     message: "role handle not unique"
     log: "used duplicate handle ({{role.handle}}) for role"

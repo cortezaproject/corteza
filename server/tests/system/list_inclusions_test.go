@@ -117,8 +117,9 @@ func TestProjectList_incLastAction(t *testing.T) {
 
 // TL;DR: a role list asked for incMembers carries each role's direct members,
 // users and groups alike, as MemberList answers them.
-// Example: a role held by a user and a group lists both IDs; a role held by no
-// one lists none; without the flag there is no list.
+// Example: a role held by a user and a group lists the user in memberIDs and
+// the group in memberGroupIDs; a role held by no one lists none; without the
+// flag there is no list.
 func TestRoleList_incMembers(t *testing.T) {
 	h := newHelper(t)
 	ctx := context.Background()
@@ -141,6 +142,9 @@ func TestRoleList_incMembers(t *testing.T) {
 	ids := func(roleID uint64) string {
 		return fmt.Sprintf(`$.response.set[?(@.roleID=="%d")].memberIDs`, roleID)
 	}
+	groupIDs := func(roleID uint64) string {
+		return fmt.Sprintf(`$.response.set[?(@.roleID=="%d")].memberGroupIDs`, roleID)
+	}
 
 	h.apiInit().
 		Get("/roles/").
@@ -150,7 +154,8 @@ func TestRoleList_incMembers(t *testing.T) {
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
 		Assert(jsonpath.Contains(ids(r.ID)+"[*]", fmt.Sprintf("%d", u.ID))).
-		Assert(jsonpath.Contains(ids(r.ID)+"[*]", fmt.Sprintf("%d", g.ID))).
+		Assert(jsonpath.Len(ids(r.ID)+"[*]", 1)).
+		Assert(jsonpath.Contains(groupIDs(r.ID)+"[*]", fmt.Sprintf("%d", g.ID))).
 		Assert(jsonpath.NotPresent(ids(empty.ID) + "[0]")).
 		End()
 
