@@ -48,6 +48,17 @@
             class="w-7 h-3.5 rounded border border-dashed border-surface-400"
           />
           <span
+            v-else-if="r.key === 'counts'"
+            class="flex items-center gap-1 text-[0.6rem] font-semibold text-muted-color tabular-nums"
+          >
+            <span class="w-4 h-4 grid place-items-center rounded-full border border-surface">
+              2
+            </span>
+            <span class="w-4 h-4 grid place-items-center rounded-full border border-surface">
+              7
+            </span>
+          </span>
+          <span
             v-else
             class="rounded-full px-1.5 text-[0.65rem] font-bold bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
           >
@@ -68,9 +79,11 @@ import { useI18n } from 'vue-i18n'
 // What the dependency map's lines, boxes and counts mean, for the ones it
 // draws: `has` says which of wildcard links, "every one of a kind" nodes,
 // problems and access links are on the map; `colors` are the map's own.
+// `quiet` explains the link counts in place of faded links.
 const props = defineProps({
   has: { type: Object, required: true },
   colors: { type: Object, required: true },
+  quiet: { type: Boolean, default: false },
 })
 
 defineEmits(['close'])
@@ -85,7 +98,7 @@ const rows = computed(() =>
     props.has.wildcard && { key: 'wholeKind', line: props.colors.off, dashed: true },
     props.has.every && { key: 'every' },
     { key: 'selected', line: props.colors.on, bold: true },
-    { key: 'faded', line: props.colors.off, faded: true },
+    props.quiet ? { key: 'counts' } : { key: 'faded', line: props.colors.off, faded: true },
     props.has.access && { key: 'access', line: props.colors.access, bold: true },
     props.has.problems && { key: 'problems' },
   ].filter(Boolean),

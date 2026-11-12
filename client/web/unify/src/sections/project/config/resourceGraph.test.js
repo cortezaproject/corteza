@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   dependencyGraph,
   drawnGraph,
+  linkCounts,
   neighbours,
   openNode,
   problemCount,
@@ -182,5 +183,23 @@ describe('sections and opening', () => {
       to: { name: 'taq.builder-edit', params: { id: '5' } },
     })
     expect(openTarget({ kind: 'agent', id: '4' }, 9).newTab).toBe(true)
+  })
+})
+
+describe('linkCounts', () => {
+  it('counts each node’s links out and in', () => {
+    const counts = linkCounts([
+      { source: 'page', target: 'chart' },
+      { source: 'page', target: 'module' },
+      { source: 'chart', target: 'module' },
+    ])
+    expect(counts.get('page')).toEqual({ uses: 2, usedBy: 0 })
+    expect(counts.get('chart')).toEqual({ uses: 1, usedBy: 1 })
+    expect(counts.get('module')).toEqual({ uses: 0, usedBy: 2 })
+  })
+
+  it('leaves out nodes without links', () => {
+    expect(linkCounts([{ source: 'a', target: 'b' }]).has('c')).toBe(false)
+    expect(linkCounts([]).size).toBe(0)
   })
 })

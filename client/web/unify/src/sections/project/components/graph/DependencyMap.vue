@@ -18,6 +18,8 @@
       :min-zoom="0.2"
       :max-zoom="1.5"
       @node-click="onNodeClick"
+      @node-mouse-enter="onNodeEnter"
+      @node-mouse-leave="onNodeLeave"
       @pane-click="onPaneClick"
       @nodes-initialized="fit"
     >
@@ -75,6 +77,7 @@
       class="absolute z-20 bottom-16 left-1/2 -translate-x-1/2"
       :has="drawnKinds"
       :colors="colors"
+      :quiet="quiet"
       @close="keyOpen = false"
     />
   </div>
@@ -95,7 +98,7 @@ import {
   nodeHeight,
   routeKey,
 } from '../../utils/graphLayout'
-import { isAccessKind } from '../../config/resourceGraph'
+import { isAccessKind, linkCounts } from '../../config/resourceGraph'
 import DependencyNode from './DependencyNode.vue'
 import GraphKey from './GraphKey.vue'
 import RoutedEdge from './RoutedEdge.vue'
@@ -110,6 +113,10 @@ import RoutedEdge from './RoutedEdge.vue'
 // between them lit, and a click emits `pick`. `shown` (a set of node ids)
 // draws only those nodes, in the places the whole graph gives them. Places
 // come from the layout alone, so the same graph always draws the same way.
+// While `quiet`, a link is drawn only while one of its ends is selected or
+// hovered (hovering only while nothing is selected), or, picking, while both
+// its ends are picked; each node carries the count of its links out on its
+// left edge and in on its right, on a side no drawn link ends at.
 const props = defineProps({
   nodes: { type: Array, required: true },
   edges: { type: Array, default: () => [] },
@@ -119,6 +126,10 @@ const props = defineProps({
   shown: { type: Object, default: null },
   // The label of a node standing for every node of its kind.
   allLabel: { type: Function, default: n => n.name },
+  quiet: { type: Boolean, default: false },
+  // The link counts a quiet map shows, by node id ({ uses, usedBy }); a node
+  // absent from it shows the count of the links drawn to and from it.
+  linkCounts: { type: Map, default: null },
   testId: { type: String, default: 'dependency-graph-view' },
 })
 
@@ -138,10 +149,13 @@ const byId = computed(() => new Map(props.nodes.map(n => [n.id, n])))
 
 // Whether a link is one of the selected node's: it starts or ends there, or
 // it ends at the node standing for every node of the selected one's kind.
-const touches = e => {
-  const sel = props.selected
-  return e.source === sel || e.target === sel || e.target === `all:${byId.value.get(sel)?.kind}`
-}
+const touchesNode = (e, id) =>
+  e.source === id || e.target === id || e.target === `all:${byId.value.get(id)?.kind}`
+const touches = e => touchesNode(e, props.selected)
+
+// The node under the pointer, while quiet and nothing is selected.
+const hovered = ref(null)
+const preview = computed(() => (props.quiet && !props.selected ? hovered.value : null))
 
 const onDemand = e => isAccessKind(byId.value.get(e.source)?.kind)
 
@@ -175,6 +189,11 @@ const stateOf = n => {
 const isShown = id => !props.shown || props.shown.has(id)
 const drawnNodes = computed(() => props.nodes.filter(n => isShown(n.id)))
 
+const ownCounts = computed(() =>
+  linkCounts(props.edges.filter(e => isShown(e.source) && isShown(e.target))),
+)
+const countOf = id => props.linkCounts?.get(id) || ownCounts.value.get(id) || { uses: 0, usedBy: 0 }
+
 const flowNodes = computed(() => [
   ...layout.value.columns.map(c => ({
     id: `lane:${c.tier}`,
@@ -194,6 +213,14 @@ const flowNodes = computed(() => [
       state: stateOf(n),
       kindLabel: n.all ? '' : t(`project.console.graph.kind.${n.kind}`),
       height: nodeHeight(labelOf(n), !n.all),
+      counts: props.quiet
+        ? {
+            ...countOf(n.id),
+            left: !endsLeft.value.has(n.id),
+            right: !endsRight.value.has(n.id),
+          }
+        : null,
+      countsTitle: t('project.console.graph.counts', countOf(n.id)),
       problemsTitle: t(
         'project.console.graph.problems.count',
         { count: n.problems.length },
@@ -216,40 +243,63 @@ const colors = computed(() => ({
   access: isDark.value ? cssVar('--p-purple-400', '#c084fc') : cssVar('--p-purple-600', '#9333ea'),
 }))
 
+// The links drawn: while quiet, those of the selected or previewed node and,
+// picking, those between picked nodes; otherwise all but access links.
+const drawnEdges = computed(() => {
+  const picked = props.picked
+  const near = e =>
+    (!!props.selected && touches(e)) || (!!preview.value && touchesNode(e, preview.value))
+  return props.edges
+    .filter(e => isShown(e.source) && isShown(e.target))
+    .filter(e => {
+      if (props.quiet) return near(e) || (!!picked && picked.has(e.source) && picked.has(e.target))
+      return !onDemand(e) || (!!lit.value && touches(e))
+    })
+})
+
+// The nodes a drawn link ends at on their left edge (it leaves there, or
+// comes in from beside) and on their right edge (it comes in there).
+const sameTier = e => byId.value.get(e.source)?.tier === byId.value.get(e.target)?.tier
+const endsLeft = computed(
+  () => new Set(drawnEdges.value.flatMap(e => (sameTier(e) ? [e.source, e.target] : [e.source]))),
+)
+const endsRight = computed(
+  () => new Set(drawnEdges.value.filter(e => !sameTier(e)).map(e => e.target)),
+)
+
 const flowEdges = computed(() => {
   const { on, off, access } = colors.value
   const picked = props.picked
-  return props.edges
-    .filter(e => isShown(e.source) && isShown(e.target))
-    .filter(e => !onDemand(e) || (!!lit.value && touches(e)))
-    .map(e => {
-      const hot = picked ? picked.has(e.source) && picked.has(e.target) : !!lit.value && touches(e)
-      // A link within one column runs out to its lane right of it and back in.
-      const beside = byId.value.get(e.source)?.tier === byId.value.get(e.target)?.tier
-      const faded = picked
-        ? !!matches.value && !hot
-        : (!!lit.value && !hot) || (!!matches.value && !lit.value)
-      const color = onDemand(e) ? access : hot ? on : off
-      return {
-        id: `${e.source}>${e.target}`,
-        source: e.source,
-        target: e.target,
-        type: 'routed',
-        data: beside
-          ? { lane: layout.value.lanes[routeKey(e)] ?? 0 }
-          : { route: layout.value.routes[routeKey(e)] || [] },
-        sourceHandle: 'out',
-        targetHandle: beside ? 'beside' : 'in',
-        markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
-        style: {
-          stroke: color,
-          strokeWidth: hot ? 2 : 1.3,
-          strokeDasharray: e.wildcard ? '5 4' : undefined,
-          opacity: faded ? 0.5 : 1,
-        },
-        zIndex: hot ? 1 : 0,
-      }
-    })
+  return drawnEdges.value.map(e => {
+    const hot = picked
+      ? picked.has(e.source) && picked.has(e.target)
+      : (!!lit.value && touches(e)) || (!!preview.value && touchesNode(e, preview.value))
+    // A link within one column runs out to its lane right of it and back in.
+    const beside = sameTier(e)
+    const faded = picked
+      ? !!matches.value && !hot
+      : (!!lit.value && !hot) || (!!matches.value && !lit.value)
+    const color = onDemand(e) ? access : hot ? on : off
+    return {
+      id: `${e.source}>${e.target}`,
+      source: e.source,
+      target: e.target,
+      type: 'routed',
+      data: beside
+        ? { lane: layout.value.lanes[routeKey(e)] ?? 0 }
+        : { route: layout.value.routes[routeKey(e)] || [] },
+      sourceHandle: 'out',
+      targetHandle: beside ? 'beside' : 'in',
+      markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
+      style: {
+        stroke: color,
+        strokeWidth: hot ? 2 : 1.3,
+        strokeDasharray: e.wildcard ? '5 4' : undefined,
+        opacity: faded ? 0.5 : 1,
+      },
+      zIndex: hot ? 1 : 0,
+    }
+  })
 })
 
 // The key, opened from the zoom bar, lists only what the map draws.
@@ -264,6 +314,13 @@ const drawnKinds = computed(() => ({
 const onPaneClick = () => {
   keyOpen.value = false
   if (!props.picked) emit('select', null)
+}
+
+const onNodeEnter = ({ node }) => {
+  if (node.type === 'dep') hovered.value = node.id
+}
+const onNodeLeave = ({ node }) => {
+  if (hovered.value === node.id) hovered.value = null
 }
 
 const onNodeClick = ({ node }) => {

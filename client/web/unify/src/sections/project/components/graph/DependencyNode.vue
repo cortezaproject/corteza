@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex items-center gap-2 rounded-lg border bg-surface-0 dark:bg-surface-900 pl-1.5 pr-2.5 py-1.5 text-[0.8rem] leading-tight cursor-pointer transition-[color,box-shadow] hover:border-primary"
+    class="relative flex items-center gap-2 rounded-lg border bg-surface-0 dark:bg-surface-900 pl-1.5 pr-2.5 py-1.5 text-[0.8rem] leading-tight cursor-pointer transition-[color,box-shadow] hover:border-primary"
     :class="[
       data.state === 'dim' || data.state === 'muted' ? 'text-muted-color' : 'text-color',
       data.state === 'selected'
@@ -51,6 +51,26 @@
     >
       {{ data.node.problems.length }}
     </span>
+    <template v-if="data.counts">
+      <span
+        v-if="data.counts.left && data.counts.uses"
+        class="-left-2.5"
+        :class="COUNT"
+        :title="data.countsTitle"
+        data-test-id="dependency-node-uses"
+      >
+        {{ data.counts.uses }}
+      </span>
+      <span
+        v-if="data.counts.right && data.counts.usedBy"
+        class="-right-2.5"
+        :class="COUNT"
+        :title="data.countsTitle"
+        data-test-id="dependency-node-used-by"
+      >
+        {{ data.counts.usedBy }}
+      </span>
+    </template>
     <Handle
       id="out"
       type="source"
@@ -72,7 +92,9 @@ import { Handle, Position } from '@vue-flow/core'
 
 // One resource on the dependency map, drawn like a small inspector heading:
 // its kind's tile, its name in full in semibold with its kind under it, and
-// a red count of its broken links. `data.state` is selected (a primary border
+// a red count of its broken links. With `data.counts`, the number of its
+// links out sits on its left edge and in on its right, each side shown only
+// while `left` / `right` (no drawn link ends there). `data.state` is selected (a primary border
 // and shadow), picked (a primary border and a check on the tile), focus (a
 // search match), muted (not picked: its name muted), dim (outside the
 // selection or the search: a grey tile and a muted name) or plain. Nothing
@@ -84,4 +106,7 @@ defineProps({
 })
 
 const { CIconTile } = components
+
+const COUNT =
+  'absolute top-1/2 -translate-y-1/2 min-w-5 h-5 px-1 grid place-items-center rounded-full border border-surface bg-surface-0 dark:bg-surface-900 text-[0.65rem] font-semibold leading-none text-muted-color tabular-nums'
 </script>

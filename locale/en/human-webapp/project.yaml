@@ -3145,10 +3145,12 @@ console:
       every: Stands for every resource of its kind
       selected: A link of the selected resource
       faded: Outside the selection or the search
+      counts: 'Links out on the left, links in on the right. Point at a resource to draw its links, click to keep them.'
       access: 'Access: holds this role, or the role may use this. Shown when you click either end.'
       problems: 'Problems: broken links, or links known only when they run'
     uses: 'Uses · {count}'
     usedBy: 'Used by · {count}'
+    counts: 'Uses {uses} · Used by {usedBy}'
     none:
       uses: It uses nothing else in this project.
       usedBy: Nothing else in this project uses it.

@@ -108,6 +108,18 @@ export const neighbours = (graph, id) => {
   }
 }
 
+// How many links each node has out (`uses`) and in (`usedBy`), by node id;
+// a node without links is absent.
+export const linkCounts = edges => {
+  const counts = new Map()
+  const at = id => counts.get(id) || counts.set(id, { uses: 0, usedBy: 0 }).get(id)
+  for (const e of edges) {
+    at(e.source).uses++
+    at(e.target).usedBy++
+  }
+  return counts
+}
+
 // The graph without the access layer unless `access`.
 export const withAccess = (graph, access) => {
   if (access) return graph

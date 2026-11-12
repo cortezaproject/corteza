@@ -89,6 +89,8 @@
             :selected="selected"
             :query="query"
             :all-label="n => t(`project.console.graph.all.${n.kind}`)"
+            quiet
+            :link-counts="counts"
             class="flex-1 min-h-0"
             @select="selected = $event"
           />
@@ -122,6 +124,7 @@ import { useRouter } from 'vue-router'
 import {
   dependencyGraph,
   drawnGraph,
+  linkCounts,
   openTarget,
   problemCount,
   sectionShowsAccess,
@@ -171,6 +174,7 @@ const accessView = computed({
 
 const visible = computed(() => withAccess(graph.value, access.value))
 const drawn = computed(() => drawnGraph(graph.value, { access: access.value }))
+const counts = computed(() => linkCounts(visible.value.edges))
 const selectedNode = computed(() => visible.value.nodes.find(n => n.id === selected.value))
 const problems = computed(() => problemCount(graph.value))
 
