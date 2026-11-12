@@ -34,3 +34,11 @@ Working facts about the intent tooling (`.intent/intent.mjs`, `dev_intent_check`
 under `server/` (`pkg/mcpkit`, `system/agentic/mcp`) has no lock entries:
 `intent.mjs sync <server files>` reports 0 updated and `check` never flags
 drift there. The docs are kept true by hand, in the same commit as the code.
+
+## A doc can sit exactly at the 250-line prose cap
+
+`intent.mjs check --changed` fails a doc over 250 prose lines, and some docs
+(`sections/app/app.intent.md`) are already at exactly 250 on main, so any line
+added must be paid for by tightening one nearby. The baseline `check` lists
+other doc errors (stale `covers` siblings under `admin/views`) that are not
+yours; grep the output for your doc rather than reading the exit code.
