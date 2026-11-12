@@ -7751,6 +7751,7 @@ console:
       signInHelp: Signing in opens {provider} in a new window. Once you allow access there, the connection is checked and ready to use.
       signedInHelp: This connection is signed in with {provider}. Sign in again to switch account or to renew its access.
       signIn: Sign in with {provider}
+      savedSecret: Saved. Type a new value to replace it; leave it empty to keep it.
       signInAgain: Sign in with {provider} again
       saveAndConnect: Save and connect
       check: Check connection

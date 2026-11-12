@@ -187,6 +187,7 @@
               v-else-if="fieldKind(param) === 'password'"
               :input-id="`param-${param.name}`"
               v-model="paramValues[param.name]"
+              :placeholder="secretPlaceholder(param)"
               toggle-mask
               :feedback="false"
               input-class="w-full"
@@ -196,6 +197,7 @@
               v-else-if="fieldKind(param) === 'textarea'"
               :id="`param-${param.name}`"
               v-model="paramValues[param.name]"
+              :placeholder="secretPlaceholder(param)"
               rows="4"
               auto-resize
               class="w-full"
@@ -204,12 +206,14 @@
               v-else-if="fieldKind(param) === 'number'"
               :input-id="`param-${param.name}`"
               v-model="paramValues[param.name]"
+              :placeholder="secretPlaceholder(param)"
               class="w-full"
             />
             <InputText
               v-else
               :id="`param-${param.name}`"
               v-model="paramValues[param.name]"
+              :placeholder="secretPlaceholder(param)"
               class="w-full"
             />
           </CFormGroup>
@@ -575,6 +579,14 @@ const connectorName = computed(() => props.connection?.meta?.short || props.conn
 function refreshList() {
   filterConfiguredConnectionsList()
   if (inProject.value) emit('changed')
+}
+
+// A saved credential's field starts empty and says it is kept unless replaced.
+function secretPlaceholder(param) {
+  const masked = activeConfiguredConnection.value?.maskedParams || []
+  return masked.includes(param.name)
+    ? t('system.configuredConnections.editor.savedSecret')
+    : undefined
 }
 
 function initParamValues(existingParams = []) {

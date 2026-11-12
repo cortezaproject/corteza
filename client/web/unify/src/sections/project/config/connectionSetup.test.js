@@ -9,6 +9,7 @@ import {
   initialParams,
   newConnectionName,
   paramsToSave,
+  savedSecret,
 } from './connectionSetup'
 
 const OAUTH = 'oauth2_authorization_code'
@@ -58,6 +59,12 @@ describe('connectionSetup', () => {
       { scope: 'auth', name: 'key', value: 's3cret' },
       { scope: 'query', name: 'limit', value: '10' },
     ])
+  })
+
+  it('knows which parameters hold a saved credential', () => {
+    expect(savedSecret({ maskedParams: ['key'] }, 'key')).toBe(true)
+    expect(savedSecret({ maskedParams: ['key'] }, 'limit')).toBe(false)
+    expect(savedSecret(null, 'key')).toBe(false)
   })
 
   it('tells where a connection stands', () => {

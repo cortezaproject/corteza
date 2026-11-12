@@ -547,6 +547,7 @@ code-snippets:
     title: Code snippets
 configuredConnections:
   editor:
+    savedSecret: Saved. Type a new value to replace it; leave it empty to keep it.
     authMethod:
       label: Authentication method
       oauthLabel: 'Connect with {provider}'

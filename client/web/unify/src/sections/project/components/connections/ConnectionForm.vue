@@ -53,6 +53,7 @@
           v-model="values[p.name]"
           :input-id="`cs-param-${p.name}`"
           :disabled="!canEdit"
+          :placeholder="secretPlaceholder(p)"
           toggle-mask
           :feedback="false"
           input-class="w-full"
@@ -63,6 +64,7 @@
           :id="`cs-param-${p.name}`"
           v-model="values[p.name]"
           :disabled="!canEdit"
+          :placeholder="secretPlaceholder(p)"
           rows="4"
           auto-resize
           class="w-full"
@@ -72,6 +74,7 @@
           v-model="values[p.name]"
           :input-id="`cs-param-${p.name}`"
           :disabled="!canEdit"
+          :placeholder="secretPlaceholder(p)"
           class="w-full"
         />
         <InputText
@@ -79,6 +82,7 @@
           :id="`cs-param-${p.name}`"
           v-model="values[p.name]"
           :disabled="!canEdit"
+          :placeholder="secretPlaceholder(p)"
           class="w-full"
         />
       </CFormGroup>
@@ -107,6 +111,7 @@ import {
   initialParams,
   isOAuthMethod,
   paramsToSave,
+  savedSecret,
   signedIn,
 } from '../../config/connectionSetup'
 
@@ -142,6 +147,10 @@ const $toast = inject('$toast', null)
 const editing = computed(() => !!props.cc?.configurationID)
 const methods = computed(() => authMethods(props.connection))
 const params = computed(() => connectorParams(props.connection))
+
+// A saved credential's field starts empty and says it is kept unless replaced.
+const secretPlaceholder = p =>
+  savedSecret(props.cc, p.name) ? t(`${BASE}.savedSecret`) : undefined
 
 const name = ref('')
 const method = ref('')

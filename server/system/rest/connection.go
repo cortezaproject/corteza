@@ -257,9 +257,5 @@ func (ctrl Connection) makePayload(ctx context.Context, c *types.Connection, err
 }
 
 func (ctrl Connection) makeConfigurePayload(ctx context.Context, c *types.ConfiguredConnection) *configuredConnectionPayload {
-	return &configuredConnectionPayload{
-		ConfiguredConnection:          c,
-		CanUpdateConfiguredConnection: ctrl.ac.CanUpdateConfiguredConnection(ctx, c),
-		CanDeleteConfiguredConnection: ctrl.ac.CanDeleteConfiguredConnection(ctx, c),
-	}
+	return newConfiguredConnectionPayload(ctx, ctrl.ac, c)
 }

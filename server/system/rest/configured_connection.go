@@ -21,6 +21,10 @@ type (
 
 		CanUpdateConfiguredConnection bool `json:"canUpdateConfiguredConnection"`
 		CanDeleteConfiguredConnection bool `json:"canDeleteConfiguredConnection"`
+
+		// MaskedParams names the credential params that hold a value the
+		// payload leaves out; a save that sends one blank keeps it.
+		MaskedParams []string `json:"maskedParams,omitempty"`
 	}
 
 	configuredConnectionSetPayload struct {
@@ -132,9 +136,21 @@ func (ctrl ConfiguredConnection) makePayload(ctx context.Context, c *types.Confi
 		return nil, err
 	}
 
+	return newConfiguredConnectionPayload(ctx, ctrl.ac, c), nil
+}
+
+// newConfiguredConnectionPayload is c as a client gets it: credentials are
+// write-only, so their values are left out for every reader.
+func newConfiguredConnectionPayload(ctx context.Context, ac interface {
+	CanUpdateConfiguredConnection(context.Context, *types.ConfiguredConnection) bool
+	CanDeleteConfiguredConnection(context.Context, *types.ConfiguredConnection) bool
+}, c *types.ConfiguredConnection) *configuredConnectionPayload {
+	masked, names := c.WithCredentialsMasked()
+
 	return &configuredConnectionPayload{
-		ConfiguredConnection:          c,
-		CanUpdateConfiguredConnection: ctrl.ac.CanUpdateConfiguredConnection(ctx, c),
-		CanDeleteConfiguredConnection: ctrl.ac.CanDeleteConfiguredConnection(ctx, c),
-	}, nil
+		ConfiguredConnection:          masked,
+		CanUpdateConfiguredConnection: ac.CanUpdateConfiguredConnection(ctx, c),
+		CanDeleteConfiguredConnection: ac.CanDeleteConfiguredConnection(ctx, c),
+		MaskedParams:                  names,
+	}
 }

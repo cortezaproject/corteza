@@ -19,10 +19,10 @@ const ButtonStub = {
 
 // A text input bound through v-model, standing in for InputText and Password.
 const InputStub = {
-  props: ['modelValue', 'id', 'inputId', 'disabled'],
+  props: ['modelValue', 'id', 'inputId', 'disabled', 'placeholder'],
   emits: ['update:modelValue'],
   template:
-    '<input :id="id || inputId" :value="modelValue" :disabled="disabled" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+    '<input :id="id || inputId" :value="modelValue" :disabled="disabled" :placeholder="placeholder" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 }
 
 const FormGroupStub = {
@@ -118,6 +118,33 @@ describe('ConnectionForm', () => {
     expect(w.vm.dirty).toBe(false)
     await w.find('#cs-name').setValue('Support desk')
     expect(w.vm.dirty).toBe(true)
+  })
+
+  it('shows a saved key as kept and leaves it out of a save that does not retype it', async () => {
+    const cc = {
+      configurationID: '70',
+      name: 'Support',
+      status: 'draft',
+      config: { authMethod: 'service_account', params: [{ name: 'key', value: '' }] },
+      maskedParams: ['key'],
+    }
+    api.connectionUpdateConfiguration = vi.fn().mockResolvedValue({ ...cc, name: 'Support desk' })
+    const w = mountForm({ cc, oauthReady: false })
+    const key = w.find('#cs-param-key')
+    expect(key.element.value).toBe('')
+    expect(key.attributes('placeholder')).toContain('setup.savedSecret')
+
+    await w.find('#cs-name').setValue('Support desk')
+    await w.vm.submit()
+    await flushPromises()
+
+    const sent = api.connectionUpdateConfiguration.mock.calls[0][0]
+    expect(sent.config.params).toEqual([])
+  })
+
+  it('shows no saved-key hint on a key never saved', () => {
+    const w = mountForm({ oauthReady: false })
+    expect(w.find('#cs-param-key').attributes('placeholder')).toBeUndefined()
   })
 
   it('saves a key in this project, checks it and enables it once it works', async () => {

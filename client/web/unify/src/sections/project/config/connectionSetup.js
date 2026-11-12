@@ -59,6 +59,10 @@ export const initialParams = (connection, saved = []) =>
     }),
   )
 
+// Whether a parameter holds a saved credential the server leaves out of what
+// it sends; left empty, a save keeps it.
+export const savedSecret = (cc, name) => (cc?.maskedParams || []).includes(name)
+
 // The parameters a save sends: the ones filled in.
 export const paramsToSave = (connection, values) =>
   connectorParams(connection)

@@ -192,6 +192,7 @@ func (svc *configuredConnection) Update(ctx context.Context, upd *types.Configur
 		stored := res.Config
 		res.Config = upd.Config
 		keepServerOwnedConfig(&res.Config, stored)
+		res.KeepUnsentCredentials(stored.Params)
 
 		if err = store.UpdateConfiguredConnection(ctx, svc.store, res); err != nil {
 			return
