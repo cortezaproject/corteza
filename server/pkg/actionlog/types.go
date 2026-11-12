@@ -220,6 +220,11 @@ type (
 
 		Action string `json:"action"`
 
+		// Search keeps the actions whose description, action, resource or
+		// error holds it, ignoring case, or that one of SearchActorIDs made.
+		Search         string   `json:"search"`
+		SearchActorIDs []string `json:"searchActorIDs"`
+
 		// Severity, when set, keeps entries at least this severe: Warning keeps
 		// Warning, Error and worse.
 		Severity *Severity `json:"severity"`

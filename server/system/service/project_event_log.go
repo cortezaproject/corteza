@@ -27,6 +27,11 @@ type (
 		ActorID uint64
 		// TraceID keeps the entries of one action-log trace.
 		TraceID string
+		// Search keeps the entries whose description, action, resource or
+		// error holds it, or made by a person whose name, email or handle does.
+		Search string
+
+		searchActorIDs []string
 	}
 
 	// ProjectEventLogEntry is one action recorded against a project version.
@@ -205,6 +210,8 @@ func (f ProjectEventLogFilter) actionlog(projectID uint64) actionlog.Filter {
 		FromTimestamp:      f.From,
 		ToTimestamp:        f.To,
 		TraceID:            f.TraceID,
+		Search:             f.Search,
+		SearchActorIDs:     f.searchActorIDs,
 	}
 	if f.ActorID != 0 {
 		out.ActorID = []string{strconv.FormatUint(f.ActorID, 10)}
@@ -212,13 +219,34 @@ func (f ProjectEventLogFilter) actionlog(projectID uint64) actionlog.Filter {
 	return out
 }
 
+// eventSearching resolves the people f's search names, for the action log.
+func (svc *project) eventSearching(ctx context.Context, f ProjectEventLogFilter) (ProjectEventLogFilter, error) {
+	ids, err := usersNamed(ctx, svc.store, f.Search)
+	f.searchActorIDs = make([]string, len(ids))
+	for i, id := range ids {
+		f.searchActorIDs[i] = strconv.FormatUint(id, 10)
+	}
+	return f, err
+}
+
 // EventLog lists what was recorded against a version, newest first: up to
 // f.Limit actions older than f.BeforeActionID, reads left out and failures
 // kept, each only when the caller reads the sections showing it.
 func (svc *project) EventLog(ctx context.Context, projectID uint64, f ProjectEventLogFilter) ([]*ProjectEventLogEntry, error) {
+	out, _, err := svc.EventLogPage(ctx, projectID, f)
+	return out, err
+}
+
+// EventLogPage is EventLog with where to go on from: when the scan stopped
+// before the page filled and older actions remain, next is the action to list
+// older than; otherwise 0.
+func (svc *project) EventLogPage(ctx context.Context, projectID uint64, f ProjectEventLogFilter) (_ []*ProjectEventLogEntry, next uint64, err error) {
 	p, err := svc.readsEventLog(ctx, projectID)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
+	}
+	if f, err = svc.eventSearching(ctx, f); err != nil {
+		return nil, 0, err
 	}
 
 	limit := f.Limit
@@ -229,13 +257,14 @@ func (svc *project) EventLog(ctx context.Context, projectID uint64, f ProjectEve
 
 	out := make([]*ProjectEventLogEntry, 0, limit)
 	af := f.actionlog(p.ID)
-	before, scanned := f.BeforeActionID, 0
+	before, scanned, more := f.BeforeActionID, 0, true
 	for uint(len(out)) < limit && scanned < changelogScanLimit {
 		af.BeforeActionID, af.Limit = before, limit*2
 		set, _, err := svc.actionlog.Find(ctx, af)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
+		more = uint(len(set)) == af.Limit
 		if len(set) == 0 {
 			break
 		}
@@ -269,7 +298,10 @@ func (svc *project) EventLog(ctx context.Context, projectID uint64, f ProjectEve
 		}
 	}
 
-	return out, svc.tagMcpSessions(ctx, p, out)
+	if uint(len(out)) < limit && more {
+		next = before
+	}
+	return out, next, svc.tagMcpSessions(ctx, p, out)
 }
 
 // tagMcpSessions names the MCP session behind each entry whose trace is one,
@@ -306,6 +338,9 @@ func (svc *project) tagMcpSessions(ctx context.Context, p *types.Project, entrie
 func (svc *project) EventLogCounts(ctx context.Context, projectID uint64, f ProjectEventLogFilter) (*ProjectEventLogCounts, error) {
 	p, err := svc.readsEventLog(ctx, projectID)
 	if err != nil {
+		return nil, err
+	}
+	if f, err = svc.eventSearching(ctx, f); err != nil {
 		return nil, err
 	}
 

@@ -70,6 +70,11 @@ type (
 		// Only sessions started at or after this time
 		From *time.Time
 
+		// Query GET parameter
+		//
+		// Only sessions whose MCP client or a tool names this, or held by a person whose name, email or handle holds it
+		Query string
+
 		// TraceID GET parameter
 		//
 		// Only the sessions of these action-log traces
@@ -102,6 +107,7 @@ func (r McpSessionList) Auditable() map[string]interface{} {
 		"client":          r.Client,
 		"projectID":       r.ProjectID,
 		"from":            r.From,
+		"query":           r.Query,
 		"traceID":         r.TraceID,
 	}
 }
@@ -139,6 +145,11 @@ func (r McpSessionList) GetProjectID() []string {
 // Auditable returns all auditable/loggable parameters
 func (r McpSessionList) GetFrom() *time.Time {
 	return r.From
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r McpSessionList) GetQuery() string {
+	return r.Query
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -211,6 +222,12 @@ func (r *McpSessionList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["from"]; ok && len(val) > 0 {
 			r.From, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["query"]; ok && len(val) > 0 {
+			r.Query, err = val[0], nil
 			if err != nil {
 				return err
 			}

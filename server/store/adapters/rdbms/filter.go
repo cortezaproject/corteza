@@ -45,6 +45,20 @@ func DefaultFilters() (f *extendedFilters) {
 			ee = append(ee, goqu.C("severity").Lte(*f.Severity))
 		}
 
+		if search := strings.TrimSpace(f.Search); search != "" {
+			like := "%" + search + "%"
+			match := []exp.Expression{
+				goqu.C("description").ILike(like),
+				goqu.C("action").ILike(like),
+				goqu.C("resource").ILike(like),
+				goqu.C("error").ILike(like),
+			}
+			if len(f.SearchActorIDs) > 0 {
+				match = append(match, goqu.C("actor_id").In(f.SearchActorIDs))
+			}
+			ee = append(ee, goqu.Or(match...))
+		}
+
 		// default sort when caller has not specified one
 		if len(f.Sort) == 0 {
 			if f.Sorting, err = filter.NewSorting("id DESC"); err != nil {

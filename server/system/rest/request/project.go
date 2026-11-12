@@ -558,6 +558,11 @@ type (
 		//
 		// Only events of this action-log trace
 		TraceID string
+
+		// Query GET parameter
+		//
+		// Only events whose description, action, resource or error holds this, or made by a person whose name, email or handle holds it
+		Query string
 	}
 
 	ProjectEventChain struct {
@@ -607,6 +612,11 @@ type (
 		//
 		// Only events of this action-log trace
 		TraceID string
+
+		// Query GET parameter
+		//
+		// Only events whose description, action, resource or error holds this, or made by a person whose name, email or handle holds it
+		Query string
 	}
 
 	ProjectMcpSessions struct {
@@ -644,6 +654,11 @@ type (
 		//
 		// Only sessions started at or after this time
 		From *time.Time
+
+		// Query GET parameter
+		//
+		// Only sessions whose MCP client or a tool names this, or held by a person whose name, email or handle holds it
+		Query string
 	}
 
 	ProjectMcpSessionFacets struct {
@@ -3167,6 +3182,7 @@ func (r ProjectEventLog) Auditable() map[string]interface{} {
 		"outcome":        r.Outcome,
 		"actorID":        r.ActorID,
 		"traceID":        r.TraceID,
+		"query":          r.Query,
 	}
 }
 
@@ -3213,6 +3229,11 @@ func (r ProjectEventLog) GetActorID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectEventLog) GetTraceID() string {
 	return r.TraceID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLog) GetQuery() string {
+	return r.Query
 }
 
 // Fill processes request and fills internal variables
@@ -3266,6 +3287,12 @@ func (r *ProjectEventLog) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["traceID"]; ok && len(val) > 0 {
 			r.TraceID, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["query"]; ok && len(val) > 0 {
+			r.Query, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -3349,6 +3376,7 @@ func (r ProjectEventLogCounts) Auditable() map[string]interface{} {
 		"outcome":   r.Outcome,
 		"actorID":   r.ActorID,
 		"traceID":   r.TraceID,
+		"query":     r.Query,
 	}
 }
 
@@ -3385,6 +3413,11 @@ func (r ProjectEventLogCounts) GetActorID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectEventLogCounts) GetTraceID() string {
 	return r.TraceID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLogCounts) GetQuery() string {
+	return r.Query
 }
 
 // Fill processes request and fills internal variables
@@ -3430,6 +3463,12 @@ func (r *ProjectEventLogCounts) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+		if val, ok := tmp["query"]; ok && len(val) > 0 {
+			r.Query, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{
@@ -3462,6 +3501,7 @@ func (r ProjectMcpSessions) Auditable() map[string]interface{} {
 		"userID":          r.UserID,
 		"client":          r.Client,
 		"from":            r.From,
+		"query":           r.Query,
 	}
 }
 
@@ -3498,6 +3538,11 @@ func (r ProjectMcpSessions) GetClient() []string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectMcpSessions) GetFrom() *time.Time {
 	return r.From
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMcpSessions) GetQuery() string {
+	return r.Query
 }
 
 // Fill processes request and fills internal variables
@@ -3554,6 +3599,12 @@ func (r *ProjectMcpSessions) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["from"]; ok && len(val) > 0 {
 			r.From, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["query"]; ok && len(val) > 0 {
+			r.Query, err = val[0], nil
 			if err != nil {
 				return err
 			}

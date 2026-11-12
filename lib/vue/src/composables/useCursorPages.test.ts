@@ -87,6 +87,53 @@ describe('useCursorPages', () => {
   })
 })
 
+// A server that scans `scan` rows a read and keeps those `keep` passes, the
+// even ones by default, saying where it stopped when the page did not fill.
+function sparse(scan = 4, keep = (id: number) => id % 2 === 0) {
+  const fetch = vi.fn(async (cursor: string, limit: number) => {
+    const start = cursor ? ALL.findIndex(r => r.id === cursor) + 1 : 0
+    const scanned = ALL.slice(start, start + scan)
+    const set = scanned.filter(r => keep(Number(r.id))).slice(0, limit)
+    const last = scanned[scanned.length - 1]
+    const more = start + scan < ALL.length
+    return set.length < limit && more ? { set, next: last.id } : { set }
+  })
+  const pages = useCursorPages({ fetch, cursorOf: r => r.id, limit: 3 })
+  const ids = () => pages.rows.value.map(r => r.id)
+  return { fetch, pages, ids }
+}
+
+describe('useCursorPages on a server that says where to go on', () => {
+  it('reads on until the page fills', async () => {
+    const { pages, ids, fetch } = sparse()
+    await pages.first()
+    expect(ids()).toEqual(['24', '22', '20'])
+    expect(fetch).toHaveBeenNthCalledWith(2, '22', 3)
+    expect(pages.hasNext.value).toBe(true)
+  })
+
+  it('keeps Next open while the server has more, and pages on from the last row', async () => {
+    const { pages, ids, fetch } = sparse()
+    await pages.first()
+    await pages.next()
+    expect(fetch.mock.calls.some(([cursor]) => cursor === '20')).toBe(true)
+    expect(ids()).toEqual(['18', '16', '14'])
+    await pages.prev()
+    expect(ids()).toEqual(['24', '22', '20'])
+  })
+
+  it('stops after a few reads and lets Next go on from where the server stopped', async () => {
+    const { pages, ids, fetch } = sparse(1, id => id % 7 === 0)
+    await pages.first()
+    expect(fetch).toHaveBeenCalledTimes(10)
+    expect(ids()).toEqual(['21'])
+    expect(pages.hasNext.value).toBe(true)
+    await pages.next()
+    expect(fetch).toHaveBeenNthCalledWith(11, '16', 3)
+    expect(ids()).toEqual(['14', '7'])
+  })
+})
+
 describe('useCursorPages failures', () => {
   it('keeps the page shown and says the read failed', async () => {
     const fetch = vi

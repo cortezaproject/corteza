@@ -3132,6 +3132,7 @@ endpoints:
             - { type: '[]string', name: client, title: Only sessions of these MCP clients }
             - { type: '[]string', name: projectID, title: 'Only sessions with a call into these project chains, by root; 0 for calls naming no project' }
             - { type: '*time.Time', name: from, title: Only sessions started at or after this time }
+            - { type: string, name: query, title: 'Only sessions whose MCP client or a tool names this, or held by a person whose name, email or handle holds it' }
             - { type: '[]string', name: traceID, title: Only the sessions of these action-log traces }
       - name: facets
         method: GET
@@ -5201,6 +5202,7 @@ endpoints:
             - { type: string, name: outcome, title: 'Only events that failed (failed) or went through (succeeded)' }
             - { type: uint64, name: actorID, title: Only events of this user }
             - { type: string, name: traceID, title: Only events of this action-log trace }
+            - { type: string, name: query, title: 'Only events whose description, action, resource or error holds this, or made by a person whose name, email or handle holds it' }
       - name: eventChain
         method: GET
         title: Read one event's chain of cause and effect as the caller's event log shows it, what it does not show as blanks
@@ -5223,6 +5225,7 @@ endpoints:
             - { type: string, name: outcome, title: 'Only events that failed (failed) or went through (succeeded)' }
             - { type: uint64, name: actorID, title: Only events of this user }
             - { type: string, name: traceID, title: Only events of this action-log trace }
+            - { type: string, name: query, title: 'Only events whose description, action, resource or error holds this, or made by a person whose name, email or handle holds it' }
       - name: mcpSessions
         method: GET
         title: List the MCP sessions that called tools in the project, newest first
@@ -5237,6 +5240,7 @@ endpoints:
             - { type: '[]string', name: userID, title: Only sessions these people authorised }
             - { type: '[]string', name: client, title: Only sessions of these MCP clients }
             - { type: '*time.Time', name: from, title: Only sessions started at or after this time }
+            - { type: string, name: query, title: 'Only sessions whose MCP client or a tool names this, or held by a person whose name, email or handle holds it' }
       - name: mcpSessionFacets
         method: GET
         title: List the people and MCP clients of the project's MCP sessions, for its filters

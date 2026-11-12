@@ -324,29 +324,31 @@ export const useConsoleStore = defineStore('project-console', () => {
   // The configuration changes recorded against a version, newest first; a
   // page older than `before` (an action ID) when given.
   // A page of the version's event log under `query` (see config/eventLog),
-  // its actors' names loaded.
+  // its actors' names loaded: `{ set, next }`, `next` where the server
+  // stopped before the page filled, when it did.
   async function loadEventLog(project, query = {}, before = '', limit = EVENT_LOG_PAGE) {
-    const { set = [] } = await $SystemAPI.projectEventLog({
+    const { set = [], next = '' } = await $SystemAPI.projectEventLog({
       projectID: project.projectID,
       ...query,
       ...(before ? { beforeActionID: before } : {}),
       limit,
     })
     await ensureUsers(eventPeople(set))
-    return set
+    return { set, next }
   }
 
   // A page of the MCP sessions that called tools in the project, newest first,
-  // older than `before` (a session ID) when given; their people loaded.
+  // older than `before` (a session ID) when given; their people loaded:
+  // `{ set, total }`, the total of every page under `query` on the first.
   async function loadMcpSessions(project, before = '', query = {}, limit = MCP_SESSION_PAGE) {
-    const { set = [] } = await $SystemAPI.projectMcpSessions({
+    const { set = [], total } = await $SystemAPI.projectMcpSessions({
       projectID: project.projectID,
       ...query,
       ...(before ? { beforeSessionID: before } : {}),
       limit,
     })
     await ensureUsers(set.map(s => s.userID))
-    return set
+    return { set, total }
   }
 
   // A page of the organisation's MCP sessions, every call counted.

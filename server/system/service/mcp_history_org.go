@@ -49,6 +49,10 @@ func (svc *mcpHistory) Sessions(ctx context.Context, f McpHistoryFilter) ([]*Mcp
 	if err := svc.reads(ctx); err != nil {
 		return nil, err
 	}
+	f, err := f.searching(ctx, svc.store)
+	if err != nil {
+		return nil, err
+	}
 	ids, err := store.McpSessionIDs(ctx, svc.store, f.query(0))
 	if err != nil || len(ids) == 0 {
 		return []*McpSessionSummary{}, err

@@ -114,6 +114,14 @@ func testMcpToolCalls(t *testing.T, s store.Storer) {
 		req.Equal([]uint64{s7, s6, s4, s3}, ids(inRoot(types.McpSessionQuery{From: &from})))
 	})
 
+	t.Run("search: a tool, the client, or a person it names", func(t *testing.T) {
+		req.Equal([]uint64{s3}, ids(inRoot(types.McpSessionQuery{Search: "desktop"})), "the client, ignoring case")
+		req.Equal([]uint64{s7, s6, s4, s3, s1}, ids(inRoot(types.McpSessionQuery{Search: "PROJECT_LOOKUP"})), "a tool")
+		req.Equal([]uint64{s4}, ids(inRoot(types.McpSessionQuery{Search: "nobody", SearchUserIDs: []uint64{u2}})), "a person")
+		req.Empty(ids(inRoot(types.McpSessionQuery{Search: "nothing like it"})))
+		req.Equal([]uint64{s3}, ids(inRoot(types.McpSessionQuery{Search: "desktop", Limit: 1})), "and paged")
+	})
+
 	t.Run("every session, counted from all its calls", func(t *testing.T) {
 		req.Equal([]uint64{s7, s6, s5, s4, s3, s2, s1}, ids(types.McpSessionQuery{}))
 		req.Equal([]uint64{s7, s3, s1}, ids(types.McpSessionQuery{Statuses: []string{types.McpSessionApplied}}))

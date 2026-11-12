@@ -6868,7 +6868,7 @@ export default class System {
 
   // List the MCP sessions held with the server across the organisation, newest first
   async mcpSessionList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { beforeSessionID, limit, status, userID, client, projectID, from, traceID } =
+    const { beforeSessionID, limit, status, userID, client, projectID, from, query, traceID } =
       (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
@@ -6883,6 +6883,7 @@ export default class System {
       client,
       projectID,
       from,
+      query,
       traceID,
     }
 
@@ -13034,7 +13035,7 @@ export default class System {
 
   // List what was recorded against a project version, newest first, reads left out
   async projectEventLog(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, beforeActionID, limit, from, to, stage, outcome, actorID, traceID } =
+    const { projectID, beforeActionID, limit, from, to, stage, outcome, actorID, traceID, query } =
       (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -13055,6 +13056,7 @@ export default class System {
       outcome,
       actorID,
       traceID,
+      query,
     }
 
     return this.api()
@@ -13127,7 +13129,7 @@ export default class System {
 
   // Count what was recorded against a project version, by day, as the event log lists it
   async projectEventLogCounts(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, from, to, stage, outcome, actorID, traceID } = (a as KV) || {}
+    const { projectID, from, to, stage, outcome, actorID, traceID, query } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -13145,6 +13147,7 @@ export default class System {
       outcome,
       actorID,
       traceID,
+      query,
     }
 
     return this.api()
@@ -13174,7 +13177,8 @@ export default class System {
 
   // List the MCP sessions that called tools in the project, newest first
   async projectMcpSessions(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, beforeSessionID, limit, status, userID, client, from } = (a as KV) || {}
+    const { projectID, beforeSessionID, limit, status, userID, client, from, query } =
+      (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -13192,6 +13196,7 @@ export default class System {
       userID,
       client,
       from,
+      query,
     }
 
     return this.api()

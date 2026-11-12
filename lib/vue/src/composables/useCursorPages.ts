@@ -1,5 +1,13 @@
 import { computed, ref, shallowRef, type Ref } from 'vue'
 
+export interface CursorPage<T> {
+  set: T[]
+  next?: string
+}
+
+// How many reads one page may take to fill when the server says where to go on.
+const CURSOR_READS = 10
+
 export interface CursorPageChange {
   page: number
   limit?: number
@@ -13,12 +21,17 @@ export interface CursorPageChange {
  * switches Next off. A read that fails keeps the page shown and sets
  * `failed` until the next read.
  *
+ * A fetch may also answer `{ set, next }`: a server that stopped reading
+ * before the page filled says where to go on in `next`. The page is then
+ * read on from there, a few reads at most, and Next stays open while a
+ * `next` is left.
+ *
  * `pagination` and `onPageChange` are CResourceList's `pagination` prop and
  * `page-change` event; `prevPage` and `nextPage` there only say whether the
  * direction is open.
  */
 export function useCursorPages<T>(options: {
-  fetch: (cursor: string, limit: number) => Promise<T[]>
+  fetch: (cursor: string, limit: number) => Promise<T[] | CursorPage<T>>
   cursorOf: (row: T) => string
   limit?: number
 }) {
@@ -31,6 +44,8 @@ export function useCursorPages<T>(options: {
 
   // cursors[i] reads page i + 1; the first page reads from the top.
   let cursors: string[] = ['']
+  // Where the server said the page shown goes on from, when it did.
+  let after = ''
   let seq = 0
 
   const read = async (cursor: string) => {
@@ -38,8 +53,18 @@ export function useCursorPages<T>(options: {
     loading.value = true
     failed.value = false
     try {
-      const set = await options.fetch(cursor, limit.value)
-      return mine === seq ? set : null
+      let set: T[] = []
+      let next = cursor
+      for (let reads = 0; reads < CURSOR_READS; reads++) {
+        const got = await options.fetch(next, limit.value)
+        if (mine !== seq) return null
+        const answer = Array.isArray(got) ? { set: got } : got
+        set = [...set, ...(answer.set || [])]
+        next = answer.next || ''
+        if (!next || set.length >= limit.value) break
+      }
+      after = set.length >= limit.value ? '' : next
+      return set.slice(0, limit.value)
     } catch {
       if (mine === seq) failed.value = true
       return null
@@ -51,7 +76,7 @@ export function useCursorPages<T>(options: {
   const show = (set: T[], at: number) => {
     rows.value = set
     page.value = at
-    hasNext.value = set.length >= limit.value
+    hasNext.value = set.length >= limit.value || !!after
   }
 
   const first = async () => {
@@ -62,8 +87,8 @@ export function useCursorPages<T>(options: {
 
   const next = async () => {
     const last = rows.value[rows.value.length - 1]
-    if (!hasNext.value || !last) return
-    const cursor = options.cursorOf(last)
+    if (!hasNext.value || (!last && !after)) return
+    const cursor = after || options.cursorOf(last)
     const set = await read(cursor)
     if (!set) return
     if (!set.length) {

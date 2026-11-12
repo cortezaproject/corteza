@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -31,6 +33,9 @@ func (m *memoryActionlog) Find(_ context.Context, f actionlog.Filter) (actionlog
 			continue
 		}
 		if f.TraceID != "" && a.TraceID != f.TraceID {
+			continue
+		}
+		if !searchMatches(a, f) {
 			continue
 		}
 		out = append(out, a)
@@ -249,4 +254,19 @@ func TestChangelogProjectSectionsAreConsoleSections(t *testing.T) {
 	require.Equal(t, notice, changelogProjectSections["savePrivacyNotice"])
 	require.Equal(t, notice, changelogProjectSections["publishPrivacyNotice"])
 	require.Equal(t, []string{"build.users"}, changelogProjectSections["recordPrivacyAcceptance"])
+}
+
+// searchMatches is the store's search: the description, action, resource or
+// error holding f.Search, ignoring case, or an actor it names.
+func searchMatches(a *actionlog.Action, f actionlog.Filter) bool {
+	q := strings.ToLower(strings.TrimSpace(f.Search))
+	if q == "" {
+		return true
+	}
+	for _, v := range []string{a.Description, a.Action, a.Resource, a.Error} {
+		if strings.Contains(strings.ToLower(v), q) {
+			return true
+		}
+	}
+	return slices.Contains(f.SearchActorIDs, strconv.FormatUint(a.ActorID, 10))
 }

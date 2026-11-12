@@ -80,6 +80,35 @@ describe('useConsoleStore', () => {
     createTestPinia({ $SystemAPI: api, $Auth: { user: { userID: 'U1' } } })
   })
 
+  it('passes the search to the event log and hands back where the server stopped', async () => {
+    api.projectEventLog = vi
+      .fn()
+      .mockResolvedValue({ set: [{ actionID: '9', actorID: '0' }], next: '7' })
+    const store = useConsoleStore()
+    const page = await store.loadEventLog({ projectID: '3' }, { query: 'policy' }, '12', 50)
+
+    expect(api.projectEventLog).toHaveBeenCalledWith({
+      projectID: '3',
+      query: 'policy',
+      beforeActionID: '12',
+      limit: 50,
+    })
+    expect(page).toEqual({ set: [{ actionID: '9', actorID: '0' }], next: '7' })
+  })
+
+  it('passes the search to the MCP sessions and hands back their total', async () => {
+    api.projectMcpSessions = vi.fn().mockResolvedValue({ set: [], total: 21 })
+    const store = useConsoleStore()
+    const page = await store.loadMcpSessions({ projectID: '3' }, '', { query: 'policy' }, 20)
+
+    expect(api.projectMcpSessions).toHaveBeenCalledWith({
+      projectID: '3',
+      query: 'policy',
+      limit: 20,
+    })
+    expect(page).toEqual({ set: [], total: 21 })
+  })
+
   // Mine is every chain the user is a member of; membership lives on the
   // chain's root, so a revision head is matched through its root.
   it('scopes the landing to chains the user is a member of', async () => {

@@ -9,6 +9,8 @@ import (
 
 	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/projectaccess"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
 )
 
@@ -31,6 +33,9 @@ func (m *reportingActionlog) Report(_ context.Context, rr actionlog.ReportReques
 	out := actionlog.ReportRowSet{}
 	for _, a := range m.actions {
 		if rr.ResourceRevisionID != 0 && a.ResourceRevisionID != rr.ResourceRevisionID {
+			continue
+		}
+		if !searchMatches(a, rr.Filter) {
 			continue
 		}
 		dims := map[string]any{
@@ -306,4 +311,84 @@ func TestEventLogTellsWhoAServiceLevelReached(t *testing.T) {
 
 	chain := chainEntry(asUser(nextID()), p.ID, log.actions[2], 0)
 	require.Equal(t, set[0].SLA, chain.SLA, "a chain words it the same")
+}
+
+// TestEventLogSearchesWhatTheServerHolds — a search keeps the entries whose
+// description, action, resource or error holds it, or made by a person whose
+// name holds it, and the counts count those alone.
+func TestEventLogSearchesWhatTheServerHolds(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	log := &reportingActionlog{}
+	svc.actionlog = log
+	p := seedRevisionProject(t, s, "eventlog-search")
+
+	ada := nextID()
+	require.NoError(t, store.CreateUser(context.Background(), s, &types.User{
+		ID: ada, Name: "Ada Lovelace", Email: "ada@search.test", Handle: "ada_search", CreatedAt: time.Now(),
+	}))
+
+	at := time.Date(2026, 11, 4, 9, 0, 0, 0, time.UTC)
+	add := func(id, actor uint64, resource, action, description, errText string) {
+		log.actions = append(log.actions, &actionlog.Action{
+			ID: id, ResourceRevisionID: p.ID, ActorID: actor, Timestamp: at.Add(time.Duration(id) * time.Minute),
+			Resource: resource, Action: action, Description: description, Error: errText,
+		})
+	}
+	add(1, 0, "corteza::system:project-policy/2", "create", "policy Retention created", "")
+	add(2, ada, "corteza::system:project-request/3", "create", "request Outage created", "")
+	add(3, 0, "corteza::system:project-request/3", "update", "request Outage updated", "SLA store unavailable")
+
+	ids := func(f ProjectEventLogFilter) []uint64 {
+		set, err := svc.EventLog(asUser(nextID()), p.ID, f)
+		require.NoError(t, err)
+		out := make([]uint64, len(set))
+		for i, e := range set {
+			out[i] = e.ID
+		}
+		return out
+	}
+	require.Equal(t, []uint64{1}, ids(ProjectEventLogFilter{Search: "retention"}), "the description, ignoring case")
+	require.Equal(t, []uint64{1}, ids(ProjectEventLogFilter{Search: "policy"}), "the resource")
+	require.Equal(t, []uint64{3}, ids(ProjectEventLogFilter{Search: "unavailable"}), "the error")
+	require.Equal(t, []uint64{2}, ids(ProjectEventLogFilter{Search: "Lovelace"}), "the person, by name")
+	require.Equal(t, []uint64{2}, ids(ProjectEventLogFilter{Search: "ada@search"}), "the person, by email")
+
+	counts, err := svc.EventLogCounts(asUser(nextID()), p.ID, ProjectEventLogFilter{Search: "outage"})
+	require.NoError(t, err)
+	require.Equal(t, uint(2), counts.Events, "the counts count what the search keeps")
+	require.Equal(t, uint(1), counts.Errors)
+}
+
+// TestEventLogPageSaysWhereToGoOn — a scan that stops before its page fills,
+// with older actions left, says where the next page starts; that page holds
+// what the first could not reach.
+func TestEventLogPageSaysWhereToGoOn(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	log := &reportingActionlog{}
+	svc.actionlog = log
+	p := seedRevisionProject(t, s, "eventlog-next")
+
+	at := time.Date(2026, 11, 4, 9, 0, 0, 0, time.UTC)
+	for id := uint64(1); id <= changelogScanLimit+200; id++ {
+		action := "lookup"
+		if id == 1 {
+			action = "create"
+		}
+		log.actions = append(log.actions, &actionlog.Action{
+			ID: id, ResourceRevisionID: p.ID, Timestamp: at.Add(time.Duration(id) * time.Second),
+			Resource: "corteza::system:project-policy/2", Action: action,
+		})
+	}
+
+	ctx := asUser(nextID())
+	first, next, err := svc.EventLogPage(ctx, p.ID, ProjectEventLogFilter{})
+	require.NoError(t, err)
+	require.Empty(t, first, "the scan ends among reads")
+	require.NotZero(t, next, "and says where to go on")
+
+	second, last, err := svc.EventLogPage(ctx, p.ID, ProjectEventLogFilter{BeforeActionID: next})
+	require.NoError(t, err)
+	require.Len(t, second, 1)
+	require.Equal(t, uint64(1), second[0].ID)
+	require.Zero(t, last, "nothing older is left")
 }

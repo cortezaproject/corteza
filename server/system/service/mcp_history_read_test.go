@@ -167,3 +167,46 @@ func TestProjectEventLog_NamesTheMcpSession(t *testing.T) {
 
 	require.Nil(t, tag(noSection)[0].McpSession, "a member without the MCP History section")
 }
+
+// TestProjectMcpHistory_CountsWhatTheSearchKeeps — the count is every session
+// the filter and search keep, the page left out; a search names a person by
+// name, email or handle, an MCP client or a tool.
+func TestProjectMcpHistory_CountsWhatTheSearchKeeps(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	rev, _ := seedGovernanceRevision(t, s)
+	root := rev.RootProjectID()
+	ctx := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID()))
+
+	ada, bob := nextID(), nextID()
+	require.NoError(t, store.CreateUser(ctx, s,
+		&types.User{ID: ada, Name: "Ada Lovelace", Email: "ada@count.test", Handle: "ada_count", CreatedAt: time.Now()},
+		&types.User{ID: bob, Name: "Bob Stone", Email: "bob@count.test", Handle: "bob_count", CreatedAt: time.Now()},
+	))
+	now := time.Now()
+	for i, who := range []uint64{ada, bob, bob} {
+		sid := nextID()
+		client := "Claude Code"
+		if i == 0 {
+			client = "Claude Desktop"
+		}
+		require.NoError(t, store.CreateMcpSession(ctx, s, &types.McpSession{ID: sid, TransportSession: "t", UserID: who, ClientName: client, CreatedAt: now, LastCallAt: now}))
+		tool := "system_project_lookup"
+		if i == 2 {
+			tool = "system_project_policy_create"
+		}
+		require.NoError(t, store.CreateMcpToolCall(ctx, s, &types.McpToolCall{ID: nextID(), SessionID: sid, RootProjectID: root, Tool: tool, Outcome: types.McpCallRead, CreatedAt: now}))
+	}
+
+	svc := &project{store: s, ac: historyReadAC{reads: true}}
+	count := func(f McpHistoryFilter) uint {
+		n, err := svc.McpSessionCount(ctx, rev.ID, f)
+		require.NoError(t, err)
+		return n
+	}
+	require.Equal(t, uint(3), count(McpHistoryFilter{Limit: 1}), "every session, whatever the page")
+	require.Equal(t, uint(2), count(McpHistoryFilter{Search: "stone"}), "a person by name")
+	require.Equal(t, uint(1), count(McpHistoryFilter{Search: "ada@count"}), "a person by email")
+	require.Equal(t, uint(1), count(McpHistoryFilter{Search: "desktop"}), "an MCP client")
+	require.Equal(t, uint(1), count(McpHistoryFilter{Search: "policy"}), "a tool")
+	require.Equal(t, uint(2), count(McpHistoryFilter{Search: "stone", UserIDs: []uint64{ada, bob}, ClientNames: []string{"Claude Code"}, BeforeSessionID: 1}), "with the other filters, before any page")
+}

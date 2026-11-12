@@ -88,8 +88,12 @@
 
       <CTableSkeleton v-if="pending && !entries.length" data-test-id="event-log-loading" />
 
-      <CEmptyState v-else-if="!shown.length" class="mx-4 mb-6 mt-2" data-test-id="event-log-empty">
-        {{ entries.length || filtered ? $t(`${E}.noMatch`) : $t(`${E}.empty`) }}
+      <CEmptyState
+        v-else-if="!entries.length"
+        class="mx-4 mb-6 mt-2"
+        data-test-id="event-log-empty"
+      >
+        {{ filtered || searched ? $t(`${E}.noMatch`) : $t(`${E}.empty`) }}
       </CEmptyState>
 
       <div v-else data-test-id="event-log-list">
@@ -127,8 +131,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useEventWords } from '../../composables/useEventWords'
+import { useServerSearch } from '../../composables/useServerSearch'
 import { OUTCOMES, RANGES, chartBins, chartTop, dayGroups, eventQuery } from '../../config/eventLog'
-import { textMatches } from '../../config/registerFilters'
 import { STAGES } from '../../config/stages'
 import { EVENT_LOG_PAGE, useConsoleStore, versionLabel as labelOf } from '../../stores/console'
 import { formatDay } from '../../utils/time'
@@ -150,7 +154,7 @@ const E = 'project.console.eventLog'
 const { CEmptyState, CPagerBar, CPanel, CTableSkeleton } = components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
-const { userName, who, areaLabel, words } = useEventWords()
+const { userName } = useEventWords()
 
 const counts = ref(null)
 const loading = ref(true)
@@ -159,7 +163,7 @@ const failed = ref(false)
 // Everyone the counts have named so far, so picking one keeps the others.
 const actors = ref([])
 
-const query = ref('')
+const { query, searched, params: searchParams } = useServerSearch()
 // `trace` narrows the log to one MCP session's action-log trace; it arrives
 // as `?trace=` from the session's Article 12 link and stays in the URL.
 const route = useRoute()
@@ -180,7 +184,7 @@ watch(
     router.replace({ query: trace ? { ...rest, trace } : rest })
   },
 )
-const logQuery = () => eventQuery(filter.value)
+const logQuery = () => ({ ...eventQuery(filter.value), ...searchParams() })
 
 const filtered = computed(() => Object.values(filter.value).some(Boolean))
 
@@ -220,15 +224,9 @@ const load = async () => {
 
 onMounted(load)
 watch(filter, load, { deep: true })
+watch(searched, load)
 
-const groups = computed(() => dayGroups(shown.value))
-
-const shown = computed(() =>
-  entries.value.filter(e => {
-    const w = words(e)
-    return textMatches(query.value, who(e), w.object, w.done, areaLabel(e), e.error || '')
-  }),
-)
+const groups = computed(() => dayGroups(entries.value))
 
 const stats = computed(() => [
   {

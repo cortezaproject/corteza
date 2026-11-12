@@ -2,6 +2,7 @@ package rdbms
 
 import (
 	"context"
+	"strings"
 
 	"github.com/crusttech/human/server/system/types"
 	"github.com/doug-martin/goqu/v9"
@@ -118,6 +119,14 @@ func mcpSessionScope(q types.McpSessionQuery) (where, having []exp.Expression) {
 	}
 	if q.From != nil {
 		where = append(where, goqu.I("s.created_at").Gte(*q.From))
+	}
+	if search := strings.TrimSpace(q.Search); search != "" {
+		like := "%" + search + "%"
+		match := []exp.Expression{goqu.I("c.tool").ILike(like), goqu.I("s.client_name").ILike(like)}
+		if len(q.SearchUserIDs) > 0 {
+			match = append(match, goqu.I("s.rel_user").In(q.SearchUserIDs))
+		}
+		having = append(having, goqu.SUM(callWhen(goqu.Or(match...))).Gt(0))
 	}
 	return where, having
 }

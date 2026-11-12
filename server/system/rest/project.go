@@ -3,6 +3,7 @@ package rest
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
@@ -91,8 +92,9 @@ type (
 		Gates(ctx context.Context, projectID uint64) (*types.ProjectGateView, error)
 		Approvals(ctx context.Context, projectID uint64, allVersions bool) ([]*types.ProjectApprovalItem, error)
 		Changelog(ctx context.Context, projectID, beforeActionID uint64, limit uint) ([]*service.ProjectChangelogEntry, error)
-		EventLog(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) ([]*service.ProjectEventLogEntry, error)
+		EventLogPage(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) ([]*service.ProjectEventLogEntry, uint64, error)
 		McpSessions(ctx context.Context, projectID uint64, f service.McpHistoryFilter) ([]*service.McpSessionSummary, error)
+		McpSessionCount(ctx context.Context, projectID uint64, f service.McpHistoryFilter) (uint, error)
 		McpSessionFacets(ctx context.Context, projectID uint64) (*service.McpHistoryFacets, error)
 		McpSession(ctx context.Context, projectID, sessionID uint64) (*service.McpSessionDetail, error)
 		EventLogCounts(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) (*service.ProjectEventLogCounts, error)
@@ -354,12 +356,16 @@ func (ctrl *Project) EventLog(ctx context.Context, r *request.ProjectEventLog) (
 	if err != nil {
 		return nil, err
 	}
-	f.BeforeActionID, f.Limit = r.BeforeActionID, r.Limit
-	set, err := ctrl.svc.EventLog(ctx, r.ProjectID, f)
+	f.BeforeActionID, f.Limit, f.Search = r.BeforeActionID, r.Limit, r.Query
+	set, next, err := ctrl.svc.EventLogPage(ctx, r.ProjectID, f)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"set": set}, nil
+	out := map[string]any{"set": set}
+	if next > 0 {
+		out["next"] = strconv.FormatUint(next, 10)
+	}
+	return out, nil
 }
 
 func (ctrl *Project) EventLogCounts(ctx context.Context, r *request.ProjectEventLogCounts) (interface{}, error) {
@@ -367,6 +373,7 @@ func (ctrl *Project) EventLogCounts(ctx context.Context, r *request.ProjectEvent
 	if err != nil {
 		return nil, err
 	}
+	f.Search = r.Query
 	return ctrl.svc.EventLogCounts(ctx, r.ProjectID, f)
 }
 
@@ -394,12 +401,18 @@ func (ctrl *Project) McpSessions(ctx context.Context, r *request.ProjectMcpSessi
 	if err != nil {
 		return nil, err
 	}
-	f.BeforeSessionID, f.Limit = r.BeforeSessionID, r.Limit
+	f.BeforeSessionID, f.Limit, f.Search = r.BeforeSessionID, r.Limit, r.Query
 	set, err := ctrl.svc.McpSessions(ctx, r.ProjectID, f)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"set": set}, nil
+	out := map[string]any{"set": set}
+	if r.BeforeSessionID == 0 {
+		if out["total"], err = ctrl.svc.McpSessionCount(ctx, r.ProjectID, f); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 func (ctrl *Project) McpSessionFacets(ctx context.Context, r *request.ProjectMcpSessionFacets) (interface{}, error) {

@@ -105,6 +105,32 @@ func testActionlogs(t *testing.T, s store.Actionlogs) {
 			req.Equal("3..2", stringifySetRange(set), "warnings and worse")
 		})
 
+		t.Run("by search", func(t *testing.T) {
+			req := require.New(t)
+			req.NoError(s.TruncateActionlogs(ctx))
+			for i, a := range []*actionlog.Action{
+				{Description: "policy Retention created", Resource: "corteza::system:project-policy/1", Action: "create"},
+				{Description: "request created", Resource: "corteza::system:project-request/2", Action: "create"},
+				{Description: "agent ran", Resource: "system:agent/3", Action: "run", Error: "Timed Out"},
+				{Description: "role updated", Resource: "system:role/4", Action: "update", ActorID: 77},
+			} {
+				a.ID, a.Timestamp = uint64(i+1), *now()
+				req.NoError(s.CreateActionlog(ctx, a))
+			}
+
+			find := func(f actionlog.Filter) string {
+				set, _, err := s.SearchActionlogs(ctx, f)
+				req.NoError(err)
+				return stringifySetRange(set)
+			}
+			req.Equal("1", find(actionlog.Filter{Search: "RETENTION"}), "the description, ignoring case")
+			req.Equal("2..1", find(actionlog.Filter{Search: "project-"}), "the resource")
+			req.Equal("3", find(actionlog.Filter{Search: "timed out"}), "the error")
+			req.Equal("4", find(actionlog.Filter{Search: "updat"}), "the action")
+			req.Equal("4..1", find(actionlog.Filter{Search: "policy", SearchActorIDs: []string{"77"}}), "or a person it names")
+			req.Equal("", find(actionlog.Filter{Search: "nothing like it"}))
+		})
+
 		t.Run("by action", func(t *testing.T) {
 			req, set := truncAndFill(t, 5)
 

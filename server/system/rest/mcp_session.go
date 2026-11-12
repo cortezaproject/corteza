@@ -43,7 +43,7 @@ func (ctrl *McpSession) List(ctx context.Context, r *request.McpSessionList) (in
 	if err != nil {
 		return nil, err
 	}
-	f.BeforeSessionID, f.Limit = r.BeforeSessionID, r.Limit
+	f.BeforeSessionID, f.Limit, f.Search = r.BeforeSessionID, r.Limit, r.Query
 	set, err := ctrl.svc.Sessions(ctx, f)
 	if err != nil {
 		return nil, err

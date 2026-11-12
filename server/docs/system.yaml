@@ -6233,6 +6233,12 @@ paths:
                   schema:
                     type: string
                     format: date-time
+                - name: query
+                  in: query
+                  required: false
+                  description: Only sessions whose MCP client or a tool names this, or held by a person whose name, email or handle holds it
+                  schema:
+                    type: string
                 - name: traceID
                   in: query
                   required: false
@@ -8364,6 +8370,12 @@ paths:
                   description: Only events of this action-log trace
                   schema:
                     type: string
+                - name: query
+                  in: query
+                  required: false
+                  description: Only events whose description, action, resource or error holds this, or made by a person whose name, email or handle holds it
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -8454,6 +8466,12 @@ paths:
                   in: query
                   required: false
                   description: Only events of this action-log trace
+                  schema:
+                    type: string
+                - name: query
+                  in: query
+                  required: false
+                  description: Only events whose description, action, resource or error holds this, or made by a person whose name, email or handle holds it
                   schema:
                     type: string
             responses:
@@ -9785,6 +9803,12 @@ paths:
                   schema:
                     type: string
                     format: date-time
+                - name: query
+                  in: query
+                  required: false
+                  description: Only sessions whose MCP client or a tool names this, or held by a person whose name, email or handle holds it
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

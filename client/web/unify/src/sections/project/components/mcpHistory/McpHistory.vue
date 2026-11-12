@@ -6,7 +6,7 @@
         class="text-xs text-muted-color whitespace-nowrap"
         data-test-id="mcp-history-count"
       >
-        {{ $t(`${BASE}.count`, { count: sessions.length }, sessions.length) }}
+        {{ $t(`${BASE}.count`, { count: total }, total) }}
       </span>
     </SectionLead>
 
@@ -30,7 +30,7 @@
     />
 
     <CEmptyState v-else-if="!cards.length" data-test-id="mcp-history-empty">
-      {{ sessions.length || filtered ? $t(`${BASE}.noMatch`) : $t(`${BASE}.empty`) }}
+      {{ filtered || searched ? $t(`${BASE}.noMatch`) : $t(`${BASE}.empty`) }}
     </CEmptyState>
 
     <template v-else>
@@ -158,6 +158,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRoleText } from '../../composables/useRoleText'
+import { useServerSearch } from '../../composables/useServerSearch'
 import { RANGES } from '../../config/eventLog'
 import {
   MCP_STATUSES,
@@ -167,7 +168,6 @@ import {
   statsLine,
   toolChain,
 } from '../../config/mcpHistory'
-import { textMatches } from '../../config/registerFilters'
 import { MCP_SESSION_PAGE, useConsoleStore } from '../../stores/console'
 import { formatDate } from '../../utils/time'
 import { LIST_PT } from '../../config/projects'
@@ -206,7 +206,8 @@ const pending = useHeldLoading(loading)
 const failed = ref(false)
 const facets = ref({ userIDs: [], clientNames: [] })
 
-const query = ref('')
+const { query, searched, params: searchParams } = useServerSearch()
+const total = ref(0)
 const filter = ref({ status: '', client: '', person: '', range: '' })
 const filtered = computed(() => Object.values(filter.value).some(Boolean))
 const userName = id => store.userById(String(id))?.name || String(id)
@@ -214,18 +215,16 @@ const userName = id => store.userById(String(id))?.name || String(id)
 const rolesOf = s => (s.roles?.length ? s.roles.map(roleName).join(', ') : t(`${BASE}.noRole`))
 
 const cards = computed(() =>
-  sessions.value
-    .map(s => ({
-      ...s,
-      who: userName(s.userID),
-      roles: rolesOf(s),
-      chain: toolChain(s.tools),
-      stats: statsLine(t, s),
-      sections: sectionChips(s.sections),
-      started: formatDate(s.startedAt, locale.value),
-      client: clientLabel(s),
-    }))
-    .filter(c => textMatches(query.value, c.who, c.roles, c.client, c.chain)),
+  sessions.value.map(s => ({
+    ...s,
+    who: userName(s.userID),
+    roles: rolesOf(s),
+    chain: toolChain(s.tools),
+    stats: statsLine(t, s),
+    sections: sectionChips(s.sections),
+    started: formatDate(s.startedAt, locale.value),
+    client: clientLabel(s),
+  })),
 )
 
 const filterSpecs = computed(() => [
@@ -269,8 +268,12 @@ const {
 } = useCursorPages({
   limit: MCP_SESSION_PAGE,
   cursorOf: s => s.sessionID,
-  fetch: (before, limit) =>
-    store.loadMcpSessions(props.project, before, historyQuery(filter.value), limit),
+  fetch: async (before, limit) => {
+    const query = { ...historyQuery(filter.value), ...searchParams() }
+    const { set, total: all } = await store.loadMcpSessions(props.project, before, query, limit)
+    if (!before) total.value = all ?? set.length
+    return set
+  },
 })
 
 const load = async () => {
@@ -301,4 +304,5 @@ watch(
   },
 )
 watch(filter, load, { deep: true })
+watch(searched, load)
 </script>

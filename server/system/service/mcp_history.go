@@ -10,6 +10,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/actionlog"
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/store"
@@ -56,13 +57,18 @@ type (
 	// the people who authorised them, their MCP clients, the chain roots they
 	// called into (0 for calls naming no project) and when they started.
 	McpHistoryFilter struct {
-		Statuses        []string
-		UserIDs         []uint64
-		ClientNames     []string
-		ProjectIDs      []uint64
-		From            *time.Time
+		Statuses    []string
+		UserIDs     []uint64
+		ClientNames []string
+		ProjectIDs  []uint64
+		From        *time.Time
+		// Search keeps the sessions naming it in their MCP client or a tool,
+		// or held by a person whose name, email or handle holds it.
+		Search          string
 		BeforeSessionID uint64
 		Limit           uint
+
+		searchUserIDs []uint64
 	}
 
 	// McpHistoryFacets are what an MCP history's filters offer: the people
@@ -322,6 +328,9 @@ func (svc *project) McpSessions(ctx context.Context, projectID uint64, f McpHist
 
 	root := p.RootProjectID()
 	f.ProjectIDs = nil
+	if f, err = f.searching(ctx, svc.store); err != nil {
+		return nil, err
+	}
 	ids, err := store.McpSessionIDs(ctx, svc.store, f.query(root))
 	if err != nil || len(ids) == 0 {
 		return []*McpSessionSummary{}, err
@@ -392,9 +401,61 @@ func (f McpHistoryFilter) query(root uint64) types.McpSessionQuery {
 		ClientNames:     f.ClientNames,
 		From:            f.From,
 		Statuses:        f.Statuses,
+		Search:          f.Search,
+		SearchUserIDs:   f.searchUserIDs,
 		BeforeSessionID: f.BeforeSessionID,
 		Limit:           min(limit, mcpHistoryMaxPage),
 	}
+}
+
+// searching resolves the people f's search names, for its query.
+func (f McpHistoryFilter) searching(ctx context.Context, s store.Users) (McpHistoryFilter, error) {
+	ids, err := usersNamed(ctx, s, f.Search)
+	f.searchUserIDs = ids
+	return f, err
+}
+
+// usersNamed are the people whose name, email, username or handle holds q,
+// suspended and deleted ones included; none for a blank q.
+func usersNamed(ctx context.Context, s store.Users, q string) ([]uint64, error) {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return nil, nil
+	}
+	set, _, err := store.SearchUsers(ctx, s, types.UserFilter{
+		Query:     q,
+		Suspended: filter.StateInclusive,
+		Deleted:   filter.StateInclusive,
+		Paging:    filter.Paging{Limit: usersNamedLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]uint64, len(set))
+	for i, u := range set {
+		out[i] = u.ID
+	}
+	return out, nil
+}
+
+// usersNamedLimit caps the people one search names.
+const usersNamedLimit = 500
+
+// McpSessionCount is how many MCP sessions with a call into projectID's chain
+// f keeps, its page left out.
+func (svc *project) McpSessionCount(ctx context.Context, projectID uint64, f McpHistoryFilter) (uint, error) {
+	p, err := svc.readsMcpHistory(ctx, projectID)
+	if err != nil {
+		return 0, err
+	}
+	f.ProjectIDs, f.BeforeSessionID = nil, 0
+	if f, err = f.searching(ctx, svc.store); err != nil {
+		return 0, err
+	}
+	q := f.query(p.RootProjectID())
+	q.Limit = 0
+	ids, err := store.McpSessionIDs(ctx, svc.store, q)
+	return uint(len(ids)), err
 }
 
 // McpSession is one session as projectID's history shows it; not found when

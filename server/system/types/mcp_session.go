@@ -47,6 +47,10 @@ type (
 		// From keeps the sessions started at or after it.
 		From     *time.Time
 		Statuses []string
+		// Search keeps the sessions whose MCP client or one of whose tools
+		// names it, ignoring case, or that one of SearchUserIDs authorised.
+		Search        string
+		SearchUserIDs []uint64
 
 		BeforeSessionID uint64
 		Limit           uint
