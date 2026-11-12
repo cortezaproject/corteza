@@ -6048,6 +6048,7 @@ console:
     empty: This project has no user groups yet. Group end-users who need the same roles, and give the roles to the group once.
     loadFailed: The user groups of this project could not be loaded
     createFailed: The group could not be created
+    createPartly: 'The group “{name}” was created, but these could not be added to it: {items}. Add them again from the group.'
     saveFailed: The group could not be saved
     deleteFailed: The group could not be deleted
     deleteHasMembers: 'The group “{name}” still has members. Take every member out of the group before deleting it.'

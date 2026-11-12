@@ -665,11 +665,33 @@ export const useConsoleStore = defineStore('project-console', () => {
     return group
   }
 
-  async function createUserGroup(project, values) {
+  // A new group, then the roles it gives and its members. The group stands
+  // whatever happens to them; `failed` holds the role and user IDs not applied.
+  async function createUserGroup(project, values, { roleIDs = [], memberIDs = [] } = {}) {
     const raw = await $SystemAPI.userGroupCreate(
       newUserGroupPayload({ ...values, projectID: project.projectID }),
     )
-    return putUserGroup(project, toUserGroup(raw))
+    const group = putUserGroup(project, toUserGroup(raw))
+    const failed = { roleIDs: [], memberIDs: [] }
+
+    for (const roleID of roleIDs) {
+      const role = endUserRolesFor.value(project).find(r => r.roleID === String(roleID))
+      await (
+        role
+          ? setEndUserGroupHolder(project, role, group.userGroupID, true)
+          : Promise.reject(new Error('unknown role'))
+      ).catch(() => failed.roleIDs.push(String(roleID)))
+    }
+
+    for (const userID of memberIDs) {
+      await $SystemAPI
+        .userGroupMemberAdd({ userGroupID: group.userGroupID, userID })
+        .catch(() => failed.memberIDs.push(String(userID)))
+    }
+    if (!memberIDs.length) return { group, failed }
+
+    const groups = await refreshGroupMembers(project)
+    return { group: groups.find(g => g.userGroupID === group.userGroupID) || group, failed }
   }
 
   async function updateUserGroup(project, group, values) {
@@ -695,9 +717,8 @@ export const useConsoleStore = defineStore('project-console', () => {
   // Puts `userID` in the group (`member`), out of whichever of the project's
   // groups they were in, or takes them out, back to the default group; then
   // reads every group's members back.
-  async function setUserGroupMember(project, group, userID, member) {
-    const call = member ? 'userGroupMemberAdd' : 'userGroupMemberRemove'
-    await $SystemAPI[call]({ userGroupID: group.userGroupID, userID })
+  // Every group's members again: joining one group leaves another.
+  async function refreshGroupMembers(project) {
     const root = rootOf(project)
     const groups = await Promise.all(
       (userGroupsByRoot.value[root] || []).map(async g => ({
@@ -707,6 +728,13 @@ export const useConsoleStore = defineStore('project-console', () => {
     )
     await ensureUsers(groups.flatMap(g => g.memberIDs))
     userGroupsByRoot.value[root] = groups
+    return groups
+  }
+
+  async function setUserGroupMember(project, group, userID, member) {
+    const call = member ? 'userGroupMemberAdd' : 'userGroupMemberRemove'
+    await $SystemAPI[call]({ userGroupID: group.userGroupID, userID })
+    const groups = await refreshGroupMembers(project)
     return groups.find(g => g.userGroupID === group.userGroupID)
   }
 

@@ -221,7 +221,6 @@
         </CFormGroup>
 
         <CFormGroup
-          v-if="formGroup"
           input-id="ug-roles"
           :label="$t(`${BASE}.form.roles`)"
           :description="$t(`${BASE}.form.rolesHint`)"
@@ -230,9 +229,9 @@
             class="w-full flex flex-col gap-2 rounded-lg border border-surface p-3"
             data-test-id="ug-panel-roles"
           >
-            <div v-if="rolesOf(formGroup).length" class="flex flex-wrap gap-1.5">
+            <div v-if="formRoles.length" class="flex flex-wrap gap-1.5">
               <span
-                v-for="r in rolesOf(formGroup)"
+                v-for="r in formRoles"
                 :key="r.roleID"
                 class="inline-flex items-center gap-1 rounded-full border border-surface py-0.5 pl-2 pr-1 text-xs font-medium whitespace-nowrap"
                 :data-test-id="`ug-role-${r.roleID}`"
@@ -272,7 +271,6 @@
         </CFormGroup>
 
         <CFormGroup
-          v-if="formGroup"
           input-id="ug-members"
           :label="$t(`${BASE}.form.members`)"
           :description="$t(`${BASE}.form.membersHint`)"
@@ -281,15 +279,13 @@
             class="w-full flex flex-col gap-2 rounded-lg border border-surface p-3"
             data-test-id="ug-panel-members"
           >
-            <div v-if="formGroup.memberIDs.length" class="flex flex-wrap gap-1.5">
-              <span v-for="id in formGroup.memberIDs" :key="id" :data-test-id="`ug-member-${id}`">
+            <div v-if="formMemberIDs.length" class="flex flex-wrap gap-1.5">
+              <span v-for="id in formMemberIDs" :key="id" :data-test-id="`ug-member-${id}`">
                 <HolderPill
                   :userID="id"
                   :name="userName(id)"
-                  :removable="formGroup.canManageMembers"
-                  :remove-label="
-                    $t(`${BASE}.remove`, { name: userName(id), group: formGroup.name })
-                  "
+                  :removable="formManagesMembers"
+                  :remove-label="$t(`${BASE}.remove`, { name: userName(id), group: form.name })"
                   :busy="!!busy[`member:${id}`]"
                   :test-id="`ug-member-remove-${id}`"
                   @remove="setMember(id, false)"
@@ -300,7 +296,7 @@
               {{ $t(`${BASE}.nobody`) }}
             </p>
             <CInputSelect
-              v-if="formGroup.canManageMembers && memberOptions.length"
+              v-if="formManagesMembers && memberOptions.length"
               input-id="ug-members"
               :model-value="null"
               :options="memberOptions"
@@ -446,7 +442,7 @@ const membersLine = g => {
   return t(`${BASE}.${key}`, values)
 }
 
-const removeRoleLabel = r => t(`${BASE}.removeRole`, { role: r.name, group: formGroup.value?.name })
+const removeRoleLabel = r => t(`${BASE}.removeRole`, { role: r.name, group: form.name })
 
 const load = async () => {
   loading.value = true
@@ -473,7 +469,15 @@ const formGroup = computed(() =>
     : null,
 )
 
-const form = reactive({ name: '', description: '', labels: {}, saving: false })
+// A new group's roles and members are held here until it is created.
+const form = reactive({
+  name: '',
+  description: '',
+  labels: {},
+  roleIDs: [],
+  memberIDs: [],
+  saving: false,
+})
 const savedAt = ref(null)
 
 const nameOfNew = n => t(`${BASE}.newName`, { n })
@@ -487,6 +491,8 @@ watch(
       name: g ? g.name : nameOfNew(nextUserGroupNumber(groups.value, nameOfNew)),
       description: g ? g.description : '',
       labels: { ...(g?.labels || {}) },
+      roleIDs: [],
+      memberIDs: [],
       saving: false,
     })
   },
@@ -518,8 +524,19 @@ const submit = async () => {
       await store.updateUserGroup(props.project, existing, values)
       savedAt.value = new Date()
     } else {
-      const created = await store.createUserGroup(props.project, values)
-      replace(created.userGroupID)
+      const { group, failed } = await store.createUserGroup(props.project, values, {
+        roleIDs: form.roleIDs,
+        memberIDs: form.memberIDs,
+      })
+      replace(group.userGroupID)
+      const missed = [
+        ...failed.roleIDs.map(id => roleById(id)?.name || id),
+        ...failed.memberIDs.map(userName),
+      ]
+      if (missed.length)
+        $toast?.toastWarning(
+          t(`${BASE}.createPartly`, { name: group.name, items: missed.join(', ') }),
+        )
     }
   } catch (err) {
     $toast?.toastErrorHandler(t(`${BASE}.${existing ? 'saveFailed' : 'createFailed'}`))(err)
@@ -563,18 +580,33 @@ const withBusy = async (key, fn) => {
 
 const roleById = id => roles.value.find(r => r.roleID === id)
 
-// The end-user roles the open group could be given.
-const roleOptions = computed(() =>
-  formGroup.value
-    ? roles.value.filter(
-        r => r.canManageMembers && !r.groupIDs.includes(formGroup.value.userGroupID),
-      )
-    : [],
+// The roles the open group gives, or those picked for a new one.
+const formRoles = computed(() =>
+  formGroup.value ? rolesOf(formGroup.value) : form.roleIDs.map(roleById).filter(Boolean),
 )
+
+const formMemberIDs = computed(() => (formGroup.value ? formGroup.value.memberIDs : form.memberIDs))
+
+const formManagesMembers = computed(() =>
+  formGroup.value ? formGroup.value.canManageMembers : formWritable.value,
+)
+
+const toggle = (ids, id, on) => (on ? [...new Set([...ids, id])] : ids.filter(x => x !== id))
+
+// The end-user roles the open group could be given.
+const roleOptions = computed(() => {
+  if (!formWritable.value && !formGroup.value) return []
+  const held = new Set(formRoles.value.map(r => r.roleID))
+  return roles.value.filter(r => r.canManageMembers && !held.has(r.roleID))
+})
 
 const setRole = (r, held) => {
   const g = formGroup.value
-  if (!r || !g) return
+  if (!r) return
+  if (!g) {
+    form.roleIDs = toggle(form.roleIDs, r.roleID, held)
+    return
+  }
   return withBusy(`role:${r.roleID}`, () =>
     store
       .setEndUserGroupHolder(props.project, r, g.userGroupID, held)
@@ -586,15 +618,14 @@ const setRole = (r, held) => {
 
 // The project's end-users not in the open group, each with where they are now.
 const memberOptions = computed(() => {
-  const g = formGroup.value
-  if (!g) return []
+  const inGroup = new Set(formMemberIDs.value)
   return endUsersOf(
     roles.value,
     id => store.userById(id),
     () => null,
     groups.value,
   )
-    .filter(u => !g.memberIDs.includes(u.id))
+    .filter(u => !inGroup.has(u.id))
     .map(u => ({
       id: u.id,
       name: u.name,
@@ -604,7 +635,10 @@ const memberOptions = computed(() => {
 
 const setMember = (userID, member) => {
   const g = formGroup.value
-  if (!g) return
+  if (!g) {
+    form.memberIDs = toggle(form.memberIDs, userID, member)
+    return
+  }
   return withBusy(`member:${userID}`, () =>
     store
       .setUserGroupMember(props.project, g, userID, member)
