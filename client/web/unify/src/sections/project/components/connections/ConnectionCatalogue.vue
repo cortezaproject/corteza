@@ -146,9 +146,16 @@
             {{ connectorProvider(e, tag => connectorTagLabel(t, te, tag)) }}
           </span>
         </template>
-        <template v-if="e.missing" #aside>
-          <CPill tone="attention" :data-test-id="`cc-card-missing-${connectorID(e)}`">
+        <template #aside>
+          <CPill
+            v-if="e.missing"
+            tone="attention"
+            :data-test-id="`cc-card-missing-${connectorID(e)}`"
+          >
             {{ $t(`${BASE}.missingTag`) }}
+          </CPill>
+          <CPill v-else tone="positive" :data-test-id="`cc-card-available-${connectorID(e)}`">
+            {{ $t(`${BASE}.availableTag`) }}
           </CPill>
         </template>
         <span class="flex flex-col gap-3">

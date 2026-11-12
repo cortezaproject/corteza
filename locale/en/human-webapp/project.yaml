@@ -3720,6 +3720,7 @@ console:
     implicitTag: Managed in Global Admin
     standard: Standard role
     customised: Customised
+    default: Default
     customisedHint: This role's capabilities have been changed from its defaults.
     empty: No roles are defined for this project yet.
     loadFailed: The roles on this project could not be loaded
@@ -6135,6 +6136,7 @@ console:
     noRoles: This version has no end-user roles yet. Define one under End-user roles, then add the people who hold it here.
     empty: Nobody holds an end-user role of this project yet. Add a user to give them access to the application.
     suspended: Suspended
+    active: Active
     menu:
       open: Actions for {name}
       actAs: Act as this person
@@ -7804,6 +7806,7 @@ console:
       view: View connections
       noDescription: No description given for this connector.
       missingTag: Removed
+      availableTag: Available
       missing: An administrator has removed this connector from the instance. No new connection can be set up and the existing ones cannot be used until it is back; ask an administrator, or delete its connections here and remove it from the project in Setup › Connections.
       readOnly: Your access to this project lets you see its connections, but not set them up, change or delete them.
       loadFailed: The connectors this project may use could not be loaded

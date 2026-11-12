@@ -77,6 +77,7 @@ describe('ConnectionCatalogue', () => {
     ])
     expect(w.find('[data-test-id="cc-card-1"]').exists()).toBe(false)
     expect(w.find('[data-test-id="cc-card-configured-3"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="cc-card-available-2"]').exists()).toBe(true)
     expect(w.find('[data-test-id="cc-card-open-2"]').text()).toBe(
       'project.console.connections.catalogue.setUp',
     )
@@ -152,6 +153,7 @@ describe('ConnectionCatalogue', () => {
     await flushPromises()
 
     expect(w.find('[data-test-id="cc-card-missing-9"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="cc-card-available-9"]').exists()).toBe(false)
     expect(w.find('[data-test-id="cc-card-open-9"]').text()).toContain('catalogue.view')
   })
 

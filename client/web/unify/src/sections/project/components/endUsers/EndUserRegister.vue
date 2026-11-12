@@ -156,9 +156,17 @@
             {{ u.email }}
           </span>
         </template>
-        <template v-if="isSuspended(u)" #aside>
-          <CPill tone="negative" icon="pi pi-ban" data-test-id="eu-card-suspended">
+        <template #aside>
+          <CPill
+            v-if="isSuspended(u)"
+            tone="negative"
+            icon="pi pi-ban"
+            data-test-id="eu-card-suspended"
+          >
             {{ $t(`${BASE}.suspended`) }}
+          </CPill>
+          <CPill v-else tone="positive" data-test-id="eu-card-active">
+            {{ $t(`${BASE}.active`) }}
           </CPill>
         </template>
         <template v-if="hasMenu(u)" #menu>

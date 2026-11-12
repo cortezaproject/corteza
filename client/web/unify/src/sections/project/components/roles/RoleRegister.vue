@@ -196,16 +196,21 @@
             <CTypeChip v-else :data-test-id="`role-kind-${r.role}`">
               {{ $t('project.console.roles.standard') }}
             </CTypeChip>
-            <span
-              v-if="r.customised"
-              v-tooltip.bottom="$t('project.console.roles.customisedHint')"
-              :data-test-id="`role-customised-${r.role}`"
-            >
-              <StatusPill tone="governance" icon="pi pi-sliders-h">
-                {{ $t('project.console.roles.customised') }}
-              </StatusPill>
-            </span>
           </div>
+        </template>
+        <template #aside>
+          <span
+            v-if="r.customised"
+            v-tooltip.bottom="$t('project.console.roles.customisedHint')"
+            :data-test-id="`role-customised-${r.role}`"
+          >
+            <StatusPill tone="governance" icon="pi pi-sliders-h">
+              {{ $t('project.console.roles.customised') }}
+            </StatusPill>
+          </span>
+          <StatusPill v-else :data-test-id="`role-default-${r.role}`">
+            {{ $t('project.console.roles.default') }}
+          </StatusPill>
         </template>
 
         {{ $t(roleBlurbKey(r.role)) }}
