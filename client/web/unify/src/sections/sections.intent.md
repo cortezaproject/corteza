@@ -25,6 +25,7 @@ consumes via a fixed contract; adding a section = drop a folder + register it in
 - `routes` — flat route list; paths prefixed with the section's base, route names namespaced (`<id>.` prefix). Uniqueness is convention-only, nothing enforces it.
 - `sidebar` — optional left-sidebar component; routes may opt out with `meta.hideSidebar`.
 - `topbar` — optional topbar setting overrides merged over `ui.topbar` settings.
+- `topbarHidden(route)` — optional; true leaves the route without the topbar.
 - `profileItems(t)` — optional extra profile-menu items.
 - `agentContext(ctx)` — optional agent-context enrichment.
 - `presenceContainer(route)` — optional: the RBAC path of the namespace or project a route is in, which presence shows somebody on the page only to those who may read (compose, project).

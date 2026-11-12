@@ -2035,6 +2035,9 @@ paths:
                                     items:
                                         type: string
                                     description: Declared module handles the app may also delete records from
+                                fullscreen:
+                                    type: boolean
+                                    description: Whether the app opens without the topbar, over the whole window — off (the default) keeps the topbar
                                 links:
                                     type: boolean
                                     description: Whether links in the app can be clicked — off (the default) leaves every link doing nothing

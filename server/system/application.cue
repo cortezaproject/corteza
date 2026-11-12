@@ -61,6 +61,8 @@ _applicationDefs: {
 				// Whether the viewer is warned before a link opens another site:
 				// always (empty) or never.
 				{ name: "AskLinks", type: "string", json: "askLinks,omitempty" },
+				// Whether the app opens without the topbar, over the whole window.
+				{ name: "Fullscreen", type: "bool", json: "fullscreen,omitempty" },
 				// The declaration resolved when the page was stored, so the app
 				// view needs no search to find what it names.
 				{ name: "NamespaceID", type: "uint64", json: "namespaceID,string,omitempty" },

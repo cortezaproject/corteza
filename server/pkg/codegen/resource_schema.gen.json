@@ -83,6 +83,7 @@
   "askAutomations": "string",
   "links": "bool",
   "askLinks": "string",
+  "fullscreen": "bool",
   "namespaceID": "uint64",
   "moduleIDs": "map[string]string",
   "updatedAt": "time.Time",

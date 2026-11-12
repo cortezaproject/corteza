@@ -2,6 +2,8 @@ package system
 
 import (
 	"encoding/json"
+	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 	"testing"
@@ -77,4 +79,51 @@ func TestApplicationSourceGetToolReadsALargePageInParts(t *testing.T) {
 
 	require.Greater(t, calls, 1)
 	require.Equal(t, app.Source, joined.String())
+}
+
+// The page's full-screen setting is stored when the editor sends it, kept by
+// an MCP patch that says nothing about it, and changed by one that does.
+func TestApplicationSourceFullscreenIsStoredAndKeptByAPatch(t *testing.T) {
+	h := newHelper(t)
+	app := h.repoMakeCustomApplication()
+	helpers.AllowMe(h, types.ApplicationRbacResource(0), "read", "source.manage")
+
+	stored := func() bool {
+		got, err := store.LookupApplicationByID(h.secCtx(), service.DefaultStore, app.ID)
+		require.NoError(t, err)
+		require.NotNil(t, got.SourceMeta)
+		return got.SourceMeta.Fullscreen
+	}
+
+	h.apiInit().
+		Put(fmt.Sprintf("/application/%d/source", app.ID)).
+		Header("Accept", "application/json").
+		FormData("source", "<b>hi</b>").
+		FormData("fullscreen", "true").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+	require.True(t, stored())
+
+	tools := toolCapture{}
+	agentic.ApplicationHandler(tools)
+	set := tools["system_application_source_set"]
+	require.NotNil(t, set)
+
+	call := func(args map[string]any) {
+		req := mcp.CallToolRequest{}
+		req.Params.Name = "system_application_source_set"
+		args["application"] = strconv.FormatUint(app.ID, 10)
+		req.Params.Arguments = args
+		res, err := set(h.secCtx(), req)
+		require.NoError(t, err)
+		require.False(t, res.IsError, res.Content)
+	}
+
+	call(map[string]any{"old_string": "hi", "new_string": "hello"})
+	require.True(t, stored())
+
+	call(map[string]any{"old_string": "hello", "new_string": "hey", "fullscreen": false})
+	require.False(t, stored())
 }

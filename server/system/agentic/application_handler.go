@@ -428,6 +428,7 @@ func (h *applicationHandler) sourceSet(ctx context.Context, req mcp.CallToolRequ
 		meta.AskAutomations = app.SourceMeta.AskAutomations
 		meta.AskLinks = app.SourceMeta.AskLinks
 		meta.Links = app.SourceMeta.Links
+		meta.Fullscreen = app.SourceMeta.Fullscreen
 	}
 	if v, ok := toolkit.OptStr(args, "namespace"); ok {
 		meta.Namespace = v
@@ -474,6 +475,10 @@ func (h *applicationHandler) sourceSet(ctx context.Context, req mcp.CallToolRequ
 
 	if v, ok := toolkit.OptBool(args, "links"); ok {
 		meta.Links = v
+	}
+
+	if v, ok := toolkit.OptBool(args, "fullscreen"); ok {
+		meta.Fullscreen = v
 	}
 
 	if err = customapp.Resolve(ctx, meta); err != nil {

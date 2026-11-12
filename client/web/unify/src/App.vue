@@ -23,6 +23,7 @@
       <header>
         <ImpersonationBanner />
         <CTopbar
+          v-if="!topbarHidden"
           v-model:sidebar-expanded="expanded"
           :sidebar-disabled="sidebarDisabled"
           :settings="topbarSettings"
@@ -58,7 +59,7 @@
           </template>
         </CTopbar>
         <!-- Somebody else just wrote a resource a screen here has open. -->
-        <CLiveChangeStrip />
+        <CLiveChangeStrip v-if="!topbarHidden" />
       </header>
 
       <main id="app-main" class="relative flex-1 overflow-hidden">
@@ -244,6 +245,9 @@ const hasSidebar = computed(() => !!sidebarComponent.value)
 
 // The home button leads to the home application, like opening `/` does.
 const topbarHomeURL = computed(() => homeHref())
+
+// A section may leave a route without the topbar, where its own data says so.
+const topbarHidden = computed(() => !!activeSection.value?.topbarHidden?.(route))
 
 const topbarSettings = computed(() => ({
   ...$Settings.get('ui.topbar', {}),

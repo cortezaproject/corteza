@@ -9,7 +9,8 @@ export const declarationDiffers = (d = {}, meta = {}, { bound = false } = {}) =>
   (!bound && (d.namespace || '') !== (meta.namespace || '')) ||
   LISTS.some(k => (d[k] || []).join() !== (meta[k] || []).join()) ||
   ASKS.some(k => (d[k] || '') !== (meta[k] || '')) ||
-  !!d.links !== !!meta.links
+  !!d.links !== !!meta.links ||
+  !!d.fullscreen !== !!meta.fullscreen
 
 // What `applicationSourceSet` takes for a page and its declaration. The
 // declaration is sent whole: leaving it out would empty what the app may read.
@@ -20,6 +21,7 @@ export const sourcePayload = (applicationID, source, d = {}) => ({
   ...Object.fromEntries(LISTS.map(k => [k, d[k] || []])),
   ...Object.fromEntries(ASKS.map(k => [k, d[k] || ''])),
   links: !!d.links,
+  fullscreen: !!d.fullscreen,
 })
 
 // A custom application's page and declaration as an editor holds them: what

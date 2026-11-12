@@ -241,6 +241,7 @@ func (ctrl *Application) SourceSet(ctx context.Context, r *request.ApplicationSo
 		AskAutomations: r.AskAutomations,
 		AskLinks:       r.AskLinks,
 		Links:          r.Links,
+		Fullscreen:     r.Fullscreen,
 	}
 
 	if err = customapp.Resolve(ctx, meta); err != nil {

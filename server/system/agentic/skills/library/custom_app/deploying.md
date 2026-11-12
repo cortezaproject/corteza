@@ -9,7 +9,11 @@ When the user is happy with the preview:
    previewed), `namespace` and `modules` — the allowlist the bridge enforces, so
    a module missing here makes the app refuse its own data — plus `writes` if
    the page changes records, `deletes` if it deletes them, and `origins`,
-   `automations` and `chatbots` if it uses them.
+   `automations` and `chatbots` if it uses them. Asked for an app that fills
+   the whole window (a kiosk, a wall display), add `fullscreen: true`: its
+   page opens without @Human's topbar, so the person has no app menu or
+   profile menu there, and the page gives its own way out where one is
+   needed (`human.navigate` to Home, say).
 3. Compare the returned `size` and `hash` with what you sent, then give the user
    the returned `url`.
 

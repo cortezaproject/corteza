@@ -260,6 +260,11 @@ type (
 		//
 		// Whether the viewer is warned before a link in the app opens another site — always (the default) or never
 		AskLinks string
+
+		// Fullscreen POST parameter
+		//
+		// Whether the app opens without the topbar, over the whole window — off (the default) keeps the topbar
+		Fullscreen bool
 	}
 
 	ApplicationBridge struct {
@@ -1116,6 +1121,7 @@ func (r ApplicationSourceSet) Auditable() map[string]interface{} {
 		"askAutomations": r.AskAutomations,
 		"links":          r.Links,
 		"askLinks":       r.AskLinks,
+		"fullscreen":     r.Fullscreen,
 	}
 }
 
@@ -1189,6 +1195,11 @@ func (r ApplicationSourceSet) GetAskLinks() string {
 	return r.AskLinks
 }
 
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationSourceSet) GetFullscreen() bool {
+	return r.Fullscreen
+}
+
 // Fill processes request and fills internal variables
 func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 
@@ -1254,6 +1265,13 @@ func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["askLinks"]; ok && len(val) > 0 {
 				r.AskLinks, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["fullscreen"]; ok && len(val) > 0 {
+				r.Fullscreen, err = payload.ParseBool(val[0]), nil
 				if err != nil {
 					return err
 				}
@@ -1354,6 +1372,13 @@ func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["askLinks"]; ok && len(val) > 0 {
 			r.AskLinks, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["fullscreen"]; ok && len(val) > 0 {
+			r.Fullscreen, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}

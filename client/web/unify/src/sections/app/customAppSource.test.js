@@ -32,7 +32,15 @@ describe('a custom app page as an editor holds it', () => {
       askAutomations: '',
       askLinks: '',
       links: false,
+      fullscreen: false,
     })
+  })
+
+  it('counts switching full screen as a change, and sends it', () => {
+    expect(declarationDiffers({ fullscreen: true }, {})).toBe(true)
+    expect(declarationDiffers({ fullscreen: false }, {})).toBe(false)
+    expect(declarationDiffers({ fullscreen: true }, { fullscreen: true })).toBe(false)
+    expect(sourcePayload('9', '<p/>', { fullscreen: true }).fullscreen).toBe(true)
   })
 
   it('loads the stored page, counts an edit as a change, and saves it', async () => {

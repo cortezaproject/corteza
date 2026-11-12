@@ -177,6 +177,7 @@ func (h *applicationHandler) register() {
 			mcp.WithString("ask_automations", mcp.Enum("once", "always", "never"), mcp.Description(`When the viewer is asked before the app runs a workflow or TAQ: "once" per open page (the default), "always" before every run, or "never". Omit in patch mode to keep the stored setting.`)),
 			mcp.WithBoolean("links", mcp.Description(`Whether links in the app can be clicked: true opens a full https://, http://, mailto: or tel: link, and human.open(url), as the viewer would expect; false (the default) leaves every link doing nothing, so a page with such a link, or calling human.open, is refused. Omit in patch mode to keep the stored setting.`)),
 			mcp.WithString("ask_links", mcp.Enum("always", "never"), mcp.Description(`With links on, whether the viewer is warned before a link in the app, or human.open(url), opens another site in a new tab: "always" (the default) or "never". Mail and phone links and links to @Human itself never warn. Omit in patch mode to keep the stored setting.`)),
+			mcp.WithBoolean("fullscreen", mcp.Description(`Whether the app opens without @Human's topbar, over the whole window: true leaves the viewer no app menu, search or profile menu on the page, so the app gives its own way out (a human.navigate or a link) where one is needed; false (the default) keeps the topbar. Omit in patch mode to keep the stored setting.`)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),

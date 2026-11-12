@@ -16,6 +16,7 @@ tests:
   - client/web/unify/src/sections/app/bridge.test.js
   - client/web/unify/src/sections/app/remote.test.js
   - client/web/unify/src/sections/app/publicAccess.test.js
+  - client/web/unify/src/sections/app/fullscreen.test.js
   - client/web/unify/e2e/sections/app/public.spec.ts
   - client/web/unify/e2e/sections/app/app.spec.ts
   - client/web/unify/e2e/sections/app/gotchas.spec.ts
@@ -48,12 +49,11 @@ not contain them.
 
 ## Contract (section values declared by index.js)
 
-- `id: 'app'`; one route `app` at `/app/:applicationID`, tagged
-  `meta.section: 'app'`.
-- `app: null` at the section level: the section is not gated by one registry
-  application. The route guard asks `canAccessApplication` on the application
-  named in the route instead (see Access).
-- `sidebar: null`; the app owns the whole content area.
+- `id: 'app'`; one route `app` at `/app/:applicationID`, `meta.section: 'app'`.
+- `app: null`: no one registry application gates the section; the route guard
+  asks `canAccessApplication` on the one the route names (see Access).
+- `sidebar: null`; the app owns the whole content area, and the topbar's place
+  too where `topbarHidden(route)` (`fullscreen.js`) finds `fullscreen` declared.
 
 ## Access
 
@@ -162,6 +162,7 @@ application in `sourceMeta`, a Custom block in its options, both set with
   nothing) is the default, and every link then does nothing.
 - `askLinks` — with links on, whether the viewer is warned before a link opens
   another site: `always` (stored as nothing, the default) or `never`.
+- `fullscreen` — an application's page opens without the topbar; off by default.
 - A Custom block's `params` — the author's settings, read as
   `human.context().params`, so one page serves several blocks.
 

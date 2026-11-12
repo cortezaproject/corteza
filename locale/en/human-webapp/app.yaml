@@ -86,6 +86,9 @@ declaration:
   allowLinksDescription: Links open in a new tab. When off, clicking a link does nothing.
   warnLinks: Warn before leaving
   warnLinksDescription: Shows the address and asks before another site opens.
+  display: Display
+  fullscreen: Open full screen
+  fullscreenDescription: Hides the {'@'}Human top bar so the app fills the window. The app must offer its own way back.
   origins: Other places it may load from
   originsDescription: 'Exact https origins, such as https://cdn.jsdelivr.net, to load scripts, styles, fonts and images from besides cdnjs. Google Fonts also needs https://fonts.gstatic.com. List only places you trust; outside APIs stay blocked.'
 state:

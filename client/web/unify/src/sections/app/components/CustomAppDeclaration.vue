@@ -158,6 +158,18 @@
     </CFormSection>
   </CFormGroup>
 
+  <CFormGroup v-if="application" :label="$t('app.declaration.display')" class="md:col-span-2">
+    <CFormSection :columns="2">
+      <CInputToggleCard
+        v-model="fullscreen"
+        :label="$t('app.declaration.fullscreen')"
+        :description="$t('app.declaration.fullscreenDescription')"
+        :disabled="disabled"
+        data-test-id="custom-fullscreen"
+      />
+    </CFormSection>
+  </CFormGroup>
+
   <CFormGroup
     :label="$t('app.declaration.origins')"
     :description="$t('app.declaration.originsDescription')"
@@ -225,6 +237,8 @@ const props = defineProps({
   // A namespace the page is bound to ({namespaceID, slug}): no picker is shown
   // and the modules are this namespace's.
   namespace: { type: Object, default: null },
+  // An application's own page, which may open over the whole window.
+  application: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -338,6 +352,9 @@ const links = ref(false)
 const warnLinks = ref(true)
 const storedLinks = value => (value === 'never' ? 'never' : '')
 
+// Whether the application opens without the topbar.
+const fullscreen = ref(false)
+
 const moduleOf = id => modules.value.find(m => m.moduleID === id)
 const handleOf = id => moduleOf(id)?.handle || ''
 
@@ -363,6 +380,7 @@ function current() {
     ...Object.fromEntries(ASK_KEYS.map(k => [k, stored(ask.value[k])])),
     askLinks: warnLinks.value ? '' : 'never',
     links: links.value,
+    ...(props.application ? { fullscreen: fullscreen.value } : {}),
   }
 }
 
@@ -376,7 +394,8 @@ const same = (a = {}, b = {}) =>
   (a.chatbots || []).join() === (b.chatbots || []).join() &&
   ASK_KEYS.every(k => stored(a[k]) === stored(b[k])) &&
   storedLinks(a.askLinks) === storedLinks(b.askLinks) &&
-  !!a.links === !!b.links
+  !!a.links === !!b.links &&
+  !!a.fullscreen === !!b.fullscreen
 
 // Filling the pickers from the value moves them too; nothing is emitted until
 // that is done, so an editor opens clean.
@@ -416,6 +435,7 @@ watch(chatbots, publish)
 watch(ask, publish, { deep: true })
 watch(warnLinks, publish)
 watch(links, publish)
+watch(fullscreen, publish)
 
 async function onNamespaceChange(id) {
   moduleIDs.value = []
@@ -448,6 +468,7 @@ async function fill(meta = {}) {
     ask.value = Object.fromEntries(ASK_KEYS.map(k => [k, meta[k] || 'once']))
     warnLinks.value = meta.askLinks !== 'never'
     links.value = !!meta.links
+    fullscreen.value = !!meta.fullscreen
 
     if (!props.namespace && !meta.namespace) return
 

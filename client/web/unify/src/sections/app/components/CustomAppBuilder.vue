@@ -15,7 +15,12 @@
     </div>
 
     <CFormSection :columns="2">
-      <CustomAppDeclaration v-model="declaration" :namespace="namespace" :disabled="!editable" />
+      <CustomAppDeclaration
+        v-model="declaration"
+        :namespace="namespace"
+        :disabled="!editable"
+        application
+      />
 
       <CFormGroup :label="$t('system.applications.editor.custom.size')">
         <span class="text-sm">{{ sizeLabel }} · {{ updatedLabel }}</span>

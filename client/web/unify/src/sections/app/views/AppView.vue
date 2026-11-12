@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="#topbar-title" defer>
+  <Teleport v-if="!hidesTopbar" to="#topbar-title" defer>
     <TopbarTile v-if="application" v-bind="topbarTile" />
     <span>{{ appTitle || application?.name || $t('app.title') }}</span>
   </Teleport>
@@ -45,6 +45,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import PrivacyNoticeGate from '@/components/PrivacyNoticeGate.vue'
 import CustomAppFrame from '../components/CustomAppFrame.vue'
+import { appHidesTopbar } from '../fullscreen'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { appIconMap } from '@/utils/appIcons'
 
@@ -56,6 +57,9 @@ const route = useRoute()
 const $SystemAPI = inject('$SystemAPI')
 
 const applicationsStore = useApplicationsStore()
+
+// A full-screen application has no topbar to put its title in.
+const hidesTopbar = computed(() => appHidesTopbar(route, applicationsStore.appForPath))
 
 const loading = ref(true)
 const problem = ref('')

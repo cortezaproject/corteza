@@ -3726,6 +3726,7 @@ export default class System {
       askAutomations,
       links,
       askLinks,
+      fullscreen,
     } = (a as KV) || {}
     if (!applicationID) {
       throw Error('field applicationID is empty')
@@ -3754,6 +3755,7 @@ export default class System {
       askAutomations,
       links,
       askLinks,
+      fullscreen,
     }
     return this.api()
       .request(cfg)

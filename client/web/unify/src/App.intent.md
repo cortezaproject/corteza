@@ -20,7 +20,7 @@ from the section's declaration — App.vue must know no section specifics.
 
 ## UX capabilities
 
-- Topbar (app menu, search when discovery enabled, the assistant's drawer button while the Assistant application opens (`sections/assistant/access.js`), profile menu incl. Reminders with its open count and section-contributed items, theme switch).
+- Topbar (app menu, search when discovery enabled, the assistant's drawer button while the Assistant application opens (`sections/assistant/access.js`), profile menu incl. Reminders with its open count and section-contributed items, theme switch). Left out, with the live-change strip, on a route the active section's `topbarHidden(route)` names; the impersonation banner stays.
 - Branding follows the theme: the loader logo and the chrome read `useBrandLogo` against the app's current theme; the tab icon and desktop-notification icon read it against the OS colour scheme (`useOsColorScheme`), because the browser draws those on its own chrome.
 - Per-section left sidebar: only when the section declares one; expand state remembered per section in localStorage, first visit uses `sidebarExpandedByDefault`; routes opt out via `meta.hideSidebar`.
 - Global overlays: app-list sidebar, notifications, reminders (panel and due cards, `src/reminders/`), agent sidebar (only while the Assistant opens), workflow prompts, permissions dialog, toasts, confirm dialog.
@@ -34,5 +34,5 @@ from the section's declaration — App.vue must know no section specifics.
 
 ## When changing this
 
-- Section adaptation goes through the section object (`sidebar`, `topbar`, `profileItems`, `agentContext`) — never branch on section ids here.
+- Section adaptation goes through the section object (`sidebar`, `topbar`, `topbarHidden`, `profileItems`, `agentContext`) — never branch on section ids here.
 - `currentWebapp` (route.meta.section) drives workflow-prompt visibility parity with the old standalone apps.

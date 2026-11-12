@@ -86,3 +86,33 @@ test('an application that is not a custom one is refused, and going from one cus
   await expect(page.locator('#topbar-title')).not.toHaveText(firstTitle)
   await expect(page.locator('iframe[srcdoc]')).toBeVisible()
 })
+
+// A page that declares full screen opens without the topbar, its frame at the
+// top of the window; switched off again, the topbar is back.
+test('a custom application declared full screen opens without the topbar', async ({
+  page,
+  api,
+}) => {
+  const applicationID = apps[1]
+  const declare = (fullscreen: boolean) =>
+    api.system('applicationSourceSet', {
+      applicationID,
+      source: SOURCE(`e2e-app-second-${STAMP}`),
+      fullscreen,
+    })
+
+  await declare(true)
+  try {
+    await page.goto(`/app/${applicationID}`)
+    await expect(appFrame(page).locator('#hello')).toBeVisible()
+    await expect(page.locator('#topbar-title')).toHaveCount(0)
+    const box = await page.locator('iframe[srcdoc]').first().boundingBox()
+    expect(box?.y).toBe(0)
+  } finally {
+    await declare(false)
+  }
+
+  await page.reload()
+  await expect(appFrame(page).locator('#hello')).toBeVisible()
+  await expect(page.locator('#topbar-title')).toBeVisible()
+})
