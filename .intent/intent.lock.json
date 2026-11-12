@@ -1182,7 +1182,7 @@
       "t": "2026-08-28"
     },
     "client/web/unify/src/sections/agentic/views/Editor.vue": {
-      "h": "6a7518b34d2b",
+      "h": "eaebada5e4a8",
       "doc": "client/web/unify/src/sections/agentic/views/Editor.intent.md",
       "t": "2026-11-12"
     },
@@ -5467,9 +5467,9 @@
       "t": "2026-10-26"
     },
     "lib/vue/src/components/input/CInputLLM.vue": {
-      "h": "31e5d6b36421",
+      "h": "dc3dfa2dc8bd",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-26"
+      "t": "2026-11-12"
     },
     "lib/vue/src/components/input/CInputLocation.vue": {
       "h": "50d03b0ba64f",

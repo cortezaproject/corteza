@@ -466,9 +466,7 @@
                 <CInputLLM
                   id="provider"
                   v-model="agent.execution.model.llmProviderID"
-                  resolve-sole
                   @update:model-value="revalidateField('llmProvider')"
-                  @resolved="onProviderResolved"
                   @loaded="count => (providerCount = count)"
                   :disabled="!canEdit"
                 >
@@ -518,7 +516,7 @@
                 <CInputModel
                   id="model"
                   v-model="agent.execution.model.model"
-                  :llmProviderID="effectiveProviderID"
+                  :llmProviderID="providerID"
                   @update:model-value="revalidateField('llmModel')"
                   :disabled="!canEdit"
                 />
@@ -1312,21 +1310,12 @@ const initialValues = computed(() => ({
   systemPrompt: agent.value?.behavior?.systemPrompt || '',
 }))
 
-// The provider the agent will actually run on: the one it names, or — when it
-// names none and the instance has exactly one — that one. Held apart from the
-// agent so standing in for a choice never writes to the resource or marks the
-// form edited; the server resolves the same way when the field is left empty.
-const resolvedProviderID = ref('')
-
-const effectiveProviderID = computed(() => {
+// The provider the agent names; empty when it names none, which the server
+// refuses to run.
+const providerID = computed(() => {
   const named = agent.value?.execution?.model?.llmProviderID
-  if (named && named !== '0') return named
-  return resolvedProviderID.value
+  return named && named !== '0' ? named : ''
 })
-
-function onProviderResolved(llmProviderID) {
-  resolvedProviderID.value = llmProviderID || ''
-}
 
 const resolver = ref(({ values }) => {
   const errors = {}
@@ -1338,11 +1327,12 @@ const resolver = ref(({ values }) => {
   }
   // Provider/model selects are severed from form binding (novalidate), so
   // their values come from the agent itself, not from form values.
-  if (isSystem.value) return { errors }
-  const { model } = agent.value?.execution?.model || {}
-  if (!effectiveProviderID.value) {
+  if (!providerID.value) {
     errors.llmProvider = [{ message: t('agent.editor.provider.required') }]
   }
+  // A shipped agent with no model runs on its provider's default model.
+  if (isSystem.value) return { errors }
+  const { model } = agent.value?.execution?.model || {}
   if (!model || model.trim().length === 0) {
     errors.llmModel = [{ message: t('agent.editor.model.required') }]
   }

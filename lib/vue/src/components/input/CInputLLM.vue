@@ -52,20 +52,11 @@ const props = defineProps({
     type: String,
     default: null,
   },
-  // Show the instance's only provider when nothing is chosen. The server runs
-  // an agent on the sole configured provider when it names none, so a blank
-  // select here would say the agent has no model to run on when it has one.
-  resolveSole: {
-    type: Boolean,
-    default: false,
-  },
 })
 
-// 'resolved' reports the provider being stood in for. It is deliberately not
-// 'update:modelValue': nothing was chosen, so nothing should be written to the
-// resource or mark the form edited. 'loaded' reports how many providers can
-// be chosen, once the list has come back; a failed list reports nothing.
-const emit = defineEmits(['update:modelValue', 'resolved', 'loaded'])
+// 'loaded' reports how many providers can be chosen, once the list has come
+// back; a failed list reports nothing.
+const emit = defineEmits(['update:modelValue', 'loaded'])
 
 const $SystemAPI = inject('$SystemAPI')
 
@@ -100,11 +91,6 @@ async function fetchProviders() {
       .filter(p => !p.deletedAt && p.status === 'active' && !p.isGuard)
       .sort((a, b) => (getOptionLabel(a) || '').localeCompare(getOptionLabel(b) || ''))
     emit('loaded', options.value.length)
-
-    if (props.resolveSole && !selectedProvider.value && options.value.length === 1) {
-      selectedProvider.value = options.value[0]
-      emit('resolved', options.value[0].llmProviderID)
-    }
   } catch (e) {
     if (e?.message !== 'canceled') {
       options.value = []
@@ -153,10 +139,6 @@ watch(
       loadProviderById(newVal)
     } else if (!newVal || newVal === '0') {
       selectedProvider.value = null
-      if (props.resolveSole && options.value.length === 1) {
-        selectedProvider.value = options.value[0]
-        emit('resolved', options.value[0].llmProviderID)
-      }
     }
   },
   { immediate: true },

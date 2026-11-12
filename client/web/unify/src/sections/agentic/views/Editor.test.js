@@ -164,7 +164,12 @@ async function mountEditor({
       provide: {
         $SystemAPI: api,
         $AutomationAPI: automation,
-        $toast: { toastDanger: vi.fn(), toastSuccess: vi.fn(), toastErrorHandler: () => vi.fn() },
+        $toast: {
+          toastDanger: vi.fn(),
+          toastSuccess: vi.fn(),
+          toastWarning: vi.fn(),
+          toastErrorHandler: () => vi.fn(),
+        },
       },
       mocks: { $t: k => k },
       stubs: {
@@ -539,5 +544,46 @@ describe('Chat', () => {
 
     expect(s.agentChatStore.getConversation('7').conversationID).toBe('c2')
     expect(s.inspected.systemPrompt).toBe('Be brief.')
+  })
+})
+
+describe('Provider', () => {
+  const unnamed = (extra = {}) =>
+    agentRecord({
+      execution: { model: { llmProviderID: '0', model: '' }, limits: {} },
+      ...extra,
+    })
+  const shipped = () =>
+    unnamed({ meta: { short: 'Helper', system: 'human_assistant', sidebarRoles: [] } })
+
+  async function submit(w) {
+    api.agentUpdate = vi.fn(async a => a)
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    await flushPromises()
+  }
+
+  it('shows the provider the agent names and nothing in its place when it names none', async () => {
+    const w = await mountEditor({ agent: shipped() })
+    const input = w.findComponent({ name: 'CInputLLM' })
+    expect(input.vm.$attrs.modelValue).toBe('0')
+    expect(input.vm.$attrs).not.toHaveProperty('resolveSole')
+    expect(input.vm.$attrs).not.toHaveProperty('resolve-sole')
+    expect(w.findComponent({ name: 'CInputModel' }).vm.$attrs.llmProviderID).toBe('')
+  })
+
+  it('refuses to save a shipped agent naming no provider', async () => {
+    const w = await mountEditor({ agent: shipped() })
+    await submit(w)
+    expect(api.agentUpdate).not.toHaveBeenCalled()
+    expect(w.text()).toContain('agent.editor.provider.required')
+  })
+
+  it('saves a shipped agent naming a provider and no model', async () => {
+    const a = shipped()
+    a.execution.model.llmProviderID = '5'
+    const w = await mountEditor({ agent: a })
+    await submit(w)
+    expect(api.agentUpdate).toHaveBeenCalledTimes(1)
   })
 })
