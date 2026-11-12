@@ -81,6 +81,10 @@ func (svc *knowledgeBase) beforeDelete(ctx context.Context, res *types.Knowledge
 // record), the original service checks access on the incoming `upd`, copies the
 // existing audit fields ONTO `upd`, and persists `upd` itself.
 func (svc *knowledgeBase) onUpdate(ctx context.Context, s store.Storer, upd, res *types.KnowledgeBase, aProps *knowledgeBaseActionProps, _ func() error, _ func() error) error {
+	// the owning project is set at create and never moves; access is checked
+	// against it
+	upd.ProjectID = res.ProjectID
+
 	if !svc.ac.CanUpdateKnowledgeBase(ctx, upd) {
 		return KnowledgeBaseErrNotAllowedToUpdate()
 	}
@@ -90,8 +94,6 @@ func (svc *knowledgeBase) onUpdate(ctx context.Context, s store.Storer, upd, res
 	upd.CreatedAt = res.CreatedAt
 	upd.CreatedBy = res.CreatedBy
 	upd.DeletedAt = res.DeletedAt
-	// the owning project is set at create and never moves
-	upd.ProjectID = res.ProjectID
 
 	if err := store.UpdateKnowledgeBase(ctx, s, upd); err != nil {
 		return err

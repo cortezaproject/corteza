@@ -210,6 +210,7 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.True(t, can(builder, "update", agent), "and changes what it holds")
 	require.False(t, can(approver, "build", ours), "an approver does not build")
 	require.False(t, can(approver, "update", agent))
+	require.False(t, can(builder, "update", &types.Agent{ID: 6}), "an agent read without its project is nobody's to build")
 	require.False(t, can(builder, "build", theirs), "nor does a builder in somebody else's project")
 
 	// A Build kind is read by the readers of its sections, and built by the

@@ -225,6 +225,11 @@ func agentAccessErr(err error) error {
 // incoming resource), the name check, the stale guard, the Revision bump and
 // the whole-record persistence live here.
 func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.Agent, aProps *agentActionProps, _ func() error, _ func() error) error {
+	// ProjectID is set at create and isn't part of the update payload; the
+	// existing owning project is kept so an update never unlinks the agent
+	// from it, and access is checked against it.
+	upd.ProjectID = res.ProjectID
+
 	if !svc.ac.CanUpdateAgent(ctx, upd) {
 		return AgentErrNotAllowedToUpdate()
 	}
@@ -242,11 +247,6 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 	if err := svc.checkChatbotRunAs(ctx, s, upd, res); err != nil {
 		return err
 	}
-
-	// ProjectID is set at create and isn't part of the update payload; the
-	// existing owning project is kept so an update never unlinks the agent
-	// from it, and the access references are checked against it.
-	upd.ProjectID = res.ProjectID
 
 	if err := ValidateAgentAccess(ctx, agentToolRegistry(), upd); err != nil {
 		return agentAccessErr(err)

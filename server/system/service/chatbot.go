@@ -93,6 +93,11 @@ func (svc *chatbot) onCreate(ctx context.Context, new *types.Chatbot) (err error
 }
 
 func (svc *chatbot) onUpdate(ctx context.Context, s store.Storer, upd, c *types.Chatbot, aProps *chatbotActionProps, _ func() error, _ func() error) error {
+	// ProjectID is set at create and isn't part of the update payload; the
+	// existing owning project is kept so an update never unlinks the chatbot
+	// from it, and access is checked against it.
+	upd.ProjectID = c.ProjectID
+
 	if !svc.ac.CanUpdateChatbot(ctx, upd) {
 		return ChatbotErrNotAllowedToUpdate()
 	}
@@ -113,10 +118,6 @@ func (svc *chatbot) onUpdate(ctx context.Context, s store.Storer, upd, c *types.
 	upd.CreatedBy = c.CreatedBy
 	upd.DeletedAt = c.DeletedAt
 	upd.DeletedBy = c.DeletedBy
-	// ProjectID is set at create and isn't part of the update payload; preserve
-	// the existing owning project so an update never unlinks the chatbot from it
-	// (otherwise it would vanish from the project-scoped resource graph).
-	upd.ProjectID = c.ProjectID
 
 	if err := prepareChatbotOnUpdate(ctx, s, upd, c); err != nil {
 		return err
