@@ -201,7 +201,7 @@ import { useAgentTurn } from '../../composables/useAgentTurn'
 import CChatMessages from './CChatMessages.vue'
 import CIconTile from '../card/CIconTile.vue'
 import { RESOURCE_KINDS } from '../../utils/resourceKinds'
-import { sidebarAgents } from './sidebarAgents'
+import { loadSidebarAgents } from './sidebarAgents'
 import CConversationList from './CConversationList.vue'
 import type { AgentChatTranslations } from './translations'
 import { applyRunEvent, newRun, noticeMessage, toChatMessages } from './chatRun'
@@ -325,10 +325,7 @@ async function fetchAvailableAgents() {
       return
     }
 
-    const res = await $SystemAPI.agentList({ limit: 0 })
-    const allAgents = res.set || []
-
-    agentStore.setAvailableAgents(sidebarAgents(allAgents, $Auth?.user?.roles || []))
+    agentStore.setAvailableAgents(await loadSidebarAgents($SystemAPI, $Auth?.user))
   } catch {
     // silent
   }

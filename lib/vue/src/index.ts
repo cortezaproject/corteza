@@ -174,7 +174,7 @@ export {
   useConversationList,
 } from './components'
 export type { AgentChatTranslations } from './components/agent/translations'
-export { sidebarAgents } from './components/agent/sidebarAgents'
+export { sidebarAgents, loadSidebarAgents } from './components/agent/sidebarAgents'
 
 // Expression inputs: scope building for CInputExpression / CExpressionHint,
 // both registered globally by PrimeVueComponentsPlugin.

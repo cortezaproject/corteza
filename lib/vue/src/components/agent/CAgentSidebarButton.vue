@@ -30,7 +30,7 @@ import { useI18n } from 'vue-i18n'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 import { openTint } from '../../utils/resourceKinds'
-import { sidebarAgents } from './sidebarAgents'
+import { loadSidebarAgents } from './sidebarAgents'
 
 const { t } = useI18n()
 const tooltipText = computed(() =>
@@ -54,9 +54,7 @@ onMounted(async () => {
   if (agentStore.availableAgents.length > 0) return // Already loaded
 
   try {
-    const res = await $SystemAPI.agentList({ limit: 0 })
-    const allAgents = res.set || []
-    agentStore.setAvailableAgents(sidebarAgents(allAgents, $Auth.user?.roles || []))
+    agentStore.setAvailableAgents(await loadSidebarAgents($SystemAPI, $Auth.user))
   } catch {
     // silent
   }

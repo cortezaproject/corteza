@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { sidebarAgents } from './sidebarAgents'
+import { describe, expect, it, vi } from 'vitest'
+import { loadSidebarAgents, sidebarAgents } from './sidebarAgents'
 
 const agent = (id: string, meta: any, status = 'active') => ({ agentID: id, status, meta })
 
@@ -27,5 +27,39 @@ describe('sidebarAgents', () => {
     const all = [agent('sales', { sidebarRoles: ['5'] })]
     expect(sidebarAgents(all, ['5'])).toHaveLength(1)
     expect(sidebarAgents(all, ['6'])).toHaveLength(0)
+  })
+
+  it('offers a bypass role holder every agent offered to anyone', () => {
+    const all = [agent('sales', { sidebarRoles: ['5'] }), agent('custom', {})]
+    expect(sidebarAgents(all, ['2'])).toHaveLength(0)
+    expect(sidebarAgents(all, ['7'], true).map(a => a.agentID)).toEqual(['sales'])
+  })
+})
+
+describe('loadSidebarAgents', () => {
+  const agents = { set: [agent('sales', { sidebarRoles: ['5'] })] }
+  const user = { userID: '42', roles: ['7'] }
+
+  it("asks which of the person's roles bypass, and offers every agent when one does", async () => {
+    const roleList = vi.fn().mockResolvedValue({ set: [{ roleID: '7', isBypass: true }] })
+    const out = await loadSidebarAgents({ agentList: async () => agents, roleList }, user)
+    expect(roleList).toHaveBeenCalledWith({ memberID: '42', limit: 0 })
+    expect(out).toHaveLength(1)
+  })
+
+  it("offers only the agents for the person's roles when none bypasses", async () => {
+    const roleList = async () => ({ set: [{ roleID: '7', isBypass: false }] })
+    expect(await loadSidebarAgents({ agentList: async () => agents, roleList }, user)).toHaveLength(
+      0,
+    )
+  })
+
+  it('takes someone who may not list roles as holding no bypass role', async () => {
+    const roleList = async () => {
+      throw new Error('not allowed to list roles')
+    }
+    expect(await loadSidebarAgents({ agentList: async () => agents, roleList }, user)).toHaveLength(
+      0,
+    )
   })
 })

@@ -219,7 +219,7 @@
 import {
   CONCERN_HUES,
   components,
-  sidebarAgents,
+  loadSidebarAgents,
   resolveAppUrl,
   hue,
   makeAgentChatTranslations,
@@ -388,8 +388,7 @@ async function ask(text = question.value) {
 async function loadAgents() {
   if (agentStore.availableAgents.length) return
   try {
-    const res = await $SystemAPI.agentList({ limit: 0 })
-    agentStore.setAvailableAgents(sidebarAgents(res?.set || [], $Auth?.user?.roles || []))
+    agentStore.setAvailableAgents(await loadSidebarAgents($SystemAPI, $Auth?.user))
   } catch {
     // no agents: the Ask box still queues, and the chat says none is available
   }
