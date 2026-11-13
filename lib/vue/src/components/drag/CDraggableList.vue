@@ -151,4 +151,10 @@ body.c-dragging {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* While a row is held the hand stays closed over whatever it passes. */
+body.c-dragging,
+body.c-dragging * {
+  cursor: grabbing !important;
+}
 </style>
