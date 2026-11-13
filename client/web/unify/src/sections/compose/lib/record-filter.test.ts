@@ -274,6 +274,35 @@ describe('lib/record-filter', () => {
       ])
       expect(sql).toBe("(((A = '1') OR (B = '2')))")
     })
+
+    // A row that builds to nothing (a reference path with no value) is left
+    // out; the row after it still joins the AND group the left-out row opened,
+    // not the row before it with its own OR
+    it('keeps the AND of a row it leaves out', () => {
+      const pathOperators = () => ['=', 'LIKE']
+      const sql = getRecordListFilterSql(
+        [
+          { ...field('Name', 'x'), condition: '' },
+          { name: 'account.status', kind: 'String', value: '', operator: 'LIKE', condition: 'AND' },
+          { ...field('Status', 'a'), condition: 'OR' },
+        ],
+        pathOperators,
+      )
+      expect(sql).toBe("((Name = 'x') AND (Status = 'a'))")
+    })
+
+    it('keeps an OR row after a left-out OR row in its group', () => {
+      const pathOperators = () => ['=', 'LIKE']
+      const sql = getRecordListFilterSql(
+        [
+          { ...field('Name', 'x'), condition: '' },
+          { name: 'account.status', kind: 'String', value: '', operator: 'LIKE', condition: 'OR' },
+          { ...field('Status', 'a'), condition: 'OR' },
+        ],
+        pathOperators,
+      )
+      expect(sql).toBe("(((Name = 'x') OR (Status = 'a')))")
+    })
   })
 
   describe('queryToFilter', () => {

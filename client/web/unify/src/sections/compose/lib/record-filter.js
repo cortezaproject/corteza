@@ -66,24 +66,32 @@ export function getRecordListFilterSql(filter, pathOperators = noPathOperators) 
   let query = ''
 
   let existsPreviousElement = false
+  // The AND of a row left out, which the next row takes over so it does not
+  // join the row before with its own OR
+  let carriedAnd = false
 
   filter.forEach(f => {
-    if (f.name && f.operator) {
-      const fieldFilter = compose.isFieldPath(f.name)
-        ? pathOperators(f.name).includes(f.operator)
-          ? getPathFilter(f.name, f.kind, f.value, f.operator)
-          : undefined
-        : getFieldFilter(f.name, f.kind, f.value, f.operator)
+    const fieldFilter =
+      f.name && f.operator
+        ? compose.isFieldPath(f.name)
+          ? pathOperators(f.name).includes(f.operator)
+            ? getPathFilter(f.name, f.kind, f.value, f.operator)
+            : undefined
+          : getFieldFilter(f.name, f.kind, f.value, f.operator)
+        : undefined
 
-      if (fieldFilter) {
-        if (existsPreviousElement) {
-          query += ` ${f.condition} `
-        }
-
-        query += fieldFilter
-        existsPreviousElement = true
-      }
+    if (!fieldFilter) {
+      if (existsPreviousElement && f.condition === 'AND') carriedAnd = true
+      return
     }
+
+    if (existsPreviousElement) {
+      query += ` ${carriedAnd ? 'AND' : f.condition} `
+    }
+
+    query += fieldFilter
+    existsPreviousElement = true
+    carriedAnd = false
   })
 
   // Clean up query by grouping OR conditions and trimming whitespace
