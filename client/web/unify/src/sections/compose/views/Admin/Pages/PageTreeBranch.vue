@@ -13,7 +13,7 @@
       :class="{ 'page-node-carried': tree.carriedKey.value === node.key }"
     >
       <div
-        class="page-row group relative inline-flex items-center gap-3 w-fit min-w-56 max-w-full border rounded-md bg-[var(--p-content-background)] transition-colors hover:bg-emphasis cursor-pointer pl-3 pr-1 py-2"
+        class="page-row group relative inline-flex items-center gap-3 w-fit min-w-0 sm:min-w-56 max-w-full border rounded-md bg-[var(--p-content-background)] transition-colors hover:bg-emphasis cursor-pointer pl-3 pr-1 py-2"
         data-test-id="page-tree-node"
         :data-key="node.key"
         :data-parent="parentId"
@@ -78,7 +78,7 @@
           text
           severity="secondary"
           size="small"
-          class="shrink-0 ml-auto opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          class="shrink-0 ml-auto opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
           :aria-label="$t('general.label.actions')"
           data-test-id="page-tree-actions"
           @click.stop="tree.showActionsMenu($event, node.data)"
