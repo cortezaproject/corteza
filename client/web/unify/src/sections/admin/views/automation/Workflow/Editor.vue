@@ -248,6 +248,9 @@ async function handleSubmit({ valid }) {
       enabled: workflow.value.enabled,
       meta: workflow.value.meta,
       labels: workflow.value.labels,
+      runAs: workflow.value.runAs,
+      ownedBy: workflow.value.ownedBy,
+      keepSessions: workflow.value.keepSessions,
     }
 
     if (isEdit.value) {
