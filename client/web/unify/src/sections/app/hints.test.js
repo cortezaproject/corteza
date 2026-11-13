@@ -7,6 +7,7 @@ import yaml from 'js-yaml'
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { html } from '@codemirror/lang-html'
+import { ensureSyntaxTree } from '@codemirror/language'
 import { CompletionContext } from '@codemirror/autocomplete'
 import { BRIDGE_SCRIPT } from './bridge'
 import {
@@ -146,12 +147,15 @@ describe('suggestAt', () => {
 })
 
 describe('bridgeAssist in an editor', () => {
-  const stateFor = (text, declared = {}) =>
-    EditorState.create({
+  const stateFor = (text, declared = {}) => {
+    const state = EditorState.create({
       doc: text.replace('|', ''),
       selection: { anchor: text.indexOf('|') },
       extensions: [html(), bridgeAssist(t, () => declared)],
     })
+    ensureSyntaxTree(state, state.doc.length, 5000)
+    return state
+  }
 
   const complete = async (text, declared) => {
     const state = stateFor(text, declared)
