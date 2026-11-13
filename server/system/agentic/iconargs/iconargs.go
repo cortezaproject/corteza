@@ -22,7 +22,7 @@ var Icons = []string{
 	"pi pi-home", "pi pi-folder", "pi pi-database", "pi pi-table", "pi pi-th-large", "pi pi-list",
 	"pi pi-chart-bar", "pi pi-shopping-cart", "pi pi-wallet", "pi pi-ticket", "pi pi-check-square",
 	"pi pi-list-check", "pi pi-building", "pi pi-building-columns", "pi pi-map-marker", "pi pi-flag", "pi pi-lock", "pi pi-sun",
-	"pi pi-window-maximize",
+	"pi pi-window-maximize", "pi pi-sign-in", "pi pi-server", "pi pi-id-card",
 }
 
 // Colors are the palette hues an item's tile can take (lib/vue HUE_NAMES).

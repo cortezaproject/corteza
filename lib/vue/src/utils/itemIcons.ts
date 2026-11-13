@@ -49,6 +49,9 @@ export const ITEM_ICONS = [
   'pi pi-lock',
   'pi pi-sun',
   'pi pi-window-maximize',
+  'pi pi-sign-in',
+  'pi pi-server',
+  'pi pi-id-card',
 ]
 
 // The tile a resource draws wherever it is shown: its own icon and colour,
