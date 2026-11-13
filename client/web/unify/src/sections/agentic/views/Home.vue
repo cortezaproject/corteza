@@ -78,7 +78,7 @@
 
       <template #body-status="{ data }">
         <CPill :tone="data.status === 'active' ? 'positive' : 'neutral'">
-          {{ $t(`agent.list.status.${data.status || 'inactive'}`) }}
+          {{ statusLabel(data.status) }}
         </CPill>
       </template>
 
@@ -144,7 +144,14 @@ const {
 } = components
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, te } = useI18n()
+
+// statusLabel names a status in words, or shows it as stored when it has no
+// words of its own: the server takes any status string.
+function statusLabel(status) {
+  const key = `agent.list.status.${status || 'inactive'}`
+  return te(key) ? t(key) : status
+}
 const { confirmDelete } = useConfirmDelete()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')

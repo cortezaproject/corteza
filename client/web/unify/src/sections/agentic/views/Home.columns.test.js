@@ -32,10 +32,12 @@ vi.mock('@planetcrust/human-vue', async () => {
           <div>
             <div v-for="(row, i) in items" :key="i">
               <slot name="body-name" :data="row" />
+              <span data-test="status"><slot name="body-status" :data="row" /></span>
             </div>
           </div>`,
       },
       CRouterLinkButton: { template: '<div />' },
+      CPill: { name: 'CPill', template: '<span><slot /></span>' },
     },
     useAgentStore: () => ({ updateInList: vi.fn(), removeFromList: vi.fn() }),
     useConfirmDelete: () => ({ confirmDelete: vi.fn() }),
@@ -54,7 +56,8 @@ vi.mock('@planetcrust/human-vue', async () => {
   }
 })
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
+const known = ['agent.list.status.active', 'agent.list.status.inactive']
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k, te: k => known.includes(k) }) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 import Home from './Home.vue'
@@ -69,7 +72,11 @@ function mountHome(rows = []) {
         $toast: { toastSuccess: vi.fn(), toastDanger: vi.fn(), toastErrorHandler: () => vi.fn() },
       },
       directives: { tooltip: {} },
-      stubs: { Teleport: true, Tag: true, CPermissionsButton: true },
+      stubs: {
+        Teleport: true,
+        Tag: true,
+        CPermissionsButton: true,
+      },
     },
   })
 }
@@ -88,5 +95,16 @@ describe('agent list columns', () => {
     expect(subtitle.classes()).toContain('[overflow-wrap:anywhere]')
     expect(subtitle.classes().some(c => c.startsWith('max-w-'))).toBe(false)
     expect(subtitle.classes()).toContain('mr-10')
+  })
+})
+
+describe('agent list status', () => {
+  it('names a known status and shows any other as stored, never as a raw key', () => {
+    const wrapper = mountHome([{ status: 'active' }, {}, { status: 'draft' }])
+    expect(wrapper.findAll('[data-test="status"]').map(s => s.text())).toEqual([
+      'agent.list.status.active',
+      'agent.list.status.inactive',
+      'draft',
+    ])
   })
 })
