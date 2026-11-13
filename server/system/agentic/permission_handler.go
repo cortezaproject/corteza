@@ -261,7 +261,10 @@ func (h *permissionHandler) lookup(ctx context.Context, req mcp.CallToolRequest)
 	}
 
 	if read == 0 {
-		return nil, fmt.Errorf("permission rule lookup failed: reading rules needs the grant permission, and you hold it on none of %s", strings.Join(componentNames(), ", "))
+		return nil, toolkit.WithCode(
+			fmt.Errorf("permission rule lookup failed: reading rules needs the grant permission, and you hold it on none of %s", strings.Join(componentNames(), ", ")),
+			toolkit.CodeForbidden, "an administrator grants the grant permission; no change to the arguments will",
+		)
 	}
 
 	sort.Slice(items, func(i, j int) bool {
@@ -465,8 +468,8 @@ func buildRules(roleID uint64, in []permissionRuleArg, revoking bool, subject st
 		// caller who lacks the operation is not going to be helped by being
 		// told to ask for grant.
 		if !holds(resource, operation) {
-			return nil, nil, fmt.Errorf("%s refused: you do not hold %q on %s yourself, and this tool can only pass on permissions you already have. Nothing was changed. system_permission_lookup with that resource returns 'yourAccess' — the operations you can give away",
-				subject, operation, resource)
+			return nil, nil, toolkit.WithCode(fmt.Errorf("%s refused: you do not hold %q on %s yourself, and this tool can only pass on permissions you already have. Nothing was changed. system_permission_lookup with that resource returns 'yourAccess' — the operations you can give away",
+				subject, operation, resource), toolkit.CodeForbidden, "")
 		}
 
 		byComponent[c.name] = append(byComponent[c.name], &rbac.Rule{

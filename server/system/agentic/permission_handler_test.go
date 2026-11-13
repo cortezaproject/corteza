@@ -2,6 +2,7 @@ package agentic
 
 import (
 	"context"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/rbac"
@@ -55,6 +56,9 @@ func TestBuildRulesRefusesWhatTheCallerDoesNotHold(t *testing.T) {
 
 	require.Error(t, err)
 	require.Contains(t, err.Error(), `you do not hold "delete"`)
+	var coded interface{ ToolErrorCode() string }
+	require.ErrorAs(t, err, &coded)
+	require.Equal(t, toolkit.CodeForbidden, coded.ToolErrorCode(), "a refusal, not a fault")
 }
 
 func TestBuildRulesAllowsWhatTheCallerHolds(t *testing.T) {
