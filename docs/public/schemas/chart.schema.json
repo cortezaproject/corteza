@@ -95,6 +95,12 @@
       "properties": {
         "description": {
           "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
