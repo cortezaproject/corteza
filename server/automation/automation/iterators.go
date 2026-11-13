@@ -20,11 +20,11 @@ func (i *sequenceIterator) More(context.Context, *Vars) (bool, error) {
 }
 
 func (i *sequenceIterator) more() bool {
+	sign := signOf(i.cStep)
 	if i.through {
-		sign := signOf(i.cStep)
 		return i.counter*sign <= i.cLast*sign
 	}
-	return i.counter < i.cLast
+	return i.counter*sign < i.cLast*sign
 }
 
 func (i *sequenceIterator) Start(context.Context, *Vars) error { return nil }
