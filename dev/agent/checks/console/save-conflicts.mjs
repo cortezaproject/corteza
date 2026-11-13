@@ -11,7 +11,7 @@
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { check, drive } from '../../drive.mjs'
-import { throwawayProject, tid } from './_shared.mjs'
+import { suiteUser, throwawayProject, tid } from './_shared.mjs'
 
 const MCP = fileURLToPath(new URL('../../mcp.py', import.meta.url))
 const STAMP = Date.now().toString(36)
@@ -295,3 +295,79 @@ for (const kind of [KINDS[0], KINDS[5], ...KINDS.filter(k => k.name === 'Privacy
     check('the second name is stored', JSON.stringify(stored).includes(`Twice 2 ${STAMP}`))
   })
 }
+
+// --- the role matrix ---------------------------------------------------------
+
+const roleURL = () => `/projects/${projectID()}/setup/members?panel=builder`
+const cell = name => tid(`companion-cell-${name}`)
+const builderMatrix = () => {
+  const out = call('system_project_member_role_lookup', { projectID: projectID() })
+  const roles = idIn(out, ['set']) ? out.set : out.roles || out
+  return (Array.isArray(roles) ? roles : []).find(r => r.role === 'builder')?.capabilities || {}
+}
+const setBuilderMatrix = capabilities =>
+  call('system_project_member_role_update', {
+    projectID: projectID(),
+    role: 'builder',
+    capabilities: JSON.stringify(capabilities),
+  })
+const toggleGrant = async page => {
+  const before = await page.raw.locator(cell('build-grant')).getAttribute('data-state')
+  await page.raw.locator(cell('build-grant')).click()
+  await page.raw.waitForFunction(
+    ([sel, was]) => document.querySelector(sel)?.getAttribute('data-state') !== was,
+    [cell('build-grant'), before],
+    { timeout: 10000 },
+  )
+}
+const savedRole = page =>
+  page.raw
+    .locator(`${tid('panel-status')}[data-status="saved"]`)
+    .waitFor({ timeout: 10000 })
+    .then(() => true)
+    .catch(() => false)
+
+drive(
+  "Role matrix: saving over someone else's opens the conflict dialog; Overwrite stores mine",
+  async page => {
+    await page.open(roleURL(), { until: cell('build-grant') })
+    await toggleGrant(page)
+    setBuilderMatrix({ build: ['read', 'edit'], context: ['read'] })
+    await page.raw.locator(tid('role-panel-save')).click()
+    check('the conflict dialog opens', await opens(page))
+    await page.raw.locator(tid('save-conflict-overwrite')).click()
+    await page.raw
+      .locator(dialog)
+      .waitFor({ state: 'detached', timeout: 10000 })
+      .catch(() => {})
+    const stored = builderMatrix()
+    check(
+      'the stored matrix is the open one',
+      (stored.build || []).includes('grant'),
+      JSON.stringify(stored),
+    )
+  },
+)
+
+drive('Role matrix: a holder given the role meanwhile is no conflict', async page => {
+  await page.open(roleURL(), { until: cell('build-grant') })
+  await toggleGrant(page)
+  call('system_project_member_add', {
+    projectID: projectID(),
+    role: 'builder',
+    user: suiteUser().id,
+  })
+  await page.raw.locator(tid('role-panel-save')).click()
+  check('it saves', await savedRole(page))
+  check('no conflict dialog', !(await page.raw.locator(dialog).isVisible()))
+})
+
+drive('Role matrix: two saves in a row both store, with no conflict', async page => {
+  await page.open(roleURL(), { until: cell('build-grant') })
+  for (const n of [1, 2]) {
+    await toggleGrant(page)
+    await page.raw.locator(tid('role-panel-save')).click()
+    check(`save ${n} stores`, await savedRole(page))
+    check(`save ${n} opens no conflict`, !(await page.raw.locator(dialog).isVisible()))
+  }
+})
