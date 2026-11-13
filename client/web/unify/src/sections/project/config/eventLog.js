@@ -99,8 +99,12 @@ export const dayGroups = entries => {
 export const areaParts = entry => String(entry.area || '').split('.')
 
 // The locale key an action is worded by when its kind and verb would read
-// wrong: a draft's namespace is cloned from the live one as the draft is made.
-const PHRASES = { 'compose:namespace clone': 'branched' }
+// wrong: a draft's namespace is cloned from the live one as the draft is made,
+// and a notification is sent to someone rather than created.
+const PHRASES = {
+  'compose:namespace clone': 'branched',
+  'system:notification create': 'notificationSent',
+}
 
 export const phraseOf = entry => PHRASES[`${typeOf(entry.resource)} ${entry.action}`] || ''
 

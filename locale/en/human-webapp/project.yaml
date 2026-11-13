@@ -167,6 +167,7 @@ console:
     noArea: Project
     object: '{kind} "{name}"'
     branched: Copied this version into a new draft
+    notificationSent: Sent a notification
     sla:
       clocks:
         respond: first response

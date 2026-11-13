@@ -99,6 +99,9 @@ describe('phraseOf', () => {
     expect(phraseOf({ resource: 'corteza::compose:namespace/9', action: 'clone' })).toBe('branched')
     expect(phraseOf({ resource: 'corteza::compose:namespace/9', action: 'update' })).toBe('')
     expect(phraseOf({ resource: 'corteza::compose:module/9', action: 'clone' })).toBe('')
+    expect(phraseOf({ resource: 'corteza::system:notification/9', action: 'create' })).toBe(
+      'notificationSent',
+    )
   })
 })
 
