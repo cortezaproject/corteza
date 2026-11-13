@@ -34,7 +34,7 @@
           :id="`${testId}-description`"
           :html="false"
           v-model="description"
-          :rows="3"
+          :rows="6"
           :data-test-id="`${testId}-description`"
         />
       </CFormGroup>
