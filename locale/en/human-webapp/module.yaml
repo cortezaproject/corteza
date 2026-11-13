@@ -24,7 +24,7 @@ block:
   record:
     loadFailed: Could not load record
     recordDeleted: This record was deleted
-createLabel: New Module
+createLabel: New module
 edit:
   config:
     dal:

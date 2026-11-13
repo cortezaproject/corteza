@@ -62,7 +62,7 @@ agentChat:
     moreActions: More actions for this conversation
     newReply: New reply
     show: Conversations
-  newChat: New Chat
+  newChat: New chat
   noAgents: No agent configured
   placeholder: Message...
   run:
@@ -197,7 +197,7 @@ calendar:
     timeGridWeek: Week
   viewLabel: Calendar
 chart:
-  add: New Chart
+  add: New chart
   addCustom: Custom chart
   addFunnel: Funnel chart
   addGauge: Gauge chart
@@ -956,7 +956,7 @@ record:
 noPermission: You do not have permission to view this content. Contact your administrator if you need access.
 noRecordPage: This module has no record page, so new records cannot be opened from here.
 recordList:
-  addRecord: New Record
+  addRecord: New record
   bulkRecord:
     field:
       add: Add a field to update

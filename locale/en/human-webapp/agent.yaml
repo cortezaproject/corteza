@@ -403,7 +403,7 @@ sidebar:
     moreActions: More actions for this conversation
     newReply: New reply
     show: Conversations
-  newChat: New Chat
+  newChat: New chat
   noAgents: No assistant agents are configured for your account.
   placeholder: Message...
   run:

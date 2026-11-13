@@ -261,7 +261,7 @@ workflows:
       sectionDescription: "This workflow's name, handle and description, and whether it is enabled."
       title: Basic information
       updatedAt: Updated at
-    new: New Workflow
+    new: New workflow
     permissions: Permissions
     title:
       create: Create workflow

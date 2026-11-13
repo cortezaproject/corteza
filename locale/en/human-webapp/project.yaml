@@ -3,7 +3,7 @@ list:
   searchPlaceholder: Search for projects
   filterByStatus: Filter by status
   noItems: No projects yet.
-  newProject: New Project
+  newProject: New project
   untitled: Untitled project
   columns:
   actions:
@@ -3347,9 +3347,9 @@ console:
       new: New review
       edit: Edit review
       remove: Remove review
-      newTitle: New Review
+      newTitle: New review
       editTitle: Edit Review
-      create: New Review
+      create: New review
       save: Save Review
       fields:
         title: Title

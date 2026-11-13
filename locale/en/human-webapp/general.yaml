@@ -330,7 +330,7 @@ label:
   namespace:
     plural: Namespaces
     single: Namespace
-  newRecord: New Record
+  newRecord: New record
   next: Next
   noHandle: No handle
   noResults: No results found
@@ -427,7 +427,7 @@ navigation:
   namespace: Namespaces
   page: Pages
   pageLayout: Page Layouts
-new-workflow: New Workflow
+new-workflow: New workflow
 none: None
 notFound: Not found
 notification:

@@ -86,7 +86,7 @@ apigw:
     delete: Delete
     filters:
       add: Add
-      create: New Filter
+      create: New filter
       description: The prefilters, processers and postfilters this route runs on each request, in the order they run.
       disabled: Disabled
       edit: Edit Filter
@@ -162,14 +162,14 @@ apigw:
         invalidCharacters: Endpoint contains invalid characters
         minLength: Endpoint must contain at least one character
         slash: Endpoint must begin with a slash "/"
-    new: New Route
+    new: New route
     permissions: Permissions
     profiler: Profiler
     tabs:
       filters: Filters
       route: Route
     title:
-      create: New Route
+      create: New route
       edit: Edit route
   list:
     async: Async
@@ -289,7 +289,7 @@ applications:
       title: Basic information
       updatedAt: Updated at
       weight: Weight
-    new: New Application
+    new: New application
     permissions: Permissions
     title:
       create: Create application
@@ -457,7 +457,7 @@ authclients:
       validFrom: Valid from
       validFromDescription: If not defined the client is valid until expiration
       validGrant: Valid grant type
-    new: New Auth Client
+    new: New auth client
     permissions: Permissions
     tabs:
       basic: Basic Information
@@ -526,7 +526,7 @@ code-snippets:
       none: No <script> tag found, so this snippet adds nothing to the page.
       title: What loads
     title:
-      create: New Code Snippet
+      create: New code snippet
       edit: Edit Code Snippet
   list:
     columns:
@@ -534,7 +534,7 @@ code-snippets:
       status: Status
     description: 'Scripts loaded on every page of the application, in the order shown: analytics, chat widgets and other third-party tools.'
     empty: No code snippets yet
-    new: New Code Snippet
+    new: New code snippet
     order: Pages load the snippets in this order; drag a row to change it.
     orderWhileSearching: Clear the search to change the order pages load the snippets in.
     search: Search code snippets by name or description
@@ -723,7 +723,7 @@ connections:
       status: Status
     configure: Configure
     createCustom: Create custom connector
-    createLabel: New Connection
+    createLabel: New connection
     customTitle: Custom connectors
     deleteConfirm: Delete this custom connector?
     description: 'Outside services your automations can call: ready-made connectors from the library, or custom ones you define yourself.'
@@ -927,7 +927,7 @@ labels:
     agents:
       columns:
         name: Name
-      create: New Agent
+      create: New agent
       createDialog: Create Agent
       description: Every agent that carries this label, with a shortcut to create a new one.
       empty: No agents with this label
@@ -938,7 +938,7 @@ labels:
       columns:
         enabled: Status
         name: Name
-      create: New Automation
+      create: New automation
       createDialog: Create Automation
       description: Every TAQ that carries this label, with a shortcut to create a new one.
       empty: No automations with this label
@@ -953,7 +953,7 @@ labels:
       columns:
         enabled: Status
         name: Name
-      create: New Namespace
+      create: New namespace
       createDialog: Create Namespace
       description: Every namespace that carries this label, with a shortcut to create a new one.
       empty: No namespaces with this label
@@ -985,7 +985,7 @@ labels:
       name: Label
       resources: Resources
       scope: Applies to
-    createLabel: New Label
+    createLabel: New label
     deleteConfirm: Delete this label? Resources keep its key, but the label is no longer shown on them or offered in pickers.
     deleted: Label deleted
     description: Labels group resources across the console. Each has a name, a colour and an icon; global labels apply everywhere, a project's labels only inside that project.
@@ -1034,7 +1034,7 @@ llmProviders:
       basicDescription: "The provider's name, handle, description, provider type, prompt URL, response timeout and API key."
       config: Default Configuration
     title:
-      create: New LLM Provider
+      create: New LLM provider
       edit: Edit LLM Provider
   list:
     columns:
@@ -1113,7 +1113,7 @@ queues:
       poll_delay_off: 'Off'
       title: Basic information
       updatedAt: Updated at
-    new: New Queue
+    new: New queue
     title:
       create: Add a queue
       edit: Edit queue
@@ -1189,7 +1189,7 @@ roles:
       placeholder: Search and add users...
       remove: Remove member
       title: Role members
-    new: New Role
+    new: New role
     permissions: Permissions
     title:
       create: Create role
@@ -1553,7 +1553,7 @@ templates:
       title: Basic information
       type: Template type
       updatedAt: Updated at
-    new: New Template
+    new: New template
     permissions: Permissions
     tabs:
       basic: Basic Information
@@ -1640,7 +1640,7 @@ user-groups:
       placeholder: Select a user to add
       removeError: Failed to remove member
       title: User Group Members
-    new: New User Group
+    new: New user group
     permissions: Permissions
     roles:
       add: Add
@@ -1776,7 +1776,7 @@ users:
             User will receive email with the security code on each login'
         label: Email OTP
       title: Multi-factor authentication
-    new: New User
+    new: New user
     password:
       confirm: Confirm new password
       description: '{name} signs in with this password from now on. It takes effect as soon as you set it and does not wait for the user to be saved.'

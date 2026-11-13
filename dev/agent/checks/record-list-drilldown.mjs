@@ -155,14 +155,14 @@ drive('a deleted-records tile takes the list into deleted mode and back', async 
   )
   check('the list is on deleted records', shown.onDeleted)
   // What it made would land among the existing ones, out of this view's reach
-  check('and offers no new record', !shown.buttons.includes('New Record'))
+  check('and offers no new record', !shown.buttons.includes('New record'))
 
   await page.click(REMOVE_CHIP, { settle: 2500 })
 
   const back = await page.evaluate(state)
   check('clearing returns to the existing records', back.codes.join() === LIVE.join())
   check('and to existing mode', !back.onDeleted)
-  check('and offers a new record again', back.buttons.includes('New Record'))
+  check('and offers a new record again', back.buttons.includes('New record'))
 })
 
 drive('the whole-module tile reads as a reset', async page => {
