@@ -132,8 +132,12 @@ errors:
     log: "failed to delete {{agent.handle}}; insufficient permissions"
 
   - error: notAllowedToChangeRunAsAgent
-    message: "not allowed to change an agent a chatbot runs as another user"
-    log: "failed to update {{agent.handle}}; a chatbot runs it as a user the caller may not impersonate"
+    message: "not allowed to change an agent a chatbot, workflow or TAQ runs as another user"
+    log: "failed to update {{agent.handle}}; a chatbot, workflow or TAQ runs it as a user the caller may not impersonate"
+
+  - error: notAllowedToTakeRunAsHandle
+    message: "not allowed to give an agent a handle a workflow or TAQ runs as another user"
+    log: "failed to save {{agent.handle}}; a workflow or TAQ runs the agent with this handle as a user the caller may not impersonate"
 
   - error: invalidHandle
     message: "invalid handle"

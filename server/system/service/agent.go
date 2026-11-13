@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"strings"
 
+	automationTypes "github.com/crusttech/human/server/automation/types"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/label"
 
@@ -123,6 +125,13 @@ func (svc *agent) onCreate(ctx context.Context, new *types.Agent) (err error) {
 
 	if err = validateAgent(new); err != nil {
 		return
+	}
+
+	if new.Handle != "" {
+		var ok bool
+		if ok, err = svc.mayActAsRunners(ctx, svc.store, 0, new.Handle); err != nil || !ok {
+			return orRefused(err, AgentErrNotAllowedToTakeRunAsHandle())
+		}
 	}
 
 	if err = ValidateAgentAccess(ctx, agentToolRegistry(), new); err != nil {
@@ -244,7 +253,7 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 		return err
 	}
 
-	if err := svc.checkChatbotRunAs(ctx, s, upd, res); err != nil {
+	if err := svc.checkRunAs(ctx, s, upd, res); err != nil {
 		return err
 	}
 
@@ -285,43 +294,98 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 	return label.Update(ctx, s, upd)
 }
 
-// checkChatbotRunAs refuses a change to what agent res does, its behaviour,
-// execution or access, when a chatbot scenario runs it as a user other than
-// the caller whom the caller may not impersonate
-func (svc *agent) checkChatbotRunAs(ctx context.Context, s store.Storer, upd, res *types.Agent) error {
+// checkRunAs refuses a change to what agent res does, its behaviour,
+// execution or access, when a chatbot, workflow or TAQ runs it as a user other
+// than the caller whom the caller may not impersonate. A new handle is checked
+// as if it were already the agent's: workflows and TAQs name an agent by
+// handle too, and the first agent holding it is the one they run.
+func (svc *agent) checkRunAs(ctx context.Context, s store.Storer, upd, res *types.Agent) error {
 	same := func(x, y any) bool {
 		bx, errX := json.Marshal(x)
 		by, errY := json.Marshal(y)
 		return errX == nil && errY == nil && string(bx) == string(by)
 	}
-	if same(upd.Behavior, res.Behavior) && same(upd.Execution, res.Execution) && same(upd.Access, res.Access) {
-		return nil
+	if !same(upd.Behavior, res.Behavior) || !same(upd.Execution, res.Execution) || !same(upd.Access, res.Access) {
+		if ok, err := svc.mayActAsRunners(ctx, s, res.ID, res.Handle); err != nil || !ok {
+			return orRefused(err, AgentErrNotAllowedToChangeRunAsAgent())
+		}
 	}
+	if upd.Handle != "" && !strings.EqualFold(upd.Handle, res.Handle) {
+		if ok, err := svc.mayActAsRunners(ctx, s, 0, upd.Handle); err != nil || !ok {
+			return orRefused(err, AgentErrNotAllowedToTakeRunAsHandle())
+		}
+	}
+	return nil
+}
 
+// orRefused is err when looking failed, else the refusal.
+func orRefused(err, refusal error) error {
+	if err != nil {
+		return err
+	}
+	return refusal
+}
+
+// mayActAsRunners is false when a chatbot scenario naming agent ID, or a
+// workflow or TAQ naming it by ID or by handle, runs it as a user other than
+// the caller whom the caller may not impersonate. An ID of 0 looks for the
+// handle only.
+func (svc *agent) mayActAsRunners(ctx context.Context, s store.Storer, ID uint64, handle string) (bool, error) {
 	caller := a.GetIdentityFromContext(ctx).Identity()
 	ac, _ := svc.ac.(interface {
 		CanImpersonateUser(context.Context, *types.User) bool
 	})
-
-	cc, _, err := store.SearchChatbots(ctx, s, types.ChatbotFilter{})
-	if err != nil {
-		return err
+	mayActAs := func(userID uint64) bool {
+		if userID == 0 || userID == caller {
+			return true
+		}
+		u, err := store.LookupUserByID(ctx, s, userID)
+		if err != nil || u == nil {
+			u = &types.User{ID: userID}
+		}
+		return ac != nil && ac.CanImpersonateUser(ctx, u)
 	}
-	for _, c := range cc {
-		for _, sc := range c.Scenarios {
-			if sc.AgentID != res.ID || sc.RunAs == 0 || sc.RunAs == caller {
-				continue
-			}
-			u, err := store.LookupUserByID(ctx, s, sc.RunAs)
-			if err != nil || u == nil {
-				u = &types.User{ID: sc.RunAs}
-			}
-			if ac == nil || !ac.CanImpersonateUser(ctx, u) {
-				return AgentErrNotAllowedToChangeRunAsAgent()
+	refers := refersToAgent(&types.Agent{ID: ID, Handle: handle})
+
+	if ID != 0 {
+		cc, _, err := store.SearchChatbots(ctx, s, types.ChatbotFilter{})
+		if err != nil {
+			return false, err
+		}
+		for _, c := range cc {
+			for _, sc := range c.Scenarios {
+				if sc.AgentID == ID && !mayActAs(sc.RunAs) {
+					return false, nil
+				}
 			}
 		}
 	}
-	return nil
+
+	ww, _, err := store.SearchAutomationWorkflows(ctx, s, automationTypes.WorkflowFilter{
+		Disabled:    filter.StateInclusive,
+		SubWorkflow: filter.StateInclusive,
+	})
+	if err != nil {
+		return false, err
+	}
+	for _, w := range ww {
+		if w.RunAs != 0 && refers(w.ResourceRefs()) && !mayActAs(w.RunAs) {
+			return false, nil
+		}
+	}
+
+	tt, _, err := store.SearchAutomationNgAutomations(ctx, s, automationTypes.NgAutomationFilter{
+		Disabled: filter.StateInclusive,
+	})
+	if err != nil {
+		return false, err
+	}
+	for _, t := range tt {
+		if t.RunAs != 0 && refers(t.ResourceRefs()) && !mayActAs(t.RunAs) {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 func (svc *agent) UndeleteByID(ctx context.Context, ID uint64) (err error) {
@@ -333,6 +397,11 @@ func (svc *agent) UndeleteByID(ctx context.Context, ID uint64) (err error) {
 
 		if !svc.ac.CanDeleteAgent(ctx, a) {
 			return AgentErrNotAllowedToDelete()
+		}
+
+		var ok bool
+		if ok, err = svc.mayActAsRunners(ctx, svc.store, a.ID, a.Handle); err != nil || !ok {
+			return orRefused(err, AgentErrNotAllowedToChangeRunAsAgent())
 		}
 
 		a.DeletedAt = nil

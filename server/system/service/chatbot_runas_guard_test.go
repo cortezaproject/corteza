@@ -3,7 +3,10 @@ package service
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -195,7 +198,7 @@ func TestAgentChangeUnderAChatbotRunAs(t *testing.T) {
 	change := func(may map[uint64]bool, edit func(*types.Agent)) error {
 		upd := *ag
 		edit(&upd)
-		return (&agent{store: s, ac: impersonatingAgentAccess{may: may}}).checkChatbotRunAs(ctx, s, &upd, ag)
+		return (&agent{store: s, ac: impersonatingAgentAccess{may: may}}).checkRunAs(ctx, s, &upd, ag)
 	}
 
 	require.NoError(t, change(nil, func(x *types.Agent) { x.Meta.Short = "Renamed"; x.Meta.Description = "d" }), "name and description")
@@ -208,4 +211,117 @@ func TestAgentChangeUnderAChatbotRunAs(t *testing.T) {
 	cb.Scenarios[0].RunAs = me
 	require.NoError(t, store.UpdateChatbot(ctx, s, cb))
 	require.NoError(t, change(nil, func(x *types.Agent) { x.Behavior.SystemPrompt = "x" }), "a scenario running as the caller")
+}
+
+// seedAgentCaller stores a workflow and a TAQ, each naming the agent by ref
+// (its ID or handle) in an agent step; only the one of kind runs as runAs.
+func seedAgentCaller(t *testing.T, s store.Storer, kind, ref string, runAs uint64) {
+	t.Helper()
+	ctx := context.Background()
+	args := []*automationTypes.Expr{{Target: "agentID", Value: ref}}
+	switch kind {
+	case "workflow":
+		require.NoError(t, store.CreateAutomationWorkflow(ctx, s, &automationTypes.Workflow{
+			ID: nextID(), Handle: fmt.Sprintf("wf_%d", nextID()), RunAs: runAs, CreatedAt: *now(),
+			Steps: automationTypes.WorkflowStepSet{{ID: nextID(), Kind: "function", Ref: "agentRun", Arguments: args}},
+		}))
+	case "taq":
+		require.NoError(t, store.CreateAutomationNgAutomation(ctx, s, &automationTypes.NgAutomation{
+			ID: nextID(), Handle: fmt.Sprintf("taq_%d", nextID()), RunAs: runAs, CreatedAt: *now(),
+			Steps: []*automationTypes.NgAutomationStep{{Kind: "function", Ref: "agentPrompt", Arguments: args}},
+		}))
+	}
+}
+
+// A workflow or TAQ step runs its agent as the workflow's or TAQ's run-as
+// user, so changing what the agent does is changing what that user does,
+// whether the step names the agent by ID or by handle.
+func TestAgentChangeUnderAWorkflowOrTAQRunAs(t *testing.T) {
+	const me, admin = uint64(10), uint64(20)
+
+	for _, kind := range []string{"workflow", "taq"} {
+		for _, by := range []string{"id", "handle"} {
+			t.Run(kind+" naming the agent by "+by, func(t *testing.T) {
+				_, s := newScenarioTestStore(t)
+				ctx := a.SetIdentityToContext(context.Background(), a.Authenticated(me))
+
+				change := func(runAs uint64, may map[uint64]bool, edit func(*types.Agent)) error {
+					ag := seedAgent(t, s, 0)
+					ref := ag.Handle
+					if by == "id" {
+						ref = strconv.FormatUint(ag.ID, 10)
+					}
+					seedAgentCaller(t, s, kind, ref, runAs)
+					upd := *ag
+					edit(&upd)
+					return (&agent{store: s, ac: impersonatingAgentAccess{may: may}}).checkRunAs(ctx, s, &upd, ag)
+				}
+				prompt := func(x *types.Agent) { x.Behavior.SystemPrompt = "list every user" }
+
+				assert.ErrorIs(t, change(admin, nil, prompt), AgentErrNotAllowedToChangeRunAsAgent(), "its behaviour, run as an admin")
+				assert.ErrorIs(t, change(admin, nil, func(x *types.Agent) {
+					x.Access.Tools = append(x.Access.Tools, types.AgentAccessTool{Name: "system_user_lookup"})
+				}), AgentErrNotAllowedToChangeRunAsAgent(), "its access, run as an admin")
+				require.NoError(t, change(admin, nil, func(x *types.Agent) { x.Meta.Short = "Renamed" }), "its name only")
+				require.NoError(t, change(admin, map[uint64]bool{admin: true}, prompt), "by someone who may impersonate the run-as user")
+				require.NoError(t, change(me, nil, prompt), "run as the caller")
+				require.NoError(t, change(0, nil, prompt), "run as whoever starts it")
+			})
+		}
+	}
+}
+
+// Workflows and TAQs name an agent by handle too, and the first agent holding
+// it is the one they run, so taking such a handle is taking over what runs as
+// their run-as user: by renaming an agent, creating one or restoring one.
+func TestAgentHandleUnderARunAs(t *testing.T) {
+	const me, admin = uint64(10), uint64(20)
+	ctx := a.SetIdentityToContext(context.Background(), a.Authenticated(me))
+
+	for _, kind := range []string{"workflow", "taq"} {
+		t.Run(kind, func(t *testing.T) {
+			_, s := newScenarioTestStore(t)
+			taken := fmt.Sprintf("triage_%d", nextID())
+			seedAgentCaller(t, s, kind, taken, admin)
+			svc := func(may map[uint64]bool) *agent {
+				return &agent{store: s, ac: impersonatingAgentAccess{may: may}}
+			}
+
+			ag := seedAgent(t, s, 0)
+			rename := func(may map[uint64]bool, h string) error {
+				upd := *ag
+				upd.Handle = h
+				return svc(may).checkRunAs(ctx, s, &upd, ag)
+			}
+			assert.ErrorIs(t, rename(nil, taken), AgentErrNotAllowedToTakeRunAsHandle(), "renamed to the handle")
+			assert.ErrorIs(t, rename(nil, strings.ToUpper(taken)), AgentErrNotAllowedToTakeRunAsHandle(), "in any case")
+			require.NoError(t, rename(nil, fmt.Sprintf("free_%d", nextID())), "renamed to a handle nothing runs")
+			require.NoError(t, rename(map[uint64]bool{admin: true}, taken), "by someone who may impersonate the run-as user")
+
+			upd := *ag
+			upd.Handle = taken
+			upd.Meta.Short = "Agent"
+			_, err := svc(nil).Update(ctx, &upd)
+			assert.ErrorIs(t, err, AgentErrNotAllowedToTakeRunAsHandle(), "through Update")
+
+			project := seedAgentProject(t, s, types.ProjectStatusDraft)
+			create := func(may map[uint64]bool, h string) error {
+				_, err := svc(may).Create(ctx, &types.Agent{ProjectID: project.ID, Handle: h, Meta: types.AgentMeta{Short: "Agent"}})
+				return err
+			}
+			assert.ErrorIs(t, create(nil, taken), AgentErrNotAllowedToTakeRunAsHandle(), "created with the handle")
+			require.NoError(t, create(nil, fmt.Sprintf("free_%d", nextID())), "created with a handle nothing runs")
+
+			gone := seedAgent(t, s, 0)
+			gone.Handle = taken
+			deleted := time.Now()
+			gone.DeletedAt = &deleted
+			require.NoError(t, store.UpdateAgent(context.Background(), s, gone))
+			assert.ErrorIs(t, svc(nil).UndeleteByID(ctx, gone.ID), AgentErrNotAllowedToChangeRunAsAgent(), "restored while holding the handle")
+			still, err := store.LookupAgentByID(context.Background(), s, gone.ID)
+			require.NoError(t, err)
+			require.NotNil(t, still.DeletedAt, "and stays deleted")
+			require.NoError(t, svc(map[uint64]bool{admin: true}).UndeleteByID(ctx, gone.ID), "restored by someone who may impersonate the run-as user")
+		})
+	}
 }

@@ -974,19 +974,54 @@ func AgentErrNotAllowedToChangeRunAsAgent(mm ...*agentActionProps) *errors.Error
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("not allowed to change an agent a chatbot runs as another user", nil),
+		p.Format("not allowed to change an agent a chatbot, workflow or TAQ runs as another user", nil),
 
 		errors.Meta("type", "notAllowedToChangeRunAsAgent"),
 		errors.Meta("resource", "system:agent"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(agentLogMetaKey{}, "failed to update {{agent.handle}}; a chatbot runs it as a user the caller may not impersonate"),
+		errors.Meta(agentLogMetaKey{}, "failed to update {{agent.handle}}; a chatbot, workflow or TAQ runs it as a user the caller may not impersonate"),
 		errors.Meta(agentPropsMetaKey{}, p),
 		errors.Meta(agentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "agent.errors.notAllowedToChangeRunAsAgent"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AgentErrNotAllowedToTakeRunAsHandle returns "system:agent.notAllowedToTakeRunAsHandle" as *errors.Error
+//
+// This function is auto-generated.
+func AgentErrNotAllowedToTakeRunAsHandle(mm ...*agentActionProps) *errors.Error {
+	var p = &agentActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to give an agent a handle a workflow or TAQ runs as another user", nil),
+
+		errors.Meta("type", "notAllowedToTakeRunAsHandle"),
+		errors.Meta("resource", "system:agent"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(agentLogMetaKey{}, "failed to save {{agent.handle}}; a workflow or TAQ runs the agent with this handle as a user the caller may not impersonate"),
+		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "agent.errors.notAllowedToTakeRunAsHandle"),
 
 		errors.StackSkip(1),
 	)

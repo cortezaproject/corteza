@@ -3,11 +3,12 @@ errors:
   invalidHandle: This handle isn't valid. A handle has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
   invalidID: The agent ID is missing or isn't valid.
   missingName: The agent needs a name.
-  notAllowedToChangeRunAsAgent: A chatbot runs this agent as another user, and you don't have permission to act as that user, so you can't change what the agent does. You can still change its name and description.
+  notAllowedToChangeRunAsAgent: A chatbot, workflow or TAQ runs this agent as another user, and you don't have permission to act as that user, so you can't change what the agent does. You can still change its name and description.
   notAllowedToCreate: You don't have permission to create agents.
   notAllowedToDelete: You don't have permission to delete this agent.
   notAllowedToRead: You don't have permission to view this agent.
   notAllowedToSearch: You don't have permission to search or list agents.
+  notAllowedToTakeRunAsHandle: A workflow or TAQ runs the agent with this handle as another user, and you don't have permission to act as that user, so you can't give an agent this handle.
   notAllowedToUpdate: You don't have permission to change this agent.
   notFound: This agent doesn't exist or has been deleted.
   providerNotPermittedInProject: This project doesn't permit that AI provider. Tick it in Setup › AI Providers, or pick one the project permits.
