@@ -136,9 +136,11 @@ export function watchForCrashes(page: Page): string[] {
   return errors
 }
 
+// A screenshot of the page once the start-up splash over it has gone.
 export const shot = async (page: Page, name: string) => {
-  if (process.env.SHOT_DIR)
-    await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png`, fullPage: true })
+  if (!process.env.SHOT_DIR) return
+  await page.locator('[data-test-id="boot-splash"]').waitFor({ state: 'detached', timeout: 15000 })
+  await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png`, fullPage: true })
 }
 
 // `api` is the e2e administrator's, booted once per worker and shared by every
