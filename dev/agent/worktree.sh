@@ -358,6 +358,13 @@ EOF
   pg createdb "$db"
   pg pg_dump --no-owner --no-privileges "$srcdb" | pg psql -q -d "$db" >/dev/null
 
+  # The files the cloned rows point at: attachments, avatars, uploads.
+  if [[ -d "$primary/server/var/store" ]]; then
+    step store "copying server/var/store"
+    mkdir -p "$path/server/var"
+    cp -a "$primary/server/var/store" "$path/server/var/"
+  fi
+
   python3 -c '
 import json, sys, time
 name, path, slot, api, vite, corredor, db, base, session, out = sys.argv[1:11]
