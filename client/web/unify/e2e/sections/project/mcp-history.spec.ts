@@ -149,18 +149,18 @@ test.describe.serial('Setup › MCP History', () => {
 
   test('filters the sessions by status on the server', async ({ page }) => {
     await open(page)
-    await byTestId(page, 'mcp-history-filter').click()
-    await byTestId(page, 'mcp-history-filter-status-denied').locator('label').click()
-    await page.keyboard.press('Escape')
+    await byTestId(page, 'mcp-history-filter-status-denied').click()
 
-    await expect(byTestId(page, 'mcp-history-chip-status')).toContainText('Denied')
+    await expect(byTestId(page, 'mcp-history-filter-status-denied')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    await expect(byTestId(page, 'mcp-history-chip-status')).toHaveCount(0)
     await expect(byTestId(page, 'mcp-history-count')).toHaveText('1 session')
     await expect(byTestId(page, 'mcp-session-status-denied')).toBeVisible()
     await expect(byTestId(page, 'mcp-session-status-applied')).toHaveCount(0)
 
-    await byTestId(page, 'mcp-history-chip-status')
-      .locator('[data-pc-section="removeicon"]')
-      .click()
+    await byTestId(page, 'mcp-history-filter-status-all').click()
     await expect(byTestId(page, 'mcp-history-count')).toHaveText('2 sessions')
   })
 

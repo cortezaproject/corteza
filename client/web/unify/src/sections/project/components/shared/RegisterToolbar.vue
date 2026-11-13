@@ -16,10 +16,19 @@
         </div>
         <div
           v-if="searchable"
-          class="w-full sm:w-auto sm:min-w-80 flex-1 flex items-center justify-end gap-2"
+          class="w-full sm:w-auto sm:min-w-80 flex-1 flex flex-wrap items-center justify-end gap-2"
           :data-test-id="`${testId}-toolbar-tools`"
         >
-          <div v-if="filters.length" class="flex min-w-0">
+          <div v-for="f in quick" :key="f.key" class="w-full sm:w-auto max-w-full overflow-x-auto">
+            <CSegmented
+              :model-value="filter[f.key] || ''"
+              :options="radioChoices(f)"
+              :aria-label="f.label"
+              :test-id="`${testId}-filter-${f.key}`"
+              @update:model-value="set(f.key, $event)"
+            />
+          </div>
+          <div v-if="popover.length" class="flex min-w-0">
             <Button
               :label="$t('general.filter.label')"
               icon="pi pi-filter"
@@ -73,7 +82,7 @@
       <Popover ref="panel">
         <div class="flex flex-col gap-4 p-2 w-72" :data-test-id="`${testId}-filter-panel`">
           <CFormGroup
-            v-for="f in filters"
+            v-for="f in popover"
             :key="f.key"
             :label="f.label"
             :input-id="`${testId}-filter-${f.key}`"
@@ -160,7 +169,9 @@ import IconSelect from './IconSelect.vue'
 // A register's toolbar in the list idiom: create actions on the left; the
 // Filter popover, any `tools` (a refresh) and the search on the right; the
 // set filters as removable chips underneath, with Reset, on a row that exists
-// only while a filter is set. `filters` are specs as
+// only while a filter is set. A spec marked `quick` is a segmented switch
+// beside the Filter button instead: All and its options, never a chip, and
+// left alone by Reset. `filters` are specs as
 // config/registerFilters.js describes; an option shows its `icon` and
 // `count` when it has them. A radio spec lists its `all` choice, then its
 // options; a multiple `checkbox` spec lists its options as checkboxes, and a
@@ -182,11 +193,14 @@ const props = defineProps({
 
 const emit = defineEmits(['update:filter', 'update:query'])
 
-const { CInputSearch, CInputSelect } = components
+const { CInputSearch, CInputSelect, CSegmented } = components
 
 const panel = ref(null)
 
-const chips = computed(() => filterChips(props.filters, props.filter))
+const quick = computed(() => props.filters.filter(f => f.quick))
+const popover = computed(() => props.filters.filter(f => !f.quick))
+
+const chips = computed(() => filterChips(popover.value, props.filter))
 
 // A radio spec's choices: `all` as the unset value, then its options.
 const radioChoices = spec => [
@@ -209,5 +223,5 @@ const testedOptions = (f, options, empty = '') =>
 
 const set = (key, value) => emit('update:filter', { ...props.filter, [key]: value ?? '' })
 
-const clear = keys => emit('update:filter', clearKeys(props.filters, props.filter, keys))
+const clear = keys => emit('update:filter', clearKeys(popover.value, props.filter, keys))
 </script>

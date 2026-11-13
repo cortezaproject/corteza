@@ -890,6 +890,7 @@ const filters = computed(() => [
   },
   {
     key: 'status',
+    quick: true,
     label: t(`${T}.fields.status`),
     all: t(`${T}.anyStatus`),
     options: STATUSES.map(value => ({

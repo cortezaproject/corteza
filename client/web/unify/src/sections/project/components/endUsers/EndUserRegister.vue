@@ -375,6 +375,7 @@ const filters = computed(() =>
   notice.value.current
     ? [
         statusFilter({
+          quick: true,
           label: t(`${BASE}.columns.privacy`),
           all: t('project.console.register.allStatuses'),
           items: people.value,

@@ -304,6 +304,7 @@ const statusKey = facts => (facts.enabled ? 'enabled' : 'disabled')
 
 const filters = computed(() => [
   statusFilter({
+    quick: true,
     label: t(`${BASE}.statusLabel`),
     all: t('project.console.register.allStatuses'),
     items: all.value,

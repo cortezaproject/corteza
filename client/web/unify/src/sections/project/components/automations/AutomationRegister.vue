@@ -421,6 +421,7 @@ const filters = computed(() => [
       order: KINDS,
     }),
     key: 'type',
+    quick: true,
   },
   statusFilter({
     label: t(`${BASE}.columns.status`),

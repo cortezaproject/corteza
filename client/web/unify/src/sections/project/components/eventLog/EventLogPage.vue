@@ -280,6 +280,7 @@ const spanCaption = computed(() => {
 const filterSpecs = computed(() => [
   {
     key: 'range',
+    quick: true,
     radio: true,
     label: t(`${E}.filters.range`),
     all: t(`${E}.filters.allTime`),

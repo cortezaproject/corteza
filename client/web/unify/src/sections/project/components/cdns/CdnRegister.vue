@@ -287,6 +287,7 @@ const filter = ref({ status: '', ai: '' })
 const filters = computed(() => [
   {
     key: 'status',
+    quick: true,
     label: t(`${BASE}.columns.status`),
     all: t(`${BASE}.anyStatus`),
     options: STATUSES.map(value => ({

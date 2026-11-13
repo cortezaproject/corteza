@@ -170,8 +170,13 @@ describe('RoleRegister', () => {
     await pick({ cap: 'edit', stage: 'build' })
     expect(ringed('builder')).toEqual(['build'])
 
-    expect(w.find('[data-test-id="roles-chip-cap"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="roles-chip-cap"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="roles-chip-stage"]').exists()).toBe(true)
     await w.find('[data-test-id="roles-reset"]').trigger('click')
+    await flushPromises()
+    expect(ringed('builder')).toEqual(['context', 'build'])
+
+    await w.find('[data-test-id="roles-filter-cap-all"]').trigger('click')
     await flushPromises()
     expect(ringed('builder')).toEqual([])
     expect(w.findAll('[data-dimmed]')).toHaveLength(0)

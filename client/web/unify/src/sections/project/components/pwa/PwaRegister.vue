@@ -296,6 +296,7 @@ const filter = ref({ readiness: '', access: '' })
 const filters = computed(() => [
   {
     key: 'readiness',
+    quick: true,
     label: t(`${BASE}.columns.readiness`),
     all: t(`${BASE}.anyReadiness`),
     options: ['ready', 'open'].map(value => ({

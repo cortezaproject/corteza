@@ -230,6 +230,7 @@ const cards = computed(() =>
 const filterSpecs = computed(() => [
   {
     key: 'status',
+    quick: true,
     radio: true,
     label: t(`${BASE}.filters.status`),
     all: t(`${BASE}.filters.anyStatus`),

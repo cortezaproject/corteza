@@ -150,10 +150,13 @@ test.describe.serial('a knowledge base recorded in Govern › Knowledge Bases', 
     await byTestId(page, 'kr-search').locator('input').fill('')
     await expect(card).toBeVisible()
 
-    await byTestId(page, 'kr-filter').click()
-    await byTestId(page, 'kr-filter-status').click()
-    await page.locator('.p-select-option', { hasText: 'Approved' }).click()
-    await expect(byTestId(page, 'kr-chip-status')).toBeVisible()
+    await expect(byTestId(page, 'kr-filter')).toHaveCount(0)
+    await byTestId(page, 'kr-filter-status-approved').click()
+    await expect(byTestId(page, 'kr-filter-status-approved')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    await expect(byTestId(page, 'kr-chip-status')).toHaveCount(0)
     await expect(byTestId(page, 'kr-empty')).toBeVisible()
 
     // Govern shows the Sensitive Data Registry too.

@@ -269,4 +269,46 @@ describe('RegisterToolbar', () => {
     expect(mountWith(true).get('multi-select-stub').attributes('filter')).toBe('true')
     expect(mountWith(undefined).get('multi-select-stub').attributes('filter')).toBe('false')
   })
+
+  it('shows a quick spec as a switch outside the popover, never a chip, kept by Reset', async () => {
+    const quickSpec = {
+      key: 'status',
+      label: 'Status',
+      all: 'All statuses',
+      quick: true,
+      options: [
+        { value: 'draft', label: 'Draft', count: 2 },
+        { value: 'active', label: 'Active', count: 1 },
+      ],
+    }
+    const wrapper = mountBar(
+      { status: 'draft', kind: 'pdf', severity: [] },
+      { filters: [quickSpec, ...filters] },
+    )
+    const panel = wrapper.get('[data-test-id="reg-filter-panel"]')
+    expect(panel.find('[data-test-id="reg-filter-status"]').exists()).toBe(false)
+    const tools = wrapper.get('[data-test-id="reg-toolbar-tools"]')
+    expect(tools.get('[data-test-id="reg-filter-status-all"]').text()).toContain('All statuses')
+    expect(tools.get('[data-test-id="reg-filter-status-draft"]').attributes('aria-checked')).toBe(
+      'true',
+    )
+    expect(tools.get('[data-test-id="reg-filter-status-active"]').text()).toContain('1')
+    expect(wrapper.find('[data-test-id="reg-chip-status"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test-id="reg-chip-kind"]').exists()).toBe(true)
+
+    await tools.get('[data-test-id="reg-filter-status-active"]').trigger('click')
+    expect(wrapper.emitted('update:filter').at(-1)[0]).toMatchObject({ status: 'active' })
+
+    await wrapper.get('[data-test-id="reg-reset"]').trigger('click')
+    expect(wrapper.emitted('update:filter').at(-1)[0]).toMatchObject({ status: 'draft', kind: '' })
+  })
+
+  it('drops the Filter button when every spec is quick', () => {
+    const wrapper = mountBar(
+      { status: '' },
+      { filters: [{ key: 'status', label: 'Status', all: 'All', quick: true, options: [] }] },
+    )
+    expect(wrapper.find('[data-test-id="reg-filter"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test-id="reg-filter-status-all"]').exists()).toBe(true)
+  })
 })

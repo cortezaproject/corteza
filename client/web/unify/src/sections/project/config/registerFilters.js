@@ -50,8 +50,9 @@ export const textMatches = (query, ...parts) => {
 }
 
 // A single-choice status filter over the statuses `items` hold, each option
-// labelled by `labelOf` and counted; statuses in `order` come first.
-export const statusFilter = ({ label, all, items, statusOf, labelOf, order = [] }) => {
+// labelled by `labelOf` and counted; statuses in `order` come first. `quick`
+// shows it as the toolbar's switch rather than in the popover.
+export const statusFilter = ({ label, all, items, statusOf, labelOf, order = [], quick }) => {
   const counts = {}
   for (const item of items) {
     const s = statusOf(item)
@@ -62,6 +63,7 @@ export const statusFilter = ({ label, all, items, statusOf, labelOf, order = [] 
     key: 'status',
     label,
     all,
+    ...(quick && { quick }),
     options: Object.keys(counts)
       .sort((a, b) => rank(a) - rank(b))
       .map(value => ({ value, label: labelOf(value), count: counts[value] })),

@@ -772,6 +772,7 @@ const filters = computed(() =>
     key,
     label: t(`project.console.sensitiveData.fields.${key}`),
     all: t(`project.console.${all}`),
+    quick: key === 'status',
     options: keys.map(value => ({
       value,
       label: label(group, value),

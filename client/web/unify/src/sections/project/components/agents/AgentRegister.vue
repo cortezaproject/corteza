@@ -290,6 +290,7 @@ const filter = ref({ status: '' })
 
 const filters = computed(() => [
   statusFilter({
+    quick: true,
     label: t('project.console.agents.columns.status'),
     all: t('project.console.register.allStatuses'),
     items: all.value,

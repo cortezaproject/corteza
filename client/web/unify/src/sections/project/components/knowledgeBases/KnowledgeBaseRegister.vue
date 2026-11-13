@@ -824,6 +824,7 @@ const emptyState = computed(() => {
 const filters = computed(() => [
   {
     key: 'status',
+    quick: true,
     label: t(`${T}.fields.status`),
     all: t('project.console.register.allStatuses'),
     options: KR_STATUSES.map(value => ({

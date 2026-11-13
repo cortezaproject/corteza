@@ -423,6 +423,7 @@ const spotlight = ref('')
 const filters = computed(() => [
   {
     key: 'cap',
+    quick: true,
     label: t('project.console.roles.filter.capLabel'),
     all: t('project.console.roles.filter.anyCap'),
     options: CAPS.map(cap => ({ value: cap, label: capName(cap), icon: CAP_ICON[cap] })),

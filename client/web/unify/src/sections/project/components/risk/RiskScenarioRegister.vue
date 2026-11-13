@@ -863,6 +863,7 @@ const filters = computed(() => {
   return [
     {
       key: 'kind',
+      quick: true,
       label: t('project.console.risk.columns.kind'),
       all: t('project.console.register.all'),
       options: SCENARIO_KINDS.map(value => ({

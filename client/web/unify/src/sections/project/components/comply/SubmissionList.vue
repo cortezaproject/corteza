@@ -238,6 +238,7 @@ const filters = computed(() => [
   },
   {
     key: 'status',
+    quick: true,
     label: w(`list.filters.status`),
     all: w(`list.filters.allStatuses`),
     radio: true,
