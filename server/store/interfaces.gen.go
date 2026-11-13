@@ -99,6 +99,7 @@ type (
 		ProjectAiSystemEntrys
 		ProjectCdns
 		ProjectDpias
+		ProjectEndUsers
 		ProjectExternalForms
 		ProjectFriaScenarios
 		ProjectKnowledgeRegisters
@@ -852,6 +853,19 @@ type (
 		DeleteProjectDpiaByID(ctx context.Context, id uint64) error
 		TruncateProjectDpias(ctx context.Context) error
 		LookupProjectDpiaByID(ctx context.Context, id uint64) (*systemType.ProjectDpia, error)
+	}
+
+	ProjectEndUsers interface {
+		SearchProjectEndUsers(ctx context.Context, f systemType.ProjectEndUserFilter) (systemType.ProjectEndUserSet, systemType.ProjectEndUserFilter, error)
+		CreateProjectEndUser(ctx context.Context, rr ...*systemType.ProjectEndUser) error
+		UpdateProjectEndUser(ctx context.Context, rr ...*systemType.ProjectEndUser) error
+		UpsertProjectEndUser(ctx context.Context, rr ...*systemType.ProjectEndUser) error
+		DeleteProjectEndUser(ctx context.Context, rr ...*systemType.ProjectEndUser) error
+
+		DeleteProjectEndUserByID(ctx context.Context, id uint64) error
+		TruncateProjectEndUsers(ctx context.Context) error
+		LookupProjectEndUserByID(ctx context.Context, id uint64) (*systemType.ProjectEndUser, error)
+		LookupProjectEndUserByProjectIDUserID(ctx context.Context, projectID uint64, userID uint64) (*systemType.ProjectEndUser, error)
 	}
 
 	ProjectExternalForms interface {
@@ -4869,6 +4883,69 @@ func TruncateProjectDpias(ctx context.Context, s ProjectDpias) error {
 // This function is auto-generated
 func LookupProjectDpiaByID(ctx context.Context, s ProjectDpias, id uint64) (*systemType.ProjectDpia, error) {
 	return s.LookupProjectDpiaByID(ctx, id)
+}
+
+// SearchProjectEndUsers returns all matching ProjectEndUsers from store
+//
+// This function is auto-generated
+func SearchProjectEndUsers(ctx context.Context, s ProjectEndUsers, f systemType.ProjectEndUserFilter) (systemType.ProjectEndUserSet, systemType.ProjectEndUserFilter, error) {
+	return s.SearchProjectEndUsers(ctx, f)
+}
+
+// CreateProjectEndUser creates one or more ProjectEndUsers in store
+//
+// This function is auto-generated
+func CreateProjectEndUser(ctx context.Context, s ProjectEndUsers, rr ...*systemType.ProjectEndUser) error {
+	return s.CreateProjectEndUser(ctx, rr...)
+}
+
+// UpdateProjectEndUser updates one or more (existing) ProjectEndUsers in store
+//
+// This function is auto-generated
+func UpdateProjectEndUser(ctx context.Context, s ProjectEndUsers, rr ...*systemType.ProjectEndUser) error {
+	return s.UpdateProjectEndUser(ctx, rr...)
+}
+
+// UpsertProjectEndUser creates new or updates existing one or more ProjectEndUsers in store
+//
+// This function is auto-generated
+func UpsertProjectEndUser(ctx context.Context, s ProjectEndUsers, rr ...*systemType.ProjectEndUser) error {
+	return s.UpsertProjectEndUser(ctx, rr...)
+}
+
+// DeleteProjectEndUser deletes one or more ProjectEndUsers from store
+//
+// This function is auto-generated
+func DeleteProjectEndUser(ctx context.Context, s ProjectEndUsers, rr ...*systemType.ProjectEndUser) error {
+	return s.DeleteProjectEndUser(ctx, rr...)
+}
+
+// DeleteProjectEndUserByID deletes one or more ProjectEndUsers from store
+//
+// This function is auto-generated
+func DeleteProjectEndUserByID(ctx context.Context, s ProjectEndUsers, id uint64) error {
+	return s.DeleteProjectEndUserByID(ctx, id)
+}
+
+// TruncateProjectEndUsers Deletes all ProjectEndUsers from store
+//
+// This function is auto-generated
+func TruncateProjectEndUsers(ctx context.Context, s ProjectEndUsers) error {
+	return s.TruncateProjectEndUsers(ctx)
+}
+
+// LookupProjectEndUserByID searches for a project end-user by ID
+//
+// This function is auto-generated
+func LookupProjectEndUserByID(ctx context.Context, s ProjectEndUsers, id uint64) (*systemType.ProjectEndUser, error) {
+	return s.LookupProjectEndUserByID(ctx, id)
+}
+
+// LookupProjectEndUserByProjectIDUserID searches for a person among a project's end-users
+//
+// This function is auto-generated
+func LookupProjectEndUserByProjectIDUserID(ctx context.Context, s ProjectEndUsers, projectID uint64, userID uint64) (*systemType.ProjectEndUser, error) {
+	return s.LookupProjectEndUserByProjectIDUserID(ctx, projectID, userID)
 }
 
 // SearchProjectExternalForms returns all matching ProjectExternalForms from store

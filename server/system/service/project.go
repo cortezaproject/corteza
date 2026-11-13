@@ -57,6 +57,7 @@ func Project() *project {
 			users:      DefaultUser,
 			roles:      DefaultRole,
 			userGroups: DefaultAuthClient,
+			groups:     DefaultUserGroup,
 		},
 	}
 }
@@ -113,6 +114,7 @@ type projectServices struct {
 	users      projectUserCreator
 	roles      projectRoleMembers
 	userGroups projectDefaultUserGroup
+	groups     projectGroupMembers
 
 	connectors projectConnectorCatalog
 }
@@ -130,6 +132,7 @@ func (svc *project) scopeServices(ctx context.Context) *projectServices {
 		roles:      svc.services.roles,
 		connectors: svc.services.connectors,
 		userGroups: svc.services.userGroups,
+		groups:     svc.services.groups,
 	}
 }
 

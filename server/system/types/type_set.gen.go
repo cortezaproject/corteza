@@ -68,6 +68,7 @@ type (
 	ProjectRequestMessageSet       []*ProjectRequestMessage
 	ProjectSubmissionSet           []*ProjectSubmission
 	ProjectPrivacyNoticeSet        []*ProjectPrivacyNotice
+	ProjectEndUserSet              []*ProjectEndUser
 	ProjectPrivacyNoticeVersionSet []*ProjectPrivacyNoticeVersion
 	DmlConnectionSet               []*DmlConnection
 	DmlMappingSet                  []*DmlMapping
@@ -2632,6 +2633,50 @@ func (set ProjectPrivacyNoticeSet) FindByID(ID uint64) *ProjectPrivacyNotice {
 }
 
 func (set ProjectPrivacyNoticeSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set ProjectEndUserSet) Walk(w func(*ProjectEndUser) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ProjectEndUserSet) Filter(f func(*ProjectEndUser) (bool, error)) (out ProjectEndUserSet, err error) {
+	var ok bool
+	out = ProjectEndUserSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set ProjectEndUserSet) FindByID(ID uint64) *ProjectEndUser {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set ProjectEndUserSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

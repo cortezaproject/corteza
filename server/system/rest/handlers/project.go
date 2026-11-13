@@ -46,6 +46,9 @@ type (
 		PublishPrivacyNotice(context.Context, *request.ProjectPublishPrivacyNotice) (interface{}, error)
 		PrivacyNoticeSelf(context.Context, *request.ProjectPrivacyNoticeSelf) (interface{}, error)
 		AcceptPrivacyNotice(context.Context, *request.ProjectAcceptPrivacyNotice) (interface{}, error)
+		ListEndUsers(context.Context, *request.ProjectListEndUsers) (interface{}, error)
+		AddEndUser(context.Context, *request.ProjectAddEndUser) (interface{}, error)
+		RemoveEndUser(context.Context, *request.ProjectRemoveEndUser) (interface{}, error)
 		CreateEndUser(context.Context, *request.ProjectCreateEndUser) (interface{}, error)
 		Graph(context.Context, *request.ProjectGraph) (interface{}, error)
 		CreateRevision(context.Context, *request.ProjectCreateRevision) (interface{}, error)
@@ -96,6 +99,9 @@ type (
 		PublishPrivacyNotice   func(http.ResponseWriter, *http.Request)
 		PrivacyNoticeSelf      func(http.ResponseWriter, *http.Request)
 		AcceptPrivacyNotice    func(http.ResponseWriter, *http.Request)
+		ListEndUsers           func(http.ResponseWriter, *http.Request)
+		AddEndUser             func(http.ResponseWriter, *http.Request)
+		RemoveEndUser          func(http.ResponseWriter, *http.Request)
 		CreateEndUser          func(http.ResponseWriter, *http.Request)
 		Graph                  func(http.ResponseWriter, *http.Request)
 		CreateRevision         func(http.ResponseWriter, *http.Request)
@@ -552,6 +558,54 @@ func NewProject(h ProjectAPI) *Project {
 
 			api.Send(w, r, value)
 		},
+		ListEndUsers: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectListEndUsers()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ListEndUsers(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		AddEndUser: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectAddEndUser()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.AddEndUser(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		RemoveEndUser: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectRemoveEndUser()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.RemoveEndUser(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		CreateEndUser: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewProjectCreateEndUser()
@@ -889,6 +943,9 @@ func (h Project) MountRoutes(r chi.Router, middlewares ...func(http.Handler) htt
 		r.Post("/projects/{projectID}/privacy-notice/publish", h.PublishPrivacyNotice)
 		r.Get("/projects/{projectID}/privacy-notice/self", h.PrivacyNoticeSelf)
 		r.Post("/projects/{projectID}/privacy-notice/self/accept", h.AcceptPrivacyNotice)
+		r.Get("/projects/{projectID}/end-users", h.ListEndUsers)
+		r.Put("/projects/{projectID}/end-users/{userID}", h.AddEndUser)
+		r.Delete("/projects/{projectID}/end-users/{userID}", h.RemoveEndUser)
 		r.Post("/projects/{projectID}/end-users", h.CreateEndUser)
 		r.Get("/projects/{projectID}/graph", h.Graph)
 		r.Post("/projects/{projectID}/revision", h.CreateRevision)

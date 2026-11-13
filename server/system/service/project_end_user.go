@@ -2,16 +2,20 @@ package service
 
 import (
 	"context"
+	"strconv"
 	"strings"
 
+	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
 
-// End-users of a project: the people who hold its end-user roles (system roles
-// with the version's projectID), and the privacy notice versions each has
-// accepted, recorded on the chain root.
+// End-users of a project: the people added to it (project_end_user, on the
+// chain root), with the end-user roles (system roles with the version's
+// projectID) they hold directly or through one of the project's user groups,
+// and the privacy notice versions each has accepted, recorded on the chain
+// root.
 
 type (
 	projectUserCreator interface {
@@ -20,10 +24,15 @@ type (
 
 	projectRoleMembers interface {
 		MemberAdd(ctx context.Context, roleID, userID uint64) error
+		MemberRemove(ctx context.Context, roleID, userID uint64) error
 	}
 
 	projectDefaultUserGroup interface {
 		DefaultUserGroupID(ctx context.Context) (uint64, error)
+	}
+
+	projectGroupMembers interface {
+		MemberRemove(ctx context.Context, userGroupID, userID uint64) error
 	}
 )
 
@@ -98,10 +107,11 @@ func (svc *project) setPrivacyNotice(ctx context.Context, projectID, userID uint
 }
 
 // CreateEndUser makes a platform user with the name and email, in the
-// default user group for new users, and gives them the end-user roles; the
-// roles must be this version's own. privacyAccepted records on their behalf
-// that they accepted the current privacy notice version, when there is one.
-// Creating the user takes the caller's user.create.
+// default user group for new users, and adds them to the project's
+// end-users. roleIDs, when given, must be this version's own and are given to
+// them besides. privacyAccepted records on their behalf that they accepted
+// the current privacy notice version, when there is one. Creating the user
+// takes the caller's user.create.
 func (svc *project) CreateEndUser(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, privacyAccepted bool) (out *types.User, err error) {
 	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
 	out, err = svc.createEndUser(ctx, projectID, name, email, roleIDs, privacyAccepted, aProps)
@@ -116,8 +126,10 @@ func (svc *project) createEndUser(ctx context.Context, projectID uint64, name, e
 
 	aProps.setProject(p)
 
-	if len(roleIDs) == 0 {
-		return nil, ProjectErrEndUserRolesMissing()
+	if ok, err := svc.canManageEndUsers(ctx, p); err != nil {
+		return nil, err
+	} else if !ok {
+		return nil, ProjectErrNotAllowedToManageEndUsers()
 	}
 
 	for _, id := range roleIDs {
@@ -147,6 +159,10 @@ func (svc *project) createEndUser(ctx context.Context, projectID uint64, name, e
 		return nil, err
 	}
 
+	if _, err = svc.addEndUserRecord(ctx, p, u.ID); err != nil {
+		return u, err
+	}
+
 	for _, id := range roleIDs {
 		if err = svc.services.roles.MemberAdd(ctx, id, u.ID); err != nil {
 			return u, err
@@ -168,6 +184,149 @@ func (svc *project) createEndUser(ctx context.Context, projectID uint64, name, e
 	return u, nil
 }
 
+// ListEndUsers lists the people added to the project's end-users, shared by
+// every version. People who hold an end-user role or are in one of the
+// project's user groups without having been added are not in it.
+func (svc *project) ListEndUsers(ctx context.Context, projectID uint64) (types.ProjectEndUserSet, error) {
+	p, err := svc.readableProject(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+
+	set, _, err := store.SearchProjectEndUsers(ctx, svc.store, types.ProjectEndUserFilter{ProjectID: p.RootProjectID()})
+	return set, err
+}
+
+// AddEndUser adds an existing platform user to the project's end-users. It
+// gives them no access; adding someone already added returns their record.
+func (svc *project) AddEndUser(ctx context.Context, projectID, userID uint64) (out *types.ProjectEndUser, err error) {
+	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
+	out, err = svc.addEndUser(ctx, projectID, userID, aProps)
+	return out, svc.recordAction(ctx, aProps, ProjectActionAddEndUser, err)
+}
+
+func (svc *project) addEndUser(ctx context.Context, projectID, userID uint64, aProps *projectActionProps) (*types.ProjectEndUser, error) {
+	p, err := svc.manageableEndUsers(ctx, projectID, userID, aProps)
+	if err != nil {
+		return nil, err
+	}
+
+	return svc.addEndUserRecord(ctx, p, userID)
+}
+
+// RemoveEndUser takes a person off the project's end-users: their record,
+// every end-user role of the version they hold directly (the same roles in
+// every version), and their place in a user group of the project, which
+// returns them to the default group. The platform user and their privacy
+// notice acceptances stay.
+func (svc *project) RemoveEndUser(ctx context.Context, projectID, userID uint64) (err error) {
+	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
+	err = svc.removeEndUser(ctx, projectID, userID, aProps)
+	return svc.recordAction(ctx, aProps, ProjectActionRemoveEndUser, err)
+}
+
+func (svc *project) removeEndUser(ctx context.Context, projectID, userID uint64, aProps *projectActionProps) error {
+	p, err := svc.manageableEndUsers(ctx, projectID, userID, aProps)
+	if err != nil {
+		return err
+	}
+
+	rr, _, err := store.SearchRoles(ctx, svc.store, types.RoleFilter{ProjectID: p.ID})
+	if err != nil {
+		return err
+	}
+	held := types.UserResourceType + "/" + strconv.FormatUint(userID, 10)
+	for _, r := range WithoutOwnerRoles(rr) {
+		mm, _, err := store.SearchRoleMembers(ctx, svc.store, types.RoleMemberFilter{RoleID: r.ID, Resource: held})
+		if err != nil {
+			return err
+		}
+		if len(mm) == 0 {
+			continue
+		}
+		if err = svc.services.roles.MemberRemove(ctx, r.ID, userID); err != nil {
+			return err
+		}
+	}
+
+	u, err := store.LookupUserByID(ctx, svc.store, userID)
+	if err != nil {
+		return err
+	}
+	if u.UserGroupID != 0 {
+		g, err := store.LookupUserGroupByID(ctx, svc.store, u.UserGroupID)
+		if err != nil && !errors.IsNotFound(err) {
+			return err
+		}
+		if err == nil && g.ProjectID == p.RootProjectID() {
+			if err = svc.services.groups.MemberRemove(ctx, g.ID, userID); err != nil {
+				return err
+			}
+		}
+	}
+
+	rec, err := store.LookupProjectEndUserByProjectIDUserID(ctx, svc.store, p.RootProjectID(), userID)
+	if errors.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return store.DeleteProjectEndUserByID(ctx, svc.store, rec.ID)
+}
+
+// manageableEndUsers reads the project and the user and checks the caller
+// may manage the project's end-users.
+func (svc *project) manageableEndUsers(ctx context.Context, projectID, userID uint64, aProps *projectActionProps) (*types.Project, error) {
+	p, err := svc.readableProject(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+
+	aProps.setProject(p)
+
+	if ok, err := svc.canManageEndUsers(ctx, p); err != nil {
+		return nil, err
+	} else if !ok {
+		return nil, ProjectErrNotAllowedToManageEndUsers()
+	}
+
+	if userID == 0 {
+		return nil, UserErrInvalidID()
+	}
+
+	if _, err = store.LookupUserByID(ctx, svc.store, userID); errors.IsNotFound(err) {
+		return nil, UserErrNotFound()
+	} else if err != nil {
+		return nil, err
+	}
+
+	return p, nil
+}
+
+// addEndUserRecord records the user among the end-users of the project's
+// chain, once.
+func (svc *project) addEndUserRecord(ctx context.Context, p *types.Project, userID uint64) (*types.ProjectEndUser, error) {
+	root := p.RootProjectID()
+	rec, err := store.LookupProjectEndUserByProjectIDUserID(ctx, svc.store, root, userID)
+	if err == nil {
+		return rec, nil
+	}
+	if !errors.IsNotFound(err) {
+		return nil, err
+	}
+
+	rec = &types.ProjectEndUser{
+		ID:        nextID(),
+		TenantID:  p.TenantID,
+		ProjectID: root,
+		UserID:    userID,
+		AddedBy:   a.GetIdentityFromContext(ctx).Identity(),
+		CreatedAt: *now(),
+	}
+	return rec, store.CreateProjectEndUser(ctx, svc.store, rec)
+}
+
 func (svc *project) readableProject(ctx context.Context, projectID uint64) (*types.Project, error) {
 	p, err := loadProject(ctx, svc.store, projectID)
 	if err != nil {
@@ -181,9 +340,15 @@ func (svc *project) readableProject(ctx context.Context, projectID uint64) (*typ
 	return p, nil
 }
 
-// canManageEndUsers reports whether the caller may manage the members of at
-// least one of the version's end-user roles.
+// canManageEndUsers reports whether the caller may manage the project's
+// end-users: an editor of Build › End-users, or anyone who may manage the
+// members of one of the version's end-user roles (an administrator outside
+// the project).
 func (svc *project) canManageEndUsers(ctx context.Context, p *types.Project) (bool, error) {
+	if svc.ac.CanEditChainSection(ctx, p.ID, "build.users") {
+		return true, nil
+	}
+
 	rr, _, err := store.SearchRoles(ctx, svc.store, types.RoleFilter{ProjectID: p.ID})
 	if err != nil {
 		return false, err

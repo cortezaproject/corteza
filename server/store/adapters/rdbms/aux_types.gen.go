@@ -972,6 +972,16 @@ type (
 		DeletedBy uint64                     `db:"deleted_by"`
 	}
 
+	// auxProjectEndUser is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectEndUser struct {
+		ID        uint64    `db:"id"`
+		TenantID  uint64    `db:"tenant_id"`
+		ProjectID uint64    `db:"project_id"`
+		UserID    uint64    `db:"user_id"`
+		AddedBy   uint64    `db:"added_by"`
+		CreatedAt time.Time `db:"created_at"`
+	}
+
 	// auxProjectExternalForm is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectExternalForm struct {
 		ID        uint64                             `db:"id"`
@@ -4953,6 +4963,47 @@ func (aux *auxProjectDpia) scan(row scanner) error {
 		&aux.CreatedBy,
 		&aux.UpdatedBy,
 		&aux.DeletedBy,
+	)
+}
+
+// encodes ProjectEndUser to auxProjectEndUser
+//
+// This function is auto-generated
+func (aux *auxProjectEndUser) encode(res *systemType.ProjectEndUser) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.UserID = res.UserID
+	aux.AddedBy = res.AddedBy
+	aux.CreatedAt = res.CreatedAt
+	return
+}
+
+// decodes ProjectEndUser from auxProjectEndUser
+//
+// This function is auto-generated
+func (aux auxProjectEndUser) decode() (res *systemType.ProjectEndUser, _ error) {
+	res = new(systemType.ProjectEndUser)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.UserID = aux.UserID
+	res.AddedBy = aux.AddedBy
+	res.CreatedAt = aux.CreatedAt
+	return
+}
+
+// scans row and fills auxProjectEndUser fields
+//
+// This function is auto-generated
+func (aux *auxProjectEndUser) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.UserID,
+		&aux.AddedBy,
+		&aux.CreatedAt,
 	)
 }
 

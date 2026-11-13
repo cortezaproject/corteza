@@ -8,98 +8,54 @@
       <span
         v-for="g in held"
         :key="g.userGroupID"
-        class="inline-flex items-center gap-1.5 rounded-full border border-surface bg-surface py-0.5 pl-2 text-xs font-medium text-color whitespace-nowrap"
-        :class="manageable ? 'pr-1' : 'pr-2.5'"
+        class="inline-flex items-center gap-1.5 rounded-full border border-surface bg-surface py-0.5 pl-2 pr-2.5 text-xs font-medium text-color whitespace-normal break-words"
         :data-test-id="`eur-group-${g.userGroupID}`"
       >
         <i class="pi pi-users text-xs text-muted-color" aria-hidden="true" />
         {{ g.name }}
         <span class="text-muted-color">{{ g.memberIDs.length }}</span>
-        <button
-          v-if="manageable"
-          v-tooltip.bottom="$t(`${BASE}.removeGroup`, { group: g.name, role: role.name })"
-          type="button"
-          class="w-5 h-5 rounded-full grid place-items-center text-muted-color hover:bg-emphasis hover:text-color"
-          :aria-label="$t(`${BASE}.removeGroup`, { group: g.name, role: role.name })"
-          :disabled="busy.includes(g.userGroupID)"
-          :data-test-id="`eur-group-remove-${g.userGroupID}`"
-          @click="$emit('remove-group', g.userGroupID)"
-        >
-          <i
-            class="pi text-xs"
-            :class="busy.includes(g.userGroupID) ? 'pi-spin pi-spinner' : 'pi-times'"
-          />
-        </button>
       </span>
       <span v-for="id in role.userIDs" :key="id" :data-test-id="`eur-holder-${id}`">
-        <HolderPill
-          :userID="id"
-          :name="nameOf(id)"
-          :removable="manageable"
-          :remove-label="$t(`${BASE}.remove`, { name: nameOf(id), role: role.name })"
-          :busy="busy.includes(id)"
-          :test-id="`eur-holder-remove-${id}`"
-          @remove="$emit('remove', id)"
-        />
+        <HolderPill :userID="id" :name="nameOf(id)" />
       </span>
     </div>
     <p v-else class="text-sm text-muted-color" :data-test-id="`${testId}-nobody`">
       {{ $t(`${BASE}.nobodyLong`) }}
     </p>
-    <div v-if="manageable" :data-test-id="`${testId}-search`">
-      <CInputUser
-        :placeholder="$t(`${BASE}.search`)"
-        clear-on-select
-        :exclude-users="role.userIDs"
-        size="small"
-        @select="add"
-      />
-    </div>
-    <div v-if="manageable && free.length" :data-test-id="`${testId}-group-search`">
-      <CInputSelect
-        :model-value="null"
-        :options="free"
-        option-label="name"
-        option-value="userGroupID"
-        filter
-        size="small"
-        :placeholder="$t(`${BASE}.searchGroups`)"
-        @update:model-value="id => id && $emit('add-group', id)"
-      />
-    </div>
+    <p class="text-caption whitespace-normal break-words" :data-test-id="`${testId}-holders-hint`">
+      {{ $t(`${BASE}.throughGroups`) }}
+      <router-link
+        :to="groupsRoute"
+        class="text-primary font-medium hover:underline"
+        :data-test-id="`${testId}-go-groups`"
+      >
+        {{ $t(`${BASE}.goGroups`) }}
+      </router-link>
+    </p>
   </div>
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import HolderPill from '../roles/HolderPill.vue'
-import { pickedPerson } from '../roles/people'
 
-// The people and the project's user groups that hold an end-user role. When
-// manageable, each can be removed and more found and added: people with the
-// user picker, groups from the project's own.
+// The project's user groups and the people that hold an end-user role,
+// read-only: people get a role through a user group, which is changed in
+// Build › User groups.
 const props = defineProps({
   role: { type: Object, required: true },
   groups: { type: Array, default: () => [] },
-  manageable: { type: Boolean, default: false },
+  projectID: { type: String, required: true },
   nameOf: { type: Function, required: true },
-  // IDs of holders whose removal is in flight.
-  busy: { type: Array, default: () => [] },
   testId: { type: String, required: true },
 })
 
-const emit = defineEmits(['add', 'remove', 'add-group', 'remove-group'])
-
-const { CInputSelect, CInputUser } = components
-
 const held = computed(() => props.groups.filter(g => props.role.groupIDs.includes(g.userGroupID)))
-const free = computed(() => props.groups.filter(g => !props.role.groupIDs.includes(g.userGroupID)))
 
-const add = user => {
-  const person = pickedPerson(user)
-  if (person) emit('add', person)
-}
+const groupsRoute = computed(() => ({
+  name: 'project.stage',
+  params: { projectId: props.projectID, stage: 'build', section: 'userGroups' },
+}))
 
 const BASE = 'project.console.endUserRoles'
 </script>

@@ -6673,6 +6673,98 @@ var (
 		}
 	}
 
+	// projectEndUserTable represents projectEndUsers store table
+	//
+	// This value is auto-generated
+	projectEndUserTable = goqu.T("project_end_users")
+
+	// projectEndUserSelectQuery assembles select query for fetching projectEndUsers
+	//
+	// This function is auto-generated
+	projectEndUserSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"rel_user",
+			"rel_added_by",
+			"created_at",
+		).From(projectEndUserTable)
+	}
+
+	// projectEndUserInsertQuery assembles query inserting projectEndUsers
+	//
+	// This function is auto-generated
+	projectEndUserInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectEndUser) *goqu.InsertDataset {
+		return d.Insert(projectEndUserTable).
+			Rows(goqu.Record{
+				"id":           res.ID,
+				"rel_tenant":   res.TenantID,
+				"rel_project":  res.ProjectID,
+				"rel_user":     res.UserID,
+				"rel_added_by": res.AddedBy,
+				"created_at":   res.CreatedAt,
+			})
+	}
+
+	// projectEndUserUpsertQuery assembles (insert+on-conflict) query for replacing projectEndUsers
+	//
+	// This function is auto-generated
+	projectEndUserUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectEndUser) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectEndUserInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":   res.TenantID,
+						"rel_project":  res.ProjectID,
+						"rel_user":     res.UserID,
+						"rel_added_by": res.AddedBy,
+						"created_at":   res.CreatedAt,
+					},
+				),
+			)
+	}
+
+	// projectEndUserUpdateQuery assembles query for updating projectEndUsers
+	//
+	// This function is auto-generated
+	projectEndUserUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectEndUser) *goqu.UpdateDataset {
+		return d.Update(projectEndUserTable).
+			Set(goqu.Record{
+				"rel_tenant":   res.TenantID,
+				"rel_project":  res.ProjectID,
+				"rel_user":     res.UserID,
+				"rel_added_by": res.AddedBy,
+				"created_at":   res.CreatedAt,
+			}).
+			Where(projectEndUserPrimaryKeys(res))
+	}
+
+	// projectEndUserDeleteQuery assembles delete query for removing projectEndUsers
+	//
+	// This function is auto-generated
+	projectEndUserDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectEndUserTable).Where(ee...)
+	}
+
+	// projectEndUserDeleteQuery assembles delete query for removing projectEndUsers
+	//
+	// This function is auto-generated
+	projectEndUserTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectEndUserTable)
+	}
+
+	// projectEndUserPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectEndUserPrimaryKeys = func(res *systemType.ProjectEndUser) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectExternalFormTable represents projectExternalForms store table
 	//
 	// This value is auto-generated

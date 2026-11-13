@@ -10,9 +10,9 @@ import {
 import {
   acceptancesByUser,
   EMPTY_NOTICE,
+  endUsersOf,
   newEndUserPayload,
   privacyStatus,
-  roleChanges,
   toNotice,
 } from '../config/endUsers'
 import {
@@ -100,6 +100,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const approvalsByKey = ref({})
   const privacyByRoot = ref({})
   const noticeByRoot = ref({})
+  const endUserIDsByRoot = ref({})
   const users = ref([])
   const manageCountsByVersion = ref({})
   const lastActionByRoot = ref({})
@@ -543,9 +544,6 @@ export const useConsoleStore = defineStore('project-console', () => {
     () => project => endUserRolesByVersion.value[String(project?.projectID || '')] || [],
   )
 
-  const endUserHolders = roleID =>
-    $SystemAPI.roleMemberList({ roleID }).then(ids => (Array.isArray(ids) ? ids.map(String) : []))
-
   // A version's owner roles (Build › Permissions' "only their own"), by the
   // ID of the end-user role each is for.
   const ownerRolesByVersion = ref({})
@@ -611,18 +609,6 @@ export const useConsoleStore = defineStore('project-console', () => {
     endUserRolesByVersion.value[id] = (endUserRolesByVersion.value[id] || []).filter(
       r => r.roleID !== role.roleID,
     )
-  }
-
-  // Gives `userID` the role (`held`) or takes it away, then reads the role's
-  // holders back so the card shows what the server holds. Every holder change
-  // goes through here.
-  async function setEndUserHolder(project, role, userID, held) {
-    const call = held ? 'roleMemberAdd' : 'roleMemberRemove'
-    await $SystemAPI[call]({ roleID: role.roleID, userID })
-    // the member list names the groups holding the role as well
-    const userIDs = (await endUserHolders(role.roleID)).filter(id => !role.groupIDs.includes(id))
-    await ensureUsers(userIDs)
-    return putEndUserRole(project, { ...role, userIDs })
   }
 
   // Gives the project's user group `groupID` the role (`held`) or takes it
@@ -740,9 +726,10 @@ export const useConsoleStore = defineStore('project-console', () => {
     return groups.find(g => g.userGroupID === group.userGroupID)
   }
 
-  // End-users: the people holding a version's end-user roles. Who holds a
-  // role is shared by every version, as are the privacy notice, its versions
-  // and who accepted which.
+  // End-users: the people added to the project, holding one of a version's
+  // end-user roles, or in one of its user groups. Who they are is shared by
+  // every version, as are the privacy notice, its versions and who accepted
+  // which.
   const privacyNoticeFor = computed(
     () => project => noticeByRoot.value[rootOf(project)] || EMPTY_NOTICE,
   )
@@ -779,11 +766,36 @@ export const useConsoleStore = defineStore('project-console', () => {
     noticeByRoot.value[root] = toNotice(raw)
   }
 
+  // IDs of the people added to the project's end-users.
+  const endUserIDsFor = computed(() => project => endUserIDsByRoot.value[rootOf(project)] || [])
+
+  // The version's end-users, each with their roles, group and where they
+  // stand with the privacy notice (endUsersOf).
+  const endUsersFor = computed(
+    () => project =>
+      endUsersOf(
+        endUserRolesFor.value(project),
+        id => userById.value(id),
+        privacyStatusFor.value(project),
+        userGroupsFor.value(project),
+        endUserIDsFor.value(project),
+      ),
+  )
+
+  async function loadEndUserIDs(project) {
+    const root = rootOf(project)
+    const { set = [] } = await $SystemAPI.projectListEndUsers({ projectID: root })
+    const ids = (set || []).map(r => String(r.userID))
+    await ensureUsers(ids)
+    endUserIDsByRoot.value[root] = ids
+  }
+
   async function loadEndUsers(project) {
     await Promise.all([
       loadEndUserRoles(project),
       // groups the caller may not list leave the people as their roles say
       loadUserGroups(project).catch(() => []),
+      loadEndUserIDs(project),
       loadPrivacyNotices(project),
       loadPrivacyNotice(project),
     ])
@@ -821,8 +833,6 @@ export const useConsoleStore = defineStore('project-console', () => {
     await nameNoticePeople(rootOf(project))
   }
 
-  // Gives `userID` exactly the roles `roleIDs` among the version's end-user
-  // roles, one holder change at a time.
   // Suspends or unsuspends a person's account, everywhere in @Human, and
   // marks them so in the directory.
   async function setSuspended(userID, suspended) {
@@ -835,19 +845,28 @@ export const useConsoleStore = defineStore('project-console', () => {
   const suspendUser = userID => setSuspended(userID, true)
   const unsuspendUser = userID => setSuspended(userID, false)
 
-  async function setEndUserRoles(project, userID, roleIDs) {
-    const roles = endUserRolesFor.value(project)
-    const held = roles.filter(r => r.userIDs.includes(String(userID))).map(r => r.roleID)
-    const { add, remove } = roleChanges(held, roleIDs)
-    for (const id of [...add, ...remove]) {
-      const role = endUserRolesFor.value(project).find(r => r.roleID === id)
-      if (role) await setEndUserHolder(project, role, String(userID), add.includes(id))
-    }
+  // Adds an existing platform user to the project's end-users, with no
+  // access.
+  async function addEndUser(project, user) {
+    rememberUsers([user])
+    await $SystemAPI.projectAddEndUser({ projectID: rootOf(project), userID: user.id })
+    await loadEndUserIDs(project)
   }
 
-  // A platform user made for this version, in the default user group, with
-  // the roles and, when accepted, the current privacy notice recorded on
-  // their behalf.
+  // Takes the person off the project's end-users, with the version's
+  // end-user roles they hold directly and their place in a project group.
+  async function removeEndUser(project, userID) {
+    await $SystemAPI.projectRemoveEndUser({ projectID: project.projectID, userID })
+    await Promise.all([
+      loadEndUserRoles(project),
+      loadUserGroups(project).catch(() => []),
+      loadEndUserIDs(project),
+    ])
+  }
+
+  // A platform user made for this version, in the default user group, added
+  // to the project's end-users with no access and, when accepted, the
+  // current privacy notice recorded on their behalf.
   async function createEndUser(project, values) {
     const raw = await $SystemAPI.projectCreateEndUser(newEndUserPayload(project.projectID, values))
     rememberUsers([toUser(raw)])
@@ -1075,7 +1094,6 @@ export const useConsoleStore = defineStore('project-console', () => {
     createEndUserRole,
     updateEndUserRole,
     deleteEndUserRole,
-    setEndUserHolder,
     setEndUserGroupHolder,
     userGroupsFor,
     loadUserGroups,
@@ -1086,11 +1104,15 @@ export const useConsoleStore = defineStore('project-console', () => {
     privacyNoticeFor,
     privacyStatusFor,
     loadEndUsers,
+    endUserIDsFor,
+    endUsersFor,
+    loadEndUserIDs,
     loadPrivacyNotice,
     savePrivacyNoticeDraft,
     publishPrivacyNotice,
     recordPrivacyAcceptance,
-    setEndUserRoles,
+    addEndUser,
+    removeEndUser,
     createEndUser,
     setScope,
   }

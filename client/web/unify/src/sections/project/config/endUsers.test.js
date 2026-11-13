@@ -12,7 +12,6 @@ import {
   toNoticeVersion,
   NOTICE_CHECKLIST,
   privacyStatus,
-  roleChanges,
   toNotice,
 } from './endUsers'
 
@@ -92,10 +91,22 @@ describe('end-users', () => {
     })
   })
 
-  it('works out the roles to give and take away', () => {
-    expect(roleChanges(['1', '2'], ['2', '3'])).toEqual({ add: ['3'], remove: ['1'] })
-    expect(roleChanges(['1'], ['1'])).toEqual({ add: [], remove: [] })
-    expect(roleChanges(['1', 2], [])).toEqual({ add: [], remove: ['1', '2'] })
+  it('lists the people added with no access, once each', () => {
+    const got = endUsersOf(
+      roles,
+      id => users[id],
+      () => null,
+      [],
+      ['9', 8],
+    )
+    expect(got.map(u => u.id)).toEqual(['9', '8', '7'])
+    expect(got.find(u => u.id === '9')).toMatchObject({
+      name: '9',
+      roles: [],
+      group: null,
+      groupRoles: [],
+    })
+    expect(got.find(u => u.id === '8').roles).toHaveLength(2)
   })
 
   it('knows an email address', () => {
@@ -105,28 +116,25 @@ describe('end-users', () => {
     expect(isEmail('')).toBe(false)
   })
 
-  it('is ready to add once someone is picked or named, with a role', () => {
-    expect(addFormReady({ tab: 'existing', user: { id: '1' }, roleIDs: ['1'] })).toBe(true)
-    expect(addFormReady({ tab: 'existing', user: null, roleIDs: ['1'] })).toBe(false)
-    expect(addFormReady({ tab: 'existing', user: { id: '1' }, roleIDs: [] })).toBe(false)
-    expect(addFormReady({ tab: 'new', name: 'Ada', email: 'a@b.co', roleIDs: ['1'] })).toBe(true)
-    expect(addFormReady({ tab: 'new', name: ' ', email: 'a@b.co', roleIDs: ['1'] })).toBe(false)
-    expect(addFormReady({ tab: 'new', name: 'Ada', email: 'a@b', roleIDs: ['1'] })).toBe(false)
+  it('is ready to add once someone is picked or named, with no role needed', () => {
+    expect(addFormReady({ tab: 'existing', user: { id: '1' } })).toBe(true)
+    expect(addFormReady({ tab: 'existing', user: null })).toBe(false)
+    expect(addFormReady({ tab: 'new', name: 'Ada', email: 'a@b.co' })).toBe(true)
+    expect(addFormReady({ tab: 'new', name: ' ', email: 'a@b.co' })).toBe(false)
+    expect(addFormReady({ tab: 'new', name: 'Ada', email: 'a@b' })).toBe(false)
   })
 
-  it('sends a new user trimmed, with string role IDs', () => {
+  it('sends a new user trimmed, with no roles', () => {
     expect(
       newEndUserPayload(5, {
         name: ' Ada ',
         email: ' ada@x.io ',
-        roleIDs: [1, '2'],
         privacyAccepted: 1,
       }),
     ).toEqual({
       projectID: '5',
       name: 'Ada',
       email: 'ada@x.io',
-      roleIDs: ['1', '2'],
       privacyNoticeAccepted: true,
     })
   })

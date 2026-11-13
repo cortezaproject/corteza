@@ -3,7 +3,7 @@ package agentic
 import (
 	"context"
 	"errors"
-	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,25 +12,31 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// endUserCalls records the membership writes the end-user tools make.
+// endUserCalls records the writes the end-user tools make.
 type endUserCalls struct {
-	added, removed []string
+	added, removed []uint64
 	notices        map[uint64]bool
 	notes          map[uint64]string
-	created        []uint64
+	created        bool
 	// acceptances the stubbed notice list answers.
 	accepted sysTypes.ProjectPrivacyNoticeSet
+	// people added to the project, and the project's user groups with
+	// their members.
+	records sysTypes.ProjectEndUserSet
+	groups  sysTypes.UserGroupSet
+	inGroup map[uint64][]uint64
 }
 
 // withEndUserRoles stubs the end-user roles of each version and the users
-// holding each role; users 7 and 8 exist, by ID or by handle.
-func withEndUserRoles(t *testing.T, roles map[uint64]sysTypes.RoleSet, members map[uint64][]uint64) *endUserCalls {
+// (and "g<ID>" user groups) holding each role; users 7 and 8 exist, by ID or
+// by handle.
+func withEndUserRoles(t *testing.T, roles map[uint64]sysTypes.RoleSet, members map[uint64][]string) *endUserCalls {
 	t.Helper()
 	if members == nil {
-		members = map[uint64][]uint64{}
+		members = map[uint64][]string{}
 	}
 
-	calls := &endUserCalls{notices: map[uint64]bool{}, notes: map[uint64]string{}}
+	calls := &endUserCalls{notices: map[uint64]bool{}, notes: map[uint64]string{}, inGroup: map[uint64][]uint64{}}
 	origE, origM := projectEndUsers, projectMembers
 	t.Cleanup(func() { projectEndUsers, projectMembers = origE, origM })
 
@@ -39,25 +45,31 @@ func withEndUserRoles(t *testing.T, roles map[uint64]sysTypes.RoleSet, members m
 	}
 	projectEndUsers.members = func(_ context.Context, roleID uint64) (sysTypes.RoleMemberSet, error) {
 		var out sysTypes.RoleMemberSet
-		for _, u := range members[roleID] {
-			out = append(out, &sysTypes.RoleMember{RoleID: roleID, Resource: fmt.Sprintf("corteza::system:user/%d", u)})
+		for _, m := range members[roleID] {
+			res := "corteza::system:user/" + m
+			if g, ok := strings.CutPrefix(m, "g"); ok {
+				res = "corteza::system:user-group/" + g
+			}
+			out = append(out, &sysTypes.RoleMember{RoleID: roleID, Resource: res})
 		}
 		return out, nil
 	}
-	projectEndUsers.memberAdd = func(_ context.Context, roleID, userID uint64) error {
-		calls.added = append(calls.added, fmt.Sprintf("%d:%d", roleID, userID))
-		members[roleID] = append(members[roleID], userID)
+	projectEndUsers.records = func(context.Context, uint64) (sysTypes.ProjectEndUserSet, error) { return calls.records, nil }
+	projectEndUsers.groups = func(context.Context, uint64) (sysTypes.UserGroupSet, error) { return calls.groups, nil }
+	projectEndUsers.groupMembers = func(_ context.Context, groupID uint64) (sysTypes.UserSet, error) {
+		var out sysTypes.UserSet
+		for _, id := range calls.inGroup[groupID] {
+			out = append(out, &sysTypes.User{ID: id})
+		}
+		return out, nil
+	}
+	projectEndUsers.add = func(_ context.Context, _, userID uint64) error {
+		calls.added = append(calls.added, userID)
+		calls.records = append(calls.records, &sysTypes.ProjectEndUser{UserID: userID})
 		return nil
 	}
-	projectEndUsers.memberRemove = func(_ context.Context, roleID, userID uint64) error {
-		calls.removed = append(calls.removed, fmt.Sprintf("%d:%d", roleID, userID))
-		kept := members[roleID][:0]
-		for _, u := range members[roleID] {
-			if u != userID {
-				kept = append(kept, u)
-			}
-		}
-		members[roleID] = kept
+	projectEndUsers.remove = func(_ context.Context, _, userID uint64) error {
+		calls.removed = append(calls.removed, userID)
 		return nil
 	}
 	projectEndUsers.notices = func(context.Context, uint64) (sysTypes.ProjectPrivacyNoticeSet, error) { return calls.accepted, nil }
@@ -69,11 +81,9 @@ func withEndUserRoles(t *testing.T, roles map[uint64]sysTypes.RoleSet, members m
 		calls.notes[userID] = note
 		return nil
 	}
-	projectEndUsers.create = func(_ context.Context, _ uint64, _, _ string, roleIDs []uint64, accepted bool) (*sysTypes.User, error) {
-		calls.created = roleIDs
-		for _, r := range roleIDs {
-			members[r] = append(members[r], 9)
-		}
+	projectEndUsers.create = func(_ context.Context, _ uint64, _, _ string, accepted bool) (*sysTypes.User, error) {
+		calls.created = true
+		calls.records = append(calls.records, &sysTypes.ProjectEndUser{UserID: 9})
 		calls.notices[9] = accepted
 		return &sysTypes.User{ID: 9}, nil
 	}
@@ -83,6 +93,8 @@ func withEndUserRoles(t *testing.T, roles map[uint64]sysTypes.RoleSet, members m
 			return &sysTypes.User{ID: 7, Handle: "ana"}, nil
 		case "8":
 			return &sysTypes.User{ID: 8}, nil
+		case "10":
+			return &sysTypes.User{ID: 10}, nil
 		}
 		return nil, errors.New("user not found")
 	}
@@ -118,7 +130,7 @@ func endUserFixture(t *testing.T) *endUserCalls {
 		activeProjectID: {
 			{ID: 601, ProjectID: activeProjectID, Name: "Agent", Handle: "proj_2_agent"},
 		},
-	}, map[uint64][]uint64{501: {7}, 601: {7}})
+	}, map[uint64][]string{501: {"7"}, 601: {"7"}})
 }
 
 func TestProjectEndUserLookup(t *testing.T) {
@@ -136,7 +148,57 @@ func TestProjectEndUserLookup(t *testing.T) {
 
 	out, err = reg.call(t, "system_project_end_user_lookup", map[string]any{"projectID": pid(draftProjectID), "user": "8"})
 	require.NoError(t, err)
-	assert.Empty(t, out["endUsers"], "a user holding no end-user role is not an end-user")
+	assert.Empty(t, out["endUsers"], "a user neither added, nor holding a role, nor in a group is not an end-user")
+}
+
+func TestProjectEndUserLookupSources(t *testing.T) {
+	calls := withEndUserRoles(t, nil, nil)
+	withProjects(t, &sysTypes.Project{ID: draftProjectID, Status: sysTypes.ProjectStatusDraft})
+	reg := projectTools(t)
+
+	// 7 holds Agent directly and is in Front desk, which gives Agent and
+	// Supervisor; 8 was added with no access.
+	projectEndUsers.roles = func(context.Context, uint64) (sysTypes.RoleSet, error) {
+		return sysTypes.RoleSet{
+			{ID: 501, ProjectID: draftProjectID, Name: "Agent"},
+			{ID: 502, ProjectID: draftProjectID, Name: "Supervisor"},
+		}, nil
+	}
+	base := projectEndUsers.members
+	projectEndUsers.members = func(ctx context.Context, roleID uint64) (sysTypes.RoleMemberSet, error) {
+		set, _ := base(ctx, roleID)
+		switch roleID {
+		case 501:
+			set = append(set,
+				&sysTypes.RoleMember{RoleID: 501, Resource: "corteza::system:user/7"},
+				&sysTypes.RoleMember{RoleID: 501, Resource: "corteza::system:user-group/40"})
+		case 502:
+			set = append(set, &sysTypes.RoleMember{RoleID: 502, Resource: "corteza::system:user-group/40"})
+		}
+		return set, nil
+	}
+	calls.groups = sysTypes.UserGroupSet{{ID: 40, Handle: "front", Meta: &sysTypes.UserGroupMeta{Short: "Front desk"}}}
+	calls.inGroup[40] = []uint64{7}
+	calls.records = sysTypes.ProjectEndUserSet{{UserID: 8}}
+
+	out, err := reg.call(t, "system_project_end_user_lookup", map[string]any{"projectID": pid(draftProjectID)})
+	require.NoError(t, err)
+	byID := map[string]map[string]any{}
+	for _, u := range out["endUsers"].([]any) {
+		byID[u.(map[string]any)["userID"].(string)] = u.(map[string]any)
+	}
+	require.Len(t, byID, 2)
+
+	assert.Empty(t, byID["8"]["roles"], "added with no access")
+	assert.Nil(t, byID["8"]["group"])
+
+	assert.Equal(t, "Front desk", byID["7"]["group"].(map[string]any)["name"])
+	roles := byID["7"]["roles"].([]any)
+	require.Len(t, roles, 2, "Agent once, held directly; Supervisor through the group")
+	assert.Equal(t, "Agent", roles[0].(map[string]any)["name"])
+	assert.Nil(t, roles[0].(map[string]any)["group"])
+	assert.Equal(t, "Supervisor", roles[1].(map[string]any)["name"])
+	assert.Equal(t, "Front desk", roles[1].(map[string]any)["group"])
 }
 
 func TestProjectEndUserLookupAcceptances(t *testing.T) {
@@ -176,75 +238,50 @@ func TestProjectEndUserLookupAcceptances(t *testing.T) {
 func TestProjectEndUserCreate(t *testing.T) {
 	reg := projectTools(t)
 
-	t.Run("creates with the version's roles", func(t *testing.T) {
+	t.Run("creates with no access", func(t *testing.T) {
 		calls := endUserFixture(t)
 		out, err := reg.call(t, "system_project_end_user_create", map[string]any{
-			"projectID": pid(draftProjectID), "name": "Ben", "email": "ben@example.com",
-			"roles": `["supervisor","501"]`, "privacyNoticeAccepted": true,
+			"projectID": pid(draftProjectID), "name": "Ben", "email": "ben@example.com", "privacyNoticeAccepted": true,
 		})
 		require.NoError(t, err)
-		assert.Equal(t, []uint64{502, 501}, calls.created)
+		assert.True(t, calls.created)
 		assert.True(t, calls.notices[9])
-		assert.Len(t, out["endUser"].(map[string]any)["roles"], 2)
+		eu := out["endUser"].(map[string]any)
+		assert.Equal(t, "9", eu["userID"])
+		assert.Empty(t, eu["roles"])
 	})
+}
 
-	t.Run("a role of another version or project is refused", func(t *testing.T) {
-		calls := endUserFixture(t)
-		for _, ref := range []string{"601", "701", "Other"} {
-			_, err := reg.call(t, "system_project_end_user_create", map[string]any{
-				"projectID": pid(draftProjectID), "name": "Ben", "email": "ben@example.com", "roles": `["` + ref + `"]`,
-			})
-			require.ErrorContains(t, err, "is not an end-user role of project", ref)
-		}
-		assert.Nil(t, calls.created)
-	})
+func TestProjectEndUserAdd(t *testing.T) {
+	reg := projectTools(t)
+	calls := endUserFixture(t)
 
-	t.Run("roles are required", func(t *testing.T) {
-		endUserFixture(t)
-		_, err := reg.call(t, "system_project_end_user_create", map[string]any{
-			"projectID": pid(draftProjectID), "name": "Ben", "email": "ben@example.com",
-		})
-		require.ErrorContains(t, err, "roles is required")
-	})
+	out, err := reg.call(t, "system_project_end_user_add", map[string]any{"projectID": pid(activeProjectID), "user": "8"})
+	require.NoError(t, err, "end-users are chain-wide: a published version takes one")
+	assert.Equal(t, []uint64{8}, calls.added)
+	eu := out["endUser"].(map[string]any)
+	assert.Equal(t, "8", eu["userID"])
+	assert.Empty(t, eu["roles"])
 }
 
 func TestProjectEndUserUpdate(t *testing.T) {
 	reg := projectTools(t)
 
-	t.Run("roles are the whole set, on a published version too", func(t *testing.T) {
+	t.Run("roles are refused and point at user groups", func(t *testing.T) {
 		calls := endUserFixture(t)
 		_, err := reg.call(t, "system_project_end_user_update", map[string]any{
-			"projectID": pid(draftProjectID), "user": "ana", "roles": `["Supervisor"]`,
+			"projectID": pid(draftProjectID), "user": "ana", "roles": `["Supervisor"]`, "privacyNoticeAccepted": true,
 		})
-		require.NoError(t, err)
-		assert.Equal(t, []string{"502:7"}, calls.added)
-		assert.Equal(t, []string{"501:7"}, calls.removed)
-
-		_, err = reg.call(t, "system_project_end_user_update", map[string]any{
-			"projectID": pid(activeProjectID), "user": "8", "roles": `["Agent"]`, "privacyNoticeAccepted": false,
-		})
-		require.NoError(t, err, "end-user membership is chain-wide: a published version takes it")
-		assert.Contains(t, calls.added, "601:8")
-		assert.Equal(t, false, calls.notices[8])
+		require.ErrorContains(t, err, "user groups")
+		assert.Empty(t, calls.notices)
 	})
 
-	t.Run("an empty set is refused", func(t *testing.T) {
-		calls := endUserFixture(t)
-		_, err := reg.call(t, "system_project_end_user_update", map[string]any{
-			"projectID": pid(draftProjectID), "user": "7", "roles": `[]`,
-		})
-		require.ErrorContains(t, err, "system_project_end_user_remove")
-		assert.Empty(t, calls.removed)
-	})
-
-	t.Run("only the privacy notice, recorded on their behalf with a note", func(t *testing.T) {
+	t.Run("the privacy notice, recorded on their behalf with a note", func(t *testing.T) {
 		calls := endUserFixture(t)
 		_, err := reg.call(t, "system_project_end_user_update", map[string]any{
 			"projectID": pid(draftProjectID), "user": "7", "privacyNoticeAccepted": true, "privacyNoticeNote": "signed paper copy",
 		})
 		require.NoError(t, err)
-		assert.Empty(t, calls.added)
-		assert.Empty(t, calls.removed)
 		assert.True(t, calls.notices[7])
 		assert.Equal(t, "signed paper copy", calls.notes[7])
 	})
@@ -253,12 +290,17 @@ func TestProjectEndUserUpdate(t *testing.T) {
 func TestProjectEndUserRemove(t *testing.T) {
 	reg := projectTools(t)
 	calls := endUserFixture(t)
+	calls.records = sysTypes.ProjectEndUserSet{{UserID: 10}}
 
 	out, err := reg.call(t, "system_project_end_user_remove", map[string]any{"projectID": pid(draftProjectID), "user": "7"})
 	require.NoError(t, err)
-	assert.Equal(t, []string{"501:7"}, calls.removed, "only the version's roles the person holds")
-	assert.Len(t, out["rolesRemoved"], 1)
+	assert.Equal(t, []uint64{7}, calls.removed)
+	assert.Len(t, out["rolesRemoved"], 1, "the version's roles they held directly")
+
+	_, err = reg.call(t, "system_project_end_user_remove", map[string]any{"projectID": pid(draftProjectID), "user": "10"})
+	require.NoError(t, err, "someone added with no access is removed too")
+	assert.Equal(t, []uint64{7, 10}, calls.removed)
 
 	_, err = reg.call(t, "system_project_end_user_remove", map[string]any{"projectID": pid(draftProjectID), "user": "8"})
-	require.ErrorContains(t, err, "holds no end-user role")
+	require.ErrorContains(t, err, "is not an end-user")
 }

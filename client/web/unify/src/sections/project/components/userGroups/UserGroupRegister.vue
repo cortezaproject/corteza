@@ -350,7 +350,6 @@ import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heldByAll, nextUserGroupNumber, rolesGivenBy } from '../../config/userGroups'
-import { endUsersOf } from '../../config/endUsers'
 import { textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePaneForm } from '../../composables/usePaneForm'
@@ -450,7 +449,12 @@ const load = async () => {
   loading.value = true
   failed.value = false
   try {
-    await Promise.all([store.loadUserGroups(props.project), store.loadEndUserRoles(props.project)])
+    await Promise.all([
+      store.loadUserGroups(props.project),
+      store.loadEndUserRoles(props.project),
+      // people added with no access, offered as members alongside the rest
+      store.loadEndUserIDs(props.project).catch(() => []),
+    ])
   } catch (err) {
     failed.value = true
     $toast?.toastErrorHandler(t(`${BASE}.loadFailed`))(err)
@@ -607,12 +611,8 @@ const setRole = (r, held) => {
 // The project's end-users not in the open group, each with where they are now.
 const memberOptions = computed(() => {
   const inGroup = new Set(formMemberIDs.value)
-  return endUsersOf(
-    roles.value,
-    id => store.userById(id),
-    () => null,
-    groups.value,
-  )
+  return store
+    .endUsersFor(props.project)
     .filter(u => !inGroup.has(u.id))
     .map(u => ({
       id: u.id,

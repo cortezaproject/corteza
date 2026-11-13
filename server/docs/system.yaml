@@ -8255,9 +8255,30 @@ paths:
                             schema:
                                 type: object
     /system/projects/{projectID}/end-users:
+        get:
+            operationId: project.listEndUsers
+            summary: List the people added to the project's end-users, shared by every version
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
         post:
             operationId: project.createEndUser
-            summary: Create a platform user in the default user group and give them end-user roles of this project version
+            summary: Create a platform user in the default user group and add them to the project's end-users
             tags:
                 - Projects
             parameters:
@@ -8289,11 +8310,69 @@ paths:
                                     type: array
                                     items:
                                         type: string
-                                    description: IDs of this version's end-user roles to give the user
+                                    description: IDs of this version's end-user roles to give the user besides
                             required:
                                 - email
                                 - name
-                                - roleIDs
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/end-users/{userID}:
+        delete:
+            operationId: project.removeEndUser
+            summary: Remove a person from the project's end-users, with every end-user role they hold and their place in a project user group
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: userID
+                  in: path
+                  required: true
+                  description: User ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: project.addEndUser
+            summary: Add an existing platform user to the project's end-users, with no access
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: userID
+                  in: path
+                  required: true
+                  description: User ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

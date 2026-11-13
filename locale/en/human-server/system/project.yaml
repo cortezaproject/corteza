@@ -6,7 +6,6 @@ errors:
   connectorInUse: This project still has connections of that connector. Remove them in Build › Connections before you withdraw it.
   connectorNotInstalled: That connector isn't installed. An administrator installs it in Admin › Connections first.
   endUserRoleNotInProject: A role you picked isn't an end-user role of this project version. Reload the page and pick the roles again.
-  endUserRolesMissing: Give the user at least one end-user role.
   gateAlreadySigned: This gate is already signed for the version as it stands.
   gateNotInSet: This version doesn't carry that gate.
   gateNoteRequired: Add a note first.
@@ -39,6 +38,7 @@ errors:
   notAllowedToEditConnections: You don't have permission to change which connectors this project may use.
   notAllowedToEditGates: You don't have permission to set the approval gates of this project.
   notAllowedToEditInfrastructure: You don't have permission to change the infrastructure this project declares.
+  notAllowedToManageEndUsers: You don't have permission to manage this project's end-users.
   notAllowedToManageMembers: You don't have permission to manage this project's members.
   notAllowedToPublish: You don't have permission to publish this project.
   notAllowedToRead: You don't have permission to view this project.

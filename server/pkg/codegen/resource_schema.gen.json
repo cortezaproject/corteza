@@ -1689,6 +1689,14 @@
   "createdAt": "time.Time",
   "updatedAt": "time.Time"
 } },
+  { "project-end-user": {
+  "projectEndUserID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "userID": "uint64",
+  "addedBy": "uint64",
+  "createdAt": "time.Time"
+} },
   { "project-privacy-notice-version": {
   "projectPrivacyNoticeVersionID": "uint64",
   "tenantID": "uint64",

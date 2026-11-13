@@ -631,7 +631,45 @@ func ProjectActionCreateEndUser(props ...*projectActionProps) *projectAction {
 		timestamp: time.Now(),
 		resource:  "system:project",
 		action:    "createEndUser",
+		log:       "created an end-user of {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectActionAddEndUser returns "system:project.addEndUser" action
+//
+// This function is auto-generated.
+func ProjectActionAddEndUser(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "addEndUser",
 		log:       "added an end-user to {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectActionRemoveEndUser returns "system:project.removeEndUser" action
+//
+// This function is auto-generated.
+func ProjectActionRemoveEndUser(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "removeEndUser",
+		log:       "removed an end-user from {{project}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -1911,10 +1949,10 @@ func ProjectErrMemberNotFound(mm ...*projectActionProps) *errors.Error {
 	return e
 }
 
-// ProjectErrEndUserRolesMissing returns "system:project.endUserRolesMissing" as *errors.Error
+// ProjectErrNotAllowedToManageEndUsers returns "system:project.notAllowedToManageEndUsers" as *errors.Error
 //
 // This function is auto-generated.
-func ProjectErrEndUserRolesMissing(mm ...*projectActionProps) *errors.Error {
+func ProjectErrNotAllowedToManageEndUsers(mm ...*projectActionProps) *errors.Error {
 	var p = &projectActionProps{}
 	if len(mm) > 0 {
 		p = mm[0]
@@ -1923,17 +1961,17 @@ func ProjectErrEndUserRolesMissing(mm ...*projectActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("give the user at least one end-user role", nil),
+		p.Format("not allowed to manage this project's end-users", nil),
 
-		errors.Meta("type", "endUserRolesMissing"),
+		errors.Meta("type", "notAllowedToManageEndUsers"),
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
-		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
-		errors.Meta(locale.ErrorMetaKey{}, "project.errors.endUserRolesMissing"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notAllowedToManageEndUsers"),
 
 		errors.StackSkip(1),
 	)

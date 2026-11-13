@@ -195,6 +195,9 @@ type (
 		// optional projectDpia filter function called after the generated function
 		ProjectDpia func(*Store, systemType.ProjectDpiaFilter) ([]goqu.Expression, systemType.ProjectDpiaFilter, error)
 
+		// optional projectEndUser filter function called after the generated function
+		ProjectEndUser func(*Store, systemType.ProjectEndUserFilter) ([]goqu.Expression, systemType.ProjectEndUserFilter, error)
+
 		// optional projectExternalForm filter function called after the generated function
 		ProjectExternalForm func(*Store, systemType.ProjectExternalFormFilter) ([]goqu.Expression, systemType.ProjectExternalFormFilter, error)
 
@@ -2115,6 +2118,26 @@ func ProjectDpiaFilter(d drivers.Dialect, f systemType.ProjectDpiaFilter) (ee []
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectEndUserFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectEndUsers() and can be extended
+// by setting Store.Filters.ProjectEndUser. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectEndUserFilter(d drivers.Dialect, f systemType.ProjectEndUserFilter) (ee []goqu.Expression, _ systemType.ProjectEndUserFilter, err error) {
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if f.UserID > 0 {
+		ee = append(ee, goqu.C("rel_user").Eq(f.UserID))
 	}
 
 	return ee, f, err

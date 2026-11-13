@@ -1,16 +1,17 @@
-// Build › End-users: the people who hold at least one of a version's end-user
-// roles, the roles each holds and where each stands with the project's
-// privacy notice. Who holds a role, the notice and its acceptances are shared
-// by every version of the project.
+// Build › End-users: the people added to a project, holding one of a
+// version's end-user roles or in one of its user groups, the roles each holds
+// and where each stands with the project's privacy notice. Who they are, the
+// notice and its acceptances are shared by every version of the project.
 
 const byName = (a, b) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id)
 
-// One entry per person holding a role of `roles` or in one of the project's
-// `groups`: `userOf(id)` names them and `privacyOf(id)` is where they stand
-// with the privacy notice (privacyStatus). Each has the roles they hold
-// themselves, their group, and the roles that group gives them besides.
-export const endUsersOf = (roles, userOf, privacyOf = () => null, groups = []) => {
+// One entry per person added to the project (`added`, user IDs), holding a
+// role of `roles` or in one of the project's `groups`: `userOf(id)` names
+// them and `privacyOf(id)` is where they stand with the privacy notice
+// (privacyStatus). Each has the roles they hold themselves, their group, and
+// the roles that group gives them besides.
+export const endUsersOf = (roles, userOf, privacyOf = () => null, groups = [], added = []) => {
   const people = new Map()
   const person = key => {
     if (!people.has(key)) {
@@ -27,6 +28,7 @@ export const endUsersOf = (roles, userOf, privacyOf = () => null, groups = []) =
     }
     return people.get(key)
   }
+  for (const id of added || []) person(String(id))
   for (const r of roles || []) {
     for (const id of r.userIDs || []) {
       person(String(id)).roles.push({ roleID: r.roleID, name: r.name })
@@ -45,32 +47,21 @@ export const endUsersOf = (roles, userOf, privacyOf = () => null, groups = []) =
   return [...people.values()].sort(byName)
 }
 
-// The roles to give and to take away to go from `held` to `wanted`.
-export const roleChanges = (held, wanted) => {
-  const from = new Set((held || []).map(String))
-  const to = new Set((wanted || []).map(String))
-  return {
-    add: [...to].filter(id => !from.has(id)),
-    remove: [...from].filter(id => !to.has(id)),
-  }
-}
-
 export const isEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim())
 
-// Whether the add dialog can be submitted: someone picked or named, and at
-// least one role.
+// Whether the add pane can be submitted: someone picked, or a new person
+// named with a valid email.
 export const addFormReady = form => {
-  if (!form?.roleIDs?.length) return false
-  if (form.tab === 'new') return !!String(form.name || '').trim() && isEmail(form.email)
-  return !!form.user
+  if (form?.tab === 'new') return !!String(form.name || '').trim() && isEmail(form.email)
+  return !!form?.user
 }
 
-// What the server takes to make a new platform user an end-user.
-export const newEndUserPayload = (projectID, { name, email, roleIDs, privacyAccepted }) => ({
+// What the server takes to make a new platform user an end-user, with no
+// access.
+export const newEndUserPayload = (projectID, { name, email, privacyAccepted }) => ({
   projectID: String(projectID),
   name: String(name).trim(),
   email: String(email).trim(),
-  roleIDs: (roleIDs || []).map(String),
   privacyNoticeAccepted: !!privacyAccepted,
 })
 
@@ -177,8 +168,8 @@ export const noticeSnapshot = form =>
 // The items of a person's menu, in order: act as them, suspend or unsuspend
 // their account, remove them from the project. `user` is their directory
 // entry; `self` is whether they are the viewer, `canAct` whether acting as
-// someone is available here, `canRemove` whether the viewer manages one of
-// the roles they hold. Nobody suspends or acts as themselves.
+// someone is available here, `canRemove` whether the viewer manages the
+// project's end-users. Nobody suspends or acts as themselves.
 export const menuItemsOf = (user, { self = false, canAct = false, canRemove = false } = {}) => {
   const u = user || {}
   const items = []

@@ -3831,6 +3831,54 @@ func (r *ProjectPrivacyNotice) SetValue(name string, pos uint, value any) (err e
 	return nil
 }
 
+func (r ProjectEndUser) GetID() uint64 { return r.ID }
+
+func (r *ProjectEndUser) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "addedBy", "AddedBy":
+		return r.AddedBy, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "userID", "UserID":
+		return r.UserID, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ProjectEndUser) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ProjectEndUser{}
+	}
+
+	switch name {
+	case "addedBy", "AddedBy":
+		return cast2.Uint64(value, &r.AddedBy)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "userID", "UserID":
+		return cast2.Uint64(value, &r.UserID)
+
+	}
+	return nil
+}
+
 func (r ProjectPrivacyNoticeVersion) GetID() uint64 { return r.ID }
 
 func (r *ProjectPrivacyNoticeVersion) GetValue(name string, pos uint) (any, error) {

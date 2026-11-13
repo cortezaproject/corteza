@@ -50,7 +50,7 @@ func (h *projectHandler) registerMembers() {
 		mcp.NewTool("system_project_user_lookup",
 			mcp.WithDescription(
 				"Find people on the instance to add to a project: as a member (system_project_member_add) or as an "+
-					"end-user who already has an account (system_project_end_user_update). Pass 'user' — an ID as a "+
+					"end-user who already has an account (system_project_end_user_add). Pass 'user' — an ID as a "+
 					"string, a handle or an email — to fetch one person, or 'query' to search names, handles and "+
 					"emails. Each item is the userID, name, handle and email, and what the person already is in this "+
 					"project: their member roles and the version's end-user roles they hold. Only people you may see "+

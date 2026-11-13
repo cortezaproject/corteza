@@ -69,6 +69,7 @@ component: schema.#component & {
 		"project-request-message":      project_request_message
 		"project-submission":           project_submission
 		"project-privacy-notice":       project_privacy_notice
+		"project-end-user":             project_end_user
 		"project-privacy-notice-version": project_privacy_notice_version
 		"dml-connection":               dml_connection
 		"dml-mapping":                  dml_mapping

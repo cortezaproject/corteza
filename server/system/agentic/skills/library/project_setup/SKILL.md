@@ -83,6 +83,7 @@ triggers:
   - system_project_role_create
   - system_project_end_user_lookup
   - system_project_end_user_create
+  - system_project_end_user_add
   - system_project_end_user_update
   - system_project_end_user_remove
   - system_project_permission_lookup

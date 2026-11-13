@@ -2227,7 +2227,30 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectAcceptPrivacyNotice(args, extra)
   }
 
-  // Create a platform user in the default user group and give them end-user roles of this project version
+  // List the people added to the project's end-users, shared by every version
+  async projectListEndUsers(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectListEndUsers(args, extra)
+  }
+
+  // Add an existing platform user to the project's end-users, with no access
+  async projectAddEndUser(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.userID = await this.resolveRef('user', args.userID, args)
+    return this.SystemAPI.projectAddEndUser(args, extra)
+  }
+
+  // Remove a person from the project's end-users, with every end-user role they hold and their place in a project user group
+  async projectRemoveEndUser(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.userID = await this.resolveRef('user', args.userID, args)
+    return this.SystemAPI.projectRemoveEndUser(args, extra)
+  }
+
+  // Create a platform user in the default user group and add them to the project's end-users
   async projectCreateEndUser(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')
     args.projectID = await this.resolveRef('project', args.projectID, args)

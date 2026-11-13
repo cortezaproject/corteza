@@ -441,6 +441,37 @@ type (
 		VersionID uint64 `json:",string"`
 	}
 
+	ProjectListEndUsers struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
+	ProjectAddEndUser struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// UserID PATH parameter
+		//
+		// User ID
+		UserID uint64 `json:",string"`
+	}
+
+	ProjectRemoveEndUser struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// UserID PATH parameter
+		//
+		// User ID
+		UserID uint64 `json:",string"`
+	}
+
 	ProjectCreateEndUser struct {
 		// ProjectID PATH parameter
 		//
@@ -459,7 +490,7 @@ type (
 
 		// RoleIDs POST parameter
 		//
-		// IDs of this version's end-user roles to give the user
+		// IDs of this version's end-user roles to give the user besides
 		RoleIDs []string
 
 		// PrivacyNoticeAccepted POST parameter
@@ -2815,6 +2846,135 @@ func (r *ProjectAcceptPrivacyNotice) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "projectID")
 		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectListEndUsers request
+func NewProjectListEndUsers() *ProjectListEndUsers {
+	return &ProjectListEndUsers{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectListEndUsers) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectListEndUsers) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectListEndUsers) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectAddEndUser request
+func NewProjectAddEndUser() *ProjectAddEndUser {
+	return &ProjectAddEndUser{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAddEndUser) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"userID":    r.UserID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAddEndUser) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAddEndUser) GetUserID() uint64 {
+	return r.UserID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectAddEndUser) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "userID")
+		r.UserID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRemoveEndUser request
+func NewProjectRemoveEndUser() *ProjectRemoveEndUser {
+	return &ProjectRemoveEndUser{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRemoveEndUser) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"userID":    r.UserID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRemoveEndUser) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRemoveEndUser) GetUserID() uint64 {
+	return r.UserID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRemoveEndUser) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "userID")
+		r.UserID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}

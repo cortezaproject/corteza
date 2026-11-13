@@ -493,6 +493,9 @@ describe('useConsoleStore', () => {
       api.projectPublishPrivacyNotice = vi.fn().mockResolvedValue({})
       api.userList = vi.fn().mockResolvedValue({ set: [] })
       api.userRead = vi.fn().mockResolvedValue(null)
+      api.projectListEndUsers = vi.fn().mockResolvedValue({ set: [{ userID: '8' }] })
+      api.projectAddEndUser = vi.fn().mockResolvedValue({})
+      api.projectRemoveEndUser = vi.fn().mockResolvedValue({})
     })
 
     it("keeps owner roles out of the end-user roles and finds or makes a role's one", async () => {
@@ -562,16 +565,32 @@ describe('useConsoleStore', () => {
       ])
     })
 
-    it('gives and takes roles one holder change at a time', async () => {
+    it('lists the people added with no access beside the role holders, by the chain', async () => {
       const store = useConsoleStore()
       await store.loadEndUsers(project)
-      await store.setEndUserRoles(project, '7', ['2'])
-      expect(api.roleMemberAdd).toHaveBeenCalledWith({ roleID: '2', userID: '7' })
-      expect(api.roleMemberRemove).toHaveBeenCalledWith({ roleID: '1', userID: '7' })
-      expect(store.endUserRolesFor(project).map(r => [r.roleID, r.userIDs])).toEqual([
-        ['1', []],
-        ['2', ['7']],
-      ])
+      expect(api.projectListEndUsers).toHaveBeenCalledWith({ projectID: '10' })
+      expect(store.endUserIDsFor(project)).toEqual(['8'])
+      const people = store.endUsersFor(project)
+      expect(people.map(u => u.id).sort()).toEqual(['7', '8'])
+      expect(people.find(u => u.id === '8')).toMatchObject({ roles: [], groupRoles: [] })
+      expect(people.find(u => u.id === '7').roles.map(r => r.roleID)).toEqual(['1'])
+    })
+
+    it('adds a person on the chain and removes one on the shown version, giving no roles', async () => {
+      const store = useConsoleStore()
+      api.projectListEndUsers = vi
+        .fn()
+        .mockResolvedValue({ set: [{ userID: '8' }, { userID: '5' }] })
+      await store.addEndUser(project, { id: '5', name: 'Bo' })
+      expect(api.projectAddEndUser).toHaveBeenCalledWith({ projectID: '10', userID: '5' })
+      expect(store.endUserIDsFor(project)).toEqual(['8', '5'])
+      expect(store.userById('5')?.name).toBe('Bo')
+
+      api.projectListEndUsers = vi.fn().mockResolvedValue({ set: [{ userID: '8' }] })
+      await store.removeEndUser(project, '5')
+      expect(api.projectRemoveEndUser).toHaveBeenCalledWith({ projectID: '11', userID: '5' })
+      expect(store.endUserIDsFor(project)).toEqual(['8'])
+      expect(api.roleMemberAdd).not.toHaveBeenCalled()
     })
 
     it('records an acceptance on their behalf with a trimmed note', async () => {
@@ -594,14 +613,12 @@ describe('useConsoleStore', () => {
       const u = await store.createEndUser(project, {
         name: 'Ada',
         email: 'a@b.co',
-        roleIDs: ['1'],
         privacyAccepted: true,
       })
       expect(api.projectCreateEndUser).toHaveBeenCalledWith({
         projectID: '11',
         name: 'Ada',
         email: 'a@b.co',
-        roleIDs: ['1'],
         privacyNoticeAccepted: true,
       })
       expect(u).toMatchObject({ id: '9', name: 'Ada' })

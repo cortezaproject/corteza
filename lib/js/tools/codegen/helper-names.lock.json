@@ -446,7 +446,10 @@
       "mcpSession facets": "mcpSessionFacets",
       "mcpSession read": "findMcpSessionByID",
       "project mcpSessionFacets": "projectMcpSessionFacets",
-      "userGroup memberRemove": "userGroupMemberRemove"
+      "userGroup memberRemove": "userGroupMemberRemove",
+      "project listEndUsers": "projectListEndUsers",
+      "project addEndUser": "projectAddEndUser",
+      "project removeEndUser": "projectRemoveEndUser"
     },
     "compose": {
       "namespace list": "findNamespaces",

@@ -21,10 +21,20 @@ type (
 		deny    bool
 	}
 
-	// recordingMemberAdder records the end-user roles a user is given.
+	// recordingMemberAdder records the end-user roles a user is given and
+	// taken.
 	recordingMemberAdder struct {
-		added map[uint64][]uint64
+		added, removed map[uint64][]uint64
 	}
+
+	// recordingGroupMembers records who is taken out of which user group.
+	recordingGroupMembers struct {
+		removed map[uint64]uint64
+	}
+
+	// chainEditorAccess edits every chain section but manages no role's
+	// members.
+	chainEditorAccess struct{ noRoleMembersAccess }
 
 	fixedUserGroup uint64
 
@@ -49,6 +59,21 @@ func (m *recordingMemberAdder) MemberAdd(_ context.Context, roleID, userID uint6
 	m.added[userID] = append(m.added[userID], roleID)
 	return nil
 }
+
+func (m *recordingMemberAdder) MemberRemove(_ context.Context, roleID, userID uint64) error {
+	if m.removed == nil {
+		m.removed = map[uint64][]uint64{}
+	}
+	m.removed[userID] = append(m.removed[userID], roleID)
+	return nil
+}
+
+func (g *recordingGroupMembers) MemberRemove(_ context.Context, groupID, userID uint64) error {
+	g.removed[userID] = groupID
+	return nil
+}
+
+func (chainEditorAccess) CanEditChainSection(context.Context, uint64, ...string) bool { return true }
 
 func (g fixedUserGroup) DefaultUserGroupID(context.Context) (uint64, error) { return uint64(g), nil }
 
@@ -145,9 +170,9 @@ func TestProject_PrivacyNotices(t *testing.T) {
 }
 
 // TL;DR: a new end-user is a platform user in the default user group for new
-// users, given the version's end-user roles and, when accepted, a privacy
-// notice record; nothing is created when a role is not the version's own,
-// none is given, or no default group exists.
+// users, added to the project's end-users, given the version's end-user roles
+// when any are named and, when accepted, a privacy notice record; nothing is
+// created when a role is not the version's own or no default group exists.
 func TestProject_CreateEndUser(t *testing.T) {
 	svc, s := newTestProjectRevisionService(t)
 	ctx := asUser(4242)
@@ -206,7 +231,6 @@ func TestProject_CreateEndUser(t *testing.T) {
 		roles   []uint64
 		want    string
 	}{
-		{"no roles", group.ID, nil, "at least one end-user role"},
 		{"another project's role", group.ID, []uint64{r1.ID, foreign.ID}, "not a role of this project version"},
 		{"an unknown role", group.ID, []uint64{nextID()}, "not a role of this project version"},
 		{"no default user group", 0, []uint64{r1.ID}, "no default user group"},
@@ -220,6 +244,17 @@ func TestProject_CreateEndUser(t *testing.T) {
 			require.Empty(t, roles.added)
 		})
 	}
+
+	t.Run("with no roles, added to the project with no access", func(t *testing.T) {
+		users, roles := setup(group.ID)
+		u, err := svc.CreateEndUser(ctx, p.ID, "Dee", "dee@example.com", nil, false)
+		require.NoError(t, err)
+		require.Len(t, users.created, 1)
+		require.Empty(t, roles.added)
+		rec, err := store.LookupProjectEndUserByProjectIDUserID(ctx, s, p.ID, u.ID)
+		require.NoError(t, err)
+		require.EqualValues(t, 4242, rec.AddedBy)
+	})
 
 	t.Run("without user.create the user service refuses", func(t *testing.T) {
 		users, roles := setup(group.ID)
@@ -235,6 +270,84 @@ func TestProject_CreateEndUser(t *testing.T) {
 		_, err := denied.CreateEndUser(ctx, p.ID, "Mallory", "mallory@example.com", []uint64{r1.ID}, false)
 		require.ErrorContains(t, err, "not allowed to manage")
 		require.Empty(t, users.created)
+	})
+}
+
+// TL;DR: an existing user is added to a project's end-users once, on the
+// chain root, from any version, with no access; removing them deletes that
+// record, takes the version's end-user roles they hold directly and takes
+// them out of the project's user group they are in. An editor of Build ›
+// End-users manages them without managing any role's members; someone who is
+// neither is refused.
+func TestProject_AddRemoveEndUser(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := asUser(4242)
+
+	root := seedAgentProject(t, s, types.ProjectStatusActive)
+	draft := seedAgentProject(t, s, types.ProjectStatusDraft)
+	draft.ProjectID = root.ID
+	require.NoError(t, store.UpdateProject(ctx, s, draft))
+	r1, r2 := seedRoleIn(t, s, draft.ID), seedRoleIn(t, s, draft.ID)
+
+	roles := &recordingMemberAdder{added: map[uint64][]uint64{}}
+	groups := &recordingGroupMembers{removed: map[uint64]uint64{}}
+	svc.services.roles, svc.services.groups = roles, groups
+
+	u := &types.User{ID: nextID(), Email: fmt.Sprintf("eu%d@example.com", nextID()), CreatedAt: *now()}
+	require.NoError(t, store.CreateUser(ctx, s, u))
+
+	t.Run("added once, on the chain root, from a draft", func(t *testing.T) {
+		a, err := svc.AddEndUser(ctx, draft.ID, u.ID)
+		require.NoError(t, err)
+		require.Equal(t, root.ID, a.ProjectID)
+		b, err := svc.AddEndUser(ctx, root.ID, u.ID)
+		require.NoError(t, err)
+		require.Equal(t, a.ID, b.ID, "adding again keeps the one record")
+
+		set, err := svc.ListEndUsers(ctx, draft.ID)
+		require.NoError(t, err)
+		require.Len(t, set, 1)
+		require.Empty(t, roles.added, "adding gives no access")
+	})
+
+	t.Run("removal takes the record, the direct roles and the project group", func(t *testing.T) {
+		require.NoError(t, store.CreateRoleMember(ctx, s, &types.RoleMember{RoleID: r1.ID, Resource: types.UserResourceType + "/" + fmt.Sprint(u.ID)}))
+
+		g := &types.UserGroup{ID: nextID(), Handle: fmt.Sprintf("g%d", nextID()), ProjectID: draft.RootProjectID(), CreatedAt: *now()}
+		require.NoError(t, store.CreateUserGroup(ctx, s, g))
+		u.UserGroupID = g.ID
+		require.NoError(t, store.UpdateUser(ctx, s, u))
+
+		require.NoError(t, svc.RemoveEndUser(ctx, draft.ID, u.ID))
+		require.Equal(t, []uint64{r1.ID}, roles.removed[u.ID], "only the role held, not %d", r2.ID)
+		require.Equal(t, g.ID, groups.removed[u.ID])
+
+		set, err := svc.ListEndUsers(ctx, draft.ID)
+		require.NoError(t, err)
+		require.Empty(t, set)
+	})
+
+	t.Run("an editor of End-users manages them without managing any role", func(t *testing.T) {
+		editor := &project{store: s, ac: chainEditorAccess{}, services: svc.services}
+		_, err := editor.AddEndUser(ctx, draft.ID, u.ID)
+		require.NoError(t, err)
+		require.NoError(t, editor.RemoveEndUser(ctx, draft.ID, u.ID))
+	})
+
+	t.Run("someone who is neither is refused", func(t *testing.T) {
+		denied := &project{store: s, ac: noRoleMembersAccess{}, services: svc.services}
+		_, err := denied.AddEndUser(ctx, draft.ID, u.ID)
+		require.ErrorContains(t, err, "not allowed to manage this project's end-users")
+		require.Error(t, denied.RemoveEndUser(ctx, draft.ID, u.ID))
+
+		set, err := svc.ListEndUsers(ctx, draft.ID)
+		require.NoError(t, err)
+		require.Empty(t, set, "the refused add did not land")
+	})
+
+	t.Run("an unknown user is refused", func(t *testing.T) {
+		_, err := svc.AddEndUser(ctx, draft.ID, nextID())
+		require.Error(t, err)
 	})
 }
 

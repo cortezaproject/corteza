@@ -179,6 +179,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectDpia", func(t *testing.T) {
 		testProjectDpias(t, s)
 	})
+	t.Run("projectEndUser", func(t *testing.T) {
+		testProjectEndUsers(t, s)
+	})
 	t.Run("projectExternalForm", func(t *testing.T) {
 		testProjectExternalForms(t, s)
 	})

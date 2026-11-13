@@ -93,30 +93,42 @@
           </template>
         </template>
 
-        <CFormGroup
-          input-id="eu-roles"
-          :label="user?.group ? $t(`${BASE}.roles`) : required($t(`${BASE}.roles`))"
-        >
-          <CInputSelect
-            v-model="form.roleIDs"
-            multiple
-            input-id="eu-roles"
-            :options="roleOptions"
-            option-label="name"
-            option-value="roleID"
-            :placeholder="$t(`${BASE}.rolesPlaceholder`)"
-            :pt="{ overlay: { class: 'max-w-lg' } }"
-            data-test-id="eu-panel-roles"
+        <CFormGroup v-if="editing" :label="$t(`${BASE}.roles`)" data-test-id="eu-panel-roles">
+          <div
+            v-if="heldRoles.length"
+            class="flex flex-col gap-1.5 rounded-lg border border-surface px-3 py-2.5"
           >
-            <template #option="{ option }">
-              <span
-                class="w-full min-w-0 whitespace-normal break-words"
-                :data-test-id="`eu-panel-role-${option.roleID}`"
+            <div
+              v-for="r in heldRoles"
+              :key="r.roleID"
+              class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+              :data-test-id="`eu-panel-role-${r.roleID}`"
+            >
+              <CPill
+                :tone="r.group ? 'purple' : 'plain'"
+                variant="outline"
+                icon="pi pi-id-card"
+                class="whitespace-normal break-words"
               >
-                {{ option.name }}
+                {{ r.name }}
+              </CPill>
+              <span
+                class="text-caption whitespace-normal break-words"
+                data-test-id="eu-panel-role-source"
+              >
+                {{
+                  r.group ? $t(`${BASE}.roleFrom`, { group: r.group }) : $t(`${BASE}.roleDirect`)
+                }}
               </span>
-            </template>
-          </CInputSelect>
+            </div>
+          </div>
+          <p class="text-caption" data-test-id="eu-panel-roles-hint">
+            {{
+              $t(
+                `${BASE}.${heldRoles.length ? (hasDirect ? 'rolesDirectHint' : 'rolesHint') : 'rolesNone'}`,
+              )
+            }}
+          </p>
         </CFormGroup>
 
         <CFormGroup
@@ -136,18 +148,6 @@
             data-test-id="eu-panel-group"
             @update:model-value="$emit('group', $event || '')"
           />
-          <div v-if="user.groupRoles.length" class="flex flex-wrap gap-1.5 pt-1">
-            <CPill
-              v-for="r in user.groupRoles"
-              :key="r.roleID"
-              tone="purple"
-              variant="outline"
-              icon="pi pi-id-card"
-              :data-test-id="`eu-panel-group-role-${r.roleID}`"
-            >
-              {{ r.name }}
-            </CPill>
-          </div>
         </CFormGroup>
 
         <div
@@ -217,11 +217,12 @@ import PanelHeader from '../shared/PanelHeader.vue'
 import { usePaneForm } from '../../composables/usePaneForm'
 
 // One end-user open in the End-users pane, or a person being added: an
-// existing platform user or a new one is given the version's end-user roles,
-// or one who holds some has their roles changed or is removed. Changes wait
-// for Save; going back asks before dropping them. An acceptance of the
+// existing platform user or a new one, added with no access. An end-user's
+// roles show read-only, each with where it comes from: their user group,
+// picked here and changed on the spot, or held directly. An acceptance of the
 // current privacy notice version given outside the app can be recorded on
-// their behalf, with a note on how it was given.
+// their behalf, with a note on how it was given; it waits for Save, and going
+// back asks before dropping it.
 const { CInputSelect, CInputUser, CPanel, CPill, CSegmented } = components
 
 const props = defineProps({
@@ -229,14 +230,13 @@ const props = defineProps({
   removable: { type: Boolean, default: false },
   // The end-user being edited; none when adding.
   user: { type: Object, default: null },
-  roles: { type: Array, default: () => [] },
   // The project's user groups; the person's group changes on the spot.
   groups: { type: Array, default: () => [] },
-  // IDs of people who already hold a role, left out of the search.
+  // IDs of the project's end-users, left out of the search.
   exclude: { type: Array, default: () => [] },
   canCreateUsers: { type: Boolean, default: false },
-  // Stores what the pane holds, `write(entry)`, resolving to the person: their
-  // roles, or a new person, and an acceptance recorded on their behalf.
+  // Stores what the pane holds, `write(entry)`, resolving to the person: who
+  // is added, and an acceptance recorded on their behalf.
   write: { type: Function, required: true },
   // The current privacy notice version; none while nothing is published.
   notice: { type: Object, default: null },
@@ -260,16 +260,15 @@ const editing = computed(() => !!props.user)
 const acceptedCurrent = computed(() => props.user?.privacy?.state === 'accepted')
 const detail = computed(() => (props.user ? props.describeDetail(props.user) : ''))
 
-// What the pane holds: for someone being added, who they are (picked, or
-// a new person) as well; their roles, and an acceptance to record for them.
+// What the pane holds: for someone being added, who they are (picked, or a
+// new person); and an acceptance to record for them.
 const { form, saving, save, dirty } = usePaneForm({
   item: () => props.user,
-  toForm: u => ({
+  toForm: () => ({
     tab: 'existing',
     user: null,
     name: '',
     email: '',
-    roleIDs: u ? u.roles.map(r => r.roleID) : [],
     privacy: false,
     note: '',
   }),
@@ -278,7 +277,6 @@ const { form, saving, save, dirty } = usePaneForm({
       f.user?.id || null,
       f.name.trim(),
       f.email.trim(),
-      [...f.roleIDs].sort(),
       f.privacy,
       f.privacy ? f.note.trim() : '',
     ]),
@@ -297,7 +295,13 @@ const tabs = computed(() => [
   { key: 'new', label: t(`${BASE}.new`) },
 ])
 
-const roleOptions = computed(() => props.roles.map(r => ({ roleID: r.roleID, name: r.name })))
+// Every role the person holds: their own first, then those their group gives.
+const heldRoles = computed(() => [
+  ...(props.user?.roles || []).map(r => ({ ...r, group: '' })),
+  ...(props.user?.groupRoles || []).map(r => ({ ...r, group: props.user.group?.name || '' })),
+])
+
+const hasDirect = computed(() => heldRoles.value.some(r => !r.group))
 
 const groupOptions = computed(() =>
   props.groups
@@ -310,7 +314,7 @@ const emailOk = computed(() => isEmail(form.email))
 const required = label => `${label} *`
 
 const ready = computed(() => {
-  if (editing.value) return (form.roleIDs.length > 0 || !!props.user.group) && dirty.value
+  if (editing.value) return dirty.value
   if (form.tab === 'new' && !props.canCreateUsers) return false
   return addFormReady(form)
 })
@@ -321,7 +325,6 @@ const entryOf = f => ({
   user: editing.value ? props.user : f.user,
   name: f.name.trim(),
   email: f.email.trim(),
-  roleIDs: [...f.roleIDs],
   privacyAccepted: !!props.notice && !acceptedCurrent.value && f.privacy,
   privacyNote: f.privacy ? f.note.trim() : '',
 })

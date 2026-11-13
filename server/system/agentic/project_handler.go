@@ -884,7 +884,7 @@ func statusBuild(ctx context.Context, s *stageStatus, p *sysTypes.Project) {
 	if s.readable("endUserRoles") && s.Items["endUserRoles"] == 0 {
 		s.gap("No end-user role", fmt.Sprintf("create the roles end-users hold with system_project_role_create, then give them access with system_project_permission_allow, projectID %d", p.ID))
 	} else if s.readable("endUsers") && s.Items["endUsers"] == 0 {
-		s.gap("No end-user", fmt.Sprintf("add the people who use the application with system_project_end_user_create or system_project_end_user_update, projectID %d", p.ID))
+		s.gap("No end-user", fmt.Sprintf("add the people who use the application with system_project_end_user_create or system_project_end_user_add, then put them in a user group that gives the roles (system_user_group_member_add), projectID %d", p.ID))
 	}
 }
 

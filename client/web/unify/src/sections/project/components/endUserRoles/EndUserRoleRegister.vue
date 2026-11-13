@@ -222,14 +222,9 @@
           <EndUserRoleHolders
             :role="formRole"
             :groups="groups"
-            :manageable="canManage(formRole)"
+            :projectID="String(project.projectID)"
             :name-of="userName"
-            :busy="busyFor(formRole)"
             test-id="eur-panel"
-            @add="addHolder(formRole, $event)"
-            @remove="removeHolder(formRole, $event)"
-            @add-group="setGroup(formRole, $event, true)"
-            @remove-group="setGroup(formRole, $event, false)"
           />
         </CFormGroup>
       </CPanel>
@@ -272,12 +267,11 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserRoleHolders from './EndUserRoleHolders.vue'
 
-// Build › End-user roles: the access roles of the shown version and the people
-// who hold each, as cards or a list, with its labels. A role opens in the pane
-// with its name, description, labels and holders. On the draft, roles are
-// made, renamed, described, labelled and deleted there; name, description and
-// labels wait for Save. Who holds a role is shared by every version, so people
-// are added and removed on any version.
+// Build › Roles: the access roles of the shown version and who holds each, as
+// cards or a list, with its labels. A role opens in the pane with its name,
+// description, labels and holders. On the draft, roles are made, renamed,
+// described, labelled and deleted there; name, description and labels wait
+// for Save. Holders show read-only: people get a role through a user group.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -310,7 +304,6 @@ const { confirmDelete } = useConfirmDelete()
 const loading = ref(true)
 const pending = useHeldLoading(loading)
 const failed = ref(false)
-const busy = ref({})
 const query = ref('')
 
 const roles = computed(() => store.endUserRolesFor(props.project))
@@ -360,7 +353,6 @@ const heldByOf = r => {
 
 const canEdit = r => props.editable && r.canUpdate
 const canDelete = r => props.editable && r.canDelete
-const canManage = r => r.canManageMembers
 
 const load = async () => {
   loading.value = true
@@ -455,46 +447,4 @@ const remove = r =>
       }
     },
   })
-
-// --- holders ---------------------------------------------------------------
-
-// Holders of `r` whose removal is in flight.
-const busyFor = r => r.userIDs.filter(id => busy.value[`${r.roleID}:${id}`])
-
-const withBusy = async (key, fn) => {
-  busy.value = { ...busy.value, [key]: true }
-  try {
-    await fn()
-  } finally {
-    const { [key]: _, ...rest } = busy.value
-    busy.value = rest
-  }
-}
-
-const addHolder = (r, user) => {
-  store.rememberUsers([user])
-  return withBusy(`${r.roleID}:add`, () =>
-    store
-      .setEndUserHolder(props.project, r, user.id, true)
-      .catch(err => $toast?.toastErrorHandler(t(`${BASE}.addFailed`))(err)),
-  )
-}
-
-const setGroup = (r, groupID, held) =>
-  withBusy(`${r.roleID}:${groupID}`, () =>
-    store
-      .setEndUserGroupHolder(props.project, r, groupID, held)
-      .catch(err =>
-        $toast?.toastErrorHandler(
-          t(`project.console.userGroups.${held ? 'giveFailed' : 'takeFailed'}`),
-        )(err),
-      ),
-  )
-
-const removeHolder = (r, userID) =>
-  withBusy(`${r.roleID}:${userID}`, () =>
-    store
-      .setEndUserHolder(props.project, r, userID, false)
-      .catch(err => $toast?.toastErrorHandler(t(`${BASE}.removeFailed`))(err)),
-  )
 </script>

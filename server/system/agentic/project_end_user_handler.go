@@ -23,12 +23,15 @@ import (
 var projectEndUsers = struct {
 	roles        func(ctx context.Context, projectID uint64) (sysTypes.RoleSet, error)
 	members      func(ctx context.Context, roleID uint64) (sysTypes.RoleMemberSet, error)
-	memberAdd    func(ctx context.Context, roleID, userID uint64) error
-	memberRemove func(ctx context.Context, roleID, userID uint64) error
+	records      func(ctx context.Context, projectID uint64) (sysTypes.ProjectEndUserSet, error)
+	groups       func(ctx context.Context, projectID uint64) (sysTypes.UserGroupSet, error)
+	groupMembers func(ctx context.Context, userGroupID uint64) (sysTypes.UserSet, error)
+	add          func(ctx context.Context, projectID, userID uint64) error
+	remove       func(ctx context.Context, projectID, userID uint64) error
 	notices      func(ctx context.Context, projectID uint64) (sysTypes.ProjectPrivacyNoticeSet, error)
 	notice       func(ctx context.Context, projectID uint64) (*sysTypes.ProjectPrivacyNoticeState, error)
 	setNotice    func(ctx context.Context, projectID, userID uint64, accepted bool, note string) error
-	create       func(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, accepted bool) (*sysTypes.User, error)
+	create       func(ctx context.Context, projectID uint64, name, email string, accepted bool) (*sysTypes.User, error)
 }{
 	roles: func(ctx context.Context, projectID uint64) (sysTypes.RoleSet, error) {
 		set, _, err := sysService.DefaultRole.Find(ctx, sysTypes.RoleFilter{ProjectID: projectID, Paging: filter.Paging{Limit: 200}})
@@ -37,11 +40,22 @@ var projectEndUsers = struct {
 	members: func(ctx context.Context, roleID uint64) (sysTypes.RoleMemberSet, error) {
 		return sysService.DefaultRole.MemberList(ctx, roleID)
 	},
-	memberAdd: func(ctx context.Context, roleID, userID uint64) error {
-		return sysService.DefaultRole.MemberAdd(ctx, roleID, userID)
+	records: func(ctx context.Context, projectID uint64) (sysTypes.ProjectEndUserSet, error) {
+		return sysService.DefaultProject.ListEndUsers(ctx, projectID)
 	},
-	memberRemove: func(ctx context.Context, roleID, userID uint64) error {
-		return sysService.DefaultRole.MemberRemove(ctx, roleID, userID)
+	groups: func(ctx context.Context, projectID uint64) (sysTypes.UserGroupSet, error) {
+		set, _, err := sysService.DefaultUserGroup.Search(ctx, sysTypes.UserGroupFilter{ProjectID: projectID, Paging: filter.Paging{Limit: 200}})
+		return set, err
+	},
+	groupMembers: func(ctx context.Context, userGroupID uint64) (sysTypes.UserSet, error) {
+		return sysService.DefaultUserGroup.MemberList(ctx, userGroupID)
+	},
+	add: func(ctx context.Context, projectID, userID uint64) error {
+		_, err := sysService.DefaultProject.AddEndUser(ctx, projectID, userID)
+		return err
+	},
+	remove: func(ctx context.Context, projectID, userID uint64) error {
+		return sysService.DefaultProject.RemoveEndUser(ctx, projectID, userID)
 	},
 	notices: func(ctx context.Context, projectID uint64) (sysTypes.ProjectPrivacyNoticeSet, error) {
 		return sysService.DefaultProject.ListPrivacyNotices(ctx, projectID)
@@ -53,16 +67,24 @@ var projectEndUsers = struct {
 		_, err := sysService.DefaultProject.SetPrivacyNotice(ctx, projectID, userID, accepted, note)
 		return err
 	},
-	create: func(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, accepted bool) (*sysTypes.User, error) {
-		return sysService.DefaultProject.CreateEndUser(ctx, projectID, name, email, roleIDs, accepted)
+	create: func(ctx context.Context, projectID uint64, name, email string, accepted bool) (*sysTypes.User, error) {
+		return sysService.DefaultProject.CreateEndUser(ctx, projectID, name, email, nil, accepted)
 	},
 }
 
 type (
+	// endUserRole is a role a person holds: through the user group named in
+	// Group, or directly when Group is empty.
 	endUserRole struct {
 		RoleID string `json:"roleID"`
 		Name   string `json:"name"`
 		Handle string `json:"handle,omitempty"`
+		Group  string `json:"group,omitempty"`
+	}
+
+	endUserGroup struct {
+		UserGroupID string `json:"userGroupID"`
+		Name        string `json:"name"`
 	}
 
 	endUserItem struct {
@@ -70,6 +92,7 @@ type (
 		Name          string                 `json:"name,omitempty"`
 		Handle        string                 `json:"handle,omitempty"`
 		Email         string                 `json:"email,omitempty"`
+		Group         *endUserGroup          `json:"group,omitempty"`
 		Roles         []endUserRole          `json:"roles"`
 		PrivacyNotice *endUserNoticeAccepted `json:"privacyNotice,omitempty"`
 	}
@@ -86,24 +109,84 @@ type (
 		Note            string     `json:"note,omitempty"`
 	}
 
-	// endUserState is a version's end-user roles and who holds each.
+	// endUserState is a version's end-user roles and its end-users: the
+	// people added to the project, holding one of its roles directly, or in
+	// one of its user groups.
 	endUserState struct {
-		roles   sysTypes.RoleSet
-		holders map[uint64][]*sysTypes.Role
-		order   []uint64
+		roles      sysTypes.RoleSet
+		holders    map[uint64][]*sysTypes.Role
+		groupRoles map[uint64][]*sysTypes.Role
+		groupOf    map[uint64]*sysTypes.UserGroup
+		known      map[uint64]bool
+		order      []uint64
+		note       string
 	}
 )
 
-const userResourcePrefix = "corteza::system:user/"
+const (
+	userResourcePrefix      = "corteza::system:user/"
+	userGroupResourcePrefix = "corteza::system:user-group/"
+)
 
-// loadEndUsers reads the version's end-user roles and their user members.
+// endUserGroupName is how the console names a project's user group.
+func endUserGroupName(g *sysTypes.UserGroup) string {
+	if g.Meta != nil && strings.TrimSpace(g.Meta.Short) != "" {
+		return strings.TrimSpace(g.Meta.Short)
+	}
+	return g.Handle
+}
+
+func (st *endUserState) see(id uint64) {
+	if id != 0 && !st.known[id] {
+		st.known[id] = true
+		st.order = append(st.order, id)
+	}
+}
+
+// rolesOf is everything the person holds: their own roles, then those their
+// group gives them besides.
+func (st *endUserState) rolesOf(userID uint64) []endUserRole {
+	out := roleItems(st.holders[userID], "")
+	if g := st.groupOf[userID]; g != nil {
+		held := map[uint64]bool{}
+		for _, r := range st.holders[userID] {
+			held[r.ID] = true
+		}
+		var given []*sysTypes.Role
+		for _, r := range st.groupRoles[g.ID] {
+			if !held[r.ID] {
+				given = append(given, r)
+			}
+		}
+		out = append(out, roleItems(given, endUserGroupName(g))...)
+	}
+	return out
+}
+
+// loadEndUsers reads the version's end-user roles, who holds each, the
+// project's user groups with their members, and the people added to the
+// project. What could not be read is in the state's note.
 func loadEndUsers(ctx context.Context, projectID uint64) (*endUserState, error) {
 	roles, err := projectEndUsers.roles(ctx, projectID)
 	if err != nil {
 		return nil, toolkit.Errf("end-user role list", err)
 	}
 
-	st := &endUserState{holders: map[uint64][]*sysTypes.Role{}}
+	st := &endUserState{
+		holders:    map[uint64][]*sysTypes.Role{},
+		groupRoles: map[uint64][]*sysTypes.Role{},
+		groupOf:    map[uint64]*sysTypes.UserGroup{},
+		known:      map[uint64]bool{},
+	}
+
+	recs, err := projectEndUsers.records(ctx, projectID)
+	if err != nil {
+		return nil, toolkit.Errf("end-user list", err)
+	}
+	for _, r := range recs {
+		st.see(r.UserID)
+	}
+
 	for _, r := range roles {
 		if r.ProjectID != projectID || r.DeletedAt != nil {
 			continue
@@ -115,6 +198,12 @@ func loadEndUsers(ctx context.Context, projectID uint64) (*endUserState, error) 
 			return nil, toolkit.Errf("end-user role member list", err)
 		}
 		for _, m := range mm {
+			if raw, ok := strings.CutPrefix(m.Resource, userGroupResourcePrefix); ok {
+				if id, err := strconv.ParseUint(raw, 10, 64); err == nil && id != 0 {
+					st.groupRoles[id] = append(st.groupRoles[id], r)
+				}
+				continue
+			}
 			raw, ok := strings.CutPrefix(m.Resource, userResourcePrefix)
 			if !ok {
 				continue
@@ -123,10 +212,28 @@ func loadEndUsers(ctx context.Context, projectID uint64) (*endUserState, error) 
 			if err != nil || id == 0 {
 				continue
 			}
-			if _, seen := st.holders[id]; !seen {
-				st.order = append(st.order, id)
-			}
+			st.see(id)
 			st.holders[id] = append(st.holders[id], r)
+		}
+	}
+
+	groups, err := projectEndUsers.groups(ctx, projectID)
+	if err != nil {
+		st.note = "the project's user groups could not be read, so people in them are left out: " + err.Error()
+		return st, nil
+	}
+	for _, g := range groups {
+		if g.DeletedAt != nil {
+			continue
+		}
+		uu, err := projectEndUsers.groupMembers(ctx, g.ID)
+		if err != nil {
+			st.note = "the members of a user group could not be read: " + err.Error()
+			continue
+		}
+		for _, u := range uu {
+			st.see(u.ID)
+			st.groupOf[u.ID] = g
 		}
 	}
 	return st, nil
@@ -179,10 +286,10 @@ func (st *endUserState) endUserRole(p *sysTypes.Project, ref string) (*sysTypes.
 	}
 }
 
-func roleItems(rr []*sysTypes.Role) []endUserRole {
+func roleItems(rr []*sysTypes.Role, group string) []endUserRole {
 	out := make([]endUserRole, 0, len(rr))
 	for _, r := range rr {
-		out = append(out, endUserRole{RoleID: idStr(r.ID), Name: r.Name, Handle: r.Handle})
+		out = append(out, endUserRole{RoleID: idStr(r.ID), Name: r.Name, Handle: r.Handle, Group: group})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
 	return out
@@ -215,7 +322,7 @@ func (h *projectHandler) endUserLookup(ctx context.Context, req mcp.CallToolRequ
 			return nil, toolkit.Errf("user lookup", err)
 		}
 		ids = nil
-		if len(st.holders[u.ID]) > 0 {
+		if st.known[u.ID] {
 			ids = []uint64{u.ID}
 		}
 	}
@@ -230,7 +337,7 @@ func (h *projectHandler) endUserLookup(ctx context.Context, req mcp.CallToolRequ
 
 	res := map[string]any{
 		"projectID":                   idStr(p.ID),
-		"endUserRoles":                roleItems(st.roles),
+		"endUserRoles":                roleItems(st.roles, ""),
 		"endUsers":                    items,
 		"currentPrivacyNoticeVersion": currentNoticeNumber(ctx, p),
 	}
@@ -253,10 +360,17 @@ func endUserItems(ctx context.Context, p *sysTypes.Project, st *endUserState, id
 	for _, id := range ids {
 		byUser[idStr(id)] = len(items)
 		strs = append(strs, idStr(id))
-		items = append(items, endUserItem{UserID: idStr(id), Roles: roleItems(st.holders[id])})
+		it := endUserItem{UserID: idStr(id), Roles: st.rolesOf(id)}
+		if g := st.groupOf[id]; g != nil {
+			it.Group = &endUserGroup{UserGroupID: idStr(g.ID), Name: endUserGroupName(g)}
+		}
+		items = append(items, it)
 	}
 
 	var notes []string
+	if st.note != "" {
+		notes = append(notes, st.note)
+	}
 	if note := nameUsers(ctx, strs, func(u *sysTypes.User) {
 		it := &items[byUser[idStr(u.ID)]]
 		it.Name, it.Handle, it.Email = u.Name, u.Handle, u.Email
@@ -302,27 +416,35 @@ func (h *projectHandler) endUserCreate(ctx context.Context, req mcp.CallToolRequ
 		return nil, err
 	}
 
-	st, err := loadEndUsers(ctx, p.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	roles, err := endUserRolesArg(args, p, st, true)
-	if err != nil {
-		return nil, err
-	}
-
-	ids := make([]uint64, 0, len(roles))
-	for _, r := range roles {
-		ids = append(ids, r.ID)
-	}
-
-	u, err := projectEndUsers.create(ctx, p.ID, strings.TrimSpace(name), strings.TrimSpace(email), ids, toolkit.Bool(args, "privacyNoticeAccepted"))
+	u, err := projectEndUsers.create(ctx, p.ID, strings.TrimSpace(name), strings.TrimSpace(email), toolkit.Bool(args, "privacyNoticeAccepted"))
 	if err != nil {
 		if u != nil {
-			return nil, fmt.Errorf("end-user create failed after user %d was created (some roles or the privacy notice may be missing; finish with system_project_end_user_update): %w", u.ID, err)
+			return nil, fmt.Errorf("end-user create failed after user %d was created (add them with system_project_end_user_add): %w", u.ID, err)
 		}
 		return nil, toolkit.Errf("end-user create", err)
+	}
+
+	return endUserResult(ctx, p, u.ID)
+}
+
+func (h *projectHandler) endUserAdd(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+
+	p, err := findProject(ctx, projectID)
+	if err != nil {
+		return nil, toolkit.Errf("project lookup", err)
+	}
+
+	u, err := memberUserArg(ctx, args)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = projectEndUsers.add(ctx, p.ID, u.ID); err != nil {
+		return nil, toolkit.Errf("end-user add", err)
 	}
 
 	return endUserResult(ctx, p, u.ID)
@@ -344,47 +466,17 @@ func (h *projectHandler) endUserUpdate(ctx context.Context, req mcp.CallToolRequ
 		return nil, err
 	}
 
-	st, err := loadEndUsers(ctx, p.ID)
-	if err != nil {
-		return nil, err
-	}
-
 	if _, present := args["roles"]; present {
-		wanted, err := endUserRolesArg(args, p, st, false)
-		if err != nil {
-			return nil, err
-		}
-		if len(wanted) == 0 {
-			return nil, fmt.Errorf("roles is empty; to take every end-user role away use system_project_end_user_remove")
-		}
-
-		held := map[uint64]bool{}
-		for _, r := range st.holders[u.ID] {
-			held[r.ID] = true
-		}
-		keep := map[uint64]bool{}
-		for _, r := range wanted {
-			keep[r.ID] = true
-			if !held[r.ID] {
-				if err = projectEndUsers.memberAdd(ctx, r.ID, u.ID); err != nil {
-					return nil, toolkit.Errf(fmt.Sprintf("end-user role %q add", r.Name), err)
-				}
-			}
-		}
-		for _, r := range st.holders[u.ID] {
-			if !keep[r.ID] {
-				if err = projectEndUsers.memberRemove(ctx, r.ID, u.ID); err != nil {
-					return nil, toolkit.Errf(fmt.Sprintf("end-user role %q remove", r.Name), err)
-				}
-			}
-		}
+		return nil, fmt.Errorf("roles reach end-users through the project's user groups; put the person in a group with system_user_group_member_add")
 	}
 
-	if accepted, present := toolkit.OptBool(args, "privacyNoticeAccepted"); present {
-		note, _ := args["privacyNoticeNote"].(string)
-		if err = projectEndUsers.setNotice(ctx, p.ID, u.ID, accepted, note); err != nil {
-			return nil, toolkit.Errf("privacy notice update", err)
-		}
+	accepted, present := toolkit.OptBool(args, "privacyNoticeAccepted")
+	if !present {
+		return nil, toolkit.Requiredf("privacyNoticeAccepted is required: it is the one thing this tool changes")
+	}
+	note, _ := args["privacyNoticeNote"].(string)
+	if err = projectEndUsers.setNotice(ctx, p.ID, u.ID, accepted, note); err != nil {
+		return nil, toolkit.Errf("privacy notice update", err)
 	}
 
 	return endUserResult(ctx, p, u.ID)
@@ -411,22 +503,23 @@ func (h *projectHandler) endUserRemove(ctx context.Context, req mcp.CallToolRequ
 		return nil, err
 	}
 
-	held := st.holders[u.ID]
-	if len(held) == 0 {
-		return nil, toolkit.NotFoundf("user %d holds no end-user role of project %s", u.ID, projectName(p))
+	if !st.known[u.ID] {
+		return nil, toolkit.NotFoundf("user %d is not an end-user of project %s", u.ID, projectName(p))
 	}
-	for _, r := range held {
-		if err = projectEndUsers.memberRemove(ctx, r.ID, u.ID); err != nil {
-			return nil, toolkit.Errf(fmt.Sprintf("end-user role %q remove", r.Name), err)
-		}
+	if err = projectEndUsers.remove(ctx, p.ID, u.ID); err != nil {
+		return nil, toolkit.Errf("end-user remove", err)
 	}
 
-	return toolkit.JSONResult(map[string]any{
+	res := map[string]any{
 		"projectID":    idStr(p.ID),
 		"userID":       idStr(u.ID),
-		"rolesRemoved": roleItems(held),
+		"rolesRemoved": roleItems(st.holders[u.ID], ""),
 		"note":         "the user account is kept; the privacy notice acceptances stay",
-	})
+	}
+	if g := st.groupOf[u.ID]; g != nil {
+		res["leftGroup"] = endUserGroup{UserGroupID: idStr(g.ID), Name: endUserGroupName(g)}
+	}
+	return toolkit.JSONResult(res)
 }
 
 // latestAcceptances is each person's latest privacy notice acceptance on the
@@ -488,23 +581,6 @@ func currentNoticeNumber(ctx context.Context, p *sysTypes.Project) int {
 		return 0
 	}
 	return st.Current.Number
-}
-
-// endUserRolesArg reads 'roles' as end-user roles of the version.
-func endUserRolesArg(args map[string]any, p *sysTypes.Project, st *endUserState, required bool) ([]*sysTypes.Role, error) {
-	var refs []string
-	present, err := decodeJSONArg(args, "roles", "a JSON array of role IDs, handles or names", &refs)
-	if err != nil {
-		return nil, err
-	}
-	roles, err := st.endUserRoleRefs(p, refs)
-	if err != nil {
-		return nil, err
-	}
-	if required && (!present || len(roles) == 0) {
-		return nil, toolkit.Requiredf("roles is required: at least one end-user role of the version")
-	}
-	return roles, nil
 }
 
 // endUserResult re-reads the person as an end-user of the version.

@@ -12781,7 +12781,132 @@ export default class System {
     return `/projects/${projectID}/privacy-notice/self/accept`
   }
 
-  // Create a platform user in the default user group and give them end-user roles of this project version
+  // List the people added to the project&#x27;s end-users, shared by every version
+  async projectListEndUsers(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectListEndUsersEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectListEndUsersCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectListEndUsers(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectListEndUsersEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/end-users`
+  }
+
+  // Add an existing platform user to the project&#x27;s end-users, with no access
+  async projectAddEndUser(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, userID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!userID) {
+      throw Error('field userID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectAddEndUserEndpoint({
+        projectID,
+        userID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectAddEndUserCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectAddEndUser(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectAddEndUserEndpoint(a: KV): string {
+    const { projectID, userID } = a || {}
+    return `/projects/${projectID}/end-users/${userID}`
+  }
+
+  // Remove a person from the project&#x27;s end-users, with every end-user role they hold and their place in a project user group
+  async projectRemoveEndUser(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, userID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!userID) {
+      throw Error('field userID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectRemoveEndUserEndpoint({
+        projectID,
+        userID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRemoveEndUserCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRemoveEndUser(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRemoveEndUserEndpoint(a: KV): string {
+    const { projectID, userID } = a || {}
+    return `/projects/${projectID}/end-users/${userID}`
+  }
+
+  // Create a platform user in the default user group and add them to the project&#x27;s end-users
   async projectCreateEndUser(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID, name, email, roleIDs, privacyNoticeAccepted } = (a as KV) || {}
     if (!projectID) {
@@ -12792,9 +12917,6 @@ export default class System {
     }
     if (!email) {
       throw Error('field email is empty')
-    }
-    if (!roleIDs) {
-      throw Error('field roleIDs is empty')
     }
     const cfg: AxiosRequestConfig = {
       ...extra,

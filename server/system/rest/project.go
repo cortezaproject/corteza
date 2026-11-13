@@ -88,6 +88,9 @@ type (
 		PrivacyNoticeGate(ctx context.Context, projectID uint64) (*types.ProjectPrivacyNoticeGate, error)
 		AcceptPrivacyNotice(ctx context.Context, projectID, versionID uint64) (*types.ProjectPrivacyNotice, error)
 		CreateEndUser(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, privacyAccepted bool) (*types.User, error)
+		ListEndUsers(ctx context.Context, projectID uint64) (types.ProjectEndUserSet, error)
+		AddEndUser(ctx context.Context, projectID, userID uint64) (*types.ProjectEndUser, error)
+		RemoveEndUser(ctx context.Context, projectID, userID uint64) error
 
 		Gates(ctx context.Context, projectID uint64) (*types.ProjectGateView, error)
 		Approvals(ctx context.Context, projectID uint64, allVersions bool) ([]*types.ProjectApprovalItem, error)
@@ -310,6 +313,29 @@ func (ctrl *Project) AcceptPrivacyNotice(ctx context.Context, r *request.Project
 
 func (ctrl *Project) CreateEndUser(ctx context.Context, r *request.ProjectCreateEndUser) (interface{}, error) {
 	return ctrl.svc.CreateEndUser(ctx, r.ProjectID, r.Name, r.Email, payload.ParseUint64s(r.RoleIDs), r.PrivacyNoticeAccepted)
+}
+
+func (ctrl *Project) ListEndUsers(ctx context.Context, r *request.ProjectListEndUsers) (interface{}, error) {
+	set, err := ctrl.svc.ListEndUsers(ctx, r.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	if set == nil {
+		set = types.ProjectEndUserSet{}
+	}
+	return &projectEndUserSetPayload{Set: set}, nil
+}
+
+type projectEndUserSetPayload struct {
+	Set types.ProjectEndUserSet `json:"set"`
+}
+
+func (ctrl *Project) AddEndUser(ctx context.Context, r *request.ProjectAddEndUser) (interface{}, error) {
+	return ctrl.svc.AddEndUser(ctx, r.ProjectID, r.UserID)
+}
+
+func (ctrl *Project) RemoveEndUser(ctx context.Context, r *request.ProjectRemoveEndUser) (interface{}, error) {
+	return api.OK(), ctrl.svc.RemoveEndUser(ctx, r.ProjectID, r.UserID)
 }
 
 func (ctrl *Project) Archive(ctx context.Context, r *request.ProjectArchive) (interface{}, error) {

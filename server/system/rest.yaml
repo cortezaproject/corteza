@@ -5124,9 +5124,32 @@ endpoints:
                 required: true,
                 title: The privacy notice version accepted; must be the current one,
               }
+      - name: listEndUsers
+        method: GET
+        title: List the people added to the project's end-users, shared by every version
+        path: '/{projectID}/end-users'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: addEndUser
+        method: PUT
+        title: Add an existing platform user to the project's end-users, with no access
+        path: '/{projectID}/end-users/{userID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: userID, required: true, title: User ID }
+      - name: removeEndUser
+        method: DELETE
+        title: Remove a person from the project's end-users, with every end-user role they hold and their place in a project user group
+        path: '/{projectID}/end-users/{userID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: userID, required: true, title: User ID }
       - name: createEndUser
         method: POST
-        title: Create a platform user in the default user group and give them end-user roles of this project version
+        title: Create a platform user in the default user group and add them to the project's end-users
         path: '/{projectID}/end-users'
         parameters:
           path:
@@ -5137,8 +5160,7 @@ endpoints:
             - {
                 type: '[]string',
                 name: roleIDs,
-                required: true,
-                title: IDs of this version's end-user roles to give the user,
+                title: IDs of this version's end-user roles to give the user besides,
               }
             - {
                 type: bool,

@@ -11,8 +11,8 @@
     </SectionLead>
 
     <RegisterToolbar
-      v-if="!failed && (loading || (roles.length && (people.length || canManage)))"
-      :searchable="loading || !!(roles.length && people.length)"
+      v-if="!failed && (loading || people.length || canManage)"
+      :searchable="loading || !!people.length"
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"
@@ -76,9 +76,19 @@
                 {{ u.group.name }}
               </CPill>
               <CPill
-                v-for="r in [...u.roles, ...u.groupRoles]"
+                v-for="r in u.groupRoles"
                 :key="r.roleID"
                 tone="purple"
+                variant="outline"
+                icon="pi pi-id-card"
+                :data-test-id="`eu-role-${r.roleID}`"
+              >
+                {{ r.name }}
+              </CPill>
+              <CPill
+                v-for="r in u.roles"
+                :key="r.roleID"
+                tone="plain"
                 variant="outline"
                 icon="pi pi-id-card"
                 :data-test-id="`eu-role-${r.roleID}`"
@@ -200,9 +210,19 @@
             {{ u.group.name }}
           </CPill>
           <CPill
-            v-for="r in [...u.roles, ...u.groupRoles]"
+            v-for="r in u.groupRoles"
             :key="r.roleID"
             tone="purple"
+            variant="outline"
+            icon="pi pi-id-card"
+            :data-test-id="`eu-role-${r.roleID}`"
+          >
+            {{ r.name }}
+          </CPill>
+          <CPill
+            v-for="r in u.roles"
+            :key="r.roleID"
+            tone="plain"
             variant="outline"
             icon="pi pi-id-card"
             :data-test-id="`eu-role-${r.roleID}`"
@@ -247,7 +267,6 @@
     :notice="notice.current"
     :describe-acceptance="privacyOf"
     :describe-detail="privacyDetail"
-    :roles="manageableRoles"
     :groups="groups"
     :exclude="people.map(u => u.id)"
     :can-create-users="canCreateUsers"
@@ -279,10 +298,11 @@ import {
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { endUsersOf, menuItemsOf, needsToAccept } from '../../config/endUsers'
+import { menuItemsOf, needsToAccept } from '../../config/endUsers'
+import { useAreaCapability } from '../../composables/useAreaCapability'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
-import { useConsoleStore } from '../../stores/console'
+import { liveVersion, useConsoleStore, workingVersion } from '../../stores/console'
 import { useImpersonate } from '@/utils/impersonate'
 import { formatDay } from '../../utils/time'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -291,14 +311,15 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserPanel from './EndUserPanel.vue'
 
-// Build › End-users: the people who hold one of the version's end-user
-// roles, each with the roles they hold and the privacy notice version they
-// accepted, as cards or a list, searchable and narrowed by whether they
-// accepted the current version. One opens in the pane, where their roles are
-// changed, an acceptance is recorded on their behalf and they are removed.
-// Who holds a role is shared by every version, so it is managed on any
-// version by whoever may manage the roles' members. The notice itself is
-// Policies and Risk's.
+// Build › End-users: the people added to the project, holding one of the
+// version's end-user roles or in one of its user groups, each with their
+// group, the roles they hold and the privacy notice version they accepted,
+// as cards or a list, searchable and narrowed by whether they accepted the
+// current version. A person is added with no access; roles reach them
+// through their user group. One opens in the pane, where their group is
+// picked, an acceptance is recorded on their behalf and they are removed.
+// End-users are shared by every version, so they are managed on any version
+// by an editor of End-users. The notice itself is Policies and Risk's.
 const props = defineProps({
   project: { type: Object, required: true },
   lead: { type: String, default: '' },
@@ -325,22 +346,24 @@ const pending = useHeldLoading(loading)
 const failed = ref(false)
 
 const roles = computed(() => store.endUserRolesFor(props.project))
-const manageableRoles = computed(() => roles.value.filter(r => r.canManageMembers))
-const canManage = computed(() => manageableRoles.value.length > 0)
+
+// The chain's live version, or its draft before the first publish: its
+// matrices say who edits End-users. Managing a role's members, as an
+// administrator outside the project does, also lets them.
+const roleVersion = computed(() => {
+  const versions = store.versionsFor(props.project)
+  const v = liveVersion(versions) || workingVersion(versions)
+  return v ? { projectID: v.id, rootProjectID: store.rootOf(props.project) } : props.project
+})
+const editsUsers = useAreaCapability(roleVersion, 'build.users', 'edit')
+const canManage = computed(() => editsUsers.value || roles.value.some(r => r.canManageMembers))
 const canCreateUsers = computed(() => rbac.can('system/', 'user.create'))
 
 const notice = computed(() => store.privacyNoticeFor(props.project))
 
 const groups = computed(() => store.userGroupsFor(props.project))
 
-const people = computed(() =>
-  endUsersOf(
-    roles.value,
-    id => store.userById(id),
-    store.privacyStatusFor(props.project),
-    groups.value,
-  ),
-)
+const people = computed(() => store.endUsersFor(props.project))
 
 const query = ref('')
 const filter = ref({ status: '' })
@@ -367,7 +390,13 @@ const shown = computed(() =>
   people.value.filter(
     u =>
       (!filter.value.status || privacyState(u) === filter.value.status) &&
-      textMatches(query.value, u.name, u.email, ...(u.roles || []).map(r => r.name)),
+      textMatches(
+        query.value,
+        u.name,
+        u.email,
+        u.group?.name,
+        ...[...(u.roles || []), ...(u.groupRoles || [])].map(r => r.name),
+      ),
   ),
 )
 
@@ -376,7 +405,6 @@ const paged = pages.rows
 
 // What an empty register says, in the list's table or in place of the cards
 const emptyState = computed(() => {
-  if (!roles.value.length) return { id: 'eu-no-roles', text: t(`${BASE}.noRoles`) }
   if (!people.value.length) return { id: 'eu-empty', text: t(`${BASE}.empty`) }
   if (!shown.value.length) return { id: 'eu-none', text: t('project.console.register.none') }
   return null
@@ -402,12 +430,12 @@ const isSuspended = u => !!store.userById(u.id)?.suspended
 
 // What the viewer may do to a person from their menu (menuItemsOf). Acting as
 // them and suspending their account take the permissions on the user, not
-// the right to manage the roles they hold; removing takes the latter.
+// the right to manage End-users; removing takes the latter.
 const menuOf = u =>
   menuItemsOf(store.userById(u.id), {
     self: u.id === String($Auth?.user?.userID),
     canAct: impersonate.available(),
-    canRemove: (u.roles || []).some(r => manageableRoles.value.some(m => m.roleID === r.roleID)),
+    canRemove: canManage.value,
   })
 
 const hasMenu = u => menuOf(u).length > 0
@@ -520,10 +548,6 @@ onMounted(load)
 
 // --- add and edit ----------------------------------------------------------
 
-// Roles `u` holds that the caller may not manage the members of; edits keep them.
-const unmanaged = u =>
-  (u.roles || []).map(r => r.roleID).filter(id => !manageableRoles.value.some(r => r.roleID === id))
-
 const { openId, open, replace, close } = useOpenPanel()
 
 // The person open in the pane; none while adding.
@@ -537,19 +561,16 @@ const openAdd = () => open('new')
 
 const openEdit = u => open(u.id)
 
-// Stores the pane's entry: a new person, or the roles of one picked or open,
-// then an acceptance recorded on their behalf. Resolves to the person's ID.
+// Stores the pane's entry: a new person, or one picked, added with no
+// access, then an acceptance recorded on their behalf. Resolves to the
+// person's ID.
 const writeEntry = async form => {
   let userID
   if (form.tab === 'new') {
     userID = (await store.createEndUser(props.project, { ...form, privacyAccepted: false })).id
   } else {
     userID = form.user.id
-    store.rememberUsers([form.user])
-    await store.setEndUserRoles(props.project, form.user.id, [
-      ...form.roleIDs,
-      ...unmanaged(form.user),
-    ])
+    if (!openUser.value) await store.addEndUser(props.project, form.user)
   }
   if (form.privacyAccepted) {
     await store.recordPrivacyAcceptance(props.project, userID, form.privacyNote)
@@ -579,9 +600,7 @@ const remove = u =>
     acceptProps: { label: t(`${BASE}.removeAccept`), 'data-test-id': 'eu-remove-confirm' },
     onConfirm: async () => {
       try {
-        await store.setEndUserRoles(props.project, u.id, unmanaged(u))
-        const g = u.group && groups.value.find(x => x.userGroupID === u.group.userGroupID)
-        if (g) await store.setUserGroupMember(props.project, g, u.id, false)
+        await store.removeEndUser(props.project, u.id)
         close()
       } catch (err) {
         $toast?.toastErrorHandler(t(`${BASE}.removeFailed`))(err)

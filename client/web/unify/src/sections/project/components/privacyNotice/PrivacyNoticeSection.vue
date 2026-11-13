@@ -27,7 +27,6 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAreaCapability } from '../../composables/useAreaCapability'
-import { endUsersOf } from '../../config/endUsers'
 import { liveVersion, useConsoleStore, workingVersion } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import PrivacyNoticeCard from './PrivacyNoticeCard.vue'
@@ -69,9 +68,7 @@ const canManage = computed(
   () => editsContext.value || editsGovern.value || roles.value.some(r => r.canManageMembers),
 )
 
-const people = computed(() =>
-  endUsersOf(roles.value, id => store.userById(id), store.privacyStatusFor(props.project)),
-)
+const people = computed(() => store.endUsersFor(props.project))
 
 const load = async () => {
   loading.value = true
