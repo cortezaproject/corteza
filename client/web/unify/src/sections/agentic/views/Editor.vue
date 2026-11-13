@@ -68,11 +68,11 @@
           </template>
 
           <CEditorSection
-            id="instructions"
-            icon="pi pi-align-left"
+            id="general"
+            icon="pi pi-id-card"
             :group="$t('agent.editor.groups.build')"
-            :title="$t('agent.editor.panels.instructions')"
-            :description="$t('agent.editor.panels.instructionsDescription')"
+            :title="$t('agent.editor.panels.general')"
+            :description="$t('agent.editor.panels.generalDescription')"
           >
             <div class="grid grid-cols-1 gap-4">
               <CFormSection :columns="2">
@@ -132,6 +132,28 @@
                 />
               </CFormGroup>
 
+              <CFormSection :columns="2">
+                <CFormGroup
+                  :label="$t('agent.editor.labels.label')"
+                  :description="$t('agent.editor.labels.help')"
+                >
+                  <CInputLabel
+                    v-model="agent.labels"
+                    :projectID="agent.projectID"
+                    :disabled="!canEditDefinition"
+                  />
+                </CFormGroup>
+              </CFormSection>
+            </div>
+          </CEditorSection>
+          <CEditorSection
+            id="instructions"
+            icon="pi pi-align-left"
+            :group="$t('agent.editor.groups.build')"
+            :title="$t('agent.editor.panels.instructions')"
+            :description="$t('agent.editor.panels.instructionsDescription')"
+          >
+            <div class="grid grid-cols-1 gap-4">
               <CFormGroup
                 name="systemPrompt"
                 :label="$t('agent.editor.systemPrompt.label')"
@@ -198,21 +220,6 @@
                   />
                 </div>
               </CFormGroup>
-
-              <Divider class="my-2" />
-
-              <CFormSection :columns="2">
-                <CFormGroup
-                  :label="$t('agent.editor.labels.label')"
-                  :description="$t('agent.editor.labels.help')"
-                >
-                  <CInputLabel
-                    v-model="agent.labels"
-                    :projectID="agent.projectID"
-                    :disabled="!canEditDefinition"
-                  />
-                </CFormGroup>
-              </CFormSection>
             </div>
           </CEditorSection>
           <CEditorSection

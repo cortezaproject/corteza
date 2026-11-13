@@ -222,6 +222,7 @@ describe('Agent editor rail', () => {
       .findAll('[data-editor-sections-item]')
       .map(b => b.attributes('data-editor-sections-item'))
     expect(items).toEqual([
+      'general',
       'instructions',
       'knowledgeBase',
       'access',
@@ -286,25 +287,24 @@ describe('Agent editor rail', () => {
     expect(at).toBeLessThan(html.indexOf('data-editor-sections'))
   })
 
-  it('keeps the name and the Active switch in the Instructions card, not the header', async () => {
+  it('keeps the name and the Active switch in the General card, not the header', async () => {
     const w = await mountEditor()
     const toolbar = w.find('[data-editor-sections-toolbar]')
     expect(toolbar.find('input#name').exists()).toBe(false)
     expect(toolbar.find('[data-testid="agent-status"]').exists()).toBe(false)
 
-    const instructions = w.find('[data-editor-section="instructions"]')
-    expect(instructions.find('input#name').element.value).toBe('Helper')
+    const general = w.find('[data-editor-section="general"]')
+    expect(general.find('input#name').element.value).toBe('Helper')
     const status = w
       .findAllComponents({ name: 'CInputToggleCard' })
       .find(c => c.attributes('data-testid') === 'agent-status')
-    expect(instructions.element.contains(status.element)).toBe(true)
+    expect(general.element.contains(status.element)).toBe(true)
     expect(status.props('modelValue')).toBe(true)
 
     status.vm.$emit('update:modelValue', false)
     await flushPromises()
     expect(status.props('modelValue')).toBe(false)
     expect(guard.draft.value.status).toBe('inactive')
-    expect(w.find('[data-editor-section="general"]').exists()).toBe(false)
   })
 })
 

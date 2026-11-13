@@ -99,10 +99,12 @@ editor:
     deploymentDescription: Who is offered the agent, and everything in {'@'}Human that calls it.
     execution: Model & limits
     executionDescription: The LLM provider and model the agent runs on, with its temperature, conversation budget, response limit, iteration cap and timeout.
+    general: General
+    generalDescription: The agent's name, handle, icon, description and labels, and whether it is switched on.
     inChat: In chat
     inChatDescription: What the chat shows people while the agent works.
     instructions: Instructions
-    instructionsDescription: What people are told the agent does, the system prompt it runs on, the rules added to that prompt and the platform rules {'@'}Human adds.
+    instructionsDescription: The system prompt the agent runs on, the rules added to that prompt and the platform rules {'@'}Human adds.
     knowledgeBase: Knowledge
     knowledgeBaseDescription: Topics whose descriptions and module fields are given to the agent as context on every turn.
     safety: Safety
