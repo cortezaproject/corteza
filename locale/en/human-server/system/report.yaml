@@ -7,6 +7,7 @@ errors:
   notAllowedToDelete: not allowed to delete this report
   notAllowedToListReports: not allowed to list reports
   notAllowedToRead: not allowed to read this report
+  notAllowedToReadSource: You can't read every module or field this report uses, so it can't run for you.
   notAllowedToRun: not allowed to run this report
   notAllowedToSearch: not allowed to list or search reports
   notAllowedToUndelete: not allowed to undelete this report

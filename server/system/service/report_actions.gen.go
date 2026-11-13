@@ -898,6 +898,41 @@ func ReportErrNotAllowedToRun(mm ...*reportActionProps) *errors.Error {
 	return e
 }
 
+// ReportErrNotAllowedToReadSource returns "system:report.notAllowedToReadSource" as *errors.Error
+//
+// This function is auto-generated.
+func ReportErrNotAllowedToReadSource(mm ...*reportActionProps) *errors.Error {
+	var p = &reportActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("You can't read every module or field this report uses, so it can't run for you.", nil),
+
+		errors.Meta("type", "notAllowedToReadSource"),
+		errors.Meta("resource", "system:report"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(reportLogMetaKey{}, "failed to run {{report}}; a module or field it uses is not readable"),
+		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "report.errors.notAllowedToReadSource"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ReportErrInvalidConfiguration returns "system:report.invalidConfiguration" as *errors.Error
 //
 // This function is auto-generated.

@@ -108,6 +108,10 @@ errors:
     message: "not allowed to run this report"
     log: "failed to run {{report}}; insufficient permissions"
 
+  - error: notAllowedToReadSource
+    message: "You can't read every module or field this report uses, so it can't run for you."
+    log: "failed to run {{report}}; a module or field it uses is not readable"
+
   - error: invalidConfiguration
     message: "invalid report configuration"
     log: "failed to run {{report}}; invalid configuration"

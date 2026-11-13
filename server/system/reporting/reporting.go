@@ -633,6 +633,11 @@ func updateDefinitionColumns(r run) {
 	}
 }
 
+// LoadModelRef returns the model a load step reads
+func LoadModelRef(step types.ReportStepLoad) (dal.ModelRef, error) {
+	return makeModelRef(step)
+}
+
 // makeModelRef returns the model ref based on the step load definition
 // @todo should be expanded when we support models that are not compose modules
 func makeModelRef(step types.ReportStepLoad) (out dal.ModelRef, err error) {

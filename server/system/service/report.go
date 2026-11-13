@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -80,6 +81,12 @@ func (svc *report) beforeUpdate(_ context.Context, upd *types.Report, res *types
 func (svc *report) onDescribe(ctx context.Context, _ *reportActionProps, src types.ReportDataSourceSet, st types.ReportStepSet, sources ...string) ([]reporting.FrameDescription, error) {
 	ss := src.ReportSteps()
 	ss = append(ss, st...)
+
+	if ok, err := canReadReportSources(ctx, svc.store, ss); err != nil {
+		return nil, err
+	} else if !ok {
+		return nil, ReportErrNotAllowedToReadSource()
+	}
 	return reporting.Describe(ctx, svc.services.pipelineRunner, ss, sources)
 }
 
@@ -95,6 +102,12 @@ func (svc *report) onRun(ctx context.Context, _ *reportActionProps, reportID uin
 
 	ss := r.Sources.ReportSteps()
 	ss = append(ss, r.Blocks.ReportSteps()...)
+
+	if ok, err := canReadReportSources(ctx, svc.store, ss); err != nil {
+		return nil, err
+	} else if !ok {
+		return nil, ReportErrNotAllowedToReadSource(&reportActionProps{report: r})
+	}
 
 	runs, err := reporting.Runs(svc.services.pipelineRunner, ss, dd)
 	if err != nil {
@@ -141,6 +154,10 @@ func (svc *report) onRun(ctx context.Context, _ *reportActionProps, reportID uin
 func (svc *report) enhance(ctx context.Context, ff []*reporting.Frame) (err error) {
 	uIndex := make(map[uint64]*types.User)
 	uu, uf, err := svc.services.users.Find(ctx, types.UserFilter{Paging: filter.Paging{Limit: 1024}})
+	if errors.Is(err, UserErrNotAllowedToSearch()) {
+		// a runner who may not search users gets the IDs
+		uu, uf, err = nil, types.UserFilter{}, nil
+	}
 	if err != nil {
 		return
 	}
