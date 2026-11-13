@@ -218,3 +218,32 @@ func TestDecodeKV_SliceReadWhole(t *testing.T) {
 	r.NoError(DecodeKV(SettingsKV{"items": types.JSONText(`"not a list"`)}, &aux))
 	r.Equal([]item{{Name: "kept"}}, aux.Items, "a value that does not decode leaves the list as it was")
 }
+
+func TestDecodeKV_NullClearsEveryKind(t *testing.T) {
+	type (
+		dst struct {
+			On    bool                 `kv:"on"`
+			Final struct{ Foo string } `kv:"final,final"`
+			Tags  map[string]string    `kv:"tags,final"`
+		}
+	)
+
+	var (
+		r   = require.New(t)
+		aux = dst{}
+	)
+
+	r.NoError(DecodeKV(SettingsKV{
+		"on":    types.JSONText(`true`),
+		"final": types.JSONText(`{"Foo":"kept"}`),
+		"tags":  types.JSONText(`{"a":"b"}`),
+	}, &aux))
+	r.True(aux.On)
+	r.Equal("kept", aux.Final.Foo)
+	r.Equal("b", aux.Tags["a"])
+
+	r.NoError(DecodeKV(SettingsKV{"on": nil, "final": types.JSONText(`null`), "tags": nil}, &aux))
+	r.False(aux.On, "a cleared bool reads false")
+	r.Empty(aux.Final.Foo, "a cleared final struct reads empty")
+	r.Empty(aux.Tags, "a cleared map reads empty")
+}

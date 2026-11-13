@@ -154,7 +154,9 @@ func DecodeKV(kv SettingsKV, dst interface{}, pp ...string) (err error) {
 					structField.SetUint(0)
 				case reflect.Float32, reflect.Float64:
 					structField.SetFloat(0)
-				case reflect.Slice:
+				case reflect.Bool:
+					structField.SetBool(false)
+				default:
 					structField.Set(reflect.Zero(structFType.Type))
 				}
 

@@ -312,7 +312,10 @@ func (svc *settings) Delete(ctx context.Context, name string, ownedBy uint64) er
 		return err
 	}
 
-	vv := types.SettingValueSet{current}
+	// The removed value reads as no value, as a cleared one does in BulkSet.
+	removed := *current
+	removed.Value = nil
+	vv := types.SettingValueSet{&removed}
 
 	svc.log(ctx,
 		zap.String("name", name),
