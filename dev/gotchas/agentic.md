@@ -32,7 +32,7 @@ A new turn appends a `context` message (current time, plus the scoped, sanitized
 
 ## The @Human Assistant is provisioned on every boot
 
-`systemagents.Provision` (called from `service.Initialize` after roles) upserts the catalogue by handle (`human_assistant`, project 0), rewriting prompt, tools and `meta.system` but keeping `status`, `meta.sidebarRoles` and `execution.model`; an unchanged one is not rewritten. Only when it creates the agent does it grant the authenticated role `read` on it and `ai-conversation.create` (where no rule exists), so later revokes stand. A global agent of someone else's with the same handle is left alone and the boot logs an error. The service refuses edits other than status, roles and execution.model, and deletion (`beforeDelete`). In the drawer a shipped agent with no roles is for everyone signed in (`sidebarAgents.ts`).
+`systemagents.Provision` (called from `service.Initialize` after roles) upserts the catalogue by handle (`human_assistant`, project 0), rewriting prompt, tools and `meta.system` but keeping `status`, `meta.offer` and `execution.model`; an unchanged one is not rewritten. Only when it creates the agent does it set `meta.offer.everyone` and grant the authenticated role `read` and `run` on it and `ai-conversation.create` (where no rule exists), so later revokes stand; an Assistant created before `run` existed needs Run granted by hand. A global agent of someone else's with the same handle is left alone and the boot logs an error. The service refuses edits other than status, offer and execution.model, and deletion (`beforeDelete`).
 
 ## Screens describe themselves to the Assistant
 
@@ -48,7 +48,7 @@ Past 75% of the profile's `contextWindow` (per call input), the runtime asks the
 
 ## Agents have no invocation switches
 
-No `invocation` object: sidebar visibility follows `meta.sidebarRoles` (a chat block's own agent list bypasses it), workflow `agentRun` runs as the workflow's runAs, and a chatbot scenario carries `runAs`. Any automation may run any agent; `agentLookup` takes the first match on a shared handle.
+No `invocation` object: the drawer, Assistant app and Home offer follows `meta.offer` (a chat block's own agent list bypasses it), and every run, whoever starts it, needs `run` on the agent (`runtime.Run`, `SetRunAccess`): workflow `agentRun` runs as the workflow's runAs, and a chatbot scenario carries `runAs`, so those accounts need it too; `agentLookup` takes the first match on a shared handle.
 
 ## Record MCP tools differ from REST
 
