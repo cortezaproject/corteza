@@ -22,6 +22,9 @@ const { baseCompile } = createRequire(fromVueI18n.resolve('@intlify/core-base'))
 )
 
 const BARE = /(?<![@\w}])Human(?!\w)/g
+// The @ split by an empty HTML comment: GitHub renders it without linking
+// the user named Human.
+const MENTION_PROOF = '@<!-- -->'
 
 // The exceptions, shared with dev_commit_create's check: words that make
 // "Human" a person, files where "Human:" is a prompt's role label, and what is
@@ -43,6 +46,7 @@ function bareMentions(file, text) {
     for (const m of line.matchAll(BARE)) {
       const before = line.slice(0, m.index)
       const after = line.slice(m.index + m[0].length)
+      if (before.endsWith(MENTION_PROOF)) continue
       if (PERSON.test(after)) continue
       if (/[/~]$/.test(before) && after.startsWith('/')) continue // a directory on disk
       if (ROLE_LABEL.has(file) && (after.startsWith(':') || before.endsWith('|'))) continue

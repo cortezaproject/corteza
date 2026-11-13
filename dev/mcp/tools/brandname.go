@@ -59,6 +59,10 @@ func isWordByte(b byte) bool {
 	return b == '_' || b >= '0' && b <= '9' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z'
 }
 
+// mentionProof is the @ of @Human split by an empty HTML comment, the form
+// GitHub renders without linking the user named Human.
+const mentionProof = "@<!-- -->"
+
 // bareHuman reports whether line names the product as a bare "Human".
 func (r brandRules) bareHuman(file, line string) bool {
 	for from := 0; ; {
@@ -78,6 +82,9 @@ func (r brandRules) bareHuman(file, line string) bool {
 		}
 
 		before, after := line[:i], line[end:]
+		if strings.HasSuffix(before, mentionProof) {
+			continue
+		}
 		if r.personSense(after) {
 			continue
 		}

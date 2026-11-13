@@ -40,6 +40,7 @@ func TestBrandFindingsNamesBareHuman(t *testing.T) {
 func TestBrandFindingsLetsThroughWhatIsNotTheProduct(t *testing.T) {
 	for _, tc := range []struct{ file, line string }{
 		{"docs/a.md", "Run @Human, and @Human's agents."},
+		{"docs/a.md", "On GitHub it is @<!-- -->Human."},
 		{"server/x.go", `title: "Human oversight of this AI system"`},
 		{"server/x.go", "// Human-readable name for the key"},
 		{"server/x.go", `"Human Dignity", "Human fallback", "Human override rate"`},
