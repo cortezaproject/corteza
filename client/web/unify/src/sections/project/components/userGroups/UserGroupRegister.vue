@@ -348,6 +348,7 @@ import {
 } from '@planetcrust/human-vue'
 import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
+import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useI18n } from 'vue-i18n'
 import { heldByAll, nextUserGroupNumber, rolesGivenBy } from '../../config/userGroups'
 import { textMatches } from '../../config/registerFilters'
@@ -374,6 +375,9 @@ const props = defineProps({
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
 })
+
+const mayEdit = useAreaCapability(() => props.project, 'build.userGroups', 'edit')
+const editable = computed(() => props.editable && mayEdit.value)
 
 defineOptions({ inheritAttrs: false })
 
@@ -430,7 +434,7 @@ const countsLabel = computed(() => {
     .join(' · ')
 })
 
-const canCreate = computed(() => props.editable)
+const canCreate = computed(() => editable.value)
 
 const userName = id => store.userById(id)?.name || id
 

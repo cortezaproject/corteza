@@ -117,6 +117,7 @@
 
 <script setup>
 import { computed, inject, ref } from 'vue'
+import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useI18n } from 'vue-i18n'
 import {
   components,
@@ -139,6 +140,9 @@ const props = defineProps({
   lead: { type: String, default: '' },
   editable: { type: Boolean, default: false },
 })
+
+const mayEdit = useAreaCapability(() => props.project, 'setup.labels', 'edit')
+const editable = computed(() => props.editable && mayEdit.value)
 
 defineOptions({ inheritAttrs: false })
 

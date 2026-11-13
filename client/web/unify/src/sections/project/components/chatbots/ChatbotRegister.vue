@@ -217,7 +217,7 @@ import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useCompanionStore } from '../../stores/companion'
-import { useSectionRead } from '../../composables/useAreaCapability'
+import { useAreaCapability, useSectionRead } from '../../composables/useAreaCapability'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -236,6 +236,9 @@ const props = defineProps({
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
 })
+
+const mayEdit = useAreaCapability(() => props.project, 'build.chatbots', 'edit')
+const editable = computed(() => props.editable && mayEdit.value)
 
 defineOptions({ inheritAttrs: false })
 

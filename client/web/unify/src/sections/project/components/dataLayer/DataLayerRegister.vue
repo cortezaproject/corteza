@@ -199,6 +199,7 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, moduleTile, useHeldLoading, useClientPages } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
+import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRecords } from '../../composables/useRecords'
@@ -235,6 +236,9 @@ const props = defineProps({
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
 })
+
+const mayEdit = useAreaCapability(() => props.project, 'build.dataLayer', 'edit')
+const editable = computed(() => props.editable && mayEdit.value)
 
 defineOptions({ inheritAttrs: false })
 

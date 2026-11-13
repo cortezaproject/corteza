@@ -226,6 +226,7 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, useClientPages } from '@planetcrust/human-vue'
 import { cardTile } from '@/utils/itemNav'
 import { computed, inject, onMounted, ref } from 'vue'
+import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -256,6 +257,9 @@ const props = defineProps({
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
 })
+
+const mayEdit = useAreaCapability(() => props.project, 'build.customApp', 'edit')
+const editable = computed(() => props.editable && mayEdit.value)
 
 defineOptions({ inheritAttrs: false })
 

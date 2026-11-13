@@ -1,4 +1,8 @@
-import { createMockSystemAPI, mountWithContext } from '@planetcrust/human-test-utils'
+import {
+  createMockSystemAPI,
+  createTestPinia,
+  mountWithContext,
+} from '@planetcrust/human-test-utils'
 import { invalidateLabelCatalogue } from '@planetcrust/human-vue'
 import { flushPromises } from '@vue/test-utils'
 import Column from 'primevue/column'
@@ -7,6 +11,7 @@ import ConfirmationService from 'primevue/confirmationservice'
 import DataTable from 'primevue/datatable'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LabelRegister from './LabelRegister.vue'
+import { auth, rolesWith } from '../connections/fixtures'
 
 const Button = {
   props: ['label', 'disabled'],
@@ -38,7 +43,7 @@ let api
 const mountRegister = editable =>
   mountWithContext(
     LabelRegister,
-    { systemAPI: api },
+    { systemAPI: api, auth },
     {
       props: { project: { projectID: '11' }, editable },
       global: {
@@ -55,7 +60,10 @@ beforeEach(() => {
   api = createMockSystemAPI({
     labelDefinitionList: vi.fn(async () => ({ set: catalogue })),
     labelDefinitionDelete: vi.fn(async () => ({})),
+    projectListRoles: vi.fn(async () => ({ set: rolesWith({ setup: ['read', 'edit'] }) })),
+    userList: vi.fn(async () => ({ set: [] })),
   })
+  createTestPinia({ $SystemAPI: api, $Auth: auth })
 })
 
 describe('LabelRegister', () => {
@@ -77,6 +85,14 @@ describe('LabelRegister', () => {
     )
     expect(w.find('[data-test-id="lbl-delete-onboarding"]').exists()).toBe(true)
     expect(w.find('[data-test-id="lbl-delete-gdpr"]').exists()).toBe(false)
+  })
+
+  it('offers no changes on a draft to a member who may not edit Setup', async () => {
+    api.projectListRoles = vi.fn(async () => ({ set: rolesWith({ setup: ['read'] }) }))
+    const w = mountRegister(true)
+    await flushPromises()
+    expect(w.find('[data-test-id="lbl-new"]').exists()).toBe(false)
+    expect(w.find('[data-test-id^="lbl-delete-"]').exists()).toBe(false)
   })
 
   it('offers no changes outside a draft', async () => {

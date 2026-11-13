@@ -1,0 +1,114 @@
+import {
+  createMockAutomationAPI,
+  createMockComposeAPI,
+  createMockSystemAPI,
+  createTestPinia,
+} from '@planetcrust/human-test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import PrimeVue from 'primevue/config'
+import ConfirmationService from 'primevue/confirmationservice'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createI18n } from 'vue-i18n'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { auth, rolesWith } from './connections/fixtures'
+import AgentRegister from './agents/AgentRegister.vue'
+import AutomationRegister from './automations/AutomationRegister.vue'
+import ChatbotRegister from './chatbots/ChatbotRegister.vue'
+import CustomAppRegister from './customApps/CustomAppRegister.vue'
+import DataLayerRegister from './dataLayer/DataLayerRegister.vue'
+import LabelRegister from './labels/LabelRegister.vue'
+import PagesSection from './pages/PagesSection.vue'
+import UserGroupRegister from './userGroups/UserGroupRegister.vue'
+
+// Each register offers its changes on a draft only to a member whose role may
+// edit the register's area.
+const REGISTERS = [
+  ['AgentRegister', AgentRegister, 'build.agents'],
+  ['AutomationRegister', AutomationRegister, 'build.automations'],
+  ['ChatbotRegister', ChatbotRegister, 'build.chatbots'],
+  ['CustomAppRegister', CustomAppRegister, 'build.customApp'],
+  ['DataLayerRegister', DataLayerRegister, 'build.dataLayer'],
+  ['LabelRegister', LabelRegister, 'setup.labels'],
+  ['PagesSection', PagesSection, 'build.pages'],
+  ['UserGroupRegister', UserGroupRegister, 'build.userGroups'],
+]
+
+// The editor routes the registers link to.
+const router = () =>
+  createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      '/',
+      'taq.builder',
+      'taq.builder-edit/:id',
+      'workflow.create',
+      'workflow.edit/:workflowID',
+    ].map(p => ({
+      path: p.startsWith('/') ? p : `/${p}`,
+      name: p.split('/')[0] || 'root',
+      component: { template: '<div/>' },
+    })),
+  })
+
+const empty = () => vi.fn(async () => ({ set: [], filter: {} }))
+const anyCall = target =>
+  new Proxy(target, {
+    get: (t, k) => (k in t ? t[k] : typeof k === 'string' ? empty() : undefined),
+  })
+
+let system, compose, automation
+beforeEach(() => {
+  system = anyCall(createMockSystemAPI())
+  compose = anyCall(createMockComposeAPI())
+  automation = anyCall(createMockAutomationAPI())
+})
+
+const mountWith = async (component, matrix) => {
+  system.projectListRoles = vi.fn(async () => ({ set: rolesWith(matrix) }))
+  const pinia = createTestPinia({
+    $SystemAPI: system,
+    $ComposeAPI: compose,
+    $AutomationAPI: automation,
+    $Auth: auth,
+  })
+  const provide = {
+    $SystemAPI: system,
+    $ComposeAPI: compose,
+    $AutomationAPI: automation,
+    $Auth: auth,
+    $auth: auth,
+    $toast: { add: () => {}, remove: () => {}, toastErrorHandler: () => () => {} },
+    $eventBus: { emit: () => {}, on: () => () => {}, off: () => {} },
+  }
+  const w = mount(component, {
+    props: { project: { projectID: '11', handle: 'p', meta: {} }, editable: true },
+    shallow: true,
+    global: {
+      plugins: [
+        pinia,
+        router(),
+        createI18n({ legacy: false, locale: 'en', missingWarn: false, fallbackWarn: false }),
+        [PrimeVue, { unstyled: true }],
+        ConfirmationService,
+      ],
+      provide,
+      directives: { tooltip: {} },
+    },
+  })
+  await flushPromises()
+  return w
+}
+
+describe.each(REGISTERS)('%s on a draft', (_, component, area) => {
+  const stage = area.split('.')[0]
+
+  it('offers changes to a member who may edit its area', async () => {
+    const w = await mountWith(component, { [stage]: ['read', 'edit'] })
+    expect(w.vm.$.setupState.editable).toBe(true)
+  })
+
+  it('offers none to a member who may only read it', async () => {
+    const w = await mountWith(component, { [stage]: ['read'], [area]: ['read'] })
+    expect(w.vm.$.setupState.editable).toBe(false)
+  })
+})

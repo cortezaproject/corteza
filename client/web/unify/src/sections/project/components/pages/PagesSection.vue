@@ -99,6 +99,7 @@
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
+import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -139,6 +140,9 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   lead: { type: String, default: '' },
 })
+
+const mayEdit = useAreaCapability(() => props.project, 'build.pages', 'edit')
+const editable = computed(() => props.editable && mayEdit.value)
 
 defineOptions({ inheritAttrs: false })
 
@@ -368,7 +372,7 @@ const openFlow = async (key, extra = {}) => {
 
 // Whether the palette's blocks open their companions: any one is offered here.
 const blocksOffered = computed(
-  () => !!blockFlowFor('Content')?.available({ project: props.project, editable: props.editable }),
+  () => !!blockFlowFor('Content')?.available({ project: props.project, editable: editable.value }),
 )
 
 // A palette block: its companion, for the page shown.
@@ -378,7 +382,7 @@ const openBlock = (kind, page) => {
 }
 
 const designOffered = computed(
-  () => !!flowByKey(DESIGN_FLOW)?.available({ project: props.project, editable: props.editable }),
+  () => !!flowByKey(DESIGN_FLOW)?.available({ project: props.project, editable: editable.value }),
 )
 
 // The page 6.1's banner leads to: its landing page, else the first page it
