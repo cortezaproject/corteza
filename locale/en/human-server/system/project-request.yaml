@@ -2,6 +2,8 @@ errors:
   aiSystemNotInProject: The AI system must be one of this version's own.
   archived: This request was completed on an archived version, so it can no longer be changed.
   assigneeNotMember: The assignee must be a member of this project.
+  extensionIncomplete: An extension needs both the date the person was told and the reasons they were given.
+  extensionLate: A request can be extended only when the person is told within the first month of receiving it.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   invalidBacklogParent: A backlog item can only belong to a request in the same project that isn't a backlog item itself.
   invalidField: A field isn't part of this request type, or its value isn't one of the allowed values.
