@@ -538,7 +538,7 @@ drive(
       ),
       hint,
     )
-    check('no toast covers the buttons', (await page.raw.locator('.p-toast-message').count()) === 0)
+    check('no toast covers the buttons', (await page.raw.locator('[data-toast]').count()) === 0)
     check('no banner on a failure', (await count(page, tid('companion-banner'))) === 0)
     const members = api('GET', `/system/projects/${state().projectID}/members`).set || []
     check(

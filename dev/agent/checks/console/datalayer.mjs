@@ -846,11 +846,11 @@ drive(
     await applyField(page)
     await page.click(`${tid('panel-head')} ${tid('panel-save')}`)
     await page.raw
-      .locator('.p-toast-message')
+      .locator('[data-toast="error"]')
       .first()
       .waitFor({ timeout: 10000 })
       .catch(() => {})
-    check('error toast shown', (await page.raw.locator('.p-toast-message').count()) > 0)
+    check('error toast shown', (await page.raw.locator('[data-toast="error"]').count()) > 0)
     check(
       'the header says it failed',
       (await count(page, `${tid('panel-status')}[data-status="error"]`)) === 1,

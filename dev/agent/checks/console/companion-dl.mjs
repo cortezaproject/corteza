@@ -585,7 +585,7 @@ drive(
         'Applied: Create the module Session. Stopped at: Create the module Room — Refused by the drive suite. Nothing after it was tried, and your choices are kept.',
       hint,
     )
-    check('no toast covers the buttons', (await page.raw.locator('.p-toast-message').count()) === 0)
+    check('no toast covers the buttons', (await page.raw.locator('[data-toast]').count()) === 0)
     await still(page)
     await shot(page, '07-apply-failed')
     check(
