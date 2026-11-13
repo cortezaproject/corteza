@@ -18,7 +18,7 @@
           <template v-if="!isCreate" #toolbar>
             <CEditorToolbar
               :create-to="canCreate ? { name: 'chatbot.create' } : null"
-              :create-label="$t('chatbot.list.create')"
+              :create-label="$t('chatbot.editor.new')"
             >
               <template #start>
                 <CPill :tone="chatbot.enabled ? 'green' : 'neutral'">

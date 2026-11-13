@@ -44,7 +44,7 @@
           <template #toolbar>
             <CEditorToolbar
               :create-to="!isCreate && canCreate ? { name: 'agentic.create' } : null"
-              :create-label="$t('agent.list.create')"
+              :create-label="$t('agent.editor.new')"
             >
               <Button
                 v-if="!showChat && !isCreate"

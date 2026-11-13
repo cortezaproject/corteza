@@ -34,6 +34,13 @@ describe('CEditorToolbar', () => {
     expect(start.find('[data-test="state"]').exists()).toBe(true)
   })
 
+  it('draws New as a secondary text button, never a filled primary one', () => {
+    const toolbar = mountToolbar({ createTo: { name: 'things.create' }, createLabel: 'New thing' })
+    const create = toolbar.find('[data-test-id="editor-toolbar-create"]')
+    expect(create.attributes('data-p')?.split(' ')).toContain('text')
+    expect(create.attributes('data-p-severity')).toBe('secondary')
+  })
+
   it('has no New button without a create route', () => {
     const toolbar = mountToolbar({ createTo: null }, { default: '<button>Act</button>' })
     expect(toolbar.find('[data-test-id="editor-toolbar-create"]').exists()).toBe(false)
