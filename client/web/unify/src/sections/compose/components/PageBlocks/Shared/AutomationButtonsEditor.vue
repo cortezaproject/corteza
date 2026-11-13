@@ -467,12 +467,12 @@ async function fetchScriptTriggers() {
   if (!$ComposeAPI) return []
 
   try {
-    const { set = [] } = await $ComposeAPI.automationList({
+    const { set } = await $ComposeAPI.automationList({
       eventTypes: ['onManual'],
       excludeInvalid: true,
     })
 
-    return set.flatMap(script =>
+    return (set || []).flatMap(script =>
       (script.triggers || [])
         .filter(trigger => {
           const app = (trigger.uiProps || []).find(p => p.name === 'app')?.value

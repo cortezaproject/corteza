@@ -97,8 +97,8 @@ const listDetail = {
 
 let automationList
 
-function mountEditor(buttons = [], props = {}, { taqs = [] } = {}) {
-  automationList = vi.fn(() => Promise.resolve({ set: SCRIPTS }))
+function mountEditor(buttons = [], props = {}, { taqs = [], scripts = { set: SCRIPTS } } = {}) {
+  automationList = vi.fn(() => Promise.resolve(scripts))
 
   return mount(AutomationButtonsEditor, {
     props: { buttons, ...props },
@@ -296,6 +296,14 @@ describe('AutomationButtonsEditor scripts tab', () => {
     expect(wrapper.emitted('update:buttons')[0][0][0].script).toBe(
       '/client-scripts/compose/agent-sandbox/ContactGreet.js:default',
     )
+  })
+
+  it('takes a script list that comes back null as no scripts, without an error', async () => {
+    const wrapper = mountEditor([], {}, { scripts: { set: null } })
+    await flushPromises()
+
+    expect(console.error).not.toHaveBeenCalled()
+    expect(scriptsTab(wrapper).props('items')).toEqual([])
   })
 
   it('still lists workflows and TAQs when no script can be read', async () => {
