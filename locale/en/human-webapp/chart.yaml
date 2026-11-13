@@ -54,10 +54,10 @@ edit:
       valueRange: Values can be set as pixels 20 or as percentages 20%
     tooltip:
       formatting:
-        description: '{a} - metrics label, {b} - dimension value, {c} - metric value, {d} - metric value percentage'
+        description: '{''{''}a{''}''} - metrics label, {''{''}b{''}''} - dimension value, {''{''}c{''}''} - metric value, {''{''}d{''}''} - metric value percentage'
         disclaimer: Adding a value to the formatting field will disable the fields number format, prefix, and suffix and vice versa
         label: Custom formatting
-        placeholder: '{a}<br />{b} : {c} ({d}%)'
+        placeholder: '{''{''}a{''}''}<br />{''{''}b{''}''} : {''{''}c{''}''} ({''{''}d{''}''}%)'
       label: Tooltip
       labelNextToChart: Show labels next to chart
       labelNextToChartDescription: Always label each slice, placed beside the pie instead of inside it.
