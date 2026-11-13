@@ -682,23 +682,25 @@
                 </div>
               </div>
 
-              <CInputToggleCard
-                :model-value="!agent.meta.hideReasoning"
-                :label="$t('agent.editor.showThinking.label')"
-                :description="$t('agent.editor.showThinking.help')"
-                :disabled="!canEdit"
-                data-testid="agent-show-thinking"
-                @update:model-value="on => setChatShows('hideReasoning', on)"
-              />
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-w-2xl">
+                <CInputToggleCard
+                  :model-value="!agent.meta.hideReasoning"
+                  :label="$t('agent.editor.showThinking.label')"
+                  :description="$t('agent.editor.showThinking.help')"
+                  :disabled="!canEdit"
+                  data-testid="agent-show-thinking"
+                  @update:model-value="on => setChatShows('hideReasoning', on)"
+                />
 
-              <CInputToggleCard
-                :model-value="!agent.meta.hideToolUsage"
-                :label="$t('agent.editor.showToolUsage.label')"
-                :description="$t('agent.editor.showToolUsage.help')"
-                :disabled="!canEdit"
-                data-testid="agent-show-tool-usage"
-                @update:model-value="on => setChatShows('hideToolUsage', on)"
-              />
+                <CInputToggleCard
+                  :model-value="!agent.meta.hideToolUsage"
+                  :label="$t('agent.editor.showToolUsage.label')"
+                  :description="$t('agent.editor.showToolUsage.help')"
+                  :disabled="!canEdit"
+                  data-testid="agent-show-tool-usage"
+                  @update:model-value="on => setChatShows('hideToolUsage', on)"
+                />
+              </div>
 
               <CFormGroup
                 v-if="!isCreate"
