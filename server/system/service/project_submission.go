@@ -131,6 +131,7 @@ func (svc *projectSubmission) FindByID(ctx context.Context, ID uint64) (res *typ
 
 // Search lists the submissions of the chain f.ProjectID belongs to. Asking
 // for overdue ones finds those not yet in review whose due date has passed.
+// Records under a regime no longer built are left out.
 func (svc *projectSubmission) Search(ctx context.Context, f types.ProjectSubmissionFilter) (set types.ProjectSubmissionSet, _ types.ProjectSubmissionFilter, err error) {
 	aProps := &projectSubmissionActionProps{search: &f}
 
@@ -140,6 +141,9 @@ func (svc *projectSubmission) Search(ctx context.Context, f types.ProjectSubmiss
 	}
 	at := *now()
 	f.Check = func(res *types.ProjectSubmission) (bool, error) {
+		if _, built := comply.Lookup(res.Regime); !built {
+			return false, nil
+		}
 		res.FillOverdue(at)
 		if len(asked) > 0 && !slices.Contains(asked, res.Status) {
 			return false, nil
@@ -655,6 +659,12 @@ func loadProjectSubmission(ctx context.Context, s store.ProjectSubmissions, ID u
 	}
 	if res, err = store.LookupProjectSubmissionByID(ctx, s, ID); errors.IsNotFound(err) {
 		return nil, ProjectSubmissionErrNotFound()
+	}
+	// A record under a regime no longer built is kept but never served.
+	if res != nil {
+		if _, built := comply.Lookup(res.Regime); !built {
+			return nil, ProjectSubmissionErrNotFound()
+		}
 	}
 	if res != nil {
 		res.FillOverdue(*now())

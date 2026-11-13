@@ -523,3 +523,27 @@ func TestProjectSubmission_DeployerReportsToProviderFirst(t *testing.T) {
 	require.Contains(t, set[0].Meta.DueNote, "tell the provider first")
 	require.Contains(t, set[0].Meta.DueNote, "Art. 26(5)")
 }
+
+// A record kept under a regime no longer built is never listed, read,
+// exported or regenerated, and asking for it is a plain not-found.
+func TestProjectSubmission_RetiredRegimeIsHidden(t *testing.T) {
+	ctx := context.Background()
+	svc, _, s, root, rev, sys := newTestSubmissionService(t)
+	kept := generateAnnex4(t, svc, rev, sys)
+	retired := generateAnnex4(t, svc, rev, sys)
+	retired.Regime = "no_longer_built"
+	require.NoError(t, store.UpdateProjectSubmission(ctx, s, retired))
+	svc.renderer = &htmlRenderer{}
+
+	set, _, err := svc.Search(ctx, types.ProjectSubmissionFilter{ProjectID: root.ID})
+	require.NoError(t, err)
+	require.Len(t, set, 1)
+	require.Equal(t, kept.ID, set[0].ID)
+
+	_, err = svc.FindByID(ctx, retired.ID)
+	requireErrMessage(t, err, ProjectSubmissionErrNotFound().Error())
+	_, err = svc.Export(ctx, retired.ID)
+	requireErrMessage(t, err, ProjectSubmissionErrNotFound().Error())
+	_, err = svc.Regenerate(ctx, retired.ID)
+	requireErrMessage(t, err, ProjectSubmissionErrNotFound().Error())
+}
