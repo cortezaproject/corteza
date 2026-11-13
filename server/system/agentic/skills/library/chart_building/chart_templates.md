@@ -201,7 +201,7 @@ Contents: Compare values · Over time · Parts of a whole · Flows and relations
 - **Box plot** (`boxplot`, needs 2 dimensions). For each value of the second dimension of report 1, a box from the lower to the upper quartile of the first metric, with its median and its lowest and highest values. Make the first dimension a field each record holds alone, such as a name, so there is one row per record.
 
   ```
-  {"tooltip":{"trigger":"item"},"xAxis":{"type":"category","axisLabel":{"interval":0}},"yAxis":{"type":"value","name":"Total of Amount","scale":true},"series":[{"type":"boxplot","encode":{"x":0,"y":[1,2,3,4,5]},"data":{"$report":0,"as":"boxplot","group":"dimension_1","value":"sum_amount"}}]}
+  {"tooltip":{"trigger":"item"},"xAxis":{"type":"category"},"yAxis":{"type":"value","name":"Total of Amount","scale":true},"series":[{"type":"boxplot","encode":{"x":0,"y":[1,2,3,4,5]},"data":{"$report":0,"as":"boxplot","group":"dimension_1","value":"sum_amount"}}]}
   ```
 
 - **Violin** (`violin`, needs 2 dimensions). For each value of the second dimension of report 1, the shape of how the first metric spreads: wide where many rows have that value. Make the first dimension a field each record holds alone, such as a name, so there is one row per record.

@@ -849,7 +849,7 @@ export const customChartStarters = [
       const { dimensions, values } = columnRoles(columns)
       return {
         tooltip: { trigger: 'item' },
-        xAxis: { type: 'category', axisLabel: { interval: 0 } },
+        xAxis: { type: 'category' },
         yAxis: { type: 'value', name: label(values[0]), scale: true },
         series: [
           {
