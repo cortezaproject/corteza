@@ -17,6 +17,14 @@
           :data-test-id="`${testId}-name`"
         />
       </CFormGroup>
+      <ItemTileInput
+        v-if="kind"
+        :icon="icon"
+        :color="color"
+        :test-id="testId"
+        @update:icon="icon = $event || ''"
+        @update:color="color = $event || ''"
+      />
       <CFormGroup
         v-if="withDescription"
         :input-id="`${testId}-description`"
@@ -59,17 +67,22 @@
 </template>
 
 <script setup>
+import ItemTileInput from '@/components/ItemTileInput.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+import { resourceKind } from '@planetcrust/human-vue'
 import { ref, watch } from 'vue'
 
 // The few things a new item outside the project's panes is made with: its
-// name, prefilled, and a description when the item keeps one. Create hands
-// them on; the caller makes the item and opens its editor.
+// name, prefilled; its icon and colour, prefilled with its kind's, so the item
+// draws the tile its project card does; and a description when the item keeps
+// one. Create hands them on; the caller makes the item and opens its editor.
 const props = defineProps({
   visible: { type: Boolean, default: false },
   title: { type: String, required: true },
   lead: { type: String, default: '' },
   defaultName: { type: String, default: '' },
+  // The item's resource kind ("system:agent"); none leaves the tile out.
+  kind: { type: String, default: '' },
   withDescription: { type: Boolean, default: true },
   creating: { type: Boolean, default: false },
   testId: { type: String, default: 'new-item' },
@@ -79,19 +92,29 @@ const emit = defineEmits(['update:visible', 'create'])
 
 const name = ref('')
 const description = ref('')
+const icon = ref('')
+const color = ref('')
 
 watch(
   () => props.visible,
   open => {
     if (!open) return
+    const own = resourceKind(props.kind)
     name.value = props.defaultName
     description.value = ''
+    icon.value = own?.icon || ''
+    color.value = own?.hue || ''
   },
   { immediate: true },
 )
 
 const create = () => {
   if (!name.value.trim() || props.creating) return
-  emit('create', { name: name.value.trim(), description: description.value.trim() })
+  emit('create', {
+    name: name.value.trim(),
+    description: description.value.trim(),
+    icon: icon.value,
+    color: color.value,
+  })
 }
 </script>

@@ -191,6 +191,7 @@
       v-model:visible="dialogOpen"
       :title="$t('project.console.agents.newTitle')"
       :default-name="defaultName"
+      kind="system:agent"
       :with-description="true"
       :creating="creating"
       test-id="ag-new-dialog"
@@ -403,7 +404,7 @@ const dialogOpen = ref(false)
 const nameOfNew = n => t('project.console.agents.newName', { n })
 const defaultName = computed(() => nameOfNew(nextAgentNumber(agents.value, nameOfNew)))
 
-const createAgent = async ({ name, description }) => {
+const createAgent = async ({ name, description, icon, color }) => {
   if (creating.value) return
   creating.value = true
   try {
@@ -412,6 +413,8 @@ const createAgent = async ({ name, description }) => {
         projectID: projectID.value,
         name,
         description,
+        icon,
+        color,
         agents: agents.value,
         llmProviderID: defaultProviderID.value,
       })

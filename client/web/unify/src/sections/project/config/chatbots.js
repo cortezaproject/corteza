@@ -82,13 +82,23 @@ export const nextChatbotNumber = (chatbots, nameOf) => {
   return n
 }
 
-// What New chatbot creates: a disabled chatbot named `name` and described by
-// `description`, with a handle made from the name that no chatbot of the
-// project holds, and its launcher icon shown.
-export const newChatbotPayload = ({ projectID, name, description = '', chatbots = [] }) => ({
+// What New chatbot creates: a disabled chatbot named `name`, described by
+// `description` and drawn with `icon` and `color` when given, with a handle
+// made from the name that no chatbot of the project holds, and its launcher
+// icon shown.
+export const newChatbotPayload = ({
+  projectID,
+  name,
+  description = '',
+  icon = '',
+  color = '',
+  chatbots = [],
+}) => ({
   projectID: String(projectID),
   name,
   description,
+  ...(icon ? { icon } : {}),
+  ...(color ? { color } : {}),
   handle: uniqueHandle(chatbotSlug(name), chatbots),
   enabled: false,
   styling: { launcher: { iconVisible: true } },

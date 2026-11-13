@@ -156,4 +156,11 @@ describe('New agent', () => {
       newAgentPayload({ projectID: 9, name: 'Triage', description: 'Sorts tickets' }).meta,
     ).toEqual({ short: 'Triage', description: 'Sorts tickets' })
   })
+
+  it('carries the icon and colour New agent is given', () => {
+    expect(
+      newAgentPayload({ projectID: 9, name: 'Triage', icon: 'pi pi-sparkles', color: 'violet' })
+        .meta,
+    ).toEqual({ short: 'Triage', icon: 'pi pi-sparkles', color: 'violet' })
+  })
 })

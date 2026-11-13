@@ -351,4 +351,27 @@ describe('new automation payloads', () => {
       meta: { name: 'Onboard', description: '' },
     })
   })
+
+  it('draws a new TAQ with its preset icon by name, and its colour', () => {
+    expect(
+      newTaqPayload({ projectID: 4, name: 'Notify', icon: 'pi pi-bolt', color: 'orange' }).meta,
+    ).toEqual({
+      short: 'Notify',
+      description: '',
+      icon: { type: 'name', value: 'pi pi-bolt' },
+      color: 'orange',
+    })
+  })
+
+  it('draws a new workflow with its icon and colour', () => {
+    expect(
+      newWorkflowPayload({
+        projectID: 4,
+        name: 'Onboard',
+        icon: 'pi pi-sitemap',
+        color: 'teal',
+        ownedBy: 7,
+      }).meta,
+    ).toEqual({ name: 'Onboard', description: '', icon: 'pi pi-sitemap', color: 'teal' })
+  })
 })

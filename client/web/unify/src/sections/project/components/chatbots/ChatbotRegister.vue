@@ -191,6 +191,7 @@
       v-model:visible="dialogOpen"
       :title="$t(`${BASE}.newTitle`)"
       :default-name="defaultName"
+      kind="system:chatbot"
       :creating="creating"
       test-id="cb-new-dialog"
       @create="createChatbot"
@@ -395,7 +396,7 @@ const dialogOpen = ref(false)
 const nameOfNew = n => t(`${BASE}.newName`, { n })
 const defaultName = computed(() => nameOfNew(nextChatbotNumber(chatbots.value, nameOfNew)))
 
-const createChatbot = async ({ name, description }) => {
+const createChatbot = async ({ name, description, icon, color }) => {
   if (creating.value) return
   creating.value = true
   try {
@@ -404,6 +405,8 @@ const createChatbot = async ({ name, description }) => {
         projectID: projectID.value,
         name,
         description,
+        icon,
+        color,
         chatbots: chatbots.value,
       })
       const made = await $SystemAPI.chatbotCreate(payload)

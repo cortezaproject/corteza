@@ -244,6 +244,7 @@
       v-model:visible="dialogOpen"
       :title="$t(`${BASE}.newTypes.${newKind}`)"
       :default-name="defaultName"
+      :kind="ADAPTERS[newKind].kind"
       :creating="creating"
       test-id="au-new-dialog"
       @create="createItem"
@@ -600,7 +601,7 @@ const defaultName = computed(() => {
   return t(own(kind, 'newName'), { n })
 })
 
-const createItem = async ({ name, description }) => {
+const createItem = async ({ name, description, icon, color }) => {
   if (creating.value) return
   creating.value = true
   const kind = newKind.value
@@ -611,6 +612,8 @@ const createItem = async ({ name, description }) => {
         projectID: projectID.value,
         name,
         description,
+        icon,
+        color,
         items: items.value[kind],
       })
       items.value = { ...items.value, [kind]: [...items.value[kind], made] }

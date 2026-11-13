@@ -175,13 +175,26 @@ export const workflowFacts = (wf, triggers = [], modules = []) => {
 
 export const sortWorkflows = wfs => byCreation(wfs, 'workflowID')
 
-// What New TAQ creates: a disabled, empty TAQ of the project named `name` and
-// described by `description`, with a handle no TAQ of the project holds.
-export const newTaqPayload = ({ projectID, name, description = '', taqs = [] }) => ({
+// What New TAQ creates: a disabled, empty TAQ of the project named `name`,
+// described by `description` and drawn with the preset `icon` and `color`
+// when given, with a handle no TAQ of the project holds.
+export const newTaqPayload = ({
+  projectID,
+  name,
+  description = '',
+  icon = '',
+  color = '',
+  taqs = [],
+}) => ({
   projectID: String(projectID),
   handle: uniqueHandle(slugOf(name, 'taq'), taqs),
   enabled: false,
-  meta: { short: name, description },
+  meta: {
+    short: name,
+    description,
+    ...(icon ? { icon: { type: 'name', value: icon } } : {}),
+    ...(color ? { color } : {}),
+  },
 })
 
 // What New workflow creates: a disabled, empty workflow of the project, the
@@ -190,6 +203,8 @@ export const newWorkflowPayload = ({
   projectID,
   name,
   description = '',
+  icon = '',
+  color = '',
   ownedBy,
   workflows = [],
 }) => ({
@@ -198,5 +213,10 @@ export const newWorkflowPayload = ({
   enabled: false,
   runAs: '0',
   ownedBy: String(ownedBy),
-  meta: { name, description },
+  meta: {
+    name,
+    description,
+    ...(icon ? { icon } : {}),
+    ...(color ? { color } : {}),
+  },
 })

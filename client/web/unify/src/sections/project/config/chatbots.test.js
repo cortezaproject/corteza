@@ -134,6 +134,16 @@ describe('New chatbot', () => {
     ).toBe('Answers front-desk questions')
   })
 
+  it('carries the icon and colour New chatbot is given', () => {
+    const made = newChatbotPayload({
+      projectID: 5,
+      name: 'Desk',
+      icon: 'pi pi-comments',
+      color: 'red',
+    })
+    expect([made.icon, made.color]).toEqual(['pi pi-comments', 'red'])
+  })
+
   it('makes a handle from a name that gives none', () => {
     expect(newChatbotPayload({ projectID: '5', name: '???' }).handle).toBe('chatbot')
     expect(newChatbotPayload({ projectID: '5', name: '1st bot' }).handle).toBe('chatbot_1st_bot')
