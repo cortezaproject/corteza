@@ -126,6 +126,7 @@ editor:
       projectPwa: progressive web app
       projectExternalForm: external form
       projectRiskFramework: risk framework
+      projectPrivacyNotice: privacy notice
 enable: Enable
 enabled: Enabled
 error: Error

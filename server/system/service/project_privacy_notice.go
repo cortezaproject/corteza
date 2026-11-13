@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
@@ -32,13 +33,16 @@ func (svc *project) PrivacyNotice(ctx context.Context, projectID uint64) (*types
 // draft version, starting the next numbered version when there is no draft.
 // A nil checklist keeps the draft's, and a new draft starts with the ticks of
 // the version before it.
-func (svc *project) SavePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string, checklist []string) (out *types.ProjectPrivacyNoticeVersion, err error) {
+func (svc *project) SavePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string, checklist []string, updatedAt *time.Time) (out *types.ProjectPrivacyNoticeVersion, err error) {
 	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
-	out, err = svc.savePrivacyNoticeDraft(ctx, projectID, title, body, checklist, aProps)
+	out, err = svc.savePrivacyNoticeDraft(ctx, projectID, title, body, checklist, updatedAt, aProps)
 	return out, svc.recordAction(ctx, aProps, ProjectActionSavePrivacyNotice, err)
 }
 
-func (svc *project) savePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string, checklist []string, aProps *projectActionProps) (*types.ProjectPrivacyNoticeVersion, error) {
+// savePrivacyNoticeDraft writes the draft, refusing as stale when updatedAt is
+// sent and the newest version -- the draft, else the current one, which is
+// what an editor opens -- has changed since.
+func (svc *project) savePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string, checklist []string, updatedAt *time.Time, aProps *projectActionProps) (*types.ProjectPrivacyNoticeVersion, error) {
 	p, err := svc.noticeManageableProject(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -53,6 +57,10 @@ func (svc *project) savePrivacyNoticeDraft(ctx context.Context, projectID uint64
 	st, err := privacyNoticeState(ctx, svc.store, p)
 	if err != nil {
 		return nil, err
+	}
+
+	if len(st.Versions) > 0 && isStale(updatedAt, st.Versions[0].UpdatedAt, st.Versions[0].CreatedAt) {
+		return nil, ProjectErrStaleData()
 	}
 
 	by := a.GetIdentityFromContext(ctx).Identity()

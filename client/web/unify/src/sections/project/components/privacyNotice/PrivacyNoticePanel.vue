@@ -72,6 +72,16 @@
         </div>
       </CPanel>
     </PanelBody>
+
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectPrivacyNotice')"
+      :conflict="saving.conflict.value"
+      :busy="saving.status.value === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
   </div>
 
   <div v-else-if="mode === 'history'" class="flex flex-col" data-test-id="pn-history-dialog">
@@ -190,7 +200,7 @@ defineEmits(['close', 'open'])
 
 const BASE = 'project.console.endUsers.notice'
 
-const { CNotice, CPanel, CPill } = components
+const { CNotice, CPanel, CPill, CSaveConflictDialog } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const confirm = useConfirm()
@@ -243,14 +253,16 @@ const {
     checklist: [...(f?.checklist || [])],
   }),
   snapshot: noticeSnapshot,
-  write: async f => {
+  write: async (f, { overwrite } = {}) => {
     await store.savePrivacyNoticeDraft(props.project, {
       title: f.title.trim(),
       body: f.body,
       checklist: f.checklist,
+      updatedAt: overwrite ? null : from.value?.editedAt,
     })
     return from.value
   },
+  reload: () => store.loadPrivacyNotice(props.project),
   editable: computed(() => mode.value === 'edit' && props.canManage),
   onError: err => $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err),
 })

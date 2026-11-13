@@ -5096,6 +5096,7 @@ endpoints:
             - { type: string, name: title, required: true, title: Title of the notice }
             - { type: string, name: body, title: Text of the notice in Markdown }
             - { type: '[]string', name: checklist, title: 'Keys of the notice contents ticked as covered by the text (types.PrivacyNoticeChecklist); kept when not sent' }
+            - { type: '*time.Time', name: updatedAt, title: 'When the newest version was last changed as the editor read it; refused as stale when it has changed since. Not sent, no check' }
       - name: publishPrivacyNotice
         method: POST
         title: Publish the draft privacy notice version, making it the one end-users accept

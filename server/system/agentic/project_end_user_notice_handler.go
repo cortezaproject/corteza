@@ -24,7 +24,7 @@ var projectNotice = struct {
 	publish func(ctx context.Context, projectID uint64) (*sysTypes.ProjectPrivacyNoticeVersion, error)
 }{
 	save: func(ctx context.Context, projectID uint64, title, body string, checklist []string) (*sysTypes.ProjectPrivacyNoticeVersion, error) {
-		return sysService.DefaultProject.SavePrivacyNoticeDraft(ctx, projectID, title, body, checklist)
+		return sysService.DefaultProject.SavePrivacyNoticeDraft(ctx, projectID, title, body, checklist, nil)
 	},
 	publish: func(ctx context.Context, projectID uint64) (*sysTypes.ProjectPrivacyNoticeVersion, error) {
 		return sysService.DefaultProject.PublishPrivacyNotice(ctx, projectID)

@@ -83,7 +83,7 @@ type (
 		ListPrivacyNotices(ctx context.Context, projectID uint64) (types.ProjectPrivacyNoticeSet, error)
 		SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string) (*types.ProjectPrivacyNotice, error)
 		PrivacyNotice(ctx context.Context, projectID uint64) (*types.ProjectPrivacyNoticeState, error)
-		SavePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string, checklist []string) (*types.ProjectPrivacyNoticeVersion, error)
+		SavePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string, checklist []string, updatedAt *time.Time) (*types.ProjectPrivacyNoticeVersion, error)
 		PublishPrivacyNotice(ctx context.Context, projectID uint64) (*types.ProjectPrivacyNoticeVersion, error)
 		PrivacyNoticeGate(ctx context.Context, projectID uint64) (*types.ProjectPrivacyNoticeGate, error)
 		AcceptPrivacyNotice(ctx context.Context, projectID, versionID uint64) (*types.ProjectPrivacyNotice, error)
@@ -296,7 +296,7 @@ func (ctrl *Project) PrivacyNotice(ctx context.Context, r *request.ProjectPrivac
 }
 
 func (ctrl *Project) SavePrivacyNoticeDraft(ctx context.Context, r *request.ProjectSavePrivacyNoticeDraft) (interface{}, error) {
-	return ctrl.svc.SavePrivacyNoticeDraft(ctx, r.ProjectID, r.Title, r.Body, r.Checklist)
+	return ctrl.svc.SavePrivacyNoticeDraft(ctx, r.ProjectID, r.Title, r.Body, r.Checklist, r.UpdatedAt)
 }
 
 func (ctrl *Project) PublishPrivacyNotice(ctx context.Context, r *request.ProjectPublishPrivacyNotice) (interface{}, error) {

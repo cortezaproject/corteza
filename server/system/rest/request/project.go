@@ -413,6 +413,11 @@ type (
 		//
 		// Keys of the notice contents ticked as covered by the text (types.PrivacyNoticeChecklist); kept when not sent
 		Checklist []string
+
+		// UpdatedAt POST parameter
+		//
+		// When the newest version was last changed as the editor read it; refused as stale when it has changed since. Not sent, no check
+		UpdatedAt *time.Time
 	}
 
 	ProjectPublishPrivacyNotice struct {
@@ -2597,6 +2602,7 @@ func (r ProjectSavePrivacyNoticeDraft) Auditable() map[string]interface{} {
 		"title":     r.Title,
 		"body":      r.Body,
 		"checklist": r.Checklist,
+		"updatedAt": r.UpdatedAt,
 	}
 }
 
@@ -2618,6 +2624,11 @@ func (r ProjectSavePrivacyNoticeDraft) GetBody() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectSavePrivacyNoticeDraft) GetChecklist() []string {
 	return r.Checklist
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSavePrivacyNoticeDraft) GetUpdatedAt() *time.Time {
+	return r.UpdatedAt
 }
 
 // Fill processes request and fills internal variables
@@ -2655,6 +2666,12 @@ func (r *ProjectSavePrivacyNoticeDraft) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["updatedAt"]; ok && len(val) > 0 {
+				r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -2685,6 +2702,13 @@ func (r *ProjectSavePrivacyNoticeDraft) Fill(req *http.Request) (err error) {
 		//        return err
 		//    }
 		//}
+
+		if val, ok := req.Form["updatedAt"]; ok && len(val) > 0 {
+			r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{

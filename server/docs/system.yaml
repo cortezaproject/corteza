@@ -10842,6 +10842,10 @@ paths:
                                 title:
                                     type: string
                                     description: Title of the notice
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: When the newest version was last changed as the editor read it; refused as stale when it has changed since. Not sent, no check
                             required:
                                 - title
             responses:
