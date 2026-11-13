@@ -23,10 +23,23 @@ const visible = (page, sel) => page.raw.locator(sel).first().isVisible()
 const state = () => JSON.parse(readFileSync(STATE, 'utf8'))
 const NAME = `Console drive ${Date.now().toString(36)}`
 
-drive('landing lists every chain head and the members', async page => {
+// The landing's scope, picked in its Filter popover.
+const scope = async (page, value) => {
+  await page.click('[data-test-id="landing-filter"]', {
+    until: '[data-test-id="landing-filter-panel"]',
+  })
+  await page.click(`[data-test-id="landing-filter-scope-${value}"]`)
+  await page.raw.keyboard.press('Escape')
+  await still(page)
+}
+
+drive('landing lists every chain head', async page => {
   await page.open(P, { until: '[data-test-id="project-grid"]' })
-  await page.click('[data-test-id="scope-all"]')
-  const cards = await count(page, '[data-test-id="project-grid"] > div')
+  await scope(page, 'all')
+  const cards = await count(
+    page,
+    '[data-test-id="project-grid"] [data-test-id^="project-card-"]:not([data-test-id$="-status"]):not([data-test-id$="-avatars"]):not([data-test-id$="-updated"])',
+  )
   check('all scope shows cards', cards > 0, `${cards} cards`)
   check(
     'the live project card is there',
@@ -39,13 +52,6 @@ drive('landing lists every chain head and the members', async page => {
         `[data-test-id="project-card-${ACTIVE}"] [data-test-id="project-card-status"]`,
       )
     ).trim() === 'Live v1',
-  )
-  await page.click('[data-test-id="landing-tab-members"]', {
-    until: '[data-test-id="members-table"]',
-  })
-  check(
-    'members table has rows',
-    (await count(page, '[data-test-id="members-table"] tbody tr')) > 0,
   )
 })
 
@@ -65,7 +71,8 @@ drive('a new project is created on the backend and opens on Setup as v1 draft', 
   })
   check(
     'fresh project is v1 draft',
-    (await page.text('[data-test-id="topbar-version"]')).includes('v1 · Draft'),
+    /^v1\s+Draft$/.test((await page.text('[data-test-id="version-picker"]')).trim()),
+    await page.text('[data-test-id="version-picker"]'),
   )
   check(
     'no read-only note on a draft',
@@ -73,20 +80,19 @@ drive('a new project is created on the backend and opens on Setup as v1 draft', 
   )
 })
 
-drive('the new project persists, and edit renames it', async page => {
+drive('the new project persists, and its Summary renames it', async page => {
   const { projectID } = state()
-  await page.open(P, { until: `[data-test-id="project-card-${projectID}"]` })
-  await page.click('[data-test-id="scope-mine"]')
+  await page.open(P, { until: '[data-test-id="landing"]' })
+  await scope(page, 'mine')
   check(
     'creator sees it under My projects',
     await visible(page, `[data-test-id="project-card-${projectID}"]`),
   )
-  await page.click(`[data-test-id="project-edit-${projectID}"]`, {
-    until: '[data-test-id="project-name"]',
+  await page.open(`${P}/${projectID}/setup/summary`, { until: '[data-test-id="summary-name"]' })
+  await page.fill('[data-test-id="summary-name"]', `${NAME} renamed`)
+  await page.click('[data-test-id="summary-save"]', {
+    until: '[data-test-id="panel-status"][data-status="saved"]',
   })
-  await page.fill('[data-test-id="project-name"]', `${NAME} renamed`)
-  await page.click('[data-test-id="project-submit"]', { settle: 0 })
-  await gone(page, '[data-test-id="project-name"]')
   await page.open(P, { until: `[data-test-id="project-card-${projectID}"]` })
   check(
     'rename survives a reload',
@@ -111,34 +117,36 @@ drive('stage and section clicks route the pane', async page => {
   await page.click('[data-test-id="stage-publish"]')
   expectPath(page, `${base}/publish`)
   await page.click('[data-test-id="stage-setup"]')
-  expectPath(page, `${base}/setup/members`)
+  expectPath(page, `${base}/setup/summary`)
 })
 
 const navKeys = page =>
   page.raw.evaluate(() =>
     [...document.querySelectorAll('[data-test-id="section-nav"] [data-test-id^="section-"]')]
       .map(e => e.getAttribute('data-test-id'))
-      .filter(id => !id.startsWith('section-count-') && id !== 'section-nav')
+      .filter(id => !/^section-(count|mark|unbuilt)-/.test(id) && id !== 'section-nav')
       .map(id => id.replace('section-', '')),
   )
 
-drive('v4 nav: Setup lists ten sections in order with no Repository', async page => {
+drive('nav: Setup lists its sections in order with no Repository', async page => {
   const { projectID } = state()
   await page.open(`${P}/${projectID}/setup/members`, { until: '[data-test-id="section-history"]' })
   const keys = await navKeys(page)
   const want = [
+    'summary',
     'members',
     'gates',
     'auth',
     'encryption',
     'aiProviders',
     'infraProviders',
-    'clients',
     'cdn',
     'connections',
+    'labels',
     'history',
+    'signoff',
   ]
-  check('setup nav in v4 order', JSON.stringify(keys) === JSON.stringify(want), keys.join())
+  check('setup nav in order', JSON.stringify(keys) === JSON.stringify(want), keys.join())
   check(
     'no Repository in the nav',
     !(await page.text('[data-test-id="section-nav"]')).includes('Repository'),
@@ -152,23 +160,17 @@ drive('v4 nav: Setup lists ten sections in order with no Repository', async page
     'CDN pane titled',
     (await page.text('[data-test-id="section-pane"] h2')) === 'Content Delivery Networks',
   )
+  await page.click('[data-test-id="section-history"]', {
+    until: '[data-test-id="section-pane"] h2:has-text("MCP History")',
+  })
   check(
-    'CDN placeholder carries its lead',
-    (await page.text('[data-test-id="section-pane"]')).includes('content security policy'),
-  )
-  await page.click('[data-test-id="section-history"]')
-  check(
-    'MCP sessions pane titled',
-    (await page.text('[data-test-id="section-pane"] h2')) === 'MCP sessions',
-  )
-  check(
-    'History lead names the MCP server',
-    (await page.text('[data-test-id="section-pane"]')).includes('@Human MCP server'),
+    'History lead names MCP client sessions',
+    (await page.text('[data-test-id="section-pane"]')).includes('Every MCP client session'),
   )
   await page.open(`${P}/${projectID}/setup/repository`, {
-    until: '[data-test-id="section-members"]',
+    until: '[data-test-id="section-summary"]',
   })
-  expectPath(page, `${P}/${projectID}/setup/members`)
+  expectPath(page, `${P}/${projectID}/setup/summary`)
 })
 
 drive('nav: Build opens on Data Layer and lists the design order', async page => {
@@ -185,30 +187,36 @@ drive('nav: Build opens on Data Layer and lists the design order', async page =>
     'roles',
     'permissions',
     'users',
+    'userGroups',
+    'clients',
     'pages',
     'customApp',
     'chatbots',
     'externalForms',
     'pwa',
-    'other',
     'guide',
+    'signoff',
   ]
   check('build nav in design order', JSON.stringify(keys) === JSON.stringify(want), keys.join())
 })
 
 drive('nav: Govern lists the design order', async page => {
   const { projectID } = state()
-  await page.open(`${P}/${projectID}/govern/sensitiveData`, { until: '[data-test-id="section-dpia"]' })
+  await page.open(`${P}/${projectID}/govern/sensitiveData`, {
+    until: '[data-test-id="section-dpia"]',
+  })
   const keys = await navKeys(page)
   const want = [
     'sensitiveData',
     'dpia',
+    'privacyNotice',
     'knowledgeBases',
     'aiSystems',
     'riskScenarios',
     'runtimeEnforcement',
     'monitoringRules',
     'residualRisk',
+    'signoff',
   ]
   check('govern nav in design order', JSON.stringify(keys) === JSON.stringify(want), keys.join())
   await page.click('[data-test-id="section-dpia"]')
@@ -224,7 +232,8 @@ drive('an active project reads read-only and offers the change log', async page 
   await page.open(`${P}/${ACTIVE}/build/pages`, { until: '[data-test-id="read-only-note"]' })
   check(
     'topbar names v1 as current',
-    (await page.text('[data-test-id="topbar-version"]')).includes('v1 · Live'),
+    /^v1\s+Live$/.test((await page.text('[data-test-id="version-picker"]')).trim()),
+    await page.text('[data-test-id="version-picker"]'),
   )
   check('publish gone', (await count(page, '[data-test-id="stage-publish"]')) === 0)
   check('change log offered', await visible(page, '[data-test-id="stage-changelog"]'))
@@ -251,7 +260,7 @@ mcp('system_project_risk_scenario_create', {
   severity: 'high',
 })
 
-drive('the topbar holds exactly Operations, Versions and View', async page => {
+drive('the topbar holds exactly Operations, Versions and Apps', async page => {
   await page.open(`${P}/${DRAFT}/setup/members`, { until: '[data-test-id="topbar-modes"]' })
   const ids = await page.raw.evaluate(() =>
     [...document.querySelectorAll('#topbar-title [data-test-id], #topbar-tools [data-test-id]')]
@@ -268,10 +277,10 @@ drive('the topbar holds exactly Operations, Versions and View', async page => {
   )
   check(
     'version button names the open version',
-    /^v\d+ · Draft$/.test((await page.text('[data-test-id="version-picker"]')).trim()),
+    /^v\d+\s+Draft$/.test((await page.text('[data-test-id="version-picker"]')).trim()),
     await page.text('[data-test-id="version-picker"]'),
   )
-  check('button reads View', (await page.text('[data-test-id="topbar-view"]')).trim() === 'View')
+  check('button reads Apps', (await page.text('[data-test-id="topbar-view"]')).trim() === 'Apps')
   check(
     'no Companion or upload in the topbar',
     (await page.raw
@@ -282,7 +291,7 @@ drive('the topbar holds exactly Operations, Versions and View', async page => {
 })
 
 drive(
-  'the View menu lists Namespace, which opens the compose namespace in a new tab',
+  'the Apps menu lists the native app, which opens the compose namespace in a new tab',
   async page => {
     await page.open(`${P}/${DRAFT}/setup/members`, { until: '[data-test-id="topbar-view"]' })
     check(
@@ -294,8 +303,8 @@ drive(
     })
     check('menu holds only Namespace', (await count(page, '[data-test-id^="topbar-view-"]')) === 1)
     check(
-      'item reads Namespace',
-      (await page.text('[data-test-id="topbar-view-namespace"]')).trim() === 'Namespace',
+      'item reads Native app',
+      (await page.text('[data-test-id="topbar-view-namespace"]')).trim() === 'Native app',
     )
     const item = page.raw.locator('[data-test-id="topbar-view-namespace"]')
     const href = await item.getAttribute('href')
@@ -331,24 +340,31 @@ drive(
   },
 )
 
-drive('an active project lands on Operations with no stage bar', async page => {
-  await page.open(`${P}/${ACTIVE}`, { until: '[data-test-id="section-overview"]' })
-  expectPath(page, `${P}/${ACTIVE}/operations/overview`)
-  check('no stage bar in operations', (await count(page, '[data-test-id="stage-bar"]')) === 0)
+drive('an active project opens on its Summary, read-only', async page => {
+  await page.open(`${P}/${ACTIVE}`, { until: '[data-test-id="stage-bar"]' })
+  expectPath(page, `${P}/${ACTIVE}/setup/summary`)
   check(
-    'no read-only note in operations',
-    (await count(page, '[data-test-id="read-only-note"]')) === 0,
+    'the live version says it is read-only',
+    await visible(page, '[data-test-id="read-only-note"]'),
   )
-  check(
-    'insights group shown',
-    (await page.text('[data-test-id="section-nav"]')).toLowerCase().includes('insights'),
-  )
-  await page.click('[data-test-id="version-picker"]', { until: '[data-test-id="stage-bar"]' })
-  expectPath(page, `${P}/${ACTIVE}/setup/members`)
   await page.click('[data-test-id="topbar-operations"]', {
-    until: '[data-test-id="section-overview"]',
+    until: '[data-test-id="topbar-operations-desk"]',
   })
-  expectPath(page, `${P}/${ACTIVE}/operations/overview`)
+  const links = await page.raw
+    .locator('#topbar-operations-menu a')
+    .evaluateAll(as =>
+      as.map(a => [a.getAttribute('data-test-id'), a.getAttribute('href'), a.target]),
+    )
+  check(
+    'Operations offers the Service Desk and Compliance for the project, in new tabs',
+    JSON.stringify(links) ===
+      JSON.stringify([
+        ['topbar-operations-desk', `/desk?project=${ACTIVE}`, '_blank'],
+        ['topbar-operations-compliance', `/compliance/overview?project=${ACTIVE}`, '_blank'],
+      ]),
+    JSON.stringify(links),
+  )
+  await page.raw.keyboard.press('Escape')
 })
 
 // A live v1 with a v2 draft branched off it, under a long name.
@@ -356,7 +372,7 @@ const CHAIN_NAME = `Neighbourhood library access and lending programme ${Date.no
 const CHAIN_LIVE = liveProject(CHAIN_NAME).projectID
 const CHAIN_DRAFT = draftRevision(CHAIN_LIVE)
 
-drive('the topbar names the open version, and Operations opens the live one', async page => {
+drive('the topbar names the open version, and the picker switches it', async page => {
   await page.open(`${P}/${CHAIN_DRAFT}/setup/members`, { until: '[data-test-id="stage-bar"]' })
   const lines = await page.raw.locator('[data-test-id="topbar-project-name"]').evaluate(el => {
     const lh = parseFloat(getComputedStyle(el).lineHeight)
@@ -368,31 +384,15 @@ drive('the topbar names the open version, and Operations opens the live one', as
     (await count(page, '[data-test-id="topbar-version"]')) === 1 &&
       (await count(page, '[data-test-id="version-picker"] [data-test-id="topbar-version"]')) === 1,
   )
-  check(
-    'button names the draft',
-    (await page.text('[data-test-id="topbar-version"]')).trim() === 'v2 · Draft',
-    await page.text('[data-test-id="topbar-version"]'),
-  )
-  await page.click('[data-test-id="topbar-operations"]', {
-    until: '[data-test-id="section-overview"]',
-  })
-  expectPath(page, `${P}/${CHAIN_LIVE}/operations/overview`)
-  check(
-    'button names the live version',
-    (await page.text('[data-test-id="topbar-version"]')).trim() === 'v1 · Live',
-    await page.text('[data-test-id="topbar-version"]'),
-  )
-  await page.click('[data-test-id="version-picker"]', { until: '[data-test-id="stage-bar"]' })
-  expectPath(page, `${P}/${CHAIN_DRAFT}/setup/members`)
+  const picker = async () => (await page.text('[data-test-id="version-picker"]')).trim()
+  check('button names the draft', /^v2\s+Draft$/.test(await picker()), await picker())
   await page.click('[data-test-id="version-picker"]', { until: '[data-test-id="version-v1"]' })
-  await page.click('[data-test-id="version-v1"]', {
-    until: `[data-test-id="topbar-version"]:has-text("v1 · Live")`,
-  })
+  await page.click('[data-test-id="version-v1"]')
+  await page.raw
+    .waitForURL(`**${P}/${CHAIN_LIVE}/setup/members`, { timeout: 10000 })
+    .catch(() => {})
   expectPath(page, `${P}/${CHAIN_LIVE}/setup/members`)
-  check(
-    'picking v1 renames the button',
-    (await page.text('[data-test-id="topbar-version"]')).trim() === 'v1 · Live',
-  )
+  check('picking v1 renames the button', /^v1\s+Live$/.test(await picker()), await picker())
   check(
     'members stay editable on the live version',
     (await page.raw.locator('[data-test-id="read-only-note"]').count()) === 0,
@@ -406,46 +406,16 @@ drive('the topbar names the open version, and Operations opens the live one', as
   )
 })
 
-drive('a draft-only project lands on Setup, and Operations opens the draft', async page => {
+drive('a draft-only project opens on its Summary, editable', async page => {
   await page.open(`${P}/${DRAFT}`, { until: '[data-test-id="stage-bar"]' })
-  expectPath(page, `${P}/${DRAFT}/setup/members`)
+  expectPath(page, `${P}/${DRAFT}/setup/summary`)
   check(
-    'operations enabled without a live version',
+    'no read-only note on a draft',
+    (await count(page, '[data-test-id="read-only-note"]')) === 0,
+  )
+  check(
+    'Operations is offered without a live version',
     await page.raw.locator('[data-test-id="topbar-operations"]').isEnabled(),
-  )
-  await page.click('[data-test-id="topbar-operations"]', {
-    until: '[data-test-id="section-overview"]',
-  })
-  expectPath(page, `${P}/${DRAFT}/operations/overview`)
-  check(
-    'pill names the draft',
-    /^v\d+ · Draft$/.test((await page.text('[data-test-id="topbar-version"]')).trim()),
-    await page.text('[data-test-id="topbar-version"]'),
-  )
-  check(
-    "no stage bar on the draft's operations",
-    (await count(page, '[data-test-id="stage-bar"]')) === 0,
-  )
-  check(
-    'manage sections listed',
-    (await page.text('[data-test-id="section-nav"]')).includes('CATEGORIES'),
-  )
-  await page.click('[data-test-id="version-picker"]', { until: '[data-test-id="stage-bar"]' })
-  expectPath(page, `${P}/${DRAFT}/setup/members`)
-})
-
-drive('a never-published new project opens Operations on its draft', async page => {
-  const { projectID } = state()
-  await page.open(`${P}/${projectID}/setup/members`, {
-    until: '[data-test-id="topbar-operations"]',
-  })
-  await page.click('[data-test-id="topbar-operations"]', {
-    until: '[data-test-id="section-overview"]',
-  })
-  expectPath(page, `${P}/${projectID}/operations/overview`)
-  check(
-    'pill reads v1 · Draft',
-    (await page.text('[data-test-id="topbar-version"]')).trim() === 'v1 · Draft',
   )
 })
 
@@ -463,9 +433,10 @@ const writes = async (page, act, path, what = 'a write') => {
     .catch(() => (seen = false))
   await act()
   const save = page.raw.locator(
-    '[data-test-id="panel-header"] [data-test-id="panel-save"]:not([disabled])',
+    '[data-test-id="panel-head"] [data-test-id="panel-save"]:not([disabled])',
   )
-  if (await save.count()) await save.click()
+  // Save turns off once a save is under way, so a miss here is not a failure.
+  if (await save.count()) await save.click({ timeout: 2000 }).catch(() => {})
   await resp
   if (!seen) check(`${what} reached the server`, false, path)
   await saved(page)
@@ -706,13 +677,17 @@ drive('a register entry with two locations saves and survives a reload', async p
   await page.fill('[data-test-id="sdr-subject"]', 'Customers')
   await page.click('[data-test-id="sdr-level"]', { until: '.p-select-option' })
   await page.click('.p-select-option', { hasText: 'Restricted' })
+  // A location starts as a database field, picked from the version's modules;
+  // a form names its place and field in words.
   await page.click('[data-test-id="sdr-add-location"]', {
-    until: '[data-test-id="sdr-location-0-place"]',
+    until: '[data-test-id="sdr-location-0-kind"]',
   })
-  await page.fill('[data-test-id="sdr-location-0-place"]', 'Contact module')
+  await page.click('[data-test-id="sdr-location-0-kind"]', { until: '.p-select-option' })
+  await page.click('.p-select-option', { hasText: 'Form' })
+  await page.fill('[data-test-id="sdr-location-0-place"]', 'Contact form')
   await page.fill('[data-test-id="sdr-location-0-field"]', 'contact.email')
   await page.click('[data-test-id="sdr-add-location"]', {
-    until: '[data-test-id="sdr-location-1-place"]',
+    until: '[data-test-id="sdr-location-1-kind"]',
   })
   await page.click('[data-test-id="sdr-location-1-kind"]', { until: '.p-select-option' })
   await page.click('.p-select-option', { hasText: 'Prompt' })
@@ -771,7 +746,7 @@ drive('a register entry with two locations saves and survives a reload', async p
   )
   check(
     'explainer is one box of three parts',
-    (await count(page, '[data-test-id="sdr-explainer"] > div')) === 3,
+    (await count(page, '[data-test-id="sdr-explainer"] .grid > div')) === 3,
   )
   const levels = await filterOptions(page, 'sdr', 'level')
   check(
@@ -808,7 +783,7 @@ drive("the category select shows each option's icon, in the record and the filte
   )
   check(
     'every category option has an icon',
-    (await page.raw.locator('.p-select-option [data-test-id="option-icon"]').count()) ===
+    (await page.raw.locator('.p-select-option:has(i[class*="pi-"])').count()) ===
       (await count(page, '.p-select-option')),
   )
   await page.raw.keyboard.press('Escape')
@@ -1022,7 +997,7 @@ for (const [section, prefix, create, [first, second]] of REGISTERS) {
     )
 }
 
-const FW = 'biodiversity-framework'
+const FW = 'biodiversity_framework'
 
 drive(
   'a custom framework is built and a harm and a benefit scenario written against it',
@@ -1067,8 +1042,8 @@ drive(
     )
     await page.fill('[data-test-id="fw-vectorsBenefit"]', 'Early detection')
     check(
-      'a new framework starts on the sitemap with no colour',
-      (await page.raw.locator('[data-test-id="fw-icon-sitemap"]').getAttribute('aria-pressed')) ===
+      'a new framework starts with no icon and no colour',
+      (await page.raw.locator('[data-test-id="fw-icon-none"]').getAttribute('aria-pressed')) ===
         'true' &&
         (await page.raw.locator('[data-test-id="fw-color-none"]').getAttribute('aria-pressed')) ===
           'true',
@@ -1114,9 +1089,15 @@ drive(
       'Survey gaps lead the model to clear land that holds rare habitat.',
     )
     await page.click('[data-test-id="risk-severity-high"]')
-    await page.click('[data-test-id="risk-triggers-option"]', { hasText: 'Under-mapped habitat' })
-    await page.click('[data-test-id="risk-parties-option"]', { hasText: 'Local communities' })
-    await page.click('[data-test-id="risk-values-option"]', { hasText: 'Habitat integrity' })
+    await page.click('[data-test-id="risk-triggers"] [data-choice-button]', {
+      hasText: 'Under-mapped habitat',
+    })
+    await page.click('[data-test-id="risk-parties"] [data-choice-button]', {
+      hasText: 'Local communities',
+    })
+    await page.click('[data-test-id="risk-values"] [data-choice-button]', {
+      hasText: 'Habitat integrity',
+    })
     await settled(page)
 
     await page.click('[data-test-id="panel-back"]', {
@@ -1141,7 +1122,9 @@ drive(
     )
     const benefit = await newId(page)
     check('benefit scenario created', /^\d+$/.test(benefit || ''), `panel=${benefit}`)
-    await page.click('[data-test-id="risk-triggers-option"]', { hasText: 'Weekly detection' })
+    await page.click('[data-test-id="risk-triggers"] [data-choice-button]', {
+      hasText: 'Weekly detection',
+    })
     await settled(page)
     await page.raw
       .locator('[data-test-id="risk-description"]')
@@ -1149,8 +1132,8 @@ drive(
     // Left through browser history unsaved: the pane asks first and stays.
     const before = page.raw.url()
     await page.raw.goBack()
-    await page.raw.locator('[data-test-id="panel-discard-confirm"]').waitFor({ timeout: 10000 })
-    await page.raw.locator('[data-test-id="panel-keep-editing"]').click()
+    await page.raw.locator('[data-test-id="leave-discard"]').waitFor({ timeout: 10000 })
+    await page.raw.locator('[data-test-id="leave-keep"]').click()
     check('keep editing stays on the scenario', recordId(page) === benefit, page.raw.url())
     check('the URL did not move', page.raw.url() === before, page.raw.url())
     await writes(
@@ -1224,20 +1207,19 @@ drive(
     check(
       'trigger selection persisted',
       (await page.raw
-        .locator('[data-test-id="risk-triggers-option"][aria-pressed="true"]')
+        .locator('[data-test-id="risk-triggers"] [data-choice-button][data-state="on"]')
         .count()) === 1,
     )
     check(
       'value selection persisted',
-      (await page.text('[data-test-id="risk-values"] [aria-pressed="true"]')).includes(
+      (await page.text('[data-test-id="risk-values"] [data-state="on"]')).includes(
         'Habitat integrity',
       ),
     )
     check(
       'severity persisted',
-      (await page.raw
-        .locator('[data-test-id="risk-severity-high"]')
-        .getAttribute('aria-pressed')) === 'true',
+      (await page.raw.locator('[data-test-id="risk-severity-high"]').getAttribute('data-state')) ===
+        'on',
     )
     check(
       'description persisted',
@@ -1300,10 +1282,7 @@ drive('a non-draft version offers no writes in Policies and Risk', async page =>
     'policy fields disabled',
     await page.raw.locator('[data-test-id="policy-title"]').isDisabled(),
   )
-  check(
-    'no save status on a non-draft',
-    (await count(page, '[data-test-id="panel-status"]')) === 0,
-  )
+  check('no save status on a non-draft', (await count(page, '[data-test-id="panel-status"]')) === 0)
   check(
     'no save version on a non-draft',
     (await count(page, '[data-test-id="policy-save-version"]')) === 0,
@@ -1322,22 +1301,24 @@ drive('a non-draft version offers no writes in Policies and Risk', async page =>
 
 drive('manage uses the grouped nav', async page => {
   const { projectID } = state()
-  await page.open(`${P}/${projectID}/manage`, { until: '[data-test-id="section-count-incidents"]' })
-  expectPath(page, `${P}/${projectID}/manage/overview`)
+  await page.open(`${P}/${projectID}/manage`, { until: '[data-test-id="section-count-my"]' })
+  expectPath(page, `${P}/${projectID}/manage/my`)
   check(
-    'incidents counts zero on a new project',
-    (await page.text('[data-test-id="section-count-incidents"]')) === '0',
+    'my work counts zero on a new project',
+    (await page.text('[data-test-id="section-count-my"]')) === '0',
   )
+  const nav = await page.text('[data-test-id="section-nav"]')
   check(
-    'categories heading shown',
-    (await page.text('[data-test-id="section-nav"]')).includes('CATEGORIES'),
+    'work and incidents headings shown',
+    nav.includes('WORK') && nav.includes('INCIDENTS'),
+    nav.replace(/\s+/g, ' ').slice(0, 120),
   )
 })
 
 drive('unknown stage falls back to setup', async page => {
   const { projectID } = state()
   await page.open(`${P}/${projectID}/bogus/nothing`, { until: '[data-test-id="stage-bar"]' })
-  expectPath(page, `${P}/${projectID}/setup/members`)
+  expectPath(page, `${P}/${projectID}/setup/summary`)
 })
 
 drive(
