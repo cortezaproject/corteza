@@ -148,4 +148,23 @@ describe('useFlowEditor run entry point', () => {
       moduleID: '202',
     })
   })
+
+  it("hands the reference panel a record trigger's module only by ID", async () => {
+    const recordOf = async (constraints: unknown[]) => {
+      const { editor } = await loaded(constraints)
+      const id = editor.nodes.value.find(n => n.type !== 'trigger')!.id
+      const results = editor.getUpstreamResults(id) as Array<{ properties: any[] }>
+      return results.flatMap(r => r.properties).find(p => p.sourceName === 'record')
+    }
+
+    expect(
+      await recordOf([
+        constraint('namespace', 'Handle', 'crm'),
+        constraint('module', 'Handle', 'lead'),
+      ]),
+    ).toMatchObject({ namespaceID: null, moduleID: null })
+    expect(
+      await recordOf([constraint('namespace', 'ID', '101'), constraint('module', 'ID', '202')]),
+    ).toMatchObject({ namespaceID: '101', moduleID: '202' })
+  })
 })

@@ -1430,6 +1430,9 @@ export function useFlowEditor() {
       return c?.values?.[0]?.['@value'] ?? null
     }
 
+    // A constraint may name its resource by handle, which no lookup by ID takes
+    const idOrNull = (v: string | null) => (v && /^\d+$/.test(v) ? v : null)
+
     // Helper: resolve a function argument value by argument name
     function getFunctionArgumentValue(nodeData: any, argName: string): string | null {
       const args = nodeData?.arguments || []
@@ -1576,8 +1579,8 @@ export function useFlowEditor() {
               result.expandable = true
 
               if (result.types.includes('ComposeRecord')) {
-                result.namespaceID = getTriggerConstraintValue(node.data, 'namespace')
-                result.moduleID = getTriggerConstraintValue(node.data, 'module')
+                result.namespaceID = idOrNull(getTriggerConstraintValue(node.data, 'namespace'))
+                result.moduleID = idOrNull(getTriggerConstraintValue(node.data, 'module'))
               }
             }
 
