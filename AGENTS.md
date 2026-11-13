@@ -111,8 +111,12 @@ in CI; `check --changed` is the scoped form.
 - **The product is @Human**, written so everywhere: interface text, emails,
   docs, prompts, comments, dev notes. In a webapp message it is
   `{'@'}Human` (vue-i18n reserves `@`), and a YAML or frontmatter value that
-  starts with `@` is quoted. The word meaning a person (oversight, dignity,
-  review) keeps its plain form, listed in `dev/mcp/tools/brand-name.json`.
+  starts with `@` is quoted. On GitHub a plain @Human links to the user of
+  that name: issues, PRs, comments and release notes write `@<!-- -->Human`,
+  and a commit message or a repo or org description, where the comment would
+  show as typed, leaves the name out. Repo files keep @Human. The word
+  meaning a person (oversight, dignity, review) keeps its plain form, listed
+  in `dev/mcp/tools/brand-name.json`.
   `client/web/unify/src/brand-name.test.js` holds both, and
   `dev_commit_create` warns on a commit that adds either.
 - **Square chips name a type, rounded pills a status or a scale**: what kind
