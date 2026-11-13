@@ -23,7 +23,7 @@
             type="button"
             role="radio"
             :aria-checked="o.key === draft.obligation"
-            class="group flex items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors"
+            class="group flex flex-col gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors"
             :class="
               o.key === draft.obligation
                 ? 'border-primary bg-emphasis'
@@ -32,31 +32,29 @@
             :data-test-id="`comply-new-obl-${o.key}`"
             @click="pick(o.key)"
           >
-            <CIconTile
-              :icon="obligationIcon(o)"
-              :hue="obligationHue(o)"
-              :tile="o.key === draft.obligation ? 'solid' : 'soft'"
-              :lift="o.key !== draft.obligation"
-              size="sm"
-            />
-            <span class="flex-1 min-w-0 flex flex-col gap-1">
-              <span class="text-item-title">
-                {{ o.name }}
-              </span>
-              <span class="flex flex-wrap items-center gap-1.5">
-                <span :class="LEGAL_REF">{{ o.art }}</span>
-                <CTypeChip>{{ o.role }}</CTypeChip>
-                <CPill :tone="riskTone(o.risk)">{{ o.risk }}</CPill>
-              </span>
+            <span class="flex items-start gap-3">
+              <CEntityLabel
+                class="flex-1"
+                :title="o.name"
+                :subtitle="o.art"
+                :icon="obligationIcon(o)"
+                :hue="obligationHue(o)"
+                :tile="o.key === draft.obligation ? 'solid' : 'soft'"
+                :lift="o.key !== draft.obligation"
+              />
+              <i
+                class="pi text-sm mt-1"
+                :class="
+                  o.key === draft.obligation
+                    ? 'pi-check-circle text-primary'
+                    : 'pi-circle text-muted-color'
+                "
+              />
             </span>
-            <i
-              class="pi text-sm mt-1"
-              :class="
-                o.key === draft.obligation
-                  ? 'pi-check-circle text-primary'
-                  : 'pi-circle text-muted-color'
-              "
-            />
+            <span class="flex flex-wrap items-center gap-1.5">
+              <CTypeChip>{{ o.role }}</CTypeChip>
+              <CPill :tone="riskTone(o.risk)">{{ o.risk }}</CPill>
+            </span>
           </button>
         </div>
       </div>
@@ -172,9 +170,9 @@ import { useComplyWords } from '../../composables/useComplyWords'
 import { components } from '@planetcrust/human-vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LEGAL_REF, obligationHue, obligationIcon, riskTone } from '../../config/comply'
+import { obligationHue, obligationIcon, riskTone } from '../../config/comply'
 
-const { CDialog, CIconTile, CInputDateTime, CInputSelect, CPill, CTypeChip } = components
+const { CDialog, CEntityLabel, CInputDateTime, CInputSelect, CPill, CTypeChip } = components
 
 // What a new submission is generated for: one obligation, for one AI system
 // at one version, with what it covers and when it is due. The rest is read
