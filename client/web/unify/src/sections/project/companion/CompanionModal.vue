@@ -88,7 +88,7 @@
                 ? 'bg-surface shadow-sm'
                 : s.locked
                   ? 'cursor-not-allowed opacity-60'
-                  : 'hover:bg-surface'
+                  : 'hover:bg-[var(--p-content-background)]'
             "
             :aria-current="s.state === 'current' ? 'step' : undefined"
             :aria-disabled="s.locked || undefined"

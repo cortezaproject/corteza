@@ -44,7 +44,7 @@
             v-if="bulk && !readonly"
             v-tooltip.top="bulkLabel(cap)"
             type="button"
-            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-normal break-words text-left leading-tight rounded-md py-1 hover:bg-surface hover:text-color"
+            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-normal break-words text-left leading-tight rounded-md py-1 hover:bg-[var(--p-content-background)] hover:text-color"
             :aria-label="bulkLabel(cap)"
             :data-test-id="`companion-cap-head-${cap}`"
             @click="$emit('bulk', cap)"

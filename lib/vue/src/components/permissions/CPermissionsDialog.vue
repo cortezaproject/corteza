@@ -53,7 +53,7 @@
               v-for="(e, i) in evaluate"
               :key="i"
               :style="evalColumnStyle(e)"
-              class="flex flex-col items-center justify-center min-w-0 p-3 border-l cursor-pointer hover:bg-surface-hover transition-colors overflow-hidden"
+              class="flex flex-col items-center justify-center min-w-0 p-3 border-l cursor-pointer hover:bg-emphasis transition-colors overflow-hidden"
               @click="removeEvalColumn(i)"
             >
               <span
@@ -71,7 +71,7 @@
             <div
               v-if="evaluate.length < MAX_EVAL_COLUMNS"
               :style="{ width: ADD_COLUMN_WIDTH }"
-              class="flex flex-col items-center justify-center p-3 border-l cursor-pointer hover:bg-surface-hover transition-colors"
+              class="flex flex-col items-center justify-center p-3 border-l cursor-pointer hover:bg-emphasis transition-colors"
               @click="showAddEval = true"
             >
               <span class="text-primary">{{ $t('permissions.ui.add.label') }}</span>

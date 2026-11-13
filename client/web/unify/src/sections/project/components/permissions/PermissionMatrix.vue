@@ -212,7 +212,7 @@
                     :class="
                       scopeActive(row, r, s)
                         ? 'bg-surface border border-surface font-semibold text-color'
-                        : 'border border-transparent text-muted-color enabled:hover:bg-surface enabled:hover:border-surface enabled:hover:text-color enabled:hover:shadow-sm'
+                        : 'border border-transparent text-muted-color enabled:hover:bg-[var(--p-content-background)] enabled:hover:border-surface enabled:hover:text-color enabled:hover:shadow-sm'
                     "
                     :disabled="!scopeActionable(row, r, s)"
                     :aria-pressed="scopeActive(row, r, s) ? 'true' : 'false'"

@@ -3,7 +3,7 @@
     <span v-if="editor.loadError.value">{{ $t('builder.loadFailed.title') }}</span>
     <div
       v-else
-      class="flex items-center gap-2 group/title hover:bg-surface-hover px-2 py-1 rounded-border cursor-pointer -ml-2 transition-colors"
+      class="flex items-center gap-2 group/title hover:bg-emphasis px-2 py-1 rounded-border cursor-pointer -ml-2 transition-colors"
       @click="showConfigDialog = true"
     >
       <TopbarTile v-if="editor.isSaved.value" v-bind="topbarTile" />

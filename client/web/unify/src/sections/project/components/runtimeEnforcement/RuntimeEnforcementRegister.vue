@@ -595,7 +595,7 @@
             <button
               v-if="editable"
               type="button"
-              class="grid place-items-center w-4 h-4 rounded hover:bg-surface"
+              class="grid place-items-center w-4 h-4 rounded hover:bg-[var(--p-content-background)]"
               :aria-label="$t(`${T}.blacklist.remove`, { term })"
               :data-test-id="`rte-term-remove-${i}`"
               @click="removeTerm(i)"
