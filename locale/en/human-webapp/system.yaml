@@ -414,7 +414,6 @@ authclients:
       redirectURIEmpty: No redirect URIs yet. Add one to get started.
       redirectURIPlaceholder: https://...
       regenerateConfirm: The current secret stops working at once and can't be restored. Apps that sign in with this client can't sign anyone in, refresh a session or get a token until you give them the new secret. People already signed in through those apps stay signed in until their access token runs out (2 hours by default), then they're signed out.
-      regenerateSecret: Regenerate secret
       remove: Remove
       scope: Scope
       secret: Secret
