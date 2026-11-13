@@ -754,6 +754,9 @@ const frameworkByHandle = handle =>
         subtitle: '',
       }
 
+// The scenario open in the pane: its framework picks the tab behind it.
+const draft = ref(null)
+
 const frameworkHandle = computed(() =>
   openId.value && draft.value ? draft.value.framework : String(route.query.framework || RIGHTS),
 )
@@ -923,7 +926,6 @@ const addScenario = k => {
 
 // --- panel -------------------------------------------------------------------
 
-const draft = ref(null)
 const chapter = ref('')
 
 const original = computed(() =>
