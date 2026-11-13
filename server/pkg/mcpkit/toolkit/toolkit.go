@@ -197,7 +197,7 @@ func JSONArg(args map[string]any, key, subject string, out any) (present bool, e
 
 	if err = json.Unmarshal(buf, out); err != nil {
 		return false, fmt.Errorf(
-			"%s must be a JSON array, with every stepID, parentID and childID written as a quoted string: %w",
+			"%s must be valid JSON in the documented shape, with any ID written as a quoted string: %w",
 			subject, err,
 		)
 	}

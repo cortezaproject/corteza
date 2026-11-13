@@ -192,3 +192,12 @@ func TestJSONResultWithRefusesAValueThatIsNotAnObject(t *testing.T) {
 		t.Error("a slice has nowhere to put a sibling key; that must be an error, not a silent drop")
 	}
 }
+
+// TL;DR: a malformed JSON argument is refused in words that fit every tool
+// using it, not with the TAQ graph's field names.
+func TestJSONArgRefusesMalformedJSONGenerically(t *testing.T) {
+	var out []map[string]any
+	_, err := JSONArg(map[string]any{"steps": "[{"}, "steps", "steps", &out)
+	require.ErrorContains(t, err, "steps must be valid JSON")
+	require.NotContains(t, err.Error(), "stepID")
+}
