@@ -1,6 +1,11 @@
 import { byTestId, expect as baseExpect, shot, test, type Api } from '../../fixtures'
 import { removeProject } from './_members'
 
+// The nav's own section rows: not their counts, sign-off marks and unbuilt
+// tags, nor the Sign-off a gated stage lists after them.
+const SECTIONS =
+  '[data-test-id^="section-"]:not([data-test-id^="section-count"]):not([data-test-id^="section-mark-"]):not([data-test-id^="section-unbuilt-"]):not([data-test-id="section-signoff"])'
+
 // The steps wait on a shared dev stack, often under a peer's build.
 const expect = baseExpect.configure({ timeout: 20000 })
 
@@ -81,7 +86,7 @@ test.describe.serial('the event log', () => {
     await open(page, `/projects/${projectID}/manage/eventLog`, 'event-log-list')
 
     const nav = await byTestId(page, 'section-nav')
-      .locator('[data-test-id^="section-"]:not([data-test-id^="section-count"])')
+      .locator(SECTIONS)
       .evaluateAll(els => els.map(el => el.getAttribute('data-test-id')))
     expect(nav.at(-1)).toBe('section-eventLog')
 
@@ -146,7 +151,7 @@ test.describe.serial('the event log', () => {
   test('the Service Desk asks for a project, then shows its log', async ({ page }) => {
     await open(page, '/desk/eventLog', 'desk-event-log-pick')
     const nav = await byTestId(page, 'section-nav')
-      .locator('[data-test-id^="section-"]:not([data-test-id^="section-count"])')
+      .locator(SECTIONS)
       .evaluateAll(els => els.map(el => el.getAttribute('data-test-id')))
     expect(nav.at(-1)).toBe('section-eventLog')
 
