@@ -17,11 +17,11 @@
       :save-label="$t(`${BASE}.save`)"
       save-test-id="ca-save"
       :dirty="dirty"
-      :status="status"
-      :saved-at="savedAt"
-      :error="saveError"
+      :status="saving.status.value"
+      :saved-at="saving.savedAt.value"
+      :error="saving.error.value"
       @back="$emit('close')"
-      @save="save"
+      @save="saving.save()"
       @delete="remove"
     />
 
@@ -93,7 +93,6 @@
 
 <script setup>
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { cloneDeep, isEqual } from 'lodash-es'
 import { markdownLine, system } from '@planetcrust/human-js'
 import { components, useConfirmDelete } from '@planetcrust/human-vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
@@ -103,7 +102,7 @@ import { useI18n } from 'vue-i18n'
 import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
 import { useCustomAppSource } from '@/sections/app/customAppSource'
 import { customAppUpdatePayload } from '../../config/customApps'
-import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { usePanelSave } from '../../composables/usePanelSave'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -143,11 +142,9 @@ const $toast = inject('$toast', null)
 
 const app = ref(null)
 const loading = ref(true)
-const status = ref('idle')
-const savedAt = ref(null)
-const saveError = ref(null)
 const namespace = ref(null)
-const baseline = ref(null)
+// The application's own fields as last read, to tell whether they changed.
+const stored = ref('')
 
 const page = useCustomAppSource({
   application: app,
@@ -179,12 +176,29 @@ const fields = () => ({
   labels: { ...(app.value?.labels || {}) },
 })
 
-const appChanged = computed(() => !!app.value && !isEqual(fields(), baseline.value))
-const dirty = computed(() => appChanged.value || page.changed.value)
+const appChanged = () => JSON.stringify(fields()) !== stored.value
 
-const capture = () => (baseline.value = cloneDeep(fields()))
-
-useUnsavedGuard(dirty)
+// Save stores the application, then its page when it or the declaration
+// changed, and reads both back. What was typed stays in the editor when it
+// fails, to be fixed and saved again.
+const saving = usePanelSave({
+  draft: app,
+  editable: canSave,
+  snapshot: () => JSON.stringify([fields(), page.changed.value]),
+  write: async () => {
+    // The application first: the page is refused until it is a custom app.
+    if (canUpdate.value && appChanged()) {
+      await $SystemAPI.applicationUpdate(customAppUpdatePayload(app.value))
+    }
+    if (canEditSource.value && page.changed.value) await page.save()
+    await loadApp()
+    await page.load()
+    emit('saved')
+    return app.value
+  },
+  onError: err => $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err),
+})
+const { dirty } = saving
 
 // The version's namespace, which the page reads and nothing else.
 const loadNamespace = async () => {
@@ -200,13 +214,14 @@ const loadApp = async () => {
   a.meta = a.meta || {}
   a.unify = a.unify || {}
   app.value = a
+  stored.value = JSON.stringify(fields())
 }
 
 onMounted(async () => {
   try {
     await Promise.all([loadApp(), loadNamespace()])
     await page.load()
-    capture()
+    saving.reset()
   } catch (err) {
     app.value = null
     $toast?.toastErrorHandler(t(`${BASE}.loadFailed`))(err)
@@ -214,32 +229,6 @@ onMounted(async () => {
     loading.value = false
   }
 })
-
-const save = async () => {
-  if (!canSave.value || status.value === 'saving') return
-  status.value = 'saving'
-  saveError.value = null
-  try {
-    // The application first: the page is refused until it is a custom app.
-    if (canUpdate.value && appChanged.value) {
-      await $SystemAPI.applicationUpdate(customAppUpdatePayload(app.value))
-    }
-    if (canEditSource.value && page.changed.value) {
-      await page.save()
-    }
-    await loadApp()
-    await page.load()
-    capture()
-    status.value = 'saved'
-    savedAt.value = new Date()
-    emit('saved')
-  } catch (err) {
-    // What was typed stays in the editor to be fixed and saved again.
-    status.value = 'error'
-    saveError.value = err
-    $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err)
-  }
-}
 
 const remove = () =>
   confirmDelete({

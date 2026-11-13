@@ -114,6 +114,7 @@ import {
   savedSecret,
   signedIn,
 } from '../../config/connectionSetup'
+import { usePanelSave } from '../../composables/usePanelSave'
 
 const { CInputSelect } = components
 
@@ -155,13 +156,22 @@ const secretPlaceholder = p =>
 const name = ref('')
 const method = ref('')
 const values = reactive({})
-const busy = ref('')
 const problems = ref([])
 
-// What the fields held when the form opened or last saved.
-const snapshot = ref('')
-const current = () => JSON.stringify({ name: name.value, method: method.value, values })
-const keep = () => (snapshot.value = current())
+// Saving, checking and enabling the connection in one go, with its status
+// and a failure to retry for the host's header. A change since it opened or
+// last saved asks before it is left.
+const saving = usePanelSave({
+  draft: computed(() => ({ name: name.value, method: method.value, values })),
+  editable: computed(() => props.canEdit),
+  snapshot: d => JSON.stringify(d),
+  write: () => saveAndCheck(),
+  onError: err => failed(`${BASE}.saveFailed`, err),
+})
+
+// What the form is doing besides saving: connect, check or delete.
+const working = ref('')
+const busy = computed(() => (saving.status.value === 'saving' ? 'save' : working.value))
 
 const reset = () => {
   name.value = props.cc?.name || props.suggestedName
@@ -169,7 +179,7 @@ const reset = () => {
   Object.keys(values).forEach(k => delete values[k])
   Object.assign(values, initialParams(props.connection, props.cc?.config?.params || []))
   problems.value = []
-  keep()
+  saving.reset()
 }
 
 // The connection this form just saved. The host moves the form onto it, which
@@ -256,7 +266,6 @@ const checkAndEnable = async (configurationID, { alreadyActive = false } = {}) =
 
 const finish = async (saved, ok) => {
   justSaved.value = saved?.configurationID || ''
-  keep()
   emit('changed', saved)
   if (ok) {
     $toast?.toastSuccess(t(`${BASE}.connected`, { name: saved?.name || name.value }))
@@ -264,23 +273,20 @@ const finish = async (saved, ok) => {
   }
 }
 
-const save = async () => {
-  busy.value = 'save'
-  try {
-    const saved = await persist({
-      authMethod: method.value,
-      params: paramsToSave(props.connection, values),
-    })
-    const ok = await checkAndEnable(saved.configurationID, {
-      alreadyActive: saved.status === 'active',
-    })
-    await finish(saved, ok)
-  } catch (err) {
-    failed(`${BASE}.saveFailed`, err)
-  } finally {
-    busy.value = ''
-  }
+// Saves the connection, then checks and enables it; resolves to it.
+const saveAndCheck = async () => {
+  const saved = await persist({
+    authMethod: method.value,
+    params: paramsToSave(props.connection, values),
+  })
+  const ok = await checkAndEnable(saved.configurationID, {
+    alreadyActive: saved.status === 'active',
+  })
+  await finish(saved, ok)
+  return saved
 }
+
+const save = () => saving.run(saveAndCheck)
 
 // The provider's sign-in, in a popup. The sign-in page is on another origin,
 // so the connection is polled until the sign-in lands on it.
@@ -329,7 +335,7 @@ const signInPopup = (configurationID, since) => {
 }
 
 const connect = async () => {
-  busy.value = 'connect'
+  working.value = 'connect'
   try {
     const saved = await persist({ authMethod: method.value, params: [] })
     justSaved.value = saved?.configurationID || ''
@@ -344,15 +350,16 @@ const connect = async () => {
       alreadyActive: signed.status === 'active',
     })
     await finish(signed, ok)
+    saving.reset()
   } catch (err) {
     failed(`${BASE}.saveFailed`, err)
   } finally {
-    busy.value = ''
+    working.value = ''
   }
 }
 
 const check = async () => {
-  busy.value = 'check'
+  working.value = 'check'
   try {
     const result = await $SystemAPI.configuredConnectionCheck({
       connectionID: props.cc.configurationID,
@@ -362,7 +369,7 @@ const check = async () => {
   } catch (err) {
     failed(`${BASE}.checkFailed`, err)
   } finally {
-    busy.value = ''
+    working.value = ''
   }
 }
 
@@ -371,14 +378,14 @@ const remove = () =>
     header: props.cc.name,
     message: t(`${BASE}.deleteConfirm`),
     onConfirm: async () => {
-      busy.value = 'delete'
+      working.value = 'delete'
       try {
         await $SystemAPI.configuredConnectionDelete({ connectionID: props.cc.configurationID })
         emit('deleted', props.cc)
       } catch (err) {
         failed(`${BASE}.deleteFailed`, err)
       } finally {
-        busy.value = ''
+        working.value = ''
       }
     },
   })
@@ -386,7 +393,7 @@ const remove = () =>
 // A new connection, a change, or a provider sign-in still to do is something
 // to submit.
 const dirty = computed(
-  () => !editing.value || snapshot.value !== current() || (oauth.value && !signedIn(props.cc)),
+  () => !editing.value || saving.dirty.value || (oauth.value && !signedIn(props.cc)),
 )
 
 const submitLabel = computed(() => {
@@ -403,6 +410,8 @@ defineExpose({
   remove,
   busy,
   dirty,
+  status: saving.status,
+  error: saving.error,
   editing,
   oauth,
   submitLabel,

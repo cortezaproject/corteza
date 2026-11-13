@@ -213,13 +213,15 @@ export const stageSummary = (capabilities, stage) => ({
   own: overridesOf(capabilities, stage).length,
 })
 
-const normalise = capabilities =>
-  Object.keys(capabilities || {})
-    .sort()
-    .map(k => [k, sortCaps(capabilities[k])])
+// Capabilities as a save compares them: areas and their caps in order.
+export const capabilityKey = capabilities =>
+  JSON.stringify(
+    Object.keys(capabilities || {})
+      .sort()
+      .map(k => [k, sortCaps(capabilities[k])]),
+  )
 
-export const sameCapabilities = (a, b) =>
-  JSON.stringify(normalise(a)) === JSON.stringify(normalise(b))
+export const sameCapabilities = (a, b) => capabilityKey(a) === capabilityKey(b)
 
 // People assigned on the project; the implicit role's holders are not counted.
 export const holderCount = roles =>

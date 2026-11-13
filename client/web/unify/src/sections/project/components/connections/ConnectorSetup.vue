@@ -13,6 +13,7 @@
       :dirty="!!formRef?.dirty"
       :status="headerStatus"
       :saved-at="savedAt"
+      :error="formRef?.error"
       :deletable="!!form && !!formRef?.editing && canEdit"
       :delete-label="$t(`${BASE}.delete`)"
       @back="goBack"
@@ -269,6 +270,7 @@ const headerSubtitle = computed(() => (form.value ? connectorLine.value : provid
 
 const headerStatus = computed(() => {
   if (['save', 'connect'].includes(formRef.value?.busy)) return 'saving'
+  if (formRef.value?.status === 'error') return 'error'
   return savedAt.value ? 'saved' : 'idle'
 })
 

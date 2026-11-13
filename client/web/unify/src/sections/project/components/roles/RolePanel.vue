@@ -11,8 +11,9 @@
       savable
       :save-label="$t('project.console.roles.panel.save')"
       save-test-id="role-panel-save"
-      :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
-      :saved-at="savedAt"
+      :status="engine.status.value"
+      :saved-at="engine.savedAt.value"
+      :error="engine.error.value"
       :dirty="dirty"
       @back="$emit('close')"
       @save="save"
@@ -32,7 +33,7 @@
           {{ $t('project.console.roles.customised') }}
         </StatusPill>
         <span
-          v-if="role.updatedAt && !savedAt"
+          v-if="role.updatedAt && !engine.savedAt.value"
           class="text-xs text-muted-color whitespace-nowrap"
           data-test-id="role-panel-updated"
         >
@@ -122,13 +123,14 @@ import { computed, inject, ref, watch } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../composables/useRoleText'
-import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { usePaneForm } from '../../composables/usePaneForm'
 import {
   CAP_ICON,
   CAPS,
   resetSection,
   roleBlurbKey,
   roleLook,
+  capabilityKey,
   sameCapabilities,
   capEverywhere,
   setCapEverywhere,
@@ -168,23 +170,11 @@ const words = useRoleText()
 const clone = v => JSON.parse(JSON.stringify(v))
 const { roleName, capName } = words
 
-const saving = ref(false)
-const savedAt = ref(null)
 const open = ref([])
-
-// The role as edited here, kept until Save; going back drops it.
-const holders = ref([])
-const capabilities = ref({})
 
 watch(
   () => props.role?.role,
-  () => {
-    open.value = []
-    savedAt.value = null
-    holders.value = [...(props.role?.userIDs || [])]
-    capabilities.value = clone(props.role?.capabilities || {})
-  },
-  { immediate: true },
+  () => (open.value = []),
 )
 
 const look = computed(() => roleLook(props.role?.role))
@@ -200,6 +190,42 @@ const canEditMatrix = computed(
     !!flowByKey(FLOW)?.available({ project: props.project, editable: props.editable }),
 )
 
+// The role as edited here, its holders and its matrix, kept until Save; going
+// back drops it.
+const {
+  form,
+  saving: engine,
+  save,
+  dirty,
+} = usePaneForm({
+  item: () => props.role,
+  id: r => r?.role,
+  toForm: r => ({
+    holders: [...(r?.userIDs || [])],
+    capabilities: clone(r?.capabilities || {}),
+  }),
+  snapshot: f => JSON.stringify([[...f.holders].sort(), capabilityKey(f.capabilities)]),
+  write: async () => {
+    const { role } = props.role
+    for (const id of added.value) await store.addMember(props.project, id, role)
+    for (const id of removed.value) await store.removeMember(props.project, id, role)
+    if (matrixChanged.value) await store.updateRole(props.project, role, capabilities.value)
+    return props.role
+  },
+  editable: computed(() => canEditMembers.value || canEditMatrix.value),
+  onError: err => $toast?.toastErrorHandler(t('project.console.roles.panel.saveFailed'))(err),
+})
+
+const holders = computed({
+  get: () => form.holders,
+  set: v => (form.holders = v),
+})
+const capabilities = computed({
+  get: () => form.capabilities,
+  set: v => (form.capabilities = v),
+})
+const saving = computed(() => engine.status.value === 'saving')
+
 const added = computed(() => holders.value.filter(id => !props.role?.userIDs.includes(id)))
 const removed = computed(() =>
   (props.role?.userIDs || []).filter(id => !holders.value.includes(id)),
@@ -207,10 +233,6 @@ const removed = computed(() =>
 const matrixChanged = computed(
   () => !!props.role && !sameCapabilities(capabilities.value, props.role.capabilities),
 )
-const dirty = computed(() => !!added.value.length || !!removed.value.length || matrixChanged.value)
-
-useUnsavedGuard(dirty)
-
 const rows = computed(() => permRows(words, t, capabilities.value, open.value))
 
 const nobodyText = computed(() =>
@@ -268,19 +290,4 @@ const bulk = cap => {
 }
 
 const reset = area => (capabilities.value = resetSection(capabilities.value, area))
-
-const save = async () => {
-  saving.value = true
-  const { role } = props.role
-  try {
-    for (const id of added.value) await store.addMember(props.project, id, role)
-    for (const id of removed.value) await store.removeMember(props.project, id, role)
-    if (matrixChanged.value) await store.updateRole(props.project, role, capabilities.value)
-    savedAt.value = new Date()
-  } catch (err) {
-    $toast?.toastErrorHandler(t('project.console.roles.panel.saveFailed'))(err)
-  } finally {
-    saving.value = false
-  }
-}
 </script>
