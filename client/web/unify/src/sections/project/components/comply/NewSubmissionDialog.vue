@@ -35,19 +35,12 @@
             <CEntityLabel
               class="flex-1"
               :title="o.name"
+              :subtitle="o.art"
               :icon="obligationIcon(o)"
               :hue="obligationHue(o)"
               :tile="o.key === draft.obligation ? 'solid' : 'soft'"
               :lift="o.key !== draft.obligation"
-            >
-              <template #subtitle>
-                <span class="flex flex-wrap items-center gap-1.5 mt-1">
-                  <span :class="LEGAL_REF_OUTLINE">{{ o.art }}</span>
-                  <CTypeChip>{{ o.role }}</CTypeChip>
-                  <CPill :tone="riskTone(o.risk)" variant="outline">{{ o.risk }}</CPill>
-                </span>
-              </template>
-            </CEntityLabel>
+            />
             <i
               class="pi text-sm mt-1"
               :class="
@@ -171,9 +164,9 @@ import { useComplyWords } from '../../composables/useComplyWords'
 import { components } from '@planetcrust/human-vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LEGAL_REF_OUTLINE, obligationHue, obligationIcon, riskTone } from '../../config/comply'
+import { obligationHue, obligationIcon } from '../../config/comply'
 
-const { CDialog, CEntityLabel, CInputDateTime, CInputSelect, CPill, CTypeChip } = components
+const { CDialog, CEntityLabel, CInputDateTime, CInputSelect } = components
 
 // What a new submission is generated for: one obligation, for one AI system
 // at one version, with what it covers and when it is due. The rest is read

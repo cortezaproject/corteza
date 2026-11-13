@@ -292,8 +292,4 @@ export const advanceNote = status =>
 
 // A legal reference ("Art. 11 · Annex IV"), set as a dense identifier.
 export const LEGAL_REF =
-  'inline-flex items-center rounded-md bg-emphasis px-2 py-0.5 font-mono text-xs text-muted-color whitespace-normal break-words'
-
-// The same reference, outlined, for a row whose own background is bg-emphasis.
-export const LEGAL_REF_OUTLINE =
   'inline-flex items-center rounded-md border border-surface px-2 py-0.5 font-mono text-xs text-muted-color whitespace-normal break-words'

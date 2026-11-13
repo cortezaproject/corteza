@@ -28,15 +28,18 @@
     <div v-else class="flex flex-col gap-3" data-test-id="comply-obl-list">
       <CPanel v-for="o in shown" :key="o.key" :data-test-id="`comply-obl-${o.key}`">
         <div class="flex flex-wrap items-start gap-3">
-          <CIconTile :icon="obligationIcon(o)" :hue="obligationHue(o)" />
-          <div class="flex-[1_1_420px] min-w-0 flex flex-col gap-1.5">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-item-title">{{ o.name }}</span>
-              <span :class="LEGAL_REF">{{ o.art }}</span>
-              <CTypeChip>{{ o.role }}</CTypeChip>
-              <CPill :tone="riskTone(o.risk)">{{ o.risk }}</CPill>
-            </div>
+          <div class="flex-[1_1_420px] min-w-0 flex flex-col gap-2">
+            <CEntityLabel
+              :title="o.name"
+              :subtitle="o.art"
+              :icon="obligationIcon(o)"
+              :hue="obligationHue(o)"
+            />
             <p class="text-description">{{ o.blurb }}</p>
+            <span class="flex flex-wrap items-center gap-1.5">
+              <CTypeChip>{{ o.role }}</CTypeChip>
+              <CPill :tone="riskTone(o.risk)" variant="outline">{{ o.risk }}</CPill>
+            </span>
             <p class="text-caption">{{ o.recipient }} · {{ o.cadence }}</p>
           </div>
           <div class="flex-[0_0_260px] min-w-[220px] flex flex-col items-start gap-2">
@@ -83,20 +86,13 @@ import { useComplyWords } from '../../composables/useComplyWords'
 import { components } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  LEGAL_REF,
-  latestOf,
-  obligationHue,
-  obligationIcon,
-  riskTone,
-  roleMatches,
-} from '../../config/comply'
+import { latestOf, obligationHue, obligationIcon, riskTone, roleMatches } from '../../config/comply'
 import { blankFilter, textMatches } from '../../config/registerFilters'
 import { formatDay } from '../../utils/time'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
-const { CCardGrid, CEmptyState, CIconTile, CPanel, CPill, CTypeChip } = components
+const { CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTypeChip } = components
 
 // Every obligation the regime can place on the project, in either role and
 // at every risk tier, whether or not this project has generated it yet: what
