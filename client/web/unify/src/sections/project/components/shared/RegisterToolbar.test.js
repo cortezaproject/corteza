@@ -292,7 +292,7 @@ describe('RegisterToolbar', () => {
     expect(tools.get('[data-test-id="reg-filter-status-draft"]').attributes('aria-checked')).toBe(
       'true',
     )
-    expect(tools.get('[data-test-id="reg-filter-status-active"]').text()).toContain('1')
+    expect(tools.get('[data-test-id="reg-filter-status-active"]').text()).toBe('Active')
     expect(wrapper.find('[data-test-id="reg-chip-status"]').exists()).toBe(false)
     expect(wrapper.find('[data-test-id="reg-chip-kind"]').exists()).toBe(true)
 
@@ -310,5 +310,27 @@ describe('RegisterToolbar', () => {
     )
     expect(wrapper.find('[data-test-id="reg-filter"]').exists()).toBe(false)
     expect(wrapper.find('[data-test-id="reg-filter-status-all"]').exists()).toBe(true)
+  })
+
+  it('shows a quick spec without All as its options alone', () => {
+    const wrapper = mountBar(
+      { tab: 'open' },
+      {
+        filters: [
+          {
+            key: 'tab',
+            quick: true,
+            options: [
+              { value: 'open', label: 'Open' },
+              { value: 'resolved', label: 'Resolved' },
+            ],
+          },
+        ],
+      },
+    )
+    expect(wrapper.find('[data-test-id="reg-filter-tab-all"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test-id="reg-filter-tab-open"]').attributes('aria-checked')).toBe(
+      'true',
+    )
   })
 })

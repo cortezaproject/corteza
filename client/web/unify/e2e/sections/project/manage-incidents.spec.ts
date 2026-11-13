@@ -202,13 +202,13 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
 
     await byTestId(page, 'panel-back').click()
     await expect(byTestId(page, 'requests-empty')).toBeVisible()
-    await byTestId(page, 'requests-tab-resolved').click()
+    await byTestId(page, 'requests-filter-tab-resolved').click()
     await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)
     await expect(byTestId(page, `requests-status-${requestID}`)).toHaveText('Resolved')
 
     await byTestId(page, 'section-my').click()
-    await expect(byTestId(page, 'requests-tab-unassigned')).toHaveCount(0)
-    await byTestId(page, 'requests-tab-resolved').click()
+    await expect(byTestId(page, 'requests-filter-tab-unassigned')).toHaveCount(0)
+    await byTestId(page, 'requests-filter-tab-resolved').click()
     await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)
 
     await byTestId(page, 'view-list').click()

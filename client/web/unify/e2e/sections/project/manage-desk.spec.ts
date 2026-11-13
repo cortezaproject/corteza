@@ -257,7 +257,7 @@ test.describe.serial('the service desk', () => {
         assigneeID: userIDs[0],
       })
 
-    await byTestId(page, 'requests-tab-unassigned').click()
+    await byTestId(page, 'requests-filter-tab-unassigned').click()
     await expect(byTestId(page, 'requests-empty')).toContainText(
       'Everything open here has somebody',
     )
@@ -301,8 +301,11 @@ test.describe.serial('the service desk', () => {
 
     await page.goto(desk(v2))
     await expect(byTestId(page, `approval-card-${v2Request}`)).toBeVisible()
-    await byTestId(page, 'approvals-scope-all').click()
-    await expect(byTestId(page, 'approvals-scope-all')).toHaveAttribute('aria-checked', 'true')
+    await byTestId(page, 'approvals-filter-scope-all').click()
+    await expect(byTestId(page, 'approvals-filter-scope-all')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
     await expect(byTestId(page, `approval-card-${v1Request}`)).toHaveCount(0)
 
     await byTestId(page, 'view-list').click()
@@ -313,7 +316,7 @@ test.describe.serial('the service desk', () => {
     )
 
     await page.goto(desk(projectID))
-    await byTestId(page, 'approvals-scope-all').click()
+    await byTestId(page, 'approvals-filter-scope-all').click()
     await expect(byTestId(page, `approval-row-${v1Request}`)).toBeVisible()
     await expect(byTestId(page, `approval-row-${v2Request}`)).toHaveCount(0)
     await expect(byTestId(page, `approval-row-${v1Request}-role-governance-owner`)).toContainText(
@@ -321,9 +324,9 @@ test.describe.serial('the service desk', () => {
     )
     await expect(byTestId(page, `approval-decision-${v1Request}`)).toHaveCount(0)
 
-    await byTestId(page, 'approvals-scope-wait').click()
+    await byTestId(page, 'approvals-filter-scope-wait').click()
     await expect(byTestId(page, 'approvals-empty')).toContainText('Nothing is waiting on you')
-    await byTestId(page, 'approvals-scope-all').click()
+    await byTestId(page, 'approvals-filter-scope-all').click()
 
     await byTestId(page, 'approvals-filter').click()
     await byTestId(page, 'approvals-filter-from').locator('input').fill('12/31/2099')

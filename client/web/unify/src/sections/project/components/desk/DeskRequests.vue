@@ -86,13 +86,6 @@
             test-id="board-group"
           />
         </span>
-        <CSegmented
-          v-else
-          v-model="tab"
-          :options="tabs"
-          option-value="key"
-          test-id="requests-tab"
-        />
       </template>
     </RegisterToolbar>
     <CEmptyState v-if="benchClosed" data-test-id="requests-in-desk">
@@ -717,27 +710,31 @@ const onSaved = (saved, created) => {
 // --- list ---------------------------------------------------------------------
 
 const query = ref('')
-const tab = ref('open')
 const tabs = computed(() =>
   deskTabs(isWorkView.value && !isTeamView.value, isHotView.value || isTriageView.value).map(
     key => ({
-      key,
+      value: key,
       label: t(`${T}.tabs.${key}`),
       count: listed.value.filter(r => inTab(key, r)).length,
     }),
   ),
 )
-// The Filter popover: where a request's running clock stands.
+// The tab switch beside Filter, off on the board; the Filter popover: where a
+// request's running clock stands.
 const SLA_STATES = ['near', 'breached', 'paused']
-const filter = ref({ sla: '' })
-const filterSpecs = computed(() => [
-  {
-    key: 'sla',
-    label: t(`${D}.slaFilter.label`),
-    all: t(`${D}.slaFilter.all`),
-    options: SLA_STATES.map(value => ({ value, label: t(`${D}.slaFilter.${value}`) })),
-  },
-])
+const filter = ref({ tab: 'open', sla: '' })
+const tab = computed(() => filter.value.tab)
+const filterSpecs = computed(() =>
+  [
+    !isBoard.value && { key: 'tab', quick: true, options: tabs.value },
+    {
+      key: 'sla',
+      label: t(`${D}.slaFilter.label`),
+      all: t(`${D}.slaFilter.all`),
+      options: SLA_STATES.map(value => ({ value, label: t(`${D}.slaFilter.${value}`) })),
+    },
+  ].filter(Boolean),
+)
 const slaMatches = r =>
   !filter.value.sla || activeClock(r, now.value, store.deskWarn)?.state === filter.value.sla
 

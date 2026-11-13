@@ -19,16 +19,7 @@
       :filters="filterSpecs"
       :search-placeholder="$t(`${INBOX}.search`)"
       test-id="approvals"
-    >
-      <template #actions>
-        <CSegmented
-          option-value="key"
-          v-model="scope"
-          :options="scopeOptions"
-          test-id="approvals-scope"
-        />
-      </template>
-    </RegisterToolbar>
+    />
 
     <div
       v-if="project"
@@ -54,7 +45,10 @@
 
     <CEmptyState v-else-if="!shown.length" data-test-id="approvals-empty">
       <span v-if="items.length" class="flex flex-col items-center gap-1">
-        <i v-if="scope === 'wait'" :class="['pi pi-check-circle text-lg', hue('green').text]" />
+        <i
+          v-if="filter.scope === 'wait'"
+          :class="['pi pi-check-circle text-lg', hue('green').text]"
+        />
         <span class="font-semibold text-color">{{ emptyText.title }}</span>
         <span class="whitespace-normal break-words">{{ emptyText.sub }}</span>
       </span>
@@ -272,8 +266,7 @@ const ICON = {
   closed: 'pi pi-minus-circle',
 }
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CSegmented, CTypeChip } =
-  components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTypeChip } = components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
 const loadDesk = useDeskSettingsLoad()
@@ -337,29 +330,37 @@ const counts = computed(() =>
   ),
 )
 
+// The search, and the filters: the scope switch first, then the popover's.
+const query = ref('')
+const filter = ref({
+  scope: 'all',
+  gate: '',
+  version: '',
+  status: '',
+  window: '',
+  from: '',
+  to: '',
+})
+
 // Opening on what waits on this person, when anything does, once loaded.
-const scope = ref('all')
 let scopePicked = false
 watch(
   () => [loading.value, counts.value.wait],
   ([busy, waiting]) => {
     if (busy || scopePicked) return
     scopePicked = true
-    if (waiting) scope.value = 'wait'
+    if (waiting) filter.value = { ...filter.value, scope: 'wait' }
   },
   { immediate: true },
 )
 
 const scopeOptions = computed(() =>
   SCOPES.map(key => ({
-    key,
+    value: key,
     label: t(`${INBOX}.scopes.${key}`),
     count: counts.value[key],
   })),
 )
-
-const query = ref('')
-const filter = ref({ gate: '', version: '', status: '', window: '', from: '', to: '' })
 
 const uniq = list => list.filter((v, i) => list.indexOf(v) === i)
 
@@ -368,6 +369,7 @@ const deskPicksVersion = inject('deskPicksVersion', false)
 
 const filterSpecs = computed(() =>
   [
+    { key: 'scope', quick: true, options: scopeOptions.value },
     {
       key: 'gate',
       label: t(`${INBOX}.columns.gate`),
@@ -417,7 +419,7 @@ const filterSpecs = computed(() =>
 )
 
 const scoped = computed(() =>
-  items.value.filter(r => inScope(r, scope.value, store.currentUserID, meOf(r))),
+  items.value.filter(r => inScope(r, filter.value.scope, store.currentUserID, meOf(r))),
 )
 
 const shown = computed(() =>
@@ -482,7 +484,7 @@ const subOf = r => {
 }
 
 const emptyText = computed(() => {
-  const key = scope.value === 'wait' ? 'wait' : 'other'
+  const key = filter.value.scope === 'wait' ? 'wait' : 'other'
   return { title: t(`${INBOX}.none.${key}.title`), sub: t(`${INBOX}.none.${key}.sub`) }
 })
 

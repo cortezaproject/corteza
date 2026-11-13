@@ -22,7 +22,7 @@
           <div v-for="f in quick" :key="f.key" class="w-full sm:w-auto max-w-full overflow-x-auto">
             <CSegmented
               :model-value="filter[f.key] || ''"
-              :options="radioChoices(f)"
+              :options="quickChoices(f)"
               :aria-label="f.label"
               :test-id="`${testId}-filter-${f.key}`"
               @update:model-value="set(f.key, $event)"
@@ -170,8 +170,8 @@ import IconSelect from './IconSelect.vue'
 // Filter popover, any `tools` (a refresh) and the search on the right; the
 // set filters as removable chips underneath, with Reset, on a row that exists
 // only while a filter is set. A spec marked `quick` is a segmented switch
-// beside the Filter button instead: All and its options, never a chip, and
-// left alone by Reset. `filters` are specs as
+// beside the Filter button instead: All, when it names one, and its options,
+// without counts; never a chip, and left alone by Reset. `filters` are specs as
 // config/registerFilters.js describes; an option shows its `icon` and
 // `count` when it has them. A radio spec lists its `all` choice, then its
 // options; a multiple `checkbox` spec lists its options as checkboxes, and a
@@ -207,6 +207,10 @@ const radioChoices = spec => [
   { value: '', label: spec.all, icon: spec.allIcon, count: spec.allCount },
   ...spec.options,
 ]
+
+// A quick spec's choices: All when it names one, then its options, uncounted.
+const quickChoices = spec =>
+  (spec.all ? radioChoices(spec) : spec.options).map(({ count: _count, ...o }) => o)
 
 // The `all` radio's value: PrimeVue drops an empty string as a radio's
 // initial model, which would leave `all` unchecked when the panel opens.
