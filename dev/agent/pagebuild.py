@@ -163,6 +163,7 @@ def build_blocks(spec_blocks, modules, charts):
                 "blockID": str(i + 1),
                 "kind": b["kind"],
                 "title": b.get("title", ""),
+                "description": b.get("description", ""),
                 "xywh": b["xywh"],
                 "style": b.get("style", {}),
                 "options": resolve_refs(b.get("options", {}), modules, charts),
