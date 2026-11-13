@@ -139,7 +139,7 @@ export class ModuleField {
   }
 
   clone(): ModuleField {
-    return new ModuleField(JSON.parse(JSON.stringify(this)))
+    return new (this.constructor as typeof ModuleField)(JSON.parse(JSON.stringify(this)))
   }
 
   public apply(f?: Partial<ModuleField>): void {

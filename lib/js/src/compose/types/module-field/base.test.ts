@@ -3,6 +3,7 @@ import { ModuleField } from './base'
 import { ModuleFieldMaker } from './index'
 import { Module } from '../module'
 import { ModuleFieldBool } from './bool'
+import { ModuleFieldString } from './string'
 import { NoID } from '../../../cast'
 
 describe('check module field casting', () => {
@@ -55,5 +56,14 @@ describe('uniqueness option', () => {
     expect(ModuleFieldMaker({ name: 'code', kind: 'String' }).options).to.not.have.property(
       'isUnique',
     )
+  })
+})
+
+describe('field clone', () => {
+  it('keeps the kind and its own options', () => {
+    const f = new ModuleFieldString({ name: 'notes', options: { multiLine: true } })
+    const c = f.clone()
+    expect(c).to.be.instanceOf(ModuleFieldString)
+    expect((c as ModuleFieldString).options.multiLine).to.equal(true)
   })
 })
