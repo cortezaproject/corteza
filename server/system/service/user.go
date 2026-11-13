@@ -594,6 +594,10 @@ func (svc *user) onUpdate(ctx context.Context, s store.Storer, upd, res *types.U
 		return UserErrNotAllowedToUpdateSystem()
 	}
 
+	if upd.Meta != nil {
+		upd.Meta.KeepUnsent(res.Meta)
+	}
+
 	if !svc.ac.CanUpdateUser(ctx, res) {
 		if upd.ID != internalAuth.GetIdentityFromContext(ctx).Identity() {
 			return UserErrNotAllowedToUpdate()

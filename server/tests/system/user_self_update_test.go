@@ -207,3 +207,66 @@ func TestUserSelfUpdateKeepsSecurityPolicy(t *testing.T) {
 
 	h.a.False(stored().Meta.SecurityPolicy.MFA.EnforcedEmailOTP)
 }
+
+// A save from the webapp's session copy of the user, as the theme toggle,
+// onboarding and the own-home pick send it, changes what it carries and keeps
+// the meta it leaves out, for an admin as for anyone
+func TestUserSelfUpdateFromSessionKeepsMeta(t *testing.T) {
+	for name, admin := range map[string]bool{"self": false, "admin": true} {
+		t.Run(name, func(t *testing.T) {
+			h := newHelper(t)
+			h.clearUsers()
+			h.cUser.Meta = &types.UserMeta{AvatarColor: "#123456", AvatarBgColor: "#abcdef", MentionEmailsOff: true, Theme: "light"}
+			h.cUser.Meta.SecurityPolicy.MFA.EnforcedTOTP = true
+			h.cUser.Meta.SecurityPolicy.MFA.EnforcedEmailOTP = true
+			h.storeCurrentUser()
+			if admin {
+				helpers.AllowMe(h, types.UserRbacResource(0), "update")
+			}
+
+			h.apiInit().
+				Put(fmt.Sprintf("/users/%d", h.cUser.ID)).
+				Header("Accept", "application/json").
+				JSON(fmt.Sprintf(`{"userID":"%d","email":%q,"handle":%q,"name":"Self","meta":{"preferredLanguage":"en","avatarID":"0","theme":"dark"}}`, h.cUser.ID, h.cUser.Email, h.cUser.Handle)).
+				Expect(t).
+				Status(http.StatusOK).
+				Assert(helpers.AssertNoErrors).
+				End()
+
+			u, err := store.LookupUserByID(context.Background(), service.DefaultStore, h.cUser.ID)
+			h.noError(err)
+			h.a.Equal("dark", u.Meta.Theme, "the theme is saved")
+			h.a.True(u.Meta.SecurityPolicy.MFA.EnforcedTOTP, "TOTP stays enforced")
+			h.a.True(u.Meta.SecurityPolicy.MFA.EnforcedEmailOTP, "email OTP stays enforced")
+			h.a.True(u.Meta.MentionEmailsOff, "mention emails stay off")
+			h.a.Equal("#123456", u.Meta.AvatarColor, "the avatar colour stays")
+			h.a.Equal("#abcdef", u.Meta.AvatarBgColor, "the avatar background stays")
+		})
+	}
+}
+
+// What a save does send still applies, false included: an admin turns
+// multi-factor enforcement off, a user turns mention emails back on
+func TestUserUpdateAppliesSentMeta(t *testing.T) {
+	h := newHelper(t)
+	h.clearUsers()
+	h.cUser.Meta = &types.UserMeta{MentionEmailsOff: true, Theme: "light"}
+	h.cUser.Meta.SecurityPolicy.MFA.EnforcedTOTP = true
+	h.storeCurrentUser()
+	helpers.AllowMe(h, types.UserRbacResource(0), "update")
+
+	h.apiInit().
+		Put(fmt.Sprintf("/users/%d", h.cUser.ID)).
+		Header("Accept", "application/json").
+		JSON(fmt.Sprintf(`{"email":%q,"handle":%q,"name":"Self","meta":{"mentionEmailsOff":false,"securityPolicy":{"mfa":{"enforcedTOTP":false,"enforcedEmailOTP":false}}}}`, h.cUser.Email, h.cUser.Handle)).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	u, err := store.LookupUserByID(context.Background(), service.DefaultStore, h.cUser.ID)
+	h.noError(err)
+	h.a.False(u.Meta.SecurityPolicy.MFA.EnforcedTOTP, "the admin turned TOTP off")
+	h.a.False(u.Meta.MentionEmailsOff, "mention emails are back on")
+	h.a.Equal("light", u.Meta.Theme, "and the theme, not sent, stays")
+}

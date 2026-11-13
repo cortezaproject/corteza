@@ -82,6 +82,9 @@ type (
 				//StrictTOTP bool `json:"strictTOTP"`
 			} `json:"mfa"`
 		} `json:"securityPolicy"`
+
+		// The top-level keys a request sent, when decoded from one
+		sent map[string]bool
 	}
 
 	UserFilter struct {
@@ -183,8 +186,60 @@ type UserOnboarding struct {
 	ChecklistShownAt *time.Time `json:"checklistShownAt,omitempty"`
 }
 
-func (meta *UserMeta) Scan(src any) error           { return sql.ParseJSON(src, meta) }
 func (meta *UserMeta) Value() (driver.Value, error) { return json.Marshal(meta) }
+
+func (meta *UserMeta) Scan(src any) error {
+	err := sql.ParseJSON(src, meta)
+	meta.sent = nil
+	return err
+}
+
+func (meta *UserMeta) UnmarshalJSON(b []byte) error {
+	type plain UserMeta
+	var (
+		aux  plain
+		keys map[string]json.RawMessage
+	)
+
+	if err := json.Unmarshal(b, &aux); err != nil {
+		return err
+	}
+	if err := json.Unmarshal(b, &keys); err != nil {
+		return err
+	}
+
+	*meta = UserMeta(aux)
+	meta.sent = make(map[string]bool, len(keys))
+	for k := range keys {
+		meta.sent[k] = true
+	}
+	return nil
+}
+
+// KeepUnsent takes every field a decoded request left out from the stored
+// meta; meta not decoded from a request is left as it is
+func (meta *UserMeta) KeepUnsent(stored *UserMeta) {
+	if meta.sent == nil || stored == nil {
+		return
+	}
+
+	keep := func(key string, copy func()) {
+		if !meta.sent[key] {
+			copy()
+		}
+	}
+
+	keep("avatarID", func() { meta.AvatarID = stored.AvatarID })
+	keep("avatarKind", func() { meta.AvatarKind = stored.AvatarKind })
+	keep("avatarColor", func() { meta.AvatarColor = stored.AvatarColor })
+	keep("avatarBgColor", func() { meta.AvatarBgColor = stored.AvatarBgColor })
+	keep("preferredLanguage", func() { meta.PreferredLanguage = stored.PreferredLanguage })
+	keep("theme", func() { meta.Theme = stored.Theme })
+	keep("mentionEmailsOff", func() { meta.MentionEmailsOff = stored.MentionEmailsOff })
+	keep("homeApplicationID", func() { meta.HomeApplicationID = stored.HomeApplicationID })
+	keep("onboarding", func() { meta.Onboarding = stored.Onboarding })
+	keep("securityPolicy", func() { meta.SecurityPolicy = stored.SecurityPolicy })
+}
 
 func ParseUserMeta(ss []string) (p *UserMeta, err error) {
 	p = &UserMeta{}
