@@ -204,7 +204,7 @@ drive('a new platform user is created with the privacy notice accepted', async p
   check(
     'recording on their behalf names the version',
     (await text(page, toggle)).includes(
-      'Only for an acceptance of version 1 given outside the application',
+      'Only for an acknowledgement of version 1 given outside the application',
     ),
   )
   await page.raw.locator(toggle).click()
@@ -242,11 +242,11 @@ drive('a new platform user is created with the privacy notice accepted', async p
   check(
     'the version and date show',
     (await text(page, inCard(S.newUser, 'privacy-text'))) ===
-      `Accepted v1 on ${await dayOf(page, notice?.acceptedAt)}`,
+      `Acknowledged v1 on ${await dayOf(page, notice?.acceptedAt)}`,
   )
   check(
     'counts line',
-    (await text(page, tid('eu-counts'))) === '2 end-users · 1 accepted the current notice (v1)',
+    (await text(page, tid('eu-counts'))) === '2 end-users · 1 acknowledged the current notice (v1)',
   )
   await shot(page, '03-cards')
 })
@@ -290,7 +290,7 @@ drive('edit opens clean and saves roles and the privacy notice', async page => {
     await textIs(
       page,
       inCard(KB.id, 'privacy-text'),
-      `Accepted v1 on ${await dayOf(page, notice?.acceptedAt)}`,
+      `Acknowledged v1 on ${await dayOf(page, notice?.acceptedAt)}`,
     ),
   )
 
@@ -298,7 +298,7 @@ drive('edit opens clean and saves roles and the privacy notice', async page => {
   await still(page)
   check(
     'reopened, it says they accepted and nothing is left to record',
-    (await text(page, tid('eu-panel-privacy-accepted'))).startsWith('Accepted v1 on') &&
+    (await text(page, tid('eu-panel-privacy-accepted'))).startsWith('Acknowledged v1 on') &&
       !(await count(page, toggle)),
   )
   await back(page)
@@ -313,7 +313,7 @@ drive('the list view shows the same people', async page => {
   check('row roles', (await text(page, `${row} ${tid('eu-row-roles')}`)) === 'Field agent')
   check(
     'row privacy',
-    (await text(page, `${row} ${tid('eu-row-privacy')}`)).startsWith('Accepted v1 on'),
+    (await text(page, `${row} ${tid('eu-row-privacy')}`)).startsWith('Acknowledged v1 on'),
   )
   check(
     'one three-dot menu, no separate edit, remove or act as: the row opens the user',

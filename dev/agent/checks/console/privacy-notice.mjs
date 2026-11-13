@@ -4,7 +4,7 @@
 // end-user holding it. An admin writes and publishes v1 in Policies and
 // Risk › Privacy Notice, which Govern shows too and Build › End-users no
 // longer does; the end-user opens the namespace, is held at the notice, declines, then
-// accepts and reaches the records; the admin sees "Accepted v1". Publishing
+// accepts and reaches the records; the admin sees "Acknowledged v1". Publishing
 // v2 asks the end-user again. An acceptance of v3 recorded on their behalf
 // lets them straight in, and a builder is never asked. The notice is written
 // in Markdown and shown formatted, with any HTML that would run removed; a
@@ -365,11 +365,17 @@ drive('the admin writes and publishes v1 from Policies and Risk', async page => 
   await openUsers(page)
   check(
     'the end-user has to accept it',
-    await textIs(page, inCard(S.userID, 'privacy-text'), "Hasn't accepted the current notice (v1)"),
+    await textIs(
+      page,
+      inCard(S.userID, 'privacy-text'),
+      "Hasn't acknowledged the current notice (v1)",
+    ),
   )
   check(
     'the filter offers who still has to accept',
-    (await filterOptions(page, 'eu')).includes('Needs to accept the current notice 1'),
+    (await filterOptions(page, 'eu')).includes(
+      'Needs to read and acknowledge the current notice 1',
+    ),
   )
   await shot(page, '01-published-v1')
 })
@@ -443,11 +449,11 @@ drive(
 drive('the admin sees the acceptance and the filter drops Needs to accept', async page => {
   await page.open(usersURL(), { until: tid(`eu-card-${S.userID}`) })
   check(
-    'Accepted v1 on the day',
+    'Acknowledged v1 on the day',
     await textIs(
       page,
       inCard(S.userID, 'privacy-text'),
-      `Accepted v1 on ${await dayOf(page, S.v1At)}`,
+      `Acknowledged v1 on ${await dayOf(page, S.v1At)}`,
     ),
   )
   check('one line on the card', (await oneLineFooter(page)) === true)
@@ -455,21 +461,21 @@ drive('the admin sees the acceptance and the filter drops Needs to accept', asyn
   check(
     'the panel says they accepted it themselves',
     (await text(page, tid('eu-panel-privacy-detail'))) ===
-      'Accepted by themselves in the application',
+      'Acknowledged by themselves in the application',
   )
   await page.click(tid('eu-back'), { until: tid('eu-register') })
   const options = await filterOptions(page, 'eu')
   check(
     'the filter no longer offers Needs to accept: nobody does',
-    !options.some(o => o.startsWith('Needs to accept')) &&
-      options.includes('Accepted the current notice 1'),
+    !options.some(o => o.startsWith('Needs to read and acknowledge')) &&
+      options.includes('Acknowledged the current notice 1'),
     options.join(' | '),
   )
   await shot(page, '04-accepted-v1')
   await page.open(noticeURL(), { until: tid('pn-current-accepted') })
   check(
     'the notice counts it',
-    (await text(page, tid('pn-current-accepted'))) === '1 of 1 end-user accepted it',
+    (await text(page, tid('pn-current-accepted'))) === '1 of 1 end-user acknowledged it',
   )
 })
 
@@ -479,14 +485,18 @@ drive('publishing v2 asks the end-user again', async page => {
   await openUsers(page)
   check(
     'the end-user has to accept it',
-    await textIs(page, inCard(S.userID, 'privacy-text'), "Hasn't accepted the current notice (v2)"),
+    await textIs(
+      page,
+      inCard(S.userID, 'privacy-text'),
+      "Hasn't acknowledged the current notice (v2)",
+    ),
   )
   check('still one line on the card', (await oneLineFooter(page)) === true)
   await page.click(inCard(S.userID, 'name'), { until: tid('eu-panel-privacy-last') })
   check(
     'the panel says what they accepted before',
     (await text(page, tid('eu-panel-privacy-last'))) ===
-      `Last accepted v1 on ${await dayOf(page, S.v1At)}`,
+      `Last acknowledged v1 on ${await dayOf(page, S.v1At)}`,
   )
   await shot(page, '05-published-v2')
   await page.click(tid('eu-back'), { until: tid('eu-register') })
@@ -531,7 +541,11 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
   await page.open(usersURL(), { until: tid(`eu-card-${S.userID}`) })
   check(
     'the end-user has to accept v3',
-    await textIs(page, inCard(S.userID, 'privacy-text'), "Hasn't accepted the current notice (v3)"),
+    await textIs(
+      page,
+      inCard(S.userID, 'privacy-text'),
+      "Hasn't acknowledged the current notice (v3)",
+    ),
   )
   await page.click(inCard(S.userID, 'name'), { until: tid('eu-panel-privacy-box') })
   await still(page)
@@ -539,9 +553,9 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
     'the end-user offers to record it on their behalf, for v3',
     (await text(page, tid('eu-panel-privacy-box')))
       .toLowerCase()
-      .includes('record acceptance on their behalf') &&
+      .includes('record acknowledgement on their behalf') &&
       (await text(page, tid('eu-panel-privacy'))).includes(
-        'Only for an acceptance of version 3 given outside the application',
+        'Only for an acknowledgement of version 3 given outside the application',
       ),
   )
   check(
@@ -572,7 +586,7 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
     await textIs(
       page,
       inCard(S.userID, 'privacy-text'),
-      `Accepted v3 on ${await dayOf(page, rec?.acceptedAt)}`,
+      `Acknowledged v3 on ${await dayOf(page, rec?.acceptedAt)}`,
     ),
   )
   check('one line on the card, however it was given', (await oneLineFooter(page)) === true)
