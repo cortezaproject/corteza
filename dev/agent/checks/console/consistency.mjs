@@ -1,8 +1,9 @@
 // The console's registers, held to one shape on a throwaway draft project
 // holding one item of each: the toolbar (create actions left; filter, tools
-// and search right; the shown count under it), cards (solid tile, no count in
-// the corner, no edit, delete, remove or expand control, no version chip but
-// on policies), and list rows (an icon tile first, no unlabelled column).
+// and search right; the counts in the section lead), cards (a tinted tile
+// that fills on hover, no count in the corner, no edit, delete, remove or
+// expand control, no version chip but on policies), and list rows (an icon
+// tile first, no unlabelled column).
 // Risk's New framework tab adds a framework, not a register item.
 // Not walked: Setup's six fixed roles (no search), Pages (a tree), Permissions
 // (a matrix), and Custom apps, whose Unlink stays on the card since the
@@ -63,14 +64,14 @@ const cards = page =>
   page.raw.evaluate(() =>
     [...document.querySelectorAll('[data-test-id$="-grid"] > *')].map(card => {
       const head = card.firstElementChild
-      const tile = head?.firstElementChild
+      const tile = head?.querySelector('[data-icon-tile]')
       const corner = head?.lastElementChild
       const ids = [...card.querySelectorAll('[data-test-id]')].map(e =>
         e.getAttribute('data-test-id'),
       )
       return {
         id: card.getAttribute('data-test-id'),
-        solid: !!tile && tile.className.includes('text-white'),
+        lifts: !!tile && tile.className.includes('group-hover:text-white'),
         corner: corner && corner !== head.children[1] ? corner.textContent.trim() : '',
         ids,
       }
@@ -85,13 +86,16 @@ for (const [section, p, hasCards, hasList] of REGISTERS) {
       'search on the right',
       (await count(page, `${tid(`${p}-toolbar-tools`)} ${tid(`${p}-search`)}`)) === 1,
     )
-    const shown = (await page.text(tid(`${p}-shown`))).trim()
-    check('the shown count under it', /^\d+ of \d+ shown$/.test(shown), shown)
-    check(
-      'no create control outside the toolbar',
-      (await count(page, `${tid(`${p}-register`)} :not(${tid('framework-new')}) > .pi-plus`)) ===
-        (await count(page, `${tid(`${p}-toolbar`)} .pi-plus`)),
+    const counts = (await page.text(tid(`${p}-counts`))).trim()
+    check('the counts in the section lead', /\d/.test(counts), counts)
+    const strayPlus = await page.raw.evaluate(
+      ([register, toolbar, framework]) =>
+        [...(document.querySelector(register)?.querySelectorAll('.pi-plus') || [])].filter(
+          e => !e.closest(toolbar) && !e.closest(framework),
+        ).length,
+      [tid(`${p}-register`), tid(`${p}-toolbar`), tid('framework-new')],
     )
+    check('no create control outside the toolbar', strayPlus === 0, strayPlus)
   })
 
   if (hasCards)
@@ -100,7 +104,7 @@ for (const [section, p, hasCards, hasList] of REGISTERS) {
       const got = await cards(page)
       check('at least one card', got.length >= 1, got.length)
       for (const c of got) {
-        check(`${c.id}: solid tile`, c.solid)
+        check(`${c.id}: a tinted tile that fills on hover`, c.lifts)
         check(`${c.id}: no count in the corner`, !/^(no|\d+) [a-z]+$/i.test(c.corner), c.corner)
         const controls = c.ids.filter(id => /-(edit|delete|remove|toggle)$/.test(id))
         check(`${c.id}: no edit, delete, remove or expand`, !controls.length, controls.join())
