@@ -80,7 +80,6 @@ import TieredMenu from 'primevue/tieredmenu'
 import Toast from 'primevue/toast'
 import ToggleSwitch from 'primevue/toggleswitch'
 import FileUpload from 'primevue/fileupload'
-import Tree from 'primevue/tree'
 import { Tooltip } from '../directives/tooltip'
 
 /**
@@ -145,7 +144,6 @@ export const PrimeVueComponentsPlugin: Plugin = {
     app.component('Toast', Toast)
     app.component('ToggleSwitch', ToggleSwitch)
     app.component('FileUpload', FileUpload)
-    app.component('Tree', Tree)
 
     // Directives
     app.directive('tooltip', Tooltip)
