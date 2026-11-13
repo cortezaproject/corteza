@@ -1,7 +1,8 @@
 // Someone else saves first: CDN, PWA, auth client, external form, risk
-// framework, page details and end-user role each open the conflict dialog on
-// Save instead of failing or overwriting. Overwrite keeps the open change (CDN,
-// end-user role), Reload shows the stored one (PWA).
+// framework, page details, end-user role and privacy notice each open the
+// conflict dialog on Save instead of failing or overwriting. Overwrite keeps
+// the open change (CDN, end-user role, privacy notice), Reload shows the stored
+// one (PWA).
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/save-conflicts.mjs
 //
@@ -180,6 +181,27 @@ const KINDS = [
       call('system_project_role_update', { projectID: projectID(), role: id, name }),
     stored: () => call('system_project_role_lookup', { projectID: projectID() }),
   },
+  {
+    name: 'Privacy notice',
+    make: () => {
+      call('system_project_end_user_notice_update', {
+        projectID: projectID(),
+        title: fresh('Notice'),
+        body: 'We keep your email.',
+      })
+      return projectID()
+    },
+    path: () => `/projects/${projectID()}/context/privacyNotice?notice=edit`,
+    field: 'pn-editor-title',
+    save: 'pn-editor-save',
+    rename: (_, title) =>
+      call('system_project_end_user_notice_update', {
+        projectID: projectID(),
+        title,
+        body: 'We keep your email.',
+      }),
+    stored: () => call('system_project_end_user_notice_lookup', { projectID: projectID() }),
+  },
 ]
 
 const made = {}
@@ -215,24 +237,25 @@ drive('CDN: Overwrite stores the open change', async page => {
   check('the stored name is the open one', JSON.stringify(stored).includes(`Overwrite ${STAMP}`))
 })
 
-drive('End-user role: Overwrite stores the open change', async page => {
-  const kind = KINDS.find(k => k.name === 'End-user role')
-  const id = made[kind.name]
-  await page.open(kind.path(id), { until: tid(kind.field) })
-  await page.fill(tid(kind.field), `Overwrite ${STAMP}`)
-  kind.rename(id, `Theirs again ${STAMP}`)
-  await page.raw.locator(tid(kind.save)).click()
-  check('the conflict dialog opens', await opens(page))
-  await page.raw.locator(tid('save-conflict-overwrite')).click()
-  await page.raw
-    .locator(dialog)
-    .waitFor({ state: 'detached', timeout: 10000 })
-    .catch(() => {})
-  check(
-    'the stored name is the open one',
-    JSON.stringify(kind.stored()).includes(`Overwrite ${STAMP}`),
-  )
-})
+for (const name of ['End-user role', 'Privacy notice'])
+  drive(`${name}: Overwrite stores the open change`, async page => {
+    const kind = KINDS.find(k => k.name === name)
+    const id = made[kind.name]
+    await page.open(kind.path(id), { until: tid(kind.field) })
+    await page.fill(tid(kind.field), `Overwrite ${STAMP}`)
+    kind.rename(id, `Theirs again ${STAMP}`)
+    await page.raw.locator(tid(kind.save)).click()
+    check('the conflict dialog opens', await opens(page))
+    await page.raw.locator(tid('save-conflict-overwrite')).click()
+    await page.raw
+      .locator(dialog)
+      .waitFor({ state: 'detached', timeout: 10000 })
+      .catch(() => {})
+    check(
+      'the stored name is the open one',
+      JSON.stringify(kind.stored()).includes(`Overwrite ${STAMP}`),
+    )
+  })
 
 drive('PWA: Reload shows the stored change', async page => {
   const kind = KINDS[1]
@@ -254,7 +277,7 @@ drive('PWA: Reload shows the stored change', async page => {
   check('the name field shows the stored name', shown)
 })
 
-for (const kind of [KINDS[0], KINDS[5]]) {
+for (const kind of [KINDS[0], KINDS[5], ...KINDS.filter(k => k.name === 'Privacy notice')]) {
   drive(`${kind.name}: two saves in a row both store, with no conflict`, async page => {
     const item = kind.make()
     await page.open(kind.path(item), { until: tid(kind.field) })
@@ -264,8 +287,9 @@ for (const kind of [KINDS[0], KINDS[5]]) {
       await page.raw.waitForTimeout(1500)
       check(`save ${n} opens no conflict`, !(await page.raw.locator(dialog).isVisible()))
     }
-    const stored =
-      kind.name === 'CDN'
+    const stored = kind.stored
+      ? kind.stored()
+      : kind.name === 'CDN'
         ? call('system_project_cdn_lookup', { projectID: projectID() })
         : call('system_project_page_lookup', { projectID: projectID() })
     check('the second name is stored', JSON.stringify(stored).includes(`Twice 2 ${STAMP}`))
