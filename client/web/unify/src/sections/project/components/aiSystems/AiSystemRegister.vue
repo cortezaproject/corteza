@@ -233,9 +233,11 @@
               :label="$t('project.console.aiSystems.fields.endUsers')"
               :description="$t('project.console.aiSystems.fields.endUsersHint')"
             >
-              <InputText
+              <Textarea
                 id="ais-end-users"
                 v-model="draft.expectedEndUsers"
+                rows="2"
+                auto-resize
                 :placeholder="$t('project.console.aiSystems.fields.endUsersPlaceholder')"
                 :disabled="!editable"
                 data-test-id="ais-end-users"
