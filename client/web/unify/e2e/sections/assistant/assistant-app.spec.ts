@@ -89,7 +89,7 @@ test('switched off, the Assistant takes its chat everywhere with it', async ({ p
 
   await page.goto('/agentic/')
   await appReady(page)
-  await expect(page.locator('header')).toBeVisible({ timeout: 20000 })
+  await expect(page.locator('header').first()).toBeVisible({ timeout: 20000 })
   await expect(drawerButton(page)).toHaveCount(0)
 
   await page.goto('/assistant')

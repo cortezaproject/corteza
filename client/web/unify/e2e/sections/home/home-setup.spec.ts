@@ -13,6 +13,9 @@ import { byTestId, expect, test } from '../../fixtures'
 const json = (route: Route, body: unknown) =>
   route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
 
+// A response still being read when a test ends is let go, not thrown.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
+
 async function freshSetup(page: Page) {
   const saved: any[] = []
 
