@@ -2506,10 +2506,7 @@
               "trigger": "item"
             },
             "xAxis": {
-              "type": "category",
-              "axisLabel": {
-                "interval": 0
-              }
+              "type": "category"
             },
             "yAxis": {
               "type": "value",
@@ -4704,10 +4701,7 @@
               "trigger": "item"
             },
             "xAxis": {
-              "type": "category",
-              "axisLabel": {
-                "interval": 0
-              }
+              "type": "category"
             },
             "yAxis": {
               "type": "value",
