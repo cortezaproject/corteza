@@ -23,7 +23,7 @@
             type="button"
             role="radio"
             :aria-checked="o.key === draft.obligation"
-            class="group flex flex-col gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors"
+            class="group flex items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors"
             :class="
               o.key === draft.obligation
                 ? 'border-primary bg-emphasis'
@@ -32,29 +32,30 @@
             :data-test-id="`comply-new-obl-${o.key}`"
             @click="pick(o.key)"
           >
-            <span class="flex items-start gap-3">
-              <CEntityLabel
-                class="flex-1"
-                :title="o.name"
-                :subtitle="o.art"
-                :icon="obligationIcon(o)"
-                :hue="obligationHue(o)"
-                :tile="o.key === draft.obligation ? 'solid' : 'soft'"
-                :lift="o.key !== draft.obligation"
-              />
-              <i
-                class="pi text-sm mt-1"
-                :class="
-                  o.key === draft.obligation
-                    ? 'pi-check-circle text-primary'
-                    : 'pi-circle text-muted-color'
-                "
-              />
-            </span>
-            <span class="flex flex-wrap items-center gap-1.5">
-              <CTypeChip>{{ o.role }}</CTypeChip>
-              <CPill :tone="riskTone(o.risk)">{{ o.risk }}</CPill>
-            </span>
+            <CEntityLabel
+              class="flex-1"
+              :title="o.name"
+              :icon="obligationIcon(o)"
+              :hue="obligationHue(o)"
+              :tile="o.key === draft.obligation ? 'solid' : 'soft'"
+              :lift="o.key !== draft.obligation"
+            >
+              <template #subtitle>
+                <span class="flex flex-wrap items-center gap-1.5 mt-1">
+                  <span :class="LEGAL_REF_OUTLINE">{{ o.art }}</span>
+                  <CTypeChip>{{ o.role }}</CTypeChip>
+                  <CPill :tone="riskTone(o.risk)" variant="outline">{{ o.risk }}</CPill>
+                </span>
+              </template>
+            </CEntityLabel>
+            <i
+              class="pi text-sm mt-1"
+              :class="
+                o.key === draft.obligation
+                  ? 'pi-check-circle text-primary'
+                  : 'pi-circle text-muted-color'
+              "
+            />
           </button>
         </div>
       </div>
@@ -170,7 +171,7 @@ import { useComplyWords } from '../../composables/useComplyWords'
 import { components } from '@planetcrust/human-vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { obligationHue, obligationIcon, riskTone } from '../../config/comply'
+import { LEGAL_REF_OUTLINE, obligationHue, obligationIcon, riskTone } from '../../config/comply'
 
 const { CDialog, CEntityLabel, CInputDateTime, CInputSelect, CPill, CTypeChip } = components
 
