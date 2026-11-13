@@ -6,39 +6,41 @@ imports:
 types:
   Template:
     as: '*types.Template'
-    # meta is a value struct, assigning to it needs to be rerouted
+    # meta is a value struct, assigning to it needs to be rerouted; selecting
+    # it hands gval a typed value so it can descend into template.meta.short
     customFieldAssigner: true
+    customGValSelector: true
     struct:
-      - { name: 'ID',              exprType: 'ID',           goType: 'uint64',     mode: ro, alias: 'templateID'}
-      - { name: 'handle',          exprType: 'Handle',       goType: 'string' }
-      - { name: 'language',        exprType: 'String',       goType: 'string' }
+      - { name: 'ID', exprType: 'ID', goType: 'uint64', mode: ro, alias: 'templateID' }
+      - { name: 'handle', exprType: 'Handle', goType: 'string' }
+      - { name: 'language', exprType: 'String', goType: 'string' }
 
-      - { name: 'type',            exprType: 'DocumentType', goType: 'types.DocumentType' }
-      - { name: 'partial',         exprType: 'Boolean',      goType: 'bool' }
+      - { name: 'type', exprType: 'DocumentType', goType: 'types.DocumentType' }
+      - { name: 'partial', exprType: 'Boolean', goType: 'bool' }
 
-      - { name: 'meta',            exprType: 'TemplateMeta', goType: 'types.TemplateMeta' }
-      - { name: 'template',        exprType: 'String',       goType: 'string' }
-      - { name: 'labels',          exprType: 'LabelValue',           goType: 'map[string]labelTypes.LabelValue' }
+      - { name: 'meta', exprType: 'TemplateMeta', goType: 'types.TemplateMeta' }
+      - { name: 'template', exprType: 'String', goType: 'string' }
+      - { name: 'labels', exprType: 'LabelValue', goType: 'map[string]labelTypes.LabelValue' }
 
-      - { name: 'ownerID',         exprType: 'ID',           goType: 'uint64',     mode: ro}
-      - { name: 'createdAt',       exprType: 'DateTime',     goType: 'time.Time',  mode: ro}
-      - { name: 'updatedAt',       exprType: 'DateTime',     goType: '*time.Time', mode: ro }
-      - { name: 'deletedAt',       exprType: 'DateTime',     goType: '*time.Time', mode: ro }
-      - { name: 'lastUsedAt',      exprType: 'DateTime',     goType: '*time.Time', mode: ro }
+      - { name: 'ownerID', exprType: 'ID', goType: 'uint64', mode: ro }
+      - { name: 'createdAt', exprType: 'DateTime', goType: 'time.Time', mode: ro }
+      - { name: 'updatedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
+      - { name: 'deletedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
+      - { name: 'lastUsedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
   User:
     as: '*types.User'
     struct:
-      - { name: 'ID',              exprType: 'ID',         goType: 'uint64', mode: ro, alias: 'userID' }
-      - { name: 'username',        exprType: 'String',     goType: 'string' }
-      - { name: 'email',           exprType: 'String',     goType: 'string' }
-      - { name: 'name',            exprType: 'String',     goType: 'string' }
-      - { name: 'handle',          exprType: 'Handle',     goType: 'string' }
-      - { name: 'emailConfirmed',  exprType: 'Boolean',    goType: 'bool' }
-      - { name: 'labels',          exprType: 'LabelValue',         goType: 'map[string]labelTypes.LabelValue' }
-      - { name: 'createdAt',       exprType: 'DateTime',   goType: 'time.Time',  mode: ro}
-      - { name: 'updatedAt',       exprType: 'DateTime',   goType: '*time.Time', mode: ro }
-      - { name: 'suspendedAt',     exprType: 'DateTime',   goType: '*time.Time', mode: ro }
-      - { name: 'deletedAt',       exprType: 'DateTime',   goType: '*time.Time', mode: ro }
+      - { name: 'ID', exprType: 'ID', goType: 'uint64', mode: ro, alias: 'userID' }
+      - { name: 'username', exprType: 'String', goType: 'string' }
+      - { name: 'email', exprType: 'String', goType: 'string' }
+      - { name: 'name', exprType: 'String', goType: 'string' }
+      - { name: 'handle', exprType: 'Handle', goType: 'string' }
+      - { name: 'emailConfirmed', exprType: 'Boolean', goType: 'bool' }
+      - { name: 'labels', exprType: 'LabelValue', goType: 'map[string]labelTypes.LabelValue' }
+      - { name: 'createdAt', exprType: 'DateTime', goType: 'time.Time', mode: ro }
+      - { name: 'updatedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
+      - { name: 'suspendedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
+      - { name: 'deletedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
   Agent:
     as: '*types.Agent'
     # meta is a value struct, assigning to it needs to be rerouted; selecting
@@ -46,69 +48,69 @@ types:
     customFieldAssigner: true
     customGValSelector: true
     struct:
-      - { name: 'ID',              exprType: 'ID',         goType: 'uint64', mode: ro, alias: 'agentID' }
-      - { name: 'handle',          exprType: 'Handle',     goType: 'string' }
-      - { name: 'status',          exprType: 'String',     goType: 'string' }
-      - { name: 'meta',            exprType: 'AgentMeta',  goType: 'types.AgentMeta' }
-      - { name: 'labels',          exprType: 'LabelValue', goType: 'map[string]labelTypes.LabelValue' }
-      - { name: 'createdAt',       exprType: 'DateTime',   goType: 'time.Time',  mode: ro }
-      - { name: 'updatedAt',       exprType: 'DateTime',   goType: '*time.Time', mode: ro }
-      - { name: 'deletedAt',       exprType: 'DateTime',   goType: '*time.Time', mode: ro }
+      - { name: 'ID', exprType: 'ID', goType: 'uint64', mode: ro, alias: 'agentID' }
+      - { name: 'handle', exprType: 'Handle', goType: 'string' }
+      - { name: 'status', exprType: 'String', goType: 'string' }
+      - { name: 'meta', exprType: 'AgentMeta', goType: 'types.AgentMeta' }
+      - { name: 'labels', exprType: 'LabelValue', goType: 'map[string]labelTypes.LabelValue' }
+      - { name: 'createdAt', exprType: 'DateTime', goType: 'time.Time', mode: ro }
+      - { name: 'updatedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
+      - { name: 'deletedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
   AgentMeta:
     as: 'types.AgentMeta'
     struct:
-      - { name: 'short',           exprType: 'String', goType: 'string' }
-      - { name: 'description',     exprType: 'String', goType: 'string' }
+      - { name: 'short', exprType: 'String', goType: 'string' }
+      - { name: 'description', exprType: 'String', goType: 'string' }
   Role:
     as: '*types.Role'
     struct:
-      - { name: 'ID',              exprType: 'ID',         goType: 'uint64', mode: ro, alias: 'roleID' }
-      - { name: 'name',            exprType: 'String',     goType: 'string' }
-      - { name: 'handle',          exprType: 'Handle',     goType: 'string' }
-      - { name: 'labels',          exprType: 'LabelValue',         goType: 'map[string]labelTypes.LabelValue' }
-      - { name: 'createdAt',       exprType: 'DateTime',   goType: 'time.Time',  mode: ro}
-      - { name: 'updatedAt',       exprType: 'DateTime',   goType: '*time.Time', mode: ro }
-      - { name: 'archivedAt',      exprType: 'DateTime',   goType: '*time.Time', mode: ro }
-      - { name: 'deletedAt',       exprType: 'DateTime',   goType: '*time.Time', mode: ro }
+      - { name: 'ID', exprType: 'ID', goType: 'uint64', mode: ro, alias: 'roleID' }
+      - { name: 'name', exprType: 'String', goType: 'string' }
+      - { name: 'handle', exprType: 'Handle', goType: 'string' }
+      - { name: 'labels', exprType: 'LabelValue', goType: 'map[string]labelTypes.LabelValue' }
+      - { name: 'createdAt', exprType: 'DateTime', goType: 'time.Time', mode: ro }
+      - { name: 'updatedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
+      - { name: 'archivedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
+      - { name: 'deletedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
   Reminder:
     as: '*types.Reminder'
     struct:
-      - { name: 'ID',              exprType: 'ID',         goType: 'uint64', mode: ro, alias: 'reminderID' }
-      - { name: 'resource',        exprType: 'String',     goType: 'string'}
-      - { name: 'snoozeCount',     exprType: 'UnsignedInteger', goType: 'uint', mode: ro }
-      - { name: 'assignedTo',      exprType: 'ID',         goType: 'uint64' }
-      - { name: 'assignedBy',      exprType: 'ID',         goType: 'uint64', mode: ro }
-      - { name: 'assignedAt',      exprType: 'DateTime',   goType: 'time.Time', mode: ro }
-      - { name: 'dismissedBy',     exprType: 'ID',         goType: 'uint64', mode: ro }
-      - { name: 'dismissedAt',     exprType: 'DateTime',   goType: '*time.Time', mode: ro }
-      - { name: 'remindAt',        exprType: 'DateTime',   goType: '*time.Time' }
-      - { name: 'createdAt',       exprType: 'DateTime',   goType: 'time.Time', mode: ro }
-      - { name: 'updatedAt',       exprType: 'DateTime',   goType: '*time.Time', mode: ro }
-      - { name: 'deletedAt',       exprType: 'DateTime',   goType: '*time.Time', mode: ro }
-      - { name: 'payload',         exprType: 'Bytes',         goType: 'types.JSONText'}
+      - { name: 'ID', exprType: 'ID', goType: 'uint64', mode: ro, alias: 'reminderID' }
+      - { name: 'resource', exprType: 'String', goType: 'string' }
+      - { name: 'snoozeCount', exprType: 'UnsignedInteger', goType: 'uint', mode: ro }
+      - { name: 'assignedTo', exprType: 'ID', goType: 'uint64' }
+      - { name: 'assignedBy', exprType: 'ID', goType: 'uint64', mode: ro }
+      - { name: 'assignedAt', exprType: 'DateTime', goType: 'time.Time', mode: ro }
+      - { name: 'dismissedBy', exprType: 'ID', goType: 'uint64', mode: ro }
+      - { name: 'dismissedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
+      - { name: 'remindAt', exprType: 'DateTime', goType: '*time.Time' }
+      - { name: 'createdAt', exprType: 'DateTime', goType: 'time.Time', mode: ro }
+      - { name: 'updatedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
+      - { name: 'deletedAt', exprType: 'DateTime', goType: '*time.Time', mode: ro }
+      - { name: 'payload', exprType: 'Bytes', goType: 'types.JSONText' }
   DocumentType:
     as: 'types.DocumentType'
   TemplateMeta:
     as: 'types.TemplateMeta'
     struct:
-      - { name: 'short',            exprType: 'String', goType: 'string'}
-      - { name: 'description',      exprType: 'String', goType: 'string'}
-      - { name: 'headerTemplateID', exprType: 'ID',     goType: 'uint64'}
-      - { name: 'footerTemplateID', exprType: 'ID',     goType: 'uint64'}
+      - { name: 'short', exprType: 'String', goType: 'string' }
+      - { name: 'description', exprType: 'String', goType: 'string' }
+      - { name: 'headerTemplateID', exprType: 'ID', goType: 'uint64' }
+      - { name: 'footerTemplateID', exprType: 'ID', goType: 'uint64' }
   RenderedDocument:
-   as: '*renderedDocument'
-   struct:
+    as: '*renderedDocument'
+    struct:
       - { name: 'document', exprType: 'Reader', goType: 'io.Reader' }
-      - { name: 'name',     exprType: 'string', goType: 'string' }
-      - { name: 'type',     exprType: 'string', goType: 'string' }
+      - { name: 'name', exprType: 'string', goType: 'string' }
+      - { name: 'type', exprType: 'string', goType: 'string' }
   RenderOptions:
     as: 'map[string]string'
 
   QueueMessage:
     as: '*types.QueueMessage'
     struct:
-      - { name: 'Queue',   exprType: 'String', goType: 'string' }
-      - { name: 'Payload', exprType: 'Bytes',  goType: '[]byte' }
+      - { name: 'Queue', exprType: 'String', goType: 'string' }
+      - { name: 'Payload', exprType: 'Bytes', goType: '[]byte' }
 
   RbacResource:
     as: 'rbac.Resource'

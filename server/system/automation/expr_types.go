@@ -231,6 +231,19 @@ func (t *Agent) SelectGVal(_ context.Context, k string) (interface{}, error) {
 	return agentGValSelector(t.value, k)
 }
 
+// SelectGVal implements gval's Selector for *types.Template, so an expression
+// reaches template.meta.short through a typed value rather than a plain struct.
+func (t *Template) SelectGVal(_ context.Context, k string) (interface{}, error) {
+	t.mux.RLock()
+	defer t.mux.RUnlock()
+
+	if t.value != nil && k == "meta" {
+		return NewTemplateMeta(t.value.Meta)
+	}
+
+	return templateGValSelector(t.value, k)
+}
+
 var _ expr.DeepFieldAssigner = &Agent{}
 
 // AssignFieldValue implements expr.DeepFieldAssigner

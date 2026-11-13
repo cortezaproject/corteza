@@ -169,6 +169,28 @@ func TestAgent_Expr(t *testing.T) {
 	}
 }
 
+func TestTemplate_Expr(t *testing.T) {
+	var (
+		req    = require.New(t)
+		tpl, _ = NewTemplate(&types.Template{Handle: "invoice", Meta: types.TemplateMeta{Short: "Invoice"}})
+		scope  = &expr.Vars{}
+	)
+
+	req.NoError(scope.Set("template", tpl))
+
+	for path, want := range map[string]string{
+		"template.handle":     "invoice",
+		"template.meta.short": "Invoice",
+	} {
+		eval, err := expr.NewParser().Parse(path)
+		req.NoError(err)
+
+		res, err := eval.Eval(context.Background(), scope)
+		req.NoError(err, path)
+		req.Equal(want, res, path)
+	}
+}
+
 func TestAgent_metaAssign(t *testing.T) {
 	var (
 		req  = require.New(t)

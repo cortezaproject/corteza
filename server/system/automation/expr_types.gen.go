@@ -1394,16 +1394,6 @@ func (t *Template) GetHandle() string {
 	return t.value.Handle
 }
 
-// SelectGVal implements gval.Selector requirements
-//
-// It allows gval lib to access Template's underlying value (*types.Template)
-// and it's fields
-func (t *Template) SelectGVal(ctx context.Context, k string) (interface{}, error) {
-	t.mux.RLock()
-	defer t.mux.RUnlock()
-	return templateGValSelector(t.value, k)
-}
-
 // Select is field accessor for *types.Template
 //
 // Similar to SelectGVal but returns typed values
