@@ -574,7 +574,17 @@ const writeEntry = async form => {
     if (!openUser.value) await store.addEndUser(props.project, form.user)
   }
   if (form.privacyAccepted) {
-    await store.recordPrivacyAcceptance(props.project, userID, form.privacyNote)
+    try {
+      await store.recordPrivacyAcceptance(
+        props.project,
+        userID,
+        form.privacyNote,
+        form.privacyVersionID,
+      )
+    } catch (err) {
+      if (err?.type === 'privacyNoticeNotCurrent') await store.loadPrivacyNotice(props.project)
+      throw err
+    }
   }
   return { id: userID }
 }

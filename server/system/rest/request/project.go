@@ -384,6 +384,11 @@ type (
 		//
 		// How the acceptance was given
 		Note string
+
+		// VersionID POST parameter
+		//
+		// The notice version the record is for; refused when a newer one has been published. Not sent, the current one
+		VersionID uint64 `json:",string"`
 	}
 
 	ProjectPrivacyNotice struct {
@@ -2452,6 +2457,7 @@ func (r ProjectSetPrivacyNotice) Auditable() map[string]interface{} {
 		"userID":    r.UserID,
 		"accepted":  r.Accepted,
 		"note":      r.Note,
+		"versionID": r.VersionID,
 	}
 }
 
@@ -2473,6 +2479,11 @@ func (r ProjectSetPrivacyNotice) GetAccepted() bool {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectSetPrivacyNotice) GetNote() string {
 	return r.Note
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetPrivacyNotice) GetVersionID() uint64 {
+	return r.VersionID
 }
 
 // Fill processes request and fills internal variables
@@ -2509,6 +2520,13 @@ func (r *ProjectSetPrivacyNotice) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["versionID"]; ok && len(val) > 0 {
+				r.VersionID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -2528,6 +2546,13 @@ func (r *ProjectSetPrivacyNotice) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["note"]; ok && len(val) > 0 {
 			r.Note, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["versionID"]; ok && len(val) > 0 {
+			r.VersionID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

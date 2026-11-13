@@ -57,13 +57,16 @@ func (svc *project) ListPrivacyNotices(ctx context.Context, projectID uint64) (t
 // current privacy notice version, with a note on how (a signed paper copy),
 // or withdraws their acceptance of it. An acceptance already recorded keeps
 // its date and method. A withdrawal returns nil.
-func (svc *project) SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string) (out *types.ProjectPrivacyNotice, err error) {
+func (svc *project) SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string, versionID uint64) (out *types.ProjectPrivacyNotice, err error) {
 	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
-	out, err = svc.setPrivacyNotice(ctx, projectID, userID, accepted, note, aProps)
+	out, err = svc.setPrivacyNotice(ctx, projectID, userID, accepted, note, versionID, aProps)
 	return out, svc.recordAction(ctx, aProps, ProjectActionRecordPrivacyAcceptance, err)
 }
 
-func (svc *project) setPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string, aProps *projectActionProps) (*types.ProjectPrivacyNotice, error) {
+// setPrivacyNotice records or withdraws userID's acceptance of the current
+// version; versionID, when sent, must be that version, so a record is never
+// made for a text the recorder was not shown.
+func (svc *project) setPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string, versionID uint64, aProps *projectActionProps) (*types.ProjectPrivacyNotice, error) {
 	p, err := svc.readableProject(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -93,6 +96,9 @@ func (svc *project) setPrivacyNotice(ctx context.Context, projectID, userID uint
 	}
 	if v == nil {
 		return nil, ProjectErrPrivacyNoticeNone()
+	}
+	if versionID != 0 && versionID != v.ID {
+		return nil, ProjectErrPrivacyNoticeNotCurrent()
 	}
 
 	if accepted {

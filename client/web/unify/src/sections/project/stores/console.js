@@ -823,13 +823,16 @@ export const useConsoleStore = defineStore('project-console', () => {
     await nameNoticePeople(rootOf(project))
   }
 
-  // Records on the user's behalf that they accepted the current version.
-  async function recordPrivacyAcceptance(project, userID, note = '') {
+  // Records on the user's behalf that they accepted the current version;
+  // `versionID` is the version the recorder was shown, refused once a newer
+  // one is published.
+  async function recordPrivacyAcceptance(project, userID, note = '', versionID = '') {
     await $SystemAPI.projectSetPrivacyNotice({
       projectID: project.projectID,
       userID,
       accepted: true,
       note: String(note || '').trim(),
+      versionID: versionID || undefined,
     })
     await loadPrivacyNotices(project)
     await nameNoticePeople(rootOf(project))

@@ -10992,6 +10992,10 @@ paths:
                                 note:
                                     type: string
                                     description: How the acceptance was given
+                                versionID:
+                                    type: string
+                                    format: uint64
+                                    description: The notice version the record is for; refused when a newer one has been published. Not sent, the current one
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

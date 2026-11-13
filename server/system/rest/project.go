@@ -81,7 +81,7 @@ type (
 		SetInfrastructure(ctx context.Context, projectID uint64, entries types.ProjectInfrastructureEntrySet, backup bool, backupAt []string) (*types.ProjectInfrastructure, error)
 
 		ListPrivacyNotices(ctx context.Context, projectID uint64) (types.ProjectPrivacyNoticeSet, error)
-		SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string) (*types.ProjectPrivacyNotice, error)
+		SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string, versionID uint64) (*types.ProjectPrivacyNotice, error)
 		PrivacyNotice(ctx context.Context, projectID uint64) (*types.ProjectPrivacyNoticeState, error)
 		SavePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string, checklist []string, updatedAt *time.Time) (*types.ProjectPrivacyNoticeVersion, error)
 		PublishPrivacyNotice(ctx context.Context, projectID uint64) (*types.ProjectPrivacyNoticeVersion, error)
@@ -284,7 +284,7 @@ type projectConnectorSetPayload struct {
 }
 
 func (ctrl *Project) SetPrivacyNotice(ctx context.Context, r *request.ProjectSetPrivacyNotice) (interface{}, error) {
-	n, err := ctrl.svc.SetPrivacyNotice(ctx, r.ProjectID, r.UserID, r.Accepted, r.Note)
+	n, err := ctrl.svc.SetPrivacyNotice(ctx, r.ProjectID, r.UserID, r.Accepted, r.Note, r.VersionID)
 	if err != nil || n != nil {
 		return n, err
 	}

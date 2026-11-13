@@ -12530,7 +12530,7 @@ export default class System {
 
   // Record on a user&#x27;s behalf that they accepted the current privacy notice version, or withdraw that record
   async projectSetPrivacyNotice(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, userID, accepted, note } = (a as KV) || {}
+    const { projectID, userID, accepted, note, versionID } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -12548,6 +12548,7 @@ export default class System {
     cfg.data = {
       accepted,
       note,
+      versionID,
     }
     return this.api()
       .request(cfg)

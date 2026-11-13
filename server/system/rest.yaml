@@ -5078,6 +5078,7 @@ endpoints:
                 title: How the acceptance was given,
                 for example a signed paper copy,
               }
+            - { type: uint64, name: versionID, title: 'The notice version the record is for; refused when a newer one has been published. Not sent, the current one' }
       - name: privacyNotice
         method: GET
         title: Read the project's privacy notice, its current version, its draft and every version

@@ -280,7 +280,16 @@ const { form, saving, save, dirty } = usePaneForm({
       f.privacy,
       f.privacy ? f.note.trim() : '',
     ]),
-  write: f => props.write(entryOf(f)),
+  // A notice published while the pane was open refuses the record; the tick
+  // clears so it is given again for the version now shown.
+  write: async f => {
+    try {
+      return await props.write(entryOf(f))
+    } catch (err) {
+      if (err?.type === 'privacyNoticeNotCurrent') f.privacy = false
+      throw err
+    }
+  },
   editable: true,
   onCreated: stored => emit('created', stored),
   refillCreated: true,
@@ -327,6 +336,7 @@ const entryOf = f => ({
   email: f.email.trim(),
   privacyAccepted: !!props.notice && !acceptedCurrent.value && f.privacy,
   privacyNote: f.privacy ? f.note.trim() : '',
+  privacyVersionID: props.notice?.id || '',
 })
 
 const submit = () => ready.value && save()

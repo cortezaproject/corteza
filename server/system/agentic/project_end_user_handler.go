@@ -64,7 +64,7 @@ var projectEndUsers = struct {
 		return sysService.DefaultProject.PrivacyNotice(ctx, projectID)
 	},
 	setNotice: func(ctx context.Context, projectID, userID uint64, accepted bool, note string) error {
-		_, err := sysService.DefaultProject.SetPrivacyNotice(ctx, projectID, userID, accepted, note)
+		_, err := sysService.DefaultProject.SetPrivacyNotice(ctx, projectID, userID, accepted, note, 0)
 		return err
 	},
 	create: func(ctx context.Context, projectID uint64, name, email string, accepted bool) (*sysTypes.User, error) {

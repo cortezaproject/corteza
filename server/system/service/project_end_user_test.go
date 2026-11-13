@@ -98,14 +98,14 @@ func TestProject_PrivacyNotices(t *testing.T) {
 	u := seedRoleUser(t, s)
 
 	t.Run("nothing to record while no version is published", func(t *testing.T) {
-		_, err := svc.SetPrivacyNotice(ctx, live.ID, u.ID, true, "")
+		_, err := svc.SetPrivacyNotice(ctx, live.ID, u.ID, true, "", 0)
 		require.ErrorContains(t, err, "no published privacy notice")
 	})
 
 	v1 := publishNotice(t, svc, ctx, live.ID, "v1 text")
 
 	t.Run("recording on a version lands on the chain root, against the current version", func(t *testing.T) {
-		n, err := svc.SetPrivacyNotice(ctx, live.ID, u.ID, true, "  signed paper copy ")
+		n, err := svc.SetPrivacyNotice(ctx, live.ID, u.ID, true, "  signed paper copy ", 0)
 		require.NoError(t, err)
 		require.Equal(t, root.ID, n.ProjectID)
 		require.Equal(t, v1.ID, n.VersionID)
@@ -126,7 +126,7 @@ func TestProject_PrivacyNotices(t *testing.T) {
 		before, err := store.LookupProjectPrivacyNoticeByProjectIDUserIDVersionID(ctx, s, root.ID, u.ID, v1.ID)
 		require.NoError(t, err)
 
-		_, err = svc.SetPrivacyNotice(asUser(7), live.ID, u.ID, true, "other")
+		_, err = svc.SetPrivacyNotice(asUser(7), live.ID, u.ID, true, "other", 0)
 		require.NoError(t, err)
 
 		after, err := store.LookupProjectPrivacyNoticeByProjectIDUserIDVersionID(ctx, s, root.ID, u.ID, v1.ID)
@@ -137,7 +137,7 @@ func TestProject_PrivacyNotices(t *testing.T) {
 	})
 
 	t.Run("unsetting withdraws the acceptance of the current version", func(t *testing.T) {
-		n, err := svc.SetPrivacyNotice(ctx, live.ID, u.ID, false, "")
+		n, err := svc.SetPrivacyNotice(ctx, live.ID, u.ID, false, "", 0)
 		require.NoError(t, err)
 		require.Nil(t, n)
 
@@ -147,13 +147,13 @@ func TestProject_PrivacyNotices(t *testing.T) {
 	})
 
 	t.Run("an unknown user is refused", func(t *testing.T) {
-		_, err := svc.SetPrivacyNotice(ctx, live.ID, nextID(), true, "")
+		_, err := svc.SetPrivacyNotice(ctx, live.ID, nextID(), true, "", 0)
 		require.Error(t, err)
 	})
 
 	t.Run("someone who may manage no end-user role's members is refused", func(t *testing.T) {
 		denied := &project{store: s, ac: noRoleMembersAccess{}, services: svc.services}
-		_, err := denied.SetPrivacyNotice(ctx, live.ID, u.ID, true, "")
+		_, err := denied.SetPrivacyNotice(ctx, live.ID, u.ID, true, "", 0)
 		require.ErrorContains(t, err, "not allowed to manage")
 
 		_, err = store.LookupProjectPrivacyNoticeByProjectIDUserIDVersionID(ctx, s, root.ID, u.ID, v1.ID)
@@ -164,7 +164,7 @@ func TestProject_PrivacyNotices(t *testing.T) {
 		denied := &project{store: s, ac: denyingProjectAccess{}, services: svc.services}
 		_, err := denied.ListPrivacyNotices(ctx, live.ID)
 		require.Error(t, err)
-		_, err = denied.SetPrivacyNotice(ctx, live.ID, u.ID, true, "")
+		_, err = denied.SetPrivacyNotice(ctx, live.ID, u.ID, true, "", 0)
 		require.Error(t, err)
 	})
 }

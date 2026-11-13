@@ -278,16 +278,26 @@ func TestProject_PrivacyNoticeGate(t *testing.T) {
 	})
 
 	t.Run("an acceptance recorded on their behalf lets them through", func(t *testing.T) {
-		n, err := svc.SetPrivacyNotice(admin, live.ID, endUser.ID, true, "signed paper copy")
+		n, err := svc.SetPrivacyNotice(admin, live.ID, endUser.ID, true, "signed paper copy", 0)
 		require.NoError(t, err)
 		require.Equal(t, v2.ID, n.VersionID)
 		require.Equal(t, types.PrivacyNoticeMethodRecorded, n.Method)
 		require.Equal(t, uint64(4242), n.RecordedBy)
 		require.False(t, gate(me).Required)
 
-		_, err = svc.SetPrivacyNotice(admin, live.ID, endUser.ID, false, "")
+		_, err = svc.SetPrivacyNotice(admin, live.ID, endUser.ID, false, "", 0)
 		require.NoError(t, err)
 		require.True(t, gate(me).Required, "withdrawn, they are asked again")
+	})
+
+	t.Run("a record for a version that is no longer current is refused", func(t *testing.T) {
+		_, err := svc.SetPrivacyNotice(admin, live.ID, endUser.ID, true, "", v1.ID)
+		require.ErrorContains(t, err, "only the current privacy notice version")
+		require.True(t, gate(me).Required, "nothing was recorded")
+
+		n, err := svc.SetPrivacyNotice(admin, live.ID, endUser.ID, true, "", v2.ID)
+		require.NoError(t, err)
+		require.Equal(t, v2.ID, n.VersionID)
 	})
 }
 
