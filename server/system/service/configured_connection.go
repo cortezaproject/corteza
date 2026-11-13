@@ -237,6 +237,10 @@ func (svc *configuredConnection) DeleteByID(ctx context.Context, ID uint64) (err
 			return err
 		}
 
+		if err = store.DeleteExtraLabels(ctx, svc.store, cc.LabelResourceKind(), cc.ID); err != nil {
+			return err
+		}
+
 		// Drop the delegated credential from the live registry. The shared
 		// OAuth credential record is keyed per (provider, user) and left intact
 		// for any sibling configured connections that still use it.

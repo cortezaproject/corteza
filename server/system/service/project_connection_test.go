@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	labelsType "github.com/crusttech/human/server/pkg/label/types"
 	"strconv"
 	"testing"
 
@@ -240,7 +241,12 @@ func TestConfiguredConnection_BuilderInTheirDraft(t *testing.T) {
 		cred_registry.SetDefault(reg)
 		t.Cleanup(func() { _ = reg.Close(); cred_registry.SetDefault(nil) })
 
+		require.NoError(t, store.CreateLabel(ctx, s, &labelsType.Label{Kind: mine.LabelResourceKind(), ResourceID: mine.ID, Name: "team", Value: labelsType.LabelValue{Val: "ops"}}))
 		require.NoError(t, svc.DeleteByID(ctx, mine.ID))
+
+		left, _, err := store.SearchLabels(ctx, s, labelsType.LabelFilter{Kind: mine.LabelResourceKind(), ResourceID: []uint64{mine.ID}})
+		require.NoError(t, err)
+		require.Empty(t, left, "its labels go with it")
 	})
 }
 
