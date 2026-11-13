@@ -35,5 +35,4 @@ func (r *Record) GetValues(name string) ([]any, error) {
 		return r.getValues(name)
 
 	}
-	return nil, nil
 }

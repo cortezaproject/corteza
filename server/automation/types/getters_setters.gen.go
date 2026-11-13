@@ -90,7 +90,6 @@ func (r *Workflow) SetValue(name string, pos uint, value any) (err error) {
 		return r.setValue(name, pos, value)
 
 	}
-	return nil
 }
 
 func (r Session) GetID() uint64 { return r.ID }
