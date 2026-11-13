@@ -349,7 +349,7 @@ useAgentScreen(() => {
   return {
     kind: 'project',
     projectID: p.projectID,
-    name: p.meta?.name || p.handle || undefined,
+    name: p.meta?.short || p.handle || undefined,
     versionState: version.value?.state || undefined,
     stage: stage.value ? t(stage.value.labelKey) : stageKey.value || undefined,
     section: section.value ? t(section.value.labelKey) : sectionKey.value || undefined,

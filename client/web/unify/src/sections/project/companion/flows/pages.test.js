@@ -113,8 +113,7 @@ const fakeAPI = ({ pages = [], charts = [], failOn = '' } = {}) => {
 }
 
 const project = {
-  name: 'School',
-  meta: { description: 'Track how students do' },
+  meta: { short: 'School', description: 'Track how students do' },
   config: { namespaceID: NS },
 }
 const ctxFor = composeAPI => ({ project, composeAPI, t: tt })

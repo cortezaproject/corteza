@@ -75,7 +75,7 @@ export const seedDraft = (live, previous = {}, project = {}) => {
     picked: keep(previous.picked),
     skip: keep(previous.skip) || [],
     landing: LANDINGS.includes(previous.landing) ? previous.landing : 'dashboard',
-    projectName: String(project?.name || '').trim(),
+    projectName: String(project?.meta?.short || '').trim(),
     projectPurpose: String(project?.meta?.description || '').trim(),
     ...data,
   }
