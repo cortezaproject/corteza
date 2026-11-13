@@ -185,7 +185,7 @@ func (svc *service) ReplaceConnection(ctx context.Context, conn *ConnectionWrap,
 
 		log = svc.logger.Named("connection").With(
 			logger.Uint64("ID", ID),
-			zap.Any("params", conn.params),
+			zap.String("type", conn.params.Type),
 			zap.Any("config", conn.Config),
 		)
 	)
