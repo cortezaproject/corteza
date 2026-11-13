@@ -295,9 +295,8 @@ func (h *moduleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 	}
 	mod.FixUses = toolkit.Bool(args, confirmConsequencesArg) && toolkit.Bool(args, fixUsesArg)
 
-	// Config replaces wholesale: present-and-empty clears it.
 	if rawCfg, ok := args["config"]; ok && rawCfg != nil {
-		mod.Config, err = parseModuleConfig(rawCfg)
+		mod.Config, err = mergeModuleConfig(mod.Config, rawCfg)
 		if err != nil {
 			return nil, fmt.Errorf("invalid config: %w", err)
 		}
@@ -595,6 +594,47 @@ func parseModuleConfig(raw interface{}) (cmpTypes.ModuleConfig, error) {
 	var cfg cmpTypes.ModuleConfig
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return cmpTypes.ModuleConfig{}, fmt.Errorf("config must be a JSON object: %w", err)
+	}
+	return cfg, nil
+}
+
+// mergeModuleConfig changes the config sections raw names, each replaced
+// whole (sent empty clears it), and keeps the stored ones it leaves out.
+func mergeModuleConfig(stored cmpTypes.ModuleConfig, raw interface{}) (cmpTypes.ModuleConfig, error) {
+	var data []byte
+	switch v := raw.(type) {
+	case string:
+		data = []byte(v)
+	default:
+		var err error
+		if data, err = json.Marshal(v); err != nil {
+			return stored, fmt.Errorf("cannot encode config: %w", err)
+		}
+	}
+
+	var sent map[string]json.RawMessage
+	if err := json.Unmarshal(data, &sent); err != nil {
+		return stored, fmt.Errorf("config must be a JSON object: %w", err)
+	}
+
+	base, err := json.Marshal(stored)
+	if err != nil {
+		return stored, err
+	}
+	var merged map[string]json.RawMessage
+	if err = json.Unmarshal(base, &merged); err != nil {
+		return stored, err
+	}
+	for k, v := range sent {
+		merged[k] = v
+	}
+
+	if data, err = json.Marshal(merged); err != nil {
+		return stored, err
+	}
+	var cfg cmpTypes.ModuleConfig
+	if err = json.Unmarshal(data, &cfg); err != nil {
+		return stored, fmt.Errorf("config must be a JSON object: %w", err)
 	}
 	return cfg, nil
 }

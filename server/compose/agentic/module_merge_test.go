@@ -135,3 +135,35 @@ func TestParseModuleFieldsChecksTheKind(t *testing.T) {
 	_, _, err = mergeModuleFields(cmpTypes.ModuleFieldSet{{Name: "item", Kind: "String"}}, in)
 	require.ErrorContains(t, err, `kind "text" is not one @Human has`)
 }
+
+// TL;DR: a module update changes only the config sections it sends.
+// Example: an agent turned record revisions on and, by sending the config
+// without recordDeDup, deleted every uniqueness rule set in the console.
+func TestMergeModuleConfig(t *testing.T) {
+	stored := func() cmpTypes.ModuleConfig {
+		cfg := cmpTypes.ModuleConfig{}
+		cfg.RecordDeDup.Rules = cmpTypes.DeDupRuleSet{{Name: "unique-email", Strict: true}}
+		cfg.DAL.Ident = "contacts"
+		return cfg
+	}
+
+	t.Run("an unsent section stays", func(t *testing.T) {
+		out, err := mergeModuleConfig(stored(), `{"recordRevisions":{"enabled":true}}`)
+		require.NoError(t, err)
+		require.True(t, out.RecordRevisions.Enabled)
+		require.Len(t, out.RecordDeDup.Rules, 1)
+		require.Equal(t, "contacts", out.DAL.Ident)
+	})
+
+	t.Run("a section sent empty clears it", func(t *testing.T) {
+		out, err := mergeModuleConfig(stored(), `{"recordDeDup":{}}`)
+		require.NoError(t, err)
+		require.Empty(t, out.RecordDeDup.Rules)
+		require.Equal(t, "contacts", out.DAL.Ident)
+	})
+
+	t.Run("anything but an object is refused", func(t *testing.T) {
+		_, err := mergeModuleConfig(stored(), `[1]`)
+		require.Error(t, err)
+	})
+}
