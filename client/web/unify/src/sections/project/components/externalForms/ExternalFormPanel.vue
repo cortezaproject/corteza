@@ -14,8 +14,9 @@
       :save-label="$t(`${F}.${externalForm ? 'save' : 'create'}`)"
       save-test-id="ef-panel-submit"
       :can-save="ready"
-      :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
-      :saved-at="savedAt"
+      :status="saving.status.value"
+      :saved-at="saving.savedAt.value"
+      :error="saving.error.value"
       :dirty="dirty"
       @back="$emit('back')"
       @save="submit"
@@ -144,23 +145,33 @@
         test-id="ef"
       />
     </PanelBody>
+
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectExternalForm')"
+      :conflict="saving.conflict.value"
+      :busy="saving.status.value === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
   </div>
 </template>
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, reactive, watch } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sharedGateText } from '../../config/external'
 import {
   ACCESS,
   CONTROLS,
-  formChanged,
+  externalFormSnapshot,
   formProblems,
   requirementsOf,
   toForm,
 } from '../../config/externalForms'
-import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { usePaneForm } from '../../composables/usePaneForm'
 import ExternalGates from '../external/ExternalGates.vue'
 import ExternalMaintainer from '../external/ExternalMaintainer.vue'
 import ExternalSource from '../external/ExternalSource.vue'
@@ -173,7 +184,7 @@ import PartHeading from '../shared/PartHeading.vue'
 // auth client it reaches @Human through, who maintains it and the source of
 // this version. The four go-live requirements on top follow the form as it is
 // edited. Changes wait for Save; going back asks before dropping them.
-const { CChoiceCard, CInputSelect, CNotice, CPanel, CPill } = components
+const { CChoiceCard, CInputSelect, CNotice, CPanel, CPill, CSaveConflictDialog } = components
 
 const props = defineProps({
   // The form being edited; none while making one.
@@ -184,37 +195,42 @@ const props = defineProps({
   clients: { type: Array, default: () => [] },
   // The project's members: { id, name, email }.
   members: { type: Array, default: () => [] },
-  saving: { type: Boolean, default: false },
-  savedAt: { type: Date, default: null },
-  // A reload after a save conflict: the form takes the stored item.
-  reloadedAt: { type: Date, default: null },
+  // Stores the form, `write(form, { overwrite })`, resolving to the stored external form.
+  write: { type: Function, required: true },
+  // Reads the stored external form again.
+  reload: { type: Function, default: null },
 })
 
-const emit = defineEmits(['back', 'submit', 'delete'])
+const emit = defineEmits(['back', 'created', 'delete'])
 
 const BASE = 'project.console.externalForms'
 const F = `${BASE}.form`
 
 const { t } = useI18n()
+const $toast = inject('$toast', null)
 
-const form = reactive(toForm(null))
-const saved = computed(() => toForm(props.externalForm))
-
-watch(
-  () => props.externalForm?.id,
-  () => Object.assign(form, toForm(props.externalForm)),
-  { immediate: true },
-)
-
-// A save lands in `externalForm`; the form follows it.
-watch(
-  () => props.savedAt,
-  at => at && Object.assign(form, toForm(props.externalForm)),
-)
-watch(
-  () => props.reloadedAt,
-  at => at && Object.assign(form, toForm(props.externalForm)),
-)
+const { form, saving, save, dirty } = usePaneForm({
+  item: () => props.externalForm,
+  toForm,
+  snapshot: externalFormSnapshot,
+  write: (f, opts) =>
+    props.write(
+      {
+        ...f,
+        controls: [...f.controls],
+        maintainer: { ...f.maintainer },
+        source: { ...f.source },
+      },
+      opts,
+    ),
+  reload: () => props.reload?.(),
+  editable: computed(() => props.editable),
+  onCreated: stored => emit('created', stored),
+  onError: err =>
+    $toast?.toastErrorHandler(t(`${BASE}.${props.externalForm ? 'saveFailed' : 'createFailed'}`))(
+      err,
+    ),
+})
 
 const controls = computed(() => CONTROLS.filter(c => c.when === 'all' || c.when === form.access))
 
@@ -266,21 +282,9 @@ const gates = computed(() =>
 
 const problems = computed(() => formProblems(form))
 
-const dirty = computed(() => props.editable && formChanged(form, saved.value))
-
-useUnsavedGuard(dirty)
-
 const ready = computed(
   () => props.editable && !problems.value.length && (!props.externalForm || dirty.value),
 )
 
-const submit = () => {
-  if (!ready.value || props.saving) return
-  emit('submit', {
-    ...form,
-    controls: [...form.controls],
-    maintainer: { ...form.maintainer },
-    source: { ...form.source },
-  })
-}
+const submit = () => ready.value && save()
 </script>

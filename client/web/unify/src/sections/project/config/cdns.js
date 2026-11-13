@@ -98,8 +98,8 @@ const key = form =>
     form.status === 'awaiting' ? '' : form.approverID,
   ])
 
-// Whether the form says anything the saved one does not.
-export const formChanged = (form, saved) => key(form) !== key(saved)
+// What a save compares: the form with its text trimmed and hosts normalised.
+export const cdnSnapshot = key
 
 // What keeps a CDN from being saved: no name; no host, a host that is not an
 // exact https origin, or cdnjs listed; a decision with no approver; a decline

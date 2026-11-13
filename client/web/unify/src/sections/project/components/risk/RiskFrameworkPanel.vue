@@ -14,11 +14,12 @@
       :save-label="framework?.id ? '' : $t('project.console.panel.create')"
       save-test-id="fw-save"
       :can-save="valid"
-      :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
-      :saved-at="savedAt"
-      :dirty="editable && dirty"
+      :status="saving.status.value"
+      :saved-at="saving.savedAt.value"
+      :error="saving.error.value"
+      :dirty="dirty"
       @back="$emit('back')"
-      @save="$emit('save', frameworkFromForm(form))"
+      @save="submit"
       @delete="$emit('delete', framework)"
     />
 
@@ -106,12 +107,23 @@
         </div>
       </CPanel>
     </PanelBody>
+
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectRiskFramework')"
+      :conflict="saving.conflict.value"
+      :busy="saving.status.value === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
   </div>
 </template>
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import {
   blankFramework,
   frameworkFromForm,
@@ -124,9 +136,9 @@ import {
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
-import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { usePaneForm } from '../../composables/usePaneForm'
 
-const { CPanel } = components
+const { CPanel, CSaveConflictDialog } = components
 
 // A custom risk framework open in the Risk Scenarios pane, or one being made:
 // its identity, the icon and colour its tab carries, and every list its
@@ -135,14 +147,17 @@ const { CPanel } = components
 const props = defineProps({
   framework: { type: Object, default: null },
   editable: { type: Boolean, default: false },
-  saving: { type: Boolean, default: false },
-  // When the shown framework was last saved; none since opening.
-  savedAt: { type: Date, default: null },
-  // A reload after a save conflict: the form takes the stored framework.
-  reloadedAt: { type: Date, default: null },
+  // Stores the framework, `write(framework, { overwrite })`, resolving to the
+  // stored one.
+  write: { type: Function, required: true },
+  // Reads the stored frameworks again.
+  reload: { type: Function, default: null },
 })
 
-defineEmits(['back', 'save', 'delete'])
+const emit = defineEmits(['back', 'created', 'delete'])
+
+const { t } = useI18n()
+const $toast = inject('$toast', null)
 
 const GROUPS = [
   { key: 'commitments', fields: ['chapters', 'values'] },
@@ -151,38 +166,38 @@ const GROUPS = [
   { key: 'benefit', fields: ['triggersBenefit', 'vectorsBenefit', 'framingBenefit'] },
 ]
 
-const form = ref(null)
+const { form, saving, save, dirty } = usePaneForm({
+  item: () => props.framework,
+  toForm: f => frameworkToForm(f || blankFramework()),
+  snapshot: f => JSON.stringify(f),
+  write: (f, opts) => props.write(frameworkFromForm(f), opts),
+  reload: () => props.reload?.(),
+  editable: computed(() => props.editable),
+  onCreated: stored => emit('created', stored),
+  onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
+})
 
-const handleTouched = ref(false)
-
-// The form as last loaded or saved, to tell an edit from what is stored.
-const loaded = ref('')
-
+// A saved framework keeps its handle; a new one takes it from its name until
+// the handle is typed.
+const handleTouched = ref(!!props.framework?.id)
 watch(
-  () => [props.framework?.id, props.savedAt, props.reloadedAt],
-  () => {
-    form.value = frameworkToForm(props.framework || blankFramework())
-    loaded.value = JSON.stringify(form.value)
-    handleTouched.value = !!props.framework?.id
-  },
-  { immediate: true },
+  () => props.framework?.id,
+  id => (handleTouched.value = !!id),
 )
 
-const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== loaded.value)
-
-useUnsavedGuard(computed(() => props.editable && dirty.value))
-
 watch(
-  () => form.value?.name,
+  () => form.name,
   name => {
-    if (form.value && !handleTouched.value) form.value.handle = handleFrom(name)
+    if (!handleTouched.value) form.handle = handleFrom(name)
   },
 )
 
 const handleValid = computed(() => {
-  const h = form.value?.handle || ''
+  const h = form.handle || ''
   return /^[a-z][a-z0-9_.-]*[a-z0-9]$/i.test(h) && h.toLowerCase() !== RIGHTS
 })
 
-const valid = computed(() => !!form.value?.name.trim() && handleValid.value)
+const valid = computed(() => !!form.name.trim() && handleValid.value)
+
+const submit = () => valid.value && save()
 </script>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  formChanged,
+  pwaSnapshot,
   formProblems,
   pwaPayload,
   readinessOf,
@@ -9,6 +9,8 @@ import {
   toForm,
   toPwa,
 } from './pwa'
+
+const formChanged = (form, saved) => pwaSnapshot(form) !== pwaSnapshot(saved)
 
 const RAW = {
   projectPwaID: '21',

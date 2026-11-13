@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   externalFormPayload,
-  formChanged,
+  externalFormSnapshot,
   formProblems,
   readinessOf,
   requiredControls,
@@ -10,6 +10,8 @@ import {
   toExternalForm,
   toForm,
 } from './externalForms'
+
+const formChanged = (form, saved) => externalFormSnapshot(form) !== externalFormSnapshot(saved)
 
 const RAW = {
   projectExternalFormID: '11',

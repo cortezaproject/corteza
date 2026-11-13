@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { cdnPayload, formChanged, formProblems, isPinned, toCdn, toCdnjs, toForm } from './cdns'
+import { cdnPayload, cdnSnapshot, formProblems, isPinned, toCdn, toCdnjs, toForm } from './cdns'
+
+const formChanged = (form, saved) => cdnSnapshot(form) !== cdnSnapshot(saved)
 
 const RAW = {
   projectCdnID: '31',

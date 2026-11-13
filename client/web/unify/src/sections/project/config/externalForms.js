@@ -7,10 +7,9 @@ import {
   idOf,
   isWebURL,
   maintainerAndSourcePayload,
-  maintainerOrSourceChanged,
+  maintainerAndSourceKey,
   maintRequirement,
   requiredOf,
-  sameSet,
   toMaintainer,
   toRequirements,
   toSource,
@@ -89,13 +88,13 @@ export const toForm = f => ({
   source: toSource(f?.source),
 })
 
-// Whether the form says anything the saved one does not.
-export const formChanged = (form, saved) =>
-  ['name', 'url', 'description', 'access', 'clientID'].some(
-    k => form[k].trim() !== saved[k].trim(),
-  ) ||
-  !sameSet(form.controls, saved.controls) ||
-  maintainerOrSourceChanged(form, saved)
+// What a save compares: the form with its text trimmed and its sets sorted.
+export const externalFormSnapshot = form =>
+  JSON.stringify([
+    ...['name', 'url', 'description', 'access', 'clientID'].map(k => form[k].trim()),
+    [...form.controls].sort(),
+    maintainerAndSourceKey(form),
+  ])
 
 // What keeps a form from being saved: no name, or a URL that is not a web
 // address.

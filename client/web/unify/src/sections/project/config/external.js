@@ -71,14 +71,10 @@ export const requirementCounts = items => {
 // An item's readiness: ready when every requirement is met, open otherwise.
 export const readinessOf = f => (openRequirements(f.requirements) ? 'open' : 'ready')
 
-const changedIn = (a, b) => Object.keys(b).some(k => String(a[k]).trim() !== String(b[k]).trim())
+const trimmed = o => Object.keys(o).map(k => [k, String(o[k]).trim()])
 
-export const sameSet = (a, b) =>
-  a.length === b.length && [...a].sort().join() === [...b].sort().join()
-
-// Whether the maintainer or the source in the pane differ from the saved ones.
-export const maintainerOrSourceChanged = (form, saved) =>
-  changedIn(form.maintainer, saved.maintainer) || changedIn(form.source, saved.source)
+// The maintainer and the source as a save compares them.
+export const maintainerAndSourceKey = form => [trimmed(form.maintainer), trimmed(form.source)]
 
 export const isWebURL = raw => {
   try {

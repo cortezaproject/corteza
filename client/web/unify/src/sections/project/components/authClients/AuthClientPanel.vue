@@ -14,8 +14,9 @@
       :save-label="$t(`${F}.${client ? 'save' : 'create'}`)"
       save-test-id="ac-panel-submit"
       :can-save="ready"
-      :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
-      :saved-at="savedAt"
+      :status="saving.status.value"
+      :saved-at="saving.savedAt.value"
+      :error="saving.error.value"
       :dirty="dirty"
       @back="$emit('back')"
       @save="submit"
@@ -255,16 +256,26 @@
         </CFormGroup>
       </CPanel>
     </PanelBody>
+
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.authClient')"
+      :conflict="saving.conflict.value"
+      :busy="saving.status.value === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
   </div>
 </template>
 
 <script setup>
 import { components, isHue } from '@planetcrust/human-vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
-import { computed, reactive, watch } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formChanged, formProblems, GRANTS, toForm } from '../../config/authClients'
-import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { authClientSnapshot, formProblems, GRANTS, toForm } from '../../config/authClients'
+import { usePaneForm } from '../../composables/usePaneForm'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PartHeading from '../shared/PartHeading.vue'
@@ -276,7 +287,8 @@ import AuthClientSecret from './AuthClientSecret.vue'
 // sign in through it by the version's end-user roles. Changes wait for Save;
 // going back asks before dropping them. A new client's secret, or one
 // Regenerate made, shows on top this once.
-const { CInputDateTime, CInputLabel, CInputSelect, CPanel, CSegmented } = components
+const { CInputDateTime, CInputLabel, CInputSelect, CPanel, CSaveConflictDialog, CSegmented } =
+  components
 
 const props = defineProps({
   // The client being edited; none while making one.
@@ -291,40 +303,34 @@ const props = defineProps({
   groups: { type: Array, default: () => [] },
   // The people a server-to-server client may act as: { id, name, email }.
   users: { type: Array, default: () => [] },
-  saving: { type: Boolean, default: false },
-  savedAt: { type: Date, default: null },
-  // A reload after a save conflict: the form takes the stored item.
-  reloadedAt: { type: Date, default: null },
+  // Stores the form, `write(form, { overwrite })`, resolving to the stored client.
+  write: { type: Function, required: true },
+  // Reads the stored client again.
+  reload: { type: Function, default: null },
   // The client's secret, while it is shown its one time.
   secret: { type: String, default: '' },
 })
 
-const emit = defineEmits(['back', 'submit', 'delete', 'regenerate', 'dismiss-secret'])
+const emit = defineEmits(['back', 'created', 'delete', 'regenerate', 'dismiss-secret'])
 
 const BASE = 'project.console.authClients'
 const F = `${BASE}.form`
 const ROLE_FIELDS = ['permittedRoles', 'prohibitedRoles', 'forcedRoles']
 
 const { t } = useI18n()
+const $toast = inject('$toast', null)
 
-const form = reactive(toForm(null))
-const saved = computed(() => toForm(props.client))
-
-watch(
-  () => props.client?.id,
-  () => Object.assign(form, toForm(props.client)),
-  { immediate: true },
-)
-
-// A save lands in `client`; the form follows it.
-watch(
-  () => props.savedAt,
-  at => at && Object.assign(form, toForm(props.client)),
-)
-watch(
-  () => props.reloadedAt,
-  at => at && Object.assign(form, toForm(props.client)),
-)
+const { form, saving, save, dirty } = usePaneForm({
+  item: () => props.client,
+  toForm,
+  snapshot: authClientSnapshot,
+  write: (f, opts) => props.write({ ...f }, opts),
+  reload: () => props.reload?.(),
+  editable: computed(() => props.editable),
+  onCreated: stored => emit('created', stored),
+  onError: err =>
+    $toast?.toastErrorHandler(t(`${BASE}.${props.client ? 'saveFailed' : 'createFailed'}`))(err),
+})
 
 const grants = computed(() => GRANTS.map(key => ({ key, label: t(`${BASE}.grants.${key}`) })))
 
@@ -361,16 +367,9 @@ const groupOptions = computed(() =>
 
 const problems = computed(() => formProblems(form))
 
-const dirty = computed(() => props.editable && formChanged(form, saved.value))
-
-useUnsavedGuard(dirty)
-
 const ready = computed(
   () => props.editable && !problems.value.length && (!props.client || dirty.value),
 )
 
-const submit = () => {
-  if (!ready.value || props.saving) return
-  emit('submit', { ...form })
-}
+const submit = () => ready.value && save()
 </script>

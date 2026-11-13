@@ -14,8 +14,9 @@
       :save-label="$t(`${F}.${cdn ? 'save' : 'create'}`)"
       save-test-id="cdn-panel-submit"
       :can-save="ready"
-      :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
-      :saved-at="savedAt"
+      :status="saving.status.value"
+      :saved-at="saving.savedAt.value"
+      :error="saving.error.value"
       :dirty="dirty"
       @back="$emit('back')"
       @save="submit"
@@ -359,23 +360,33 @@
         </span>
       </CPanel>
     </PanelBody>
+
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectCdn')"
+      :conflict="saving.conflict.value"
+      :busy="saving.status.value === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
   </div>
 </template>
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import { computed, reactive, watch } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   blankAsset,
-  formChanged,
+  cdnSnapshot,
   formProblems,
   isOrigin,
   isPinned,
   STATUSES,
   toForm,
 } from '../../config/cdns'
-import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { usePaneForm } from '../../composables/usePaneForm'
 import { formatDay } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -387,7 +398,8 @@ import PartHeading from '../shared/PartHeading.vue'
 // leaves and where it is served from, and who approved or declined it. What of
 // the version loads from it is computed and shown read-only. Changes wait for
 // Save; going back asks before dropping them.
-const { CChoiceCard, CInputSelect, CNotice, CPanel, CPill, CTypeChip } = components
+const { CChoiceCard, CInputSelect, CNotice, CPanel, CPill, CSaveConflictDialog, CTypeChip } =
+  components
 
 const props = defineProps({
   // The CDN being edited; none while adding one.
@@ -398,13 +410,13 @@ const props = defineProps({
   members: { type: Array, default: () => [] },
   // This version's AI systems: { id, name }.
   aiSystems: { type: Array, default: () => [] },
-  saving: { type: Boolean, default: false },
-  savedAt: { type: Date, default: null },
-  // A reload after a save conflict: the form takes the stored item.
-  reloadedAt: { type: Date, default: null },
+  // Stores the form, `write(form, { overwrite })`, resolving to the stored CDN.
+  write: { type: Function, required: true },
+  // Reads the stored CDN again.
+  reload: { type: Function, default: null },
 })
 
-const emit = defineEmits(['back', 'submit', 'delete'])
+const emit = defineEmits(['back', 'created', 'delete'])
 
 const BASE = 'project.console.cdns'
 const F = `${BASE}.form`
@@ -413,25 +425,20 @@ const TONES = { approved: 'positive', awaiting: 'attention', declined: 'negative
 const USE_ICONS = { application: 'pi pi-th-large', page: 'pi pi-file', template: 'pi pi-file-edit' }
 
 const { t, locale } = useI18n()
+const $toast = inject('$toast', null)
 
-const form = reactive(toForm(null))
-const saved = computed(() => toForm(props.cdn))
-
-watch(
-  () => props.cdn?.id,
-  () => Object.assign(form, toForm(props.cdn)),
-  { immediate: true },
-)
-
-// A save lands in `cdn`; the form follows it.
-watch(
-  () => props.savedAt,
-  at => at && Object.assign(form, toForm(props.cdn)),
-)
-watch(
-  () => props.reloadedAt,
-  at => at && Object.assign(form, toForm(props.cdn)),
-)
+const { form, saving, save, dirty } = usePaneForm({
+  item: () => props.cdn,
+  toForm,
+  snapshot: cdnSnapshot,
+  write: (f, opts) =>
+    props.write({ ...f, hosts: [...f.hosts], assets: f.assets.map(a => ({ ...a })) }, opts),
+  reload: () => props.reload?.(),
+  editable: computed(() => props.editable),
+  onCreated: c => emit('created', c),
+  onError: err =>
+    $toast?.toastErrorHandler(t(`${BASE}.${props.cdn ? 'saveFailed' : 'createFailed'}`))(err),
+})
 
 // A field's placeholder, shown only while the form can be edited.
 const ph = key => (props.editable ? t(key) : '')
@@ -465,20 +472,9 @@ const decidedText = computed(() =>
 
 const problems = computed(() => formProblems(form))
 
-const dirty = computed(() => props.editable && formChanged(form, saved.value))
-
-useUnsavedGuard(dirty)
-
 const ready = computed(
   () => props.editable && !problems.value.length && (!props.cdn || dirty.value),
 )
 
-const submit = () => {
-  if (!ready.value || props.saving) return
-  emit('submit', {
-    ...form,
-    hosts: [...form.hosts],
-    assets: form.assets.map(a => ({ ...a })),
-  })
-}
+const submit = () => ready.value && save()
 </script>

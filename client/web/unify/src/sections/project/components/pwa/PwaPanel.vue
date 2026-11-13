@@ -14,8 +14,9 @@
       :save-label="$t(`${F}.${pwa ? 'save' : 'create'}`)"
       save-test-id="pwa-panel-submit"
       :can-save="ready"
-      :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
-      :saved-at="savedAt"
+      :status="saving.status.value"
+      :saved-at="saving.savedAt.value"
+      :error="saving.error.value"
       :dirty="dirty"
       @back="$emit('back')"
       @save="submit"
@@ -234,12 +235,22 @@
         test-id="pwa"
       />
     </PanelBody>
+
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectPwa')"
+      :conflict="saving.conflict.value"
+      :busy="saving.status.value === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
   </div>
 </template>
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import { computed, reactive, watch } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sharedGateText } from '../../config/external'
 import {
@@ -247,14 +258,14 @@ import {
   blankStore,
   CONTROLS,
   ENCRYPTIONS,
-  formChanged,
+  pwaSnapshot,
   formProblems,
   isPlain,
   requirementsOf,
   STORE_KINDS,
   toForm,
 } from '../../config/pwa'
-import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { usePaneForm } from '../../composables/usePaneForm'
 import ExternalGates from '../external/ExternalGates.vue'
 import ExternalMaintainer from '../external/ExternalMaintainer.vue'
 import ExternalSource from '../external/ExternalSource.vue'
@@ -268,7 +279,7 @@ import PartHeading from '../shared/PartHeading.vue'
 // sign in through, who maintains it and the source of this version. The four
 // go-live requirements on top follow the PWA as it is edited. Changes wait for
 // Save; going back asks before dropping them.
-const { CChoiceCard, CInputSelect, CNotice, CPanel, CPill } = components
+const { CChoiceCard, CInputSelect, CNotice, CPanel, CPill, CSaveConflictDialog } = components
 
 const props = defineProps({
   // The PWA being edited; none while making one.
@@ -279,38 +290,42 @@ const props = defineProps({
   clients: { type: Array, default: () => [] },
   // The project's members: { id, name, email }.
   members: { type: Array, default: () => [] },
-  saving: { type: Boolean, default: false },
-  savedAt: { type: Date, default: null },
-  // A reload after a save conflict: the form takes the stored item.
-  reloadedAt: { type: Date, default: null },
+  // Stores the form, `write(form, { overwrite })`, resolving to the stored PWA.
+  write: { type: Function, required: true },
+  // Reads the stored PWA again.
+  reload: { type: Function, default: null },
 })
 
-const emit = defineEmits(['back', 'submit', 'delete'])
+const emit = defineEmits(['back', 'created', 'delete'])
 
 const BASE = 'project.console.pwa'
 const MISSING = hue('red').text
 const F = `${BASE}.form`
 
 const { t } = useI18n()
+const $toast = inject('$toast', null)
 
-const form = reactive(toForm(null))
-const saved = computed(() => toForm(props.pwa))
-
-watch(
-  () => props.pwa?.id,
-  () => Object.assign(form, toForm(props.pwa)),
-  { immediate: true },
-)
-
-// A save lands in `pwa`; the form follows it.
-watch(
-  () => props.savedAt,
-  at => at && Object.assign(form, toForm(props.pwa)),
-)
-watch(
-  () => props.reloadedAt,
-  at => at && Object.assign(form, toForm(props.pwa)),
-)
+const { form, saving, save, dirty } = usePaneForm({
+  item: () => props.pwa,
+  toForm,
+  snapshot: pwaSnapshot,
+  write: (f, opts) =>
+    props.write(
+      {
+        ...f,
+        controls: [...f.controls],
+        stores: f.stores.map(s => ({ ...s })),
+        maintainer: { ...f.maintainer },
+        source: { ...f.source },
+      },
+      opts,
+    ),
+  reload: () => props.reload?.(),
+  editable: computed(() => props.editable),
+  onCreated: stored => emit('created', stored),
+  onError: err =>
+    $toast?.toastErrorHandler(t(`${BASE}.${props.pwa ? 'saveFailed' : 'createFailed'}`))(err),
+})
 
 const controls = computed(() => CONTROLS.filter(c => c.when === 'all' || c.when === form.access))
 
@@ -372,22 +387,9 @@ const gates = computed(() =>
 
 const problems = computed(() => formProblems(form))
 
-const dirty = computed(() => props.editable && formChanged(form, saved.value))
-
-useUnsavedGuard(dirty)
-
 const ready = computed(
   () => props.editable && !problems.value.length && (!props.pwa || dirty.value),
 )
 
-const submit = () => {
-  if (!ready.value || props.saving) return
-  emit('submit', {
-    ...form,
-    controls: [...form.controls],
-    stores: form.stores.map(s => ({ ...s })),
-    maintainer: { ...form.maintainer },
-    source: { ...form.source },
-  })
-}
+const submit = () => ready.value && save()
 </script>

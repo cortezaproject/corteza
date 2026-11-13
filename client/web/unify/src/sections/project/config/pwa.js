@@ -7,10 +7,9 @@ import {
   idOf,
   isWebURL,
   maintainerAndSourcePayload,
-  maintainerOrSourceChanged,
+  maintainerAndSourceKey,
   maintRequirement,
   requiredOf,
-  sameSet,
   toMaintainer,
   toRequirements,
   toSource,
@@ -107,14 +106,14 @@ export const blankStore = () => ({ name: '', kind: 'indexeddb', encryption: 'ses
 
 const storesKey = ss => JSON.stringify(ss.map(s => [s.name.trim(), s.kind, s.encryption]))
 
-// Whether the form says anything the saved one does not.
-export const formChanged = (form, saved) =>
-  ['name', 'url', 'description', 'access', 'clientID'].some(
-    k => form[k].trim() !== saved[k].trim(),
-  ) ||
-  !sameSet(form.controls, saved.controls) ||
-  storesKey(form.stores) !== storesKey(saved.stores) ||
-  maintainerOrSourceChanged(form, saved)
+// What a save compares: the form with its text trimmed and its sets sorted.
+export const pwaSnapshot = form =>
+  JSON.stringify([
+    ...['name', 'url', 'description', 'access', 'clientID'].map(k => form[k].trim()),
+    [...form.controls].sort(),
+    storesKey(form.stores),
+    maintainerAndSourceKey(form),
+  ])
 
 // What keeps a PWA from being saved: no name, a start URL that is not a web
 // address, or a store with no name.

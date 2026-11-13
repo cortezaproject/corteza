@@ -6,7 +6,8 @@ import { useUnsavedGuard } from './useUnsavedGuard'
 // edited item, `snapshot(item)` what a save compares (null while it cannot be
 // saved), `write(item)` the request that stores it and resolves to the saved
 // item. After a write the server's `meta` fields (id, timestamps, …) are
-// copied onto the draft; `onCreated` runs once a new item has its id.
+// copied onto the draft and `onSaved(stored)` runs before the draft counts as
+// saved; `onCreated` runs once a new item has its id.
 // `dirty` is a change since it was opened or last saved, and leaving with one
 // asks first. `status` is idle, saving, saved or error. A write the server
 // refuses as stale (someone saved the item since it was opened) is not an
@@ -21,6 +22,7 @@ export function usePanelSave({
   snapshot,
   write,
   meta = [],
+  onSaved,
   onCreated,
   onError = () => {},
   reload: reloadItem,
@@ -67,7 +69,10 @@ export function usePanelSave({
     status.value = 'saving'
     try {
       const result = await task(item)
-      if (draft.value === item) for (const key of meta) item[key] = result[key]
+      if (draft.value === item) {
+        for (const key of meta) item[key] = result[key]
+        onSaved?.(result)
+      }
       succeed()
       return result
     } catch (err) {

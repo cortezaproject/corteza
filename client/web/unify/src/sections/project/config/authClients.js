@@ -76,19 +76,23 @@ export const toForm = c => ({
   labels: { ...(c?.labels || {}) },
 })
 
-const sameIDs = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join()
-
 const time = d => (d ? new Date(d).getTime() : 0)
 
-// Whether the form says anything the saved one does not.
-export const formChanged = (form, saved) =>
-  Object.keys(saved).some(k => {
-    if (k === 'labels') return !sameIDs(Object.keys(form[k] || {}), Object.keys(saved[k] || {}))
-    if (Array.isArray(saved[k])) return !sameIDs(form[k], saved[k])
-    if (k === 'validFrom' || k === 'expiresAt') return time(form[k]) !== time(saved[k])
-    if (typeof saved[k] === 'string') return form[k].trim() !== saved[k].trim()
-    return form[k] !== saved[k]
-  })
+// What a save compares: text trimmed, lists and labels as sorted sets, dates
+// as instants.
+export const authClientSnapshot = form =>
+  JSON.stringify(
+    Object.keys(form)
+      .sort()
+      .map(k => {
+        const v = form[k]
+        if (k === 'labels') return Object.keys(v || {}).sort()
+        if (Array.isArray(v)) return [...v].sort()
+        if (k === 'validFrom' || k === 'expiresAt') return time(v)
+        if (typeof v === 'string') return v.trim()
+        return v
+      }),
+  )
 
 // A client needs a name, and what its grant signs in with: a redirect URI to
 // send people back to, or the user a server-to-server client acts as.

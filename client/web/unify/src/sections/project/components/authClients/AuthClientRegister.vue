@@ -166,12 +166,11 @@
     :roles="roles"
     :groups="groups"
     :users="users"
-    :saving="saving"
-    :saved-at="savedAt"
-    :reloaded-at="conflict.reloadedAt.value"
+    :write="writeClient"
+    :reload="() => store.load(project)"
     :secret="secret && secret.id === openClient?.id ? secret.value : ''"
     @back="close"
-    @submit="submit"
+    @created="c => replace(c.id)"
     @delete="remove"
     @regenerate="regenerate"
     @dismiss-secret="secret = null"
@@ -182,15 +181,6 @@
     :back-label="$t(`${BASE}.back`)"
     back-test-id="ac-back"
     @back="close"
-  />
-  <CSaveConflictDialog
-    :visible="conflict.open.value"
-    :subject="$t('general.editor.conflict.subject.authClient')"
-    :conflict="conflict.info.value"
-    :busy="conflict.busy.value || saving"
-    @keep="conflict.keepEditing()"
-    @overwrite="overwrite"
-    @reload="conflict.reload()"
   />
 </template>
 
@@ -214,7 +204,7 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useAuthClientsStore } from '../../stores/authClients'
 import { liveVersion, useConsoleStore, workingVersion } from '../../stores/console'
-import { useEditConflict } from '../../composables/useEditConflict'
+import { stampOf } from '../../composables/usePaneForm'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -239,17 +229,8 @@ const BASE = 'project.console.authClients'
 const ICONS = { authorization_code: 'pi pi-sign-in', client_credentials: 'pi pi-server' }
 const TONES = { enabled: 'positive', disabled: 'neutral', scheduled: 'info', expired: 'attention' }
 
-const {
-  CCard,
-  CCardGrid,
-  CEmptyState,
-  CLabelList,
-  CPanel,
-  CPill,
-  CSaveConflictDialog,
-  CTableSkeleton,
-  CTypeChip,
-} = components
+const { CCard, CCardGrid, CEmptyState, CLabelList, CPanel, CPill, CTableSkeleton, CTypeChip } =
+  components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useAuthClientsStore()
@@ -375,53 +356,29 @@ const openClient = computed(() =>
     : null,
 )
 
-const saving = ref(false)
-const savedAt = ref(null)
 // A secret shown once: the client it is for and its value.
 const secret = ref(null)
 
 watch(openId, id => {
-  savedAt.value = null
   if (secret.value?.id !== id) secret.value = null
 })
 
-// Saving over someone else's save opens the conflict dialog.
-const conflict = useEditConflict({
-  item: openClient,
-  write: (form, updatedAt) =>
-    store.update(props.project, {
-      ...authClientPayload(form, { client: openClient.value }),
-      updatedAt,
-    }),
-  reload: () => store.load(props.project),
-  onError: err => $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err),
-})
-
-const overwrite = async () => {
-  saving.value = true
-  if (await conflict.overwrite()) savedAt.value = new Date()
-  saving.value = false
-}
-
-const submit = async form => {
-  saving.value = true
-  const editing = !!openClient.value
-  try {
-    if (editing) {
-      if (await conflict.save(form)) savedAt.value = new Date()
-    } else {
-      const { client, secret: value } = await store.create(
-        props.project,
-        authClientPayload(form, { projectID: props.project.projectID }),
-      )
-      secret.value = value ? { id: client.id, value } : null
-      replace(client.id)
-    }
-  } catch (err) {
-    $toast?.toastErrorHandler(t(`${BASE}.${editing ? 'saveFailed' : 'createFailed'}`))(err)
-  } finally {
-    saving.value = false
+// Stores the pane's form: a new client, whose secret is shown once, or the
+// open one stamped with the version it was opened at.
+const writeClient = async (form, opts) => {
+  const open = openClient.value
+  if (open) {
+    return store.update(props.project, {
+      ...authClientPayload(form, { client: open }),
+      updatedAt: stampOf(open, opts),
+    })
   }
+  const { client, secret: value } = await store.create(
+    props.project,
+    authClientPayload(form, { projectID: props.project.projectID }),
+  )
+  secret.value = value ? { id: client.id, value } : null
+  return client
 }
 
 const remove = c =>

@@ -196,11 +196,10 @@
     :deletable="editable && !!openForm?.canDelete"
     :clients="clients"
     :members="members"
-    :saving="saving"
-    :saved-at="savedAt"
-    :reloaded-at="conflict.reloadedAt.value"
+    :write="writePwa"
+    :reload="() => store.load(project)"
     @back="close"
-    @submit="submit"
+    @created="f => replace(f.id)"
     @delete="remove"
   />
 
@@ -209,15 +208,6 @@
     :back-label="$t(`${BASE}.back`)"
     back-test-id="pwa-back"
     @back="close"
-  />
-  <CSaveConflictDialog
-    :visible="conflict.open.value"
-    :subject="$t('general.editor.conflict.subject.projectPwa')"
-    :conflict="conflict.info.value"
-    :busy="conflict.busy.value || saving"
-    @keep="conflict.keepEditing()"
-    @overwrite="overwrite"
-    @reload="conflict.reload()"
   />
 </template>
 
@@ -246,7 +236,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useAuthClientsStore } from '../../stores/authClients'
 import { useConsoleStore } from '../../stores/console'
 import { usePwasStore } from '../../stores/pwas'
-import { useEditConflict } from '../../composables/useEditConflict'
+import { stampOf } from '../../composables/usePaneForm'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -278,17 +268,8 @@ const RULE_ICONS = {
 const MET = hue('green').text
 const OPEN = hue('red').text
 
-const {
-  CCard,
-  CCardGrid,
-  CEmptyState,
-  CNotice,
-  CPanel,
-  CPill,
-  CSaveConflictDialog,
-  CTableSkeleton,
-  CTypeChip,
-} = components
+const { CCard, CCardGrid, CEmptyState, CNotice, CPanel, CPill, CTableSkeleton, CTypeChip } =
+  components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = usePwasStore()
@@ -424,49 +405,17 @@ const openForm = computed(() =>
     : null,
 )
 
-const saving = ref(false)
-const savedAt = ref(null)
-
-watch(openId, () => {
-  savedAt.value = null
-})
-
-// Saving over someone else's save opens the conflict dialog.
-const conflict = useEditConflict({
-  item: openForm,
-  write: (form, updatedAt) => {
-    const projectID = props.project.projectID
-    return store.update(props.project, {
-      ...pwaPayload(form, { projectID, pwa: openForm.value }),
-      updatedAt,
-    })
-  },
-  reload: () => store.load(props.project),
-  onError: err => $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err),
-})
-
-const overwrite = async () => {
-  saving.value = true
-  if (await conflict.overwrite()) savedAt.value = new Date()
-  saving.value = false
-}
-
-const submit = async form => {
-  saving.value = true
-  const editing = !!openForm.value
+// Stores the pane's form: a new PWA, or the open one stamped with the version
+// it was opened at.
+const writePwa = (form, opts) => {
   const projectID = props.project.projectID
-  try {
-    if (editing) {
-      if (await conflict.save(form)) savedAt.value = new Date()
-    } else {
-      const f = await store.create(props.project, pwaPayload(form, { projectID }))
-      replace(f.id)
-    }
-  } catch (err) {
-    $toast?.toastErrorHandler(t(`${BASE}.${editing ? 'saveFailed' : 'createFailed'}`))(err)
-  } finally {
-    saving.value = false
-  }
+  const pwa = openForm.value
+  return pwa
+    ? store.update(props.project, {
+        ...pwaPayload(form, { projectID, pwa }),
+        updatedAt: stampOf(pwa, opts),
+      })
+    : store.create(props.project, pwaPayload(form, { projectID }))
 }
 
 const remove = f =>

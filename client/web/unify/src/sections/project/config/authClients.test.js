@@ -3,11 +3,13 @@ import {
   actingUsers,
   authClientPayload,
   clientStatus,
-  formChanged,
+  authClientSnapshot,
   formProblems,
   toAuthClient,
   toForm,
 } from './authClients'
+
+const formChanged = (form, saved) => authClientSnapshot(form) !== authClientSnapshot(saved)
 
 const raw = {
   authClientID: '11',
