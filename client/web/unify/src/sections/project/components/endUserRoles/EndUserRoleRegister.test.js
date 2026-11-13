@@ -96,7 +96,10 @@ describe('EndUserRoleRegister', () => {
     await w.find('[data-test-id="eur-panel-name"]').setValue('Parent')
     await w.find('[data-test-id="eur-panel-submit"]').trigger('click')
     await flushPromises()
-    expect(api.roleCreate).toHaveBeenCalled()
+    expect(api.roleCreate.mock.calls[0][0].meta).toMatchObject({
+      icon: 'pi pi-id-card',
+      color: 'purple',
+    })
     expect(router.currentRoute.value.query.panel).toBe('9')
     expect(w.find('[data-test-id="panel-title"]').text()).toBe('Parent')
   })
