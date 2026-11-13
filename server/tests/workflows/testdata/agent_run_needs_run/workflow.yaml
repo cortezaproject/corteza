@@ -1,0 +1,15 @@
+workflows:
+  agent_runner:
+    enabled: true
+    runAs: wf-agent-runner
+    triggers:
+      - enabled: true
+        stepID: 1
+    steps:
+      - stepID: 1
+        kind: function
+        ref: agentRun
+        arguments:
+          - { target: agentID, type: ID, expr: 'agentID' }
+          - { target: input, type: String, value: 'hi' }
+    paths: []
