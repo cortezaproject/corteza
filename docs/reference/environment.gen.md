@@ -48,7 +48,8 @@ The same parameters work in the DSN of a DAL connection.
 </div>
 
 Networks that can not be reached by HTTP requests to destinations controlled by users
-(workflow HTTP request and OAuth2 functions, API gateway proxy).
+(workflow HTTP request and OAuth2 functions, API gateway proxy, notification attachments,
+remote images inlined into templates, LLM provider and Llama Guard calls).
 
 Supported values:
  - link-local: blocks link-local addresses and well known cloud metadata endpoints (default)

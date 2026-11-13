@@ -9788,7 +9788,8 @@ The same parameters work in the DSN of a DAL connection.
 **Type** `string` · **Default** `link-local`
 
 Networks that can not be reached by HTTP requests to destinations controlled by users
-(workflow HTTP request and OAuth2 functions, API gateway proxy).
+(workflow HTTP request and OAuth2 functions, API gateway proxy, notification attachments,
+remote images inlined into templates, LLM provider and Llama Guard calls).
 
 Supported values:
 
