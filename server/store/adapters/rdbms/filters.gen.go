@@ -768,8 +768,9 @@ func AutomationSessionFilter(d drivers.Dialect, f automationType.SessionFilter) 
 		ee = append(ee, expr)
 	}
 
-	// @todo codegen warning: filtering by Status ([]uint) not supported,
-	//       see rdbms.go.tpl and add an exception
+	if len(f.Status) > 0 {
+		ee = append(ee, goqu.C("status").In(f.Status))
+	}
 
 	if ss := trimStringSlice(f.SessionID); len(ss) > 0 {
 		ee = append(ee, goqu.C("id").In(ss))

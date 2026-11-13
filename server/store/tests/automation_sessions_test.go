@@ -151,4 +151,21 @@ func testAutomationSessions(t *testing.T, s store.AutomationSessions) {
 
 		_ = f // dummy
 	})
+
+	t.Run("search by status", func(t *testing.T) {
+		failed, completed, started := makeNew(0, false), makeNew(0, false), makeNew(0, false)
+		failed.Status, completed.Status, started.Status = types.SessionFailed, types.SessionCompleted, types.SessionStarted
+
+		req.NoError(s.TruncateAutomationSessions(ctx))
+		req.NoError(s.CreateAutomationSession(ctx, failed, completed, started))
+
+		set, _, err := s.SearchAutomationSessions(ctx, types.SessionFilter{Status: []uint{uint(types.SessionFailed)}})
+		req.NoError(err)
+		req.Len(set, 1, "only the failed session")
+		req.Equal(failed.ID, set[0].ID)
+
+		set, _, err = s.SearchAutomationSessions(ctx, types.SessionFilter{Status: []uint{uint(types.SessionFailed), uint(types.SessionStarted)}})
+		req.NoError(err)
+		req.Len(set, 2, "the failed and the started session")
+	})
 }

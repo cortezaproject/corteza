@@ -73,9 +73,12 @@ func {{ .expIdent }}Filter(d drivers.Dialect, f {{ .goFilterType }})(ee []goqu.E
 		if len(f.{{ .expIdent }}) > 0 {
 			ee = append(ee, goqu.C({{ printf "%q" .storeIdent }}).In(f.{{ .expIdent }}))
 		}
+		{{ else if eq .goType "[]uint" }}
+		if len(f.{{ .expIdent }}) > 0 {
+			ee = append(ee, goqu.C({{ printf "%q" .storeIdent }}).In(f.{{ .expIdent }}))
+		}
 		{{ else }}
-		// @todo codegen warning: filtering by {{ .expIdent }} ({{ .goType }}) not supported,
-		//       see rdbms.go.tpl and add an exception
+		{{ fail (printf "store filter %s (%s) has no case in filters.go.tpl" .expIdent .goType) }}
 		{{ end }}
 	{{ end }}
 

@@ -134,18 +134,6 @@ func DefaultFilters() (f *extendedFilters) {
 		return ee, f, err
 	}
 
-	f.AutomationSession = func(s *Store, f automationType.SessionFilter) (ee []goqu.Expression, _ automationType.SessionFilter, err error) {
-		if ee, f, err = AutomationSessionFilter(s.Dialect, f); err != nil {
-			return
-		}
-
-		if len(f.Status) > 0 {
-			ee = append(ee, goqu.C("status").In(f.Status))
-		}
-
-		return ee, f, err
-	}
-
 	f.ComposeAttachment = func(s *Store, f composeType.AttachmentFilter) (ee []goqu.Expression, _ composeType.AttachmentFilter, err error) {
 		if ee, f, err = ComposeAttachmentFilter(s.Dialect, f); err != nil {
 			return
