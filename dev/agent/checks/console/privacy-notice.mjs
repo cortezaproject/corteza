@@ -369,9 +369,7 @@ drive('the admin writes and publishes v1 from Policies and Risk', async page => 
   )
   check(
     'the filter offers who still has to accept',
-    (await filterOptions(page, 'eu')).includes(
-      'Needs to read and acknowledge the current notice',
-    ),
+    (await filterOptions(page, 'eu')).includes('Needs to read and acknowledge the current notice'),
   )
   await shot(page, '01-published-v1')
 })
@@ -713,6 +711,44 @@ drive('a custom app of the project waits behind the notice too', async page => {
   check('accepting opens the app', !(await gated(p)) && (await frameShows(p, 'Ticket board')))
   await p.screenshot({ path: `${SHOTS}/08-custom-app.png` })
 })
+
+// Publishes the next version through the API; its number.
+const publishNext = text => {
+  api('PUT', `/system/projects/${S.projectID}/privacy-notice/draft`, {
+    title: NOTICE.title,
+    body: text,
+  })
+  api('POST', `/system/projects/${S.projectID}/privacy-notice/publish`)
+  return notice().current.number
+}
+
+drive(
+  'a record refused once a newer version is published, and the pane asks again for it',
+  async page => {
+    publishNext(`${NOTICE.v3}\n\nWe also keep your phone number.`)
+    const recorded = () =>
+      acceptances().filter(a => String(a.userID) === S.userID && a.method === 'recorded').length
+    const before = recorded()
+    await page.open(usersURL(), { until: tid(`eu-card-${S.userID}`) })
+    await page.click(inCard(S.userID, 'name'), { until: tid('eu-panel-privacy-box') })
+    await still(page)
+    await page.raw.locator(tid('eu-panel-privacy')).click()
+    await page.raw.locator(tid('eu-panel-privacy-note')).fill('signed paper copy')
+    const newer = publishNext(`${NOTICE.v3}\n\nWe also keep your address.`)
+    await page.click(tid('eu-panel-submit'), { settle: 0 })
+    await page.raw
+      .locator(`${tid('panel-status')}[data-status="error"]`)
+      .waitFor({ timeout: 10000 })
+    check('nothing is recorded', recorded() === before)
+    check(
+      `the record is unticked and offered for version ${newer}`,
+      !(await page.raw.locator(`${tid('eu-panel-privacy')} input`).isChecked()) &&
+        (await text(page, tid('eu-panel-privacy'))).includes(`version ${newer}`),
+      await text(page, tid('eu-panel-privacy')),
+    )
+  },
+  { allowProblems: true },
+)
 
 after('close the end-user browser and delete the end-user', async () => {
   await S.userContext?.close()
