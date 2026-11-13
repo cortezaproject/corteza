@@ -573,7 +573,9 @@ func resolveExecutor(
 		// Bearer-token connections inject the access token via the wrapper (a
 		// generic cred_registry bearer injector keyed by cc.ID). ensureCredential
 		// loads the right credential source; selection is by auth method, not URL.
-		ensureCredential(ctx, DefaultStore, cc, conn)
+		if err := ensureCredential(ctx, DefaultStore, cc, conn); err != nil {
+			return nil, err
+		}
 		gw := google.NewWrapper(baseURL, cc.ID)
 		return func(ctx context.Context, method, path string, headers map[string][]string, payload []byte) (int, map[string][]string, []byte, error) {
 			return gw.Run(ctx, method, path, payload, headers)
@@ -607,7 +609,11 @@ func (svc *configuredConnection) onCheck(ctx context.Context, _ *configuredConne
 
 	var runner connectionRunner
 	if activeAuth(&cc.Connection, cc).Method == "oauth2_authorization_code" || strings.Contains(resolved.Service.BaseURL.Value, "googleapis.com") {
-		ensureCredential(ctx, svc.store, cc, &cc.Connection)
+		// Without a credential no call can be made, so its reason is the answer.
+		if err := ensureCredential(ctx, svc.store, cc, &cc.Connection); err != nil {
+			failed := types.ConfiguredConnectionCheckStatus{OK: false, Message: err.Error()}
+			return &types.ConfiguredConnectionCheckResult{Connectivity: failed, Auth: failed}, nil
+		}
 		runner = google.NewWrapper(resolved.Service.BaseURL.Value, cc.ID)
 	} else {
 		runner, err = restDriver.RunnerFromConnection(resolved, cc.ID)
