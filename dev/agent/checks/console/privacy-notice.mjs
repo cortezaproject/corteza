@@ -209,18 +209,14 @@ async function publishInConsole(page, body, { fresh }) {
   await gone(page, tid('pn-draft'))
 }
 
-const OPTION = '.p-select-option, .p-multiselect-option'
-
-// The options of a register's status filter, as their text reads.
+// The options of a register's status switch, as their text reads, All left out.
 const filterOptions = async (page, prefix) => {
-  await page.click(tid(`${prefix}-filter`), { until: tid(`${prefix}-filter-status`) })
-  await page.click(tid(`${prefix}-filter-status`), { until: OPTION })
-  const got = (await page.raw.locator(OPTION).allInnerTexts()).map(t =>
-    t.replace(/\s+/g, ' ').trim(),
-  )
-  await page.raw.keyboard.press('Escape')
-  await page.raw.keyboard.press('Escape')
-  return got
+  await page.raw.locator(tid(`${prefix}-filter-status-all`)).waitFor({ timeout: 10000 })
+  return (
+    await page.raw
+      .locator(`[data-test-id^="${prefix}-filter-status-"]:not([data-test-id$="-all"])`)
+      .allInnerTexts()
+  ).map(t => t.replace(/\s+/g, ' ').trim())
 }
 
 drive('a draft project with records, a page and an end-user allowed into it', async () => {

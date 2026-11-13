@@ -893,8 +893,11 @@ for (const [section, prefix] of [
 const REGISTERS = [
   ['policies', 'policy', ['policy-new'], []], // policies have the search only
   ['sensitiveData', 'sdr', ['sdr-new'], ['category', 'level']],
-  ['riskScenarios', 'risk', ['risk-add'], ['kind', 'severity']],
+  ['riskScenarios', 'risk', ['risk-add'], ['severity']],
 ]
+
+// The filter each register shows as its quick switch beside Filter.
+const QUICK = { sdr: 'status', risk: 'kind' }
 
 for (const [section, prefix, create, [first, second]] of REGISTERS) {
   drive(
@@ -920,10 +923,15 @@ for (const [section, prefix, create, [first, second]] of REGISTERS) {
               e.querySelector('[data-test-id]')?.getAttribute('data-test-id'),
           ),
         )
+      const quick = QUICK[prefix]
       check(
-        'right group is Filter, if any, then search',
+        'right group is the quick switch, then Filter, if any, then search',
         JSON.stringify(tools) ===
-          JSON.stringify([...(first ? [`${prefix}-filter`] : []), `${prefix}-search`]),
+          JSON.stringify([
+            ...(quick ? [`${prefix}-filter-${quick}-all`] : []),
+            ...(first ? [`${prefix}-filter`] : []),
+            `${prefix}-search`,
+          ]),
         tools.join(','),
       )
       const box = sel => page.raw.locator(sel).first().boundingBox()
@@ -1165,20 +1173,12 @@ drive(
       'the rights tab keeps the shield',
       (await count(page, '[data-test-id="framework-tab-rights"] .pi-shield')) === 1,
     )
-    await openFilters(page, 'risk')
-    await page.click('[data-test-id="risk-filter-kind"]', { until: OPTION })
     check(
-      'kind options carry the kind icons',
-      (await page.raw
-        .locator(OPTION, { hasText: 'Harm' })
-        .locator('.pi-exclamation-triangle')
-        .count()) === 1 &&
-        (await page.raw
-          .locator(OPTION, { hasText: 'Benefit' })
-          .locator('.pi-arrow-up-right')
-          .count()) === 1,
+      'kind is the quick switch, its options with the kind icons',
+      (await count(page, '[data-test-id="risk-filter-kind-harm"] .pi-exclamation-triangle')) ===
+        1 &&
+        (await count(page, '[data-test-id="risk-filter-kind-benefit"] .pi-arrow-up-right')) === 1,
     )
-    await closeFilters(page, 'risk')
     check(
       "severity options are the ones present, in each kind's words",
       JSON.stringify(await filterOptions(page, 'risk', 'severity')) ===
@@ -1196,7 +1196,7 @@ drive(
       (await count(page, '[data-test-id="risk-grid"] > button')) === 1,
     )
     await removeChip(page, 'risk', 'severity')
-    await pickFilter(page, 'risk', 'kind', 'Harm')
+    await page.click('[data-test-id="risk-filter-kind-harm"]')
     check(
       'harm filter leaves one',
       (await count(page, '[data-test-id="risk-grid"] > button')) === 1,
