@@ -93,4 +93,24 @@ describe('useFlowEditor step IDs', () => {
     const ids = stepIDs()
     expect(new Set(ids).size, ids.join(',')).toBe(ids.length)
   })
+
+  it('keeps the handles a trigger and a step were saved with', async () => {
+    const named = (id: string) => {
+      const t = taq(id)
+      t.triggers[0].handle = 'ask'
+      t.steps[0].handle = 'lookup'
+      return t
+    }
+    const { editor, automationAPI } = editorWith(async id => named(id))
+    await editor.load('101')
+    await flushPromises()
+    await editor.save()
+    await flushPromises()
+
+    const sent = automationAPI.ngAutomationUpdate.mock.calls.at(-1)![0] as any
+    expect(sent.triggers.map((t: any) => t.handle)).toEqual(['ask'])
+    const steps = sent.steps.map((s: any) => s.handle)
+    expect(steps).toContain('lookup')
+    expect(steps).not.toContain('step_2')
+  })
 })

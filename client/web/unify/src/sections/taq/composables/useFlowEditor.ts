@@ -341,7 +341,7 @@ export function useFlowEditor() {
           )
           triggers.push({
             triggerID: backendID,
-            handle: `trigger_${backendID}`,
+            handle: existing?.handle || `trigger_${backendID}`,
             enabled: existing?.enabled ?? true,
             resourceType: data.resourceType || existing?.resourceType || '',
             eventType: data.nodeType || existing?.eventType || '',
@@ -367,7 +367,7 @@ export function useFlowEditor() {
 
           steps.push({
             stepID: backendID,
-            handle: `step_${backendID}`,
+            handle: existing?.handle || `step_${backendID}`,
             kind,
             ref: node.type === 'end' ? 'termination' : data.nodeType || existing?.ref || '',
             meta: {
