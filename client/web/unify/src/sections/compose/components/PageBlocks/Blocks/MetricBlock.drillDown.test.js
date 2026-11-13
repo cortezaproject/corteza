@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
 // A metric's filter is authored as a template — `ownedBy = ${userID}`. The
@@ -84,7 +84,12 @@ function metricBlock(filter, extra = {}) {
 
 let seenFilters
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 beforeEach(() => {
+  vi.useFakeTimers()
   emitted = []
   seenFilters = []
   eventBus = { on: () => () => {}, emit: (name, payload) => emitted.push({ name, payload }) }
@@ -119,10 +124,11 @@ function mountBlock(filter, extra) {
 
 const drill = () => emitted.find(e => e.name === `drill-down-recordList:${LIST_BLOCK}`)
 
-// The block holds its spinner for 300ms after the values land
+// The block holds its spinner for 300ms after the values land; the clock is
+// moved on by hand so a busy machine cannot outrun it.
 async function settle(w) {
   await flushPromises()
-  await new Promise(resolve => setTimeout(resolve, 350))
+  await vi.advanceTimersByTimeAsync(300)
   await flushPromises()
   return w
 }
