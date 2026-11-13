@@ -33,7 +33,7 @@ var projectMembers = struct {
 		return sysService.DefaultProject.RemoveMember(ctx, projectID, userID, role)
 	},
 	updateRole: func(ctx context.Context, projectID uint64, role sysTypes.ProjectMemberRole, m sysTypes.ProjectRoleMatrix) (*sysTypes.ProjectRole, error) {
-		return sysService.DefaultProject.UpdateRole(ctx, projectID, role, m)
+		return sysService.DefaultProject.UpdateRole(ctx, projectID, role, m, nil)
 	},
 	resetRole: func(ctx context.Context, projectID uint64, role sysTypes.ProjectMemberRole) (*sysTypes.ProjectRole, error) {
 		return sysService.DefaultProject.ResetRole(ctx, projectID, role)

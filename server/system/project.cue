@@ -366,6 +366,7 @@ project: {
 	}
 
 	service: {
+		customFunctionImports: ["\"time\""]
 		customFunctions: [
 			{
 				name: "SearchMembers"
@@ -414,6 +415,7 @@ project: {
 					{name: "projectID", goType: "uint64"},
 					{name: "role", goType:      "types.ProjectMemberRole"},
 					{name: "matrix", goType:    "types.ProjectRoleMatrix"},
+					{name: "updatedAt", goType: "*time.Time"},
 				]
 				results: [
 					{name: "res", goType: "*types.ProjectRole"},

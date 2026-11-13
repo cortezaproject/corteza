@@ -70,7 +70,7 @@ type (
 		RemoveMember(ctx context.Context, projectID, userID uint64, role types.ProjectMemberRole) error
 
 		ListRoles(ctx context.Context, projectID uint64) (types.ProjectRoleSet, error)
-		UpdateRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix) (*types.ProjectRole, error)
+		UpdateRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix, updatedAt *time.Time) (*types.ProjectRole, error)
 		ResetRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole) (*types.ProjectRole, error)
 
 		ListConnections(ctx context.Context, projectID uint64) (types.ProjectConnectorSet, error)
@@ -229,7 +229,7 @@ func (ctrl *Project) ListRoles(ctx context.Context, r *request.ProjectListRoles)
 }
 
 func (ctrl *Project) UpdateRole(ctx context.Context, r *request.ProjectUpdateRole) (interface{}, error) {
-	return ctrl.svc.UpdateRole(ctx, r.ProjectID, types.ProjectMemberRole(r.Role), r.Capabilities)
+	return ctrl.svc.UpdateRole(ctx, r.ProjectID, types.ProjectMemberRole(r.Role), r.Capabilities, r.UpdatedAt)
 }
 
 func (ctrl *Project) ResetRole(ctx context.Context, r *request.ProjectResetRole) (interface{}, error) {

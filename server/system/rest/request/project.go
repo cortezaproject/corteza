@@ -271,6 +271,11 @@ type (
 		//
 		// Capabilities per area
 		Capabilities types.ProjectRoleMatrix
+
+		// UpdatedAt POST parameter
+		//
+		// The role's capabilitiesChangedAt as the editor read it; refused as stale when the matrix has changed since. Not sent, no check
+		UpdatedAt *time.Time
 	}
 
 	ProjectResetRole struct {
@@ -1864,6 +1869,7 @@ func (r ProjectUpdateRole) Auditable() map[string]interface{} {
 		"projectID":    r.ProjectID,
 		"role":         r.Role,
 		"capabilities": r.Capabilities,
+		"updatedAt":    r.UpdatedAt,
 	}
 }
 
@@ -1880,6 +1886,11 @@ func (r ProjectUpdateRole) GetRole() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectUpdateRole) GetCapabilities() types.ProjectRoleMatrix {
 	return r.Capabilities
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateRole) GetUpdatedAt() *time.Time {
+	return r.UpdatedAt
 }
 
 // Fill processes request and fills internal variables
@@ -1914,6 +1925,13 @@ func (r *ProjectUpdateRole) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["updatedAt"]; ok && len(val) > 0 {
+				r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -1931,6 +1949,13 @@ func (r *ProjectUpdateRole) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["capabilities"]; ok {
 			r.Capabilities, err = types.ParseProjectRoleMatrix(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["updatedAt"]; ok && len(val) > 0 {
+			r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
 			if err != nil {
 				return err
 			}

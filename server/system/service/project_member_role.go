@@ -36,7 +36,9 @@ func (svc *project) onListRoles(ctx context.Context, aProps *projectActionProps,
 	return svc.projectRoles(ctx, root, p, types.ProjectMemberRoles...)
 }
 
-func (svc *project) onUpdateRole(ctx context.Context, aProps *projectActionProps, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix) (*types.ProjectRole, error) {
+// onUpdateRole sets role's matrix on the version, refusing as stale when
+// updatedAt is sent and the matrix has changed since that stamp.
+func (svc *project) onUpdateRole(ctx context.Context, aProps *projectActionProps, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix, updatedAt *time.Time) (*types.ProjectRole, error) {
 	p, root, err := svc.loadRoleProject(ctx, aProps, projectID)
 	if err != nil {
 		return nil, err
@@ -52,6 +54,10 @@ func (svc *project) onUpdateRole(ctx context.Context, aProps *projectActionProps
 
 	if err = assignableRole(role); err != nil {
 		return nil, err
+	}
+
+	if isStale(updatedAt, matrixChangedAt(p, role), p.CreatedAt) {
+		return nil, ProjectErrStaleData()
 	}
 
 	norm, err := matrix.Normalize()
@@ -155,6 +161,15 @@ func (svc *project) storeRoleMatrices(ctx context.Context, v *types.Project, cha
 	return store.UpdateProject(ctx, svc.store, v)
 }
 
+// matrixChangedAt is when role's matrix last changed on version v; nil when it
+// never has.
+func matrixChangedAt(v *types.Project, role types.ProjectMemberRole) *time.Time {
+	if t, ok := v.Config.RolesChangedAt[role]; ok {
+		return &t
+	}
+	return nil
+}
+
 func (svc *project) projectRole(ctx context.Context, root, v *types.Project, role types.ProjectMemberRole) (*types.ProjectRole, error) {
 	set, err := svc.projectRoles(ctx, root, v, role)
 	if err != nil {
@@ -212,6 +227,13 @@ func (svc *project) projectRoles(ctx context.Context, root, v *types.Project, ro
 
 		if t, ok := changed[r]; ok && !r.Implicit() {
 			item.UpdatedAt = &t
+		}
+		if !r.Implicit() {
+			item.CapabilitiesChangedAt = matrixChangedAt(v, r)
+			if item.CapabilitiesChangedAt == nil {
+				created := v.CreatedAt
+				item.CapabilitiesChangedAt = &created
+			}
 		}
 
 		out = append(out, item)

@@ -45,6 +45,10 @@ type (
 		// When the role last changed on the project: a holder added or removed,
 		// or its matrix changed. Empty for the implicit role and an untouched one.
 		UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+		// When its matrix last changed on this version, else when the version
+		// was made: the stamp a matrix save sends back. Empty for the implicit
+		// role.
+		CapabilitiesChangedAt *time.Time `json:"capabilitiesChangedAt,omitempty"`
 	}
 
 	ProjectRoleSet []*ProjectRole

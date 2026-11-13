@@ -256,8 +256,14 @@ export const useConsoleStore = defineStore('project-console', () => {
     await reloadRoster(project)
   }
 
-  async function updateRole(project, role, capabilities) {
-    await $SystemAPI.projectUpdateRole({ projectID: project.projectID, role, capabilities })
+  // Sets a role's matrix; `updatedAt` is its capabilitiesChangedAt as read.
+  async function updateRole(project, role, capabilities, updatedAt) {
+    await $SystemAPI.projectUpdateRole({
+      projectID: project.projectID,
+      role,
+      capabilities,
+      updatedAt: updatedAt || undefined,
+    })
     await loadRoles(project)
   }
 

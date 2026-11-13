@@ -16,6 +16,7 @@ import (
 	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/store"
 	types "github.com/crusttech/human/server/system/types"
+	"time"
 )
 
 type project struct {
@@ -340,7 +341,7 @@ func (svc *project) ListRoles(ctx context.Context, projectID uint64) (set types.
 	return set, svc.recordAction(ctx, aProps, ProjectActionListRoles, err)
 }
 
-func (svc *project) UpdateRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix) (res *types.ProjectRole, err error) {
+func (svc *project) UpdateRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix, updatedAt *time.Time) (res *types.ProjectRole, err error) {
 	var (
 		aProps = &projectActionProps{}
 	)
@@ -350,7 +351,7 @@ func (svc *project) UpdateRole(ctx context.Context, projectID uint64, role types
 			return err
 		}
 
-		res, err = svc.onUpdateRole(ctx, aProps, projectID, role, matrix)
+		res, err = svc.onUpdateRole(ctx, aProps, projectID, role, matrix, updatedAt)
 		return err
 	}()
 

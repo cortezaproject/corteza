@@ -319,7 +319,7 @@ func TestGateSignerNeedsTheRoleAndGrant(t *testing.T) {
 	_, err := svc.UpdateRole(asUser(p.owner), draft.ID, types.ProjectMemberRoleGovernanceOwner, types.ProjectRoleMatrix{
 		"setup":  {types.ProjectCapabilityRead},
 		"comply": {types.ProjectCapabilityGrant},
-	})
+	}, nil)
 	require.NoError(t, err)
 
 	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "", "")
@@ -637,7 +637,7 @@ func TestSignOffLapsesWhenTheDraftChanges(t *testing.T) {
 
 	_, err = svc.UpdateRole(asUser(p.owner), draft.ID, types.ProjectMemberRoleBuilder, types.ProjectRoleMatrix{
 		"build": {types.ProjectCapabilityRead, types.ProjectCapabilityRequest},
-	})
+	}, nil)
 	require.NoError(t, err)
 	require.Equal(t, types.GateStateLapsed, state(), "who may do what is part of what was signed")
 
@@ -1042,14 +1042,14 @@ func TestSectionGateSignerNeedsGrantOnTheSection(t *testing.T) {
 
 	_, err = svc.UpdateRole(asUser(p.owner), draft.ID, types.ProjectMemberRoleDataProtectionOfficer, types.ProjectRoleMatrix{
 		"build": {types.ProjectCapabilityRead},
-	})
+	}, nil)
 	require.NoError(t, err)
 	require.ErrorContains(t, sign("build.dataLayer"), "none of your project roles", "reading Build grants nothing")
 
 	_, err = svc.UpdateRole(asUser(p.owner), draft.ID, types.ProjectMemberRoleDataProtectionOfficer, types.ProjectRoleMatrix{
 		"build":           {types.ProjectCapabilityRead},
 		"build.dataLayer": {types.ProjectCapabilityRead, types.ProjectCapabilityGrant},
-	})
+	}, nil)
 	require.NoError(t, err)
 
 	require.ErrorContains(t, sign("build"), "none of your project roles", "Grant on one section is not Grant on the stage")

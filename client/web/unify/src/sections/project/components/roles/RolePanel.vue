@@ -114,6 +114,16 @@
         </CFormGroup>
       </CPanel>
     </PanelBody>
+
+    <CSaveConflictDialog
+      :visible="!!engine.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectRole')"
+      :conflict="engine.conflict.value"
+      :busy="engine.status.value === 'saving'"
+      @keep="engine.keepEditing()"
+      @overwrite="engine.overwrite()"
+      @reload="engine.reload()"
+    />
   </div>
 </template>
 
@@ -162,7 +172,7 @@ defineEmits(['close'])
 
 const FLOW = '1.1'
 
-const { CInputUser, CPanel, CTypeChip } = components
+const { CInputUser, CPanel, CSaveConflictDialog, CTypeChip } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
@@ -205,13 +215,22 @@ const {
     capabilities: clone(r?.capabilities || {}),
   }),
   snapshot: f => JSON.stringify([[...f.holders].sort(), capabilityKey(f.capabilities)]),
-  write: async () => {
-    const { role } = props.role
+  // The matrix first, so one refused as stale leaves the holders untouched.
+  write: async (_, { overwrite } = {}) => {
+    const { role, capabilitiesChangedAt } = props.role
+    if (matrixChanged.value) {
+      await store.updateRole(
+        props.project,
+        role,
+        capabilities.value,
+        overwrite ? null : capabilitiesChangedAt,
+      )
+    }
     for (const id of added.value) await store.addMember(props.project, id, role)
     for (const id of removed.value) await store.removeMember(props.project, id, role)
-    if (matrixChanged.value) await store.updateRole(props.project, role, capabilities.value)
     return props.role
   },
+  reload: () => store.loadRoles(props.project),
   editable: computed(() => canEditMembers.value || canEditMatrix.value),
   onError: err => $toast?.toastErrorHandler(t('project.console.roles.panel.saveFailed'))(err),
 })

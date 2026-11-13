@@ -127,6 +127,7 @@ editor:
       projectExternalForm: external form
       projectRiskFramework: risk framework
       projectPrivacyNotice: privacy notice
+      projectRole: role
 enable: Enable
 enabled: Enabled
 error: Error

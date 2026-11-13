@@ -115,7 +115,7 @@ func TestProjectRoleOverrideAndReset(t *testing.T) {
 		"build":           {types.ProjectCapabilityGrant, types.ProjectCapabilityRead, types.ProjectCapabilityRead},
 		"build.dataLayer": {},
 		"context":         {types.ProjectCapabilityRequest, types.ProjectCapabilityEdit, types.ProjectCapabilityRead},
-	})
+	}, nil)
 	require.NoError(t, err)
 	require.True(t, item.Customised)
 	require.Equal(t, types.ProjectRoleMatrix{
@@ -138,7 +138,7 @@ func TestProjectRoleOverrideAndReset(t *testing.T) {
 	require.True(t, roleByName(t, set, types.ProjectMemberRoleBuilder).Customised)
 	require.False(t, roleByName(t, set, types.ProjectMemberRoleGovernanceOwner).Customised)
 
-	_, err = svc.UpdateRole(ctx, root.ID, types.ProjectMemberRoleBuilder, types.ProjectRoleMatrix{})
+	_, err = svc.UpdateRole(ctx, root.ID, types.ProjectMemberRoleBuilder, types.ProjectRoleMatrix{}, nil)
 	require.ErrorContains(t, err, "only draft projects can be modified", "a published version's roles are as published")
 
 	item, err = svc.ResetRole(ctx, rev.ID, types.ProjectMemberRoleBuilder)
@@ -151,9 +151,41 @@ func TestProjectRoleOverrideAndReset(t *testing.T) {
 	require.Nil(t, stored.Config.Roles)
 
 	// Writing the default back is no customisation.
-	item, err = svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleBuilder, types.ProjectMemberRoleBuilder.DefaultMatrix())
+	item, err = svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleBuilder, types.ProjectMemberRoleBuilder.DefaultMatrix(), nil)
 	require.NoError(t, err)
 	require.False(t, item.Customised)
+}
+
+// A matrix save carries the role's capabilitiesChangedAt as read: that stamp
+// saves, an older one is refused as stale, and a holder given the role in
+// between is no conflict, as it changes no matrix.
+func TestProjectRoleMatrixStale(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	root, rev := seedRoleChain(t, svc, s, "project-roles-stale")
+	builder := types.ProjectMemberRoleBuilder
+	stamp := func() *time.Time {
+		set, err := svc.ListRoles(ctx, rev.ID)
+		require.NoError(t, err)
+		return roleByName(t, set, builder).CapabilitiesChangedAt
+	}
+
+	opened := stamp()
+	require.NotNil(t, opened, "an untouched role carries the version's creation")
+
+	_, err := svc.AddMember(ctx, &types.ProjectMember{ProjectID: root.ID, UserID: nextID(), Role: builder})
+	require.NoError(t, err)
+
+	read := types.ProjectRoleMatrix{"build": {types.ProjectCapabilityRead}}
+	_, err = svc.UpdateRole(ctx, rev.ID, builder, read, opened)
+	require.NoError(t, err, "a holder added meanwhile is no conflict")
+
+	before := opened.Add(-time.Minute)
+	_, err = svc.UpdateRole(ctx, rev.ID, builder, types.ProjectRoleMatrix{}, &before)
+	require.ErrorContains(t, err, "modified by someone else", "a stamp older than the matrix is stale")
+
+	_, err = svc.UpdateRole(ctx, rev.ID, builder, read, stamp())
+	require.NoError(t, err, "the stamp read now saves")
 }
 
 func TestProjectRoleRefusals(t *testing.T) {
@@ -163,14 +195,14 @@ func TestProjectRoleRefusals(t *testing.T) {
 
 	read := []types.ProjectCapability{types.ProjectCapabilityRead}
 
-	_, err := svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleOrganisationOwner, types.ProjectRoleMatrix{"setup": read})
+	_, err := svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleOrganisationOwner, types.ProjectRoleMatrix{"setup": read}, nil)
 	requireErrMessage(t, err, ProjectErrImplicitRole().Error())
 	_, err = svc.ResetRole(ctx, rev.ID, types.ProjectMemberRoleOrganisationOwner)
 	requireErrMessage(t, err, ProjectErrImplicitRole().Error())
 	_, err = svc.AddMember(ctx, &types.ProjectMember{ProjectID: rev.ID, UserID: nextID(), Role: types.ProjectMemberRoleOrganisationOwner})
 	requireErrMessage(t, err, ProjectErrImplicitRole().Error())
 
-	_, err = svc.UpdateRole(ctx, rev.ID, "developer", types.ProjectRoleMatrix{"setup": read})
+	_, err = svc.UpdateRole(ctx, rev.ID, "developer", types.ProjectRoleMatrix{"setup": read}, nil)
 	requireErrMessage(t, err, ProjectErrInvalidRole().Error())
 	_, err = svc.AddMember(ctx, &types.ProjectMember{ProjectID: rev.ID, UserID: nextID(), Role: "developer"})
 	requireErrMessage(t, err, ProjectErrInvalidRole().Error())
@@ -187,7 +219,7 @@ func TestProjectRoleRefusals(t *testing.T) {
 		{"build": {"write"}},
 		{"build.dataLayer": {types.ProjectCapabilityRead, "approve"}},
 	} {
-		_, err = svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleBuilder, bad)
+		_, err = svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleBuilder, bad, nil)
 		requireErrMessage(t, err, ProjectErrInvalidRoleCapabilities().Error())
 	}
 }
@@ -275,7 +307,7 @@ func TestProjectUpdateKeepsRoleMatrices(t *testing.T) {
 	_, rev := seedRoleChain(t, svc, s, "project-roles-update")
 
 	custom := types.ProjectRoleMatrix{"build": {types.ProjectCapabilityRead}}
-	_, err := svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleBuilder, custom)
+	_, err := svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleBuilder, custom, nil)
 	require.NoError(t, err)
 
 	current, err := loadProject(ctx, s, rev.ID)
@@ -325,7 +357,7 @@ func TestProjectRoleUpdatedAt(t *testing.T) {
 	require.False(t, removed.Before(*added))
 
 	require.Nil(t, updatedAt(types.ProjectMemberRoleExecutiveAuthority))
-	_, err = svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleExecutiveAuthority, types.ProjectRoleMatrix{"build": {types.ProjectCapabilityRead}})
+	_, err = svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleExecutiveAuthority, types.ProjectRoleMatrix{"build": {types.ProjectCapabilityRead}}, nil)
 	require.NoError(t, err)
 	changed := updatedAt(types.ProjectMemberRoleExecutiveAuthority)
 	require.NotNil(t, changed, "changing the matrix")
@@ -350,7 +382,7 @@ func TestProjectRoleMatricesTravelWithTheVersion(t *testing.T) {
 	// The builder may also grant approval on Build; everything else as default.
 	more := types.ProjectMemberRoleBuilder.DefaultMatrix().Clone()
 	more["build"] = append(more["build"], types.ProjectCapabilityGrant)
-	_, err := svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleBuilder, more)
+	_, err := svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleBuilder, more, nil)
 	require.NoError(t, err)
 	customised := func(id uint64) bool {
 		set, err := svc.ListRoles(ctx, id)

@@ -4980,6 +4980,7 @@ endpoints:
                 title: Capabilities per area,
                 parser: 'types.ParseProjectRoleMatrix',
               }
+            - { type: '*time.Time', name: updatedAt, title: "The role's capabilitiesChangedAt as the editor read it; refused as stale when the matrix has changed since. Not sent, no check" }
       - name: resetRole
         method: DELETE
         title: Reset the capabilities of a project role to its defaults

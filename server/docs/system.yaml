@@ -12618,6 +12618,10 @@ paths:
                                 capabilities:
                                     type: object
                                     description: Capabilities per area
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: The role's capabilitiesChangedAt as the editor read it; refused as stale when the matrix has changed since. Not sent, no check
                             required:
                                 - capabilities
             responses:

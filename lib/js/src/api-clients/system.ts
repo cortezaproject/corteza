@@ -12157,7 +12157,7 @@ export default class System {
 
   // Set the capabilities of a project role
   async projectUpdateRole(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, role, capabilities } = (a as KV) || {}
+    const { projectID, role, capabilities, updatedAt } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -12177,6 +12177,7 @@ export default class System {
     }
     cfg.data = {
       capabilities,
+      updatedAt,
     }
     return this.api()
       .request(cfg)
