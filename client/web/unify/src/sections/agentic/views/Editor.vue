@@ -644,7 +644,7 @@
             :description="$t('agent.editor.panels.deploymentDescription')"
           >
             <div class="flex flex-col gap-4">
-              <div class="flex flex-col gap-3 max-w-2xl" data-testid="agent-offer">
+              <div class="flex flex-col gap-3" data-testid="agent-offer">
                 <CInputChoices
                   :model-value="offerMode"
                   :options="offerModes"
@@ -682,12 +682,13 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-w-2xl">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                 <CInputToggleCard
                   :model-value="!agent.meta.hideReasoning"
                   :label="$t('agent.editor.showThinking.label')"
                   :description="$t('agent.editor.showThinking.help')"
                   :disabled="!canEdit"
+                  class="!max-w-none"
                   data-testid="agent-show-thinking"
                   @update:model-value="on => setChatShows('hideReasoning', on)"
                 />
@@ -697,6 +698,7 @@
                   :label="$t('agent.editor.showToolUsage.label')"
                   :description="$t('agent.editor.showToolUsage.help')"
                   :disabled="!canEdit"
+                  class="!max-w-none"
                   data-testid="agent-show-tool-usage"
                   @update:model-value="on => setChatShows('hideToolUsage', on)"
                 />
