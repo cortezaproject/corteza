@@ -88,127 +88,129 @@
           />
         </div>
 
-        <div
-          v-if="showRest && today.loaded.value"
-          class="home-fade flex w-full flex-col gap-6 pt-2"
-          data-test-id="home-today"
-        >
-          <TodayHeader
-            :sentence="daySentence"
-            :line="line"
-            :done="today.done.value"
-            :name="fullName"
-            :now="today.now.value"
-            @go="go"
-          />
+        <!-- Today in the upper third of the height left under the band:
+             the spare height splits one part above, two below -->
+        <div v-if="showRest && today.loaded.value" class="flex min-w-0 flex-1 flex-col">
+          <div class="flex-[1_1_0]" />
+          <div class="home-fade flex w-full flex-col gap-6 pt-2" data-test-id="home-today">
+            <TodayHeader
+              :sentence="daySentence"
+              :line="line"
+              :done="today.done.value"
+              :name="fullName"
+              :now="today.now.value"
+              @go="go"
+            />
 
-          <!-- The question, the width of the page; larger when nothing waits.
+            <!-- The question, the width of the page; larger when nothing waits.
                Without the Assistant, the search takes its place. -->
-          <AskBox
-            v-if="assistantOpen"
-            ref="composer"
-            v-model="question"
-            :hero="idle"
-            :suggestions="shownSuggestions"
-            :more-items="moreItems"
-            :slide="slide"
-            @ask="ask"
-          />
-          <HomeSearchBox v-else-if="search?.available.value" :hero="idle" @open="search.open()" />
+            <AskBox
+              v-if="assistantOpen"
+              ref="composer"
+              v-model="question"
+              :hero="idle"
+              :suggestions="shownSuggestions"
+              :more-items="moreItems"
+              :slide="slide"
+              @ask="ask"
+            />
+            <HomeSearchBox v-else-if="search?.available.value" :hero="idle" @open="search.open()" />
 
-          <div
-            class="grid items-start gap-5"
-            :class="idle ? 'md:grid-cols-2' : 'lg:grid-cols-[minmax(0,1fr)_372px]'"
-          >
-            <!-- The work, first thing first -->
-            <div v-if="!idle" class="flex min-w-0 flex-col gap-4">
-              <NowCard
-                :key="today.work.value.items[0].key"
-                :item="today.work.value.items[0]"
-                :names="today.names.value"
-                :now="today.now.value"
-                @go="go"
-                @later="today.putOff"
-                @done="today.load()"
-              />
-              <ThenList
-                v-if="today.work.value.items.length > 1 || today.work.value.waiting.length"
-                :items="today.work.value.items.slice(1)"
-                :waiting="today.work.value.waiting"
-                :names="today.names.value"
-                @go="go"
-              />
-            </div>
+            <div
+              class="grid items-start gap-5"
+              :class="idle ? 'md:grid-cols-2' : 'lg:grid-cols-[minmax(0,1fr)_372px]'"
+            >
+              <!-- The work, first thing first -->
+              <div v-if="!idle" class="flex min-w-0 flex-col gap-4">
+                <NowCard
+                  :key="today.work.value.items[0].key"
+                  :item="today.work.value.items[0]"
+                  :names="today.names.value"
+                  :now="today.now.value"
+                  @go="go"
+                  @later="today.putOff"
+                  @done="today.load()"
+                />
+                <ThenList
+                  v-if="today.work.value.items.length > 1 || today.work.value.waiting.length"
+                  :items="today.work.value.items.slice(1)"
+                  :waiting="today.work.value.waiting"
+                  :names="today.names.value"
+                  @go="go"
+                />
+              </div>
 
-            <!-- What changed, and the conversations to go on with; side by side
+              <!-- What changed, and the conversations to go on with; side by side
                  when there is no work beside them -->
-            <div class="min-w-0 gap-4" :class="idle ? 'contents' : 'flex flex-col'">
-              <SinceAway
-                :notifications="notifications.notifications"
-                :now="today.now.value"
-                @open="openNotification"
-                @see-all="rightSidebar.open('notifications')"
-              />
+              <div class="min-w-0 gap-4" :class="idle ? 'contents' : 'flex flex-col'">
+                <SinceAway
+                  :notifications="notifications.notifications"
+                  :now="today.now.value"
+                  @open="openNotification"
+                  @see-all="rightSidebar.open('notifications')"
+                />
 
-              <!-- The newest conversations, one click from going on; each
+                <!-- The newest conversations, one click from going on; each
                    marked while its run goes, when it failed, or when a reply
                    landed that nobody has seen -->
-              <section
-                v-if="recent.length"
-                class="home-panel flex flex-col overflow-hidden"
-                data-test-id="home-recent"
-              >
-                <div class="flex h-10 items-center gap-2 border-b border-surface px-4">
-                  <span class="text-xs font-semibold uppercase tracking-widest text-muted-color">
-                    {{ $t('home.today.continue') }}
-                  </span>
-                  <Button
-                    size="small"
-                    class="ml-auto !p-0"
-                    :label="$t('home.today.open')"
-                    variant="link"
-                    data-test-id="home-recent-open"
-                    @click="router.push('/assistant')"
-                  />
-                </div>
-                <button
-                  v-for="(item, i) in recent"
-                  :key="item.key"
-                  type="button"
-                  class="flex cursor-pointer items-start gap-2.5 border-0 border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
-                  :class="{ 'border-t': i > 0 }"
-                  data-test-id="home-recent-item"
-                  @click="openRecent(item)"
+                <section
+                  v-if="recent.length"
+                  class="home-panel flex flex-col overflow-hidden"
+                  data-test-id="home-recent"
                 >
-                  <i class="pi pi-comment mt-1 text-xs text-muted-color" aria-hidden="true" />
-                  <span class="min-w-0 flex-1 whitespace-normal break-words text-body">
-                    {{ item.label }}
-                  </span>
-                  <span class="mt-1 grid h-4 w-3 shrink-0 place-items-center">
-                    <i
-                      v-if="item.running"
-                      class="pi pi-spin pi-spinner text-xs text-primary"
-                      :aria-label="recentLabels.working"
-                      data-test-id="home-recent-running"
+                  <div class="flex h-10 items-center gap-2 border-b border-surface px-4">
+                    <span class="text-xs font-semibold uppercase tracking-widest text-muted-color">
+                      {{ $t('home.today.continue') }}
+                    </span>
+                    <Button
+                      size="small"
+                      class="ml-auto !p-0"
+                      :label="$t('home.today.open')"
+                      variant="link"
+                      data-test-id="home-recent-open"
+                      @click="router.push('/assistant')"
                     />
-                    <i
-                      v-else-if="item.failed"
-                      class="pi pi-exclamation-triangle text-xs text-red-600"
-                      :aria-label="recentLabels.failed"
-                      data-test-id="home-recent-failed"
-                    />
-                    <span
-                      v-else-if="item.unseen"
-                      class="h-2 w-2 rounded-full bg-primary"
-                      :aria-label="recentLabels.newReply"
-                      data-test-id="home-recent-unseen"
-                    />
-                  </span>
-                  <span class="text-caption">{{ item.when }}</span>
-                </button>
-              </section>
+                  </div>
+                  <button
+                    v-for="(item, i) in recent"
+                    :key="item.key"
+                    type="button"
+                    class="flex cursor-pointer items-start gap-2.5 border-0 border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
+                    :class="{ 'border-t': i > 0 }"
+                    data-test-id="home-recent-item"
+                    @click="openRecent(item)"
+                  >
+                    <i class="pi pi-comment mt-1 text-xs text-muted-color" aria-hidden="true" />
+                    <span class="min-w-0 flex-1 whitespace-normal break-words text-body">
+                      {{ item.label }}
+                    </span>
+                    <span class="mt-1 grid h-4 w-3 shrink-0 place-items-center">
+                      <i
+                        v-if="item.running"
+                        class="pi pi-spin pi-spinner text-xs text-primary"
+                        :aria-label="recentLabels.working"
+                        data-test-id="home-recent-running"
+                      />
+                      <i
+                        v-else-if="item.failed"
+                        class="pi pi-exclamation-triangle text-xs text-red-600"
+                        :aria-label="recentLabels.failed"
+                        data-test-id="home-recent-failed"
+                      />
+                      <span
+                        v-else-if="item.unseen"
+                        class="h-2 w-2 rounded-full bg-primary"
+                        :aria-label="recentLabels.newReply"
+                        data-test-id="home-recent-unseen"
+                      />
+                    </span>
+                    <span class="text-caption">{{ item.when }}</span>
+                  </button>
+                </section>
+              </div>
             </div>
           </div>
+          <div class="flex-[2_1_0]" />
         </div>
       </div>
     </div>
