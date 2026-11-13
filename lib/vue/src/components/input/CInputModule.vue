@@ -51,6 +51,10 @@
     @show="onShow"
     :pt="{ overlay: { class: 'max-w-lg' } }"
   >
+    <!-- The chosen module by name, also while a search filters it out of the list -->
+    <template #value="{ placeholder: empty }">
+      {{ getOptionLabel(selectedModule) || empty }}
+    </template>
     <template #option="{ option }">
       <div class="flex flex-col w-full min-w-0 whitespace-normal break-words">
         <span>{{ option.name }}</span>
