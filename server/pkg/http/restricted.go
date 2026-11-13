@@ -44,21 +44,51 @@ var (
 	// cloud metadata endpoints outside of link-local ranges
 	metadataNetworks = mustParseCIDRs(
 		"100.100.100.200/32",
+		"168.63.129.16/32",
 		"fd00:ec2::/32",
 	)
 
-	// non-public networks not covered by net.IP helpers
+	// non-public networks not covered by net.IP helpers,
+	// IANA special-purpose blocks that are not globally reachable
 	privateNetworks = mustParseCIDRs(
 		"0.0.0.0/8",
 		"100.64.0.0/10",
 		"192.0.0.0/24",
+		"192.0.2.0/24",
+		"192.88.99.2/32",
 		"198.18.0.0/15",
+		"198.51.100.0/24",
+		"203.0.113.0/24",
 		"240.0.0.0/4",
+		"64:ff9b:1::/48",
+		"100::/64",
+		"2001::/23",
+		"2001:db8::/32",
+		"3fff::/20",
+		"5f00::/16",
+	)
+
+	// globally reachable blocks inside privateNetworks
+	publicNetworks = mustParseCIDRs(
+		"192.0.0.9/32",
+		"192.0.0.10/32",
+		"2001::/32",
+		"2001:1::1/128",
+		"2001:1::2/128",
+		"2001:1::3/128",
+		"2001:3::/32",
+		"2001:4:112::/48",
+		"2001:20::/28",
+		"2001:30::/28",
 	)
 
 	// IPv6 prefixes with embedded IPv4 address
-	nat64Network = mustParseCIDRs("64:ff9b::/96")[0]
-	sixToFour    = mustParseCIDRs("2002::/16")[0]
+	ipv4Compatible = mustParseCIDRs("::/96")[0]
+	ipv4Translated = mustParseCIDRs("::ffff:0:0:0/96")[0]
+	nat64Network   = mustParseCIDRs("64:ff9b::/96")[0]
+	nat64Local     = mustParseCIDRs("64:ff9b:1::/48")[0]
+	sixToFour      = mustParseCIDRs("2002::/16")[0]
+	teredo         = mustParseCIDRs("2001::/32")[0]
 )
 
 // ParseNetworkRestriction converts string into network restriction
@@ -145,8 +175,12 @@ func blockedIP(restriction NetworkRestriction, ip net.IP) bool {
 
 	if ip4 := ip.To4(); ip4 != nil {
 		ip = ip4
-	} else if embedded := embeddedIPv4(ip); embedded != nil {
-		return blockedIP(restriction, embedded)
+	} else {
+		for _, embedded := range embeddedIPv4(ip) {
+			if blockedIP(restriction, embedded) {
+				return true
+			}
+		}
 	}
 
 	if ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || containsIP(metadataNetworks, ip) {
@@ -161,24 +195,40 @@ func blockedIP(restriction NetworkRestriction, ip net.IP) bool {
 		ip.IsPrivate() ||
 		ip.IsUnspecified() ||
 		ip.IsMulticast() ||
-		containsIP(privateNetworks, ip)
+		(containsIP(privateNetworks, ip) && !containsIP(publicNetworks, ip))
 }
 
-// embeddedIPv4 extracts IPv4 address from NAT64 and 6to4 addresses
-func embeddedIPv4(ip net.IP) net.IP {
+// embeddedIPv4 extracts every IPv4 address an IPv6 address can carry:
+// IPv4-compatible, IPv4-translated, NAT64 (RFC 6052 layouts), 6to4 and Teredo
+func embeddedIPv4(ip net.IP) (out []net.IP) {
 	ip = ip.To16()
 	if ip == nil {
 		return nil
 	}
 
 	switch {
-	case nat64Network.Contains(ip):
-		return net.IP(ip[12:16])
+	case ip.IsLoopback() || ip.IsUnspecified():
+	case ipv4Compatible.Contains(ip), ipv4Translated.Contains(ip), nat64Network.Contains(ip):
+		out = append(out, ip[12:16])
+	case nat64Local.Contains(ip):
+		// prefix length is chosen by the operator, byte 8 is reserved
+		out = append(out,
+			net.IP{ip[6], ip[7], ip[9], ip[10]},
+			net.IP{ip[7], ip[9], ip[10], ip[11]},
+			net.IP{ip[9], ip[10], ip[11], ip[12]},
+			ip[12:16],
+		)
 	case sixToFour.Contains(ip):
-		return net.IP(ip[2:6])
+		out = append(out, ip[2:6])
+	case teredo.Contains(ip):
+		// server address and obfuscated client address
+		out = append(out,
+			ip[4:8],
+			net.IP{^ip[12], ^ip[13], ^ip[14], ^ip[15]},
+		)
 	}
 
-	return nil
+	return
 }
 
 func containsIP(nn []*net.IPNet, ip net.IP) bool {

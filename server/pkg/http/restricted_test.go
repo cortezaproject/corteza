@@ -46,6 +46,62 @@ func TestBlockedIP(t *testing.T) {
 			{ip: "239.1.1.1", private: true},
 			{ip: "::ffff:10.0.0.5", private: true},
 			{ip: "64:ff9b::a00:5", private: true},
+
+			// metadata endpoint in every IPv6 form carrying IPv4
+			{ip: "::ffff:0:a9fe:a9fe", linkLocal: true, private: true},
+			{ip: "::ffff:0:169.254.169.254", linkLocal: true, private: true},
+			{ip: "::a9fe:a9fe", linkLocal: true, private: true},
+			{ip: "::169.254.169.254", linkLocal: true, private: true},
+			{ip: "64:ff9b:1::a9fe:a9fe", linkLocal: true, private: true},
+			{ip: "64:ff9b:1:a9fe:a9:fe00::", linkLocal: true, private: true},
+			{ip: "64:ff9b:1:a9:fe:a9fe::", linkLocal: true, private: true},
+			{ip: "64:ff9b:1:0:a9:fea9:fe00:0", linkLocal: true, private: true},
+			{ip: "2001:0:4136:e378:8000:63bf:5601:5601", linkLocal: true, private: true},
+			{ip: "2001:0:a9fe:a9fe::", linkLocal: true, private: true},
+
+			// internal networks in every IPv6 form carrying IPv4
+			{ip: "::ffff:0:a00:1", private: true},
+			{ip: "::a00:1", private: true},
+			{ip: "::ffff:0:7f00:1", private: true},
+			{ip: "::7f00:1", private: true},
+			{ip: "64:ff9b:1::a00:1", private: true},
+			{ip: "2002:a00:1::", private: true},
+			{ip: "2001:0:4136:e378:8000:63bf:f5ff:fffe", private: true},
+
+			// public address in every IPv6 form carrying IPv4
+			{ip: "1.1.1.1"},
+			{ip: "::ffff:1.1.1.1"},
+			{ip: "::ffff:0:101:101"},
+			{ip: "::101:101"},
+			{ip: "64:ff9b::101:101"},
+			{ip: "2002:101:101::"},
+			{ip: "2001:0:4136:e378:8000:63bf:fefe:fefe"},
+
+			// cloud metadata endpoint on a public address
+			{ip: "168.63.129.16", linkLocal: true, private: true},
+			{ip: "168.63.129.15"},
+			{ip: "168.63.129.17"},
+
+			// special-purpose blocks that are not globally reachable
+			{ip: "192.0.2.1", private: true},
+			{ip: "198.51.100.1", private: true},
+			{ip: "203.0.113.1", private: true},
+			{ip: "192.88.99.2", private: true},
+			{ip: "100::1", private: true},
+			{ip: "2001:2::1", private: true},
+			{ip: "2001:db8::1", private: true},
+			{ip: "3fff::1", private: true},
+			{ip: "5f00::1", private: true},
+
+			// globally reachable blocks next to the special-purpose ones
+			{ip: "192.88.99.1"},
+			{ip: "192.0.0.9"},
+			{ip: "192.0.0.10"},
+			{ip: "2001:1::1"},
+			{ip: "2001:3::1"},
+			{ip: "2001:4:112::1"},
+			{ip: "2001:20::1"},
+			{ip: "2001:200::1"},
 		}
 	)
 
