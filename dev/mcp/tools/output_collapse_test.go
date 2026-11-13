@@ -139,4 +139,10 @@ func TestSplitPaths(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("splitPaths = %q, want %q", got, want)
 	}
+
+	got = splitPaths(` ["a.go", " b dir/c.go", ""] `)
+	want = []string{"a.go", "b dir/c.go"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("splitPaths(JSON) = %q, want %q", got, want)
+	}
 }

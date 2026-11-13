@@ -9,6 +9,7 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os/exec"
 	"path/filepath"
@@ -91,9 +92,21 @@ func runAllowFail(ctx context.Context, dir, name string, args ...string) (string
 // TrimSpace here silently shifted every field of every status line by one and
 // reported unstaged files as staged.
 // splitPaths reads a path list written with spaces, newlines or commas between
-// the paths; a comma list read as one path would match nothing and answer as
-// a clean negative.
+// the paths, or as a JSON array of strings; a list read as one path would match
+// nothing and answer as a clean negative.
 func splitPaths(s string) []string {
+	if t := strings.TrimSpace(s); strings.HasPrefix(t, "[") {
+		var paths []string
+		if json.Unmarshal([]byte(t), &paths) == nil {
+			out := paths[:0]
+			for _, p := range paths {
+				if p = strings.TrimSpace(p); p != "" {
+					out = append(out, p)
+				}
+			}
+			return out
+		}
+	}
 	return strings.FieldsFunc(s, func(r rune) bool {
 		return r == ',' || unicode.IsSpace(r)
 	})
