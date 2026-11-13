@@ -35,6 +35,7 @@ describe('end-user roles', () => {
       color: '',
       meta: raw().meta,
       labels: { a: '1' },
+      createdAt: '2026-10-01T10:00:00Z',
       updatedAt: '2026-10-01T11:00:00Z',
       canUpdate: true,
       canDelete: false,
@@ -85,6 +86,15 @@ describe('end-user roles', () => {
       labels: { a: '1' },
       updatedAt: '2026-10-01T11:00:00Z',
     })
+  })
+
+  it('stamps a never-updated role with its creation and an overwrite with nothing', () => {
+    const fresh = toEndUserRole(raw({ updatedAt: undefined }))
+    expect(updatedEndUserRolePayload(fresh, { name: 'A' }).updatedAt).toBe('2026-10-01T10:00:00Z')
+    const role = toEndUserRole(raw())
+    expect(updatedEndUserRolePayload(role, { name: 'A' }, { overwrite: true }).updatedAt).toBe(
+      undefined,
+    )
   })
 
   it('keeps a picked tile in the meta and drops a cleared one', () => {

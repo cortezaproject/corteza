@@ -21,6 +21,7 @@ export const toEndUserRole = (raw, userIDs = [], groupIDs = raw.memberGroupIDs |
   color: raw.meta?.color || '',
   meta: raw.meta || {},
   labels: raw.labels,
+  createdAt: raw.createdAt,
   updatedAt: raw.updatedAt,
   canUpdate: !!raw.canUpdateRole,
   canDelete: !!raw.canDeleteRole,
@@ -63,10 +64,13 @@ export const newEndUserRolePayload = ({
 })
 
 // An existing role with a new name, description, tile and, when given,
-// labels; the rest of its meta and its handle are sent back as they are.
+// labels; the rest of its meta and its handle are sent back as they are. It
+// carries the role's stamp as the server last gave it, which an overwrite
+// leaves out.
 export const updatedEndUserRolePayload = (
   role,
   { name, description = '', icon = '', color = '', labels },
+  { overwrite } = {},
 ) => ({
   roleID: role.roleID,
   name: String(name).trim(),
@@ -77,7 +81,7 @@ export const updatedEndUserRolePayload = (
     ...tileMeta(icon, color),
   },
   labels: labels ? { ...labels } : role.labels,
-  updatedAt: role.updatedAt,
+  updatedAt: overwrite ? undefined : role.updatedAt || role.createdAt,
 })
 
 // The footer line's message key and values for these holder names.

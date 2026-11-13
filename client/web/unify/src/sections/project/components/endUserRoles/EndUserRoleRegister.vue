@@ -229,6 +229,16 @@
         </CFormGroup>
       </CPanel>
     </PanelBody>
+
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.role')"
+      :conflict="saving.conflict.value"
+      :busy="saving.status.value === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
   </div>
 
   <PanelMissing
@@ -297,6 +307,7 @@ const {
   CLabelList,
   CPanel,
   CPill,
+  CSaveConflictDialog,
   CTableSkeleton,
 } = components
 const { t } = useI18n()
@@ -412,13 +423,14 @@ const {
   }),
   snapshot: f =>
     JSON.stringify([f.name, f.description, f.icon, f.color, Object.entries(f.labels).sort()]),
-  write: f => {
+  write: (f, opts) => {
     const values = { ...f, labels: { ...f.labels } }
     return formRole.value
-      ? store.updateEndUserRole(props.project, formRole.value, values)
+      ? store.updateEndUserRole(props.project, formRole.value, values, opts)
       : store.createEndUserRole(props.project, values)
   },
   editable: formWritable,
+  reload: () => store.loadEndUserRoles(props.project),
   onCreated: created => replace(created.roleID),
   onError: err =>
     $toast?.toastErrorHandler(t(`${BASE}.${formRole.value ? 'saveFailed' : 'createFailed'}`))(err),
