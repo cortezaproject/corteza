@@ -231,6 +231,9 @@ func (i *iterator) prepLimit(req drivers.XRequest, limit uint) (out drivers.XReq
 }
 
 func (i *iterator) Scan(r dal.ValueSetter) (err error) {
+	if i.i < 0 || i.i >= len(i.rows) {
+		return fmt.Errorf("no row to scan: call Next and check that it returns true first")
+	}
 	row := i.rows[i.i]
 	err = i.dst.table.Decode(row, r)
 	if err != nil {
