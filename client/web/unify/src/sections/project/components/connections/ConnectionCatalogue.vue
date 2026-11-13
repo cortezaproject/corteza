@@ -8,10 +8,10 @@
     @refresh="refresh"
   />
 
-  <CLoadingState v-else-if="openID && loading" data-test-id="cs-loading" />
+  <CLoadingState v-else-if="openId && loading" data-test-id="cs-loading" />
 
   <PanelMissing
-    v-else-if="openID"
+    v-else-if="openId"
     :back-label="$t('project.console.connections.setup.back')"
     back-test-id="cs-back"
     @back="close"
@@ -201,11 +201,11 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import ConnectorLogo from '../../../admin/views/system/Connection/ConnectorLogo.vue'
 import { connectorTagLabel } from '../../../admin/views/system/Connection/tags'
 import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useOpenPanel } from '../../composables/useOpenPanel'
 import {
   connectorID,
   connectorName,
@@ -255,8 +255,6 @@ const list = ref([])
 const loading = ref(true)
 const pending = useHeldLoading(loading)
 const failed = ref(false)
-const route = useRoute()
-const router = useRouter()
 
 const projectID = computed(() => String(props.project.projectID))
 const mayEdit = useAreaCapability(() => props.project, 'build.connections', 'edit')
@@ -297,18 +295,12 @@ const load = async () => {
 // Reads the counts again after a change to an open connector.
 const refresh = () => fetchList().catch(() => {})
 
-const openID = computed(() => String(route.query.panel || ''))
+const { openId, open: openPanel, close } = useOpenPanel()
 const openEntry = computed(() =>
-  openID.value ? permitted.value.find(e => connectorID(e) === openID.value) || null : null,
+  openId.value ? permitted.value.find(e => connectorID(e) === openId.value) || null : null,
 )
 
-const withRecord = id => {
-  const { panel: _p, ...query } = route.query
-  return id ? { ...query, panel: id } : query
-}
-
-const open = e => router.push({ query: withRecord(connectorID(e)) })
-const close = () => router.push({ query: withRecord(null) })
+const open = e => openPanel(connectorID(e))
 
 onMounted(load)
 </script>
