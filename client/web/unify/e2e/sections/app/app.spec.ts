@@ -60,8 +60,8 @@ test('a custom application renders inside the sandbox and cannot reach the netwo
   expect(refusals.join('\n')).toContain(`connect-src 'none'`)
 })
 
-// The refusal lands on the home page, whose app list is where the second
-// half starts.
+// The refusal lands on the home page; the topbar's app selector is where the
+// second half starts.
 test('an application that is not a custom one is refused, and going from one custom application straight to another shows the second', async ({
   page,
 }) => {
@@ -69,16 +69,13 @@ test('an application that is not a custom one is refused, and going from one cus
   await expect(page).toHaveURL(/\/\?denied=app$/)
 
   const [first, second] = apps.map(id => `/app/${id}`)
-  const tile = page.locator(`a[href="${first}"]`).first()
-  // The app list arrives after the shell; give it the time a slow stack needs.
-  await tile.waitFor({ timeout: 10000 })
-
-  // The app menu is a router push from one app to the other: the view is not
-  // remounted in between, so the second has to load under it.
-  await tile.click()
+  await page.locator('[data-test-id="app-selector"]').click()
+  await page.locator(`a[href="${first}"]`).last().click()
   await expect(page.locator('iframe[srcdoc]')).toBeVisible()
   const firstTitle = await page.locator('#topbar-title').innerText()
 
+  // The app menu is a router push from one app to the other: the view is not
+  // remounted in between, so the second has to load under it.
   await page.locator('[data-test-id="app-selector"]').click()
   await page.locator(`a[href="${second}"]`).last().click()
 
