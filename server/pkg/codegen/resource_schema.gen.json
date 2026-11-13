@@ -709,7 +709,11 @@
   "meta": {
   "short": "string",
   "description": "string",
-  "sidebarRoles": "string",
+  "offer": {
+  "everyone": "bool",
+  "roles": "string",
+  "users": "string"
+},
   "system": "string",
   "icon": "string",
   "color": "string",

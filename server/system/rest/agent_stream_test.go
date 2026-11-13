@@ -70,6 +70,7 @@ type setupAccess struct{ providers, agents bool }
 
 func (setupAccess) CanGrant(context.Context) bool                       { return false }
 func (setupAccess) CanCreateAgent(context.Context) bool                 { return false }
+func (setupAccess) CanRunAgent(context.Context, *types.Agent) bool      { return true }
 func (a setupAccess) CanUpdateAgent(context.Context, *types.Agent) bool { return a.agents }
 func (setupAccess) CanDeleteAgent(context.Context, *types.Agent) bool   { return false }
 func (a setupAccess) CanCreateLlmProvider(context.Context) bool         { return a.providers }

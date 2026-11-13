@@ -21,9 +21,9 @@ const agentSectionDoc = "An agent's configuration is four objects — meta, beha
 	"read the agent first and send an edited copy of the section rather than a fragment of it."
 
 var (
-	agentMetaDoc = `JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["<roleID>"],"icon":"pi pi-inbox","color":"violet"}. ` +
-		`'short' is the name a person sees and is required — an agent has no separate name field. 'description' is Markdown, shown formatted. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. ` +
-		`It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. ` +
+	agentMetaDoc = `JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","offer":{"roles":["<roleID>"],"users":["<userID>"]},"icon":"pi pi-inbox","color":"violet"}. ` +
+		`'short' is the name a person sees and is required — an agent has no separate name field. 'description' is Markdown, shown formatted. 'offer' is who the assistant drawer, the Assistant app and Home offer the agent to: {"everyone":true} for everyone signed in, or the 'roles' and 'users' it lists; an agent with no offer is offered to nobody. ` +
+		`It offers, it does not authorize: a person still needs the Read and Run permissions on the agent. ` +
 		`'icon' and 'color' draw the agent's tile in the Agents navigation: 'icon' one of ` + iconargs.IconChoices +
 		`, 'color' one of ` + iconargs.ColorChoices + `. Without them the tile shows the agent icon in the AI colour.`
 

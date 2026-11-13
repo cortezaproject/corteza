@@ -30,7 +30,7 @@ func TestAgentUsage(t *testing.T) {
 	role := &types.Role{ID: nextID(), Name: "Support", Handle: "support", CreatedAt: *now()}
 	hidden := &types.Role{ID: nextID(), Name: "Secret", Handle: "secret", CreatedAt: *now()}
 	require.NoError(t, store.CreateRole(ctx, s, role, hidden))
-	ag.Meta.SidebarRoles = []string{strconv.FormatUint(role.ID, 10), strconv.FormatUint(hidden.ID, 10), "not-an-id"}
+	ag.Meta.Offer.Roles = []string{strconv.FormatUint(role.ID, 10), strconv.FormatUint(hidden.ID, 10), "not-an-id"}
 
 	desk := &types.Chatbot{ID: nextID(), Name: "Help desk", Handle: "desk", CreatedAt: *now(), Scenarios: types.ChatbotScenarios{
 		{ID: "s1", Name: "Ask", Type: "conversation", AgentID: ag.ID},
@@ -65,7 +65,7 @@ func TestAgentUsage(t *testing.T) {
 	u, err := agentUsageOf(ctx, s, ag, readable)
 	require.NoError(t, err)
 
-	require.Equal(t, []AgentUsageRole{{RoleID: role.ID, Name: "Support"}}, u.SidebarRoles)
+	require.Equal(t, []AgentUsageRole{{RoleID: role.ID, Name: "Support"}}, u.Offer.Roles)
 	require.Equal(t, []AgentUsageChatbot{{ChatbotID: desk.ID, Name: "Help desk", Scenarios: []string{"Ask", "s3"}}}, u.Chatbots)
 	require.ElementsMatch(t, []AgentUsageWorkflow{{WorkflowID: byID.ID, Name: "By ID"}, {WorkflowID: byHandle.ID, Name: "by_handle"}}, u.Workflows)
 	require.Equal(t, []AgentUsageTAQ{{TAQID: taq.ID, Name: "Score"}}, u.TAQs)
@@ -74,7 +74,7 @@ func TestAgentUsage(t *testing.T) {
 	t.Run("an unreadable item is skipped, not an error", func(t *testing.T) {
 		u, err := agentUsageOf(ctx, s, ag, func(context.Context, rbac.Resource) bool { return false })
 		require.NoError(t, err)
-		require.Empty(t, u.SidebarRoles)
+		require.Empty(t, u.Offer.Roles)
 		require.Empty(t, u.Chatbots)
 		require.Empty(t, u.Workflows)
 		require.Empty(t, u.TAQs)
@@ -86,7 +86,7 @@ func TestAgentUsage(t *testing.T) {
 		require.NoError(t, err)
 		b, err := json.Marshal(u)
 		require.NoError(t, err)
-		require.JSONEq(t, `{"sidebarRoles":[],"chatbots":[],"workflows":[],"taqs":[],"pages":[]}`, string(b))
+		require.JSONEq(t, `{"offer":{"everyone":false,"roles":[],"users":[]},"chatbots":[],"workflows":[],"taqs":[],"pages":[]}`, string(b))
 	})
 
 	t.Run("a project agent is looked for in its project only", func(t *testing.T) {

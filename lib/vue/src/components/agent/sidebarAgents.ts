@@ -1,21 +1,27 @@
-// Which agents the Assistant drawer offers a person.
+// Which agents the drawer, the Assistant app and Home offer a person.
 //
-// An agent appears when it is switched on and lists one of the person's roles.
-// A shipped agent with no roles listed is for everyone signed in; listing roles
-// narrows it. A custom agent with no roles stays out of the drawer: it is used
-// from a page block, a chatbot or an automation.
-// A person holding a bypass role (the super-administrator) sees every agent
-// offered to anyone.
-export function sidebarAgents<T extends { status?: string; meta?: any }>(
+// An agent appears when it is switched on, the person may run it, and its
+// offer names them: everyone signed in, one of their roles, or them. An agent
+// offered to nobody stays out: it is used from a page block, a chatbot or an
+// automation. A person holding a bypass role (the super-administrator) sees
+// every agent offered to anyone.
+export function sidebarAgents<T extends { status?: string; meta?: any; canRunAgent?: boolean }>(
   agents: T[],
-  userRoles: string[],
+  person: { userID?: string; roles?: string[] },
   bypass = false,
 ): T[] {
+  const userRoles = person.roles || []
   return agents.filter(agent => {
     if (agent.status && agent.status !== 'active') return false
-    const roles: string[] = Array.isArray(agent.meta?.sidebarRoles) ? agent.meta.sidebarRoles : []
-    if (roles.length === 0) return !!agent.meta?.system
-    return bypass || roles.some(r => userRoles.includes(r))
+    if (agent.canRunAgent === false) return false
+    const offer = agent.meta?.offer || {}
+    const roles: string[] = Array.isArray(offer.roles) ? offer.roles : []
+    const users: string[] = Array.isArray(offer.users) ? offer.users : []
+    if (offer.everyone) return true
+    if (bypass) return roles.length > 0 || users.length > 0
+    return (
+      roles.some(r => userRoles.includes(r)) || (!!person.userID && users.includes(person.userID))
+    )
   })
 }
 
@@ -40,5 +46,5 @@ export async function loadSidebarAgents(
     api.agentList({ limit: 0 }),
     holdsBypassRole(api, user?.userID),
   ])
-  return sidebarAgents(res?.set || [], user?.roles || [], bypass)
+  return sidebarAgents(res?.set || [], user || {}, bypass)
 }

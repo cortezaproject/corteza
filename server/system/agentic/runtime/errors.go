@@ -22,6 +22,13 @@ func errAgentDisabled(id uint64) error {
 	)
 }
 
+func errRunDenied(id uint64) error {
+	return errors.New(errors.KindUnauthorized, "You're not allowed to run this agent. Ask an administrator for the Run permission on it.",
+		errors.Meta("code", "run_denied"),
+		errors.Meta("agentID", id),
+	)
+}
+
 func errRBACDenied() error {
 	return errors.New(errors.KindUnauthenticated, "access denied",
 		errors.Meta("code", "rbac_denied"),

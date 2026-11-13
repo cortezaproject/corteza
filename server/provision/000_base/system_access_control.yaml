@@ -96,6 +96,7 @@ allow:
       - read
     corteza::system:agent/*:
       - read
+      - run
     corteza::system:chatbot/*:
       - read
     corteza::system:knowledge-base/*:
@@ -378,6 +379,7 @@ allow:
 
     corteza::system:agent/*:
       - read
+      - run
       - update
       - delete
 

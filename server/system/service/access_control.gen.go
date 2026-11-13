@@ -475,6 +475,11 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.AgentResourceType,
 			"any":  types.AgentRbacResource(0),
+			"op":   "run",
+		},
+		{
+			"type": types.AgentResourceType,
+			"any":  types.AgentRbacResource(0),
 			"op":   "update",
 		},
 		{
@@ -1821,6 +1826,13 @@ func (svc accessControl) CanDeleteLlmProvider(ctx context.Context, r *types.LlmP
 // This function is auto-generated
 func (svc accessControl) CanReadAgent(ctx context.Context, r *types.Agent) bool {
 	return svc.can(ctx, "read", r)
+}
+
+// CanRunAgent checks if current user can run agent
+//
+// This function is auto-generated
+func (svc accessControl) CanRunAgent(ctx context.Context, r *types.Agent) bool {
+	return svc.can(ctx, "run", r)
 }
 
 // CanUpdateAgent checks if current user can update agent
@@ -3526,6 +3538,7 @@ func rbacResourceOperations(r string) map[string]bool {
 	case types.AgentResourceType:
 		return map[string]bool{
 			"read":   true,
+			"run":    true,
 			"update": true,
 			"delete": true,
 		}

@@ -228,6 +228,7 @@ Every operation is denied unless a role is granted it.
 | Operation | Description |
 | --- | --- |
 | `read` | Read agent |
+| `run` | Run agent |
 | `update` | Update agent |
 | `delete` | Delete agent |
 

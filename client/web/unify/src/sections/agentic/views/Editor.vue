@@ -644,18 +644,41 @@
             :description="$t('agent.editor.panels.deploymentDescription')"
           >
             <div class="flex flex-col gap-4">
-              <CFormGroup
-                :label="$t('agent.editor.sidebarRoles.label')"
-                :description="$t('agent.editor.sidebarRoles.help')"
-                input-id="sidebarRoles"
-              >
-                <CInputRole
-                  id="sidebarRoles"
-                  v-model="agent.meta.sidebarRoles"
-                  :multiple="true"
+              <div class="flex flex-col gap-3" data-testid="agent-offer">
+                <CInputChoices
+                  :model-value="offerMode"
+                  :options="offerModes"
+                  :label="$t('agent.editor.offer.label')"
+                  :description="$t('agent.editor.offer.help')"
                   :disabled="!canEdit"
+                  cards
+                  input-id="offerMode"
+                  @update:model-value="setOfferMode"
                 />
-              </CFormGroup>
+
+                <div
+                  v-if="offerMode === 'chosen'"
+                  class="ml-7 flex flex-col gap-3"
+                  data-testid="agent-offer-chosen"
+                >
+                  <CFormGroup :label="$t('agent.editor.offer.roles')" input-id="offerRoles">
+                    <CInputRole
+                      id="offerRoles"
+                      v-model="agent.meta.offer.roles"
+                      :multiple="true"
+                      :disabled="!canEdit"
+                    />
+                  </CFormGroup>
+                  <CFormGroup :label="$t('agent.editor.offer.users')" input-id="offerUsers">
+                    <CInputUser
+                      id="offerUsers"
+                      v-model="agent.meta.offer.users"
+                      :multiple="true"
+                      :disabled="!canEdit"
+                    />
+                  </CFormGroup>
+                </div>
+              </div>
 
               <CInputToggleCard
                 :model-value="!agent.meta.hideReasoning"
@@ -932,8 +955,10 @@ const {
   CInputLabel,
   CInputModel,
   CInputNamespace,
+  CInputChoices,
   CInputRole,
   CInputSelect,
+  CInputUser,
   CInputToggleCard,
   CLoadingState,
   CNotice,
@@ -1184,6 +1209,30 @@ function setPlatformRule(key, on) {
 
 // What the chat shows, stored as what it hides: turning one off stores true,
 // turning it back on removes the key.
+// Who the agent is offered to: everyone signed in, or the roles and people
+// listed. Switching to everyone keeps the lists, so switching back finds them.
+const offerModes = computed(() => [
+  {
+    value: 'everyone',
+    label: t('agent.editor.offer.everyone.label'),
+    hint: t('agent.editor.offer.everyone.help'),
+  },
+  {
+    value: 'chosen',
+    label: t('agent.editor.offer.chosen.label'),
+    hint: t('agent.editor.offer.chosen.help'),
+  },
+])
+
+const offerMode = computed(() => (agent.value.meta.offer?.everyone ? 'everyone' : 'chosen'))
+
+function setOfferMode(mode) {
+  agent.value.meta = {
+    ...agent.value.meta,
+    offer: { ...agent.value.meta.offer, everyone: mode === 'everyone' },
+  }
+}
+
 function setChatShows(key, on) {
   const meta = { ...agent.value.meta }
   if (on) delete meta[key]
@@ -1492,12 +1541,20 @@ const usageFailed = ref(false)
 // links to.
 const USAGE_KINDS = [
   {
-    kind: 'sidebar',
-    list: 'sidebarRoles',
+    kind: 'offeredRole',
+    list: u => u.offer?.roles,
     resource: 'system:role',
     id: r => r.roleID,
     name: r => r.name,
     to: r => ({ name: 'system.roles.edit', params: { roleID: r.roleID } }),
+  },
+  {
+    kind: 'offeredUser',
+    list: u => u.offer?.users,
+    resource: 'system:user',
+    id: r => r.userID,
+    name: r => r.name,
+    to: r => ({ name: 'system.users.edit', params: { userID: r.userID } }),
   },
   {
     kind: 'chatbot',
@@ -1533,21 +1590,35 @@ const USAGE_KINDS = [
   },
 ]
 
-const usageRows = computed(() =>
-  USAGE_KINDS.flatMap(k =>
-    (usage.value?.[k.list] || []).map(r => {
-      const to = k.to(r)
-      return {
-        key: `${k.kind}-${k.id(r)}`,
-        kind: k.kind,
-        resource: k.resource,
-        name: k.name(r) || k.id(r),
-        scenarios: r.scenarios || [],
-        to: router.hasRoute(to.name) ? to : null,
-      }
-    }),
+const usageRows = computed(() => [
+  ...(usage.value?.offer?.everyone
+    ? [
+        {
+          key: 'offeredEveryone',
+          kind: 'offeredEveryone',
+          resource: 'system:role',
+          name: t('agent.editor.offer.everyone.label'),
+          scenarios: [],
+          to: null,
+        },
+      ]
+    : []),
+  ...USAGE_KINDS.flatMap(k =>
+    ((typeof k.list === 'function' ? k.list(usage.value || {}) : usage.value?.[k.list]) || []).map(
+      r => {
+        const to = k.to(r)
+        return {
+          key: `${k.kind}-${k.id(r)}`,
+          kind: k.kind,
+          resource: k.resource,
+          name: k.name(r) || k.id(r),
+          scenarios: r.scenarios || [],
+          to: router.hasRoute(to.name) ? to : null,
+        }
+      },
+    ),
   ),
-)
+])
 
 async function loadUsage() {
   usage.value = null

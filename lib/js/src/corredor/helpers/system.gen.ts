@@ -1644,7 +1644,7 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.agentRead(args, extra).then(r => new Agent(r))
   }
 
-  // List the sidebar roles, chatbots, workflows, TAQs and pages that use the agent
+  // List who the agent is offered to, and the chatbots, workflows, TAQs and pages that use it
   async agentUsage(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'agentID')
     args.agentID = await this.resolveRef('agent', args.agentID, args)

@@ -8,7 +8,8 @@ _agentDefs: {
 	AgentMeta: {name: "AgentMeta", fields: [
 				{name: "Short", type:         "string", json: "short"},
 				{name: "Description", type:   "string", json: "description,omitempty"},
-				{name: "SidebarRoles", slice: true, type:     "string", json: "sidebarRoles,omitempty"},
+				// Who the drawer, the Assistant app and Home offer the agent to
+				{name: "Offer", type:         _agentDefs.AgentOffer, json: "offer"},
 				{name: "System", type:        "string", json: "system,omitempty"},
 				// A preset icon class and a palette hue for the agent's tile; empty
 				// means its kind's icon in its concern's hue.
@@ -18,6 +19,12 @@ _agentDefs: {
 				{name: "HideReasoning", type: "bool", json: "hideReasoning,omitempty"},
 				// The chat does not show the tools the agent calls.
 				{name: "HideToolUsage", type: "bool", json: "hideToolUsage,omitempty"},
+	]}
+
+	AgentOffer: {name: "AgentOffer", fields: [
+				{name: "Everyone", type:     "bool", json:   "everyone,omitempty"},
+				{name: "Roles", slice:       true, type:     "string", json: "roles,omitempty"},
+				{name: "Users", slice:       true, type:     "string", json: "users,omitempty"},
 	]}
 
 	AgentBehavior: {name: "AgentBehavior", fields: [
@@ -188,6 +195,7 @@ agent: {
 	rbac: {
 		operations: {
 			read: description:   "Read agent"
+			run: description:    "Run agent"
 			update: description: "Update agent"
 			delete: description: "Delete agent"
 		}

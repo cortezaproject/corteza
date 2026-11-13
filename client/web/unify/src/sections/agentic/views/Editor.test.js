@@ -69,6 +69,7 @@ vi.mock('@planetcrust/human-vue', async importOriginal => {
       CInputModel: stub('CInputModel'),
       CInputKnowledgeBase: stub('CInputKnowledgeBase'),
       CInputRole: stub('CInputRole'),
+      CInputUser: stub('CInputUser'),
       CInputNamespace: stub('CInputNamespace'),
       CInputLabel: stub('CInputLabel'),
       CInputDelete: stub('CInputDelete'),
@@ -103,7 +104,11 @@ const agentRecord = (extra = {}) => ({
   agentID: '7',
   handle: 'helper',
   status: 'active',
-  meta: { short: 'Helper', description: 'Answers questions', sidebarRoles: [] },
+  meta: {
+    short: 'Helper',
+    description: 'Answers questions',
+    offer: { everyone: false, roles: [], users: [] },
+  },
   behavior: { systemPrompt: 'Be brief.', rules: ['Stay on topic'], knowledgeBases: [] },
   execution: {
     model: { llmProviderID: '5', model: 'm', temperature: null },
@@ -116,7 +121,13 @@ const agentRecord = (extra = {}) => ({
   ...extra,
 })
 
-const emptyUsage = { sidebarRoles: [], chatbots: [], workflows: [], taqs: [], pages: [] }
+const emptyUsage = {
+  offer: { everyone: false, roles: [], users: [] },
+  chatbots: [],
+  workflows: [],
+  taqs: [],
+  pages: [],
+}
 
 let api
 let automation
@@ -267,7 +278,7 @@ describe('Agent editor rail', () => {
 
   it('puts the built-in notice above the editor, not under it', async () => {
     const w = await mountEditor({
-      agent: agentRecord({ meta: { short: 'Helper', system: true, sidebarRoles: [] } }),
+      agent: agentRecord({ meta: { short: 'Helper', system: true } }),
     })
     const html = w.html()
     const at = html.indexOf('agent.editor.builtIn')
@@ -383,7 +394,11 @@ describe('Deployment', () => {
   it('lists every surface that uses the agent, each linking to its editor', async () => {
     const w = await mountEditor({
       usage: {
-        sidebarRoles: [{ roleID: '11', name: 'Support' }],
+        offer: {
+          everyone: false,
+          roles: [{ roleID: '11', name: 'Support' }],
+          users: [{ userID: '12', name: 'Ana Novak' }],
+        },
         chatbots: [{ chatbotID: '21', name: 'Website bot', scenarios: ['Returns', 'Billing'] }],
         workflows: [{ workflowID: '31', name: 'Triage' }],
         taqs: [{ taqID: '41', name: 'Nightly sweep' }],
@@ -394,14 +409,16 @@ describe('Deployment', () => {
 
     const rows = w.findAll('[data-testid="usage"] li')
     expect(rows.map(r => r.attributes('data-testid'))).toEqual([
-      'usage-sidebar',
+      'usage-offeredRole',
+      'usage-offeredUser',
       'usage-chatbot',
       'usage-workflow',
       'usage-taq',
       'usage-page',
     ])
     expect(rows.map(r => r.findComponent({ name: 'CTypeChip' }).text())).toEqual([
-      'agent.editor.deployment.kinds.sidebar',
+      'agent.editor.deployment.kinds.offeredRole',
+      'agent.editor.deployment.kinds.offeredUser',
       'agent.editor.deployment.kinds.chatbot',
       'agent.editor.deployment.kinds.workflow',
       'agent.editor.deployment.kinds.taq',
@@ -409,20 +426,53 @@ describe('Deployment', () => {
     ])
     expect(rows.map(r => r.find('a').text())).toEqual([
       'Support',
+      'Ana Novak',
       'Website bot',
       'Triage',
       'Nightly sweep',
       'Help desk',
     ])
-    expect(JSON.parse(rows[1].find('a').attributes('data-to'))).toEqual({
+    expect(JSON.parse(rows[2].find('a').attributes('data-to'))).toEqual({
       name: 'chatbot.edit',
       params: { chatbotID: '21' },
     })
-    expect(JSON.parse(rows[4].find('a').attributes('data-to'))).toEqual({
+    expect(JSON.parse(rows[5].find('a').attributes('data-to'))).toEqual({
       name: 'admin.pages.builder',
       params: { slug: '61', pageID: '51' },
     })
-    expect(rows[1].text()).toContain('agent.editor.deployment.scenarios')
+    expect(rows[2].text()).toContain('agent.editor.deployment.scenarios')
+  })
+
+  it('lists an agent offered to everyone signed in first, with no link', async () => {
+    const w = await mountEditor({
+      usage: { ...emptyUsage, offer: { everyone: true, roles: [], users: [] } },
+    })
+    const rows = w.findAll('[data-testid="usage"] li')
+    expect(rows.map(r => r.attributes('data-testid'))).toEqual(['usage-offeredEveryone'])
+    expect(rows[0].find('a').exists()).toBe(false)
+  })
+
+  it('offers to everyone or to the roles and people chosen, keeping the lists across a switch', async () => {
+    const agent = agentRecord({
+      meta: { short: 'Helper', offer: { everyone: false, roles: ['11'], users: ['12'] } },
+    })
+    const w = await mountEditor({ agent })
+    const choices = w.find('[data-testid="agent-offer"]').findComponent({ name: 'CInputChoices' })
+    expect(choices.props('modelValue')).toBe('chosen')
+    expect(w.find('[data-testid="agent-offer-chosen"]').exists()).toBe(true)
+    expect(guard.isDirty()).toBe(false)
+
+    choices.vm.$emit('update:modelValue', 'everyone')
+    await flushPromises()
+    expect(w.find('[data-testid="agent-offer-chosen"]').exists()).toBe(false)
+    expect(guard.isDirty()).toBe(true)
+
+    choices.vm.$emit('update:modelValue', 'chosen')
+    await flushPromises()
+    const roles = w.findComponent({ name: 'CInputRole' })
+    const users = w.findComponent({ name: 'CInputUser' })
+    expect(roles.vm.$attrs.modelValue).toEqual(['11'])
+    expect(users.vm.$attrs.modelValue).toEqual(['12'])
   })
 
   it('says nothing uses the agent when the usage is empty', async () => {
@@ -553,8 +603,7 @@ describe('Provider', () => {
       execution: { model: { llmProviderID: '0', model: '' }, limits: {} },
       ...extra,
     })
-  const shipped = () =>
-    unnamed({ meta: { short: 'Helper', system: 'human_assistant', sidebarRoles: [] } })
+  const shipped = () => unnamed({ meta: { short: 'Helper', system: 'human_assistant' } })
 
   async function submit(w) {
     api.agentUpdate = vi.fn(async a => a)

@@ -188,6 +188,27 @@ func TestRun_AgentDisabled(t *testing.T) {
 	assert.Equal(t, "agent_disabled", errorCode(err))
 }
 
+type runAccessFunc func(*types.Agent) bool
+
+func (f runAccessFunc) CanRunAgent(_ context.Context, a *types.Agent) bool { return f(a) }
+
+// TL;DR: a run starts only for a caller who may run the agent, whoever starts
+// it: the webapp, a chatbot or an automation all come through Run
+func TestRun_NeedsRunPermission(t *testing.T) {
+	llm := &mockLLM{responses: []LLMResponse{{Text: "Hello"}}}
+	rt := newRuntime(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{})
+
+	rt.SetRunAccess(runAccessFunc(func(*types.Agent) bool { return false }))
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+	require.Error(t, err)
+	assert.Equal(t, "run_denied", errorCode(err))
+	assert.Zero(t, llm.callIdx, "the model is never asked")
+
+	rt.SetRunAccess(runAccessFunc(func(a *types.Agent) bool { return a.ID == 42 }))
+	_, err = rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+	require.NoError(t, err)
+}
+
 func TestRun_MCPError(t *testing.T) {
 	rt := newRuntime(
 		&mockRegistry{agent: activeAgent()},

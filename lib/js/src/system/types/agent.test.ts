@@ -31,3 +31,23 @@ describe('system Agent', () => {
     })
   })
 })
+
+describe('Agent offer', () => {
+  it('reads who the agent is offered to, and starts offered to nobody', () => {
+    const blank = new Agent()
+    expect(blank.meta.offer).to.deep.equal({ everyone: false, roles: [], users: [] })
+
+    const a = new Agent({
+      meta: { offer: { everyone: false, roles: ['5'], users: ['42'] } },
+    } as any)
+    expect(a.meta.offer).to.deep.equal({ everyone: false, roles: ['5'], users: ['42'] })
+    expect(new Agent({ meta: { offer: { everyone: true } } } as any).meta.offer.everyone).to.equal(
+      true,
+    )
+  })
+
+  it('reads whether the person may run it', () => {
+    expect(new Agent({ canRunAgent: true } as any).canRunAgent).to.equal(true)
+    expect(new Agent().canRunAgent).to.equal(false)
+  })
+})

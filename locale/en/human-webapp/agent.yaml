@@ -1,5 +1,5 @@
 editor:
-  builtIn: This agent ships with {'@'}Human and is updated with each release. You can switch it off with the status switch beside its name, choose who sees it with Agent Sidebar Roles under Deployment (with no roles listed, everyone signed in sees it), and pick the provider, model and effort it runs with under Model & limits. To change what it does, create your own agent.
+  builtIn: This agent ships with {'@'}Human and is updated with each release. You can switch it off with the status switch beside its name, choose who is offered it under Deployment › Offered to, and pick the provider, model and effort it runs with under Model & limits. To change what it does, create your own agent.
   budget:
     help: How many tokens the whole conversation may spend, added up across every turn. Tokens the provider serves from its prompt cache count at a tenth, because they cost about a tenth. Once the budget is spent the agent stops. Unlimited sets no budget
     label: Conversation budget
@@ -96,7 +96,7 @@ editor:
     access: Tools & access
     accessDescription: The namespace the agent works in and the tools it may call, including the TAQs and workflows it may run.
     deployment: Deployment
-    deploymentDescription: Who sees the agent in their sidebar, and everything in {'@'}Human that calls it.
+    deploymentDescription: Who is offered the agent, and everything in {'@'}Human that calls it.
     execution: Model & limits
     executionDescription: The LLM provider and model the agent runs on, with its temperature, conversation budget, response limit, iteration cap and timeout.
     instructions: Instructions
@@ -105,6 +105,17 @@ editor:
     knowledgeBaseDescription: Topics whose descriptions and module fields are given to the agent as context on every turn.
     safety: Safety
     safetyDescription: The checks that run on what the agent does, outside its prompt.
+  offer:
+    chosen:
+      help: Only the roles and people listed below.
+      label: Chosen roles and people
+    everyone:
+      help: Every person who signs in sees it in the assistant drawer, the Assistant app and Home.
+      label: Everyone signed in
+    help: Who sees this agent in the assistant drawer, the Assistant app and Home. They also need permission to run it, set under the lock at the top.
+    label: Offered to
+    roles: Roles
+    users: People
   platformRules:
     citations:
       help: Tells the agent to name the record each answer came from, so a reader can check it.
@@ -132,16 +143,15 @@ editor:
     placeholder: e.g. Stay on topic
   safety:
     pending: Runtime checks that apply to this agent, set under Govern › Runtime enforcement in its project, will be listed here.
-  sidebarRoles:
-    help: Select roles that will see this agent in their App Sidebar.
-    label: Agent Sidebar Roles
   deployment:
     empty: Nothing uses this agent yet.
     help: Every place in {'@'}Human that puts this agent in front of people or calls it. Read only; change each in its own editor.
     kinds:
       chatbot: Chatbot
+      offeredEveryone: Offered to
+      offeredRole: Offered to
+      offeredUser: Offered to
       page: Page
-      sidebar: Sidebar
       taq: TAQ
       workflow: Workflow
     label: Used by

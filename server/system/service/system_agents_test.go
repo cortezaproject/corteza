@@ -79,17 +79,18 @@ func TestProvisionSystemAgents_CreatesTheAssistant(t *testing.T) {
 	assert.Equal(t, systemagents.AssistantHandle, a.Meta.System)
 	assert.Equal(t, "@Human Assistant", a.Meta.Short)
 	assert.Contains(t, a.Behavior.SystemPrompt, "@Human Assistant")
-	assert.Empty(t, a.Meta.SidebarRoles, "no roles listed: everyone signed in")
+	assert.True(t, a.Meta.Offer.Everyone, "offered to everyone signed in")
 	assert.Equal(t, systemagents.Catalogue[0].Tools, a.Access.Tools)
 
-	// Running it takes reading it and starting a conversation.
-	require.Len(t, g.rules, 2)
+	// Running it takes reading and running it, and starting a conversation.
+	require.Len(t, g.rules, 3)
 	assert.Equal(t, rbac.AllowRule(7, a.RbacResource(), "read"), g.rules[0])
-	assert.Equal(t, rbac.AllowRule(7, types.ComponentRbacResource(), "ai-conversation.create"), g.rules[1])
+	assert.Equal(t, rbac.AllowRule(7, a.RbacResource(), "run"), g.rules[1])
+	assert.Equal(t, rbac.AllowRule(7, types.ComponentRbacResource(), "ai-conversation.create"), g.rules[2])
 
 	// A second boot finds the rules there and grants nothing again.
 	require.NoError(t, systemagents.Provision(ctx, s, g, []uint64{7}))
-	assert.Len(t, g.rules, 2)
+	assert.Len(t, g.rules, 3)
 }
 
 // Grants are made once, when the Assistant is first created. An admin who
@@ -99,9 +100,9 @@ func TestProvisionSystemAgents_GrantsOnlyOnce(t *testing.T) {
 	ctx, s := freshStore(t)
 	g := &recordingGranter{}
 	require.NoError(t, systemagents.Provision(ctx, s, g, []uint64{7}))
-	require.Len(t, g.rules, 2)
+	require.Len(t, g.rules, 3)
 
-	g.rules = nil // the admin revoked both
+	g.rules = nil // the admin revoked them all
 	require.NoError(t, systemagents.Provision(ctx, s, g, []uint64{7}))
 	assert.Empty(t, g.rules)
 }
@@ -142,7 +143,7 @@ func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
 
 	edit := assistant(t, ctx, s)
 	edit.Status = "inactive"
-	edit.Meta.SidebarRoles = []string{"42"}
+	edit.Meta.Offer = types.AgentOffer{Roles: []string{"42"}}
 	edit.Meta.HideReasoning = true
 	edit.Meta.HideToolUsage = true
 	edit.Execution.Model = types.AgentExecutionModel{LLMProviderID: 61, Model: "claude-opus-5-5"}
@@ -154,7 +155,7 @@ func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
 
 	a := assistant(t, ctx, s)
 	assert.Equal(t, "inactive", a.Status)
-	assert.Equal(t, []string{"42"}, a.Meta.SidebarRoles)
+	assert.Equal(t, []string{"42"}, a.Meta.Offer.Roles)
 	assert.True(t, a.Meta.HideReasoning, "whether its chat shows thinking is the admin's")
 	assert.True(t, a.Meta.HideToolUsage, "and whether it shows tool usage")
 	assert.Contains(t, a.Behavior.SystemPrompt, "@Human Assistant", "the prompt is the release's")
@@ -170,7 +171,7 @@ func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
 	a = assistant(t, ctx, s)
 	assert.Equal(t, "A newer release's prompt.", a.Behavior.SystemPrompt)
 	assert.Equal(t, "inactive", a.Status, "an admin's off stays off")
-	assert.Equal(t, []string{"42"}, a.Meta.SidebarRoles)
+	assert.Equal(t, []string{"42"}, a.Meta.Offer.Roles)
 	assert.Equal(t, uint64(61), a.Execution.Model.LLMProviderID, "and so does their provider")
 	assert.True(t, a.Meta.HideReasoning, "and their thinking switch")
 	assert.True(t, a.Meta.HideToolUsage, "and their tool usage switch")

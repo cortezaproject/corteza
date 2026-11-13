@@ -9491,7 +9491,7 @@ export default class System {
     return `/agents/${agentID}`
   }
 
-  // List the sidebar roles, chatbots, workflows, TAQs and pages that use the agent
+  // List who the agent is offered to, and the chatbots, workflows, TAQs and pages that use it
   async agentUsage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { agentID } = (a as KV) || {}
     if (!agentID) {

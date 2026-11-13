@@ -14,8 +14,16 @@ vi.mock('../../composables/useConfirmDelete', () => ({
 const translations = makeAgentChatTranslations((k: string) => `x.${k}`, '')
 
 const today = new Date().toISOString()
-const assistant = { agentID: '1', handle: 'assistant', meta: { system: true, short: 'Assistant' } }
-const analyst = { agentID: '2', handle: 'analyst', meta: { system: true, short: 'Analyst' } }
+const assistant = {
+  agentID: '1',
+  handle: 'assistant',
+  meta: { system: true, short: 'Assistant', offer: { everyone: true } },
+}
+const analyst = {
+  agentID: '2',
+  handle: 'analyst',
+  meta: { system: true, short: 'Analyst', offer: { everyone: true } },
+}
 
 const stored = (id: string, question: string, title = '') => ({
   aiConversationID: id,

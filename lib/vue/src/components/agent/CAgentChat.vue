@@ -281,7 +281,7 @@ const $Auth = inject<any>('$Auth')
 const agentStore = useAgentChatStore()
 
 // When the caller (e.g. the page block) passes an explicit allowlist, we
-// resolve agents directly via the API and bypass sidebarRoles entirely — the
+// resolve agents directly via the API and bypass the agent offer entirely — the
 // editor's choice in the configurator is authoritative. The shared store is
 // reserved for sidebar mode (no allowlist), so it isn't polluted by
 // block-only agents.

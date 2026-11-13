@@ -31,6 +31,7 @@ type (
 		*types.Agent
 
 		CanGrant       bool `json:"canGrant"`
+		CanRunAgent    bool `json:"canRunAgent"`
 		CanUpdateAgent bool `json:"canUpdateAgent"`
 		CanDeleteAgent bool `json:"canDeleteAgent"`
 
@@ -63,6 +64,7 @@ type (
 		CanGrant(context.Context) bool
 
 		CanCreateAgent(context.Context) bool
+		CanRunAgent(context.Context, *types.Agent) bool
 		CanUpdateAgent(context.Context, *types.Agent) bool
 		CanDeleteAgent(context.Context, *types.Agent) bool
 		CanCreateLlmProvider(context.Context) bool
@@ -175,6 +177,7 @@ func (ctrl *Agent) payloadOf(ctx context.Context, a *types.Agent, providers func
 
 		CanGrant: ctrl.ac.CanGrant(ctx),
 
+		CanRunAgent:    ctrl.ac.CanRunAgent(ctx, a),
 		CanUpdateAgent: ctrl.ac.CanUpdateAgent(ctx, a),
 		CanDeleteAgent: ctrl.ac.CanDeleteAgent(ctx, a),
 	}

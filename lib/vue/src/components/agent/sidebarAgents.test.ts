@@ -1,43 +1,60 @@
 import { describe, expect, it, vi } from 'vitest'
 import { loadSidebarAgents, sidebarAgents } from './sidebarAgents'
 
-const agent = (id: string, meta: any, status = 'active') => ({ agentID: id, status, meta })
+const agent = (id: string, offer: any, extra: any = {}) => ({
+  agentID: id,
+  status: 'active',
+  canRunAgent: true,
+  meta: { offer },
+  ...extra,
+})
+
+const ana = { userID: '42', roles: ['5'] }
 
 describe('sidebarAgents', () => {
-  it('offers a shipped agent with no roles to everyone, and narrows it when roles are listed', () => {
-    const all = [
-      agent('assistant', { system: 'human_assistant' }),
-      agent('narrowed', { system: 'other', sidebarRoles: ['9'] }),
-    ]
-    expect(sidebarAgents(all, ['5']).map(a => a.agentID)).toEqual(['assistant'])
-    expect(sidebarAgents(all, ['9']).map(a => a.agentID)).toEqual(['assistant', 'narrowed'])
+  it('offers an agent offered to everyone signed in to anyone', () => {
+    expect(sidebarAgents([agent('assistant', { everyone: true })], { roles: [] })).toHaveLength(1)
   })
 
-  it('keeps a custom agent with no roles out of the drawer', () => {
-    expect(sidebarAgents([agent('custom', {})], ['5'])).toEqual([])
+  it('offers an agent to the roles it lists', () => {
+    const all = [agent('sales', { roles: ['5'] })]
+    expect(sidebarAgents(all, ana)).toHaveLength(1)
+    expect(sidebarAgents(all, { userID: '43', roles: ['6'] })).toHaveLength(0)
+  })
+
+  it('offers an agent to the people it lists', () => {
+    const all = [agent('mine', { users: ['42'] })]
+    expect(sidebarAgents(all, ana)).toHaveLength(1)
+    expect(sidebarAgents(all, { userID: '43', roles: ['5'] })).toHaveLength(0)
+  })
+
+  it('keeps an agent offered to nobody out', () => {
+    expect(sidebarAgents([agent('custom', {}), agent('bare', undefined)], ana)).toEqual([])
+  })
+
+  it('leaves out an agent the person may not run, whoever it is offered to', () => {
+    expect(
+      sidebarAgents([agent('locked', { everyone: true }, { canRunAgent: false })], ana),
+    ).toEqual([])
   })
 
   it('leaves out an agent that is switched off', () => {
-    expect(sidebarAgents([agent('off', { system: 'human_assistant' }, 'inactive')], ['5'])).toEqual(
+    expect(sidebarAgents([agent('off', { everyone: true }, { status: 'inactive' })], ana)).toEqual(
       [],
     )
   })
 
-  it('offers a custom agent to the roles it lists', () => {
-    const all = [agent('sales', { sidebarRoles: ['5'] })]
-    expect(sidebarAgents(all, ['5'])).toHaveLength(1)
-    expect(sidebarAgents(all, ['6'])).toHaveLength(0)
-  })
-
   it('offers a bypass role holder every agent offered to anyone', () => {
-    const all = [agent('sales', { sidebarRoles: ['5'] }), agent('custom', {})]
-    expect(sidebarAgents(all, ['2'])).toHaveLength(0)
-    expect(sidebarAgents(all, ['7'], true).map(a => a.agentID)).toEqual(['sales'])
+    const all = [agent('sales', { roles: ['5'] }), agent('custom', {})]
+    expect(sidebarAgents(all, { userID: '1', roles: ['7'] })).toHaveLength(0)
+    expect(sidebarAgents(all, { userID: '1', roles: ['7'] }, true).map(a => a.agentID)).toEqual([
+      'sales',
+    ])
   })
 })
 
 describe('loadSidebarAgents', () => {
-  const agents = { set: [agent('sales', { sidebarRoles: ['5'] })] }
+  const agents = { set: [agent('sales', { roles: ['5'] })] }
   const user = { userID: '42', roles: ['7'] }
 
   it("asks which of the person's roles bypass, and offers every agent when one does", async () => {

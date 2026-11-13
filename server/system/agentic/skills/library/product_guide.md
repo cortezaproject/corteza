@@ -74,8 +74,10 @@ open.
   permissions.
 - Change your own password or profile: the menu under your avatar, top right
   (an administrator can hide Change password).
-- Choose who sees an agent in their sidebar: the agent's edit screen,
-  `/agentic/<agentID>/edit`, field Agent Sidebar Roles.
+- Choose who is offered an agent in the assistant drawer, the Assistant app
+  and Home: the agent's edit screen, `/agentic/<agentID>/edit`, Deployment ›
+  Offered to (everyone signed in, or chosen roles and people). Running it also
+  takes the Run permission, under the lock on the same screen.
 - Set up outgoing email: `/admin/system/email` takes the mail server's host,
   port, user, password and sender address, and sends a test message. The
   password is typed there, never into a chat: no tool sets it.

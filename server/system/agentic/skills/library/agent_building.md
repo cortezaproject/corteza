@@ -104,7 +104,7 @@ step is not optional.
 
 An agent whose `meta.system` is set ships with @Human — the @Human Assistant is
 one. It is rewritten on every release: only its `status`,
-`meta.sidebarRoles` and `execution.model` (which provider and model it runs on)
+`meta.offer` and `execution.model` (which provider and model it runs on)
 can change, and it cannot be deleted. To change what an
 assistant does, create an agent of your own.
 

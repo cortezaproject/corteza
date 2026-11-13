@@ -31,6 +31,12 @@ type (
 		recorder          RunRecorder
 		usageRecorder     UsageRecorder
 		enforcements      Enforcements
+		runAccess         RunAccess
+	}
+
+	// RunAccess says whether the caller may run an agent
+	RunAccess interface {
+		CanRunAgent(context.Context, *types.Agent) bool
 	}
 
 	// Registry interface for fetching agent definitions
@@ -361,6 +367,11 @@ func (r *runtime) SetProviderGuard(g guard.GuardService) {
 
 func (r *runtime) SetSkillRegistry(s skills.Registry) {
 	r.skills = s
+}
+
+// SetRunAccess makes every run check that its caller may run the agent
+func (r *runtime) SetRunAccess(a RunAccess) {
+	r.runAccess = a
 }
 
 // What a run ended as. A run that stopped to ask is not an error: the

@@ -21,12 +21,12 @@ type Granter interface {
 
 // Provision brings the instance's shipped agents in line with the catalogue.
 //
-// A missing agent is created, active and visible to everyone signed in, and
-// readers are given what running it takes — reading it, and starting a
-// conversation — where no rule says otherwise. That happens once: after it an
+// A missing agent is created, active and offered to everyone signed in, and
+// readers are given what running it takes — reading and running it, and
+// starting a conversation — where no rule says otherwise. That happens once: after it an
 // admin's choices are theirs, a revoked grant stays revoked.
 //
-// An existing one gets the release's name, prompt and tools; its status, roles,
+// An existing one gets the release's name, prompt and tools; its status, offer,
 // provider and model stay as an admin left them. An agent of someone else's
 // that happens to carry the handle is left alone, and the error says so.
 func Provision(ctx context.Context, s store.Agents, g Granter, readers []uint64) error {
@@ -39,6 +39,7 @@ func Provision(ctx context.Context, s store.Agents, g Granter, readers []uint64)
 		if created {
 			needed = append(needed,
 				access{resource: a.RbacResource(), operation: "read"},
+				access{resource: a.RbacResource(), operation: "run"},
 				access{resource: types.ComponentRbacResource(), operation: "ai-conversation.create"},
 			)
 		}
@@ -93,6 +94,7 @@ func upsert(ctx context.Context, s store.Agents, def Definition) (a *types.Agent
 			Revision:  1,
 			CreatedAt: now,
 		}
+		a.Meta.Offer.Everyone = true
 		apply(a, def)
 		return a, true, store.CreateAgent(ctx, s, a)
 	}
@@ -115,7 +117,7 @@ func upsert(ctx context.Context, s store.Agents, def Definition) (a *types.Agent
 }
 
 // apply writes what the release owns onto an agent, leaving its status,
-// sidebar roles, provider and model alone.
+// offer, provider and model alone.
 func apply(a *types.Agent, def Definition) {
 	a.Meta.Short = def.Name
 	a.Meta.Description = def.Description

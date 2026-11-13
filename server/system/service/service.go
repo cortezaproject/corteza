@@ -92,6 +92,7 @@ type (
 		SetRecorder(rec agenticRuntime.RunRecorder)
 		SetUsageRecorder(u agenticRuntime.UsageRecorder)
 		SetEnforcements(e agenticRuntime.Enforcements)
+		SetRunAccess(a agenticRuntime.RunAccess)
 	}
 )
 
@@ -426,6 +427,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultAgenticRuntime.SetRecorder(DefaultAgent)
 	DefaultAgenticRuntime.SetUsageRecorder(DefaultLlmUsage)
 	DefaultAgenticRuntime.SetEnforcements(DefaultProjectRuntimeEnforcement)
+	DefaultAgenticRuntime.SetRunAccess(DefaultAccessControl)
 
 	// Always-on built-in guard
 	DefaultAgenticRuntime.SetBuiltinGuard(agenticGuard.NewBuiltinGuard())

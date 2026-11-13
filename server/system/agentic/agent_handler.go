@@ -436,12 +436,12 @@ func agentModelNote(ctx context.Context, a *sysTypes.Agent) string {
 }
 
 // systemAgentNote says what an update did to an agent that ships with @Human:
-// only its status and sidebar roles change, whatever else was sent.
+// only its status, offer and model change, whatever else was sent.
 func systemAgentNote(a *sysTypes.Agent) string {
 	if a == nil || a.Meta.System == "" {
 		return ""
 	}
-	return "This agent ships with @Human: only its status, meta.sidebarRoles and execution.model can change. Anything else sent was left as the release has it; create an agent of your own to change what it does."
+	return "This agent ships with @Human: only its status, meta.offer and execution.model can change. Anything else sent was left as the release has it; create an agent of your own to change what it does."
 }
 
 // joinNotes puts several notes into one, skipping the empty ones.

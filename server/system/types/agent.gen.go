@@ -39,14 +39,20 @@ type (
 	}
 
 	AgentMeta struct {
-		Short         string   `json:"short"`
-		Description   string   `json:"description,omitempty"`
-		SidebarRoles  []string `json:"sidebarRoles,omitempty"`
-		System        string   `json:"system,omitempty"`
-		Icon          string   `json:"icon,omitempty"`
-		Color         string   `json:"color,omitempty"`
-		HideReasoning bool     `json:"hideReasoning,omitempty"`
-		HideToolUsage bool     `json:"hideToolUsage,omitempty"`
+		Short         string     `json:"short"`
+		Description   string     `json:"description,omitempty"`
+		Offer         AgentOffer `json:"offer"`
+		System        string     `json:"system,omitempty"`
+		Icon          string     `json:"icon,omitempty"`
+		Color         string     `json:"color,omitempty"`
+		HideReasoning bool       `json:"hideReasoning,omitempty"`
+		HideToolUsage bool       `json:"hideToolUsage,omitempty"`
+	}
+
+	AgentOffer struct {
+		Everyone bool     `json:"everyone,omitempty"`
+		Roles    []string `json:"roles,omitempty"`
+		Users    []string `json:"users,omitempty"`
 	}
 
 	AgentBehavior struct {
@@ -221,10 +227,7 @@ func (r Agent) Diff(cmp *Agent) []*revisions.Change {
 
 func (r AgentMeta) Clone() *AgentMeta {
 	dup := r
-	if r.SidebarRoles != nil {
-		dup.SidebarRoles = make([]string, len(r.SidebarRoles))
-		copy(dup.SidebarRoles, r.SidebarRoles)
-	}
+	dup.Offer = *r.Offer.Clone()
 
 	return &dup
 }
@@ -242,8 +245,9 @@ func (r AgentMeta) Diff(cmp *AgentMeta) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "description", Old: []any{cmp.Description}, New: []any{r.Description}})
 	}
 
-	if !reflect.DeepEqual(r.SidebarRoles, cmp.SidebarRoles) {
-		out = append(out, &revisions.Change{Key: "sidebarRoles", Old: []any{cmp.SidebarRoles}, New: []any{r.SidebarRoles}})
+	for _, c := range r.Offer.Diff(&cmp.Offer) {
+		c.Key = "offer." + c.Key
+		out = append(out, c)
 	}
 
 	if r.System != cmp.System {
@@ -271,6 +275,44 @@ func (r AgentMeta) Diff(cmp *AgentMeta) []*revisions.Change {
 
 func (r *AgentMeta) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r AgentMeta) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r AgentOffer) Clone() *AgentOffer {
+	dup := r
+	if r.Roles != nil {
+		dup.Roles = make([]string, len(r.Roles))
+		copy(dup.Roles, r.Roles)
+	}
+
+	if r.Users != nil {
+		dup.Users = make([]string, len(r.Users))
+		copy(dup.Users, r.Users)
+	}
+
+	return &dup
+}
+
+func (r AgentOffer) Diff(cmp *AgentOffer) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &AgentOffer{}
+	}
+	if r.Everyone != cmp.Everyone {
+		out = append(out, &revisions.Change{Key: "everyone", Old: []any{cmp.Everyone}, New: []any{r.Everyone}})
+	}
+
+	if !reflect.DeepEqual(r.Roles, cmp.Roles) {
+		out = append(out, &revisions.Change{Key: "roles", Old: []any{cmp.Roles}, New: []any{r.Roles}})
+	}
+
+	if !reflect.DeepEqual(r.Users, cmp.Users) {
+		out = append(out, &revisions.Change{Key: "users", Old: []any{cmp.Users}, New: []any{r.Users}})
+	}
+
+	return out
+}
+
+func (r *AgentOffer) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r AgentOffer) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r AgentBehavior) Clone() *AgentBehavior {
 	dup := r

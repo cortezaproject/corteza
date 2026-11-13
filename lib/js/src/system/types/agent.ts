@@ -1,10 +1,17 @@
 import { Apply, HumanID, ISO8601Date, NoID } from '../../cast'
 import { IsOf } from '../../guards'
 
+/** Who the drawer, the Assistant app and Home offer the agent to. */
+export interface AgentOffer {
+  everyone: boolean
+  roles: string[]
+  users: string[]
+}
+
 interface AgentMeta {
   short: string
   description: string
-  sidebarRoles: string[]
+  offer: AgentOffer
   /** Preset icon class and palette hue of the agent's tile; empty takes its kind's. */
   icon?: string
   color?: string
@@ -104,7 +111,7 @@ export class Agent {
   public meta: AgentMeta = {
     short: '',
     description: '',
-    sidebarRoles: [],
+    offer: { everyone: false, roles: [], users: [] },
   }
 
   public behavior: AgentBehavior = {
@@ -143,6 +150,7 @@ export class Agent {
   public deletedBy = NoID
 
   public canGrant = false
+  public canRunAgent = false
   public canUpdateAgent = false
   public canDeleteAgent = false
 
@@ -155,7 +163,7 @@ export class Agent {
     Apply(this, o, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt')
     Apply(this, o, String, 'handle', 'status')
     Apply(this, o, Number, 'revision')
-    Apply(this, o, Boolean, 'canGrant', 'canUpdateAgent', 'canDeleteAgent')
+    Apply(this, o, Boolean, 'canGrant', 'canRunAgent', 'canUpdateAgent', 'canDeleteAgent')
 
     if (IsOf(o, 'labels')) {
       this.labels = { ...o.labels }
@@ -165,9 +173,11 @@ export class Agent {
       this.meta = {
         ...this.meta,
         ...o.meta,
-        sidebarRoles: Array.isArray(o.meta?.sidebarRoles)
-          ? o.meta.sidebarRoles
-          : this.meta.sidebarRoles,
+        offer: {
+          everyone: !!o.meta?.offer?.everyone,
+          roles: Array.isArray(o.meta?.offer?.roles) ? o.meta.offer.roles : [],
+          users: Array.isArray(o.meta?.offer?.users) ? o.meta.offer.users : [],
+        },
       }
     }
 
