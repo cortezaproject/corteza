@@ -196,7 +196,13 @@ import {
 import ItemTile from '@/components/ItemTile.vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { actingUsers, authClientPayload, clientStatus } from '../../config/authClients'
+import {
+  actingUsers,
+  authClientPayload,
+  clientStatus,
+  CLIENT_HUE,
+  grantIcon,
+} from '../../config/authClients'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { endUsersOf } from '../../config/endUsers'
 import { textMatches } from '../../config/registerFilters'
@@ -226,7 +232,6 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.authClients'
-const ICONS = { authorization_code: 'pi pi-sign-in', client_credentials: 'pi pi-server' }
 const TONES = { enabled: 'positive', disabled: 'neutral', scheduled: 'info', expired: 'attention' }
 
 const { CCard, CCardGrid, CEmptyState, CLabelList, CPanel, CPill, CTableSkeleton, CTypeChip } =
@@ -282,8 +287,8 @@ const whereOf = c => {
 // A client's tile: its own icon and colour, else its grant's icon in indigo;
 // gray while it is switched off.
 const clientTile = c => ({
-  icon: c.icon || ICONS[c.grant] || 'pi pi-key',
-  hue: !c.enabled ? 'gray' : isHue(c.color) ? c.color : 'indigo',
+  icon: c.icon || grantIcon(c.grant),
+  hue: !c.enabled ? 'gray' : isHue(c.color) ? c.color : CLIENT_HUE,
 })
 
 const SHARED = computed(() => ({
@@ -310,7 +315,7 @@ const rows = computed(() => [
       return {
         ...c,
         subtitle: c.handle,
-        grantIcon: ICONS[c.grant] || 'pi pi-key',
+        grantIcon: grantIcon(c.grant),
         tile: clientTile(c),
         grantLabel: grantLabel(c.grant),
         status,

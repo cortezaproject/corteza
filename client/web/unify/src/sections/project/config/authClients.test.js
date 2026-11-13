@@ -5,6 +5,7 @@ import {
   clientStatus,
   authClientSnapshot,
   formProblems,
+  iconOnGrantChange,
   toAuthClient,
   toForm,
 } from './authClients'
@@ -66,6 +67,21 @@ describe('the form', () => {
     expect(formChanged({ ...saved, labels: { ...saved.labels } }, saved)).toBe(false)
     expect(formChanged({ ...saved, labels: { ...saved.labels, vip: '' } }, saved)).toBe(true)
     expect(formChanged({ ...saved, labels: { 'human/connection-id': '42' } }, saved)).toBe(true)
+  })
+
+  it('starts a new client with the tile its card draws, and an existing one with its own', () => {
+    expect([toForm(null).icon, toForm(null).color]).toEqual(['pi pi-sign-in', 'indigo'])
+    expect([toForm({ grant: 'client_credentials' }).icon, toForm({}).color]).toEqual(['', ''])
+  })
+
+  it("moves a new client's icon with its grant until another is picked", () => {
+    expect(iconOnGrantChange('pi pi-sign-in', 'authorization_code', 'client_credentials')).toBe(
+      'pi pi-server',
+    )
+    expect(iconOnGrantChange('pi pi-globe', 'authorization_code', 'client_credentials')).toBe(
+      'pi pi-globe',
+    )
+    expect(iconOnGrantChange('', 'authorization_code', 'client_credentials')).toBe('')
   })
 
   it('asks for what the grant signs in with', () => {

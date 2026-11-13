@@ -89,7 +89,7 @@ describe('what New app creates', () => {
       projectID: '42',
       name: 'App 2',
       enabled: true,
-      meta: {},
+      meta: { icon: 'pi pi-window-maximize', color: 'teal' },
       unify: { kind: 'custom', name: 'App 2', listed: true },
     })
   })

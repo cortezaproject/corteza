@@ -1,5 +1,5 @@
 import { NoID } from '@planetcrust/human-js'
-import { pageBlock, withPagePreset } from '@planetcrust/human-vue'
+import { pageBlock, resourceKind, withPagePreset } from '@planetcrust/human-vue'
 
 // Build › Pages: the pages of a project revision's namespace as a tree, what
 // each page is for, and where its primary layout places its blocks.
@@ -190,14 +190,19 @@ export const nextPageNumber = (pages, nameOf) => {
   return n
 }
 
-// What New page creates: a hidden, top-level, empty page.
-export const newPagePayload = ({ namespaceID, title }) => ({
-  namespaceID: String(namespaceID),
-  title,
-  selfID: '0',
-  visible: false,
-  blocks: [],
-})
+// What New page creates: a hidden, top-level, empty page, drawn in the
+// navigation with the tile of its kind.
+export const newPagePayload = ({ namespaceID, title }) => {
+  const { icon, hue } = resourceKind('compose:page')
+  return {
+    namespaceID: String(namespaceID),
+    title,
+    selfID: '0',
+    visible: false,
+    blocks: [],
+    config: withPagePreset({}, { icon, hue }),
+  }
+}
 
 // The update request that stores `page` as read, with `changes` over it. An
 // update replaces the whole page, blocks included, so every field is sent;

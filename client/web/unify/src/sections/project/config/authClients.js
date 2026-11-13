@@ -3,6 +3,19 @@
 
 export const GRANTS = ['authorization_code', 'client_credentials']
 
+// A client's tile when it picked none: its grant's icon, in indigo.
+export const GRANT_ICONS = {
+  authorization_code: 'pi pi-sign-in',
+  client_credentials: 'pi pi-server',
+}
+export const CLIENT_HUE = 'indigo'
+export const grantIcon = grant => GRANT_ICONS[grant] || 'pi pi-key'
+
+// The icon a new client's form holds once its grant moves `from` → `to`: the
+// new grant's while it still shows the old grant's, else the one picked.
+export const iconOnGrantChange = (icon, from, to) =>
+  icon === GRANT_ICONS[from] ? grantIcon(to) : icon
+
 export const DEFAULT_SCOPE = 'profile api'
 
 const ids = list => (Array.isArray(list) ? list.map(String).filter(id => id && id !== '0') : [])
@@ -53,13 +66,14 @@ export const clientStatus = (c, now = new Date()) => {
   return 'enabled'
 }
 
-// The form a client opens with in the pane; a new one signs people in.
+// The form a client opens with in the pane; a new one signs people in and
+// starts with the tile its card draws.
 export const toForm = c => ({
   name: c?.name || '',
   handle: c?.handle || '',
   description: c?.description || '',
-  icon: c?.icon || '',
-  color: c?.color || '',
+  icon: c ? c.icon || '' : grantIcon('authorization_code'),
+  color: c ? c.color || '' : CLIENT_HUE,
   grant: c?.grant || 'authorization_code',
   redirectURIs: (c?.redirectURIs || []).join('\n'),
   scope: c ? c.scope : DEFAULT_SCOPE,

@@ -310,6 +310,9 @@ describe('writes', () => {
       selfID: '0',
       visible: false,
       blocks: [],
+      config: {
+        navItem: { icon: { type: 'library', src: 'pi pi-th-large', style: { hue: 'blue' } } },
+      },
     })
   })
 
