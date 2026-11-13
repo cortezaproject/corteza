@@ -96,6 +96,12 @@ test.describe.serial('NIST AI RMF records', () => {
     expect(read.refNo).toBe(2)
   })
 
+  test('the United Kingdom section opens no regime page', async ({ page }) => {
+    await page.goto(`/projects/${projectID}/comply/uk`)
+    await expect(byTestId(page, 'comply-context')).not.toContainText('United Kingdom')
+    await expect(page.getByText('Pro-innovation framework')).toHaveCount(0)
+  })
+
   test('the Compliance dashboard rings the NIST records', async ({ page }) => {
     await open(page, `/compliance/overview?project=${projectID}`, 'compliance-overview')
     await expect(byTestId(page, 'compliance-card-nistAiRmf')).toContainText('NIST AI RMF')
