@@ -146,20 +146,6 @@
           </CPill>
         </template>
       </CCard>
-      <button
-        v-if="editable"
-        type="button"
-        class="rounded-xl border-2 border-dashed border-surface p-4 flex flex-col gap-1 text-left transition-colors hover:border-primary"
-        data-test-id="ais-define"
-        @click="open('new')"
-      >
-        <span class="text-base font-semibold text-color">
-          {{ $t('project.console.aiSystems.define.title') }}
-        </span>
-        <span class="text-sm text-muted-color">
-          {{ $t('project.console.aiSystems.define.text') }}
-        </span>
-      </button>
     </CCardGrid>
 
     <RegisterPager :pages="pages" test-id="ais" />
@@ -177,7 +163,7 @@
     />
     <PanelHeader
       :title="draft.name || $t('project.console.aiSystems.untitled')"
-      :subtitle="$t('project.console.aiSystems.subtitle')"
+      :subtitle="$t(`project.console.aiSystems.${draft.id ? 'subtitle' : 'newSubtitle'}`)"
       :icon="ownOver(draft, AI_SYSTEM).icon"
       :tint="ownOver(draft, AI_SYSTEM).hue"
       :back-label="$t('project.console.aiSystems.back')"

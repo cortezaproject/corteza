@@ -101,6 +101,10 @@ test.describe.serial('an AI system defined in a project', () => {
 
     await byTestId(page, 'ais-new').click()
     await expect(byTestId(page, 'ais-panel')).toBeVisible()
+    // A new one is started from New only; its pane carries the advice.
+    await expect(byTestId(page, 'panel-subtitle')).toHaveText(
+      'One intended purpose per system. Split anything that serves two.',
+    )
     await byTestId(page, 'ais-name').fill(NAME)
     await byTestId(page, 'ais-purpose').fill(PURPOSE)
     await byTestId(page, 'ais-end-users').fill('Support agents')
@@ -200,7 +204,7 @@ test.describe.serial('an AI system defined in a project', () => {
     await expect(card).toContainText(NAME)
     await expect(card).toContainText('2 components included')
     await expect(card).toContainText('1 knowledge base')
-    await expect(byTestId(page, 'ais-define')).toBeVisible()
+    await expect(byTestId(page, 'ais-define')).toHaveCount(0)
     await shot(page, 'ais-list')
   })
 
@@ -211,7 +215,6 @@ test.describe.serial('an AI system defined in a project', () => {
     const card = page.locator('[data-test-id^="ais-card-"]').first()
     await expect(card).toContainText(NAME)
     await expect(byTestId(page, 'ais-new')).toHaveCount(0)
-    await expect(byTestId(page, 'ais-define')).toHaveCount(0)
 
     await card.click()
     await expect(byTestId(page, 'ais-panel')).toBeVisible()

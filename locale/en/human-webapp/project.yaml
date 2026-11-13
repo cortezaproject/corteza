@@ -920,14 +920,12 @@ console:
     back: All AI systems
     untitled: Untitled system
     subtitle: Describe what this system does and record which of this project's resources it is built from.
+    newSubtitle: One intended purpose per system. Split anything that serves two.
     identity: Identity and intended purpose of this AI system
     componentsIncluded: 'No components included | 1 component included | {count} components included'
     tags:
       knowledgeBases: 'No knowledge bases | 1 knowledge base | {count} knowledge bases'
       personalData: 'No sensitive data | 1 sensitive data entry | {count} sensitive data entries'
-    define:
-      title: Define an AI system
-      text: One intended purpose per system. Split anything that serves two.
     delete: Delete AI system
     deleteConfirm: Delete “{name}”? Its list of components is deleted with it. Risk scenarios attributed to it stay.
     noPurpose: No intended purpose recorded yet.
@@ -1221,6 +1219,7 @@ console:
     back: All processes
     untitled: Untitled process
     subtitle: Describe the processing, record which of this project's resources carry it out, and classify whether it needs a DPIA.
+    newSubtitle: One purpose per process — an AI agent is optional.
     operation: The processing operation
     componentsIncluded: 'No components included | 1 component included | {count} components included'
     noPurpose: No purpose recorded yet.
@@ -1228,9 +1227,6 @@ console:
     noSubjects: No data subjects recorded yet
     noSubjectsShort: Not recorded yet
     updated: Updated {when}
-    define:
-      title: New process
-      text: One purpose per process — an AI agent is optional.
     delete: Delete this process
     deleteHeader: Delete this DPIA process?
     deleteConfirm: '“{name}” will be removed from this project, along with its component selection and classification.'

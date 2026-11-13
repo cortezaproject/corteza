@@ -91,6 +91,10 @@ test.describe.serial('a processing operation classified in Govern › DPIA', () 
 
     await byTestId(page, 'dpia-new').click()
     await expect(byTestId(page, 'dpia-panel')).toBeVisible()
+    // A new one is started from New only; its pane carries the advice.
+    await expect(byTestId(page, 'panel-subtitle')).toHaveText(
+      'One purpose per process — an AI agent is optional.',
+    )
     await byTestId(page, 'dpia-name').fill(NAME)
     await byTestId(page, 'dpia-purpose').fill(PURPOSE)
     await byTestId(page, 'dpia-subjects').fill(SUBJECTS)
@@ -169,7 +173,7 @@ test.describe.serial('a processing operation classified in Govern › DPIA', () 
     await expect(chips).toContainText('Includes AI agent')
     await expect(chips.locator('[data-test-id^="dpia-result-"]')).toHaveCount(0)
     await expect(card.locator('[data-test-id^="dpia-result-"]')).toHaveText('DPIA required')
-    await expect(byTestId(page, 'dpia-define')).toBeVisible()
+    await expect(byTestId(page, 'dpia-define')).toHaveCount(0)
     await shot(page, 'dpia-list')
 
     // No personal data takes the process out of scope and skips the rest.
@@ -195,7 +199,6 @@ test.describe.serial('a processing operation classified in Govern › DPIA', () 
     await expect(card).toContainText(NAME)
     await expect(card).toContainText('Out of scope')
     await expect(byTestId(page, 'dpia-new')).toHaveCount(0)
-    await expect(byTestId(page, 'dpia-define')).toHaveCount(0)
 
     await card.click()
     await expect(byTestId(page, 'dpia-panel')).toBeVisible()
