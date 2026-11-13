@@ -370,7 +370,7 @@ drive('the admin writes and publishes v1 from Policies and Risk', async page => 
   check(
     'the filter offers who still has to accept',
     (await filterOptions(page, 'eu')).includes(
-      'Needs to read and acknowledge the current notice 1',
+      'Needs to read and acknowledge the current notice',
     ),
   )
   await shot(page, '01-published-v1')
@@ -464,7 +464,7 @@ drive('the admin sees the acceptance and the filter drops Needs to accept', asyn
   check(
     'the filter no longer offers Needs to accept: nobody does',
     !options.some(o => o.startsWith('Needs to read and acknowledge')) &&
-      options.includes('Acknowledged the current notice 1'),
+      options.includes('Acknowledged the current notice'),
     options.join(' | '),
   )
   await shot(page, '04-accepted-v1')

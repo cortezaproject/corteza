@@ -321,7 +321,7 @@ drive("an approval's title is its note's first line as words", async page => {
     note: '## Conformity **record** updated\n\nThe [record](https://example.test/r) changed.',
   })
   await page.open(`/projects/${S.projectID}/manage/approvals`, { until: tid('approvals-inbox') })
-  await page.click(tid('approvals-scope-all'), { until: '[data-test-id^="approval-card-"]' })
+  await page.click(tid('approvals-filter-scope-all'), { until: '[data-test-id^="approval-card-"]' })
   const card = page.raw.locator('[data-test-id^="approval-card-"]').first()
   const cardText = await card.innerText()
   check(

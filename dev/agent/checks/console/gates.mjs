@@ -313,7 +313,8 @@ drive('Manage › Approvals lists what waits on you and signs it', async page =>
   )
   check(
     'it opens on Waiting on me',
-    (await page.raw.locator(tid('approvals-scope-wait')).getAttribute('aria-selected')) === 'true',
+    (await page.raw.locator(tid('approvals-filter-scope-wait')).getAttribute('aria-checked')) ===
+      'true',
   )
   const cards = page.raw.locator('[data-test-id^="approval-card-"]')
   check('one request waits on the organisation owner', (await cards.count()) === 1)
@@ -346,7 +347,7 @@ drive('Operations lists the requests of every version', async page => {
   await page.open(`/projects/${S.projectID}/operations/approvals`, {
     until: tid('approvals-inbox'),
   })
-  await page.click(tid('approvals-scope-all'), { until: '[data-test-id^="approval-card-"]' })
+  await page.click(tid('approvals-filter-scope-all'), { until: '[data-test-id^="approval-card-"]' })
   check(
     'the lead names every version',
     (await page.text(tid('section-lead'))).includes('every version'),
