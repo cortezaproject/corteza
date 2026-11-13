@@ -3,7 +3,6 @@ editor:
   budget:
     help: How many tokens the whole conversation may spend, added up across every turn. Tokens the provider serves from its prompt cache count at a tenth, because they cost about a tenth. Once the budget is spent the agent stops. Unlimited sets no budget
     label: Conversation budget
-  create: Create agent
   description:
     help: Explain what this agent does — visible to users who interact with it
     label: Description
