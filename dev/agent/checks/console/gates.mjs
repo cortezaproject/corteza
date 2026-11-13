@@ -176,7 +176,7 @@ drive('a request raised in the browser waits for somebody else', async page => {
     'the request is listed in the panel with its note',
     (await panelRequests(page)).includes('Conformity record drafted'),
   )
-  await page.click(tid('gate-panel-back'), { until: '[data-test-id^="gate-card-"]' })
+  await reload(page)
   check('Comply awaits sign-off', (await stateOf(page, 'comply')) === 'awaiting')
 
   const request = api('GET', `/system/projects/${S.projectID}/gates`).gates.find(
@@ -220,17 +220,12 @@ drive('signing a request somebody else raised readies the version', async page =
   await page.click(tid('gate-note-confirm'), {
     until: `${tid('gate-panel-requests')} [data-status="signed"]`,
   })
-  await page.click(tid('gate-panel-back'), { until: '[data-test-id^="gate-card-"]' })
+  await reload(page)
   check('the Build gate is signed', (await stateOf(page, 'build')) === 'signed')
   check('ready to publish', (await page.text(tid('gates-ready'))).includes('Ready'))
-  check(
-    'the header marks Build and Comply signed',
-    (await page.raw.locator(`${tid('stage-build')}[data-state="done"]`).count()) === 1 &&
-      (await page.raw.locator(`${tid('stage-comply')}[data-state="done"]`).count()) === 1,
-  )
 })
 
-drive('a policy written after sign-off lapses every gate', async page => {
+drive('a change after sign-off lapses the gates that cover it', async page => {
   api('POST', `/system/projects/${S.projectID}/policies/`, {
     title: 'Written after sign-off',
     category: 'data',
@@ -239,10 +234,21 @@ drive('a policy written after sign-off lapses every gate', async page => {
   })
   await reload(page)
   check(
-    'both gates read as changed',
-    (await stateOf(page, 'comply')) === 'lapsed' && (await stateOf(page, 'build')) === 'lapsed',
+    'a policy lapses Comply, which covers the whole version, and leaves Build signed',
+    (await stateOf(page, 'comply')) === 'lapsed' && (await stateOf(page, 'build')) === 'signed',
+    `comply ${await stateOf(page, 'comply')}, build ${await stateOf(page, 'build')}`,
   )
   check('publishing blocked again', (await page.text(tid('gates-ready'))).includes('blocked'))
+  api('POST', `/system/projects/${S.projectID}/pwas/`, {
+    name: 'Written after sign-off',
+    url: 'https://example.org/app',
+  })
+  await reload(page)
+  check(
+    'a Build change lapses Build',
+    (await stateOf(page, 'build')) === 'lapsed',
+    `build ${await stateOf(page, 'build')}`,
+  )
   let refused = ''
   try {
     api('POST', `/system/projects/${S.projectID}/publish`, { confirm: true, discardRecords: true })
@@ -269,92 +275,82 @@ drive('a request is sent back with what has to change', async page => {
     'the note is on the request',
     (await panelRequests(page)).includes('The policy has no owner'),
   )
-  await page.click(tid('gate-panel-back'), { until: '[data-test-id^="gate-card-"]' })
+  await reload(page)
   check('Comply reads sent back', (await stateOf(page, 'comply')) === 'sent-back')
 })
 
-drive('a built section raises its gate from the gate line', async page => {
-  await page.open(`/projects/${S.projectID}/comply/euAiAct`, { until: tid('section-pane') })
-  check(
-    'a section not built yet carries no gate line',
-    (await page.raw.locator(tid('gate-line-comply')).count()) === 0,
-  )
-  await page.open(`/projects/${S.projectID}/build/dataLayer`, { until: tid('gate-line-build') })
-  check(
-    'the Build line reads changed since requested',
-    (await page.raw.locator(tid('gate-line-build')).getAttribute('data-state')) === 'lapsed',
-  )
-  await page.click(tid('gate-line-raise-build'), { until: tid('gate-note-dialog') })
+drive("the Build stage's Sign-off raises its gate", async page => {
+  await page.open(`/projects/${S.projectID}/build/signoff`, { until: tid('gate-panel-build') })
+  await page.click(tid('gate-raise-build'), { until: tid('gate-note-dialog') })
   await page.raw.locator(tid('gate-note-input')).fill('Modules settled')
   await page.click(tid('gate-note-confirm'), {
-    until: `${tid('gate-line-build')}[data-state="awaiting"]`,
+    until: `${tid('gate-panel-requests')} [data-status="open"]`,
   })
   check(
-    'the line now awaits sign-off',
-    (await page.raw.locator(tid('gate-line-build')).getAttribute('data-state')) === 'awaiting',
+    'the request is listed in the Sign-off with its note',
+    (await panelRequests(page)).includes('Modules settled'),
   )
+  await reload(page)
   check(
-    'the header marks Build waiting',
-    (await page.raw.locator(`${tid('stage-build')} .pi-clock`).count()) === 1,
+    'Build awaits sign-off',
+    (await stateOf(page, 'build')) === 'awaiting',
+    `build ${await stateOf(page, 'build')}`,
   )
 })
 
-drive('Manage › Approvals lists what waits on you and signs it', async page => {
+// A request card on Gate approvals, not the role lines inside it.
+const CARD = '[data-test-id^="approval-card-"]:not([data-test-id*="-role-"])'
+const complyState = () =>
+  api('GET', `/system/projects/${S.projectID}/gates`).gates.find(g => g.key === 'comply').state
+
+drive("the Service Desk's Gate approvals lists what waits on you and signs it", async page => {
   asUser(S.email, 'POST', `/system/projects/${S.projectID}/gates/requests`, {
     gate: 'comply',
     note: 'Conformity record updated',
   })
-  await page.open(`/projects/${S.projectID}/manage/approvals`, {
-    until: '[data-test-id^="approval-card-"]',
-  })
-  check(
-    'the menu badge counts one waiting',
-    (await page.text(tid('section-count-approvals'))).trim() === '1',
-  )
+  await page.open(`/projects/${S.projectID}/manage/approvals`, { until: CARD })
+  check('Manage hands Gate approvals to the Service Desk', page.path().startsWith('/desk'))
   check(
     'it opens on Waiting on me',
     (await page.raw.locator(tid('approvals-filter-scope-wait')).getAttribute('aria-checked')) ===
       'true',
   )
-  const cards = page.raw.locator('[data-test-id^="approval-card-"]')
-  check('one request waits on the organisation owner', (await cards.count()) === 1)
+  const cards = page.raw.locator(CARD)
+  check(
+    'one request waits on the organisation owner',
+    (await cards.count()) === 1,
+    `${await cards.count()} cards`,
+  )
 
   await cards.first().click()
   await page.raw.locator(tid('approval-panel-back')).waitFor()
-  await page.click(tid('approval-sign'), { until: tid('gate-note-dialog') })
-  await page.raw.locator(tid('gate-note-input')).fill('Checked the record')
-  await page.click(tid('gate-note-confirm'), { settle: 0 })
-  await page.raw
-    .locator('[data-test-id^="gate-request-"][data-status="signed"]')
-    .waitFor({ timeout: 10000 })
-  check(
-    'the panel shows it signed',
-    (await page.raw.locator('[data-test-id^="gate-request-"][data-status="signed"]').count()) === 1,
-  )
-  await page.click(tid('approval-panel-back'), { until: tid('approvals-inbox') })
+  await page.click(tid('approval-sign'), { until: tid('approval-note') })
+  check('signing needs a note', await page.raw.locator(tid('approval-confirm')).isDisabled())
+  await page.raw.locator(tid('approval-note')).click()
+  await page.raw.keyboard.type('Checked the record')
+  await page.click(tid('approval-confirm'), { settle: 0 })
   await page.raw.waitForFunction(
-    () => !document.querySelector('[data-test-id="section-count-approvals"]'),
+    () => !document.querySelector('[data-test-id="approval-decide"]'),
     null,
     { timeout: 10000 },
   )
-  check(
-    'nothing waits any more',
-    (await page.raw.locator(tid('section-count-approvals')).count()) === 0,
-  )
+  check('the server holds Comply signed', complyState() === 'signed', complyState())
+  await page.click(tid('approval-panel-back'), { until: tid('approvals-inbox') })
+  await page.raw.waitForFunction(sel => !document.querySelector(sel), CARD, { timeout: 10000 })
+  check('nothing waits on you any more', (await page.raw.locator(CARD).count()) === 0)
 })
 
-drive('Operations lists the requests of every version', async page => {
-  await page.open(`/projects/${S.projectID}/operations/approvals`, {
-    until: tid('approvals-inbox'),
-  })
-  await page.click(tid('approvals-filter-scope-all'), { until: '[data-test-id^="approval-card-"]' })
+drive('the Service Desk lists the requests of every version', async page => {
+  await page.open(`/desk/approvals?project=${S.projectID}`, { until: tid('approvals-inbox') })
+  await page.click(tid('approvals-filter-scope-all'), { until: CARD })
   check(
     'the lead names every version',
-    (await page.text(tid('section-lead'))).includes('every version'),
+    (await page.text(tid('section-pane'))).includes('every version'),
   )
   check(
     'every request this person may see is listed',
-    (await page.raw.locator('[data-test-id^="approval-card-"]').count()) ===
+    (await page.raw.locator(CARD).count()) ===
       api('GET', `/system/projects/${S.projectID}/approvals?allVersions=true`).set.length,
+    `${await page.raw.locator(CARD).count()} cards`,
   )
 })
