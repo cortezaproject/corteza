@@ -126,6 +126,11 @@ in CI; `check --changed` is the scoped form.
   and a register without one leaves it empty. The item's own facts sit
   bottom left: kind and counts as square chips, priority, severity and level
   as rounded tone pills.
+- **A register item opens in the pane**: through `useOpenPanel`, and the
+  toolbar's New opens a blank pane, its one way to start. A dialog only for
+  an item edited outside the console (agents, chatbots, automations), one
+  generated from choices (Comply submissions), and labels, which match
+  Admin › Labels.
 - **Tests**: run the touched package's suite (e.g. `cd client/web/unify && npx
 vitest run`) before committing behavior changes. Baseline every suite you will
   verify with, e2e included, **before** editing — a failure first seen
