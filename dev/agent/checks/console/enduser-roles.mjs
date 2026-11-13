@@ -1,10 +1,10 @@
-// Build › End-user roles, end to end on a throwaway draft project made
-// through the API: the default End user role, New role, the role pane with
-// its edit, holders added and removed and delete, and list view. The
-// published pass shows the same project as published by rewriting its reads:
-// roles are read only there, holders still change. The REST pass publishes it
-// for real by setting its status in this checkout's database, and puts it
-// back to draft afterwards.
+// Build › Roles, end to end on a throwaway draft project made through the
+// API: the default End user role, New role, the role pane with its edit, its
+// holders shown read-only (a user group and people holding it directly, given
+// through the API) and delete, and list view. The published pass shows the
+// same project as published by rewriting its reads: roles are read only
+// there. The REST pass publishes it for real by setting its status in this
+// checkout's database, and puts it back to draft afterwards.
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/enduser-roles.mjs
 import { execFileSync } from 'node:child_process'
@@ -12,11 +12,12 @@ import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { check, drive } from '../../drive.mjs'
-import { api, gone, holds, pickUser, still, throwawayProject, tid, suiteUser } from './_shared.mjs'
+import { api, gone, holds, still, throwawayProject, tid, suiteUser } from './_shared.mjs'
 
 const SHOTS = checkDir('eur')
 mkdirSync(SHOTS, { recursive: true })
-const NAME = `End-user roles drive ${Date.now().toString(36)}`
+const STAMP = Date.now().toString(36)
+const NAME = `Roles drive ${STAMP}`
 const ENV = fileURLToPath(new URL('../../../../server/.env', import.meta.url))
 const DSN = readFileSync(ENV, 'utf8')
   .match(/^DB_DSN=(.*)$/m)?.[1]
@@ -83,12 +84,12 @@ drive('a new project starts with the End user role', async page => {
   check(
     'the lead',
     (await text(page, `${tid('pane-header')} [data-page-part="description"]`)).startsWith(
-      'The access roles for this project and the people in each.',
+      'The access roles for this project and who holds each.',
     ),
   )
   check('one card', JSON.stringify(await cardIds(page)) === JSON.stringify([S.endUser]))
   check('name', (await text(page, inCard(S.endUser, 'name'))) === 'End user')
-  check('kind', (await text(page, inCard(S.endUser, 'kind'))) === 'End-user role')
+  check('kind', (await text(page, inCard(S.endUser, 'kind'))) === 'Role')
   check(
     'description',
     (await text(page, inCard(S.endUser, 'description'))) ===
@@ -120,7 +121,7 @@ drive('New role opens in the pane, offers Role 1 and creates the role it names',
     'name is prefilled Role 1',
     (await page.raw.locator(tid('eur-panel-name')).inputValue()) === 'Role 1',
   )
-  check('titled New end-user role', (await text(page, tid('panel-title'))) === 'New end-user role')
+  check('titled New role', (await text(page, tid('panel-title'))) === 'New role')
   await page.raw.locator(tid('eur-panel-name')).fill('Field agent')
   await page.raw.locator(tid('eur-panel-description')).fill('Visits customers on site')
   await page.click(tid('eur-panel-submit'), { settle: 0 })
@@ -219,55 +220,56 @@ drive('edit opens clean and saves a new name and description', async page => {
   check('the handle is kept', saved.handle === `proj_${S.projectID}_field_agent`, saved.handle)
 })
 
-drive('two holders added in the pane fill the count and the footer', async page => {
+drive('holders show read-only, a group first, and say where they are changed', async page => {
   await page.open(url(), { until: tid(`eur-card-${S.field}`) })
   await openRole(page, S.field)
+  check('nobody yet', (await text(page, tid('eur-panel-nobody'))) === 'Nobody holds this role yet.')
+  check('no person search', (await count(page, tid('eur-panel-search'))) === 0)
+  check('no group search', (await count(page, tid('eur-panel-group-search'))) === 0)
   check(
-    'nobody yet',
-    (await text(page, tid('eur-panel-nobody'))) === 'Nobody holds this role yet.',
+    'it says holders come through a group',
+    (await text(page, tid('eur-panel-holders-hint'))) ===
+      'People get this role through a user group. Open User groups',
   )
-
-  for (const person of PEOPLE) {
-    await pickUser(page, tid('eur-panel-search'), person.name)
-    await page.raw.locator(tid(`eur-holder-${person.id}`)).waitFor({ timeout: 10000 })
-  }
   await backToRegister(page)
 
+  const g = api('POST', '/system/user-groups/', {
+    projectID: S.projectID,
+    meta: { short: `Field crew ${STAMP}`, description: '' },
+  })
+  S.group = String(g?.userGroupID || '')
+  check('a project group', !!S.group)
+  api('POST', `/system/roles/${S.field}/member-g/${S.group}`)
+  api('POST', `/system/user-groups/${S.group}/member/${PEOPLE[0].id}`)
+  api('POST', `/system/roles/${S.field}/member/${PEOPLE[1].id}`)
+
+  await page.open(url(), { until: tid(`eur-card-${S.field}`) })
   check('count reads 2 members', await textIs(page, inCard(S.field, 'count'), '2 members'))
   check('the count chip is green', (await tone(page, inCard(S.field, 'count'))) === 'green')
   const meta = await text(page, inCard(S.field, 'meta'))
   check(
-    'held by both, by name',
-    meta === `Held by ${PEOPLE[0].name} and ${PEOPLE[1].name}` ||
-      meta === `Held by ${PEOPLE[1].name} and ${PEOPLE[0].name}`,
+    'held by the group first, then the person',
+    meta === `Held by Field crew ${STAMP} and ${PEOPLE[1].name}`,
     meta,
   )
-  const held = holdersOf(S.field)
-  check(
-    'both hold it through the API',
-    PEOPLE.every(p => held.includes(p.id)) && held.length === 2,
-    held.join(),
-  )
   check('counts line', (await text(page, tid('eur-counts'))) === '2 roles · 2 people hold one')
-  await shot(page, '02-holders')
-})
 
-drive('removing a holder updates the count, the footer and the server', async page => {
-  await page.open(url(), { until: tid(`eur-card-${S.field}`) })
   await openRole(page, S.field)
-  const [gone1, kept] = PEOPLE
-  await page.click(tid(`eur-holder-remove-${gone1.id}`), { settle: 0 })
-  await gone(page, tid(`eur-holder-${gone1.id}`))
-  await backToRegister(page)
-  check('count reads 1 member', await textIs(page, inCard(S.field, 'count'), '1 member'))
+  check('the group is listed', (await count(page, tid(`eur-group-${S.group}`))) === 1)
+  check('the person is listed', (await count(page, tid(`eur-holder-${PEOPLE[1].id}`))) === 1)
   check(
-    'held by the one left',
-    (await text(page, inCard(S.field, 'meta'))) === `Held by ${kept.name}`,
+    'nothing can be removed',
+    (await count(
+      page,
+      '[data-test-id^="eur-holder-remove-"], [data-test-id^="eur-group-remove-"]',
+    )) === 0,
   )
+  await shot(page, '02-holders')
+  await page.click(tid('eur-panel-go-groups'), { until: tid('pane-header') })
   check(
-    'the server agrees',
-    JSON.stringify(holdersOf(S.field)) === JSON.stringify([kept.id]),
-    holdersOf(S.field).join(),
+    'the link opens User groups',
+    new URL(page.raw.url()).pathname.endsWith('/build/userGroups'),
+    page.raw.url(),
   )
 })
 
@@ -280,10 +282,11 @@ drive('the list view shows the same roles and a row opens the role', async page 
   )
   const row = `${tid('eur-table')} tr:has(${tid(`eur-row-${S.field}`)})`
   check('row name', (await text(page, `${row} ${tid('eur-row-name')}`)) === 'Field technician')
-  check('row count', (await text(page, `${row} ${tid('eur-row-count')}`)) === '1 member')
+  check('row count', (await text(page, `${row} ${tid('eur-row-count')}`)) === '2 members')
   check(
     'row footer text',
-    (await text(page, `${row} ${tid('eur-row-meta')}`)) === `Held by ${PEOPLE[1].name}`,
+    (await text(page, `${row} ${tid('eur-row-meta')}`)) ===
+      `Held by Field crew ${STAMP} and ${PEOPLE[1].name}`,
   )
   check(
     'no row edit, delete or expand',
@@ -330,7 +333,7 @@ const publish = (node, projectID) => {
   Object.values(node).forEach(v => publish(v, projectID))
 }
 
-drive('a published version locks its roles and keeps holders open', async page => {
+drive('a published version locks its roles and lists their holders', async page => {
   api('POST', `/system/roles/${S.endUser}/member/${PEOPLE[1].id}`)
   await page.raw.route(/\/system\/projects/, async route => {
     if (route.request().method() !== 'GET') return route.continue()
@@ -349,10 +352,9 @@ drive('a published version locks its roles and keeps holders open', async page =
   check('no Delete', (await count(page, tid('panel-delete'))) === 0)
   check('holders listed', (await count(page, tid(`eur-holder-${PEOPLE[1].id}`))) === 1)
   check(
-    'holders can be removed',
-    (await count(page, tid(`eur-holder-remove-${PEOPLE[1].id}`))) === 1,
+    'read-only, as on the draft',
+    (await count(page, `${tid('eur-panel-search')}, [data-test-id^="eur-holder-remove-"]`)) === 0,
   )
-  check('and added', (await count(page, tid('eur-panel-search'))) === 1)
   await shot(page, '04-readonly')
   await backToRegister(page)
 })
@@ -413,4 +415,16 @@ drive('REST refuses role writes on a published version and takes holder changes'
   } finally {
     setStatus('draft')
   }
+})
+
+drive('remove the project group', async () => {
+  if (!S.group) return
+  api('DELETE', `/system/user-groups/${S.group}/member/${PEOPLE[0].id}`)
+  api('DELETE', `/system/user-groups/${S.group}`)
+  check(
+    'the group is gone from the project',
+    !(api('GET', `/system/user-groups/?projectID=${S.projectID}`).set || []).some(
+      g => String(g.userGroupID) === S.group,
+    ),
+  )
 })

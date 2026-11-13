@@ -1,6 +1,7 @@
 // A save that fails says so beside Save with a Retry, on every project editor
 // that saves by hand: CDN, PWA, auth client, external form, risk framework,
-// end-user role, user group, end-user, privacy notice and role. Retry stores the change
+// end-user role, user group, end-user (an acknowledgement recorded on their
+// behalf), privacy notice and role. Retry stores the change
 // once the server answers again.
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/save-errors.mjs
@@ -78,24 +79,21 @@ async function failThenRetry(page, kind) {
 // People the run made, deleted once it is over.
 const madeUsers = []
 
-// A person holding the project's End user role, and a second role to give
-// them in the pane.
+// A person added to the project, with a published privacy notice whose
+// acknowledgement the pane records on their behalf.
 const endUser = () => {
-  const roles = api('GET', `/system/roles/?projectID=${projectID()}`).set || []
-  const held = roles.find(r => r.handle === `proj_${projectID()}_end_user`)
-  const extra = api('POST', '/system/roles/', {
-    projectID: projectID(),
-    name: fresh('Field agent'),
-    meta: {},
+  api('PUT', `/system/projects/${projectID()}/privacy-notice/draft`, {
+    title: 'Privacy notice',
+    body: 'We keep your name and email.',
   })
+  api('POST', `/system/projects/${projectID()}/privacy-notice/publish`)
   const { userID } = api('POST', `/system/projects/${projectID()}/end-users`, {
     projectID: projectID(),
     name: fresh('Casey'),
     email: `save-errors-${STAMP}-${madeCount}@example.test`,
-    roleIDs: [String(held.roleID)],
   })
   madeUsers.push(String(userID))
-  return { userID: String(userID), extra: String(extra.roleID) }
+  return String(userID)
 }
 
 const rename = field => page => page.fill(tid(field), fresh('Renamed'))
@@ -195,18 +193,9 @@ const KINDS = [
   },
   {
     name: 'End-user',
-    path: () => {
-      const { userID, extra } = endUser()
-      KINDS.find(k => k.name === 'End-user').extra = extra
-      return at(`build/users?panel=${userID}`)
-    },
-    ready: 'eu-panel-roles',
-    change: async page => {
-      const { extra } = KINDS.find(k => k.name === 'End-user')
-      await page.click(tid('eu-panel-roles'), { until: tid(`eu-panel-role-${extra}`) })
-      await page.raw.locator(tid(`eu-panel-role-${extra}`)).click()
-      await page.raw.keyboard.press('Escape')
-    },
+    path: () => at(`build/users?panel=${endUser()}`),
+    ready: 'eu-panel-privacy',
+    change: page => page.raw.locator(tid('eu-panel-privacy')).click(),
     save: 'eu-panel-submit',
   },
   {

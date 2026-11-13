@@ -1,8 +1,9 @@
 // Build › End-users, end to end on a throwaway draft project made through the
-// API: an existing user added to a role, a new platform user created with the
-// privacy notice recorded on their behalf, roles and privacy edited, the list view, the
-// three-dot menu suspending and unsuspending an account and removing from the project,
-// and the published pass. Publishing is stood in for by setting the project's
+// API: an existing user added with no access, a new platform user created with
+// the privacy notice recorded on their behalf, roles shown read-only as their
+// user group gives them or as held directly, the group picked and the privacy
+// notice saved, the list view, the three-dot menu suspending and unsuspending
+// an account and removing from the project, and the published pass. Publishing is stood in for by setting the project's
 // status to active in this checkout's database and branching a draft from it
 // through the API; the status goes back to draft at the end so both versions
 // can be deleted.
@@ -61,6 +62,9 @@ const openMenu = async (page, id) => {
 const suspendedAt = id => api('GET', `/system/users/${id}`).suspendedAt || null
 
 const holdersOf = roleID => (api('GET', `/system/roles/${roleID}/members`) || []).map(String)
+const addedTo = projectID =>
+  (api('GET', `/system/projects/${projectID}/end-users`).set || []).map(r => String(r.userID))
+const groupOf = userID => String(api('GET', `/system/users/${userID}`).userGroupID || '')
 const noticesOf = projectID => api('GET', `/system/projects/${projectID}/privacy-notices`).set || []
 const roleIn = (projectID, suffix) =>
   (api('GET', `/system/roles/?projectID=${projectID}`).set || []).find(
@@ -104,14 +108,6 @@ const savedThenBack = async page => {
 // Back from the open person to the register, nothing changed.
 const back = page => page.click(tid('eu-back'), { until: tid('eu-register') })
 
-// Picks the end-user roles in the open person's multi-select.
-async function pickRoles(page, roleIDs) {
-  await page.click(tid('eu-panel-roles'), { until: tid(`eu-panel-role-${roleIDs[0]}`) })
-  for (const id of roleIDs) await page.raw.locator(tid(`eu-panel-role-${id}`)).click()
-  await page.raw.locator(tid('panel-title')).click()
-  await still(page)
-}
-
 const chips = (page, userID) =>
   page.raw.evaluate(
     id =>
@@ -119,6 +115,14 @@ const chips = (page, userID) =>
         .map(e => e.textContent.trim())
         .sort(),
     userID,
+  )
+
+// The role names the open person's Roles list shows, each with its source.
+const heldRoles = page =>
+  page.raw.$$eval('[data-test-id^="eu-panel-role-"]', els =>
+    els
+      .filter(e => /^eu-panel-role-\d+$/.test(e.dataset.testId))
+      .map(e => [...e.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join(' ')),
   )
 
 drive('an empty project offers New user', async page => {
@@ -135,8 +139,12 @@ drive('an empty project offers New user', async page => {
   check(
     'the lead',
     (await text(page, LEAD)).startsWith(
-      'The people who use this application and the access role each one holds.',
+      'The people who use this application and the user group each one is in.',
     ),
+  )
+  check(
+    'the empty register says roles come through a group',
+    (await text(page, tid('eu-empty'))).includes('put them in a user group'),
   )
   check(
     'counts line',
@@ -146,14 +154,16 @@ drive('an empty project offers New user', async page => {
   check('Cards and List toggle', (await count(page, tid('view-list'))) === 1)
 })
 
-drive('an existing user is added to a role', async page => {
+drive('an existing user is added with no access', async page => {
   await page.open(url(), { until: tid('eu-new') })
   await page.click(tid('eu-new'), { until: tid('eu-panel-search') })
   await still(page)
   const pane = await text(page, tid('eu-panel'))
   check('titled', pane.includes('Add a user to the project'), pane)
+  check('no roles to pick', (await count(page, tid('eu-panel-roles'))) === 0)
+  check('no group to pick', (await count(page, tid('eu-panel-group'))) === 0)
   check(
-    'Add is off until someone and a role are picked',
+    'Add is off until someone is picked',
     await page.raw.locator(tid('eu-panel-submit')).isDisabled(),
   )
   check(
@@ -165,25 +175,29 @@ drive('an existing user is added to a role', async page => {
 
   await pickUser(page, tid('eu-panel-search'), KB.name)
   await page.raw.locator(tid('eu-panel-picked')).waitFor({ timeout: 10000 })
-  await pickRoles(page, [S.endUser])
+  check(
+    'Add is on once someone is picked',
+    !(await page.raw.locator(tid('eu-panel-submit')).isDisabled()),
+  )
   await shot(page, '01-add-existing')
   await page.click(tid('eu-panel-submit'), { settle: 0 })
   await addedThenBack(page)
 
   await page.raw.locator(tid(`eu-card-${KB.id}`)).waitFor({ timeout: 10000 })
   check('the card names them', (await text(page, inCard(KB.id, 'name'))) === KB.name)
-  check(
-    'with the role chip',
-    JSON.stringify(await chips(page, KB.id)) === JSON.stringify(['End user']),
-  )
+  check('with no role chip', (await chips(page, KB.id)).length === 0)
   check(
     'and no privacy notice',
     (await text(page, inCard(KB.id, 'privacy-text'))) === 'No privacy notice published yet',
   )
-  check('they hold the role through the API', holdersOf(S.endUser).includes(KB.id))
+  check('the project lists them through the API', addedTo(S.projectID).includes(KB.id))
+  check(
+    'and no role holds them',
+    !holdersOf(S.endUser).includes(KB.id) && !holdersOf(S.field).includes(KB.id),
+  )
 })
 
-drive('a new platform user is created with the privacy notice accepted', async page => {
+drive('a new platform user is created with the privacy notice acknowledged', async page => {
   api('PUT', `/system/projects/${S.projectID}/privacy-notice/draft`, {
     title: 'Privacy notice',
     body: 'We keep your name and email.',
@@ -200,7 +214,6 @@ drive('a new platform user is created with the privacy notice accepted', async p
     (await text(page, tid('eu-panel'))).includes('Enter an email address such as'),
   )
   await page.raw.locator(tid('eu-panel-email')).fill(NEW.email)
-  await pickRoles(page, [S.field])
   check(
     'recording on their behalf names the version',
     (await text(page, toggle)).includes(
@@ -228,7 +241,8 @@ drive('a new platform user is created with the privacy notice accepted', async p
     !!group && String(made?.userGroupID) === group,
     `${made?.userGroupID} vs ${group}`,
   )
-  check('holding the role', holdersOf(S.field).includes(S.newUser))
+  check('added to the project', addedTo(S.projectID).includes(S.newUser))
+  check('holding no role', !holdersOf(S.field).includes(S.newUser))
   const notice = noticesOf(S.projectID).find(n => String(n.userID) === S.newUser)
   check(
     'the notice is recorded on their behalf, with the note',
@@ -251,38 +265,48 @@ drive('a new platform user is created with the privacy notice accepted', async p
   await shot(page, '03-cards')
 })
 
-drive('edit opens clean and saves roles and the privacy notice', async page => {
+drive('roles show read-only, from the group or held directly', async page => {
+  const g = api('POST', '/system/user-groups/', {
+    projectID: S.projectID,
+    meta: { short: `Front desk ${STAMP}`, description: '' },
+  })
+  S.group = String(g?.userGroupID || '')
+  check('a project group', !!S.group)
+  api('POST', `/system/roles/${S.endUser}/member-g/${S.group}`)
+  api('POST', `/system/roles/${S.field}/member/${S.newUser}`)
+
   await page.open(url(), { until: tid(`eu-card-${KB.id}`) })
   await page.click(inCard(KB.id, 'name'), { until: tid('eu-panel-roles') })
   await still(page)
   check('titled by the user', (await text(page, tid('panel-title'))) === KB.name)
-  check('their email under them', (await text(page, tid('panel-subtitle'))).includes('@'))
   check('the section header steps aside', (await count(page, tid('pane-header'))) === 0)
   check(
     'Save is off until something changes',
     await page.raw.locator(tid('eu-panel-submit')).isDisabled(),
   )
-  check('the held role is picked', (await text(page, tid('eu-panel-roles'))).includes('End user'))
+  check('no role picker', (await count(page, `${tid('eu-panel-roles')} input`)) === 0)
+  check(
+    'with no role, it says where roles come from',
+    (await text(page, tid('eu-panel-roles-hint'))) ===
+      'No roles. A person gets roles from the user group they are in.',
+  )
   check('the pane still offers removing them', (await count(page, tid('panel-delete'))) === 1)
-  await pickRoles(page, [S.field])
+
+  await page.click(tid('eu-panel-group'), { until: '.p-select-option' })
+  await page.raw.locator('.p-select-option', { hasText: `Front desk ${STAMP}` }).click()
+  await holds(page, () => document.querySelectorAll('[data-test-id^="eu-panel-role-"]').length > 0)
+  check('the group takes them on the spot', groupOf(KB.id) === S.group)
+  const roles = await heldRoles(page)
+  check(
+    'the group gives them End user, tagged with the group',
+    roles.length === 1 && roles[0] === `End user from Front desk ${STAMP}`,
+    roles.join(' | '),
+  )
+  await shot(page, '04-from-group')
+
   await page.raw.locator(toggle).click()
   await page.click(tid('eu-panel-submit'), { settle: 0 })
   await savedThenBack(page)
-
-  check(
-    'both chips',
-    await holds(
-      page,
-      id =>
-        document.querySelectorAll(`[data-test-id="eu-card-${id}"] [data-test-id^="eu-role-"]`)
-          .length === 2,
-      KB.id,
-    ),
-  )
-  check(
-    'holds both through the API',
-    holdersOf(S.endUser).includes(KB.id) && holdersOf(S.field).includes(KB.id),
-  )
   const notice = noticesOf(S.projectID).find(n => String(n.userID) === KB.id)
   check('the notice is recorded', !!notice?.acceptedAt)
   check(
@@ -293,14 +317,32 @@ drive('edit opens clean and saves roles and the privacy notice', async page => {
       `Acknowledged v1 on ${await dayOf(page, notice?.acceptedAt)}`,
     ),
   )
-
-  await page.click(inCard(KB.id, 'name'), { until: tid('eu-panel-roles') })
-  await still(page)
   check(
-    'reopened, it says they accepted and nothing is left to record',
+    'the card shows the group and its role',
+    JSON.stringify(await chips(page, KB.id)) === JSON.stringify(['End user']) &&
+      (await count(page, `${tid(`eu-card-${KB.id}`)} ${tid(`eu-group-${S.group}`)}`)) === 1,
+  )
+
+  await page.click(inCard(S.newUser, 'name'), { until: tid('eu-panel-roles') })
+  await still(page)
+  const direct = await heldRoles(page)
+  check(
+    'a role held directly says so',
+    direct.length === 1 && direct[0] === 'Field agent held directly',
+    direct.join(' | '),
+  )
+  check(
+    'and how it is taken away',
+    (await text(page, tid('eu-panel-roles-hint'))).includes(
+      'Roles held directly are taken away only by removing the person from the project.',
+    ),
+  )
+  check(
+    'reopened, nothing is left to record',
     (await text(page, tid('eu-panel-privacy-accepted'))).startsWith('Acknowledged v1 on') &&
       !(await count(page, toggle)),
   )
+  await shot(page, '05-held-directly')
   await back(page)
 })
 
@@ -323,7 +365,7 @@ drive('the list view shows the same people', async page => {
         `${row} ${tid('eu-row-edit')}, ${row} ${tid('eu-row-remove')}, ${row} ${tid('eu-row-act-as')}`,
       )) === 0,
   )
-  await shot(page, '04-list')
+  await shot(page, '06-list')
   await page.click(tid('view-cards'), { until: tid('eu-grid') })
 })
 
@@ -365,27 +407,33 @@ drive('the menu suspends an account, marks it, and unsuspends it', async page =>
   check('the account is active again', !suspendedAt(S.newUser))
 })
 
-drive('remove, from the menu, asks first and takes every role away', async page => {
-  await page.open(url(), { until: inCard(S.newUser, 'menu') })
-  await openMenu(page, S.newUser)
-  await page.click(tid('eu-menu-remove'), { until: tid('eu-remove-confirm') })
-  const dialog = await text(page, '.p-confirmdialog')
-  check(
-    'names the user and what is kept',
-    dialog.includes(`Remove “${NEW.name}” from every end-user role of this project?`) &&
-      dialog.includes('They keep their platform account'),
-    dialog,
-  )
-  await page.click(tid('eu-remove-confirm'), { until: tid('eu-register') })
-  await gone(page, tid(`eu-card-${S.newUser}`))
-  check('back on the register', (await count(page, tid('eu-panel-roles'))) === 0)
-  check('the card left', (await count(page, tid(`eu-card-${S.newUser}`))) === 0)
-  check(
-    'no role holds them',
-    !holdersOf(S.field).includes(S.newUser) && !holdersOf(S.endUser).includes(S.newUser),
-  )
-  check('the account stays', !api('GET', `/system/users/${S.newUser}`).deletedAt)
-})
+drive(
+  'remove, from the menu, asks first and takes the record, the roles and the group',
+  async page => {
+    await page.open(url(), { until: inCard(KB.id, 'menu') })
+    await openMenu(page, KB.id)
+    await page.click(tid('eu-menu-remove'), { until: tid('eu-remove-confirm') })
+    const dialog = await text(page, '.p-confirmdialog')
+    check(
+      'names the user and what is kept',
+      dialog.includes(`Remove “${KB.name}” from this project?`) &&
+        dialog.includes('They keep their platform account'),
+      dialog,
+    )
+    await page.click(tid('eu-remove-confirm'), { until: tid('eu-register') })
+    await gone(page, tid(`eu-card-${KB.id}`))
+    check('the card left', (await count(page, tid(`eu-card-${KB.id}`))) === 0)
+    check('off the project', !addedTo(S.projectID).includes(KB.id))
+    check('out of the project group', groupOf(KB.id) !== S.group)
+    check('the account stays', !api('GET', `/system/users/${KB.id}`).deletedAt)
+
+    await openMenu(page, S.newUser)
+    await page.click(tid('eu-menu-remove'), { until: tid('eu-remove-confirm') })
+    await page.click(tid('eu-remove-confirm'), { until: tid('eu-register') })
+    await gone(page, tid(`eu-card-${S.newUser}`))
+    check('a role held directly is taken too', !holdersOf(S.field).includes(S.newUser))
+  },
+)
 
 drive('on the published version a user is added and the draft has them too', async page => {
   check('the database is reachable', !!DSN)
@@ -394,46 +442,25 @@ drive('on the published version a user is added and the draft has them too', asy
   S.draft = String(draft.projectID)
   deleteAfter(S.draft)
   check('a draft branched from it', !!S.draft && draft.status === 'draft', draft.status)
-  S.draftEndUser = String(roleIn(S.draft, 'end_user')?.roleID || '')
-  check(
-    'the draft starts with the live holders',
-    holdersOf(S.draftEndUser).includes(KB.id),
-    holdersOf(S.draftEndUser).join(),
-  )
 
   await page.open(url(), { until: tid('eu-new') })
   check(
     'no read-only note: end-users are shared by every version',
     (await count(page, tid('read-only-note'))) === 0,
   )
-  check('New user is still offered', (await count(page, tid('eu-new'))) === 1)
-  await page.click(inCard(KB.id, 'name'), { until: tid('eu-panel-roles') })
-  check('a card opens the user to edit', (await count(page, tid('eu-panel-submit'))) === 1)
-  await back(page)
-
   await page.click(tid('eu-new'), { until: tid('eu-panel-search') })
   await still(page)
   await pickUser(page, tid('eu-panel-search'), TU.name)
-  await pickRoles(page, [S.endUser])
   await page.click(tid('eu-panel-submit'), { settle: 0 })
   await addedThenBack(page)
   await page.raw.locator(tid(`eu-card-${TU.id}`)).waitFor({ timeout: 10000 })
 
-  check('the live role holds them', holdersOf(S.endUser).includes(TU.id))
-  check('the draft role holds them too', holdersOf(S.draftEndUser).includes(TU.id))
-  check(
-    'a session for them reads both roles',
-    (api('GET', `/system/roles/?memberID=${TU.id}&limit=500`).set || [])
-      .map(r => String(r.roleID))
-      .filter(id => id === S.endUser || id === S.draftEndUser).length === 2,
-  )
-  await shot(page, '06-published')
+  check('added on the live version', addedTo(S.projectID).includes(TU.id))
+  check('the draft has them too', addedTo(S.draft).includes(TU.id))
+  await shot(page, '07-published')
 
   await page.open(url(S.draft), { until: tid(`eu-card-${TU.id}`) })
-  check(
-    'the draft lists them',
-    JSON.stringify(await chips(page, TU.id)) === JSON.stringify(['End user']),
-  )
+  check('the draft lists them', (await count(page, tid(`eu-card-${TU.id}`))) === 1)
 
   await page.open(`/projects/${S.projectID}/build/roles`, {
     until: tid(`eur-card-${S.endUser}`),
@@ -441,21 +468,33 @@ drive('on the published version a user is added and the draft has them too', asy
   await page.click(`${tid(`eur-card-${S.endUser}`)} ${tid('eur-card-name')}`, {
     until: tid('eur-panel-holders'),
   })
+  check('Roles offers no person search', (await count(page, tid('eur-panel-search'))) === 0)
+  check('nor a group search', (await count(page, tid('eur-panel-group-search'))) === 0)
   check(
-    'End-user roles offers the search on the live version',
-    (await count(page, tid('eur-panel-search'))) === 1,
+    'nor removing a holder',
+    (await count(
+      page,
+      '[data-test-id^="eur-holder-remove-"], [data-test-id^="eur-group-remove-"]',
+    )) === 0,
   )
-  check('and removing a holder', (await count(page, tid(`eur-holder-remove-${TU.id}`))) === 1)
-  await page.click(tid(`eur-holder-remove-${TU.id}`), { settle: 0 })
-  await gone(page, tid(`eur-holder-${TU.id}`))
+  check('the group holding it shows', (await count(page, tid(`eur-group-${S.group}`))) === 1)
   check(
-    'removed there, gone from the draft too',
-    !holdersOf(S.endUser).includes(TU.id) && !holdersOf(S.draftEndUser).includes(TU.id),
+    'and where holders are changed',
+    (await text(page, tid('eur-panel-holders-hint'))).startsWith(
+      'People get this role through a user group.',
+    ),
+  )
+  await page.click(tid('eur-panel-go-groups'), { until: tid('pane-header') })
+  check(
+    'the link opens User groups',
+    new URL(page.raw.url()).pathname.endsWith('/build/userGroups'),
+    page.raw.url(),
   )
 })
 
-drive('put the project back to draft and remove the new user', async () => {
+drive('put the project back to draft and remove what was made', async () => {
   setStatus('draft')
+  if (S.group) api('DELETE', `/system/user-groups/${S.group}`)
   if (S.newUser) api('DELETE', `/system/users/${S.newUser}`)
   check(
     'the new user is deleted',

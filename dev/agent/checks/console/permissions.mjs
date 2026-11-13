@@ -8,7 +8,7 @@
 // The published pass sets the project live in this checkout's database: the
 // matrix is read only and rule writes are refused. A revision branched from
 // it carries the role's permissions, live at once. A version with no end-user
-// role points to End-user roles.
+// role points to Roles.
 //
 // Own records and fields: with Create allowed, two end-users each add a
 // record; View, Edit and Delete set to Own limit each to their own (through
@@ -750,7 +750,7 @@ drive('a published version shows the matrix read only and refuses rule writes', 
   }
 })
 
-drive('a version with no end-user roles points to End-user roles', async page => {
+drive('a version with no end-user roles points to Roles', async page => {
   const bare = throwawayProject(`Permissions bare ${STAMP}`)
   for (const r of api('GET', `/system/roles/?projectID=${bare.projectID}`).set) {
     api('DELETE', `/system/roles/${r.roleID}`)
@@ -762,7 +762,7 @@ drive('a version with no end-user roles points to End-user roles', async page =>
   )
   await page.click(tid('perm-go-roles'), { until: tid('eur-empty') })
   check(
-    'End-user roles opens',
+    'Roles opens',
     page.raw.url().endsWith(`/projects/${bare.projectID}/build/roles`),
     page.raw.url(),
   )
