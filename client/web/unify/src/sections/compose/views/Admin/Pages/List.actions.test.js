@@ -221,6 +221,15 @@ describe('page tree actions', () => {
     expect(wrapper.findComponent(Tag).exists()).toBe(false)
   })
 
+  it('wraps a long page description instead of cutting it short', async () => {
+    tree = [page('101', { description: 'A long description of what this page holds and for whom' })]
+    await mountList()
+
+    const desc = wrapper.get('[data-key="101"] [data-test-id="page-tree-description"]')
+    expect(desc.classes()).toEqual(expect.arrayContaining(['whitespace-normal', 'break-words']))
+    expect(desc.classes()).not.toContain('truncate')
+  })
+
   it('gives a record page a type chip, hidden or not, and nothing a status tag', async () => {
     tree = [page('201', { moduleID: '301', visible: false }), page('202', { moduleID: '301' })]
     await mountList()
