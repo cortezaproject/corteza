@@ -4,7 +4,7 @@
     :title="title"
     :data-test-id="testId"
     @update:visible="$emit('update:visible', $event)"
-    size="sm"
+    size="md"
   >
     <form class="flex flex-col gap-4" @submit.prevent="create">
       <p v-if="lead" class="text-sm text-muted-color">{{ lead }}</p>
