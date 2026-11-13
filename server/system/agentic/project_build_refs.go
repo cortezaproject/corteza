@@ -153,6 +153,39 @@ func roleInProject(ctx context.Context, projectID uint64, ref string) (uint64, e
 	)
 }
 
+// userGroupInProject resolves an ID or a handle among the project's user
+// groups, which belong to its chain's root and are shared by every version.
+// It reaches archived and deleted groups, which undelete acts on.
+func userGroupInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
+	p, err := findProject(ctx, projectID)
+	if err != nil {
+		return 0, toolkit.Errf("project lookup", err)
+	}
+	root := p.RootProjectID()
+
+	return inProject("user group", root, ref,
+		func(id uint64) (owned, error) {
+			g, err := sysService.DefaultUserGroup.FindByID(ctx, id)
+			if err != nil {
+				return owned{}, err
+			}
+			return owned{g.ID, g.ProjectID}, nil
+		},
+		func(h string) ([]owned, error) {
+			set, _, err := sysService.DefaultUserGroup.Search(ctx, sysTypes.UserGroupFilter{
+				ProjectID: root, Handle: h,
+				Deleted: filter.StateInclusive, Archived: filter.StateInclusive,
+				Paging: filter.Paging{Limit: 2},
+			})
+			out := make([]owned, 0, len(set))
+			for _, g := range set {
+				out = append(out, owned{g.ID, g.ProjectID})
+			}
+			return out, err
+		},
+	)
+}
+
 // taqInProject reaches disabled TAQs by handle, as the TAQ tools do.
 func taqInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
 	return inProject("TAQ", projectID, ref,

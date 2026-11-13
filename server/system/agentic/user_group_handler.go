@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
+	"github.com/crusttech/human/server/system/agentic/projectlink"
 	"strconv"
 	"time"
 
@@ -80,10 +81,12 @@ func (h *userGroupHandler) lookup(ctx context.Context, req mcp.CallToolRequest) 
 		return toolkit.JSONResultWith(g, userGroupLinks(g))
 	}
 
+	// Inside a project the listing is the project's groups only.
 	f := sysTypes.UserGroupFilter{
-		Query:    toolkit.Str(args, "query"),
-		Deleted:  deleted,
-		Archived: archived,
+		ProjectID: projectlink.From(ctx),
+		Query:     toolkit.Str(args, "query"),
+		Deleted:   deleted,
+		Archived:  archived,
 	}
 	if f.Labels, err = labelargs.Filter(args); err != nil {
 		return nil, err
@@ -124,8 +127,10 @@ func (h *userGroupHandler) create(ctx context.Context, req mcp.CallToolRequest) 
 		return nil, err
 	}
 
+	// Inside a project the group is the project's; the service places it.
 	g := &sysTypes.UserGroup{
-		Handle: hdl,
+		ProjectID: projectlink.From(ctx),
+		Handle:    hdl,
 		Meta: &sysTypes.UserGroupMeta{
 			Short:       toolkit.Str(args, "short"),
 			Description: toolkit.Str(args, "description"),
@@ -336,7 +341,7 @@ func (h *userGroupHandler) resolve(ctx context.Context, ref string, deleted, arc
 		return nil, toolkit.Requiredf("userGroup is required")
 	}
 
-	f := sysTypes.UserGroupFilter{Deleted: deleted, Archived: archived}
+	f := sysTypes.UserGroupFilter{ProjectID: projectlink.From(ctx), Deleted: deleted, Archived: archived}
 	if _, err := strconv.ParseUint(ref, 10, 64); err == nil {
 		f.UserGroupID = []string{ref}
 	} else {

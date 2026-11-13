@@ -15,7 +15,7 @@ rather than to @Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (350)
+## Registered tools (357)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -320,6 +320,13 @@ too, so a live listing is two longer than this table.
 | `system_project_trigger_undelete` | project | write | both |
 | `system_project_trigger_update` | project | write | both |
 | `system_project_update` | project | write | both |
+| `system_project_user_group_create` | project | write | both |
+| `system_project_user_group_delete` | project | destructive | both |
+| `system_project_user_group_lookup` | project | read | both |
+| `system_project_user_group_member_add` | project | write | both |
+| `system_project_user_group_member_list` | project | read | both |
+| `system_project_user_group_undelete` | project | write | both |
+| `system_project_user_group_update` | project | write | both |
 | `system_project_user_lookup` | project | read | both |
 | `system_project_workflow_create` | project | write | both |
 | `system_project_workflow_delete` | project | destructive | both |
@@ -402,8 +409,8 @@ Present in the table above, but not on every instance.
 | group | configuring, project | 6 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 4 |
-| group | project | 190 |
+| group | project | 197 |
 | group | usage | 23 |
-| risk | destructive | 58 |
-| risk | read | 101 |
-| risk | write | 191 |
+| risk | destructive | 59 |
+| risk | read | 103 |
+| risk | write | 195 |

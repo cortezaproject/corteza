@@ -81,15 +81,22 @@ type buildSource struct {
 	// note is what the variant's description adds to its source's: behaviour
 	// the source does not have inside a project.
 	note string
+
+	// without are the source's arguments the variant does not take.
+	without []string
 }
 
 // buildKind groups the sources of one resource. resolve is nil for a compose
 // kind, which is confined by its namespace alone; byRef resolves the reference
 // arguments that name a resource of another kind.
+// chainNote and chainProjectID, when set, replace the role wording of a write
+// every version takes.
 type buildKind struct {
-	resolve buildRef
-	byRef   map[string]buildRef
-	sources []buildSource
+	resolve        buildRef
+	byRef          map[string]buildRef
+	sources        []buildSource
+	chainNote      string
+	chainProjectID string
 }
 
 func src(name string, refs ...string) buildSource { return buildSource{name: name, refs: refs} }
@@ -111,6 +118,12 @@ func recordSrc(name string) buildSource { return buildSource{name: name, records
 // noted is s with a project-only note on its description.
 func noted(s buildSource, note string) buildSource {
 	s.note = note
+	return s
+}
+
+// without is s with args left out of its variant.
+func without(s buildSource, args ...string) buildSource {
+	s.without = args
 	return s
 }
 
@@ -164,13 +177,21 @@ var projectBuildKinds = []buildKind{
 		src("system_application_source_get", "application"), src("system_application_source_set", "application"),
 		src("system_application_public_set", "application"), src("system_application_public_check", "application"),
 	}},
-	{resolve: roleInProject, sources: []buildSource{
+	{resolve: roleInProject, byRef: map[string]buildRef{"userGroup": userGroupInProject}, sources: []buildSource{
 		src("system_role_lookup", "role"), noted(src("system_role_create"), roleCreateNote),
 		src("system_role_update", "role"), noted(src("system_role_delete", "role"), roleDeleteNote),
 		src("system_role_undelete", "role"),
 		src("system_role_archive", "role"), src("system_role_unarchive", "role"),
-		src("system_role_member_list", "role"), chainSrc("system_role_member_add", "role"),
-		chainSrc("system_role_member_remove", "role"), src("system_role_clone_rules", "role", "targetRole"),
+		src("system_role_member_list", "role"),
+		without(noted(chainSrc("system_role_member_add", "role", "userGroup"), roleMemberAddNote), "user"),
+		chainSrc("system_role_member_remove", "role", "userGroup"), src("system_role_clone_rules", "role", "targetRole"),
+	}},
+	{resolve: userGroupInProject, chainNote: userGroupChainNote, chainProjectID: userGroupProjectID, sources: []buildSource{
+		src("system_user_group_lookup", "userGroup"),
+		noted(chainSrc("system_user_group_create"), userGroupCreateNote),
+		chainSrc("system_user_group_update", "userGroup"), chainSrc("system_user_group_delete", "userGroup"),
+		chainSrc("system_user_group_undelete", "userGroup"), src("system_user_group_member_list", "userGroup"),
+		noted(chainSrc("system_user_group_member_add", "userGroup"), userGroupMemberAddNote),
 	}},
 	{resolve: taqInProject, sources: []buildSource{
 		src("automation_taq_lookup", "taq"), src("automation_taq_create"), src("automation_taq_update", "taq"),
@@ -204,8 +225,14 @@ const (
 	chainWideNote      = "Who holds a project role is shared by every version of the project: the change is made on the role of the same handle in every live version, and works on a published version as well as on the draft."
 	chainWideProjectID = "ID of any version of the project, as a string: role membership is shared by every version, so a published one works too."
 
-	roleCreateNote = "In a project the role is stored with the handle proj_<projectID>_<handle> (proj_<projectID>_<name as a slug> when none is given), which is what system_project_role_lookup shows; every system_project_role_* tool also accepts the handle as you gave it."
-	roleDeleteNote = "Every project starts with an \"End user\" role (handle proj_<projectID>_end_user). It can be deleted like any other role, but whoever holds it loses what it allows: delete it only when its end-users hold another role of the project."
+	roleCreateNote    = "In a project the role is stored with the handle proj_<projectID>_<handle> (proj_<projectID>_<name as a slug> when none is given), which is what system_project_role_lookup shows; every system_project_role_* tool also accepts the handle as you gave it."
+	roleMemberAddNote = "In a project a role is given to one of the project's user groups (userGroup; system_project_user_group_lookup lists them), never to a person: everyone in the group holds it while they are in it, and a person is put in a group with system_project_user_group_member_add."
+	roleDeleteNote    = "Every project starts with an \"End user\" role (handle proj_<projectID>_end_user). It can be deleted like any other role, but whoever holds it loses what it allows: delete it only when its end-users hold another role of the project."
+
+	userGroupChainNote     = "A project's user groups and who is in them are shared by every version of the project: this works on a published version as well as on the draft."
+	userGroupProjectID     = "ID of any version of the project, as a string: its user groups are shared by every version, so a published one works too."
+	userGroupCreateNote    = "In a project no parent is needed: the group is placed under the root group, on the project, and holds only the project's end-users. Give it roles with system_project_role_member_add and userGroup."
+	userGroupMemberAddNote = "A project's group takes only people who lose nothing by moving: those in the default group for new users or in another group of the same project. They hold the end-user roles the group is given, and are then end-users of the project."
 
 	dataNote      = "Records are the application's data, not its build: they are written on the live (active) version as well as on the draft."
 	dataProjectID = "ID of the project version whose records to write, as a string: the draft or the live (active) version."
@@ -234,12 +261,16 @@ func ProjectBuildHandler(reg toolRegistrar, agents projectBuildAgents) {
 				panic(fmt.Sprintf("mcp: project build source %q is not registered", s.name))
 			}
 			tool := projectBuildTool(c.tool, k.resolve != nil)
+			for _, arg := range s.without {
+				delete(tool.InputSchema.Properties, arg)
+				tool.InputSchema.Required = slices.DeleteFunc(slices.Clone(tool.InputSchema.Required), func(r string) bool { return r == arg })
+			}
 			projectNamedTool(&tool)
 			switch {
 			case s.run:
 				runTool(&tool)
 			case s.chainWide:
-				chainWideTool(&tool)
+				chainWideTool(&tool, k)
 			case s.data:
 				dataTool(&tool)
 			}
@@ -269,6 +300,7 @@ func buildSources(reg toolRegistrar, agents projectBuildAgents) *buildCapture {
 	ChatbotHandler(sources)
 	ApplicationHandler(sources)
 	RoleHandler(sources)
+	UserGroupHandler(sources)
 	LabelHandler(sources)
 
 	return sources
@@ -327,10 +359,15 @@ func projectBuildTool(t mcp.Tool, linked bool) mcp.Tool {
 }
 
 // chainWideTool rewrites a variant's draft-only wording for a write every
-// version takes. The variant's property map is its own copy.
-func chainWideTool(t *mcp.Tool) {
-	t.InputSchema.Properties["projectID"] = map[string]any{"type": "string", "description": chainWideProjectID}
-	t.Description = strings.TrimSpace(t.Description) + " " + chainWideNote
+// version takes, in the kind's words when it has its own. The variant's
+// property map is its own copy.
+func chainWideTool(t *mcp.Tool, k buildKind) {
+	note, pid := chainWideNote, chainWideProjectID
+	if k.chainNote != "" {
+		note, pid = k.chainNote, k.chainProjectID
+	}
+	t.InputSchema.Properties["projectID"] = map[string]any{"type": "string", "description": pid}
+	t.Description = strings.TrimSpace(t.Description) + " " + note
 }
 
 // dataTool rewrites a record write variant's draft-only wording: records are

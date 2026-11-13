@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -67,9 +68,13 @@ func TestProjectBuildRegistersAVariantPerSource(t *testing.T) {
 			assert.Equal(t, projectToolNames().Replace(s2.tool.Description[:summaryEnd(s2.tool.Description)]),
 				v.tool.Description[:summaryEnd(v.tool.Description)], name)
 			for p := range s2.tool.InputSchema.Properties {
-				if p != "namespace" {
+				if p != "namespace" && !slices.Contains(s.without, p) {
 					assert.Contains(t, v.tool.InputSchema.Properties, p, name)
 				}
+			}
+			for _, p := range s.without {
+				assert.NotContains(t, v.tool.InputSchema.Properties, p, "%s leaves out %q", name, p)
+				assert.NotContains(t, v.tool.InputSchema.Required, p, name)
 			}
 			// A reference the variant checks for the project's ownership is
 			// one the tool takes; an undeclared one would never be sent, and
@@ -445,4 +450,87 @@ func TestProjectBuildRunsOnTheLiveVersionWithoutProjectRead(t *testing.T) {
 	for _, name := range []string{"system_project_agent_exec", "system_project_taq_exec", "system_project_workflow_exec"} {
 		assert.Equal(t, runProjectID, reg.tools[name].tool.InputSchema.Properties["projectID"].(map[string]any)["description"], name)
 	}
+}
+
+func TestProjectBuildGivesProjectRolesToGroupsOnly(t *testing.T) {
+	withProjects(t, activeProject)
+	reg := &handlerRegistrar{}
+	ProjectBuildHandler(reg, nil)
+
+	add := reg.tools["system_project_role_member_add"]
+	assert.NotContains(t, add.tool.InputSchema.Properties, "user", "a person is never given a project role directly")
+	assert.Contains(t, add.tool.InputSchema.Properties, "userGroup")
+	assert.Contains(t, add.tool.Description, roleMemberAddNote)
+
+	req := mcp.CallToolRequest{}
+	req.Params.Arguments = map[string]any{"projectID": "12", "role": "end_user", "user": "7"}
+	_, err := add.handler(context.Background(), req)
+	require.ErrorContains(t, err, `"user"`)
+
+	// Taking a role from a person still works, so a grant given before can be cleared.
+	assert.Contains(t, reg.tools["system_project_role_member_remove"].tool.InputSchema.Properties, "user")
+
+	for _, k := range projectBuildKinds {
+		for _, s := range k.sources {
+			if slices.Contains(s.refs, "userGroup") && s.refs[0] != "userGroup" {
+				assert.NotNil(t, k.byRef["userGroup"], "%s checks the group is the project's", s.name)
+			}
+		}
+	}
+}
+
+func TestProjectBuildChecksAGroupGivenARoleIsTheProjects(t *testing.T) {
+	withProjects(t, activeProject)
+	roles := ownedRefs(map[string]owned{"end_user": {id: 5, projectID: 12}}, nil)
+	groups := ownedRefs(map[string]owned{"crew": {id: 8, projectID: 12}}, map[uint64]owned{8: {8, 12}, 9: {9, 99}})
+	props := map[string]any{"role": map[string]any{"type": "string"}, "userGroup": map[string]any{"type": "string"}}
+
+	source := mcp.NewTool("system_role_member_add", mcp.WithDescription("Stub a thing for the test. More."), hmcp.WithRisk(hmcp.RiskWrite))
+	source.InputSchema.Properties = props
+	got := &seen{}
+	c := capturedTool{tool: source, handler: func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		got.called = true
+		got.args = req.Params.Arguments.(map[string]any)
+		return mcp.NewToolResultText("ok"), nil
+	}}
+	k := buildKind{resolve: roles, byRef: map[string]buildRef{"userGroup": groups}}
+	h := projectBuildHandler(projectBuildTool(source, true), c, chainSrc("system_role_member_add", "role", "userGroup"), k)
+
+	_, err := callVariant(h, map[string]any{"projectID": "12", "role": "end_user", "userGroup": "9"})
+	require.ErrorContains(t, err, "does not belong to project 12")
+	assert.False(t, got.called, "another project's group is refused")
+
+	_, err = callVariant(h, map[string]any{"projectID": "12", "role": "end_user", "userGroup": "crew"})
+	require.NoError(t, err)
+	assert.Equal(t, map[string]any{"role": "5", "userGroup": "8"}, got.args)
+}
+
+func TestProjectBuildRegistersTheProjectsUserGroupTools(t *testing.T) {
+	reg := &handlerRegistrar{}
+	ProjectBuildHandler(reg, nil)
+
+	for _, name := range []string{
+		"system_project_user_group_create", "system_project_user_group_update",
+		"system_project_user_group_delete", "system_project_user_group_undelete",
+		"system_project_user_group_member_add",
+	} {
+		v, ok := reg.tools[name]
+		require.True(t, ok, name)
+		assert.Contains(t, v.tool.Description, userGroupChainNote, name)
+		assert.NotContains(t, v.tool.Description, chainWideNote, "%s speaks of groups, not role holders", name)
+	}
+	for _, name := range []string{"system_project_user_group_lookup", "system_project_user_group_member_list"} {
+		assert.Contains(t, reg.tools, name)
+	}
+	assert.Contains(t, reg.tools["system_project_user_group_create"].tool.Description, userGroupCreateNote)
+}
+
+func TestProjectBuildMakesAUserGroupOnAnyVersion(t *testing.T) {
+	withProjects(t, activeProject)
+	h, got := stubVariant(t, hmcp.RiskWrite, map[string]any{"handle": map[string]any{"type": "string"}}, []string{"handle"},
+		chainSrc("system_user_group_create"), ownedRefs(nil, nil))
+
+	_, err := callVariant(h, map[string]any{"projectID": "12", "handle": "crew"})
+	require.NoError(t, err, "a project's groups are shared by every version")
+	assert.Equal(t, uint64(12), got.project, "the group handler stamps the project it finds on the context")
 }
