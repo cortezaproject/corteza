@@ -190,7 +190,7 @@ apigw:
         label: Filter route list
         placeholder: Search for routes
     loading: Loading routes
-    new: New Route
+    new: New route
     permissions: Permissions
     profiler: Profiler
     rows:
@@ -362,7 +362,7 @@ applications:
     kind:
       custom: Custom app
     loading: Loading applications
-    new: New Application
+    new: New application
     permissions: Permissions
     rows:
       filters:
@@ -491,7 +491,7 @@ authclients:
       authorization_code: People sign in through this client (grant type authorization_code).
       client_credentials: A machine authenticates with the client's own credentials (grant type client_credentials).
     loading: Loading clients
-    new: New Auth Client
+    new: New auth client
     permissions: Permissions
     rows:
       filters:
@@ -856,7 +856,7 @@ data-sources:
       create: New data source
       edit: Edit data source
   list:
-    add-button: New Data Source
+    add-button: New data source
     columns:
       actions: ''
       createdAt: Created
@@ -1058,7 +1058,7 @@ llmProviders:
         placeholder: Filter LLM providers
     default: Default for new agents
     modelDefault: Set per agent
-    new: New LLM Provider
+    new: New LLM provider
     title: LLM providers
 oauthApps:
   title: Sign-in providers
@@ -1133,7 +1133,7 @@ queues:
         label: Filter queues list
         placeholder: Search for queues
     loading: Loading messaging queues
-    new: New Queue
+    new: New queue
     rows:
       filters:
         deleted: Deleted
@@ -1229,7 +1229,7 @@ roles:
       byRule: by rule
       groups: '+ {count} group | + {count} groups'
       users: 'no members | {count} member | {count} members'
-    new: New Role
+    new: New role
     permissions: Permissions
     rows:
       filters:
@@ -1580,7 +1580,7 @@ templates:
         label: Filter templates list
         placeholder: Search for templates
     loading: Loading templates
-    new: New Template
+    new: New template
     partial: Partial
     permissions: Permissions
     rows:
@@ -1685,7 +1685,7 @@ user-groups:
     members: 'no members | {count} member | {count} members'
     root: Root
     rootHint: The top of the group hierarchy; every other group reports to it, directly or through others.
-    new: New User Group
+    new: New user group
     permissions: Permissions
     rows:
       filters:
@@ -1836,7 +1836,7 @@ users:
     kind:
       sys: System user
     loading: Loading users
-    new: New User
+    new: New user
     permissions: Permissions
     revokeActiveSession: Revoke Session
     suspend: Suspend

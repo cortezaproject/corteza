@@ -16,7 +16,7 @@ colorScheme:
   placeholder: Pick a color scheme
 configure:
   reportsLabel: Reports
-createLabel: New Chart
+createLabel: New chart
 edit:
   additionalConfig:
     legend:

@@ -78,7 +78,7 @@ nodes:
         label: Filter servers list
         placeholder: Filter servers by name
     loading: Loading federated nodes
-    new: New Federated Node
+    new: New federated node
     pair: Pair Node
     status:
       failed: Pairing failed

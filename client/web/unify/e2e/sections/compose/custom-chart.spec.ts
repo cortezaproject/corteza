@@ -64,7 +64,7 @@ test.describe.serial('custom chart', () => {
     // A saved session renders, re-authenticates and renders again.
     await page.goto(`/compose/namespace/${SLUG}/admin/charts`)
     await page.waitForLoadState('networkidle')
-    await page.getByRole('button', { name: 'New Chart' }).click()
+    await page.getByRole('button', { name: 'New chart' }).click()
     await page.getByRole('dialog').getByText('Custom chart', { exact: false }).click()
     await expect(page).toHaveURL(/admin\/charts\/create\?category=custom/)
 

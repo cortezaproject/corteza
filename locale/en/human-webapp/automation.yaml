@@ -291,7 +291,7 @@ workflows:
         placeholder: Search for workflows
     loading: Loading workflows
     runsAsInvoker: Whoever triggers it
-    new: New Workflow
+    new: New workflow
     permissions: Permissions
     rows:
       filters:

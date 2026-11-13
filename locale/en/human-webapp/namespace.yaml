@@ -50,7 +50,7 @@ manage:
   title: Manage namespaces
   toolbar:
     buttons:
-      create: New Namespace
+      create: New namespace
       new-project: New project (this instance only allows governed projects)
       permissions: Permissions
 manage-view:
