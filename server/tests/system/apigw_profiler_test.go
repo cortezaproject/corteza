@@ -239,9 +239,13 @@ func TestApigwProfilerPurge(t *testing.T) {
 	h := newHelper(t)
 	h.clearProfiler()
 
-	routeID := id.Next()
+	var (
+		routeID      = id.Next()
+		otherRouteID = id.Next()
+	)
+
 	h.pushProfilerHit(routeID, "/profiled")
-	h.pushProfilerHit(id.Next(), "/other")
+	h.pushProfilerHit(otherRouteID, "/other")
 
 	helpers.AllowMe(h, types.ApigwRouteRbacResource(routeID), "update")
 
@@ -267,6 +271,19 @@ func TestApigwProfilerPurge(t *testing.T) {
 		End()
 
 	h.a.Len(apigw.Service().Profiler().Hits(profiler.Sort{}), 1)
+
+	// purging all hits needs update permission on every profiled route
+	h.apiInit().
+		Post("/apigw/profiler/purge").
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("apigw-route.errors.notAllowedToUpdate")).
+		End()
+
+	h.a.Len(apigw.Service().Profiler().Hits(profiler.Sort{}), 1)
+
+	helpers.AllowMe(h, types.ApigwRouteRbacResource(otherRouteID), "update")
 
 	h.apiInit().
 		Post("/apigw/profiler/purge").

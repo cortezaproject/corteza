@@ -238,12 +238,34 @@ func (svc *apigwProfiler) Purge(ctx context.Context, f *profiler.PurgeFilter) er
 		if !svc.ac.CanSearchApigwRoutes(ctx) {
 			return ApigwRouteErrNotAllowedToSearch()
 		}
+
+		// purging all hits takes update permission on every profiled route
+		for routeID := range profiledRoutes() {
+			if !svc.ac.CanUpdateApigwRoute(ctx, &types.ApigwRoute{ID: routeID}) {
+				return ApigwRouteErrNotAllowedToUpdate()
+			}
+		}
 	} else if !svc.ac.CanUpdateApigwRoute(ctx, &types.ApigwRoute{ID: f.RouteID}) {
 		return ApigwRouteErrNotAllowedToUpdate()
 	}
 
 	apigw.Service().Profiler().Purge(f)
 	return nil
+}
+
+// profiledRoutes returns IDs of routes with captured hits
+func profiledRoutes() map[uint64]bool {
+	routes := make(map[uint64]bool)
+
+	for _, hh := range apigw.Service().Profiler().Hits(profiler.Sort{}) {
+		for _, h := range hh {
+			if h.Route != 0 {
+				routes[h.Route] = true
+			}
+		}
+	}
+
+	return routes
 }
 
 // maskProfilerRequest returns a copy of the captured request
