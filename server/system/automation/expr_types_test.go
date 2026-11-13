@@ -200,3 +200,23 @@ func TestAgent_metaAssign(t *testing.T) {
 	req.NoError(expr.Assign(a, "meta.short", expr.Must(expr.NewString("renamed"))))
 	req.Equal("renamed", a.value.Meta.Short)
 }
+
+// An event with no old resource, such as "role created", hands the wrapper a
+// typed nil; copying it must not dereference it.
+func TestWrappersTakeATypedNil(t *testing.T) {
+	r, err := NewRole((*types.Role)(nil))
+	require.NoError(t, err)
+	require.NotPanics(t, func() { _, _ = r.Clone() })
+
+	u, err := NewUser((*types.User)(nil))
+	require.NoError(t, err)
+	require.NotPanics(t, func() { _, _ = u.Clone() })
+
+	tpl, err := NewTemplate((*types.Template)(nil))
+	require.NoError(t, err)
+	require.NotPanics(t, func() { _, _ = tpl.Clone() })
+
+	a, err := NewAgent((*types.Agent)(nil))
+	require.NoError(t, err)
+	require.NotPanics(t, func() { _, _ = a.Clone() })
+}

@@ -33,6 +33,9 @@ func CastToUser(val interface{}) (out *types.User, err error) {
 
 	switch val := expr.UntypedValue(val).(type) {
 	case *types.User:
+		if val == nil {
+			val = &types.User{}
+		}
 		return val, nil
 	case map[string]interface{}:
 		out = &types.User{}
@@ -57,6 +60,9 @@ func CastToRole(val interface{}) (out *types.Role, err error) {
 
 	switch val := expr.UntypedValue(val).(type) {
 	case *types.Role:
+		if val == nil {
+			val = &types.Role{}
+		}
 		return val, nil
 	case map[string]interface{}:
 		out = &types.Role{}
@@ -109,6 +115,9 @@ func CastToTemplate(val interface{}) (out *types.Template, err error) {
 
 	switch val := expr.UntypedValue(val).(type) {
 	case *types.Template:
+		if val == nil {
+			val = &types.Template{}
+		}
 		return val, nil
 	case map[string]interface{}:
 		out = &types.Template{}
@@ -178,6 +187,9 @@ func CastToAgent(val interface{}) (out *types.Agent, err error) {
 
 	switch val := expr.UntypedValue(val).(type) {
 	case *types.Agent:
+		if val == nil {
+			val = &types.Agent{}
+		}
 		return val, nil
 	case map[string]interface{}:
 		out = &types.Agent{}
