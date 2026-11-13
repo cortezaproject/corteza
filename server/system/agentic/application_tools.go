@@ -74,7 +74,7 @@ func (h *applicationHandler) register() {
 					`document, shown by the app view at /app/<applicationID>; with no "url" of your own the `+
 					`server sets it to app/<applicationID>), "sourceMaxSize" (a custom application's source cap in `+
 					`KB; 0 or absent means 4096, i.e. 4 MB). Example: `+
-					`{"name":"Reports","listed":true,"url":"/compose/ns/reports"}`)),
+					`{"name":"Reports","listed":true,"url":"/compose/namespace/reports"}`)),
 			mcp.WithString("icon", mcp.Description(iconargs.IconDoc)),
 			mcp.WithString("color", mcp.Description(iconargs.ColorDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),

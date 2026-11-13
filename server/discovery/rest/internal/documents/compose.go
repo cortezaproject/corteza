@@ -255,7 +255,7 @@ func (d composeResources) Modules(ctx context.Context, namespaceID uint64, limit
 					}
 					return out
 				}(),
-				 Labels: func() map[string]string {
+				Labels: func() map[string]string {
 					labels := make(map[string]string, len(mod.Labels))
 					for k, v := range mod.Labels {
 						if v.Val != "" {
@@ -506,15 +506,15 @@ func (d composeResources) getUrlToResource(page pageDetail) (url string) {
 	if validModuleID && validRecord {
 		// For record, take moduleID & recordID from params(page) then construct url from modulePages map
 		if p, is := modulePages[page.moduleID]; is {
-			url = fmt.Sprintf("%s/compose/ns/%s/pages/%d/record/%d", host, p.namespaceSlug, p.pageID, page.recordID)
+			url = fmt.Sprintf("%s/compose/namespace/%s/pages/%d/records/%d", host, p.namespaceSlug, p.pageID, page.recordID)
 		}
 	} else if validNsSlung && validPageID {
 		// for module? @todo, we need moduleID ref for module home page
 		// we can check page.self_id is 0 that is modules home pages, but ref_module is also 0
-		url = fmt.Sprintf("%s/compose/ns/%s/pages/%d", host, page.namespaceSlug, page.pageID)
+		url = fmt.Sprintf("%s/compose/namespace/%s/pages/%d", host, page.namespaceSlug, page.pageID)
 	} else if validNsSlung {
-		// For namespace, just send to /pages FE handles fallback to home(default) page
-		url = fmt.Sprintf("%s/compose/ns/%s/pages", host, page.namespaceSlug)
+		// A namespace opens on its home page.
+		url = fmt.Sprintf("%s/compose/namespace/%s", host, page.namespaceSlug)
 	}
 	return
 }
