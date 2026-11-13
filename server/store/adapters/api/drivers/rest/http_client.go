@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -71,6 +72,16 @@ func newClient(config ClientConfig) *httpClient {
 	}
 }
 
+// parseReason is why a URL did not parse, without the URL itself, which may
+// carry a credential in its query.
+func parseReason(err error) error {
+	var uErr *url.Error
+	if errors.As(err, &uErr) {
+		return uErr.Err
+	}
+	return err
+}
+
 // buildURL constructs the full URL from base and path
 func (c *httpClient) buildURL(path string) (string, error) {
 	if c.baseURL == "" {
@@ -86,7 +97,7 @@ func (c *httpClient) buildURL(path string) (string, error) {
 
 	rel, err := url.Parse(path)
 	if err != nil {
-		return "", fmt.Errorf("invalid path: %w", err)
+		return "", fmt.Errorf("invalid path: %w", parseReason(err))
 	}
 
 	if rel.IsAbs() {
@@ -95,7 +106,7 @@ func (c *httpClient) buildURL(path string) (string, error) {
 
 	base, err := url.Parse(c.baseURL)
 	if err != nil {
-		return "", fmt.Errorf("invalid base URL: %w", err)
+		return "", fmt.Errorf("invalid base URL: %w", parseReason(err))
 	}
 
 	base.Path, err = url.JoinPath(base.Path, rel.Path)

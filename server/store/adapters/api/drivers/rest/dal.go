@@ -99,7 +99,7 @@ func newWrapperFromParsedDSN(parsed dal.DSN) *restAPIWrapper {
 func RunnerFromConnection(conn *systemTypes.Connection, connectionID uint64) (*restAPIWrapper, error) {
 	baseURL, err := url.Parse(conn.Service.BaseURL.Value)
 	if err != nil {
-		return nil, fmt.Errorf("invalid baseURL %q: %w", conn.Service.BaseURL.Value, err)
+		return nil, fmt.Errorf("invalid base URL: %w", parseReason(err))
 	}
 
 	headers := make(map[string][]string, len(conn.Service.Headers))
