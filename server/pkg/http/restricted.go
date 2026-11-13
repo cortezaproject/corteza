@@ -1,12 +1,15 @@
 package http
 
 import (
+	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -40,6 +43,9 @@ var (
 	restrictedClient = &http.Client{Transport: restrictedRoundTripper{}}
 
 	restrictedTransport atomic.Pointer[http.Transport]
+
+	// outbound proxy configured by the environment
+	proxyFromEnvironment = http.ProxyFromEnvironment
 
 	// cloud metadata endpoints outside of link-local ranges
 	metadataNetworks = mustParseCIDRs(
@@ -128,7 +134,16 @@ func (restrictedRoundTripper) RoundTrip(req *http.Request) (*http.Response, erro
 func newRestrictedTransport(timeout time.Duration, tlsInsecure bool, restriction NetworkRestriction) *http.Transport {
 	var (
 		transport = http.DefaultTransport.(*http.Transport).Clone()
-		dialer    = &net.Dialer{
+
+		// addresses of configured proxies, dialed without restriction
+		proxies sync.Map
+
+		direct = &net.Dialer{
+			Timeout:   30 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}
+
+		restricted = &net.Dialer{
 			Timeout:   30 * time.Second,
 			KeepAlive: 30 * time.Second,
 
@@ -140,12 +155,7 @@ func newRestrictedTransport(timeout time.Duration, tlsInsecure bool, restriction
 					return err
 				}
 
-				if i := strings.IndexByte(host, '%'); i >= 0 {
-					// strip IPv6 zone
-					host = host[:i]
-				}
-
-				if ip := net.ParseIP(host); ip == nil || blockedIP(restriction, ip) {
+				if ip := parseIP(host); ip == nil || blockedIP(restriction, ip) {
 					return fmt.Errorf("%w: %s", ErrRestrictedNetwork, host)
 				}
 
@@ -155,7 +165,8 @@ func newRestrictedTransport(timeout time.Duration, tlsInsecure bool, restriction
 	)
 
 	if timeout > 0 {
-		dialer.Timeout = timeout
+		direct.Timeout = timeout
+		restricted.Timeout = timeout
 		transport.TLSHandshakeTimeout = timeout
 	}
 
@@ -163,9 +174,82 @@ func newRestrictedTransport(timeout time.Duration, tlsInsecure bool, restriction
 		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
 	}
 
-	transport.DialContext = dialer.DialContext
+	// Proxy dials the target itself, so the target is checked before the request
+	// is handed over; hostnames that do not resolve here are left to the proxy
+	transport.Proxy = func(req *http.Request) (*url.URL, error) {
+		proxy, err := proxyFromEnvironment(req)
+		if err != nil || proxy == nil {
+			return proxy, err
+		}
+
+		if err = checkProxiedTarget(req, restriction); err != nil {
+			return nil, err
+		}
+
+		proxies.Store(proxyAddr(proxy), struct{}{})
+		return proxy, nil
+	}
+
+	transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
+		if _, ok := proxies.Load(address); ok {
+			return direct.DialContext(ctx, network, address)
+		}
+
+		return restricted.DialContext(ctx, network, address)
+	}
 
 	return transport
+}
+
+func checkProxiedTarget(req *http.Request, restriction NetworkRestriction) error {
+	host := req.URL.Hostname()
+
+	if ip := parseIP(host); ip != nil {
+		if blockedIP(restriction, ip) {
+			return fmt.Errorf("%w: %s", ErrRestrictedNetwork, host)
+		}
+
+		return nil
+	}
+
+	addrs, err := net.DefaultResolver.LookupIPAddr(req.Context(), host)
+	if err != nil {
+		return nil
+	}
+
+	for _, addr := range addrs {
+		if blockedIP(restriction, addr.IP) {
+			return fmt.Errorf("%w: %s (%s)", ErrRestrictedNetwork, host, addr.IP)
+		}
+	}
+
+	return nil
+}
+
+// proxyAddr returns host:port the transport dials for the proxy
+func proxyAddr(proxy *url.URL) string {
+	port := proxy.Port()
+	if port == "" {
+		switch proxy.Scheme {
+		case "https":
+			port = "443"
+		case "socks5", "socks5h":
+			port = "1080"
+		default:
+			port = "80"
+		}
+	}
+
+	return net.JoinHostPort(proxy.Hostname(), port)
+}
+
+// parseIP parses IP address without IPv6 zone
+func parseIP(host string) net.IP {
+	if i := strings.IndexByte(host, '%'); i >= 0 {
+		host = host[:i]
+	}
+
+	return net.ParseIP(host)
 }
 
 func blockedIP(restriction NetworkRestriction, ip net.IP) bool {
