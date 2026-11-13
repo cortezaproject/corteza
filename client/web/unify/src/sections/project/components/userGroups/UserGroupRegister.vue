@@ -315,7 +315,7 @@
                     :data-test-id="`ug-member-option-${option.id}`"
                   >
                     <span class="min-w-0 whitespace-normal break-words">{{ option.name }}</span>
-                    <span class="text-xs text-muted-color whitespace-normal break-words">
+                    <span class="text-caption whitespace-normal break-words">
                       {{ option.where }}
                     </span>
                   </span>

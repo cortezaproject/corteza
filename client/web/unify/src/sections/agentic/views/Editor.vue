@@ -650,7 +650,7 @@
             :title="$t('agent.editor.panels.inChat')"
             :description="$t('agent.editor.panels.inChatDescription')"
           >
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <CFormSection :columns="2">
               <CInputToggleCard
                 :model-value="!agent.meta.hideReasoning"
                 :label="$t('agent.editor.showThinking.label')"
@@ -670,7 +670,7 @@
                 data-testid="agent-show-tool-usage"
                 @update:model-value="on => setChatShows('hideToolUsage', on)"
               />
-            </div>
+            </CFormSection>
           </CEditorSection>
 
           <CEditorSection
@@ -695,9 +695,9 @@
                   @update:model-value="setOfferMode"
                 />
 
-                <div
+                <CFormSection
                   v-if="offerMode === 'chosen'"
-                  class="grid grid-cols-1 md:grid-cols-2 gap-x-2 gap-y-3"
+                  :columns="2"
                   data-testid="agent-offer-chosen"
                 >
                   <CFormGroup :label="$t('agent.editor.offer.roles')" input-id="offerRoles">
@@ -716,7 +716,7 @@
                       :disabled="!canEdit"
                     />
                   </CFormGroup>
-                </div>
+                </CFormSection>
               </div>
 
               <CFormGroup
