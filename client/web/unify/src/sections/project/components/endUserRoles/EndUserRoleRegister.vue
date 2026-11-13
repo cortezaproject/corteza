@@ -164,8 +164,9 @@
       :save-label="$t(`${BASE}.form.${formRole ? 'save' : 'create'}`)"
       save-test-id="eur-panel-submit"
       :can-save="!!form.name.trim()"
-      :status="form.saving ? 'saving' : savedAt && !formDirty ? 'saved' : 'idle'"
-      :saved-at="savedAt"
+      :status="saving.status.value"
+      :saved-at="saving.savedAt.value"
+      :error="saving.error.value"
       :dirty="formDirty"
       @back="close"
       @save="submit"
@@ -255,14 +256,13 @@ import {
 } from '@planetcrust/human-vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import { cardTile } from '@/utils/itemNav'
-import { isEqual } from 'lodash-es'
-import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUserRoles'
 import { roleHolderIDs } from '../../config/userGroups'
 import { textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
-import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { usePaneForm } from '../../composables/usePaneForm'
 import { useConsoleStore } from '../../stores/console'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -392,54 +392,45 @@ const formRole = computed(() =>
     : null,
 )
 
-// Name, description and labels as edited, kept until Save; going back drops
-// them.
-const form = reactive({
-  name: '',
-  description: '',
-  icon: '',
-  color: '',
-  labels: {},
-  saving: false,
-})
-
-// The open role's tile as picked so far.
-const formTile = computed(() => tileOf(form))
-const savedAt = ref(null)
-
 const nameOfNew = n => t(`${BASE}.newName`, { n })
-
-watch(
-  [openId, () => formRole.value?.roleID],
-  () => {
-    savedAt.value = null
-    const r = formRole.value
-    Object.assign(form, {
-      name: r ? r.name : nameOfNew(nextEndUserRoleNumber(roles.value, nameOfNew)),
-      description: r ? r.description || '' : '',
-      icon: r?.icon || '',
-      color: r?.color || '',
-      labels: { ...(r?.labels || {}) },
-      saving: false,
-    })
-  },
-  { immediate: true },
-)
 
 // Whether the name, description and labels can be changed.
 const formWritable = computed(() => (formRole.value ? canEdit(formRole.value) : props.editable))
 
-const formDirty = computed(() =>
-  formRole.value
-    ? form.name !== formRole.value.name ||
-      form.description !== (formRole.value.description || '') ||
-      form.icon !== (formRole.value.icon || '') ||
-      form.color !== (formRole.value.color || '') ||
-      !isEqual(form.labels, formRole.value.labels || {})
-    : openId.value === 'new',
-)
+// Name, description and labels as edited, kept until Save; going back drops
+// them.
+const {
+  form,
+  saving,
+  save,
+  dirty: formDirty,
+} = usePaneForm({
+  item: () => formRole.value,
+  id: r => r?.roleID,
+  key: () => `${openId.value}:${formRole.value?.roleID || ''}`,
+  toForm: r => ({
+    name: r ? r.name : nameOfNew(nextEndUserRoleNumber(roles.value, nameOfNew)),
+    description: r ? r.description || '' : '',
+    icon: r?.icon || '',
+    color: r?.color || '',
+    labels: { ...(r?.labels || {}) },
+  }),
+  snapshot: f =>
+    JSON.stringify([f.name, f.description, f.icon, f.color, Object.entries(f.labels).sort()]),
+  write: f => {
+    const values = { ...f, labels: { ...f.labels } }
+    return formRole.value
+      ? store.updateEndUserRole(props.project, formRole.value, values)
+      : store.createEndUserRole(props.project, values)
+  },
+  editable: formWritable,
+  onCreated: created => replace(created.roleID),
+  onError: err =>
+    $toast?.toastErrorHandler(t(`${BASE}.${formRole.value ? 'saveFailed' : 'createFailed'}`))(err),
+})
 
-useUnsavedGuard(formDirty)
+// The open role's tile as picked so far.
+const formTile = computed(() => tileOf(form))
 
 // The role's description, or how many hold it without one.
 const descriptionOrCount = r => r.description || countOf(r)
@@ -448,31 +439,7 @@ const openNew = () => open('new')
 
 const openRole = r => open(r.roleID)
 
-const submit = async () => {
-  if (!form.name.trim() || form.saving || !formDirty.value) return
-  form.saving = true
-  const values = {
-    name: form.name,
-    description: form.description,
-    icon: form.icon,
-    color: form.color,
-    labels: form.labels,
-  }
-  const existing = formRole.value
-  try {
-    if (existing) {
-      await store.updateEndUserRole(props.project, existing, values)
-      savedAt.value = new Date()
-    } else {
-      const created = await store.createEndUserRole(props.project, values)
-      replace(created.roleID)
-    }
-  } catch (err) {
-    $toast?.toastErrorHandler(t(`${BASE}.${existing ? 'saveFailed' : 'createFailed'}`))(err)
-  } finally {
-    form.saving = false
-  }
-}
+const submit = () => form.name.trim() && save()
 
 const remove = r =>
   confirmDelete({

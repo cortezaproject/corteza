@@ -14,8 +14,9 @@
       :save-label="$t(`${BASE}.${editing ? 'save' : 'add'}`)"
       save-test-id="eu-panel-submit"
       :can-save="ready"
-      :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
-      :saved-at="savedAt"
+      :status="saving.status.value"
+      :saved-at="saving.savedAt.value"
+      :error="saving.error.value"
       :dirty="dirty"
       @back="$emit('back')"
       @save="submit"
@@ -206,14 +207,14 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import { computed, reactive, watch } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { addFormReady, isEmail, roleChanges } from '../../config/endUsers'
+import { addFormReady, isEmail } from '../../config/endUsers'
 import HolderPill from '../roles/HolderPill.vue'
 import { pickedPerson } from '../roles/people'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
-import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { usePaneForm } from '../../composables/usePaneForm'
 
 // One end-user open in the End-users pane, or a person being added: an
 // existing platform user or a new one is given the version's end-user roles,
@@ -234,9 +235,9 @@ const props = defineProps({
   // IDs of people who already hold a role, left out of the search.
   exclude: { type: Array, default: () => [] },
   canCreateUsers: { type: Boolean, default: false },
-  saving: { type: Boolean, default: false },
-  // When the shown person's changes were last saved; none since opening.
-  savedAt: { type: Date, default: null },
+  // Stores what the pane holds, `write(entry)`, resolving to the person: their
+  // roles, or a new person, and an acceptance recorded on their behalf.
+  write: { type: Function, required: true },
   // The current privacy notice version; none while nothing is published.
   notice: { type: Object, default: null },
   // How the person's acceptance of the current version reads.
@@ -246,39 +247,50 @@ const props = defineProps({
   describeDetail: { type: Function, default: () => '' },
 })
 
-const emit = defineEmits(['back', 'submit', 'remove', 'group'])
+const emit = defineEmits(['back', 'created', 'remove', 'group'])
 
 const BASE = 'project.console.endUsers.form'
 const GREEN = hue('green').text
 
 const { t } = useI18n()
+const $toast = inject('$toast', null)
 
 const editing = computed(() => !!props.user)
-
-const form = reactive({
-  tab: 'existing',
-  user: null,
-  name: '',
-  email: '',
-  roleIDs: [],
-  privacy: false,
-  note: '',
-})
-
-const saved = () => ({
-  roleIDs: props.user ? props.user.roles.map(r => r.roleID) : [],
-  privacy: false,
-  note: '',
-})
 
 const acceptedCurrent = computed(() => props.user?.privacy?.state === 'accepted')
 const detail = computed(() => (props.user ? props.describeDetail(props.user) : ''))
 
-watch(
-  () => props.user?.id,
-  () => Object.assign(form, { tab: 'existing', user: null, name: '', email: '', ...saved() }),
-  { immediate: true },
-)
+// What the pane holds: for someone being added, who they are (picked, or
+// a new person) as well; their roles, and an acceptance to record for them.
+const { form, saving, save, dirty } = usePaneForm({
+  item: () => props.user,
+  toForm: u => ({
+    tab: 'existing',
+    user: null,
+    name: '',
+    email: '',
+    roleIDs: u ? u.roles.map(r => r.roleID) : [],
+    privacy: false,
+    note: '',
+  }),
+  snapshot: f =>
+    JSON.stringify([
+      f.user?.id || null,
+      f.name.trim(),
+      f.email.trim(),
+      [...f.roleIDs].sort(),
+      f.privacy,
+      f.privacy ? f.note.trim() : '',
+    ]),
+  write: f => props.write(entryOf(f)),
+  editable: true,
+  onCreated: stored => emit('created', stored),
+  refillCreated: true,
+  onError: err =>
+    $toast?.toastErrorHandler(
+      t(`project.console.endUsers.${editing.value ? 'saveFailed' : 'addFailed'}`),
+    )(err),
+})
 
 const tabs = computed(() => [
   { key: 'existing', label: t(`${BASE}.existing`) },
@@ -297,43 +309,22 @@ const emailOk = computed(() => isEmail(form.email))
 
 const required = label => `${label} *`
 
-const changed = computed(() => {
-  const was = saved()
-  const { add, remove } = roleChanges(was.roleIDs, form.roleIDs)
-  return add.length + remove.length > 0 || was.privacy !== form.privacy
-})
-
-// Whether going back would drop anything entered here.
-const dirty = computed(() =>
-  editing.value
-    ? changed.value
-    : !!(form.user || form.name.trim() || form.email.trim() || form.roleIDs.length || form.privacy),
-)
-
-useUnsavedGuard(dirty)
-
-// A save lands the person's roles in `user`; what was entered here follows.
-watch(
-  () => props.savedAt,
-  at => at && Object.assign(form, saved()),
-)
-
 const ready = computed(() => {
-  if (editing.value) return (form.roleIDs.length > 0 || !!props.user.group) && changed.value
+  if (editing.value) return (form.roleIDs.length > 0 || !!props.user.group) && dirty.value
   if (form.tab === 'new' && !props.canCreateUsers) return false
   return addFormReady(form)
 })
 
-const submit = () => {
-  if (!ready.value || props.saving) return
-  emit('submit', {
-    tab: editing.value ? 'existing' : form.tab,
-    user: editing.value ? props.user : form.user,
-    name: form.name.trim(),
-    email: form.email.trim(),
-    roleIDs: [...form.roleIDs],
-    privacyAccepted: !!props.notice && !acceptedCurrent.value && form.privacy,
-    privacyNote: form.privacy ? form.note.trim() : '',
-  })
-}
+// What a save stores, from what the pane holds.
+const entryOf = f => ({
+  tab: editing.value ? 'existing' : f.tab,
+  user: editing.value ? props.user : f.user,
+  name: f.name.trim(),
+  email: f.email.trim(),
+  roleIDs: [...f.roleIDs],
+  privacyAccepted: !!props.notice && !acceptedCurrent.value && f.privacy,
+  privacyNote: f.privacy ? f.note.trim() : '',
+})
+
+const submit = () => ready.value && save()
 </script>

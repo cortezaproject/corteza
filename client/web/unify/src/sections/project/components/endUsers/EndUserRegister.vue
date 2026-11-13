@@ -251,11 +251,10 @@
     :groups="groups"
     :exclude="people.map(u => u.id)"
     :can-create-users="canCreateUsers"
-    :saving="saving"
-    :saved-at="savedAt"
+    :write="writeEntry"
     removable
     @back="close"
-    @submit="submit"
+    @created="u => replace(u.id)"
     @remove="remove"
     @group="moveToGroup"
   />
@@ -278,7 +277,7 @@ import {
   useHeldLoading,
   useClientPages,
 } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { endUsersOf, menuItemsOf, needsToAccept } from '../../config/endUsers'
 import { statusFilter, textMatches } from '../../config/registerFilters'
@@ -534,39 +533,28 @@ const openUser = computed(() =>
     : null,
 )
 
-const saving = ref(false)
-const savedAt = ref(null)
-watch(openId, () => (savedAt.value = null))
-
 const openAdd = () => open('new')
 
 const openEdit = u => open(u.id)
 
-const submit = async form => {
-  saving.value = true
-  const editing = !!openUser.value
-  try {
-    let userID
-    if (form.tab === 'new') {
-      userID = (await store.createEndUser(props.project, { ...form, privacyAccepted: false })).id
-    } else {
-      userID = form.user.id
-      store.rememberUsers([form.user])
-      await store.setEndUserRoles(props.project, form.user.id, [
-        ...form.roleIDs,
-        ...unmanaged(form.user),
-      ])
-    }
-    if (form.privacyAccepted) {
-      await store.recordPrivacyAcceptance(props.project, userID, form.privacyNote)
-    }
-    if (editing) savedAt.value = new Date()
-    else replace(userID)
-  } catch (err) {
-    $toast?.toastErrorHandler(t(`${BASE}.${editing ? 'saveFailed' : 'addFailed'}`))(err)
-  } finally {
-    saving.value = false
+// Stores the pane's entry: a new person, or the roles of one picked or open,
+// then an acceptance recorded on their behalf. Resolves to the person's ID.
+const writeEntry = async form => {
+  let userID
+  if (form.tab === 'new') {
+    userID = (await store.createEndUser(props.project, { ...form, privacyAccepted: false })).id
+  } else {
+    userID = form.user.id
+    store.rememberUsers([form.user])
+    await store.setEndUserRoles(props.project, form.user.id, [
+      ...form.roleIDs,
+      ...unmanaged(form.user),
+    ])
   }
+  if (form.privacyAccepted) {
+    await store.recordPrivacyAcceptance(props.project, userID, form.privacyNote)
+  }
+  return { id: userID }
 }
 
 // Puts the open person in the project's group `groupID`, or out of theirs

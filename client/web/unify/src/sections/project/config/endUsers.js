@@ -165,11 +165,14 @@ export const privacyStatus = (acceptances, notice = EMPTY_NOTICE) => {
 // Whether the person still has to accept the current notice version.
 export const needsToAccept = person => person?.privacy?.state === 'pending'
 
-// Whether the notice editor's form differs from what it opened with.
-export const noticeChanged = (form, from) =>
-  String(form?.title || '').trim() !== String(from?.title || '').trim() ||
-  String(form?.body || '') !== String(from?.body || '') ||
-  noticeChecklist(form?.checklist).join() !== noticeChecklist(from?.checklist).join()
+// What a save of the notice editor compares: the title trimmed, the body and
+// the ticked checklist.
+export const noticeSnapshot = form =>
+  JSON.stringify([
+    String(form?.title || '').trim(),
+    String(form?.body || ''),
+    noticeChecklist(form?.checklist).join(),
+  ])
 
 // The items of a person's menu, in order: act as them, suspend or unsuspend
 // their account, remove them from the project. `user` is their directory

@@ -13,8 +13,9 @@
       save-test-id="pn-editor-save"
       :can-save="!!form.title.trim()"
       :dirty="dirty"
-      :status="status"
-      :saved-at="savedAt"
+      :status="saving.status.value"
+      :saved-at="saving.savedAt.value"
+      :error="saving.error.value"
       @back="$emit('close')"
       @save="save"
     >
@@ -162,11 +163,11 @@
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
-import { computed, inject, reactive, ref, watch } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MarkdownText from '@/components/MarkdownText.vue'
-import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
-import { noticeChanged } from '../../config/endUsers'
+import { usePaneForm } from '../../composables/usePaneForm'
+import { noticeSnapshot } from '../../config/endUsers'
 import { useConsoleStore } from '../../stores/console'
 import { formatDay } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
@@ -227,47 +228,34 @@ const versionMeta = v => {
 // What the editor opens on: the draft, else the current version, else blank.
 const from = computed(() => notice.value.draft || notice.value.current || null)
 
-const form = reactive({ title: '', body: '', checklist: [] })
-const status = ref('idle')
-const savedAt = ref(null)
-
-const load = () =>
-  Object.assign(form, {
-    title: from.value?.title || '',
-    body: from.value?.body || '',
-    checklist: [...(from.value?.checklist || [])],
-  })
-
-watch(() => [props.item, from.value?.id], load, { immediate: true })
-
-// A blank notice has nothing to compare with, so it counts as changed once it
-// has a title.
-const dirty = computed(
-  () =>
-    mode.value === 'edit' &&
-    props.canManage &&
-    (from.value?.title ? noticeChanged(form, from.value) : !!form.title.trim()),
-)
-
-useUnsavedGuard(dirty)
-
-const save = async () => {
-  if (!form.title.trim() || status.value === 'saving') return
-  status.value = 'saving'
-  try {
+// The draft as edited, kept until Save; a save stores it as the draft.
+const {
+  form,
+  saving,
+  save: saveDraft,
+  dirty,
+} = usePaneForm({
+  item: () => from.value,
+  key: () => `${props.item}:${from.value?.id || ''}`,
+  toForm: f => ({
+    title: f?.title || '',
+    body: f?.body || '',
+    checklist: [...(f?.checklist || [])],
+  }),
+  snapshot: noticeSnapshot,
+  write: async f => {
     await store.savePrivacyNoticeDraft(props.project, {
-      title: form.title.trim(),
-      body: form.body,
-      checklist: form.checklist,
+      title: f.title.trim(),
+      body: f.body,
+      checklist: f.checklist,
     })
-    load()
-    status.value = 'saved'
-    savedAt.value = new Date()
-  } catch (err) {
-    status.value = 'error'
-    $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err)
-  }
-}
+    return from.value
+  },
+  editable: computed(() => mode.value === 'edit' && props.canManage),
+  onError: err => $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err),
+})
+
+const save = () => form.title.trim() && saveDraft()
 
 const publishing = ref(false)
 

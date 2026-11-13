@@ -174,8 +174,9 @@
       :save-label="$t(`${BASE}.form.${formGroup ? 'save' : 'create'}`)"
       save-test-id="ug-panel-submit"
       :can-save="!!form.name.trim()"
-      :status="form.saving ? 'saving' : savedAt && !formDirty ? 'saved' : 'idle'"
-      :saved-at="savedAt"
+      :status="saving.status.value"
+      :saved-at="saving.savedAt.value"
+      :error="saving.error.value"
       :dirty="formDirty"
       @back="close"
       @save="submit"
@@ -346,14 +347,13 @@ import {
   useClientPages,
 } from '@planetcrust/human-vue'
 import { cardTile } from '@/utils/itemNav'
-import { isEqual } from 'lodash-es'
-import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heldByAll, nextUserGroupNumber, rolesGivenBy } from '../../config/userGroups'
 import { endUsersOf } from '../../config/endUsers'
 import { textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
-import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { usePaneForm } from '../../composables/usePaneForm'
 import { useConsoleStore } from '../../stores/console'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -471,81 +471,67 @@ const formGroup = computed(() =>
     : null,
 )
 
-// A new group's roles and members are held here until it is created.
-const form = reactive({
-  name: '',
-  description: '',
-  labels: {},
-  roleIDs: [],
-  memberIDs: [],
-  saving: false,
-})
-const savedAt = ref(null)
-
 const nameOfNew = n => t(`${BASE}.newName`, { n })
-
-watch(
-  [openId, () => formGroup.value?.userGroupID],
-  () => {
-    savedAt.value = null
-    const g = formGroup.value
-    Object.assign(form, {
-      name: g ? g.name : nameOfNew(nextUserGroupNumber(groups.value, nameOfNew)),
-      description: g ? g.description : '',
-      labels: { ...(g?.labels || {}) },
-      roleIDs: [],
-      memberIDs: [],
-      saving: false,
-    })
-  },
-  { immediate: true },
-)
 
 const formWritable = computed(() => (formGroup.value ? formGroup.value.canUpdate : canCreate.value))
 
-const formDirty = computed(() =>
-  formGroup.value
-    ? form.name !== formGroup.value.name ||
-      form.description !== formGroup.value.description ||
-      !isEqual(form.labels, formGroup.value.labels || {})
-    : openId.value === 'new',
-)
+// The open group's name, description and labels as edited, kept until Save. A
+// new group's roles and members are held here too until it is created.
+const {
+  form,
+  saving,
+  save,
+  dirty: formDirty,
+} = usePaneForm({
+  item: () => formGroup.value,
+  id: g => g?.userGroupID,
+  key: () => `${openId.value}:${formGroup.value?.userGroupID || ''}`,
+  toForm: g => ({
+    name: g ? g.name : nameOfNew(nextUserGroupNumber(groups.value, nameOfNew)),
+    description: g ? g.description : '',
+    labels: { ...(g?.labels || {}) },
+    roleIDs: [],
+    memberIDs: [],
+  }),
+  snapshot: f =>
+    JSON.stringify([
+      f.name,
+      f.description,
+      Object.entries(f.labels).sort(),
+      [...f.roleIDs].sort(),
+      [...f.memberIDs].sort(),
+    ]),
+  write: f => (formGroup.value ? updateGroup(f) : createGroup(f)),
+  editable: formWritable,
+  onCreated: group => replace(group.userGroupID),
+  onError: err =>
+    $toast?.toastErrorHandler(t(`${BASE}.${formGroup.value ? 'saveFailed' : 'createFailed'}`))(err),
+})
 
-useUnsavedGuard(formDirty)
+const values = f => ({ name: f.name, description: f.description, labels: { ...f.labels } })
+
+const updateGroup = f => store.updateUserGroup(props.project, formGroup.value, values(f))
+
+// Creates the group with the roles and members picked for it, saying which of
+// those could not be given.
+const createGroup = async f => {
+  const { group, failed } = await store.createUserGroup(props.project, values(f), {
+    roleIDs: f.roleIDs,
+    memberIDs: f.memberIDs,
+  })
+  const missed = [
+    ...failed.roleIDs.map(id => roleById(id)?.name || id),
+    ...failed.memberIDs.map(userName),
+  ]
+  if (missed.length)
+    $toast?.toastWarning(t(`${BASE}.createPartly`, { name: group.name, items: missed.join(', ') }))
+  return group
+}
 
 const openNew = () => open('new')
 const openGroup = g => open(g.userGroupID)
 
-const submit = async () => {
-  if (!form.name.trim() || form.saving || !formDirty.value) return
-  form.saving = true
-  const values = { name: form.name, description: form.description, labels: form.labels }
-  const existing = formGroup.value
-  try {
-    if (existing) {
-      await store.updateUserGroup(props.project, existing, values)
-      savedAt.value = new Date()
-    } else {
-      const { group, failed } = await store.createUserGroup(props.project, values, {
-        roleIDs: form.roleIDs,
-        memberIDs: form.memberIDs,
-      })
-      replace(group.userGroupID)
-      const missed = [
-        ...failed.roleIDs.map(id => roleById(id)?.name || id),
-        ...failed.memberIDs.map(userName),
-      ]
-      if (missed.length)
-        $toast?.toastWarning(
-          t(`${BASE}.createPartly`, { name: group.name, items: missed.join(', ') }),
-        )
-    }
-  } catch (err) {
-    $toast?.toastErrorHandler(t(`${BASE}.${existing ? 'saveFailed' : 'createFailed'}`))(err)
-  } finally {
-    form.saving = false
-  }
-}
+const submit = () => form.name.trim() && save()
 
 // A group with members is not deleted: they are taken out of it first.
 const remove = g => {

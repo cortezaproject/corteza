@@ -7,7 +7,7 @@ import {
   menuItemsOf,
   needsToAccept,
   newEndUserPayload,
-  noticeChanged,
+  noticeSnapshot,
   noticeChecklist,
   toNoticeVersion,
   NOTICE_CHECKLIST,
@@ -204,6 +204,7 @@ describe('end-users', () => {
     })
 
     it('knows when the notice editor has something to save', () => {
+      const noticeChanged = (form, from) => noticeSnapshot(form) !== noticeSnapshot(from)
       const from = { title: 'Privacy notice', body: 'text' }
       expect(noticeChanged({ title: 'Privacy notice ', body: 'text' }, from)).toBe(false)
       expect(noticeChanged({ title: 'Privacy notice', body: 'text.' }, from)).toBe(true)
