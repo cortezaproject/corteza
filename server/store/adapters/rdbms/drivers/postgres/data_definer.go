@@ -27,14 +27,11 @@ type (
 
 	// dropIndex overrides ddl.DropIndex, which emits MySQL's
 	// `DROP INDEX <ident> ON <table>`. Postgres has no ON clause -- indexes
-	// live in the schema namespace, not under a table -- so the shared command
-	// is a syntax error here, and doubly so because postgres's IndexDrop never
-	// populated TableIdent, producing a trailing `ON ""`.
+	// live in the schema namespace, not under a table -- and IndexDrop sets no
+	// TableIdent, so the shared command does not apply here.
 	//
-	// IF EXISTS is deliberate: nothing can reliably tell whether an index is
-	// there first (TableLookup returns no Indexes at all, and IndexLookup
-	// reports every index as missing -- even PRIMARY), so the drop has to be
-	// idempotent on its own.
+	// IF EXISTS keeps the drop idempotent: TableLookup carries no indexes, so a
+	// caller working from a table lookup cannot tell whether one is there.
 	dropIndex struct {
 		Dialect *postgresDialect
 		Ident   string
@@ -117,10 +114,9 @@ func (dd *dataDefiner) ColumnReType(ctx context.Context, t string, col string, t
 }
 
 func (dd *dataDefiner) IndexLookup(ctx context.Context, i, t string) (*ddl.Index, error) {
-	// The last argument is the SCHEMA, not the database: IndexLookup filters
-	// pg_indexes.schemaname, so passing the database name matched nothing and
-	// made EVERY index look absent, PRIMARY included. Empty means the
-	// connection's current schema, so a search_path in the DSN is respected.
+	// The last argument is the schema, matched against pg_indexes.schemaname.
+	// Empty means the connection's current schema, so a search_path in the DSN
+	// is respected.
 	if index, err := dd.is.IndexLookup(ctx, i, t, ""); err != nil {
 		return nil, err
 	} else {
