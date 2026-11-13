@@ -14,7 +14,7 @@
 
   <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="comply-page">
     <CCard
-      :title="w(`context.line`, { count: obligations.length, regulators: regulators.length })"
+      :title="w(`context.line`, { count: obligations.length })"
       :subtitle="w(`context.note`)"
       :icon="regime.icon"
       hue="blue"
@@ -28,19 +28,11 @@
       </template>
     </CCard>
 
-    <RegulatorBand
-      v-if="regulators.length"
-      v-model="regulator"
-      :regulators="regulatorCounts(regulators, obligations, submissions)"
-    />
-
     <ObligationCatalogue
       v-if="shown === 'obligations'"
       :lead="lead"
       :obligations="obligations"
       :submissions="submissions"
-      v-model:regulator="regulator"
-      :regulators="regulators"
       :pending="pending"
       :can-generate="canGenerate"
       :system-name="systemName"
@@ -54,8 +46,6 @@
       :lead="lead"
       :obligations="obligations"
       :submissions="submissions"
-      v-model:regulator="regulator"
-      :regulators="regulators"
       :pending="pending"
       :can-generate="canGenerate"
       :systems="systemOptions"
@@ -89,14 +79,13 @@ import { components } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { regimeOf, regulatorCounts, submissionFromApi } from '../../config/comply'
+import { regimeOf, submissionFromApi } from '../../config/comply'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useConsoleStore } from '../../stores/console'
 import NewSubmissionDialog from './NewSubmissionDialog.vue'
 import ComplyViewSwitch from './ComplyViewSwitch.vue'
 import ObligationCatalogue from './ObligationCatalogue.vue'
-import RegulatorBand from './RegulatorBand.vue'
 import SubmissionList from './SubmissionList.vue'
 import SubmissionRecord from './SubmissionRecord.vue'
 
@@ -155,9 +144,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => wideQuery?.removeEventListener('change', onWide))
 const obligations = ref([])
-// The regulators the regime names, and the one both lists are narrowed to.
-const regulators = ref([])
-const regulator = ref('')
 const submissions = ref([])
 const systems = ref([])
 const pending = ref(true)
@@ -211,7 +197,6 @@ onMounted(async () => {
       loadSystems(),
     ])
     obligations.value = cat?.obligations || []
-    regulators.value = cat?.regulators || []
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err)
   } finally {

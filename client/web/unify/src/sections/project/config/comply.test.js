@@ -13,8 +13,6 @@ import {
   obligationIcon,
   REGIMES,
   regimeOf,
-  regulatorCounts,
-  regulatorMatches,
   roleMatches,
   rowFilled,
   rowState,
@@ -229,10 +227,10 @@ describe('comply wording', () => {
     expect(gdpr.record.tabs).toEqual({ report: 'Record', submission: 'Filing' })
   })
 
-  it('calls UK records evidenced and assured', () => {
-    const uk = L.regimes.uk
-    expect([uk.status.submitted, uk.status.ack]).toEqual(['Evidenced', 'Assured'])
-    expect(uk.views).toEqual({ submissions: 'Records', obligations: 'Evidence areas' })
+  it('calls NIST AI RMF records documented and verified', () => {
+    const nist = L.regimes.nistAiRmf
+    expect([nist.status.submitted, nist.status.ack]).toEqual(['Documented', 'Verified'])
+    expect(nist.views).toEqual({ submissions: 'Records', obligations: 'Outcome areas' })
   })
 
   it('labels every report a Manage request opens, by an obligation its regime holds', () => {
@@ -243,35 +241,14 @@ describe('comply wording', () => {
   })
 })
 
-describe('comply regulators', () => {
-  const regulators = [{ key: 'ICO' }, { key: 'EHRC' }, { key: 'Ofcom' }]
-
-  it('narrows to what answers to the regulator picked, and keeps everything with none', () => {
-    const ico = catalogues.uk.filter(o => regulatorMatches(o, 'ICO')).map(o => o.key)
-    expect(ico.sort()).toEqual(['uk_audit', 'uk_explain', 'uk_notice', 'uk_redress'])
-    expect(catalogues.uk.filter(o => regulatorMatches(o, ''))).toHaveLength(15)
-  })
-
-  it('counts the areas each regulator owns and the records there that need a person', () => {
-    const subs = [
-      { obligation: 'uk_notice', status: 'draft' },
-      { obligation: 'uk_audit', status: 'ack' },
-      { obligation: 'uk_eqia', status: 'review' },
-    ]
-    expect(
-      regulatorCounts(regulators, catalogues.uk, subs).map(r => [r.key, r.areas, r.attention]),
-    ).toEqual([
-      ['ICO', 4, 1],
-      ['EHRC', 2, 0],
-      ['Ofcom', 1, 0],
-    ])
-  })
-
-  it('files every UK area under its principle', () => {
-    for (const o of catalogues.uk)
-      expect(
-        REGIMES.uk.roles.filter(k => roleMatches(o, k) && k !== 'all'),
-        o.key,
-      ).toEqual([o.principle])
+describe('NIST AI RMF functions', () => {
+  it('files every outcome area under exactly one function or the profiles', () => {
+    const count = {}
+    for (const o of catalogues.nist_ai_rmf) {
+      const keys = REGIMES.nistAiRmf.roles.filter(k => k !== 'all' && roleMatches(o, k))
+      expect(keys, o.key).toHaveLength(1)
+      count[keys[0]] = (count[keys[0]] || 0) + 1
+    }
+    expect(count).toEqual({ govern: 6, map: 5, measure: 4, manage: 4, profile: 2 })
   })
 })

@@ -275,7 +275,7 @@ export const FIELD_GROUPS = {
         },
         {
           key: 'framework',
-          options: ['eu_ai_act', 'iso_42001', 'gdpr', 'uk_principles', 'internal'],
+          options: ['eu_ai_act', 'iso_42001', 'gdpr', 'nist_ai_rmf', 'internal'],
         },
       ],
     },

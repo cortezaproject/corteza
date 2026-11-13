@@ -41,19 +41,19 @@ type (
 
 // The regimes a project reports under.
 const (
-	ComplyRegimeEuAiAct  = "eu_ai_act"
-	ComplyRegimeIso42001 = "iso_42001"
-	ComplyRegimeGdpr     = "gdpr"
-	ComplyRegimeUk       = "uk"
+	ComplyRegimeEuAiAct   = "eu_ai_act"
+	ComplyRegimeIso42001  = "iso_42001"
+	ComplyRegimeGdpr      = "gdpr"
+	ComplyRegimeNistAiRmf = "nist_ai_rmf"
 )
 
 // ComplyRegimes are the regimes built, each with the console section it is
 // worked in.
 var ComplyRegimes = map[string]string{
-	ComplyRegimeEuAiAct:  "comply.euAiAct",
-	ComplyRegimeIso42001: "comply.iso42001",
-	ComplyRegimeGdpr:     "comply.gdpr",
-	ComplyRegimeUk:       "comply.uk",
+	ComplyRegimeEuAiAct:   "comply.euAiAct",
+	ComplyRegimeIso42001:  "comply.iso42001",
+	ComplyRegimeGdpr:      "comply.gdpr",
+	ComplyRegimeNistAiRmf: "comply.nistAiRmf",
 }
 
 // The statuses of a submission. A generated one starts auto; review is a

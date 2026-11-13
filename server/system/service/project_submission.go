@@ -79,7 +79,6 @@ type (
 	SubmissionCatalogue struct {
 		Regime      string                  `json:"regime"`
 		RefPrefix   string                  `json:"refPrefix"`
-		Regulators  []comply.Regulator      `json:"regulators,omitempty"`
 		Obligations []*SubmissionObligation `json:"obligations"`
 	}
 
@@ -93,9 +92,6 @@ type (
 		Art       string `json:"art"`
 		Role      string `json:"role"`
 		Risk      string `json:"risk"`
-		Principle string `json:"principle,omitempty"`
-		Regulator string `json:"regulator,omitempty"`
-		Trigger   string `json:"trigger,omitempty"`
 		Channel   string `json:"channel"`
 		Recipient string `json:"recipient"`
 		Cadence   string `json:"cadence"`
@@ -190,12 +186,11 @@ func (svc *projectSubmission) Catalogue(ctx context.Context, projectID uint64, r
 		return nil, ProjectSubmissionErrNotAllowedToRead()
 	}
 
-	out := &SubmissionCatalogue{Regime: r.Key, RefPrefix: r.RefPrefix, Regulators: r.Regulators, Obligations: make([]*SubmissionObligation, 0, len(r.Obligations))}
+	out := &SubmissionCatalogue{Regime: r.Key, RefPrefix: r.RefPrefix, Obligations: make([]*SubmissionObligation, 0, len(r.Obligations))}
 	for _, o := range r.Obligations {
 		rows, sourced := o.Rows()
 		out.Obligations = append(out.Obligations, &SubmissionObligation{
 			Key: o.Key, Icon: o.Icon, Color: o.Color, Name: o.Name, Art: o.Art, Role: o.Role, Risk: o.Risk,
-			Principle: o.Principle, Regulator: o.Regulator, Trigger: o.Trigger,
 			Channel: o.Channel, Recipient: o.Recipient, Cadence: o.Cadence, Blurb: o.Blurb,
 			Rows: rows, Sourced: sourced,
 		})

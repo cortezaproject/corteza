@@ -110,7 +110,7 @@ describe('STAGES', () => {
         'eventLog',
       ],
     ],
-    ['comply', ['euAiAct', 'iso42001', 'uk', 'gdpr']],
+    ['comply', ['euAiAct', 'iso42001', 'gdpr', 'nistAiRmf']],
   ])('%s lists its sections in order', (key, sections) => {
     expect(stageByKey(key).sections.map(s => s.key)).toEqual(sections)
   })

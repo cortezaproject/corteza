@@ -31,7 +31,7 @@ describe('the cards / list toggle', () => {
       ['comply', 'euAiAct'],
       ['comply', 'iso42001'],
       ['comply', 'gdpr'],
-      ['comply', 'uk'],
+      ['comply', 'nistAiRmf'],
     ]) {
       expect(sectionHasViews(stage, section), `${stage}.${section}`).toBe(true)
     }

@@ -86,7 +86,7 @@ project_submission: {
 				dal: {type: "ID", default: 0}
 				json: {field: "aiSystemID", string: true}
 			}
-			// eu_ai_act | iso42001 | uk | gdpr
+			// eu_ai_act | iso_42001 | nist_ai_rmf | gdpr
 			regime: {
 				goType:   "string"
 				sortable: true

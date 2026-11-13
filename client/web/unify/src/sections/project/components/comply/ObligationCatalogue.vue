@@ -35,15 +35,6 @@
               <span :class="LEGAL_REF">{{ o.art }}</span>
               <CTypeChip>{{ o.role }}</CTypeChip>
               <CPill :tone="riskTone(o.risk)">{{ o.risk }}</CPill>
-              <CTypeChip
-                v-if="o.regulator"
-                icon="pi pi-building"
-                hue="red"
-                filled
-                :data-test-id="`comply-obl-regulator-${o.key}`"
-              >
-                {{ o.regulator }}
-              </CTypeChip>
             </div>
             <p class="text-description">{{ o.blurb }}</p>
             <p class="text-caption">{{ o.recipient }} · {{ o.cadence }}</p>
@@ -97,12 +88,10 @@ import {
   latestOf,
   obligationHue,
   obligationIcon,
-  regulatorMatches,
   riskTone,
   roleMatches,
 } from '../../config/comply'
 import { blankFilter, textMatches } from '../../config/registerFilters'
-import { useRegulatorFilter } from '../../composables/useRegulatorFilter'
 import { formatDay } from '../../utils/time'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -117,15 +106,13 @@ const props = defineProps({
   lead: { type: String, default: '' },
   obligations: { type: Array, required: true },
   submissions: { type: Array, required: true },
-  regulators: { type: Array, default: () => [] },
-  regulator: { type: String, default: '' },
   pending: { type: Boolean, default: false },
   canGenerate: { type: Boolean, default: false },
   systemName: { type: Function, required: true },
   versionName: { type: Function, required: true },
 })
 
-const emit = defineEmits(['generate', 'open', 'update:regulator'])
+defineEmits(['generate', 'open'])
 
 const { w, regime } = useComplyWords()
 const { locale } = useI18n()
@@ -144,27 +131,15 @@ const filters = computed(() => [
         count: props.obligations.filter(o => roleMatches(o, value)).length,
       })),
   },
-  ...(props.regulators.length
-    ? [
-        {
-          key: 'regulator',
-          label: w(`list.filters.regulator`),
-          all: w(`list.filters.allRegulators`),
-          options: props.regulators.map(r => ({ value: r.key, label: r.key })),
-        },
-      ]
-    : []),
 ])
 
 const filter = ref(blankFilter(filters.value))
 const query = ref('')
-useRegulatorFilter(filter, props, emit)
 
 const shown = computed(() =>
   props.obligations.filter(
     o =>
       roleMatches(o, filter.value.role) &&
-      regulatorMatches(o, filter.value.regulator) &&
       textMatches(query.value, o.name, o.art, o.role, o.risk, o.blurb, o.recipient),
   ),
 )

@@ -95,8 +95,8 @@ test.describe.serial('a project section the role cannot read', () => {
         'govern.riskScenarios': [],
         'comply.euAiAct': [],
         'comply.iso42001': [],
-        'comply.uk': [],
         'comply.gdpr': [],
+        'comply.nistAiRmf': [],
       },
     })
   })

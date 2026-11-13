@@ -12,21 +12,7 @@
       @back="$emit('back')"
       @delete="remove"
     >
-      <template v-if="obligation.trigger" #description>
-        <span class="block whitespace-normal break-words" data-test-id="comply-record-answers">
-          {{ w(`answersTo`, { regulator: obligation.regulator, trigger: obligation.trigger }) }}
-        </span>
-      </template>
       <template #tags>
-        <CTypeChip
-          v-if="obligation.regulator"
-          icon="pi pi-building"
-          hue="red"
-          filled
-          data-test-id="comply-record-regulator"
-        >
-          {{ obligation.regulator }}
-        </CTypeChip>
         <CPill :tone="STATUS_TONE[sub.status]" data-test-id="comply-record-status">
           {{ w(`status.${sub.status}`) }}
         </CPill>
@@ -92,7 +78,7 @@ import SubmissionDetails from './SubmissionDetails.vue'
 import SubmissionProgress from './SubmissionProgress.vue'
 import SubmissionReport from './SubmissionReport.vue'
 
-const { CLoadingState, CPill, CTypeChip } = components
+const { CLoadingState, CPill } = components
 
 // One submission, open: the report it holds, row by row with where each came
 // from, and its filing — who it goes to, its deadline, its status and trail.

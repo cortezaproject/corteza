@@ -13331,7 +13331,7 @@ paths:
                 - name: regime
                   in: query
                   required: false
-                  description: Regime (eu_ai_act, iso_42001, gdpr or uk)
+                  description: Regime (eu_ai_act, iso_42001, gdpr or nist_ai_rmf)
                   schema:
                     type: string
                 - name: obligation
@@ -13446,7 +13446,7 @@ paths:
                                     description: Obligation, by catalogue key (annex4, art73, …)
                                 regime:
                                     type: string
-                                    description: Regime (eu_ai_act, iso_42001, gdpr or uk)
+                                    description: Regime (eu_ai_act, iso_42001, gdpr or nist_ai_rmf)
                                 revisionID:
                                     type: string
                                     format: uint64
@@ -13733,7 +13733,7 @@ paths:
                 - name: regime
                   in: query
                   required: true
-                  description: Regime (eu_ai_act, iso_42001, gdpr or uk)
+                  description: Regime (eu_ai_act, iso_42001, gdpr or nist_ai_rmf)
                   schema:
                     type: string
             responses:

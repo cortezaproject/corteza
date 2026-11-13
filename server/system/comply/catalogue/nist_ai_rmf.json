@@ -1,0 +1,1161 @@
+[
+  {
+    "key": "nist_gv_policies",
+    "icon": "file-text",
+    "color": "#b4530a",
+    "name": "Policies, processes and risk tolerance",
+    "art": "GOVERN 1.1–1.7",
+    "role": "Govern",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held for customers, US federal buyers and auditors who ask for AI RMF alignment",
+    "cadence": "Reviewed at every management review",
+    "blurb": "The policies and procedures for mapping, measuring and managing AI risk: the legal requirements behind them, the risk tolerance they set, the inventory they cover and how a system is retired.",
+    "sections": [
+      {
+        "title": "Legal and regulatory requirements",
+        "legalRef": "GOVERN 1.1",
+        "rows": [
+          {
+            "requirement": "Requirements understood and documented",
+            "where": "Compliance › EU AI Act",
+            "area": "comply.euAiAct",
+            "source": "submissions.eu_ai_act",
+            "example": "EU AI Act provider and deployer duties, the GDPR and national workplace-monitoring law, each recorded with the regime that owns it."
+          },
+          {
+            "requirement": "US obligations relied on",
+            "example": "No US federal deployment today. Should a US agency become a customer, its AI use-case inventory and minimum risk practices would apply; tracked as a watch item."
+          }
+        ]
+      },
+      {
+        "title": "Trustworthy AI in policy",
+        "legalRef": "GOVERN 1.2",
+        "rows": [
+          {
+            "requirement": "Characteristics written into policy",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "The Human Oversight and Acceptable Use policies name validity, safety, security, transparency, privacy and fairness as the tests each release must pass."
+          }
+        ]
+      },
+      {
+        "title": "Risk tolerance and review",
+        "legalRef": "GOVERN 1.3–1.5",
+        "rows": [
+          {
+            "requirement": "Risk tolerance",
+            "example": "Residual risk accepted per system by the Governance Co-ordinator; anything above Medium blocks publish."
+          },
+          {
+            "requirement": "Ongoing monitoring and periodic review",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Five monitoring rules and a quarterly oversight review, with roles and cadence fixed in the policy set."
+          }
+        ]
+      },
+      {
+        "title": "Inventory and decommissioning",
+        "legalRef": "GOVERN 1.6–1.7",
+        "rows": [
+          {
+            "requirement": "AI system inventory",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.name",
+            "example": "Two systems inventoried with purpose, owner, version and risk tier."
+          },
+          {
+            "requirement": "Safe decommissioning",
+            "example": "Retirement would follow the rollback path, then deletion under the Data Retention Policy. No system has been retired yet."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_gv_accountability",
+    "icon": "contact",
+    "color": "#7c3aed",
+    "name": "Accountability structures",
+    "art": "GOVERN 2.1–2.3",
+    "role": "Govern",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information; sampled by anyone assessing RMF alignment",
+    "cadence": "Kept current as people and permissions change",
+    "blurb": "Who is responsible for AI risk, how they are trained, and which executive answers for the decisions taken about each system.",
+    "sections": [
+      {
+        "title": "Roles and lines of communication",
+        "legalRef": "GOVERN 2.1",
+        "rows": [
+          {
+            "requirement": "Roles, responsibilities and reporting lines",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Governance Co-ordinator owns AI risk; two duty managers and a security lead hold override authority; concerns route to the Co-ordinator."
+          },
+          {
+            "requirement": "Permissions backing each role",
+            "where": "Build › Permissions",
+            "area": "build.permissions",
+            "source": "permissions",
+            "example": "Only named roles may publish, change monitoring rules or close an incident."
+          }
+        ]
+      },
+      {
+        "title": "Training",
+        "legalRef": "GOVERN 2.2",
+        "rows": [
+          {
+            "requirement": "AI risk training for staff and partners",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "Oversight holders are trained before taking the role; the six-month refresher is open as TSK-402."
+          }
+        ]
+      },
+      {
+        "title": "Executive responsibility",
+        "legalRef": "GOVERN 2.3",
+        "rows": [
+          {
+            "requirement": "Executive accountable for AI risk decisions",
+            "example": "Executive authority signs the residual-risk acceptance for each release."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_gv_diversity",
+    "icon": "users",
+    "color": "#0d9488",
+    "name": "Workforce diversity, inclusion and accessibility",
+    "art": "GOVERN 3.1–3.2",
+    "role": "Govern",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Reviewed when the team or the oversight model changes",
+    "blurb": "Whether the people mapping, measuring and managing AI risk bring a range of perspectives, and how human and AI roles are divided.",
+    "sections": [
+      {
+        "title": "Diverse decision-making",
+        "legalRef": "GOVERN 3.1",
+        "rows": [
+          {
+            "requirement": "Who mapped, measured and managed the risks",
+            "where": "Govern › Risk Registry",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Scenarios were written by engineering, facilities and the works council representative, with the DPO reviewing."
+          },
+          {
+            "requirement": "Accessibility perspective",
+            "example": "No accessibility specialist took part. The gap and who will cover it are noted for the next review."
+          }
+        ]
+      },
+      {
+        "title": "Human-AI configuration",
+        "legalRef": "GOVERN 3.2",
+        "rows": [
+          {
+            "requirement": "Roles for human oversight of AI",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.oversight",
+            "example": "Every alert, and every decision above the threshold, needs an on-screen confirmation by a named role holder."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_gv_culture",
+    "icon": "megaphone",
+    "color": "#1f6feb",
+    "name": "Risk culture and communication",
+    "art": "GOVERN 4.1–4.3",
+    "role": "Govern",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Reviewed at every management review",
+    "blurb": "Evidence that the team designs with safety first, writes down and shares what it learns about impacts, and reports incidents openly.",
+    "sections": [
+      {
+        "title": "Safety-first mindset",
+        "legalRef": "GOVERN 4.1",
+        "rows": [
+          {
+            "requirement": "Critical thinking in design and deployment",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Two oversight reviews closed in the period; each challenged at least one design decision."
+          }
+        ]
+      },
+      {
+        "title": "Documenting and communicating impacts",
+        "legalRef": "GOVERN 4.2",
+        "rows": [
+          {
+            "requirement": "Risks and impacts communicated",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Site notices and the deployment package say what each system does and who to contact."
+          }
+        ]
+      },
+      {
+        "title": "Testing and incident sharing",
+        "legalRef": "GOVERN 4.3",
+        "rows": [
+          {
+            "requirement": "Testing, incident identification and information sharing",
+            "where": "Manage › Incidents",
+            "area": "manage.incidents",
+            "source": "incidents",
+            "example": "Incidents are logged with their root cause and shared with the deployer sites."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_gv_engagement",
+    "icon": "message-circle",
+    "color": "#0f7a4a",
+    "name": "Engagement with AI actors and affected people",
+    "art": "GOVERN 5.1–5.2",
+    "role": "Govern",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Reviewed quarterly",
+    "blurb": "How feedback from outside the team — users, affected people, the works council — is collected and fed back into the systems.",
+    "sections": [
+      {
+        "title": "External feedback",
+        "legalRef": "GOVERN 5.1",
+        "rows": [
+          {
+            "requirement": "Feedback collected from outside the team",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "complaints",
+            "example": "The privacy channel is open to applicants, staff and site visitors; one concern in the period, PRV-19."
+          },
+          {
+            "requirement": "Feedback built into design",
+            "example": "FEA-88, moving the confirmation threshold to €2,500, came out of reviewer feedback."
+          }
+        ]
+      },
+      {
+        "title": "Acting on feedback",
+        "legalRef": "GOVERN 5.2",
+        "rows": [
+          {
+            "requirement": "How feedback changes the system",
+            "example": "Feedback is triaged at the quarterly review. There is no written rule yet on when feedback forces a change."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_gv_thirdparty",
+    "icon": "handshake",
+    "color": "#4f46e5",
+    "name": "Third-party software, data and supply chain",
+    "art": "GOVERN 6.1–6.2",
+    "role": "Govern",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information; shown to customers on request",
+    "cadence": "Reviewed when a supplier or provider changes",
+    "blurb": "The rules for using third-party models, data and services, and what happens when one of them fails.",
+    "sections": [
+      {
+        "title": "Third-party risk policy",
+        "legalRef": "GOVERN 6.1",
+        "rows": [
+          {
+            "requirement": "Policies for third-party AI",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Only providers on the permitted list may be used; each is recorded with its hosting region and data terms."
+          },
+          {
+            "requirement": "Supplier contract terms",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "AI-specific supplier clauses are still open as TSK-411."
+          }
+        ]
+      },
+      {
+        "title": "Contingency",
+        "legalRef": "GOVERN 6.2",
+        "rows": [
+          {
+            "requirement": "Failure of a third-party component",
+            "example": "EU failover hosting is configured; if the model provider fails, decisions queue for manual review."
+          },
+          {
+            "requirement": "High-risk third-party data or systems",
+            "example": "No third-party data is used for training."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_map_context",
+    "icon": "map",
+    "color": "#0d9488",
+    "name": "Context of use",
+    "art": "MAP 1.1–1.6",
+    "role": "Map",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Updated on any change of purpose or setting",
+    "blurb": "What each system is for, where and by whom it is used, who it affects, and the requirements and risk tolerance it was built to.",
+    "sections": [
+      {
+        "title": "Intended purpose and setting",
+        "legalRef": "MAP 1.1",
+        "rows": [
+          {
+            "requirement": "Intended purposes, settings and applicable law",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.purpose",
+            "example": "Intruder Alert flags movement at three EU sites for a duty manager; the notifier flags decisions above €5,000 for confirmation."
+          },
+          {
+            "requirement": "Users and affected people",
+            "where": "Govern › Risk Registry",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios.parties",
+            "example": "Duty managers, reviewers, applicants, staff, contractors, site visitors and passers-by."
+          }
+        ]
+      },
+      {
+        "title": "Team and mission",
+        "legalRef": "MAP 1.2–1.4",
+        "rows": [
+          {
+            "requirement": "Interdisciplinary team",
+            "where": "Project › Members",
+            "area": "setup.members",
+            "source": "members",
+            "example": "Engineering, facilities, data protection and the works council."
+          },
+          {
+            "requirement": "Business value and mission",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Faster, consistent review of high-value decisions; earlier warning of intrusion outside staffed hours."
+          }
+        ]
+      },
+      {
+        "title": "Tolerance and requirements",
+        "legalRef": "MAP 1.5–1.6",
+        "rows": [
+          {
+            "requirement": "Organisational risk tolerance applied",
+            "example": "Medium residual risk is the ceiling for both systems."
+          },
+          {
+            "requirement": "System requirements",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Requirements traced from the specifications, including the human-confirmation step and the eleven mapped fields."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_map_categorize",
+    "icon": "tags",
+    "color": "#6d31d6",
+    "name": "Categorisation of the AI system",
+    "art": "MAP 2.1–2.3",
+    "role": "Map",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Updated when the model or method changes",
+    "blurb": "The task each system performs, the methods it uses, the limits of what it knows, and how its outputs are tested and used by people.",
+    "sections": [
+      {
+        "title": "Task and methods",
+        "legalRef": "MAP 2.1–2.2",
+        "rows": [
+          {
+            "requirement": "Tasks and methods",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.transparency.characteristics",
+            "example": "Intruder Alert: object detection and classification on camera feeds. Notifier: rules plus a language-model agent that drafts the reasoning for a person."
+          },
+          {
+            "requirement": "Limits and how outputs are used",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.oversight",
+            "example": "Outputs are advisory. No alert dispatches a response and no decision is sent without a person confirming it."
+          }
+        ]
+      },
+      {
+        "title": "Test and evaluation",
+        "legalRef": "MAP 2.3",
+        "rows": [
+          {
+            "requirement": "Test, evaluation, verification and validation",
+            "example": "Accuracy and override rate are reported monthly against thresholds set before release."
+          },
+          {
+            "requirement": "Training data of supplied models",
+            "example": "The detection model is supplied pre-trained. What the supplier states about its training data is to be recorded here."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_map_benefits",
+    "icon": "scale",
+    "color": "#0f7a4a",
+    "name": "Capabilities, benefits and costs",
+    "art": "MAP 3.1–3.5",
+    "role": "Map",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Reviewed before each release",
+    "blurb": "What each system is expected to deliver, what it may cost people, how narrowly it is scoped, and the human oversight around it.",
+    "sections": [
+      {
+        "title": "Benefits and costs",
+        "legalRef": "MAP 3.1–3.2",
+        "rows": [
+          {
+            "requirement": "Expected benefits",
+            "example": "Two benefit scenarios: shorter decision times and earlier intrusion warnings."
+          },
+          {
+            "requirement": "Potential costs, including non-monetary",
+            "where": "Govern › Risk Registry",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios.harms",
+            "example": "Four harm scenarios, including delayed access to a service and surveillance of passers-by."
+          }
+        ]
+      },
+      {
+        "title": "Scope and oversight",
+        "legalRef": "MAP 3.3–3.5",
+        "rows": [
+          {
+            "requirement": "Targeted application scope",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.purpose",
+            "example": "The notifier is limited to decisions above the threshold; Intruder Alert to the site perimeter."
+          },
+          {
+            "requirement": "Operator proficiency",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "Three oversight holders trained; the refresher is due as TSK-402."
+          },
+          {
+            "requirement": "Human oversight processes",
+            "example": "The confirmation step is enforced at runtime; a missing confirmation stops the action."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_map_thirdparty",
+    "icon": "link",
+    "color": "#4f46e5",
+    "name": "Components and third parties mapped",
+    "art": "MAP 4.1–4.2",
+    "role": "Map",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Updated when a component changes",
+    "blurb": "Every model, service and integration the systems depend on, with the legal and technical risks each brings.",
+    "sections": [
+      {
+        "title": "Third-party components",
+        "legalRef": "MAP 4.1",
+        "rows": [
+          {
+            "requirement": "Third-party technology and its risks",
+            "where": "Build › Connections",
+            "area": "build.connections",
+            "source": "connections",
+            "example": "The model provider, hosting and the camera integration are mapped with their data flows."
+          },
+          {
+            "requirement": "Licensing and IP of components",
+            "example": "Licences for the detection model and the language model are not yet attached to the record."
+          }
+        ]
+      },
+      {
+        "title": "Internal controls",
+        "legalRef": "MAP 4.2",
+        "rows": [
+          {
+            "requirement": "Controls on each component",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Rules watch provider latency, error rate and output drift for each component."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_map_impacts",
+    "icon": "users-round",
+    "color": "#e6413a",
+    "name": "Impacts on people, groups and society",
+    "art": "MAP 5.1–5.2",
+    "role": "Map",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information; the first thing a reviewer reads",
+    "cadence": "Reassessed before first use and on any material change",
+    "blurb": "The likelihood and size of each impact on individuals, groups and communities, and how the people affected are kept involved.",
+    "sections": [
+      {
+        "title": "Likelihood and magnitude",
+        "legalRef": "MAP 5.1",
+        "rows": [
+          {
+            "requirement": "Impacts with likelihood and magnitude",
+            "where": "Govern › Risk Registry",
+            "area": "govern.riskScenarios",
+            "source": "riskScenarios",
+            "example": "Each scenario carries likelihood and severity; the highest is wrongful delay to an applicant."
+          },
+          {
+            "requirement": "Vulnerable groups considered",
+            "where": "Govern › DPIA",
+            "area": "govern.dpia",
+            "source": "dpia",
+            "example": "Applicants under financial strain, and passers-by who cannot opt out."
+          }
+        ]
+      },
+      {
+        "title": "Engagement with affected people",
+        "legalRef": "MAP 5.2",
+        "rows": [
+          {
+            "requirement": "Regular engagement with affected communities",
+            "example": "The works council was consulted once before first use. No ongoing engagement with applicants or neighbours is scheduled."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_ms_methods",
+    "icon": "ruler",
+    "color": "#1f6feb",
+    "name": "Measurement methods and metrics",
+    "art": "MEASURE 1.1–1.3",
+    "role": "Measure",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Reviewed at each oversight review",
+    "blurb": "Which metrics are used for the most significant risks, which risks cannot be measured, and who checks the metrics independently.",
+    "sections": [
+      {
+        "title": "Metrics selected",
+        "legalRef": "MEASURE 1.1",
+        "rows": [
+          {
+            "requirement": "Metrics for the most significant risks",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Override rate, false-alert rate, confirmation latency and drift on the eleven mapped fields."
+          },
+          {
+            "requirement": "Risks that cannot be measured",
+            "example": "The chilling effect on passers-by cannot be measured directly; it is watched through concerns raised instead."
+          }
+        ]
+      },
+      {
+        "title": "Appropriateness and independence",
+        "legalRef": "MEASURE 1.2–1.3",
+        "rows": [
+          {
+            "requirement": "Metrics reviewed for appropriateness",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Thresholds reviewed at REV-27."
+          },
+          {
+            "requirement": "Independent assessors",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "The internal auditor, who built neither system, reviewed the metrics."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_ms_trustworthy",
+    "icon": "shield-check",
+    "color": "#0d9488",
+    "name": "Evaluation of trustworthy characteristics",
+    "art": "MEASURE 2.1–2.13",
+    "role": "Measure",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information; the core of any RMF assessment",
+    "cadence": "Re-run before each release and quarterly in production",
+    "blurb": "The evidence that each system is valid and reliable, safe, secure and resilient, accountable and transparent, explainable, privacy-enhanced and fair.",
+    "sections": [
+      {
+        "title": "Test sets and production monitoring",
+        "legalRef": "MEASURE 2.1–2.4",
+        "rows": [
+          {
+            "requirement": "Test sets, metrics and tools documented",
+            "example": "The validation set and thresholds are stored with each release."
+          },
+          {
+            "requirement": "Production monitoring",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Five rules run continuously in production."
+          }
+        ]
+      },
+      {
+        "title": "Valid, reliable, safe and secure",
+        "legalRef": "MEASURE 2.5–2.7",
+        "rows": [
+          {
+            "requirement": "Validity and reliability",
+            "example": "Override rate 11.3% against a 10% trigger — partially effective, carried into v3 planning."
+          },
+          {
+            "requirement": "Safety",
+            "example": "Fails safe: no action is taken without a confirmation."
+          },
+          {
+            "requirement": "Security and resilience",
+            "example": "MFA enforced for all 11 active accounts; EU failover configured."
+          }
+        ]
+      },
+      {
+        "title": "Transparent, explainable, private and fair",
+        "legalRef": "MEASURE 2.8–2.11",
+        "rows": [
+          {
+            "requirement": "Transparency and accountability",
+            "where": "Policies",
+            "area": "context.policies",
+            "source": "policies",
+            "example": "Site notices say an AI system is in use; decision letters say a person confirmed the decision."
+          },
+          {
+            "requirement": "Explainability",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.transparency.characteristics",
+            "example": "The agent writes a reason for each flag; reviewers see it beside the inputs."
+          },
+          {
+            "requirement": "Privacy",
+            "where": "Govern › Sensitive Data Registry",
+            "area": "govern.sensitiveData",
+            "source": "dataGovernance",
+            "example": "The eleven mapped fields are classified by sensitivity and retained under the Data Retention Policy."
+          },
+          {
+            "requirement": "Fairness and harmful bias",
+            "example": "No bias test has been run on the notifier by applicant group. One is planned before v3 is released."
+          }
+        ]
+      },
+      {
+        "title": "Environment and evaluation quality",
+        "legalRef": "MEASURE 2.12–2.13",
+        "rows": [
+          {
+            "requirement": "Environmental impact",
+            "example": "Not measured. Hosting is EU-region and small; an estimate is to be recorded."
+          },
+          {
+            "requirement": "Effectiveness of the evaluation itself",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "REV-27 found the override trigger tight and kept it under watch rather than loosening it."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_ms_tracking",
+    "icon": "radar",
+    "color": "#e07b2f",
+    "name": "Tracking risks over time",
+    "art": "MEASURE 3.1–3.3",
+    "role": "Measure",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Continuous, summarised quarterly",
+    "blurb": "How existing, unexpected and emerging risks are tracked once a system is live, and how users and affected people can report problems.",
+    "sections": [
+      {
+        "title": "Emergent risks",
+        "legalRef": "MEASURE 3.1–3.2",
+        "rows": [
+          {
+            "requirement": "Tracking existing, unanticipated and emergent risks",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Drift and override rules plus incident review; new risks are added to the Risk Registry."
+          },
+          {
+            "requirement": "Risks hard to assess with current methods",
+            "example": "Long-term effects on how applicants behave are noted as hard to measure."
+          }
+        ]
+      },
+      {
+        "title": "Feedback from users and affected people",
+        "legalRef": "MEASURE 3.3",
+        "rows": [
+          {
+            "requirement": "Routes for reporting problems",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "complaints",
+            "example": "The privacy channel, plus a route to contest every decision."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_ms_feedback",
+    "icon": "refresh-cw",
+    "color": "#7c3aed",
+    "name": "Feedback on measurement",
+    "art": "MEASURE 4.1–4.3",
+    "role": "Measure",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Reviewed at each oversight review",
+    "blurb": "Whether the measurements make sense to the people who work with the systems, and what they show changing over time.",
+    "sections": [
+      {
+        "title": "Checked with the people involved",
+        "legalRef": "MEASURE 4.1–4.2",
+        "rows": [
+          {
+            "requirement": "Measurement checked with domain experts",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Duty managers reviewed false-alert counts at REV-31."
+          },
+          {
+            "requirement": "Results validated with end users",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "Reviewer sessions were held as part of REV-27."
+          }
+        ]
+      },
+      {
+        "title": "Performance changes",
+        "legalRef": "MEASURE 4.3",
+        "rows": [
+          {
+            "requirement": "Improvements or declines identified",
+            "example": "The override rate rose over the quarter to 11.3%; the change is carried into v3 planning."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_mg_prioritize",
+    "icon": "list-ordered",
+    "color": "#c0301f",
+    "name": "Risk prioritisation and response",
+    "art": "MANAGE 1.1–1.4",
+    "role": "Manage",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Before each release",
+    "blurb": "Whether each system should go ahead, which risks are treated first and how, and what is left over for the people who use it.",
+    "sections": [
+      {
+        "title": "Go or no-go",
+        "legalRef": "MANAGE 1.1",
+        "rows": [
+          {
+            "requirement": "Whether the system should proceed",
+            "where": "Publish › Change log",
+            "area": "publish.changelog",
+            "source": "changeLog",
+            "example": "Each release is gated on residual-risk acceptance; v3 is in draft."
+          }
+        ]
+      },
+      {
+        "title": "Prioritised treatment",
+        "legalRef": "MANAGE 1.2–1.3",
+        "rows": [
+          {
+            "requirement": "Treatment prioritised by impact and likelihood",
+            "example": "Wrongful delay is treated first, then surveillance of passers-by."
+          },
+          {
+            "requirement": "Responses chosen",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Mitigated through monitoring rules and the confirmation step; the residual is accepted."
+          }
+        ]
+      },
+      {
+        "title": "Residual risk documented",
+        "legalRef": "MANAGE 1.4",
+        "rows": [
+          {
+            "requirement": "Residual risks for deployers and users",
+            "example": "What remains after treatment is not yet written down for the deployer sites."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_mg_benefits",
+    "icon": "trending-up",
+    "color": "#0f7a4a",
+    "name": "Maximising benefits, minimising harms",
+    "art": "MANAGE 2.1–2.4",
+    "role": "Manage",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Reviewed at every management review",
+    "blurb": "The resources each system needs, how its value is kept up, how new risks are handled, and how it can be paused or switched off.",
+    "sections": [
+      {
+        "title": "Resources and alternatives",
+        "legalRef": "MANAGE 2.1",
+        "rows": [
+          {
+            "requirement": "Resources required and non-AI alternatives",
+            "example": "Manual review is the fallback for both systems. The cost of running manually is not recorded."
+          }
+        ]
+      },
+      {
+        "title": "Sustaining value",
+        "legalRef": "MANAGE 2.2",
+        "rows": [
+          {
+            "requirement": "Mechanisms to sustain value",
+            "example": "A monthly report on decision times and alert accuracy."
+          }
+        ]
+      },
+      {
+        "title": "Unknown risks and deactivation",
+        "legalRef": "MANAGE 2.3–2.4",
+        "rows": [
+          {
+            "requirement": "Procedures for previously unknown risks",
+            "where": "Manage › Incidents",
+            "area": "manage.incidents",
+            "source": "incidents",
+            "example": "The incident procedure applies; INC-142 followed it."
+          },
+          {
+            "requirement": "Disengaging or deactivating a system",
+            "example": "Duty managers can pause either system; rollback to any published version is available."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_mg_thirdparty",
+    "icon": "package-check",
+    "color": "#4f46e5",
+    "name": "Third-party risks managed",
+    "art": "MANAGE 3.1–3.2",
+    "role": "Manage",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information",
+    "cadence": "Reviewed at every management review",
+    "blurb": "How third-party services and pre-trained models are watched in production and kept under control.",
+    "sections": [
+      {
+        "title": "Monitoring third parties",
+        "legalRef": "MANAGE 3.1",
+        "rows": [
+          {
+            "requirement": "Third-party risks monitored",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Provider latency and error-rate rules, with a supplier review at each management review."
+          },
+          {
+            "requirement": "Supplier AI terms",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "Open as TSK-411."
+          }
+        ]
+      },
+      {
+        "title": "Pre-trained models",
+        "legalRef": "MANAGE 3.2",
+        "rows": [
+          {
+            "requirement": "Pre-trained models monitored",
+            "where": "Govern › AI Systems",
+            "area": "govern.aiSystems",
+            "source": "aiSystem.transparency.provider",
+            "example": "The detection model and the language model are pinned by version and re-validated before any upgrade."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_mg_monitor",
+    "icon": "activity",
+    "color": "#1f6feb",
+    "name": "Monitoring, incidents and recovery",
+    "art": "MANAGE 4.1–4.3",
+    "role": "Manage",
+    "risk": "AI RMF Core",
+    "channel": "Documented information",
+    "recipient": "Held as documented information; each incident is traced",
+    "cadence": "Continuous; one entry per incident",
+    "blurb": "The post-deployment monitoring plan, how improvements reach new versions, and how incidents are communicated and recovered from.",
+    "sections": [
+      {
+        "title": "Monitoring plan",
+        "legalRef": "MANAGE 4.1",
+        "rows": [
+          {
+            "requirement": "Post-deployment monitoring plan",
+            "where": "Govern › Monitoring Rules",
+            "area": "govern.monitoringRules",
+            "source": "monitoringRules",
+            "example": "Five rules, each routed to a named owner in Manage."
+          },
+          {
+            "requirement": "User input and appeal",
+            "where": "Manage › Privacy",
+            "area": "manage.privacy",
+            "source": "privacyRequests",
+            "example": "A route to contest every decision; concerns are logged."
+          }
+        ]
+      },
+      {
+        "title": "Continual improvement",
+        "legalRef": "MANAGE 4.2",
+        "rows": [
+          {
+            "requirement": "Improvements built into updates",
+            "where": "Publish › Change log",
+            "area": "publish.changelog",
+            "source": "changeLog",
+            "example": "Corrective update after INC-142 published 19 Aug 2026."
+          }
+        ]
+      },
+      {
+        "title": "Incident communication",
+        "legalRef": "MANAGE 4.3",
+        "rows": [
+          {
+            "requirement": "Incidents communicated to relevant parties",
+            "where": "Manage › Incidents",
+            "area": "manage.incidents",
+            "source": "incidents",
+            "example": "INC-142 shared with the deployer sites; recovery tracked as TSK-318."
+          },
+          {
+            "requirement": "Recovery plan",
+            "example": "No written recovery-time objective for either system."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_profile",
+    "icon": "target",
+    "color": "#b4530a",
+    "name": "Current and target profile",
+    "art": "AI RMF Profiles",
+    "role": "Profile",
+    "risk": "Use-case profile",
+    "channel": "Documented information",
+    "recipient": "Shared with customers and buyers who ask for AI RMF alignment",
+    "cadence": "Updated before each release",
+    "blurb": "Which RMF outcomes this project achieves today, which it is aiming for, and in what order the gaps will close.",
+    "sections": [
+      {
+        "title": "Current profile",
+        "legalRef": "Profiles",
+        "rows": [
+          {
+            "requirement": "Outcomes achieved today",
+            "where": "Compliance › NIST AI RMF",
+            "area": "comply.nistAiRmf",
+            "source": "submissions",
+            "example": "58 of the 72 subcategories are evidenced by records on this page."
+          },
+          {
+            "requirement": "Crosswalk to ISO 42001",
+            "where": "Compliance › ISO 42001",
+            "area": "comply.iso42001",
+            "source": "submissions.iso_42001",
+            "example": "Most GOVERN and MANAGE outcomes are evidenced by the AIMS records; the crosswalk is kept with each record."
+          }
+        ]
+      },
+      {
+        "title": "Target profile",
+        "legalRef": "Profiles",
+        "rows": [
+          {
+            "requirement": "Target outcomes and priorities",
+            "example": "Close bias testing (MEASURE 2.11), decommissioning (GOVERN 1.7) and recovery planning (MANAGE 4.3) before v3."
+          },
+          {
+            "requirement": "Gap owners and dates",
+            "where": "Manage › Tasks",
+            "area": "manage.tasks",
+            "source": "tasks",
+            "example": "Each gap is assigned through Tasks."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "nist_genai",
+    "icon": "sparkles",
+    "color": "#6d31d6",
+    "name": "Generative AI Profile",
+    "art": "NIST AI 600-1",
+    "role": "Profile",
+    "risk": "Generative AI",
+    "channel": "Documented information",
+    "recipient": "Held as documented information for systems that use generative models",
+    "cadence": "Reviewed before each release that changes the agent or its model",
+    "blurb": "The risks NIST lists as unique to or made worse by generative AI, which of them apply to the notifier agent, and the actions taken for each.",
+    "sections": [
+      {
+        "title": "Risks in scope",
+        "legalRef": "Risk list",
+        "rows": [
+          {
+            "requirement": "Generative AI risks that apply",
+            "where": "Build › Agents",
+            "area": "build.agents",
+            "source": "resources",
+            "example": "Confabulation, information integrity, data privacy, harmful bias, human-AI configuration and value-chain integration apply to the notifier agent."
+          },
+          {
+            "requirement": "Risks ruled out",
+            "example": "CBRN information, violent or obscene content and intellectual-property risks are judged not to apply to an agent that drafts reasoning from a record."
+          }
+        ]
+      },
+      {
+        "title": "Actions taken",
+        "legalRef": "Suggested actions",
+        "rows": [
+          {
+            "requirement": "Confabulation controls",
+            "example": "The agent may only cite fields from the record; a claim without a field behind it is blocked."
+          },
+          {
+            "requirement": "Pre-deployment testing and red-teaming",
+            "where": "Manage › Reviews",
+            "area": "manage.reviews",
+            "source": "reviews",
+            "example": "One red-team round on prompt injection through applicant free text."
+          },
+          {
+            "requirement": "Content provenance",
+            "example": "The agent’s draft is logged against the record, but the decision letter does not say part of the reasoning was AI-drafted."
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -186,7 +186,7 @@ var (
 				"conformity_assessment", "periodic_compliance",
 			},
 			"review_subject_type":   {"ai_system", "risk_scenario", "policy", "model", "incident", "control"},
-			"framework":             {"eu_ai_act", "iso_42001", "gdpr", "uk_principles", "internal"},
+			"framework":             {"eu_ai_act", "iso_42001", "gdpr", "nist_ai_rmf", "internal"},
 			"review_period_start":   nil,
 			"review_period_end":     nil,
 			"recurrence":            {"one_off", "monthly", "quarterly", "annually"},

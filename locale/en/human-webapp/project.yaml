@@ -1421,22 +1421,11 @@ console:
         allVersions: All versions
         status: Status
         allStatuses: Any status
-        regulator: Regulator
-        allRegulators: All regulators
         statuses:
           attention: Needs attention
           review: In review
           submitted: Submitted
           ack: Acknowledged
-    # The regulators a regime's records answer to, for a regime that names them.
-    band:
-      title: Answers to
-      all: All {count} regulators
-      lead: Every record names the regulator that would ask for it. Pick one to see only what answers to it.
-      remit: '{name} — {remit}'
-      areas: '{count} area | {count} areas'
-      attention: Records here need a person
-    answersTo: 'Answers to {regulator} · in scope because: {trigger}'
     catalogue:
       search: Search obligations…
       count: '{shown} of {total} obligation | {shown} of {total} obligations'
@@ -1698,54 +1687,52 @@ console:
           events:
             submitted: Filed
             ack: Closed
-      uk:
+      nistAiRmf:
         generateFailed: The record couldn't be generated.
         views:
           submissions: Records
-          obligations: Evidence areas
+          obligations: Outcome areas
         context:
-          line: Pro-innovation framework · five cross-cutting principles · {count} evidence areas across {regulators} regulators
-          note: There is no single UK AI statute. Each principle is enforced through existing law by the regulator that owns the domain. Filter by principle or by regulator. Anything the project cannot evidence is left for a person to write and accept.
+          line: NIST AI RMF 1.0 · GOVERN, MAP, MEASURE, MANAGE · {count} outcome areas, including the profile and the Generative AI Profile
+          note: Voluntary in law, but asked for by US federal buyers, customers and insurers. Each record evidences a group of RMF subcategories and points at where the project holds the proof. Anything the project cannot evidence is left for a person to write and accept.
         status:
-          submitted: Evidenced
-          ack: Assured
+          submitted: Documented
+          ack: Verified
         list:
           search: Search records…
           count: '{shown} of {total} record | {shown} of {total} records'
           new: New record
-          empty: Nothing has been generated for this project yet. Pick an evidence area in Evidence areas to generate its first record.
+          empty: Nothing has been generated for this project yet. Pick an outcome area in Outcome areas to generate its first record.
           noMatch: No records match those filters.
-          toCatalogue: Open Evidence areas
-          submittedOn: Evidenced {day}
+          toCatalogue: Open Outcome areas
+          submittedOn: Documented {day}
           filters:
-            obligation: Evidence area
-            allObligations: All evidence areas
+            obligation: Outcome area
+            allObligations: All outcome areas
             statuses:
-              submitted: Evidenced
-              ack: Assured
+              submitted: Documented
+              ack: Verified
         catalogue:
-          search: Search evidence areas…
-          count: '{shown} of {total} evidence area | {shown} of {total} evidence areas'
-          noMatch: No evidence areas match those filters.
+          search: Search outcome areas…
+          count: '{shown} of {total} outcome area | {shown} of {total} outcome areas'
+          noMatch: No outcome areas match those filters.
           filters:
-            role: Principle
+            role: Function
             roles:
-              safety: Safety, security and robustness
-              transparency: Transparency and explainability
-              fairness: Fairness
-              accountability: Accountability and governance
-              contestability: Contestability and redress
+              govern: Govern
+              map: Map
+              measure: Measure
+              manage: Manage
+              profile: Profiles
         new:
           title: New record
-          lead: Pick the evidence area and what it covers. {'@'}Human fills the rest from this project.
-          obligation: Evidence area
-          duplicate: A record for this evidence area already exists for {name} on {version}. Generating again adds a newer one beside it.
-          scopeHint: One record covers one evidence area, for one AI system, at one version. Generate a separate one for each other system the area applies to.
+          lead: Pick the outcome area and what it covers. {'@'}Human fills the rest from this project.
+          obligation: Outcome area
+          duplicate: A record for this outcome area already exists for {name} on {version}. Generating again adds a newer one beside it.
+          scopeHint: One record covers one outcome area, for one AI system, at one version. Generate a separate one for each other system the area applies to.
           scopePlaceholder: What this record covers within this system and version
           due: Next due
           create: Generate record
-        band:
-          areas: '{count} evidence area | {count} evidence areas'
         record:
           back: Back to all records
           delete: Delete this record
@@ -1756,32 +1743,32 @@ console:
           regenerateFailed: The record couldn't be generated again.
           advanceFailed: The record couldn't be moved on.
         report:
-          coverageGaps: 1 item can't be filled from this project. Write it and accept it before you mark the record evidenced. | {count} items can't be filled from this project. Write each one and accept it before you mark the record evidenced.
+          coverageGaps: 1 item can't be filled from this project. Write it and accept it before you mark the record documented. | {count} items can't be filled from this project. Write each one and accept it before you mark the record documented.
         details:
-          title: Assurance and retention
+          title: Profile and assurance
           facts:
-            recipient: Answers to
+            recipient: Shown to
             channel: Held as
-            legalBasis: Basis
+            legalBasis: Subcategories
             cadence: Review cadence
             deadline: Next due
-            submittedOn: Evidenced on
-          notSubmitted: Not yet evidenced
+            submittedOn: Documented on
+          notSubmitted: Not yet documented
           linkedNone: Nothing in Manage is linked to this record.
           linkedGone: The Manage record linked to this record can no longer be read.
           next:
-            review: Mark evidenced
-            submitted: Mark assured
-            ack: Assured
+            review: Mark documented
+            submitted: Mark verified
+            ack: Verified
           notes:
-            overdue: This was due on {due}. A regulator reads a lapsed review as a governance failure, not a paperwork one.
-            ack: Assured and retained. Nothing further is owed until the next review.
-            submitted: Evidenced and retained. This is what the regulator named on the record would be shown.
-            other: Review the items a person wrote first — they are the ones a regulator will test.
+            overdue: This was due on {due}. A buyer assessing RMF alignment will read a lapsed record as a gap in the MANAGE function.
+            ack: Verified and retained. Nothing further is owed until the next review.
+            submitted: Documented and retained. It is what a customer or buyer would be shown.
+            other: Review the items a person wrote first — they are the ones an assessor will test.
           events:
-            submitted: Evidenced
-            ack: Assured
-          about: What this evidence area is
+            submitted: Documented
+            ack: Verified by an independent reviewer
+          about: What this outcome area is
   runtimeEnforcement:
     columns:
       enforcement: Enforcement
@@ -3104,6 +3091,7 @@ console:
         iso_42001: ISO 42001
         gdpr: GDPR
         uk_principles: UK principles
+        nist_ai_rmf: NIST AI RMF
         internal: Internal
       recurrence:
         one_off: One-off
@@ -7920,8 +7908,8 @@ console:
     backlog: Backlog
     euAiAct: EU AI Act
     iso42001: ISO 42001
-    uk: United Kingdom
     gdpr: GDPR
+    nistAiRmf: NIST AI RMF
     publish: Publish
     changelog: Change log
     signoff: Sign-off
@@ -7980,7 +7968,7 @@ console:
     backlog: Everything filed but not yet scheduled.
     euAiAct: "The EU AI Act reports and records, generated from what this project already records."
     iso42001: "The documented information ISO/IEC 42001 asks for, drafted from this project."
-    uk: "One evidence record per area, tagged with its UK principle and its regulator."
     gdpr: "The records the GDPR asks a controller to hold, drafted from this project's records."
+    nistAiRmf: "How this project lines up with the NIST AI RMF, drafted from what it already records."
     publish: "Release the draft as the live version once every gate that applies is passed."
     changelog: What each published version changed, who approved it and when.

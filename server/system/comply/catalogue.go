@@ -24,19 +24,7 @@ type (
 		// What a report calls each status and its facts under this regime.
 		StatusWords map[string]string `json:"statusWords"`
 		Labels      Labels            `json:"labels"`
-		// Who its obligations answer to, where a regime names one per
-		// obligation (the UK's regulators); empty otherwise.
-		Regulators  []Regulator   `json:"regulators,omitempty"`
-		Obligations []*Obligation `json:"obligations"`
-	}
-
-	// Regulator is one body an obligation can answer to.
-	Regulator struct {
-		// What an obligation names it by ("ICO").
-		Key  string `json:"key"`
-		Name string `json:"name"`
-		// What it oversees, in a line.
-		Remit string `json:"remit"`
+		Obligations []*Obligation     `json:"obligations"`
 	}
 
 	// Labels name an obligation's facts in a report.
@@ -57,15 +45,11 @@ type (
 		Name  string `json:"name"`
 		// The provisions it answers ("Art. 11 · Annex IV").
 		Art string `json:"art"`
-		// Who owes it: Provider, Deployer, or both.
+		// Who owes it (Provider, Deployer, or both), or the NIST function it
+		// evidences.
 		Role string `json:"role"`
 		// The risk tier it applies at.
-		Risk string `json:"risk"`
-		// The principle it serves and the regulator that would ask for it,
-		// with what brings a project in scope; the UK's only.
-		Principle string `json:"principle,omitempty"`
-		Regulator string `json:"regulator,omitempty"`
-		Trigger   string `json:"trigger,omitempty"`
+		Risk      string `json:"risk"`
 		Channel   string `json:"channel"`
 		Recipient string `json:"recipient"`
 		Cadence   string `json:"cadence"`
@@ -141,25 +125,14 @@ var regimes = map[string]*Regime{
 		},
 		Labels: Labels{Recipient: "Addressed to", Channel: "Held as", Cadence: "Review cadence", Due: "Deadline"},
 	},
-	types.ComplyRegimeUk: {
-		Key: types.ComplyRegimeUk, Section: types.ComplyRegimes[types.ComplyRegimeUk], RefPrefix: "UK",
-		Name: "United Kingdom",
+	types.ComplyRegimeNistAiRmf: {
+		Key: types.ComplyRegimeNistAiRmf, Section: types.ComplyRegimes[types.ComplyRegimeNistAiRmf], RefPrefix: "RMF",
+		Name: "NIST AI RMF",
 		StatusWords: map[string]string{
 			types.SubmissionAuto: "Auto-drafted", types.SubmissionDraft: "Draft", types.SubmissionReview: "In review",
-			types.SubmissionSubmitted: "Evidenced", types.SubmissionAck: "Assured", types.SubmissionOverdue: "Overdue",
+			types.SubmissionSubmitted: "Documented", types.SubmissionAck: "Verified", types.SubmissionOverdue: "Overdue",
 		},
-		Labels: Labels{Recipient: "Answers to", Channel: "Held as", Cadence: "Review cadence", Due: "Next due"},
-		Regulators: []Regulator{
-			{"ICO", "Information Commissioner’s Office", "Personal data anywhere in training, prompts, retrieval, outputs or monitoring; automated decisions with legal or similarly significant effects."},
-			{"EHRC", "Equality and Human Rights Commission, courts and tribunals", "Recruitment, workplace, credit, insurance, pricing or eligibility decisions that touch a protected characteristic."},
-			{"FCA/PRA", "Financial Conduct Authority and Prudential Regulation Authority", "AI used in regulated financial services — Consumer Duty, operational resilience, outsourcing, model risk and record-keeping."},
-			{"CMA, Trading Standards", "Competition and Markets Authority and Trading Standards", "Consumer-facing AI, personalisation, recommendations, claims and pricing — no misleading claims or unfair outcomes."},
-			{"Ofcom", "Office of Communications", "Online platforms, user-generated content, recommender systems and harmful-content risk under the Online Safety Act."},
-			{"MHRA", "Medicines and Healthcare products Regulatory Agency", "Medical, diagnostic or clinical decision-support function — software as a medical device."},
-			{"Product/safety authority", "Office for Product Safety and Standards (OPSS) for product safety; HSE for workplace health and safety", "Product and physical-system safety, sector safety, health-and-safety and negligence duties."},
-			{"Public authority / ICO", "Commissioning public authority with the ICO", "Public-sector deployment — public-law duties, equality and data protection, procurement and central-government AI controls."},
-			{"Cross-regulator", "Whichever regulator opens the file first", "Governance evidence every UK regulator asks for before anything else: who is accountable, what is deployed, what the risks are."},
-		},
+		Labels: Labels{Recipient: "Shown to", Channel: "Held as", Cadence: "Review cadence", Due: "Next due"},
 	},
 }
 

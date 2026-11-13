@@ -147,8 +147,8 @@ describe('the menu', () => {
       'compliance.overview',
       'regimes.euAiAct',
       'regimes.iso42001',
-      'regimes.uk',
       'regimes.gdpr',
+      'regimes.nistAiRmf',
       'insights.deadlines',
       'insights.gaps',
     ])

@@ -129,17 +129,20 @@ func TestProjectStageSectionsMatchTheConsole(t *testing.T) {
 
 // TestProjectRoleMatrixReadsRetiredAreas reads a matrix stored before Govern
 // was split: Data Governance's capabilities land on Knowledge Bases, joined to
-// any it already holds, and Foundation's are dropped.
+// any it already holds, and Foundation's are dropped, as are those of the
+// United Kingdom's Comply section.
 func TestProjectRoleMatrixReadsRetiredAreas(t *testing.T) {
 	var m ProjectRoleMatrix
 	require.NoError(t, json.Unmarshal([]byte(`{
 		"govern": ["read"],
 		"govern.foundation": ["edit"],
 		"govern.dataGovernance": ["read", "edit"],
-		"govern.knowledgeBases": ["grant"]
+		"govern.knowledgeBases": ["grant"],
+		"comply.uk": ["read", "edit"]
 	}`), &m))
 
 	require.NotContains(t, m, "govern.foundation")
+	require.NotContains(t, m, "comply.uk")
 	require.NotContains(t, m, "govern.dataGovernance")
 	norm, err := m.Normalize()
 	require.NoError(t, err)

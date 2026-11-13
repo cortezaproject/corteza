@@ -114,7 +114,7 @@ var (
 		ProjectStageManage: {
 			"approvals", "incidents", "features", "privacy", "tasks", "reviews", "backlog", "eventLog",
 		},
-		ProjectStageComply: {"euAiAct", "iso42001", "uk", "gdpr"},
+		ProjectStageComply: {"euAiAct", "iso42001", "gdpr", "nistAiRmf"},
 	}
 
 	projectRoleDefaults = map[ProjectMemberRole]ProjectRoleMatrix{
@@ -229,6 +229,7 @@ var retiredProjectAreas = map[string]string{
 	"manage.board":          "",
 	"manage.activity":       "",
 	"manage.reports":        "",
+	"comply.uk":             "",
 }
 
 // UnmarshalJSON reads a matrix with each retired area under the area that

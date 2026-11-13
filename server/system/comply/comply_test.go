@@ -20,6 +20,7 @@ func TestCatalogues(t *testing.T) {
 		{types.ComplyRegimeEuAiAct, "comply.euAiAct", 18, 189, 111},
 		{types.ComplyRegimeIso42001, "comply.iso42001", 16, 100, 82},
 		{types.ComplyRegimeGdpr, "comply.gdpr", 22, 203, 124},
+		{types.ComplyRegimeNistAiRmf, "comply.nistAiRmf", 21, 91, 56},
 	} {
 		t.Run(c.regime, func(t *testing.T) {
 			req := require.New(t)
@@ -89,6 +90,13 @@ func TestRegimeWords(t *testing.T) {
 	req.Equal("GDPR", gdpr.RefPrefix)
 	req.Equal("Filed", gdpr.StatusWords[types.SubmissionSubmitted])
 	req.Equal("Closed", gdpr.StatusWords[types.SubmissionAck])
+	nist, _ := Lookup(types.ComplyRegimeNistAiRmf)
+	req.Equal("RMF", nist.RefPrefix)
+	req.Equal("Documented", nist.StatusWords[types.SubmissionSubmitted])
+	req.Equal("Verified", nist.StatusWords[types.SubmissionAck])
+	req.Equal("Shown to", nist.Labels.Recipient)
+	_, ok := Lookup("uk")
+	req.False(ok, "the United Kingdom is no regime")
 }
 
 // knownArea tells whether area is a console section a row can open.
@@ -113,35 +121,35 @@ func TestEverySourceReadsOnlyWhatTheProjectHolds(t *testing.T) {
 func TestSources(t *testing.T) {
 	f := fullFacts()
 	cases := map[string]string{
-		"aiSystem.name":          "credit-screen — Screens loan applications",
-		"aiSystem.purpose":       "Flags loan applications for a human decision",
-		"aiSystem.riskClass":     "High-risk",
-		"aiSystem.version":       "Screens loan applications on v2 (draft)",
-		"aiSystem.annex3":        "Annex III point 5 — access to essential private and public services and benefits",
-		"aiSystem.role":          "Provider and deployer",
-		"aiSystem.transp":        "The system interacts directly with people (Art. 50(1))",
-		"aiSystem.prohibited.a":  "Not engaged — the classification found no Art. 5 practice",
-		"aiSystem.oversight":     "Measures: A reviewer confirms every refusal. Who oversees: Credit desk. Competence: Trained on the model card.",
-		"riskScenarios":          "1 risk scenario: Unfair refusal (high)",
-		"riskScenarios.rights":   "Equality before the law and non discrimination",
-		"policies.acceptableUse": "1 policy: Acceptable use (v3, published)",
-		"incidents":              "1 incident, 1 resolved: INC-0004 Wrong refusal",
-		"tasks":                  "1 task, 0 resolved: TSK-0003 Retrain threshold",
-		"changeLog":              "v1 published, opened 3 Mar 2026; v2 draft, opened 1 Oct 2026",
-		"publish.status":         "v2 is draft",
-		"incident":               "INC-0004 · Wrong refusal",
-		"incident.raisedAt":      "2 Oct 2026",
-		"activity":               "412 events in the event log from 1 Oct 2026 to 31 Oct 2026",
-		"submissions":            "2 submissions: 1 auto-drafted and 1 submitted",
-		"submissions.eu_ai_act":  "2 submissions: 1 auto-drafted and 1 submitted",
-		"submissions.iso_42001":  "1 submission: 1 approved",
-		"submissions.gdpr":       "1 submission: 1 closed",
-		"submissions.uk":         "1 submission: 1 assured",
-		"privacyRequests":        "3 privacy requests, 1 resolved: PRV-0005 Access to my file, PRV-0007 Complaint about a refusal and PRV-0006 Exported list",
-		"complaints":             "1 complaint, 0 acknowledged within 30 days: PRV-0007 Complaint about a refusal",
-		"breaches":               "1 breach, 1 notifiable: PRV-0006 Exported list",
-		"members":                "2 members: Marta Kowalska (Governance owner) and Ana Novak (Builder)",
-		"users":                  "40 end-users",
+		"aiSystem.name":           "credit-screen — Screens loan applications",
+		"aiSystem.purpose":        "Flags loan applications for a human decision",
+		"aiSystem.riskClass":      "High-risk",
+		"aiSystem.version":        "Screens loan applications on v2 (draft)",
+		"aiSystem.annex3":         "Annex III point 5 — access to essential private and public services and benefits",
+		"aiSystem.role":           "Provider and deployer",
+		"aiSystem.transp":         "The system interacts directly with people (Art. 50(1))",
+		"aiSystem.prohibited.a":   "Not engaged — the classification found no Art. 5 practice",
+		"aiSystem.oversight":      "Measures: A reviewer confirms every refusal. Who oversees: Credit desk. Competence: Trained on the model card.",
+		"riskScenarios":           "1 risk scenario: Unfair refusal (high)",
+		"riskScenarios.rights":    "Equality before the law and non discrimination",
+		"policies.acceptableUse":  "1 policy: Acceptable use (v3, published)",
+		"incidents":               "1 incident, 1 resolved: INC-0004 Wrong refusal",
+		"tasks":                   "1 task, 0 resolved: TSK-0003 Retrain threshold",
+		"changeLog":               "v1 published, opened 3 Mar 2026; v2 draft, opened 1 Oct 2026",
+		"publish.status":          "v2 is draft",
+		"incident":                "INC-0004 · Wrong refusal",
+		"incident.raisedAt":       "2 Oct 2026",
+		"activity":                "412 events in the event log from 1 Oct 2026 to 31 Oct 2026",
+		"submissions":             "2 submissions: 1 auto-drafted and 1 submitted",
+		"submissions.eu_ai_act":   "2 submissions: 1 auto-drafted and 1 submitted",
+		"submissions.iso_42001":   "1 submission: 1 approved",
+		"submissions.gdpr":        "1 submission: 1 closed",
+		"submissions.nist_ai_rmf": "1 submission: 1 verified",
+		"privacyRequests":         "3 privacy requests, 1 resolved: PRV-0005 Access to my file, PRV-0007 Complaint about a refusal and PRV-0006 Exported list",
+		"complaints":              "1 complaint, 0 acknowledged within 30 days: PRV-0007 Complaint about a refusal",
+		"breaches":                "1 breach, 1 notifiable: PRV-0006 Exported list",
+		"members":                 "2 members: Marta Kowalska (Governance owner) and Ana Novak (Builder)",
+		"users":                   "40 end-users",
 	}
 	for key, want := range cases {
 		require.Equal(t, want, Resolve(key, f), key)
@@ -241,7 +249,7 @@ func TestCarryFollowsRenamedRows(t *testing.T) {
 
 // Every rename names a row the catalogue no longer has and one it has.
 func TestRenamesPointAtRows(t *testing.T) {
-	for _, regime := range []string{types.ComplyRegimeEuAiAct, types.ComplyRegimeGdpr, types.ComplyRegimeIso42001, types.ComplyRegimeUk} {
+	for _, regime := range []string{types.ComplyRegimeEuAiAct, types.ComplyRegimeGdpr, types.ComplyRegimeIso42001, types.ComplyRegimeNistAiRmf} {
 		r, _ := Lookup(regime)
 		for _, o := range r.Obligations {
 			has := map[RowPlace]bool{}
@@ -362,7 +370,7 @@ func fullFacts() *Facts {
 			{Regime: types.ComplyRegimeEuAiAct, Status: types.SubmissionSubmitted},
 			{Regime: types.ComplyRegimeIso42001, Status: types.SubmissionSubmitted},
 			{Regime: types.ComplyRegimeGdpr, Status: types.SubmissionAck},
-			{Regime: types.ComplyRegimeUk, Status: types.SubmissionAck},
+			{Regime: types.ComplyRegimeNistAiRmf, Status: types.SubmissionAck},
 		},
 		Members:     []Named{{Kind: "Governance owner", Name: "Marta Kowalska"}, {Kind: "Builder", Name: "Ana Novak"}},
 		Resources:   []Named{{Kind: "claude-sonnet-5-5", Name: "Anthropic"}},
@@ -377,34 +385,18 @@ func fullFacts() *Facts {
 	}
 }
 
-// TestUkAreasAnswerToANamedRegulator: every UK evidence area names one of the
-// regime's regulators, a principle and what brings a project in scope, and
-// every regulator has an area.
-func TestUkAreasAnswerToANamedRegulator(t *testing.T) {
-	r, ok := Lookup(types.ComplyRegimeUk)
+// Every NIST area files under one of the four functions or the profiles,
+// and each core area cites the function it evidences.
+func TestNistAreasFileUnderAFunction(t *testing.T) {
+	r, ok := Lookup(types.ComplyRegimeNistAiRmf)
 	require.True(t, ok)
-	require.Len(t, r.Obligations, 15)
-	require.Len(t, r.Regulators, 9)
 
-	owned := map[string]int{}
+	count := map[string]int{}
 	for _, o := range r.Obligations {
-		owned[o.Regulator]++
-		require.NotEmpty(t, o.Principle, o.Key)
-		require.NotEmpty(t, o.Trigger, o.Key)
-	}
-	for _, g := range r.Regulators {
-		require.NotZero(t, owned[g.Key], "%s answers no area", g.Key)
-		delete(owned, g.Key)
-	}
-	require.Empty(t, owned, "areas name a regulator the regime does not list")
-	require.Equal(t, 4, len(regulatorAreas(r, "ICO")))
-}
-
-func regulatorAreas(r *Regime, key string) (out []string) {
-	for _, o := range r.Obligations {
-		if o.Regulator == key {
-			out = append(out, o.Key)
+		count[o.Role]++
+		if o.Role != "Profile" {
+			require.True(t, strings.HasPrefix(o.Art, strings.ToUpper(o.Role)+" "), "%s cites %q", o.Key, o.Art)
 		}
 	}
-	return
+	require.Equal(t, map[string]int{"Govern": 6, "Map": 5, "Measure": 4, "Manage": 4, "Profile": 2}, count)
 }

@@ -122,7 +122,7 @@ func (r ProjectRequest) Dict() map[string]interface{} {
 
 // ProjectSubmissionSections are the Comply sections submissions are worked
 // in, one per regime built.
-var ProjectSubmissionSections = []string{"comply.euAiAct", "comply.iso42001", "comply.gdpr", "comply.uk"}
+var ProjectSubmissionSections = []string{"comply.euAiAct", "comply.iso42001", "comply.gdpr", "comply.nistAiRmf"}
 
 // Dict is the submission's by the section of its regime.
 func (r ProjectSubmission) Dict() map[string]interface{} {
