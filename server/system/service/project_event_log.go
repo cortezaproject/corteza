@@ -93,16 +93,17 @@ const projectEventLogArea = "manage.eventLog"
 // sections showing it. Records are the application's data and read with its
 // data layer.
 var eventLogSections = map[string][]string{
-	"corteza::compose:record":         {"build.dataLayer"},
-	"corteza::compose:module":         {"build.dataLayer"},
-	"corteza::compose:module-field":   {"build.dataLayer"},
-	"corteza::compose:page":           {"build.pages"},
-	"corteza::compose:page-layout":    {"build.pages"},
-	"corteza::compose:chart":          {"build.pages"},
-	"corteza::system:ai-conversation": {"build.agents"},
-	"corteza::automation:trigger":     {"build.automations"},
-	"corteza::system:application":     {"build.customApp"},
-	"corteza::system:user":            {"build.users"},
+	"corteza::compose:record":          {"build.dataLayer"},
+	"corteza::compose:module":          {"build.dataLayer"},
+	"corteza::compose:module-field":    {"build.dataLayer"},
+	"corteza::compose:page":            {"build.pages"},
+	"corteza::compose:page-layout":     {"build.pages"},
+	"corteza::compose:chart":           {"build.pages"},
+	"corteza::system:ai-conversation":  {"build.agents"},
+	"corteza::automation:trigger":      {"build.automations"},
+	"corteza::system:application":      {"build.customApp"},
+	"corteza::system:user":             {"build.users"},
+	"corteza::system:label-definition": {"setup.labels"},
 }
 
 // eventLogProjectSections are, by action on the project itself, the sections

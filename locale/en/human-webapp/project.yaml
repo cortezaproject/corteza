@@ -235,6 +235,7 @@ console:
         project-ai-system: AI system
         project-dpia: DPIA
         project-submission: compliance submission
+        label-definition: label
   publishFlow:
     lead: "{version} replaces {live} as the live project once every gate is signed."
     leadFirst: '{version} is the first version of this project. Get every gate signed, then put it live.'

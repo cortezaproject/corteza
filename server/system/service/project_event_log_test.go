@@ -185,6 +185,13 @@ func TestEventLogCountsTellKindsApart(t *testing.T) {
 	require.Contains(t, eventLogTypes(), "compose:record")
 	require.Contains(t, eventLogTypes(), "system:project")
 	require.Contains(t, eventLogTypes(), "system:agent")
+	require.Contains(t, eventLogTypes(), "system:label-definition")
+}
+
+func TestEventLogFilesLabelChangesUnderSetupLabels(t *testing.T) {
+	areas, ok := eventSections("corteza::system:label-definition", "create")
+	require.True(t, ok)
+	require.Equal(t, []string{"setup.labels"}, areas)
 }
 
 // An event's chain holds every event of its trace, reads left out and what
