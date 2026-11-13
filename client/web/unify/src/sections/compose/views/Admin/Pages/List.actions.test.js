@@ -226,7 +226,8 @@ describe('page tree actions', () => {
     await mountList()
 
     const desc = wrapper.get('[data-key="101"] [data-test-id="page-tree-description"]')
-    expect(desc.classes()).toEqual(expect.arrayContaining(['whitespace-normal', 'break-words']))
+    // text-caption wraps: whitespace-normal break-words
+    expect(desc.classes()).toContain('text-caption')
     expect(desc.classes()).not.toContain('truncate')
   })
 

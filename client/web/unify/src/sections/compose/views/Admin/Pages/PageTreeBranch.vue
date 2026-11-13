@@ -57,7 +57,7 @@
         />
         <span
           v-if="node.data.description"
-          class="text-xs text-muted-color whitespace-normal break-words min-w-0"
+          class="text-caption min-w-0"
           :title="markdownLine(node.data.description)"
           data-test-id="page-tree-description"
         >
