@@ -644,7 +644,7 @@
             :description="$t('agent.editor.panels.deploymentDescription')"
           >
             <div class="flex flex-col gap-4">
-              <div class="flex flex-col gap-3" data-testid="agent-offer">
+              <div class="flex flex-col gap-3 max-w-2xl" data-testid="agent-offer">
                 <CInputChoices
                   :model-value="offerMode"
                   :options="offerModes"
@@ -652,13 +652,15 @@
                   :description="$t('agent.editor.offer.help')"
                   :disabled="!canEdit"
                   cards
+                  layout="grid"
+                  :columns="2"
                   input-id="offerMode"
                   @update:model-value="setOfferMode"
                 />
 
                 <div
                   v-if="offerMode === 'chosen'"
-                  class="ml-7 flex flex-col gap-3"
+                  class="grid grid-cols-1 md:grid-cols-2 gap-x-2 gap-y-3"
                   data-testid="agent-offer-chosen"
                 >
                   <CFormGroup :label="$t('agent.editor.offer.roles')" input-id="offerRoles">
