@@ -1,7 +1,7 @@
 // Someone else saves first: CDN, PWA, auth client, external form, risk
-// framework and page details each open the conflict dialog on Save instead of
-// failing or overwriting. Overwrite keeps the open change (CDN), Reload shows
-// the stored one (PWA).
+// framework, page details and end-user role each open the conflict dialog on
+// Save instead of failing or overwriting. Overwrite keeps the open change (CDN,
+// end-user role), Reload shows the stored one (PWA).
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/save-conflicts.mjs
 //
@@ -166,6 +166,20 @@ const KINDS = [
     rename: (id, title) =>
       call('system_project_page_update', { projectID: projectID(), page: id, title }),
   },
+  {
+    name: 'End-user role',
+    make: () =>
+      idIn(call('system_project_role_create', { projectID: projectID(), name: fresh('Role') }), [
+        'roleID',
+        'id',
+      ]),
+    path: id => `/projects/${projectID()}/build/roles?panel=${id}`,
+    field: 'eur-panel-name',
+    save: 'eur-panel-submit',
+    rename: (id, name) =>
+      call('system_project_role_update', { projectID: projectID(), role: id, name }),
+    stored: () => call('system_project_role_lookup', { projectID: projectID() }),
+  },
 ]
 
 const made = {}
@@ -199,6 +213,25 @@ drive('CDN: Overwrite stores the open change', async page => {
     .catch(() => {})
   const stored = call('system_project_cdn_lookup', { projectID: projectID() })
   check('the stored name is the open one', JSON.stringify(stored).includes(`Overwrite ${STAMP}`))
+})
+
+drive('End-user role: Overwrite stores the open change', async page => {
+  const kind = KINDS.find(k => k.name === 'End-user role')
+  const id = made[kind.name]
+  await page.open(kind.path(id), { until: tid(kind.field) })
+  await page.fill(tid(kind.field), `Overwrite ${STAMP}`)
+  kind.rename(id, `Theirs again ${STAMP}`)
+  await page.raw.locator(tid(kind.save)).click()
+  check('the conflict dialog opens', await opens(page))
+  await page.raw.locator(tid('save-conflict-overwrite')).click()
+  await page.raw
+    .locator(dialog)
+    .waitFor({ state: 'detached', timeout: 10000 })
+    .catch(() => {})
+  check(
+    'the stored name is the open one',
+    JSON.stringify(kind.stored()).includes(`Overwrite ${STAMP}`),
+  )
 })
 
 drive('PWA: Reload shows the stored change', async page => {
