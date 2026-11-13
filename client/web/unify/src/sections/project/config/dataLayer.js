@@ -1,5 +1,5 @@
 import { compose, handleFrom, NoID, uniqueHandle } from '@planetcrust/human-js'
-import { DEFAULT_MODULE_ICON } from '@planetcrust/human-vue'
+import { DEFAULT_MODULE_ICON, resourceKind } from '@planetcrust/human-vue'
 import { dedupSnapshot, rulesSnapshot } from './dataLayerRules'
 
 // Build › Data Layer: the compose modules of a project revision's namespace
@@ -183,13 +183,13 @@ export const newField = (label, module) =>
   compose.ModuleFieldMaker({ kind: 'String', label, name: fieldNameFor(label, module) })
 
 // The create request of a new module named `name`, with one text field and
-// the icon every module starts with.
+// the icon every module starts with, in the module kind's colour.
 export const newModulePayload = ({ namespaceID, name, fieldLabel, modules }) => {
   const draft = new compose.Module({
     namespaceID,
     name,
     handle: moduleHandleFor(name, modules),
-    meta: { icon: DEFAULT_MODULE_ICON },
+    meta: { icon: DEFAULT_MODULE_ICON, color: resourceKind('compose:module').hue },
   })
   draft.fields = [newField(fieldLabel, draft)]
   return draft

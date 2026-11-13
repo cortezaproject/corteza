@@ -173,7 +173,7 @@ describe('edits', () => {
     })
     expect(m.handle).toBe('module_2_2')
     expect(m.fields.map(f => [f.name, f.label, f.kind])).toEqual([['name', 'Name', 'String']])
-    expect(m.meta).toEqual(expect.objectContaining({ icon: DEFAULT_MODULE_ICON }))
+    expect(m.meta).toEqual(expect.objectContaining({ icon: DEFAULT_MODULE_ICON, color: 'indigo' }))
   })
 
   it('retypes a field keeping its key, label and id', () => {
