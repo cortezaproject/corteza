@@ -31,13 +31,16 @@ func init() {
 	p.AllowStyles("text-align").Matching(regexp.MustCompile("^(left|center|right|justify)$")).OnElements("span", "p", "h1", "h2", "h3", "h4", "h5", "h6", "h7")
 
 	// allow task lists (TipTap format)
-	p.AllowAttrs("data-type").Matching(regexp.MustCompile(`^(taskList|taskItem|mention)$`)).OnElements("ul", "li", "span")
+	p.AllowAttrs("data-type").Matching(regexp.MustCompile(`^(taskList|taskItem|mention|emoji)$`)).OnElements("ul", "li", "span")
 	p.AllowAttrs("data-checked").Matching(regexp.MustCompile(`^(true|false)$`)).OnElements("li")
 	p.AllowAttrs("checked").OnElements("input")
 	p.AllowAttrs("type").Matching(regexp.MustCompile(`^checkbox$`)).OnElements("input")
 	p.AllowAttrs("aria-label").OnElements("input")
 	p.AllowAttrs("contenteditable").Matching(regexp.MustCompile(`^(true|false)$`)).OnElements("span", "div", "label")
 	p.AllowAttrs("class").Matching(regexp.MustCompile(`^(todo-checkbox|todo-content|ProseMirror-trailingBreak|mention|ProseMirror-selectednode|ProseMirror-gapcursor)$`)).OnElements("span", "div", "label")
+
+	// allow an emoji node's shortcode name
+	p.AllowAttrs("data-name").Matching(regexp.MustCompile(`^[\w+\-]+$`)).OnElements("span")
 
 	// allow mention attributes
 	p.AllowAttrs("data-id").Matching(regexp.MustCompile(`^\d+$`)).OnElements("span")

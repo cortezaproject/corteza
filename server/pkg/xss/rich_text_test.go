@@ -74,3 +74,13 @@ func TestRichTextKeepsText(t *testing.T) {
 		})
 	}
 }
+
+// An emoji the editor inserts keeps its node markup through every save, so the
+// editor still reads it as an emoji, not a bare character.
+func TestRichTextKeepsEmoji(t *testing.T) {
+	in := `<p><span data-type="emoji" data-name="smile">😄</span></p>`
+	for _, out := range passes(in, 3) {
+		require.Equal(t, in, out)
+	}
+	require.NotContains(t, RichText(`<span data-name="a b" data-type="emoji">x</span>`), "data-name")
+}
