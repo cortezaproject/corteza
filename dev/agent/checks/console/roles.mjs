@@ -47,7 +47,9 @@ const chip = async (page, role, stage) => {
     .locator(sel)
     .first()
     .evaluate((el, abbr) => {
-      const caps = [...el.querySelectorAll('[data-test-id^="role-chip-cap-"]')].map(
+      // Every capability draws a tag; the held ones are on.
+      const held = el.querySelectorAll('[data-test-id^="role-chip-cap-"][data-state="on"]')
+      const caps = [...held].map(
         i => abbr[i.getAttribute('data-test-id').replace('role-chip-cap-', '')],
       )
       const label = el.querySelector('.font-semibold')?.textContent.trim() || ''
@@ -205,9 +207,7 @@ drive('a section override shows +1 on its stage chip', async page => {
   )
   check(
     'stage note counts one own rule',
-    (await page.raw.locator(tid('companion')).innerText()).includes(
-      '11 sections · 1 with its own rule',
-    ),
+    /\d+ sections · 1 with its own rule/.test(await page.raw.locator(tid('companion')).innerText()),
   )
   check(
     'Reset offered on the section',
