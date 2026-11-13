@@ -41,6 +41,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenNotification } from '../../composables/useOpenNotification'
+import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 
 const props = defineProps({
   notification: {
@@ -52,7 +53,14 @@ const props = defineProps({
 const emit = defineEmits(['mark-read', 'mark-unread', 'delete'])
 
 const menu = ref()
-const openNotification = useOpenNotification()
+const open = useOpenNotification()
+const rightSidebar = useRightSidebarStore()
+
+// What a notification points at, with the drawer out of its way.
+function openNotification(notification) {
+  rightSidebar.close('notifications')
+  return open(notification)
+}
 const { t } = useI18n()
 
 function formatDateTime(value) {
