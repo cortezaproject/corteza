@@ -67,12 +67,13 @@ const resolvedUsers = computed(() => {
   return userIDs.value.map(id => findCached(id) || { userID: id })
 })
 
-// Trigger resolution of any users not yet in the store
+// Trigger resolution of any users not yet in the store; one the viewer may not
+// look up stays shown by its ID
 watch(
   userIDs,
   ids => {
     if (ids.length) {
-      resolveUsers(ids)
+      resolveUsers(ids).catch(() => {})
     }
   },
   { immediate: true },

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config'
@@ -27,14 +27,14 @@ const i18n = createI18n({
   },
 })
 
-function mountPill() {
+function mountPill(userList = vi.fn().mockResolvedValue({ set: [] })) {
   const pinia = createPinia()
   const w = mount(CPresencePill, {
     global: {
       plugins: [i18n, pinia, PrimeVue],
       directives: { tooltip: {} },
       provide: {
-        $SystemAPI: { baseURL: 'http://api', userList: vi.fn().mockResolvedValue({ set: [] }) },
+        $SystemAPI: { baseURL: 'http://api', userList },
       },
     },
   })
@@ -100,5 +100,19 @@ describe('CPresencePill', () => {
     })
     await nextTick()
     expect(shown(w)[0][0]).toBe('Ina')
+  })
+
+  it('still shows who is here to someone who may not look users up', async () => {
+    const refused = vi.fn().mockRejectedValue(new Error('not allowed to list or search users'))
+    const { w, store } = mountPill(refused)
+    store.register('a', ['corteza::compose:record/1/2/3'])
+    store.handleRealtime({
+      '@type': 'presence',
+      '@value': { people: [{ id: '1', name: 'Ana', activity: 'viewing' }] },
+    })
+    await flushPromises()
+
+    expect(refused).toHaveBeenCalled()
+    expect(w.find('[data-test-id="presence-pill"]').exists()).toBe(true)
   })
 })

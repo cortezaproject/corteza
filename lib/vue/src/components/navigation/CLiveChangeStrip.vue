@@ -60,7 +60,7 @@ const busy = ref(false)
 
 watch(
   () => change.value?.actorID,
-  id => void (id && resolveUsers([id])),
+  id => void (id && resolveUsers([id]).catch(() => {})),
   { immediate: true },
 )
 

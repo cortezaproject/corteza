@@ -36,7 +36,7 @@ const $SystemAPI = inject<any>('$SystemAPI', null)
 
 watch(
   () => props.people.map(p => p.id),
-  ids => void (ids.length && resolveUsers(ids)),
+  ids => void (ids.length && resolveUsers(ids).catch(() => {})),
   { immediate: true },
 )
 

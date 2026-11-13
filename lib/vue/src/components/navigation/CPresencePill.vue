@@ -29,7 +29,7 @@ const $SystemAPI = inject<any>('$SystemAPI', null)
 
 watch(
   () => store.people.map(p => p.id),
-  ids => void (ids.length && resolveUsers(ids)),
+  ids => void (ids.length && resolveUsers(ids).catch(() => {})),
   { immediate: true },
 )
 
