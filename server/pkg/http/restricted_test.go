@@ -4,6 +4,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -218,4 +219,90 @@ func TestRestrictedClient(t *testing.T) {
 		require.Equal(t, http.StatusTeapot, rsp.StatusCode)
 		_ = rsp.Body.Close()
 	})
+}
+
+func TestRestrictedClientProxy(t *testing.T) {
+	var seen []string
+
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.URL.String())
+		if r.URL.Path == "/redirect" {
+			http.Redirect(w, r, "http://169.254.169.254/latest/meta-data/", http.StatusFound)
+			return
+		}
+
+		w.WriteHeader(http.StatusTeapot)
+	}))
+	defer proxy.Close()
+
+	proxyURL, err := url.Parse(proxy.URL)
+	require.NoError(t, err)
+
+	proxyFromEnvironment = http.ProxyURL(proxyURL)
+	defer func() {
+		proxyFromEnvironment = http.ProxyFromEnvironment
+		SetupRestricted(0, false, RestrictLinkLocal)
+	}()
+
+	for _, c := range []struct {
+		name        string
+		restriction NetworkRestriction
+		url         string
+		blocked     bool
+		seen        []string
+	}{
+		{
+			name:        "metadata endpoint is not handed to the proxy",
+			restriction: RestrictLinkLocal,
+			url:         "http://169.254.169.254/latest/meta-data/",
+			blocked:     true,
+		},
+		{
+			name:        "metadata endpoint in IPv6 form is not handed to the proxy",
+			restriction: RestrictLinkLocal,
+			url:         "http://[::ffff:0:a9fe:a9fe]/latest/meta-data/",
+			blocked:     true,
+		},
+		{
+			name:        "hostname resolving to blocked address is not handed to the proxy",
+			restriction: RestrictPrivate,
+			url:         "http://localhost:1/",
+			blocked:     true,
+		},
+		{
+			name:        "redirect through the proxy to blocked address is not followed",
+			restriction: RestrictLinkLocal,
+			url:         "http://93.184.216.34/redirect",
+			blocked:     true,
+			seen:        []string{"http://93.184.216.34/redirect"},
+		},
+		{
+			name:        "public address is reached through proxy on a private address",
+			restriction: RestrictPrivate,
+			url:         "http://93.184.216.34/",
+			seen:        []string{"http://93.184.216.34/"},
+		},
+		{
+			name:        "hostname that does not resolve is left to the proxy",
+			restriction: RestrictPrivate,
+			url:         "http://restricted.invalid/",
+			seen:        []string{"http://restricted.invalid/"},
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			seen = nil
+			SetupRestricted(0, false, c.restriction)
+
+			rsp, err := RestrictedClient().Get(c.url)
+			if c.blocked {
+				require.ErrorIs(t, err, ErrRestrictedNetwork)
+			} else {
+				require.NoError(t, err)
+				require.Equal(t, http.StatusTeapot, rsp.StatusCode)
+				_ = rsp.Body.Close()
+			}
+
+			require.Equal(t, c.seen, seen)
+		})
+	}
 }

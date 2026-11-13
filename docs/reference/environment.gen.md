@@ -57,7 +57,8 @@ Supported values:
 
 ::: info
 Restrictions are checked against the resolved IP address when connecting.
-When outbound HTTP proxy is used, restrictions need to be enforced on the proxy.
+With an outbound HTTP proxy, the destination is checked before the request is sent to the proxy;
+hostnames the server can not resolve are left to the proxy, so restrictions need to be enforced there as well.
 :::
 
 ### `HTTP_CLIENT_TIMEOUT` {#HTTP_CLIENT_TIMEOUT}
