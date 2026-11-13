@@ -58,6 +58,10 @@ func ClassifyError(err error) (code, next string) {
 		}
 	}
 
+	// The kind of the innermost @Human error, through any wrapping.
+	if e != nil {
+		err = e
+	}
 	switch {
 	case herrors.IsNotFound(err):
 		return toolkit.CodeNotFound, ""

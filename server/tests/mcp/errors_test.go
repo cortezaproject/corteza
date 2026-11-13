@@ -28,6 +28,7 @@ func TestClassifyError(t *testing.T) {
 		{"kind not found", herrors.New(herrors.KindNotFound, "gone"), toolkit.CodeNotFound},
 		{"kind unauthorized", herrors.New(herrors.KindUnauthorized, "no"), toolkit.CodeForbidden},
 		{"kind invalid data", herrors.New(herrors.KindInvalidData, "bad"), toolkit.CodeInvalid},
+		{"wrapped kind", fmt.Errorf("record undelete failed: %w", herrors.NotFound("not found")), toolkit.CodeNotFound},
 		{"unknown", fmt.Errorf("disk on fire"), ""},
 	}
 	for _, c := range cases {
