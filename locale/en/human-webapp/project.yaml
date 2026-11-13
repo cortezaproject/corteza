@@ -253,7 +253,7 @@ console:
       knowledge-base: Knowledge base
       chatbot: Chatbot
       app: Custom app
-      role: End-user role
+      role: Role
       connection: Connection
     changes:
       title: What changes
@@ -3130,7 +3130,7 @@ console:
     loadFailed: The dependency graph could not be loaded
     aria: 'Diagram of {count} project resources and the links between them'
     search: Search resources
-    access: End-user roles and end-users
+    access: Roles and end-users
     accessOff: Build
     accessOn: Access
     fit: Fit to view
@@ -3164,7 +3164,7 @@ console:
     sections:
       dataLayer: Data Layer
       pages: Pages
-      roles: End-user roles
+      roles: Roles
       users: End-users
       customApp: Custom apps
       connections: Connections
@@ -3178,7 +3178,7 @@ console:
       chatbot: All chatbots
       connection: All connections
       app: All custom apps
-      role: All end-user roles
+      role: All roles
       user: All end-users
     problems:
       count: 'No problems | 1 problem | {count} problems'
@@ -3224,7 +3224,7 @@ console:
       connection: Connections
       knowledge-base: Knowledge bases
       app: Custom apps
-      role: End-user roles
+      role: Roles
       user: End-users
     kind:
       module: Module
@@ -3237,7 +3237,7 @@ console:
       connection: Connection
       knowledge-base: Knowledge base
       app: Custom app
-      role: End-user role
+      role: Role
       user: End-user
   yesNo:
     yes: 'Yes'
@@ -5984,14 +5984,14 @@ console:
       loadFailed: The custom app could not be loaded
       saveFailed: The custom app could not be saved
       deleteFailed: The custom app could not be deleted
-  # Build › End-user roles: the project's own access roles and who holds each.
+  # Build › Roles: the project's own access roles and who holds each.
   endUserRoles:
     registerSearch: Search roles…
     new: New role
     newName: Role {n}
     count: 'No roles | 1 role | {count} roles'
     peopleCount: 'nobody holds one | 1 person holds one | {count} people hold one'
-    kind: End-user role
+    kind: Role
     members: '0 members | 1 member | {count} members'
     noDescription: No description yet.
     nobody: Nobody holds this role yet
@@ -6003,17 +6003,17 @@ console:
     throughGroups: People get this role through a user group.
     goGroups: Open User groups
     delete: Delete role
-    empty: This version has no end-user roles yet.
-    loadFailed: The end-user roles of this project version could not be loaded
+    empty: This version has no roles yet.
+    loadFailed: The roles of this project version could not be loaded
     createFailed: The role could not be created
     saveFailed: The role could not be saved
     deleteFailed: The role could not be deleted
     deleteHeader: Delete role
     deleteConfirm: 'Delete the role “{name}” from this version? A deleted role can be restored from Global Admin › Roles.'
-    back: All end-user roles
+    back: All roles
     form:
       holders: Who holds it
-      newTitle: New end-user role
+      newTitle: New role
       name: Name
       description: Description
       descriptionHint: Who holds this role and what they use the application for.
@@ -6158,8 +6158,8 @@ console:
     fieldsHidden: '{count} hidden'
     showGroup: 'Show {group}'
     hideGroup: 'Hide {group}'
-    empty: This version has no end-user roles yet. Create the roles in End-user roles, then set what each one may do here.
-    goRoles: Open End-user roles
+    empty: This version has no end-user roles yet. Create them in Build › Roles, then set what each one may do here.
+    goRoles: Open Roles
     loadFailed: The permissions of this project version could not be loaded
     saveFailed: The permission could not be saved
   endUsers:
@@ -7891,7 +7891,7 @@ console:
     customApp: Custom apps
     externalForms: External Forms
     pwa: Progressive web apps
-    roles: End-user roles
+    roles: Roles
     permissions: Permissions
     users: End-users
     userGroups: User groups
