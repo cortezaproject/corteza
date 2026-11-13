@@ -36,11 +36,11 @@
               :hue="obligationHue(o)"
             />
             <p class="text-description">{{ o.blurb }}</p>
+            <p class="text-caption">{{ o.recipient }} · {{ o.cadence }}</p>
             <span class="flex flex-wrap items-center gap-1.5">
               <CTypeChip>{{ o.role }}</CTypeChip>
               <CPill :tone="riskTone(o.risk)" variant="outline">{{ o.risk }}</CPill>
             </span>
-            <p class="text-caption">{{ o.recipient }} · {{ o.cadence }}</p>
           </div>
           <div class="flex-[0_0_260px] min-w-[220px] flex flex-col items-start gap-2">
             <span
