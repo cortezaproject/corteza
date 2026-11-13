@@ -19,7 +19,7 @@
         <template v-if="isEdit && (canCreate || workflow.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'automation.workflows.create' } : null"
-            :create-label="$t('automation.workflows.list.new')"
+            :create-label="$t('automation.workflows.list.createNew')"
           >
             <CPermissionsButton
               v-if="workflow.canGrant"

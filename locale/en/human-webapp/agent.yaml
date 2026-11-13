@@ -85,7 +85,7 @@ editor:
     label: Name
     placeholder: Name this agent
     required: Name is required
-  new: New agent
+  new: Create new agent
   outputTokens:
     help: Maximum number of tokens the agent can generate in a single response
     label: Agent Response Limit

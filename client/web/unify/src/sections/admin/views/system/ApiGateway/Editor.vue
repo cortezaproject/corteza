@@ -17,7 +17,7 @@
         <template v-if="isEdit && (canCreate || route_.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.apiGateway.create' } : null"
-            :create-label="$t('system.apigw.list.new')"
+            :create-label="$t('system.apigw.list.createNew')"
           >
             <CPermissionsButton
               v-if="route_.canGrant"

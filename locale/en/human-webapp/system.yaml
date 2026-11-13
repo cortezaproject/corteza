@@ -180,6 +180,7 @@ apigw:
       group: Group
       method: Method
       state: State
+    createNew: Create new route
     delete: Delete
     description: Publish your own HTTP endpoints; each route runs incoming requests through its own chain of filters before answering.
     export: Export
@@ -352,6 +353,7 @@ applications:
       name: Name
       opensAt: Path
       state: State
+    createNew: Create new application
     delete: Delete
     description: The apps people launch from the app selector, whether a built-in section, a link elsewhere or a custom app built right here.
     export: Export
@@ -476,6 +478,7 @@ authclients:
       runsAs: Runs as
       state: State
       validGrant: Grant type
+    createNew: Create new auth client
     default: Default
     defaultHint: The client the {'@'}Human web applications sign in through, named in the server configuration; it cannot be disabled.
     delete: Delete
@@ -864,6 +867,7 @@ data-sources:
       location: Location
       name: Name
       ownership: Ownership
+    createNew: Create new data source
     delete: Delete
     description: 'The databases that hold your records: where each one is hosted, who is responsible for it, and how it is reached.'
     filterForm:
@@ -1044,6 +1048,7 @@ llmProviders:
       model: Default model
       provider: Provider
       status: Status
+    createNew: Create new LLM provider
     description: The AI model providers your agents run on, such as OpenAI, Anthropic or Mistral, each with its connection status.
     filterForm:
       deleted:
@@ -1125,6 +1130,7 @@ queues:
       createdBy: Created by
       queue: Queue
       state: State
+    createNew: Create new queue
     delete: Delete
     description: Pass messages from your workflows to the consumers that process them, so work is handed off now and picked up later.
     export: Export
@@ -1204,6 +1210,7 @@ roles:
       members: Members
       name: Name
       state: State
+    createNew: Create new role
     delete: Delete
     description: What people are allowed to do, granted by direct membership, by a contextual rule when it matches, or as a built-in system role.
     filterForm:
@@ -1572,6 +1579,7 @@ templates:
         short: Name
       state: State
       type: Type
+    createNew: Create new template
     delete: Delete
     description: Reusable HTML, plain-text and PDF templates for the documents and messages you generate, with their shared headers and footers.
     export: Export
@@ -1674,6 +1682,7 @@ user-groups:
       meta:
         short: Name
       reportsTo: Reports to
+    createNew: Create new user group
     delete: Delete
     description: Organise people into a hierarchy of groups; every member inherits the roles a group carries, parent groups included.
     export: Export
@@ -1826,6 +1835,7 @@ users:
       actions: ''
       name: Name
       userGroup: User group
+    createNew: Create new user
     delete: Delete
     description: Everyone who can sign in, from the people on your team to the system accounts that work behind the scenes.
     export: Export

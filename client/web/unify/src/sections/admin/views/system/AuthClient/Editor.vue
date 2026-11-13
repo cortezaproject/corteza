@@ -18,7 +18,7 @@
         <template v-if="isEdit && (canCreate || authClient.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.authClients.create' } : null"
-            :create-label="$t('system.authclients.list.new')"
+            :create-label="$t('system.authclients.list.createNew')"
           >
             <CPermissionsButton
               v-if="authClient.canGrant"

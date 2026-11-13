@@ -18,7 +18,7 @@
         <template v-if="isEdit" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.llmProviders.create' } : null"
-            :create-label="$t('system.llmProviders.list.new')"
+            :create-label="$t('system.llmProviders.list.createNew')"
           >
             <CPill :tone="statusTag.tone" :icon="statusTag.icon">
               {{ $t(`system.llmProviders.editor.info.statusOptions.${llmProvider.status}`) }}

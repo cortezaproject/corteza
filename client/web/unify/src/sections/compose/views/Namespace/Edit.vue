@@ -51,7 +51,7 @@
         >
           <CEditorToolbar
             :create-to="canCreate ? { name: 'namespace.create' } : null"
-            :create-label="$t('namespace.manage.toolbar.buttons.create')"
+            :create-label="$t('namespace.manage.toolbar.buttons.createNew')"
           >
             <Button
               v-if="namespace.canExportNamespace"

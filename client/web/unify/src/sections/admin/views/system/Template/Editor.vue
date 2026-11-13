@@ -17,7 +17,7 @@
         <template v-if="isEdit && (canCreate || template.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.templates.create' } : null"
-            :create-label="$t('system.templates.list.new')"
+            :create-label="$t('system.templates.list.createNew')"
           >
             <CPermissionsButton
               v-if="template.canGrant"

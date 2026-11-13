@@ -51,6 +51,7 @@ manage:
   toolbar:
     buttons:
       create: New namespace
+      createNew: Create new namespace
       new-project: New project (this instance only allows governed projects)
       permissions: Permissions
 manage-view:

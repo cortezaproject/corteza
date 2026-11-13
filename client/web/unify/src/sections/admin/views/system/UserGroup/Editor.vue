@@ -19,7 +19,7 @@
         <template v-if="isEdit && (canCreate || userGroup.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.userGroups.create' } : null"
-            :create-label="$t('system.user-groups.list.new')"
+            :create-label="$t('system.user-groups.list.createNew')"
           >
             <CPermissionsButton
               v-if="userGroup.canGrant"

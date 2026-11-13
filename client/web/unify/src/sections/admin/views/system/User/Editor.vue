@@ -19,7 +19,7 @@
         <template v-if="isEdit" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.users.create' } : null"
-            :create-label="$t('system.users.list.new')"
+            :create-label="$t('system.users.list.createNew')"
           >
             <template #start>
               <CPill v-if="userState" :tone="USER_STATE_TONE[userState]" data-testid="user-state">

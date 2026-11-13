@@ -29,7 +29,7 @@ editor:
   name:
     help: A short, human-readable name for this chatbot
     label: Name
-  new: New chatbot
+  new: Create new chatbot
   origins:
     empty: No allowed origins set. Add one above.
     help: Only these origins can load the widget. Use * to allow all.

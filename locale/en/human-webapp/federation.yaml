@@ -69,6 +69,7 @@ nodes:
       name: Name
       status: Status
       tags: ''
+    createNew: Create new federated node
     description: Other servers paired with this one, exchanging records across organisations through federation.
     filter:
       query:

@@ -36,6 +36,7 @@ build:
     message: Switching to another layout rebuilds the builder from the saved page, so the unsaved changes in the current layout will be lost. Do you want to switch anyway?
 copyOf: Copy of {title}
 createLabel: New page
+createNew: Create new page
 customTitle: Use custom title
 delete:
   cascade: Delete sub-pages

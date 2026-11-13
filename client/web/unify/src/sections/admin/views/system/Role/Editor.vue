@@ -20,7 +20,7 @@
         <template v-if="isEdit" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.roles.create' } : null"
-            :create-label="$t('system.roles.list.new')"
+            :create-label="$t('system.roles.list.createNew')"
           >
             <Button
               v-if="!role.archivedAt && role.canUpdateRole && !role.isSystem && !role.isClosed"

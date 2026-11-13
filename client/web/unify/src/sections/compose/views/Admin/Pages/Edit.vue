@@ -52,7 +52,7 @@
         <template v-if="isEdit && (namespace?.canCreatePage || page?.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="namespace?.canCreatePage ? { name: 'admin.pages.create' } : null"
-            :create-label="$t('page.createLabel')"
+            :create-label="$t('page.createNew')"
           >
             <CPermissionsButton
               v-if="page?.canGrant"

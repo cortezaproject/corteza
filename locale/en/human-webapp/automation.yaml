@@ -235,6 +235,7 @@ taq:
       name: Name
       runsAs: Runs as
       startsOn: Starts on
+    createNew: Create new TAQ
     description: 'Automations that react the moment something happens and carry out their steps on their own: Trigger Action Queries.'
     filterForm:
       query:
@@ -282,6 +283,7 @@ workflows:
       runsAs: Runs as
       startsOn: Starts on
       state: State
+    createNew: Create new workflow
     delete: Delete
     description: Visual automations built as a flow of steps, started by the triggers you set and run as the user you choose.
     export: Export

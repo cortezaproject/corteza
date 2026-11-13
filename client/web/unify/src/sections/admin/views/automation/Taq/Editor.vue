@@ -19,7 +19,7 @@
         <template v-if="isEdit && (canCreate || taq.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'automation.taq.create' } : null"
-            :create-label="$t('automation.taq.list.new')"
+            :create-label="$t('automation.taq.list.createNew')"
           >
             <CPermissionsButton
               v-if="taq.canGrant"

@@ -34,10 +34,13 @@ describe('CEditorToolbar', () => {
     expect(start.find('[data-test="state"]').exists()).toBe(true)
   })
 
-  it('draws New as a secondary text button, never a filled primary one', () => {
-    const toolbar = mountToolbar({ createTo: { name: 'things.create' }, createLabel: 'New thing' })
+  it('draws New as a secondary button, neither primary nor bare text', () => {
+    const toolbar = mountToolbar({
+      createTo: { name: 'things.create' },
+      createLabel: 'Create new thing',
+    })
     const create = toolbar.find('[data-test-id="editor-toolbar-create"]')
-    expect(create.attributes('data-p')?.split(' ')).toContain('text')
+    expect(create.attributes('data-p')?.split(' ')).not.toContain('text')
     expect(create.attributes('data-p-severity')).toBe('secondary')
   })
 

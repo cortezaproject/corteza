@@ -24,7 +24,7 @@
         <template v-if="isEdit" #toolbar>
           <CEditorToolbar
             :create-to="namespace?.canCreateChart ? { name: 'admin.charts.create' } : null"
-            :create-label="$t('chart.createLabel')"
+            :create-label="$t('chart.createNew')"
           >
             <Button
               v-if="namespace?.canExportCharts"

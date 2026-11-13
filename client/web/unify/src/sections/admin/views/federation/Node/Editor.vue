@@ -23,7 +23,7 @@
         <template v-if="isEdit && (canCreate || canGrantNode)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'federation.nodes.create' } : null"
-            :create-label="$t('federation.nodes.list.new')"
+            :create-label="$t('federation.nodes.list.createNew')"
           >
             <CPermissionsButton
               v-if="canGrantNode"

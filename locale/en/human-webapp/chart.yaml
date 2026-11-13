@@ -17,6 +17,7 @@ colorScheme:
 configure:
   reportsLabel: Reports
 createLabel: New chart
+createNew: Create new chart
 edit:
   additionalConfig:
     legend:
