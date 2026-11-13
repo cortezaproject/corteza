@@ -3991,7 +3991,7 @@ endpoints:
             - { type: uint64, name: agentID, required: true, title: Agent ID }
       - name: usage
         method: GET
-        title: List who the agent is offered to, and the chatbots, workflows, TAQs and pages that use it
+        title: List the chatbots, workflows, TAQs and pages that use the agent
         path: '/{agentID}/usage'
         parameters:
           path:

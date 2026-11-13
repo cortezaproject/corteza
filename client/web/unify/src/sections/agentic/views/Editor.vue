@@ -637,6 +637,36 @@
           </CEditorSection>
 
           <CEditorSection
+            id="inChat"
+            icon="pi pi-comments"
+            :group="$t('agent.editor.groups.run')"
+            :title="$t('agent.editor.panels.inChat')"
+            :description="$t('agent.editor.panels.inChatDescription')"
+          >
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <CInputToggleCard
+                :model-value="!agent.meta.hideReasoning"
+                :label="$t('agent.editor.showThinking.label')"
+                :description="$t('agent.editor.showThinking.help')"
+                :disabled="!canEdit"
+                class="!max-w-none"
+                data-testid="agent-show-thinking"
+                @update:model-value="on => setChatShows('hideReasoning', on)"
+              />
+
+              <CInputToggleCard
+                :model-value="!agent.meta.hideToolUsage"
+                :label="$t('agent.editor.showToolUsage.label')"
+                :description="$t('agent.editor.showToolUsage.help')"
+                :disabled="!canEdit"
+                class="!max-w-none"
+                data-testid="agent-show-tool-usage"
+                @update:model-value="on => setChatShows('hideToolUsage', on)"
+              />
+            </div>
+          </CEditorSection>
+
+          <CEditorSection
             id="deployment"
             icon="pi pi-send"
             :group="$t('agent.editor.groups.run')"
@@ -682,30 +712,8 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                <CInputToggleCard
-                  :model-value="!agent.meta.hideReasoning"
-                  :label="$t('agent.editor.showThinking.label')"
-                  :description="$t('agent.editor.showThinking.help')"
-                  :disabled="!canEdit"
-                  class="!max-w-none"
-                  data-testid="agent-show-thinking"
-                  @update:model-value="on => setChatShows('hideReasoning', on)"
-                />
-
-                <CInputToggleCard
-                  :model-value="!agent.meta.hideToolUsage"
-                  :label="$t('agent.editor.showToolUsage.label')"
-                  :description="$t('agent.editor.showToolUsage.help')"
-                  :disabled="!canEdit"
-                  class="!max-w-none"
-                  data-testid="agent-show-tool-usage"
-                  @update:model-value="on => setChatShows('hideToolUsage', on)"
-                />
-              </div>
-
               <CFormGroup
-                v-if="!isCreate"
+                v-if="!isCreate && (usageFailed || usageRows.length)"
                 :label="$t('agent.editor.deployment.label')"
                 :description="$t('agent.editor.deployment.help')"
               >
@@ -717,18 +725,6 @@
                 >
                   {{ $t('agent.editor.deployment.loadFailed') }}
                 </CNotice>
-
-                <span v-else-if="!usage" class="text-sm text-muted-color">
-                  {{ $t('general.label.loading') }}
-                </span>
-
-                <div
-                  v-else-if="!usageRows.length"
-                  class="max-w-lg rounded-border border border-surface bg-emphasis p-3 text-sm text-muted-color"
-                  data-testid="usage-empty"
-                >
-                  {{ $t('agent.editor.deployment.empty') }}
-                </div>
 
                 <ul
                   v-else
@@ -1537,31 +1533,15 @@ const pagingConversations = ref({
   page: 1,
 })
 
-// Where the agent is put in front of people: the roles that see it in their
-// sidebar, the chatbots, workflows and TAQs that call it, and the pages that
-// carry it. Null until loaded; an agent not yet created has none.
+// Where the agent is put to use: the chatbots, workflows and TAQs that call it,
+// and the pages that carry it. Null until loaded; an agent not yet created has
+// none.
 const usage = ref(null)
 const usageFailed = ref(false)
 
 // Each usage kind: its RBAC type for the chip's glyph and the editor a row
 // links to.
 const USAGE_KINDS = [
-  {
-    kind: 'offeredRole',
-    list: u => u.offer?.roles,
-    resource: 'system:role',
-    id: r => r.roleID,
-    name: r => r.name,
-    to: r => ({ name: 'system.roles.edit', params: { roleID: r.roleID } }),
-  },
-  {
-    kind: 'offeredUser',
-    list: u => u.offer?.users,
-    resource: 'system:user',
-    id: r => r.userID,
-    name: r => r.name,
-    to: r => ({ name: 'system.users.edit', params: { userID: r.userID } }),
-  },
   {
     kind: 'chatbot',
     list: 'chatbots',
@@ -1597,32 +1577,18 @@ const USAGE_KINDS = [
 ]
 
 const usageRows = computed(() => [
-  ...(usage.value?.offer?.everyone
-    ? [
-        {
-          key: 'offeredEveryone',
-          kind: 'offeredEveryone',
-          resource: 'system:role',
-          name: t('agent.editor.offer.everyone.label'),
-          scenarios: [],
-          to: null,
-        },
-      ]
-    : []),
   ...USAGE_KINDS.flatMap(k =>
-    ((typeof k.list === 'function' ? k.list(usage.value || {}) : usage.value?.[k.list]) || []).map(
-      r => {
-        const to = k.to(r)
-        return {
-          key: `${k.kind}-${k.id(r)}`,
-          kind: k.kind,
-          resource: k.resource,
-          name: k.name(r) || k.id(r),
-          scenarios: r.scenarios || [],
-          to: router.hasRoute(to.name) ? to : null,
-        }
-      },
-    ),
+    (usage.value?.[k.list] || []).map(r => {
+      const to = k.to(r)
+      return {
+        key: `${k.kind}-${k.id(r)}`,
+        kind: k.kind,
+        resource: k.resource,
+        name: k.name(r) || k.id(r),
+        scenarios: r.scenarios || [],
+        to: router.hasRoute(to.name) ? to : null,
+      }
+    }),
   ),
 ])
 

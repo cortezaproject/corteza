@@ -122,7 +122,6 @@ const agentRecord = (extra = {}) => ({
 })
 
 const emptyUsage = {
-  offer: { everyone: false, roles: [], users: [] },
   chatbots: [],
   workflows: [],
   taqs: [],
@@ -228,6 +227,7 @@ describe('Agent editor rail', () => {
       'access',
       'execution',
       'safety',
+      'inChat',
       'deployment',
     ])
     // The Run heading sits right before the first Run section.
@@ -358,6 +358,14 @@ describe('What the chat shows', () => {
     expect(guard.isDirty()).toBe(false)
   })
 
+  it('keeps both switches in the In chat section, not in Deployment', async () => {
+    const w = await mountEditor()
+    for (const id of ['thinking', 'tool-usage']) {
+      expect(w.find(`#section-inChat [data-testid="agent-show-${id}"]`).exists()).toBe(true)
+      expect(w.find(`#section-deployment [data-testid="agent-show-${id}"]`).exists()).toBe(false)
+    }
+  })
+
   it('stores each switch on its own and removes it when turned back on', async () => {
     const w = await mountEditor()
 
@@ -394,11 +402,6 @@ describe('Deployment', () => {
   it('lists every surface that uses the agent, each linking to its editor', async () => {
     const w = await mountEditor({
       usage: {
-        offer: {
-          everyone: false,
-          roles: [{ roleID: '11', name: 'Support' }],
-          users: [{ userID: '12', name: 'Ana Novak' }],
-        },
         chatbots: [{ chatbotID: '21', name: 'Website bot', scenarios: ['Returns', 'Billing'] }],
         workflows: [{ workflowID: '31', name: 'Triage' }],
         taqs: [{ taqID: '41', name: 'Nightly sweep' }],
@@ -409,47 +412,32 @@ describe('Deployment', () => {
 
     const rows = w.findAll('[data-testid="usage"] li')
     expect(rows.map(r => r.attributes('data-testid'))).toEqual([
-      'usage-offeredRole',
-      'usage-offeredUser',
       'usage-chatbot',
       'usage-workflow',
       'usage-taq',
       'usage-page',
     ])
     expect(rows.map(r => r.findComponent({ name: 'CTypeChip' }).text())).toEqual([
-      'agent.editor.deployment.kinds.offeredRole',
-      'agent.editor.deployment.kinds.offeredUser',
       'agent.editor.deployment.kinds.chatbot',
       'agent.editor.deployment.kinds.workflow',
       'agent.editor.deployment.kinds.taq',
       'agent.editor.deployment.kinds.page',
     ])
     expect(rows.map(r => r.find('a').text())).toEqual([
-      'Support',
-      'Ana Novak',
       'Website bot',
       'Triage',
       'Nightly sweep',
       'Help desk',
     ])
-    expect(JSON.parse(rows[2].find('a').attributes('data-to'))).toEqual({
+    expect(JSON.parse(rows[0].find('a').attributes('data-to'))).toEqual({
       name: 'chatbot.edit',
       params: { chatbotID: '21' },
     })
-    expect(JSON.parse(rows[5].find('a').attributes('data-to'))).toEqual({
+    expect(JSON.parse(rows[3].find('a').attributes('data-to'))).toEqual({
       name: 'admin.pages.builder',
       params: { slug: '61', pageID: '51' },
     })
-    expect(rows[2].text()).toContain('agent.editor.deployment.scenarios')
-  })
-
-  it('lists an agent offered to everyone signed in first, with no link', async () => {
-    const w = await mountEditor({
-      usage: { ...emptyUsage, offer: { everyone: true, roles: [], users: [] } },
-    })
-    const rows = w.findAll('[data-testid="usage"] li')
-    expect(rows.map(r => r.attributes('data-testid'))).toEqual(['usage-offeredEveryone'])
-    expect(rows[0].find('a').exists()).toBe(false)
+    expect(rows[0].text()).toContain('agent.editor.deployment.scenarios')
   })
 
   it('offers to everyone or to the roles and people chosen, keeping the lists across a switch', async () => {
@@ -475,17 +463,19 @@ describe('Deployment', () => {
     expect(users.vm.$attrs.modelValue).toEqual(['12'])
   })
 
-  it('says nothing uses the agent when the usage is empty', async () => {
-    const w = await mountEditor()
-    expect(w.find('[data-testid="usage-empty"]').text()).toBe('agent.editor.deployment.empty')
+  it('leaves Used by out when nothing uses the agent, whoever it is offered to', async () => {
+    const agent = agentRecord({ meta: { short: 'Helper', offer: { everyone: true } } })
+    const w = await mountEditor({ agent })
+    expect(api.agentUsage).toHaveBeenCalled()
     expect(w.find('[data-testid="usage"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('agent.editor.deployment.label')
   })
 
   it('asks for no usage while the agent is being created', async () => {
     route.params = {}
     const w = await mountEditor()
     expect(api.agentUsage).not.toHaveBeenCalled()
-    expect(w.find('[data-testid="usage-empty"]').exists()).toBe(false)
+    expect(w.find('[data-testid="usage"]').exists()).toBe(false)
   })
 })
 

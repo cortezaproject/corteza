@@ -2,12 +2,10 @@ package service
 
 import (
 	"context"
-	"strconv"
 	"strings"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
-	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/resourceref"
@@ -16,32 +14,13 @@ import (
 )
 
 type (
-	// AgentUsage is where an agent is put to use: who it is offered to and the
-	// chatbots, workflows, TAQs and pages that name it.
+	// AgentUsage is where an agent is put to use: the chatbots, workflows, TAQs
+	// and pages that name it.
 	AgentUsage struct {
-		Offer     AgentUsageOffer      `json:"offer"`
 		Chatbots  []AgentUsageChatbot  `json:"chatbots"`
 		Workflows []AgentUsageWorkflow `json:"workflows"`
 		TAQs      []AgentUsageTAQ      `json:"taqs"`
 		Pages     []AgentUsagePage     `json:"pages"`
-	}
-
-	// AgentUsageOffer is who the drawer, the Assistant app and Home offer the
-	// agent to, each role and person only where the caller may read them.
-	AgentUsageOffer struct {
-		Everyone bool             `json:"everyone"`
-		Roles    []AgentUsageRole `json:"roles"`
-		Users    []AgentUsageUser `json:"users"`
-	}
-
-	AgentUsageRole struct {
-		RoleID uint64 `json:"roleID,string"`
-		Name   string `json:"name"`
-	}
-
-	AgentUsageUser struct {
-		UserID uint64 `json:"userID,string"`
-		Name   string `json:"name"`
 	}
 
 	// AgentUsageChatbot names the chatbot's scenarios that hand off to the agent.
@@ -86,49 +65,12 @@ func (svc *agent) Usage(ctx context.Context, agentID uint64) (*AgentUsage, error
 
 func agentUsageOf(ctx context.Context, s store.Storer, ag *types.Agent, canRead usageReadCheck) (*AgentUsage, error) {
 	out := &AgentUsage{
-		Offer:     AgentUsageOffer{Everyone: ag.Meta.Offer.Everyone, Roles: []AgentUsageRole{}, Users: []AgentUsageUser{}},
 		Chatbots:  []AgentUsageChatbot{},
 		Workflows: []AgentUsageWorkflow{},
 		TAQs:      []AgentUsageTAQ{},
 		Pages:     []AgentUsagePage{},
 	}
 	refers := refersToAgent(ag)
-
-	for _, raw := range ag.Meta.Offer.Roles {
-		roleID, err := strconv.ParseUint(raw, 10, 64)
-		if err != nil || roleID == 0 {
-			continue
-		}
-		r, err := store.LookupRoleByID(ctx, s, roleID)
-		if errors.IsNotFound(err) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		if r.DeletedAt != nil || !canRead(ctx, r) {
-			continue
-		}
-		out.Offer.Roles = append(out.Offer.Roles, AgentUsageRole{RoleID: r.ID, Name: firstNonEmpty(r.Name, r.Handle)})
-	}
-
-	for _, raw := range ag.Meta.Offer.Users {
-		userID, err := strconv.ParseUint(raw, 10, 64)
-		if err != nil || userID == 0 {
-			continue
-		}
-		u, err := store.LookupUserByID(ctx, s, userID)
-		if errors.IsNotFound(err) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		if u.DeletedAt != nil || !canRead(ctx, u) {
-			continue
-		}
-		out.Offer.Users = append(out.Offer.Users, AgentUsageUser{UserID: u.ID, Name: firstNonEmpty(u.Name, u.Handle, u.Email)})
-	}
 
 	cc, _, err := store.SearchChatbots(ctx, s, types.ChatbotFilter{ProjectID: ag.ProjectID})
 	if err != nil {

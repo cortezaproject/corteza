@@ -99,6 +99,8 @@ editor:
     deploymentDescription: Who is offered the agent, and everything in {'@'}Human that calls it.
     execution: Model & limits
     executionDescription: The LLM provider and model the agent runs on, with its temperature, conversation budget, response limit, iteration cap and timeout.
+    inChat: In chat
+    inChatDescription: What the chat shows people while the agent works.
     instructions: Instructions
     instructionsDescription: What people are told the agent does, the system prompt it runs on, the rules added to that prompt and the platform rules {'@'}Human adds.
     knowledgeBase: Knowledge
@@ -144,13 +146,9 @@ editor:
   safety:
     pending: Runtime checks that apply to this agent, set under Govern › Runtime enforcement in its project, will be listed here.
   deployment:
-    empty: Nothing uses this agent yet.
     help: Every place in {'@'}Human that puts this agent in front of people or calls it. Read only; change each in its own editor.
     kinds:
       chatbot: Chatbot
-      offeredEveryone: Offered to
-      offeredRole: Offered to
-      offeredUser: Offered to
       page: Page
       taq: TAQ
       workflow: Workflow

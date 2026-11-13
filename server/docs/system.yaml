@@ -663,7 +663,7 @@ paths:
     /system/agents/{agentID}/usage:
         get:
             operationId: agent.usage
-            summary: List who the agent is offered to, and the chatbots, workflows, TAQs and pages that use it
+            summary: List the chatbots, workflows, TAQs and pages that use the agent
             tags:
                 - Agents
             parameters:

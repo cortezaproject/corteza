@@ -15,7 +15,7 @@ import (
 )
 
 // TL;DR: an agent's usage lists every chatbot scenario, workflow step, TAQ,
-// page and sidebar role that names it, by ID or by handle, and only those the
+// and page that names it, by ID or by handle, and only those the
 // caller may read.
 // Example: a workflow whose agentRun step names the agent "triage" by handle
 // is listed beside one naming it by ID; a chatbot handing off to another
@@ -26,11 +26,6 @@ func TestAgentUsage(t *testing.T) {
 	ag := &types.Agent{ID: nextID(), Handle: "triage", CreatedAt: *now()}
 	other := &types.Agent{ID: nextID(), Handle: "other", CreatedAt: *now()}
 	require.NoError(t, store.CreateAgent(ctx, s, ag, other))
-
-	role := &types.Role{ID: nextID(), Name: "Support", Handle: "support", CreatedAt: *now()}
-	hidden := &types.Role{ID: nextID(), Name: "Secret", Handle: "secret", CreatedAt: *now()}
-	require.NoError(t, store.CreateRole(ctx, s, role, hidden))
-	ag.Meta.Offer.Roles = []string{strconv.FormatUint(role.ID, 10), strconv.FormatUint(hidden.ID, 10), "not-an-id"}
 
 	desk := &types.Chatbot{ID: nextID(), Name: "Help desk", Handle: "desk", CreatedAt: *now(), Scenarios: types.ChatbotScenarios{
 		{ID: "s1", Name: "Ask", Type: "conversation", AgentID: ag.ID},
@@ -59,13 +54,10 @@ func TestAgentUsage(t *testing.T) {
 	}}
 	require.NoError(t, store.CreateComposePage(ctx, s, page))
 
-	readable := func(_ context.Context, res rbac.Resource) bool {
-		return res.RbacResource() != hidden.RbacResource()
-	}
+	readable := func(context.Context, rbac.Resource) bool { return true }
 	u, err := agentUsageOf(ctx, s, ag, readable)
 	require.NoError(t, err)
 
-	require.Equal(t, []AgentUsageRole{{RoleID: role.ID, Name: "Support"}}, u.Offer.Roles)
 	require.Equal(t, []AgentUsageChatbot{{ChatbotID: desk.ID, Name: "Help desk", Scenarios: []string{"Ask", "s3"}}}, u.Chatbots)
 	require.ElementsMatch(t, []AgentUsageWorkflow{{WorkflowID: byID.ID, Name: "By ID"}, {WorkflowID: byHandle.ID, Name: "by_handle"}}, u.Workflows)
 	require.Equal(t, []AgentUsageTAQ{{TAQID: taq.ID, Name: "Score"}}, u.TAQs)
@@ -74,7 +66,6 @@ func TestAgentUsage(t *testing.T) {
 	t.Run("an unreadable item is skipped, not an error", func(t *testing.T) {
 		u, err := agentUsageOf(ctx, s, ag, func(context.Context, rbac.Resource) bool { return false })
 		require.NoError(t, err)
-		require.Empty(t, u.Offer.Roles)
 		require.Empty(t, u.Chatbots)
 		require.Empty(t, u.Workflows)
 		require.Empty(t, u.TAQs)
@@ -86,7 +77,7 @@ func TestAgentUsage(t *testing.T) {
 		require.NoError(t, err)
 		b, err := json.Marshal(u)
 		require.NoError(t, err)
-		require.JSONEq(t, `{"offer":{"everyone":false,"roles":[],"users":[]},"chatbots":[],"workflows":[],"taqs":[],"pages":[]}`, string(b))
+		require.JSONEq(t, `{"chatbots":[],"workflows":[],"taqs":[],"pages":[]}`, string(b))
 	})
 
 	t.Run("a project agent is looked for in its project only", func(t *testing.T) {
