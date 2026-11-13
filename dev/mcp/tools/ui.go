@@ -82,7 +82,10 @@ func registerUIVerify(reg *mcpkit.Registry, root string) {
 			mcp.WithString("steps", mcp.Description(
 				"JSON array of interactions, run in order, e.g. "+
 					`[{"action":"click","selector":"button:has-text('Add')"}]. `+
-					"action is 'click' or 'fill'; fill takes a value. Selectors are playwright selectors, so "+
+					"action is 'click', 'fill' or 'wait'; fill takes a value. wait holds the run until its "+
+					"selector is visible, or for value milliseconds when it has no selector — at most 15 s "+
+					"either way — so a block still loading is not mistaken for a broken one. "+
+					"Selectors are playwright selectors, so "+
 					"text matching works. The run stops at the first step that fails and reports why.")),
 			mcp.WithNumber("width", mcp.Description(
 				"Browser window width in pixels, 200-8000. Defaults to 1440; layout faults that only "+

@@ -246,10 +246,18 @@ try {
     )
 
   for (const step of input.steps || []) {
-    const target = page.locator(step.selector).first()
+    const target = step.selector ? page.locator(step.selector).first() : null
 
     try {
-      if (step.action === 'fill') {
+      if (step.action === 'wait') {
+        // A wait holds the run until the selector shows, or for value ms when
+        // there is none; either way at most 15 s.
+        const ms = Math.min(Number(step.value) || 15000, 15000)
+        if (target) await target.waitFor({ state: 'visible', timeout: ms })
+        else await page.waitForTimeout(ms)
+      } else if (!target) {
+        throw new Error(`a ${step.action || 'click'} step needs a selector`)
+      } else if (step.action === 'fill') {
         await target.fill(step.value ?? '', { timeout: 10000 })
       } else {
         await target.click({ timeout: 10000 })
