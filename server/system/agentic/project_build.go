@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/crusttech/human/server/system/agentic/policy"
 	"github.com/crusttech/human/server/system/agentic/skills"
+	"net/url"
 	"slices"
 	"sort"
 	"strconv"
@@ -18,6 +19,7 @@ import (
 	"github.com/crusttech/human/server/pkg/actionlog"
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/pkg/weburl"
 	"github.com/crusttech/human/server/system/agentic/projectlink"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -90,13 +92,31 @@ type buildSource struct {
 // kind, which is confined by its namespace alone; byRef resolves the reference
 // arguments that name a resource of another kind.
 // chainNote and chainProjectID, when set, replace the role wording of a write
-// every version takes.
+// every version takes. link, when set, is the project console's screen for the
+// kind, which the variant's result links to in place of the source's own.
 type buildKind struct {
 	resolve        buildRef
 	byRef          map[string]buildRef
 	sources        []buildSource
 	chainNote      string
 	chainProjectID string
+	link           *consoleLink
+}
+
+// consoleLink is where the project console shows a kind: section is its
+// stage and section, e.g. "build/roles"; key the result field it replaces;
+// query the parameter that opens one item there, carrying the result's idField,
+// and none when the screen opens no item from a link.
+type consoleLink struct {
+	section, key, query, idField string
+}
+
+func sectionLink(section string) *consoleLink {
+	return &consoleLink{section: section, key: "url"}
+}
+
+func panelLink(section, idField string) *consoleLink {
+	return &consoleLink{section: section, key: "url", query: "panel", idField: idField}
 }
 
 func src(name string, refs ...string) buildSource { return buildSource{name: name, refs: refs} }
@@ -134,16 +154,16 @@ func without(s buildSource, args ...string) buildSource {
 // as it is), and permissions (a rule's resource can name anything on the
 // instance).
 var projectBuildKinds = []buildKind{
-	{sources: []buildSource{
+	{link: panelLink("build/dataLayer", "moduleID"), sources: []buildSource{
 		src("compose_module_lookup"), src("compose_module_create"), src("compose_module_update"),
 		src("compose_module_delete"), src("compose_module_undelete"),
 	}},
-	{sources: []buildSource{
+	{link: &consoleLink{section: "build/pages", key: "editUrl", query: "page", idField: "pageID"}, sources: []buildSource{
 		src("compose_page_lookup"), src("compose_page_create"), src("compose_page_update"),
 		src("compose_page_delete"), src("compose_page_undelete"), src("compose_page_reorder"),
 		src("compose_page_remove_blocks"),
 	}},
-	{sources: []buildSource{
+	{link: &consoleLink{section: "build/pages", key: "url", query: "page", idField: "pageID"}, sources: []buildSource{
 		src("compose_page_layout_lookup"), src("compose_page_layout_create"),
 		src("compose_page_layout_update"), src("compose_page_layout_delete"),
 	}},
@@ -160,24 +180,24 @@ var projectBuildKinds = []buildKind{
 		dataSrc("compose_record_create"), dataSrc("compose_record_update"), dataSrc("compose_record_delete"),
 		dataSrc("compose_record_undelete"),
 	}},
-	{resolve: agentInProject, sources: []buildSource{
+	{resolve: agentInProject, link: sectionLink("build/agents"), sources: []buildSource{
 		src("system_agent_lookup", "agent"), src("system_agent_create"), src("system_agent_update", "agent"),
 		src("system_agent_delete", "agent"), src("system_agent_undelete", "agent"),
 		runSrc("system_agent_exec", "agent"),
 	}},
-	{resolve: chatbotInProject, sources: []buildSource{
+	{resolve: chatbotInProject, link: sectionLink("build/chatbots"), sources: []buildSource{
 		src("system_chatbot_lookup", "chatbot"), src("system_chatbot_create"),
 		src("system_chatbot_update", "chatbot"), src("system_chatbot_delete", "chatbot"),
 		src("system_chatbot_undelete", "chatbot"), src("system_chatbot_regenerate_key", "chatbot"),
 	}},
-	{resolve: applicationInProject, sources: []buildSource{
+	{resolve: applicationInProject, link: panelLink("build/customApp", "applicationID"), sources: []buildSource{
 		src("system_application_lookup", "application"), src("system_application_create"),
 		src("system_application_update", "application"), src("system_application_delete", "application"),
 		src("system_application_undelete", "application"),
 		src("system_application_source_get", "application"), src("system_application_source_set", "application"),
 		src("system_application_public_set", "application"), src("system_application_public_check", "application"),
 	}},
-	{resolve: roleInProject, byRef: map[string]buildRef{"userGroup": userGroupInProject}, sources: []buildSource{
+	{resolve: roleInProject, link: panelLink("build/roles", "roleID"), byRef: map[string]buildRef{"userGroup": userGroupInProject}, sources: []buildSource{
 		src("system_role_lookup", "role"), noted(src("system_role_create"), roleCreateNote),
 		src("system_role_update", "role"), noted(src("system_role_delete", "role"), roleDeleteNote),
 		src("system_role_undelete", "role"),
@@ -186,26 +206,26 @@ var projectBuildKinds = []buildKind{
 		without(noted(chainSrc("system_role_member_add", "role", "userGroup"), roleMemberAddNote), "user"),
 		chainSrc("system_role_member_remove", "role", "userGroup"), src("system_role_clone_rules", "role", "targetRole"),
 	}},
-	{resolve: userGroupInProject, chainNote: userGroupChainNote, chainProjectID: userGroupProjectID, sources: []buildSource{
+	{resolve: userGroupInProject, link: panelLink("build/userGroups", "userGroupID"), chainNote: userGroupChainNote, chainProjectID: userGroupProjectID, sources: []buildSource{
 		src("system_user_group_lookup", "userGroup"),
 		noted(chainSrc("system_user_group_create"), userGroupCreateNote),
 		chainSrc("system_user_group_update", "userGroup"), chainSrc("system_user_group_delete", "userGroup"),
 		chainSrc("system_user_group_undelete", "userGroup"), src("system_user_group_member_list", "userGroup"),
 		noted(chainSrc("system_user_group_member_add", "userGroup"), userGroupMemberAddNote),
 	}},
-	{resolve: taqInProject, sources: []buildSource{
+	{resolve: taqInProject, link: sectionLink("build/automations"), sources: []buildSource{
 		src("automation_taq_lookup", "taq"), src("automation_taq_create"), src("automation_taq_update", "taq"),
 		src("automation_taq_delete", "taq", "taqID"), src("automation_taq_undelete", "taq"),
 		runSrc("automation_taq_exec", "taq"), src("automation_taq_executions", "taq"),
 		src("automation_taq_execution_trace", "taq"), src("automation_taq_script_test"),
 	}},
-	{resolve: workflowInProject, sources: []buildSource{
+	{resolve: workflowInProject, link: sectionLink("build/automations"), sources: []buildSource{
 		src("automation_workflow_lookup", "workflow"), src("automation_workflow_create"),
 		src("automation_workflow_update", "workflow"), src("automation_workflow_delete", "workflow"),
 		src("automation_workflow_undelete", "workflow"), runSrc("automation_workflow_exec", "workflow"),
 		src("automation_workflow_executions", "workflow"), src("automation_workflow_execution_trace", "workflow"),
 	}},
-	{resolve: triggerInProject, byRef: map[string]buildRef{"workflow": workflowInProject}, sources: []buildSource{
+	{resolve: triggerInProject, link: sectionLink("build/automations"), byRef: map[string]buildRef{"workflow": workflowInProject}, sources: []buildSource{
 		src("automation_trigger_lookup", "trigger", "triggerID", "workflow"), src("automation_trigger_create", "workflow"),
 		src("automation_trigger_update", "trigger", "triggerID", "workflow"),
 		src("automation_trigger_delete", "trigger", "triggerID"), src("automation_trigger_undelete", "trigger"),
@@ -514,6 +534,9 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, k buildKi
 		req.Params.Name = c.tool.Name
 		req.Params.Arguments = fwd
 		res, err := projectNamedResult(c.handler(ctx, req))
+		if err == nil {
+			res = withConsoleLink(res, p.ID, k.link)
+		}
 		if err == nil && write && !s.run && reviewsImpact(s.name) {
 			res = withImpactReview(res)
 		}
@@ -647,6 +670,40 @@ func projectNamedResult(res *mcp.CallToolResult, err error) (*mcp.CallToolResult
 		}
 	}
 	return res, nil
+}
+
+// withConsoleLink points a result's link at the project console's screen for
+// its kind, opening the item there when the screen can. A result without the
+// link, or a kind with no screen, is left as the source returned it.
+func withConsoleLink(res *mcp.CallToolResult, projectID uint64, l *consoleLink) *mcp.CallToolResult {
+	if res == nil || l == nil {
+		return res
+	}
+	for i, c := range res.Content {
+		tc, ok := c.(mcp.TextContent)
+		if !ok {
+			continue
+		}
+		var obj map[string]json.RawMessage
+		if json.Unmarshal([]byte(tc.Text), &obj) != nil {
+			continue
+		}
+		if _, ok := obj[l.key]; !ok {
+			continue
+		}
+		stage, section, _ := strings.Cut(l.section, "/")
+		link := weburl.ProjectStage(projectID, stage) + "/" + section
+		var id string
+		if l.query != "" && json.Unmarshal(obj[l.idField], &id) == nil && id != "" && id != "0" {
+			link += "?" + l.query + "=" + url.QueryEscape(id)
+		}
+		obj[l.key], _ = json.Marshal(link)
+		if out, err := json.Marshal(obj); err == nil {
+			tc.Text = string(out)
+			res.Content[i] = tc
+		}
+	}
+	return res
 }
 
 // renamedErr is an error whose message names the project tools; it unwraps to

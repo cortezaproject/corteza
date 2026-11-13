@@ -2,6 +2,7 @@ package agentic
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/pkg/weburl"
 	"github.com/crusttech/human/server/system/agentic/projectlink"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -533,4 +535,44 @@ func TestProjectBuildMakesAUserGroupOnAnyVersion(t *testing.T) {
 	_, err := callVariant(h, map[string]any{"projectID": "12", "handle": "crew"})
 	require.NoError(t, err, "a project's groups are shared by every version")
 	assert.Equal(t, uint64(12), got.project, "the group handler stamps the project it finds on the context")
+}
+
+func TestProjectBuildLinksToTheProjectsScreen(t *testing.T) {
+	withProjects(t, draftProject)
+	source := mcp.NewTool("system_role_create", mcp.WithDescription("Stub a thing for the test. More."), hmcp.WithRisk(hmcp.RiskWrite))
+	source.InputSchema.Properties = map[string]any{"handle": map[string]any{"type": "string"}}
+	c := capturedTool{tool: source, handler: func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		return toolkit.JSONResultWith(map[string]string{"roleID": "5"}, map[string]string{"url": "http://x/admin/system/roles/5"})
+	}}
+	call := func(link *consoleLink) map[string]any {
+		k := buildKind{resolve: ownedRefs(nil, nil), link: link}
+		res, err := callVariant(projectBuildHandler(projectBuildTool(source, true), c, src("system_role_create"), k), map[string]any{"projectID": "11", "handle": "x"})
+		require.NoError(t, err)
+		var out map[string]any
+		require.NoError(t, json.Unmarshal([]byte(res.Content[0].(mcp.TextContent).Text), &out))
+		return out
+	}
+
+	assert.Equal(t, weburl.ProjectStage(11, "build")+"/roles?panel=5", call(panelLink("build/roles", "roleID"))["url"], "opens the item in the project")
+	assert.Equal(t, weburl.ProjectStage(11, "build")+"/agents", call(sectionLink("build/agents"))["url"], "a screen that opens no item by link")
+	assert.Equal(t, "http://x/admin/system/roles/5", call(nil)["url"], "a kind with no project screen keeps the source's link")
+}
+
+func TestProjectBuildKindsWithAProjectScreenLinkThere(t *testing.T) {
+	want := map[string]string{
+		"system_role_create": "build/roles", "system_user_group_create": "build/userGroups",
+		"system_application_create": "build/customApp", "compose_module_create": "build/dataLayer",
+		"compose_page_create": "build/pages", "system_agent_create": "build/agents",
+		"system_chatbot_create": "build/chatbots", "automation_workflow_create": "build/automations",
+	}
+	for _, k := range projectBuildKinds {
+		for _, s := range k.sources {
+			if section, ok := want[s.name]; ok {
+				require.NotNil(t, k.link, s.name)
+				assert.Equal(t, section, k.link.section, s.name)
+				delete(want, s.name)
+			}
+		}
+	}
+	assert.Empty(t, want)
 }
