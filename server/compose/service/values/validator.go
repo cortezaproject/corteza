@@ -94,7 +94,7 @@ func makeDuplicateValueErr(ctx context.Context, field *types.ModuleField, value 
 		// The message carries a {{value}} placeholder that is filled from here,
 		// as its in-set sibling does; without it the reader is shown the
 		// placeholder and never learns which value was taken.
-		Meta:    map[string]interface{}{"field": field.Name, "value": value, "recordID": recordID},
+		Meta:    map[string]interface{}{"field": field.Name, "value": value, "recordID": strconv.FormatUint(recordID, 10)},
 		Message: ls.T(ctx, "compose", "record-field.errors.duplicateValue"),
 	}
 }

@@ -389,7 +389,7 @@ func Test_validator_duplicateValueErrorCarriesTheValue(t *testing.T) {
 	req.NotNil(out)
 	req.Equal("duplicateValue", out.Set[0].Kind)
 	req.Equal("taken", out.Set[0].Meta["value"])
-	req.Equal(uint64(7), out.Set[0].Meta["recordID"])
+	req.Equal("7", out.Set[0].Meta["recordID"])
 }
 func Test_validator_requiredBoolAcceptsFalse(t *testing.T) {
 	var (
