@@ -121,6 +121,7 @@
                 :aria-label="$t('system.templates.editor.content.preview.pdf.documentSize')"
                 :options="PAGE_SIZES"
                 size="small"
+                class="!w-auto"
                 data-test-id="template-preview-page-size"
               />
               <CSegmented
@@ -131,11 +132,13 @@
               />
               <CInputSelect
                 v-model="marginChoice"
+                v-tooltip.bottom="$t('system.templates.editor.content.preview.pdf.margin')"
                 :aria-label="$t('system.templates.editor.content.preview.pdf.margin')"
                 :options="marginOptions"
                 option-label="label"
                 option-value="value"
                 size="small"
+                class="!w-auto"
                 data-test-id="template-preview-margin"
               >
                 <template #value="{ value }">
@@ -163,12 +166,14 @@
               />
               <CInputSelect
                 v-model="scaleChoice"
+                v-tooltip.bottom="$t('system.templates.editor.content.preview.pdf.contentScale')"
                 :aria-label="$t('system.templates.editor.content.preview.pdf.contentScale')"
                 :options="scaleOptions"
                 option-label="label"
                 option-value="value"
                 scroll-height="24rem"
                 size="small"
+                class="!w-auto"
                 data-test-id="template-preview-scale"
               >
                 <template #value="{ value }">

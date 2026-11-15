@@ -95,6 +95,21 @@ describe('CTemplatePreview PDF page controls', () => {
     vi.useRealTimers()
   })
 
+  // CInputSelect fills its container by default; in the toolbar each select
+  // keeps its own width so the page controls share one row.
+  it('keeps each page control select to its own width', async () => {
+    const wrapper = mountPreview()
+    await settle()
+
+    for (const id of [
+      'template-preview-page-size',
+      'template-preview-margin',
+      'template-preview-scale',
+    ]) {
+      expect(byTestId(wrapper, 'CInputSelect', id).classes()).toContain('!w-auto')
+    }
+  })
+
   it('offers margin and scale presets, with no number fields by default', async () => {
     const wrapper = mountPreview()
     await settle()

@@ -1492,11 +1492,11 @@ templates:
             normal: Normal
             wide: Wide
           marginSuffix: ' in'
-          marginValue: 'Margin: {name}'
+          marginValue: '{name}'
           orientation: Orientation
           portrait: Portrait
-          scaleCustomValue: 'Scale: Custom'
-          scaleValue: 'Scale: {value}%'
+          scaleCustomValue: Custom
+          scaleValue: '{value}%'
         rendering: Rendering the preview…
         title: Live preview
         toolbar:
