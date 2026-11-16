@@ -76,6 +76,14 @@ A count built from `goqu.Case().When(cond, 1).Else(0)` fails on Postgres with `p
 
 ## RBAC and auth
 
+### A sign-in form posts at most `maxPostFields` fields
+
+`server/auth/handlers` refuses a POST with more fields than `maxPostFields` (CSRF token included) as `413 submitted form is too large`, before any handler runs; the browser shows a bare error page and nothing is saved. A field added to a sign-in template counts against it; `Test_authFormsFitTheFieldCap` reads every template and fails first.
+
+### Sign-in templates reach a running server only through a Go rebuild
+
+The dev server serves `server/auth/assets/templates` embedded in its binary, and the watcher rebuilds only when a `.go` file's content changes; `touch` does nothing. A template-only edit stays invisible to a live check until some Go file changes, so a teeth check that removes template code passes against the old page. Change a Go file with it (and put both back), then wait for `curl` to serve the change before believing a result.
+
 ### Sessions and the FE user are snapshots
 
 The auth server gob-serialises the whole `types.User` into `auth_sessions.data` at login, so flag and role changes apply only after re-login (`delete from auth_sessions where rel_user = <id>`). `$Auth.user` (`lib/vue/src/plugins/auth.ts`) comes from the OAuth token response, and a user update replaces meta wholesale, so a meta field not in the token is wiped by an FE save; add it in `auth/handlers/handle_oauth2.go` and both mappings in `auth.ts`. `/auth/oauth2/info` returns the JWT's claims only (no name, email, language). Tokens from `TokenIssuer.Issue` (impersonation, tests) cannot be refreshed. Tokens need `scope=profile api`.
