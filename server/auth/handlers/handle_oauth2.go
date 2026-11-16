@@ -520,8 +520,12 @@ func (h *AuthHandlers) handleTokenRequest(req *request.AuthReq, client *types.Au
 		response["avatarID"] = strconv.FormatUint(user.Meta.AvatarID, 10)
 	}
 
+	// The language in force, and the one the user picked: empty when it is the
+	// browser's
+	response["language_setting"] = ""
 	if h.Locale.HasLanguage(locale.MakeTag(user.Meta.PreferredLanguage)) {
 		response["preferred_language"] = user.Meta.PreferredLanguage
+		response["language_setting"] = user.Meta.PreferredLanguage
 	} else {
 		response["preferred_language"] = locale.GetAcceptLanguageFromContext(req.Context()).String()
 	}
@@ -534,6 +538,7 @@ func (h *AuthHandlers) handleTokenRequest(req *request.AuthReq, client *types.Au
 
 	//include user's theme
 	response["theme"] = user.Meta.Theme
+	response["text_direction"] = user.Meta.TextDirection
 
 	if user.Meta.HomeApplicationID != 0 {
 		response["home_application_id"] = strconv.FormatUint(user.Meta.HomeApplicationID, 10)

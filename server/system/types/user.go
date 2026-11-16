@@ -51,8 +51,11 @@ type (
 		AvatarColor   string `json:"avatarColor,omitempty"`
 		AvatarBgColor string `json:"avatarBgColor,omitempty"`
 
+		// Empty for each means the system's: the browser's language, the
+		// operating system's colour scheme, the system locale's direction
 		PreferredLanguage string `json:"preferredLanguage"`
 		Theme             string `json:"theme"`
+		TextDirection     string `json:"textDirection,omitempty"`
 
 		// Opts the user out of emails about comments that mention them
 		MentionEmailsOff bool `json:"mentionEmailsOff,omitempty"`
@@ -235,6 +238,7 @@ func (meta *UserMeta) KeepUnsent(stored *UserMeta) {
 	keep("avatarBgColor", func() { meta.AvatarBgColor = stored.AvatarBgColor })
 	keep("preferredLanguage", func() { meta.PreferredLanguage = stored.PreferredLanguage })
 	keep("theme", func() { meta.Theme = stored.Theme })
+	keep("textDirection", func() { meta.TextDirection = stored.TextDirection })
 	keep("mentionEmailsOff", func() { meta.MentionEmailsOff = stored.MentionEmailsOff })
 	keep("homeApplicationID", func() { meta.HomeApplicationID = stored.HomeApplicationID })
 	keep("onboarding", func() { meta.Onboarding = stored.Onboarding })

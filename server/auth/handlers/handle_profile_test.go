@@ -54,6 +54,8 @@ func Test_profileForm(t *testing.T) {
 		"name":              user.Name,
 		"avatarUrl":         avatarUrl,
 		"preferredLanguage": user.Meta.PreferredLanguage,
+		"theme":             "",
+		"textDirection":     "",
 		"initials":          service.UserInitials(user),
 		"initialTextColor":  user.Meta.AvatarColor,
 		"initialBgColor":    user.Meta.AvatarBgColor,
@@ -119,15 +121,18 @@ func Test_profileFormProc(t *testing.T) {
 			alerts: []request.Alert{{Type: "danger", Text: "profile.alerts.profile-update-fail", Html: ""}},
 			link:   GetLinks().Profile,
 			payload: map[string]string{
-				"email":            "mockuser@example.tld",
-				"error":            "invalid ID",
-				"handle":           "handle",
-				"name":             "name",
-				"initialBgColor":   "",
-				"initialTextColor": "",
-				"initials":         "NA",
-				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
-				"mentionEmails":    "1",
+				"email":             "mockuser@example.tld",
+				"error":             "invalid ID",
+				"handle":            "handle",
+				"name":              "name",
+				"initialBgColor":    "",
+				"initialTextColor":  "",
+				"initials":          "NA",
+				"avatarUrl":         "//system/attachment/avatar/0/original/avatar",
+				"mentionEmails":     "1",
+				"preferredLanguage": "",
+				"theme":             "",
+				"textDirection":     "",
 			},
 			fn: func(_ *settings.Settings) {
 				req.PostForm.Add("handle", "handle")
@@ -152,15 +157,18 @@ func Test_profileFormProc(t *testing.T) {
 			alerts: []request.Alert{{Type: "danger", Text: "profile.alerts.profile-update-fail", Html: ""}},
 			link:   GetLinks().Profile,
 			payload: map[string]string{
-				"email":            "mockuser@example.tld",
-				"error":            "invalid handle",
-				"handle":           "handle",
-				"name":             "name",
-				"initialBgColor":   "",
-				"initialTextColor": "",
-				"initials":         "NA",
-				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
-				"mentionEmails":    "1",
+				"email":             "mockuser@example.tld",
+				"error":             "invalid handle",
+				"handle":            "handle",
+				"name":              "name",
+				"initialBgColor":    "",
+				"initialTextColor":  "",
+				"initials":          "NA",
+				"avatarUrl":         "//system/attachment/avatar/0/original/avatar",
+				"mentionEmails":     "1",
+				"preferredLanguage": "",
+				"theme":             "",
+				"textDirection":     "",
 			},
 			fn: func(_ *settings.Settings) {
 				req.PostForm.Add("handle", "handle")
@@ -185,15 +193,18 @@ func Test_profileFormProc(t *testing.T) {
 			alerts: []request.Alert{{Type: "danger", Text: "profile.alerts.profile-update-fail", Html: ""}},
 			link:   GetLinks().Profile,
 			payload: map[string]string{
-				"email":            "mockuser@example.tld",
-				"error":            "invalid email",
-				"handle":           "handle",
-				"name":             "name",
-				"initialBgColor":   "",
-				"initialTextColor": "",
-				"initials":         "NA",
-				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
-				"mentionEmails":    "1",
+				"email":             "mockuser@example.tld",
+				"error":             "invalid email",
+				"handle":            "handle",
+				"name":              "name",
+				"initialBgColor":    "",
+				"initialTextColor":  "",
+				"initials":          "NA",
+				"avatarUrl":         "//system/attachment/avatar/0/original/avatar",
+				"mentionEmails":     "1",
+				"preferredLanguage": "",
+				"theme":             "",
+				"textDirection":     "",
 			},
 			fn: func(_ *settings.Settings) {
 				req.PostForm.Add("handle", "handle")
@@ -218,15 +229,18 @@ func Test_profileFormProc(t *testing.T) {
 			alerts: []request.Alert{{Type: "danger", Text: "profile.alerts.profile-update-fail", Html: ""}},
 			link:   GetLinks().Profile,
 			payload: map[string]string{
-				"email":            "mockuser@example.tld",
-				"error":            "handle not unique",
-				"handle":           "handle",
-				"name":             "name",
-				"initialBgColor":   "",
-				"initialTextColor": "",
-				"initials":         "NA",
-				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
-				"mentionEmails":    "1",
+				"email":             "mockuser@example.tld",
+				"error":             "handle not unique",
+				"handle":            "handle",
+				"name":              "name",
+				"initialBgColor":    "",
+				"initialTextColor":  "",
+				"initials":          "NA",
+				"avatarUrl":         "//system/attachment/avatar/0/original/avatar",
+				"mentionEmails":     "1",
+				"preferredLanguage": "",
+				"theme":             "",
+				"textDirection":     "",
 			},
 			fn: func(_ *settings.Settings) {
 				req.PostForm.Add("handle", "handle")
@@ -251,15 +265,18 @@ func Test_profileFormProc(t *testing.T) {
 			alerts: []request.Alert{{Type: "danger", Text: "profile.alerts.profile-update-fail", Html: ""}},
 			link:   GetLinks().Profile,
 			payload: map[string]string{
-				"email":            "mockuser@example.tld",
-				"error":            "not allowed to update this user",
-				"handle":           "handle",
-				"name":             "name",
-				"initialBgColor":   "",
-				"initialTextColor": "",
-				"initials":         "NA",
-				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
-				"mentionEmails":    "1",
+				"email":             "mockuser@example.tld",
+				"error":             "not allowed to update this user",
+				"handle":            "handle",
+				"name":              "name",
+				"initialBgColor":    "",
+				"initialTextColor":  "",
+				"initials":          "NA",
+				"avatarUrl":         "//system/attachment/avatar/0/original/avatar",
+				"mentionEmails":     "1",
+				"preferredLanguage": "",
+				"theme":             "",
+				"textDirection":     "",
 			},
 			fn: func(_ *settings.Settings) {
 				req.PostForm.Add("handle", "handle")
@@ -350,6 +367,83 @@ func Test_profileFormProcMentionEmails(t *testing.T) {
 			require.Equal(t, c.wantOff, saved.Meta.MentionEmailsOff)
 		})
 	}
+}
+
+// TL;DR: the profile form saves theme, language and text direction, an empty
+// value putting each back to the system's, and leaves them alone when the form
+// did not show them.
+func Test_profileFormProcDisplay(t *testing.T) {
+	start := types.UserMeta{Theme: "light", PreferredLanguage: "de", TextDirection: "ltr"}
+
+	cases := []struct {
+		name string
+		form url.Values
+		want types.UserMeta
+	}{
+		{
+			"picked",
+			url.Values{"displayShown": {"1"}, "theme": {"dark"}, "preferredLanguage": {"sl"}, "textDirection": {"rtl"}},
+			types.UserMeta{Theme: "dark", PreferredLanguage: "sl", TextDirection: "rtl"},
+		},
+		{
+			"back to the system's",
+			url.Values{"displayShown": {"1"}, "theme": {""}, "preferredLanguage": {""}, "textDirection": {""}},
+			types.UserMeta{},
+		},
+		{
+			"unknown values read as the system's",
+			url.Values{"displayShown": {"1"}, "theme": {"purple"}, "textDirection": {"up"}},
+			types.UserMeta{},
+		},
+		{"not on the form", url.Values{}, start},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var saved *types.User
+			userSvc := &userServiceMocked{
+				update: func(_ context.Context, u *types.User) (*types.User, error) {
+					saved = u
+					return u, nil
+				},
+				findByAny: func(_ context.Context, i interface{}) (*types.User, error) {
+					u := makeMockUser()
+					u.ID = i.(uint64)
+					m := start
+					u.Meta = &m
+					return u, nil
+				},
+			}
+
+			form := url.Values{"handle": {"handle"}, "name": {"name"}}
+			for k, v := range c.form {
+				form[k] = v
+			}
+
+			h := prepareClientAuthHandlers(&authServiceMocked{}, &settings.Settings{})
+			h.UserService = userSvc
+			_ = h.profileProc(prepareClientAuthReq(h, &http.Request{PostForm: form}, makeMockUser()))
+
+			require.NotNil(t, saved)
+			require.Equal(t, c.want.Theme, saved.Meta.Theme)
+			require.Equal(t, c.want.PreferredLanguage, saved.Meta.PreferredLanguage)
+			require.Equal(t, c.want.TextDirection, saved.Meta.TextDirection)
+		})
+	}
+}
+
+// TL;DR: a page is drawn in the user's light or dark theme and direction, and
+// in the system's wherever the user picked neither.
+func Test_pageThemeAndDirection(t *testing.T) {
+	require.Equal(t, "dark", pageTheme("dark"))
+	require.Equal(t, "light", pageTheme("light"))
+	require.Equal(t, "system", pageTheme(""))
+	require.Equal(t, "system", pageTheme("system"))
+
+	require.Equal(t, "rtl", pageDirection("rtl"))
+	require.Equal(t, "ltr", pageDirection("ltr"))
+	require.Equal(t, "", pageDirection(""))
+	require.Equal(t, "", pageDirection("sideways"))
 }
 
 // Only an uploaded avatar is shown as a picture; a user with an old initials

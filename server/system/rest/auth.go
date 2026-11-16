@@ -42,6 +42,8 @@ type (
 		AvatarID          uint64 `json:"avatarID,string,omitempty"`
 		PreferredLanguage string `json:"preferred_language,omitempty"`
 		Theme             string `json:"theme,omitempty"`
+		TextDirection     string `json:"text_direction,omitempty"`
+		LanguageSetting   string `json:"language_setting,omitempty"`
 		HomeApplicationID uint64 `json:"home_application_id,string,omitempty"`
 	}
 
@@ -112,6 +114,8 @@ func makeAuthUserPayload(user *types.User) *authUserPayload {
 		p.AvatarID = user.Meta.AvatarID
 		p.PreferredLanguage = user.Meta.PreferredLanguage
 		p.Theme = user.Meta.Theme
+		p.TextDirection = user.Meta.TextDirection
+		p.LanguageSetting = user.Meta.PreferredLanguage
 		p.HomeApplicationID = user.Meta.HomeApplicationID
 	}
 

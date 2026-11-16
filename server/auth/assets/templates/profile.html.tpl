@@ -72,6 +72,23 @@
 		</div>
 
 
+		<input type="hidden" name="displayShown" value="1">
+
+		<div class="mb-3">
+			<label for="profileFormTheme">{{ tr "profile.template.form.theme.label" }}</label>
+			<select
+				data-test-id="select-theme"
+				class="form-control"
+				name="theme"
+				id="profileFormTheme"
+				aria-label="{{ tr "profile.template.form.theme.label" }}"
+			>
+				<option value="" {{ if not .form.theme }}selected{{ end }}>{{ tr "profile.template.form.theme.system" }}</option>
+				<option value="light" {{ if eq .form.theme "light" }}selected{{ end }}>{{ tr "profile.template.form.theme.light" }}</option>
+				<option value="dark" {{ if eq .form.theme "dark" }}selected{{ end }}>{{ tr "profile.template.form.theme.dark" }}</option>
+			</select>
+		</div>
+
 		<div class="mb-3">
 			<label for="profileFormPreferredLanguage">{{ tr "profile.template.form.preferred-language.label" }}</label>
 			<select
@@ -83,6 +100,7 @@
                 value="{{ .form.preferredLanguage }}"
 			>
 			{{ $prefLang := .form.preferredLanguage }}
+				<option value="" {{ if not $prefLang }}selected{{ end }}>{{ tr "profile.template.form.preferred-language.system" }}</option>
 			{{ range .languages }}
 				<option
 					value="{{ .Tag }}"
@@ -91,6 +109,21 @@
 					{{ .LocalizedName }} ({{ .Name }})
 				</option>
 			{{ end }}
+			</select>
+		</div>
+
+		<div class="mb-3">
+			<label for="profileFormTextDirection">{{ tr "profile.template.form.text-direction.label" }}</label>
+			<select
+				data-test-id="select-text-direction"
+				class="form-control"
+				name="textDirection"
+				id="profileFormTextDirection"
+				aria-label="{{ tr "profile.template.form.text-direction.label" }}"
+			>
+				<option value="" {{ if not .form.textDirection }}selected{{ end }}>{{ tr "profile.template.form.text-direction.system" }}</option>
+				<option value="ltr" {{ if eq .form.textDirection "ltr" }}selected{{ end }}>{{ tr "profile.template.form.text-direction.ltr" }}</option>
+				<option value="rtl" {{ if eq .form.textDirection "rtl" }}selected{{ end }}>{{ tr "profile.template.form.text-direction.rtl" }}</option>
 			</select>
 		</div>
 

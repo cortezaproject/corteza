@@ -163,8 +163,8 @@ const (
 	// 1k of data per POST field is all we allow
 	maxPostValueLength = 2 << 9
 
-	// general limitation on number of fields
-	maxPostFields = 10
+	// general limitation on number of fields; the profile form is the largest
+	maxPostFields = 16
 )
 
 var (
@@ -345,7 +345,8 @@ func (h *AuthHandlers) handle(fn handlerFn) http.HandlerFunc {
 // Add alerts, settings, providers, csrf token, Bg
 func (h *AuthHandlers) enrichTmplData(req *request.AuthReq) interface{} {
 	d := req.Data
-	d["theme"] = "light"
+	d["theme"] = pageTheme("")
+	d["textDirection"] = ""
 	if req.AuthUser != nil {
 		maskEmail := service.CurrentSettings.Privacy.Mask.Email
 		maskName := service.CurrentSettings.Privacy.Mask.Name
@@ -365,7 +366,8 @@ func (h *AuthHandlers) enrichTmplData(req *request.AuthReq) interface{} {
 		}
 
 		d["user"] = user
-		d["theme"] = user.Meta.Theme
+		d["theme"] = pageTheme(user.Meta.Theme)
+		d["textDirection"] = pageDirection(user.Meta.TextDirection)
 	}
 
 	if req.Client != nil {
@@ -423,8 +425,21 @@ func (h *AuthHandlers) enrichTmplData(req *request.AuthReq) interface{} {
 	d["settings"] = dSettings
 
 	d["authBg"] = template.CSS(h.bgStylesData())
-	d["brandLogo"], d["brandIcon"] = BrandLogos(service.CurrentSettings, cast.ToString(d["theme"]))
-	d["brandStyle"] = BrandStyle(service.CurrentSettings, cast.ToString(d["theme"]))
+	// On the system's theme the page starts light and picks dark itself, so it
+	// also gets the dark logo and colours to switch to
+	theme := cast.ToString(d["theme"])
+	drawn := theme
+	if drawn == "system" {
+		drawn = "light"
+	}
+
+	d["brandLogo"], d["brandIcon"] = BrandLogos(service.CurrentSettings, drawn)
+	d["brandStyle"] = BrandStyle(service.CurrentSettings, drawn)
+
+	if theme == "system" {
+		d["brandLogoDark"], _ = BrandLogos(service.CurrentSettings, "dark")
+		d["brandStyleDark"] = BrandStyle(service.CurrentSettings, "dark")
+	}
 
 	return d
 }
@@ -582,4 +597,24 @@ func validFormPost(r *http.Request) bool {
 	}
 
 	return true
+}
+
+// pageTheme is the theme a page is drawn in: the user's light or dark, else
+// the system's, which the page resolves from the browser's colour scheme.
+func pageTheme(theme string) string {
+	if theme == "light" || theme == "dark" {
+		return theme
+	}
+
+	return "system"
+}
+
+// pageDirection is the user's own text direction, or empty for the system
+// locale's, which the page resolves in the browser.
+func pageDirection(dir string) string {
+	if dir == "ltr" || dir == "rtl" {
+		return dir
+	}
+
+	return ""
 }

@@ -19,8 +19,19 @@ template:
       label: Avatar initial
       color: Avatar text color
       background-color: Avatar background color
+    theme:
+      label: Theme
+      system: System (follows your device's light or dark setting)
+      light: Light
+      dark: Dark
     preferred-language:
       label: Preferred language
+      system: System (follows your browser's language)
+    text-direction:
+      label: Text direction
+      system: System (follows your device's language)
+      ltr: Left to right
+      rtl: Right to left
     mention-emails:
       label: Email me when someone mentions me in a comment
       description: The email is sent only when the notification is still unread a few minutes after the mention, and only for comment blocks set up to send emails.

@@ -26,12 +26,14 @@ func (h *AuthHandlers) profileForm(req *request.AuthReq) (err error) {
 		return err
 	}
 
+	// An empty language is the browser's; one no longer offered reads as that
 	if langList := h.Locale.LocalizedList(req.Context()); len(langList) > 0 {
 		req.Data["languages"] = langList
 
-		preferredLanguage = langList[0].Tag.String()
-		if u.Meta != nil && u.Meta.PreferredLanguage != "" {
-			preferredLanguage = u.Meta.PreferredLanguage
+		for _, l := range langList {
+			if u.Meta != nil && l.Tag.String() == u.Meta.PreferredLanguage {
+				preferredLanguage = u.Meta.PreferredLanguage
+			}
 		}
 	}
 
@@ -45,6 +47,8 @@ func (h *AuthHandlers) profileForm(req *request.AuthReq) (err error) {
 			"handle":            u.Handle,
 			"name":              u.Name,
 			"preferredLanguage": preferredLanguage,
+			"theme":             formTheme(u.Meta.Theme),
+			"textDirection":     pageDirection(u.Meta.TextDirection),
 			"avatarUrl":         avatarUrl,
 			"initials":          service.UserInitials(u),
 			"initialTextColor":  u.Meta.AvatarColor,
@@ -83,11 +87,16 @@ func (h *AuthHandlers) profileProc(req *request.AuthReq) error {
 	u.Handle = req.Request.PostFormValue("handle")
 	u.Name = req.Request.PostFormValue("name")
 
-	if pl := req.Request.PostFormValue("preferredLanguage"); pl != "" {
-		if u.Meta == nil {
-			u.Meta = &types.UserMeta{}
-		}
+	if u.Meta == nil {
+		u.Meta = &types.UserMeta{}
+	}
 
+	// The display fields send an empty value for the system's setting
+	if req.Request.PostFormValue("displayShown") != "" {
+		u.Meta.PreferredLanguage = req.Request.PostFormValue("preferredLanguage")
+		u.Meta.Theme = formTheme(req.Request.PostFormValue("theme"))
+		u.Meta.TextDirection = pageDirection(req.Request.PostFormValue("textDirection"))
+	} else if pl := req.Request.PostFormValue("preferredLanguage"); pl != "" {
 		u.Meta.PreferredLanguage = pl
 	}
 
@@ -160,15 +169,18 @@ func (h *AuthHandlers) profileProc(req *request.AuthReq) error {
 		service.AttachmentErrInvalidAvatarFileType().Is(err),
 		service.AttachmentErrInvalidAvatarFileSize().Is(err):
 		req.SetKV(map[string]string{
-			"error":            errorText(req, err),
-			"email":            u.Email,
-			"handle":           u.Handle,
-			"name":             u.Name,
-			"avatarUrl":        avatarUrl,
-			"initials":         service.UserInitials(u),
-			"initialTextColor": u.Meta.AvatarColor,
-			"initialBgColor":   u.Meta.AvatarBgColor,
-			"mentionEmails":    mentionEmailsFormValue(u.Meta),
+			"error":             errorText(req, err),
+			"email":             u.Email,
+			"handle":            u.Handle,
+			"name":              u.Name,
+			"avatarUrl":         avatarUrl,
+			"initials":          service.UserInitials(u),
+			"initialTextColor":  u.Meta.AvatarColor,
+			"initialBgColor":    u.Meta.AvatarBgColor,
+			"mentionEmails":     mentionEmailsFormValue(u.Meta),
+			"preferredLanguage": u.Meta.PreferredLanguage,
+			"theme":             formTheme(u.Meta.Theme),
+			"textDirection":     pageDirection(u.Meta.TextDirection),
 		})
 
 		t := translator(req, "auth")
@@ -196,4 +208,13 @@ func mentionEmailsFormValue(m *types.UserMeta) string {
 		return ""
 	}
 	return "1"
+}
+
+// formTheme is the profile form's theme: light, dark, or empty for the system's
+func formTheme(theme string) string {
+	if theme == "light" || theme == "dark" {
+		return theme
+	}
+
+	return ""
 }
