@@ -49,7 +49,7 @@
             size="small"
             outlined
             :loading="loading"
-            class="ml-auto w-44 justify-center"
+            class="ms-auto w-44 justify-center"
             @click="loadData"
           />
         </div>

@@ -7,7 +7,7 @@
           v-if="param.label === 'expr'"
           href="https://docs.planetcrust.io/human-docs/latest/integrator-guide/expr/index.html"
           target="_blank"
-          class="ml-1 text-muted-color"
+          class="ms-1 text-muted-color"
         >
           <i class="pi pi-question-circle text-xs" />
         </a>

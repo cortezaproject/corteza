@@ -19,7 +19,7 @@
           <span class="text-3xl font-semibold leading-none text-color">
             {{ events.total.toLocaleString() }}
           </span>
-          <span class="text-base text-muted-color ml-2">{{ countLabel }}</span>
+          <span class="text-base text-muted-color ms-2">{{ countLabel }}</span>
         </div>
         <span v-if="events.total > items.length" class="text-sm text-muted-color">
           {{ $t('dashboard.bucket.showingNewest', { n: items.length }) }}
@@ -39,7 +39,7 @@
                 :style="{ width: barWidth(r.count) + '%', backgroundColor: barColor }"
               />
             </span>
-            <span class="w-14 text-right tabular-nums text-sm">{{ r.count.toLocaleString() }}</span>
+            <span class="w-14 text-end tabular-nums text-sm">{{ r.count.toLocaleString() }}</span>
           </li>
         </ul>
       </section>

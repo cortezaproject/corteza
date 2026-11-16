@@ -12,7 +12,7 @@
               icon="pi pi-arrow-left"
               :label="$t('general.label.back')"
               severity="secondary"
-              class="mr-auto"
+              class="me-auto"
               @click="$router.go(-1)"
             />
             <Button

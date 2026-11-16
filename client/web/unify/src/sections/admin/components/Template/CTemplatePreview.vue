@@ -20,7 +20,7 @@
             severity="secondary"
             outlined
             size="small"
-            class="ml-auto !py-0.5 !px-2 !text-xs"
+            class="ms-auto !py-0.5 !px-2 !text-xs"
             data-test-id="template-preview-data-mode"
             @click="dataMode = dataMode === 'json' ? 'fields' : 'json'"
           />
@@ -114,7 +114,7 @@
               class="flex items-center gap-2 flex-wrap"
               data-test-id="template-preview-page-controls"
             >
-              <span class="h-5 border-l border-surface" aria-hidden="true" />
+              <span class="h-5 border-s border-surface" aria-hidden="true" />
               <CInputSelect
                 v-model="options.documentSize"
                 v-tooltip.bottom="$t('system.templates.editor.content.preview.pdf.documentSize')"
@@ -195,7 +195,7 @@
             </div>
 
             <span
-              class="text-sm flex items-center gap-1.5 min-w-0 whitespace-normal break-words ml-auto"
+              class="text-sm flex items-center gap-1.5 min-w-0 whitespace-normal break-words ms-auto"
               :class="error ? 'text-red-500' : rendering ? 'text-muted-color' : 'text-green-600'"
               :title="durationTitle"
               data-test-id="template-preview-status"

@@ -70,7 +70,7 @@
               v-for="app in apps"
               :key="app.handle"
               type="button"
-              class="flex items-center gap-3 rounded-md border border-surface-200 dark:border-surface-700 p-3 text-left cursor-pointer hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              class="flex items-center gap-3 rounded-md border border-surface-200 dark:border-surface-700 p-3 text-start cursor-pointer hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               :data-test-id="`oauth-app-${app.handle}`"
               @click="openEditor(app)"
             >
@@ -136,7 +136,7 @@
 
         <ol
           v-if="selectedProvider?.setupSteps?.length"
-          class="list-decimal ml-4 flex flex-col gap-1.5 text-sm text-muted-color"
+          class="list-decimal ms-4 flex flex-col gap-1.5 text-sm text-muted-color"
         >
           <li v-for="(step, i) in selectedProvider.setupSteps" :key="i">{{ step }}</li>
         </ol>
@@ -214,7 +214,7 @@
         />
         <Button
           :label="$t('general.label.cancel')"
-          class="ml-auto"
+          class="ms-auto"
           severity="secondary"
           text
           size="small"

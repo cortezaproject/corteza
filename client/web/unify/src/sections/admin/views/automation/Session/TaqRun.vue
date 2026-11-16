@@ -127,7 +127,7 @@
                   {{ f.handle || f.stepID }}
                 </span>
                 <CTypeChip v-if="f.kind" :label="f.kind" />
-                <span class="ml-auto text-xs text-muted-color">
+                <span class="ms-auto text-xs text-muted-color">
                   {{ runDuration({ startedAt: f.startedAt, completedAt: f.endedAt }) }}
                 </span>
               </div>

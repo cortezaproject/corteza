@@ -54,7 +54,7 @@
             </span>
             <span
               v-if="isCatalog(data)"
-              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] me-10"
             >
               {{ providerOf(data) }}
             </span>

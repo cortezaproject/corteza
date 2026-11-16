@@ -49,7 +49,7 @@
           <CLabel :name="data.name" :color="data.color" :icon="data.icon" />
           <span
             v-if="data.description"
-            class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
+            class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] me-10"
           >
             {{ data.description }}
           </span>

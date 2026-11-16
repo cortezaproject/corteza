@@ -96,7 +96,7 @@
             <CIconTile v-bind="eventTile(data)" tile="soft" size="sm" />
             <span
               v-if="eventBadge(data)"
-              class="absolute -right-1 -bottom-1 w-4 h-4 rounded-full grid place-items-center text-white ring-2 ring-surface-0 dark:ring-surface-900"
+              class="absolute -end-1 -bottom-1 w-4 h-4 rounded-full grid place-items-center text-white ring-2 ring-surface-0 dark:ring-surface-900"
               :class="eventBadge(data).bg"
               :data-severity-badge="eventBadge(data).key"
             >
@@ -193,7 +193,7 @@
         <button
           v-if="given(data.projectID)"
           type="button"
-          class="max-w-full text-left cursor-pointer rounded-lg [&_span]:[overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          class="max-w-full text-start cursor-pointer rounded-lg [&_span]:[overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           data-test-id="event-project"
           @click.stop="drill('projectID', data.projectID)"
         >
@@ -208,7 +208,7 @@
 
       <template #expansion="{ data }">
         <div
-          class="sticky left-0 flex flex-col gap-4 p-4"
+          class="sticky start-0 flex flex-col gap-4 p-4"
           :ref="measureCell"
           :style="{ width: panelWidth ? `${panelWidth - cellPadding}px` : undefined }"
         >

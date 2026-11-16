@@ -5,7 +5,7 @@
       <li v-for="item in items" :key="item.id">
         <button
           type="button"
-          class="flex w-full items-start gap-3 py-2 min-w-0 text-left rounded hover:bg-emphasis transition-colors"
+          class="flex w-full items-start gap-3 py-2 min-w-0 text-start rounded hover:bg-emphasis transition-colors"
           @click="$emit('select', item)"
         >
           <span

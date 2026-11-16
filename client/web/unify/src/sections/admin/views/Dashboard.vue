@@ -44,7 +44,7 @@
           v-for="tile in d.tiles.value"
           :key="tile.key"
           type="button"
-          class="group flex flex-col gap-2 rounded-border border border-surface bg-surface px-4 py-3 text-left hover:border-primary transition-colors min-w-0"
+          class="group flex flex-col gap-2 rounded-border border border-surface bg-surface px-4 py-3 text-start hover:border-primary transition-colors min-w-0"
           :data-testid="`dashboard-tile-${tile.key}`"
           @click="inspect(tile.key)"
         >
@@ -71,7 +71,7 @@
               <span class="text-3xl font-semibold leading-none text-color">
                 {{ tile.live.toLocaleString() }}
               </span>
-              <span v-if="tile.total !== tile.live" class="text-base text-muted-color ml-1">
+              <span v-if="tile.total !== tile.live" class="text-base text-muted-color ms-1">
                 / {{ tile.total.toLocaleString() }}
               </span>
             </div>

@@ -12,7 +12,7 @@
         <tbody class="divide-y divide-surface">
           <tr v-for="row in rows" :key="row.label">
             <th
-              class="py-1.5 pr-4 text-left font-medium text-muted-color whitespace-nowrap align-top w-40"
+              class="py-1.5 pe-4 text-start font-medium text-muted-color whitespace-nowrap align-top w-40"
             >
               {{ row.label }}
             </th>
@@ -27,7 +27,7 @@
           <tbody class="divide-y divide-surface">
             <tr v-for="row in metaRows" :key="row.label">
               <th
-                class="py-1 pr-4 text-left font-medium text-muted-color whitespace-nowrap align-top w-40"
+                class="py-1 pe-4 text-start font-medium text-muted-color whitespace-nowrap align-top w-40"
               >
                 {{ row.label }}
               </th>

@@ -20,7 +20,7 @@
         type="file"
         accept="image/png,image/jpeg"
         :disabled="disabled || uploading"
-        class="block w-full text-sm text-muted-color file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-medium file:bg-primary file:text-primary-contrast hover:file:opacity-90 cursor-pointer"
+        class="block w-full text-sm text-muted-color file:me-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-medium file:bg-primary file:text-primary-contrast hover:file:opacity-90 cursor-pointer"
         @change="handleFileChange"
       />
     </CFormGroup>

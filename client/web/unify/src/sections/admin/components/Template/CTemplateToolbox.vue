@@ -14,7 +14,7 @@
           v-for="item in section.items"
           :key="item.key"
           type="button"
-          class="group flex items-center justify-between gap-2 w-full px-3 py-2 text-left rounded-lg border border-surface bg-transparent text-color cursor-pointer transition-colors hover:border-primary hover:bg-emphasis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          class="group flex items-center justify-between gap-2 w-full px-3 py-2 text-start rounded-lg border border-surface bg-transparent text-color cursor-pointer transition-colors hover:border-primary hover:bg-emphasis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           @click="copyToClipboard(item.value)"
         >
           <span class="text-sm whitespace-normal break-words min-w-0">{{ item.label }}</span>

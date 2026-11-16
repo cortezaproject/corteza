@@ -104,7 +104,7 @@
     <template #item="{ item, props }">
       <a v-ripple v-bind="props.action" :class="item.class">
         <span :class="item.icon" />
-        <span class="ml-2">{{ item.label }}</span>
+        <span class="ms-2">{{ item.label }}</span>
       </a>
     </template>
   </Menu>
@@ -285,7 +285,7 @@
           </template>
         </div>
 
-        <div class="flex gap-2 ml-auto">
+        <div class="flex gap-2 ms-auto">
           <Button
             :label="$t('general.label.cancel')"
             severity="secondary"

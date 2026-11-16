@@ -147,7 +147,7 @@
                     )
                   "
                   :input-id="`${prop}Notes`"
-                  class="ml-2"
+                  class="ms-2"
                 >
                   <Textarea
                     :id="`${prop}Notes`"

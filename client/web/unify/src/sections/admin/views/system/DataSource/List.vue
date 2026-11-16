@@ -135,7 +135,7 @@
             </div>
             <span
               v-if="data.meta?.description"
-              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] me-10"
             >
               {{ data.meta.description }}
             </span>

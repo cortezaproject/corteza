@@ -111,7 +111,7 @@
             </div>
             <span
               v-if="data.name"
-              class="text-xs text-muted-color whitespace-normal break-all mr-10"
+              class="text-xs text-muted-color whitespace-normal break-all me-10"
             >
               {{ data.email }}
             </span>

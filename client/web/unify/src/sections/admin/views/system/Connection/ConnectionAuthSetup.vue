@@ -47,7 +47,7 @@
 
         <ol
           v-if="blueprint?.setupSteps?.length"
-          class="list-decimal ml-4 flex flex-col gap-1.5 text-sm text-muted-color"
+          class="list-decimal ms-4 flex flex-col gap-1.5 text-sm text-muted-color"
         >
           <li v-for="(step, i) in blueprint.setupSteps" :key="i">{{ step }}</li>
         </ol>

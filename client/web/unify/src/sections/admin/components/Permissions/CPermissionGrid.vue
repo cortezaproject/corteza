@@ -22,7 +22,7 @@
               <div
                 v-for="role in roles"
                 :key="role.ID"
-                class="w-48 flex flex-col items-center justify-center px-3 py-3 border-l border-surface cursor-pointer group"
+                class="w-48 flex flex-col items-center justify-center px-3 py-3 border-s border-surface cursor-pointer group"
                 @click="hideRole(role)"
               >
                 <span
@@ -63,7 +63,7 @@
 
               <div
                 v-if="roles.length < 8"
-                class="w-32 flex items-center justify-center gap-2 px-3 py-3 border-l border-surface cursor-pointer rounded-r-xl hover:bg-emphasis"
+                class="w-32 flex items-center justify-center gap-2 px-3 py-3 border-s border-surface cursor-pointer rounded-e-xl hover:bg-emphasis"
                 @click="addDialogVisible = true"
               >
                 <i class="pi pi-plus text-primary" />
@@ -130,7 +130,7 @@
             <div
               v-for="role in roles"
               :key="role.ID"
-              class="w-48 flex items-center justify-center border-l border-surface py-2.5 text-lg"
+              class="w-48 flex items-center justify-center border-s border-surface py-2.5 text-lg"
               :class="{
                 'cursor-pointer hover:bg-highlight': isEditable(role),
                 'cursor-not-allowed bg-emphasis': !isEditable(role),
@@ -160,7 +160,7 @@
               />
             </div>
 
-            <div v-if="roles.length < 8" class="w-32 border-l border-surface" />
+            <div v-if="roles.length < 8" class="w-32 border-s border-surface" />
           </div>
         </div>
       </CEditorSectionAnchor>

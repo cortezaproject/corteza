@@ -57,7 +57,7 @@
             <span>{{ data.meta?.short || data.handle || '-' }}</span>
             <span
               v-if="data.meta?.description"
-              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] me-10"
             >
               <CMarkdownLine :source="data.meta.description" />
             </span>
@@ -95,7 +95,7 @@
           {{ $t(`system.llmProviders.editor.info.statusOptions.${data.status}`) }}
         </CPill>
         <span v-else class="text-muted-color">-</span>
-        <CPill v-if="data.config?.default" tone="blue" variant="outline" class="ml-2">
+        <CPill v-if="data.config?.default" tone="blue" variant="outline" class="ms-2">
           {{ $t('system.llmProviders.list.default') }}
         </CPill>
       </template>

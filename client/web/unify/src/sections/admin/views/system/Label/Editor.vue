@@ -47,7 +47,7 @@
               icon="pi pi-pencil"
               severity="secondary"
               size="small"
-              class="ml-auto"
+              class="ms-auto"
               data-test-id="label-edit"
               @click="openForm"
             />

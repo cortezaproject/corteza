@@ -141,7 +141,7 @@
                   <template #default="{ item: filter }">
                     <button
                       type="button"
-                      class="flex items-center gap-3 w-full text-left bg-transparent border-0 p-0 cursor-pointer"
+                      class="flex items-center gap-3 w-full text-start bg-transparent border-0 p-0 cursor-pointer"
                       @click="openFilterModal(filter)"
                     >
                       <span>
