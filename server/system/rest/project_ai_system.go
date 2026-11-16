@@ -62,6 +62,7 @@ func (ctrl *ProjectAiSystem) makeFilter(ctx context.Context, r *request.ProjectA
 		f   = types.ProjectAiSystemFilter{
 			ProjectID: r.ProjectID,
 			Handle:    r.Handle,
+			Query:     r.Query,
 			RiskClass: r.RiskClass,
 			Deleted:   filter.State(r.Deleted),
 		}

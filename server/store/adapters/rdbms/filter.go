@@ -260,6 +260,32 @@ func DefaultFilters() (f *extendedFilters) {
 		return ee, f, nil
 	}
 
+	// An AI system is shown by meta.short, which the generated filter does not
+	// search: Query matches the handle or that name.
+	f.ProjectAiSystem = func(s *Store, f systemType.ProjectAiSystemFilter) (ee []goqu.Expression, _ systemType.ProjectAiSystemFilter, err error) {
+		q := f.Query
+		f.Query = ""
+		if ee, f, err = ProjectAiSystemFilter(s.Dialect, f); err != nil {
+			return
+		}
+		f.Query = q
+
+		if q != "" {
+			var nameExpr exp.Expression
+			nameExpr, err = s.Dialect.JsonExtractUnquote(goqu.C("meta"), "short")
+			if err != nil {
+				return
+			}
+
+			ee = append(ee, goqu.Or(
+				goqu.C("handle").ILike("%"+q+"%"),
+				goqu.L("?", nameExpr).ILike("%"+q+"%"),
+			))
+		}
+
+		return ee, f, nil
+	}
+
 	f.Project = func(s *Store, f systemType.ProjectFilter) (ee []goqu.Expression, _ systemType.ProjectFilter, err error) {
 		// Query matching happens here, not in the generated filter: projects
 		// carry their human-facing name in the meta JSON key "short" (there
