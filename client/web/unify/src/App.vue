@@ -406,7 +406,17 @@ const searchPlaces = computed(() => {
   ]
 })
 
-const SEARCH_GROUPS = ['places', 'projects', 'build', 'automation', 'people', 'desk', 'records']
+const SEARCH_GROUPS = [
+  'places',
+  'projects',
+  'apps',
+  'data',
+  'charts',
+  'automation',
+  'people',
+  'desk',
+  'records',
+]
 const SEARCH_KINDS = [
   'place',
   'application',

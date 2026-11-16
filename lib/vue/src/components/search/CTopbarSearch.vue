@@ -209,7 +209,9 @@ const props = defineProps({
       groups: {
         places: 'Places',
         projects: 'Projects',
-        build: 'Build',
+        apps: 'Apps & pages',
+        data: 'Data',
+        charts: 'Charts',
         automation: 'Automation',
         people: 'People',
         desk: 'Service desk',

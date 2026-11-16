@@ -53,12 +53,12 @@ describe('groupResults', () => {
       [
         ...items,
         { kind: 'page', name: 'All candidates', link: '/p/4' },
-        { kind: 'chart', name: 'Candidates', link: '/c/5' },
+        { kind: 'application', name: 'Candidates', link: '/a/5' },
       ],
       'candidates',
     )
-    expect(r.sections.map(s => s.id)).toEqual(['places', 'projects', 'build', 'automation'])
-    expect(r.sections[2].items.map(i => i.kind)).toEqual(['module', 'chart', 'page'])
+    expect(r.sections.map(s => s.id)).toEqual(['places', 'projects', 'apps', 'data', 'automation'])
+    expect(r.sections[2].items.map(i => i.kind)).toEqual(['application', 'page'])
   })
 
   it('keeps one item per link and counts each group', () => {
@@ -67,7 +67,8 @@ describe('groupResults', () => {
       all: 4,
       places: 1,
       projects: 1,
-      build: 1,
+      apps: 0,
+      data: 1,
       automation: 1,
       people: 0,
     })
@@ -76,7 +77,17 @@ describe('groupResults', () => {
   it('has no sections without items', () => {
     expect(groupResults([], 'x')).toEqual({
       sections: [],
-      counts: { all: 0, places: 0, projects: 0, build: 0, automation: 0, people: 0, desk: 0 },
+      counts: {
+        all: 0,
+        places: 0,
+        projects: 0,
+        apps: 0,
+        data: 0,
+        charts: 0,
+        automation: 0,
+        people: 0,
+        desk: 0,
+      },
     })
   })
 })

@@ -82,8 +82,10 @@ search:
   all: All
   clearHistory: Clear
   groups:
+    apps: Apps & pages
     automation: Automation
-    build: Build
+    charts: Charts
+    data: Data
     desk: Service desk
     people: People
     places: Places

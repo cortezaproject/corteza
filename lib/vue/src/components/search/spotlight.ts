@@ -26,7 +26,9 @@ export interface SpotlightGroup {
 export const SPOTLIGHT_GROUPS: SpotlightGroup[] = [
   { id: 'places', kinds: ['place'] },
   { id: 'projects', kinds: ['project', 'policy', 'aiSystem'] },
-  { id: 'build', kinds: ['application', 'namespace', 'module', 'page', 'chart'] },
+  { id: 'apps', kinds: ['application', 'page'] },
+  { id: 'data', kinds: ['namespace', 'module'] },
+  { id: 'charts', kinds: ['chart'] },
   { id: 'automation', kinds: ['workflow', 'taq', 'agent', 'chatbot'] },
   { id: 'people', kinds: ['user', 'role'] },
   { id: 'desk', kinds: ['request'] },
