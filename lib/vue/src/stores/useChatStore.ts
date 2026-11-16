@@ -267,14 +267,18 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  async function createRoom(kind: string, name: string, userID: string[]) {
-    const room = await $SystemAPI.chatRoomCreate({ kind, name, userID })
+  // A room may come with its tile's icon and colour; a private conversation
+  // takes none.
+  async function createRoom(kind: string, name: string, userID: string[], icon = '', color = '') {
+    const tile = kind === 'room' ? { icon, color } : {}
+    const room = await $SystemAPI.chatRoomCreate({ kind, name, userID, ...tile })
     putRoom(room)
     return room
   }
 
-  async function renameRoom(roomID: string, name: string) {
-    putRoom(await $SystemAPI.chatRoomUpdate({ roomID, name }))
+  // Sets a room's name and its tile; an empty icon or colour takes it away.
+  async function updateRoom(roomID: string, name: string, icon = '', color = '') {
+    putRoom(await $SystemAPI.chatRoomUpdate({ roomID, name, icon, color }))
   }
 
   async function addMember(roomID: string, userID: string) {
@@ -401,7 +405,7 @@ export const useChatStore = defineStore('chat', () => {
     markRead,
     watch,
     createRoom,
-    renameRoom,
+    updateRoom,
     addMember,
     removeMember,
     resync,

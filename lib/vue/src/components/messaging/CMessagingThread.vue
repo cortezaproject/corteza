@@ -25,9 +25,10 @@
           data-testid="messaging-list-toggle"
           @click="emit('toggle-list')"
         />
+        <CMessagingRoomTile v-if="room" :room="room" :size="headerTo ? 'lg' : 'sm'" />
         <CIconTile
+          v-else
           v-bind="RESOURCE_KINDS['system:chat-room']"
-          :icon="room && !direct ? 'pi pi-hashtag' : RESOURCE_KINDS['system:chat-room'].icon"
           tile="soft"
           :size="headerTo ? 'md' : 'sm'"
         />
@@ -319,6 +320,7 @@ import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import CMessagingRoomDialog from './CMessagingRoomDialog.vue'
+import CMessagingRoomTile from './CMessagingRoomTile.vue'
 import { dayKey, dayOf, htmlToText, isDirect, roomTitle, textToHTML } from './rooms'
 
 // One conversation: its header, its messages oldest first as flat rows, and

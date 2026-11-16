@@ -321,4 +321,34 @@ describe('useChatStore', () => {
       expect(store.thread('10').messages.map(m => m.messageID)).toEqual(['101', '102'])
     })
   })
+
+  it('creates a room with its tile, and never gives one to a private conversation', async () => {
+    const chatRoomCreate = vi.fn(async (a: any) => room({ roomID: '11', ...a }))
+    const store = await loaded({ chatRoomCreate })
+    await store.createRoom('room', 'Launch', ['2'], 'pi pi-bell', 'amber')
+    expect(chatRoomCreate).toHaveBeenLastCalledWith({
+      kind: 'room',
+      name: 'Launch',
+      userID: ['2'],
+      icon: 'pi pi-bell',
+      color: 'amber',
+    })
+    await store.createRoom('direct', '', ['2'], 'pi pi-bell', 'amber')
+    expect(chatRoomCreate).toHaveBeenLastCalledWith({ kind: 'direct', name: '', userID: ['2'] })
+  })
+
+  it("sets a room's name and tile together, and takes the room's new view", async () => {
+    const chatRoomUpdate = vi.fn(async () =>
+      room({ name: 'Launch!', meta: { icon: 'pi pi-bell' } }),
+    )
+    const store = await loaded({ chatRoomUpdate })
+    await store.updateRoom('10', 'Launch!', 'pi pi-bell', '')
+    expect(chatRoomUpdate).toHaveBeenCalledWith({
+      roomID: '10',
+      name: 'Launch!',
+      icon: 'pi pi-bell',
+      color: '',
+    })
+    expect(store.findRoom('10').meta.icon).toBe('pi pi-bell')
+  })
 })

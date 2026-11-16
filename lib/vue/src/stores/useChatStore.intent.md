@@ -31,7 +31,7 @@ unread, and the conversation the drawer and the Messaging page both show.
 ## API surface consumed
 
 System API: `chatRoomList`, `chatRoomRead`, `chatRoomCreate`,
-`chatRoomUpdate`, `chatMemberAdd`, `chatMemberRemove`, `chatMessageList`
+`chatRoomUpdate` (name, icon and colour together), `chatMemberAdd`, `chatMemberRemove`, `chatMessageList`
 (50 a page, `pageCursor` for the page before), `chatMessageCreate`,
 `chatRead`, `chatMessageUpdate`, `chatMessageDelete`. Realtime:
 `chatMessage`, `chatMessageChanged` (a message edited or deleted, as it now
@@ -67,6 +67,9 @@ section.
   it is that one. Neither moves `seq`, the last-message markers or `unread`.
   A deleted message keeps its place with no body; a delete is final, and an
   older edit never replaces a newer one. A blank edit is not sent.
+- `createRoom` sends an icon and colour for a room only, never for a
+  private conversation; `updateRoom` sends a room's name, icon and colour
+  together, an empty one taking it away.
 - `resync` does nothing before the rooms were first read; after, it re-reads
   the rooms and the latest page of every thread opened.
 - Nothing is persisted: a reload starts from the server.

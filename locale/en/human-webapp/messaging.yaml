@@ -51,5 +51,8 @@ thread:
   start: This is the start of the conversation.
   today: Today
   yesterday: Yesterday
+tile:
+  noColor: No colour
+  noIcon: No icon, the room's initials
 title: Messaging
 you: You

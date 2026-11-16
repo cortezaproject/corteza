@@ -1,0 +1,75 @@
+<template>
+  <!-- A private conversation: the person, or the people stacked -->
+  <CUserAvatar
+    v-if="direct && others.length <= 1"
+    :userID="others[0] || me"
+    :size="size"
+    tooltip=""
+    data-testid="messaging-room-tile"
+    data-tile="person"
+  />
+  <CAvatarStack
+    v-else-if="direct"
+    :people="people"
+    :max="2"
+    size="sm"
+    data-testid="messaging-room-tile"
+    data-tile="people"
+  />
+  <!-- A room: its own icon, else its name's initials, on a square -->
+  <span
+    v-else
+    class="grid shrink-0 place-items-center font-semibold"
+    :class="[
+      size === 'lg' ? 'h-10 w-10 rounded-lg text-sm' : 'h-7 w-7 rounded-md text-xs',
+      tileClass,
+    ]"
+    aria-hidden="true"
+    data-testid="messaging-room-tile"
+    :data-tile="icon ? 'icon' : 'initials'"
+  >
+    <i v-if="icon" :class="icon" />
+    <template v-else>{{ initials }}</template>
+  </span>
+</template>
+
+<script setup lang="ts">
+import { computed, inject } from 'vue'
+import { useUserStore } from '../../stores/useUserStore'
+import { initialsOf, userAvatarPerson } from '../../utils/avatars'
+import { hue, isHue } from '../../utils/hues'
+import CAvatarStack from '../avatar/CAvatarStack.vue'
+import CUserAvatar from '../avatar/CUserAvatar.vue'
+import { isDirect, otherMemberIDs } from './rooms'
+
+// What stands for a conversation in the list and over it: a room's icon in its
+// colour, or its name's initials when it has none; a private conversation's
+// people. Square for a room, round for people.
+defineOptions({ name: 'CMessagingRoomTile' })
+
+const props = withDefaults(defineProps<{ room: any; size?: 'sm' | 'lg' }>(), { size: 'sm' })
+
+const $Auth = inject<any>('$Auth', null)
+const $SystemAPI = inject<{ baseURL?: string } | null>('$SystemAPI', null)
+const users = useUserStore()
+
+const me = computed(() => String($Auth?.user?.userID || ''))
+const direct = computed(() => isDirect(props.room))
+const others = computed(() => otherMemberIDs(props.room, me.value))
+const people = computed(() =>
+  others.value.map(id => {
+    const u = users.findByID(id)
+    return u ? userAvatarPerson($SystemAPI?.baseURL || '', u) : { id, name: '' }
+  }),
+)
+
+const icon = computed(() => String(props.room?.meta?.icon || ''))
+const color = computed(() => String(props.room?.meta?.color || ''))
+const initials = computed(() => initialsOf(props.room?.name || '').toUpperCase())
+
+// An icon in its colour, an icon with none drawn bare, initials as an avatar's.
+const tileClass = computed(() => {
+  if (icon.value) return isHue(color.value) ? hue(color.value).tint : 'text-color'
+  return 'border-2 border-surface bg-emphasis text-color'
+})
+</script>

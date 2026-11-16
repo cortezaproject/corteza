@@ -48,14 +48,7 @@
           @click="pick(row.roomID)"
           @keydown.enter.prevent="pick(row.roomID)"
         >
-          <CUserAvatar v-if="row.avatarID" :userID="row.avatarID" size="sm" tooltip="" />
-          <span
-            v-else
-            class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-emphasis text-muted-color"
-            aria-hidden="true"
-          >
-            <i :class="row.direct ? 'pi pi-user' : 'pi pi-hashtag'" class="text-xs" />
-          </span>
+          <CMessagingRoomTile :room="row.room" />
           <div class="min-w-0 flex-1">
             <div
               class="text-sm whitespace-normal break-words"
@@ -92,12 +85,12 @@ import { useI18n } from 'vue-i18n'
 import { useChatStore } from '../../stores/useChatStore'
 import { useUserStore } from '../../stores/useUserStore'
 import { userDisplayName } from '../../utils/avatars'
-import CUserAvatar from '../avatar/CUserAvatar.vue'
+import CMessagingRoomTile from './CMessagingRoomTile.vue'
 import CCount from '../chip/CCount.vue'
 import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
-import { isDirect, messagePreview, otherMemberIDs, roomTitle } from './rooms'
+import { isDirect, messagePreview, roomTitle } from './rooms'
 
 // The rooms and private conversations the person is in, most recently written
 // first, each with its last message and what is unread. A pick becomes the
@@ -153,8 +146,6 @@ watch(
 )
 
 function rowOf(room: any) {
-  const direct = isDirect(room)
-  const others = otherMemberIDs(room, me.value)
   const last = room.lastMessage
   const text = last?.deletedAt ? t('messaging.thread.deleted') : messagePreview(last)
   const mine = last && String(last.createdBy) === me.value
@@ -163,9 +154,8 @@ function rowOf(room: any) {
     : userDisplayName(users.findByID(String(last?.createdBy)))
   return {
     roomID: String(room.roomID),
-    direct,
-    // One other person is pictured; several, or a room, get the kind's mark.
-    avatarID: direct && others.length === 1 ? others[0] : '',
+    // drawn by its tile: a room's icon or initials, a conversation's people
+    room,
     title:
       roomTitle(room, me.value, users.findByID, t('messaging.list.onlyYou')) ||
       t('messaging.list.unnamed'),

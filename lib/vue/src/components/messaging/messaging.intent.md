@@ -29,7 +29,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
 
 - `CMessagingRooms.vue` — the person's conversations under Rooms and
   Private, most recently written first: each row its name (a private
-  conversation is named after the other people in it), its last message as
+  conversation is named after the other people in it), its tile, its last message as
   one line of plain text behind its author ("Message deleted" for a deleted
   one), and its unread count. New
   conversation opens `CMessagingNewDialog`; `collapseIcon` adds the control
@@ -51,10 +51,17 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   labelled button (Room details, Conversation details) and leaves it out of
   the header.
 - `CMessagingNewDialog.vue` — a private conversation with up to 7 other
-  people, or a named room.
-- `CMessagingRoomDialog.vue` — a room's name, the people in a conversation,
-  adding and removing them, and Leave room as a danger button at the end of
-  its body (not the footer).
+  people, or a named room, with an optional icon and colour
+  (`CItemTileInput`); nothing is picked to start with.
+- `CMessagingRoomTile.vue` — what stands for a conversation in the list
+  and in the header (page and drawer): a room's own icon in its colour (bare
+  without one), else its name's initials (the avatars' rule) on a square in
+  the avatars' look; a private conversation's other person, or its people
+  stacked. Square for a room, round for people.
+- `CMessagingRoomDialog.vue` — a room's name and tile (`CItemTileInput`,
+  the owner's to change, saved with the name), the people in a
+  conversation, adding and removing them, and Leave room as a danger button
+  at the end of its body (not the footer).
 - `CMessagingSidebar.vue` — the drawer (right-sidebar panel `messaging`): one
   thread, with the list in a panel beside it over the page.
 - `CMessagingSidebarButton.vue` — the topbar button, badged with the

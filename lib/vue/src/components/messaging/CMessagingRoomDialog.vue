@@ -21,6 +21,18 @@
         />
       </CFormGroup>
 
+      <CItemTileInput
+        v-if="!direct"
+        :icon="tileIcon"
+        :color="tileColor"
+        :disabled="!room.canUpdate"
+        :none-icon-label="t('messaging.tile.noIcon')"
+        :none-color-label="t('messaging.tile.noColor')"
+        test-id="messaging-room-tile"
+        @update:icon="draftIcon = $event || ''"
+        @update:color="draftColor = $event || ''"
+      />
+
       <div class="flex flex-col gap-2">
         <div class="text-sm font-semibold">
           {{ t('messaging.details.people', { count: members.length }) }}
@@ -133,6 +145,7 @@ import { useChatStore } from '../../stores/useChatStore'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CPill from '../chip/CPill.vue'
 import CInputUser from '../input/CInputUser.vue'
+import CItemTileInput from '../input/CItemTileInput.vue'
 import { isDirect } from './rooms'
 
 // A conversation's details: a room's name, the people in it, and the way
@@ -170,15 +183,29 @@ const name = computed({
   get: () => draft.value ?? room.value?.name ?? '',
   set: v => (draft.value = v),
 })
-const dirty = computed(
-  () => draft.value !== null && !!draft.value.trim() && draft.value.trim() !== room.value?.name,
-)
+// The tile as picked; the room's own until somebody picks.
+const draftIcon = ref<string | null>(null)
+const draftColor = ref<string | null>(null)
+const tileIcon = computed(() => draftIcon.value ?? room.value?.meta?.icon ?? '')
+const tileColor = computed(() => draftColor.value ?? room.value?.meta?.color ?? '')
+
+const dirty = computed(() => {
+  const named = (draft.value ?? room.value?.name ?? '').trim()
+  if (!named) return false
+  return (
+    named !== room.value?.name ||
+    tileIcon.value !== (room.value?.meta?.icon || '') ||
+    tileColor.value !== (room.value?.meta?.color || '')
+  )
+})
 
 const busy = ref(false)
 const error = ref('')
 
 watch(visible, () => {
   draft.value = null
+  draftIcon.value = null
+  draftColor.value = null
   error.value = ''
 })
 
@@ -203,8 +230,15 @@ async function run(work: () => Promise<unknown>) {
 
 const save = () =>
   run(async () => {
-    await chat.renameRoom(props.roomID, (draft.value || '').trim())
+    await chat.updateRoom(
+      props.roomID,
+      (draft.value ?? room.value?.name ?? '').trim(),
+      tileIcon.value,
+      tileColor.value,
+    )
     draft.value = null
+    draftIcon.value = null
+    draftColor.value = null
   })
 
 const add = (userID: unknown) => {

@@ -18,6 +18,17 @@
         />
       </CFormGroup>
 
+      <CItemTileInput
+        v-if="kind === 'room'"
+        :icon="icon"
+        :color="color"
+        :none-icon-label="t('messaging.tile.noIcon')"
+        :none-color-label="t('messaging.tile.noColor')"
+        test-id="messaging-new-tile"
+        @update:icon="icon = $event || ''"
+        @update:color="color = $event || ''"
+      />
+
       <CFormGroup
         :label="t('messaging.new.people')"
         :description="
@@ -68,6 +79,7 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChatStore } from '../../stores/useChatStore'
 import CInputUser from '../input/CInputUser.vue'
+import CItemTileInput from '../input/CItemTileInput.vue'
 import { DIRECT_MAX_OTHERS } from './rooms'
 
 // Starts a conversation: a private one with the people picked, or a named
@@ -90,6 +102,8 @@ const kinds = computed(() => [
 ])
 
 const name = ref('')
+const icon = ref('')
+const color = ref('')
 const people = ref<string[]>([])
 const saving = ref(false)
 const error = ref('')
@@ -108,6 +122,8 @@ async function create() {
       kind.value,
       kind.value === 'room' ? name.value.trim() : '',
       people.value.map(String),
+      icon.value,
+      color.value,
     )
     const roomID = String(room.roomID)
     chat.activeRoomID = roomID
