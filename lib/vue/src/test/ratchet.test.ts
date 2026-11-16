@@ -60,9 +60,11 @@ describe('the physical-direction rule', () => {
       '  <div class="rounded-tl-md space-x-2" />',
       "  <span :class=\"sm ? '-space-x-1' : '-space-x-2'\" />",
       '  <div class="grid md:divide-x divide-surface" />',
+      '  <span class="absolute -right-[2px] -bottom-[2px]" />',
+      "  <span :class=\"[on ? 'ml-[3px]' : '']\" />",
       '</template>',
     ].join('\n')
-    expect(find(text)).toEqual([2, 3, 4, 5, 6, 7, 8, 9])
+    expect(find(text)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
   })
 
   it('leaves start/end utilities, centring and non-class attributes alone', () => {

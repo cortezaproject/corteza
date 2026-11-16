@@ -72,7 +72,7 @@ export function classToken(...tokens: string[]): Rule['find'] {
 export function classOrStyle(cls: RegExp, css: RegExp): Rule['find'] {
   const attr = /\s([:@#\w.-]+)="([^"]*)"/g
   const whole = new RegExp(`^!?(?:${cls.source})$`)
-  const words = (v: string) => v.split(/[\s'`[\]{},:?()]+/)
+  const words = (v: string) => v.split(/[\s'`{},:?()]+/)
   return text => {
     const { body, from } = template(text)
     const lines = new Set<number>()
