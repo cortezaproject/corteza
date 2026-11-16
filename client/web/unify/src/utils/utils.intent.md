@@ -17,6 +17,10 @@ beyond this app belongs in `lib/vue` / `lib/js` instead.
 ## Map
 
 - `appIcons.js` — maps application/section ids to their icon assets for the app list & topbar.
+- `spotlightPlaces.js` — `spotlightPlaces`: the screens the spotlight search
+  offers by name — Home, every listed application `appReachable` admits, and
+  every admin screen `reachableGroups` leaves in the drawer — so the search
+  never names a screen the menus would not.
 - `appReachable.js` — `appReachable` / `useAppReachable`: whether the app menu
   should offer a registry application. A `unify.url` this shell serves is
   judged by the section it lands in (the same rule the router's gate applies,

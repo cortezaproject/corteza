@@ -5,23 +5,27 @@
     :draggable="false"
     :dismissable-mask="true"
     position="top"
-    :style="{ marginTop: 'calc(var(--topbar-height) + 1rem)' }"
+    :style="{ marginTop: 'calc(var(--topbar-height) + 1rem)', width: '640px', maxWidth: '95vw' }"
     :pt="{
       header: { class: 'hidden' },
       content: { class: '!p-0 overflow-hidden' },
     }"
     @show="onShown"
   >
-    <div class="flex flex-col" style="max-height: 70vh">
-      <!-- Search input -->
-      <div class="flex items-center">
-        <i class="pi pi-search text-muted-color ms-3" />
+    <div class="flex flex-col" style="max-height: 70vh" data-testid="spotlight">
+      <div class="flex items-center border-b border-surface">
+        <i class="pi pi-search text-muted-color ms-4" />
         <InputText
           ref="searchInputRef"
           v-model="query"
-          :placeholder="labels.placeholder || 'Search...'"
+          :placeholder="labels.placeholder"
           class="flex-1 border-0 shadow-none bg-transparent focus:ring-0 px-3 py-3"
-          @keyup.enter="submitSearch"
+          data-testid="spotlight-input"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="spotlight-list"
+          :aria-activedescendant="activeRow ? `spotlight-row-${activeIndex}` : undefined"
+          @keydown="onInputKeydown"
         />
         <ProgressSpinner
           v-if="loading"
@@ -31,110 +35,220 @@
         />
       </div>
 
-      <!-- Recent searches -->
-      <template v-if="query.length < 2 && recentSearches.length > 0">
-        <div class="flex-1 overflow-auto">
+      <div
+        v-if="typing"
+        class="flex flex-wrap gap-1.5 px-3 py-2 border-b border-surface"
+        role="tablist"
+      >
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          type="button"
+          role="tab"
+          tabindex="-1"
+          :aria-selected="tab.id === activeGroup"
+          :data-testid="`spotlight-kind-${tab.id}`"
+          class="text-xs px-2.5 py-0.5 rounded-full cursor-pointer"
+          :class="[
+            tab.id === activeGroup
+              ? 'bg-primary/10 text-primary font-semibold'
+              : 'bg-emphasis text-muted-color',
+            tab.count === 0 && tab.id !== activeGroup ? 'opacity-50' : '',
+          ]"
+          @click="selectGroup(tab.id)"
+        >
+          {{ tab.label }}
+          <span v-if="tab.count !== undefined" class="ms-1 opacity-70">{{ tab.count }}</span>
+        </button>
+      </div>
+
+      <div id="spotlight-list" ref="listRef" class="flex-1 overflow-auto p-2" role="listbox">
+        <template v-for="section in sections" :key="section.id">
           <div
-            class="flex items-center justify-between px-4 py-2 bg-surface border-b border-surface"
+            v-if="section.title"
+            class="flex items-center justify-between px-2 pt-2 pb-1 text-[0.66rem] font-semibold uppercase tracking-wider text-muted-color"
           >
-            <span class="text-xs font-bold uppercase text-muted-color">
-              {{ labels.recentSearches }}
-            </span>
-            <Button
-              :label="labels.clearHistory"
-              severity="secondary"
-              variant="text"
-              size="small"
-              class="text-xs"
-              @click="clearRecentSearches"
-            />
-          </div>
-
-          <div
-            v-for="(s, index) in recentSearches"
-            :key="index"
-            class="flex items-center justify-between px-4 py-2 cursor-pointer hover:bg-emphasis group"
-            @click="useRecentSearch(s)"
-          >
-            <div class="flex items-center gap-3">
-              <i class="pi pi-history text-muted-color text-xs" />
-              <span class="text-sm text-color">{{ s }}</span>
-            </div>
-            <Button
-              icon="pi pi-times"
-              severity="secondary"
-              variant="text"
-              size="small"
-              rounded
-              class="opacity-0 group-hover:opacity-100"
-              @click.stop="removeRecentSearch(index)"
-            />
-          </div>
-        </div>
-      </template>
-
-      <!-- No results -->
-      <template v-else-if="query.length >= 2 && !hasResults && !loading && hasSearched">
-        <div class="flex-1 p-10 text-center text-muted-color">
-          <p>{{ labels.noResults ? labels.noResults() : 'No results found' }}</p>
-        </div>
-      </template>
-
-      <!-- Results -->
-      <div v-else-if="hasResults" class="flex-1 overflow-auto">
-        <div v-for="ns in sortedGroups" :key="ns.id" class="border-b border-surface">
-          <ItemGroup
-            :title="ns.name"
-            :items="ns.items"
-            :collapse-id="`collapse-${ns.id}`"
-            :expanded="ns.expanded"
-            :labels="labels"
-            @update:expanded="val => (expandedGroups[ns.id] = val)"
-          >
-            <ItemGroup
-              v-for="mod in ns.sortedModules"
-              :key="mod.id"
-              :title="mod.name"
-              :items="mod.items"
-              :collapse-id="`collapse-${ns.id}-${mod.id}`"
-              :expanded="mod.expanded"
-              :labels="labels"
-              subgroup
-              @update:expanded="val => (expandedGroups[`${ns.id}-${mod.id}`] = val)"
+            <span>{{ section.title }}</span>
+            <button
+              v-if="section.id === 'recent'"
+              type="button"
+              tabindex="-1"
+              class="normal-case tracking-normal font-normal hover:text-color cursor-pointer"
+              @click="clearRecent"
             >
-              <RecordItem
-                v-for="hit in mod.items"
-                :key="hit.id"
-                :hit="hit"
-                :labels="labels"
-                @click="onResultClick(hit)"
-                @open-new-tab="onOpenNewTab(hit)"
-              />
-            </ItemGroup>
-          </ItemGroup>
+              {{ labels.clearHistory }}
+            </button>
+          </div>
+
+          <div
+            v-for="row in section.rows"
+            :id="`spotlight-row-${row.index}`"
+            :key="row.key"
+            role="option"
+            :aria-selected="row.index === activeIndex"
+            :data-active="row.index === activeIndex"
+            data-testid="spotlight-row"
+            class="flex items-center gap-2.5 px-2 rounded-lg cursor-pointer"
+            :class="[
+              row.index === activeIndex ? 'bg-emphasis' : '',
+              section.id === 'top' ? 'py-2' : 'py-1.5',
+            ]"
+            @mousemove="activeIndex = row.index"
+            @click="openRow(row, $event.metaKey || $event.ctrlKey)"
+          >
+            <span
+              class="flex-none grid place-items-center"
+              :class="[
+                row.tint,
+                section.id === 'top' ? 'w-9 h-9 rounded-[9px]' : 'w-7 h-7 rounded-[7px] text-sm',
+              ]"
+            >
+              <i :class="row.icon" />
+            </span>
+
+            <span class="flex-1 min-w-0 whitespace-normal break-words text-body">
+              <template v-for="(part, at) in row.parts" :key="at">
+                <b v-if="part.match" class="font-semibold text-primary">{{ part.text }}</b>
+                <template v-else>{{ part.text }}</template>
+              </template>
+              <small v-if="row.sub" class="block text-xs text-muted-color">{{ row.sub }}</small>
+            </span>
+
+            <CTypeChip v-if="row.chip" :label="row.chip" class="flex-none" />
+            <kbd
+              v-if="row.index === activeIndex"
+              class="flex-none text-xs text-muted-color border border-surface rounded px-1"
+            >
+              ↵
+            </kbd>
+          </div>
+        </template>
+
+        <div
+          v-if="emptyMessage"
+          class="px-6 py-8 text-center text-description whitespace-normal break-words"
+          data-testid="spotlight-empty"
+        >
+          <strong class="block text-color mb-1">{{ emptyMessage }}</strong>
+          {{ activeGroup === 'records' ? '' : labels.noResultsHint }}
         </div>
+      </div>
+
+      <div
+        class="flex flex-wrap gap-x-4 gap-y-1 px-4 py-2 border-t border-surface text-xs text-muted-color"
+      >
+        <span v-if="typing">
+          <kbd>Tab</kbd>
+          {{ labels.hints.kind }}
+        </span>
+        <span>
+          <kbd>↑</kbd>
+          <kbd>↓</kbd>
+          {{ labels.hints.move }}
+        </span>
+        <span>
+          <kbd>↵</kbd>
+          {{ labels.hints.open }}
+        </span>
+        <span>
+          <kbd>Ctrl</kbd>
+          <kbd>↵</kbd>
+          {{ labels.hints.newTab }}
+        </span>
+        <span>
+          <kbd>Esc</kbd>
+          {{ labels.hints.close }}
+        </span>
       </div>
     </div>
   </CDialog>
 </template>
 
 <script setup>
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import axios from 'axios'
-import RecordItem from './items/RecordItem.vue'
-import ItemGroup from './items/ItemGroup.vue'
+import CTypeChip from '../chip/CTypeChip.vue'
+import { hue } from '../../utils/hues'
+import { RESOURCE_KINDS } from '../../utils/resourceKinds'
+import {
+  SPOTLIGHT_GROUPS,
+  SPOTLIGHT_KIND_RESOURCE,
+  groupResults,
+  highlightParts,
+  itemKey,
+  matchPlaces,
+} from './spotlight'
+
+const RECENT_KEY = 'spotlight-recent'
+const RECENT_MAX = 6
+const PLACES_SHOWN = 8
+const MIN_QUERY = 2
+const TYPING_PAUSE = 200
+const LIMIT_ALL = 5
+const LIMIT_GROUP = 25
 
 const props = defineProps({
+  // screens the app can open, already narrowed to what the user may reach:
+  // { name, to, icon, hue, keywords }
+  places: {
+    type: Array,
+    default: () => [],
+  },
+  // whether record content can be searched, through the discovery service
+  discovery: {
+    type: Boolean,
+    default: false,
+  },
   labels: {
     type: Object,
     default: () => ({
-      placeholder: 'Search...',
-      noResults: () => 'No results found',
-      recentSearches: 'Recent searches',
-      clearHistory: 'Clear history',
-      openInNewTab: 'Open in new tab',
-      numberOfResults: count => `${count} results`,
+      placeholder: 'Search or jump to…',
+      recentlyOpened: 'Recently opened',
+      clearHistory: 'Clear',
+      goTo: 'Go to',
+      topHit: 'Top hit',
+      all: 'All',
+      groups: {
+        places: 'Places',
+        projects: 'Projects',
+        build: 'Build',
+        automation: 'Automation',
+        people: 'People',
+        desk: 'Service desk',
+        records: 'Records',
+      },
+      kinds: {
+        place: 'Place',
+        application: 'Application',
+        project: 'Project',
+        policy: 'Policy',
+        aiSystem: 'AI system',
+        namespace: 'Namespace',
+        module: 'Module',
+        page: 'Page',
+        chart: 'Chart',
+        workflow: 'Workflow',
+        taq: 'TAQ',
+        agent: 'Agent',
+        chatbot: 'Chatbot',
+        user: 'User',
+        role: 'Role',
+        request: 'Request',
+        record: 'Record',
+      },
+      searchRecords: q => `Search inside records for "${q}"`,
+      noResults: q => `Nothing you can open is named "${q}"`,
+      noRecords: q => `No record holds "${q}"`,
+      noResultsHint:
+        'Names of screens, projects, modules, pages, automations, agents and people are searched.',
+      hints: {
+        kind: 'next kind',
+        move: 'move',
+        open: 'open',
+        newTab: 'new tab',
+        close: 'close',
+      },
       notFoundNamespace: 'Namespace not found',
       notFoundPage: 'Page not found',
       recordRedirectError: 'Could not navigate to record',
@@ -142,110 +256,191 @@ const props = defineProps({
   },
 })
 
-const $DiscoveryAPI = inject('$DiscoveryAPI')
-const $ComposeAPI = inject('$ComposeAPI')
+const $SystemAPI = inject('$SystemAPI')
+const $DiscoveryAPI = inject('$DiscoveryAPI', null)
+const $ComposeAPI = inject('$ComposeAPI', null)
 const $toast = inject('$toast', null)
-const route = useRoute()
 const router = useRouter()
 
 const showModal = ref(false)
 const query = ref('')
+const activeGroup = ref('all')
+const activeIndex = ref(0)
 const loading = ref(false)
-const results = ref([])
-const hasSearched = ref(false)
-const recentSearches = ref([])
-const cancelRequest = ref(null)
-const expandedGroups = reactive({})
+const searched = ref('')
+// server hits of every kind, a few each, and of the chosen filter alone, more
+const allHits = ref([])
+const groupHits = ref([])
+const recordHits = ref([])
+const recordsSearched = ref('')
+const recent = ref([])
+
 const searchInputRef = ref(null)
+const listRef = ref(null)
 
-const currentNamespaceSlug = computed(() => route.params.slug || '')
+let cancelRequest = null
+let cancelRecords = null
+let typingTimer = null
 
-const allResults = computed(() => {
-  return results.value
-    .map(hit => {
-      const highlight = getHitHighlight(hit)
-      return { ...hit, highlight }
-    })
-    .filter(hit => hit.highlight.label)
+const term = computed(() => query.value.trim())
+const typing = computed(() => term.value.length >= MIN_QUERY)
+
+const placeItems = computed(() => props.places.map(p => ({ ...p, kind: 'place' })))
+
+const results = computed(() =>
+  groupResults([...matchPlaces(placeItems.value, term.value), ...allHits.value], term.value),
+)
+
+const tabs = computed(() => {
+  const list = [
+    { id: 'all', label: props.labels.all, count: results.value.counts.all },
+    ...SPOTLIGHT_GROUPS.map(g => ({
+      id: g.id,
+      label: props.labels.groups[g.id],
+      count: results.value.counts[g.id],
+    })),
+  ]
+  if (props.discovery) list.push({ id: 'records', label: props.labels.groups.records })
+  return list
 })
 
-const sortedGroups = computed(() => {
-  const currentNs = currentNamespaceSlug.value
-  const nsOrder = []
-  const namespaces = {}
+function toRow(item, { chip = false, plain = false } = {}) {
+  const kind =
+    RESOURCE_KINDS[SPOTLIGHT_KIND_RESOURCE[item.kind]] || RESOURCE_KINDS['console:search']
+  return {
+    key: itemKey(item),
+    item,
+    icon: item.icon || kind.icon,
+    tint: hue(item.hue || kind.hue).tint,
+    parts: plain ? [{ text: item.name, match: false }] : highlightParts(item.name, term.value),
+    sub: item.sub,
+    chip: chip && item.kind !== 'place' ? props.labels.kinds[item.kind] : '',
+  }
+}
 
-  allResults.value.forEach(hit => {
-    const ns = hit.value.namespace || {}
-    const nsID = ns.namespaceID || 'unknown'
-    const nsSlug = ns.slug || nsID
-    const mod = hit.value.module || {}
-    const modID = mod.moduleID || 'unknown'
+const sections = computed(() => {
+  let list = []
 
-    if (!namespaces[nsID]) {
-      namespaces[nsID] = {
-        id: nsID,
-        name: ns.name || nsSlug,
-        slug: nsSlug,
-        modules: {},
-        moduleOrder: [],
-        expanded: expandedGroups[nsID] !== false,
-      }
-      nsOrder.push(nsID)
+  if (!typing.value) {
+    list = [
+      {
+        id: 'recent',
+        title: props.labels.recentlyOpened,
+        rows: recent.value.map(i => toRow(i, { chip: true, plain: true })),
+      },
+      {
+        id: 'goTo',
+        title: props.labels.goTo,
+        rows: placeItems.value.slice(0, PLACES_SHOWN).map(i => toRow(i, { plain: true })),
+      },
+    ]
+  } else if (activeGroup.value === 'records') {
+    list = [{ id: 'records', rows: recordHits.value.map(i => toRow(i)) }]
+  } else if (activeGroup.value === 'all') {
+    const { top, sections: groups } = results.value
+    if (top) {
+      list.push({ id: 'top', title: props.labels.topHit, rows: [toRow(top, { chip: true })] })
     }
-
-    const nsObj = namespaces[nsID]
-    if (!nsObj.modules[modID]) {
-      nsObj.modules[modID] = {
-        id: modID,
-        name: mod.name || modID,
-        items: [],
-        expanded: expandedGroups[`${nsID}-${modID}`] !== false,
-      }
-      nsObj.moduleOrder.push(modID)
+    groups.forEach(g => {
+      list.push({
+        id: g.id,
+        title: props.labels.groups[g.id],
+        rows: g.items.map(i => toRow(i, { chip: true })),
+      })
+    })
+    if (props.discovery) {
+      list.push({
+        id: 'records',
+        title: props.labels.groups.records,
+        rows: [
+          {
+            key: 'search-records',
+            action: 'records',
+            icon: RESOURCE_KINDS['console:search'].icon,
+            tint: hue(RESOURCE_KINDS['console:search'].hue).tint,
+            parts: [{ text: props.labels.searchRecords(term.value), match: false }],
+          },
+        ],
+      })
     }
+  } else {
+    const group = SPOTLIGHT_GROUPS.find(g => g.id === activeGroup.value)
+    const items =
+      group.id === 'places'
+        ? matchPlaces(placeItems.value, term.value)
+        : groupHits.value.filter(i => group.kinds.includes(i.kind))
+    list = [{ id: group.id, rows: items.map(i => toRow(i, { chip: true })) }]
+  }
 
-    nsObj.modules[modID].items.push(hit)
-  })
-
-  return nsOrder
-    .map(nsID => {
-      const ns = namespaces[nsID]
-      ns.sortedModules = ns.moduleOrder.map(modID => ns.modules[modID])
-      ns.items = ns.sortedModules.reduce((acc, mod) => acc.concat(mod.items), [])
-      return ns
-    })
-    .sort((a, b) => {
-      if (a.slug === currentNs || a.id === currentNs) return -1
-      if (b.slug === currentNs || b.id === currentNs) return 1
-      return 0
-    })
+  let index = 0
+  return list
+    .filter(s => s.rows.length > 0)
+    .map(s => ({ ...s, rows: s.rows.map(r => ({ ...r, index: index++ })) }))
 })
 
-const hasResults = computed(() => allResults.value.length > 0)
+const rows = computed(() => sections.value.flatMap(s => s.rows))
+const activeRow = computed(() => rows.value[activeIndex.value] || null)
+
+const emptyMessage = computed(() => {
+  if (!typing.value || loading.value) return ''
+  if (activeGroup.value === 'records') {
+    return recordsSearched.value === term.value && !recordHits.value.length
+      ? props.labels.noRecords(term.value)
+      : ''
+  }
+  if (searched.value !== term.value) return ''
+  const named = activeGroup.value === 'all' ? results.value.counts.all : rows.value.length
+  return named === 0 ? props.labels.noResults(term.value) : ''
+})
 
 watch(showModal, val => {
-  if (val) {
-    query.value = ''
-    results.value = []
-    hasSearched.value = false
-  }
+  if (!val) return
+  query.value = ''
+  activeGroup.value = 'all'
+  activeIndex.value = 0
+  allHits.value = []
+  groupHits.value = []
+  recordHits.value = []
+  loadRecent()
 })
 
-watch(query, newVal => {
-  if (newVal.length < 2) {
+watch(term, () => {
+  activeIndex.value = 0
+  recordHits.value = []
+  recordsSearched.value = ''
+  clearTimeout(typingTimer)
+
+  if (!typing.value) {
+    cancelRequest?.()
     loading.value = false
-    results.value = []
-    hasSearched.value = false
+    allHits.value = []
+    groupHits.value = []
+    activeGroup.value = 'all'
+    return
   }
+
+  typingTimer = setTimeout(search, TYPING_PAUSE)
+})
+
+watch(rows, list => {
+  if (activeIndex.value >= list.length) activeIndex.value = Math.max(0, list.length - 1)
+})
+
+watch(activeIndex, () => {
+  nextTick(() => {
+    listRef.value?.querySelector('[data-active="true"]')?.scrollIntoView?.({ block: 'nearest' })
+  })
 })
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
-  loadRecentSearches()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
+  clearTimeout(typingTimer)
+  cancelRequest?.()
+  cancelRecords?.()
 })
 
 function openSearch() {
@@ -274,54 +469,84 @@ function handleKeydown(e) {
   }
 }
 
-function loadRecentSearches() {
-  const saved = localStorage.getItem('discovery-recent-searches')
-  if (saved) {
-    try {
-      recentSearches.value = JSON.parse(saved)
-    } catch {
-      recentSearches.value = []
+function onInputKeydown(e) {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    const count = rows.value.length
+    if (!count) return
+    const step = e.key === 'ArrowDown' ? 1 : -1
+    activeIndex.value = (activeIndex.value + step + count) % count
+    return
+  }
+
+  if (e.key === 'Tab' && typing.value) {
+    e.preventDefault()
+    const ids = tabs.value.map(t => t.id)
+    const step = e.shiftKey ? -1 : 1
+    selectGroup(ids[(ids.indexOf(activeGroup.value) + step + ids.length) % ids.length])
+    return
+  }
+
+  if (e.key === 'Enter') {
+    e.preventDefault()
+    if (activeGroup.value === 'records' && recordsSearched.value !== term.value) {
+      searchRecords()
+      return
     }
+    if (activeRow.value) openRow(activeRow.value, e.metaKey || e.ctrlKey)
   }
 }
 
-function addToRecent(q) {
-  if (!q || q.length < 2) return
-  const list = [q, ...recentSearches.value.filter(s => s !== q)].slice(0, 5)
-  recentSearches.value = list
-  localStorage.setItem('discovery-recent-searches', JSON.stringify(list))
+function selectGroup(id) {
+  activeGroup.value = id
+  activeIndex.value = 0
+
+  if (id === 'records') {
+    if (recordsSearched.value !== term.value) searchRecords()
+    return
+  }
+  if (id !== 'all' && id !== 'places') search()
 }
 
-function clearRecentSearches() {
-  recentSearches.value = []
-  localStorage.removeItem('discovery-recent-searches')
-}
+// Names matching the query: every kind for the whole list and its counts,
+// and the chosen filter's kinds again with room for more of them
+async function search() {
+  const q = term.value
+  if (q.length < MIN_QUERY) return
 
-function removeRecentSearch(index) {
-  recentSearches.value.splice(index, 1)
-  localStorage.setItem('discovery-recent-searches', JSON.stringify(recentSearches.value))
-}
+  cancelRequest?.()
+  loading.value = true
 
-function useRecentSearch(s) {
-  query.value = s
-  submitSearch()
-}
+  const group = SPOTLIGHT_GROUPS.find(g => g.id === activeGroup.value && g.id !== 'places')
+  const calls = [$SystemAPI.searchListCancellable({ query: q, limit: LIMIT_ALL })]
+  if (group) {
+    calls.push(
+      $SystemAPI.searchListCancellable({ query: q, kinds: group.kinds, limit: LIMIT_GROUP }),
+    )
+  }
+  cancelRequest = () => calls.forEach(c => c.cancel())
 
-function submitSearch() {
-  if (query.value.length >= 2) {
-    addToRecent(query.value)
-    loading.value = true
-    performSearch(query.value)
+  try {
+    const [all, narrowed] = await Promise.all(calls.map(c => c.response()))
+    if (q !== term.value) return
+    allHits.value = all?.set || []
+    groupHits.value = narrowed?.set || []
+    searched.value = q
+    loading.value = false
+  } catch (e) {
+    if (axios.isCancel(e)) return
+    allHits.value = []
+    groupHits.value = []
+    searched.value = q
+    loading.value = false
   }
 }
 
-async function performSearch(q) {
-  if (q.length < 2) return
+async function searchRecords() {
+  const q = term.value
+  if (q.length < MIN_QUERY || !$DiscoveryAPI) return
 
-  if (cancelRequest.value) {
-    cancelRequest.value()
-  }
-
+  cancelRecords?.()
   loading.value = true
 
   const { response, cancel } = $DiscoveryAPI.queryCancellable({
@@ -329,32 +554,63 @@ async function performSearch(q) {
     resourceTypes: ['compose:record'],
     size: 20,
   })
-
-  cancelRequest.value = cancel
+  cancelRecords = cancel
 
   try {
     const { hits = [] } = await response()
-    results.value = hits || []
+    recordHits.value = (hits || []).filter(h => h.type === 'compose:record').map(recordItem)
   } catch (e) {
     if (axios.isCancel(e)) return
-    results.value = []
-  } finally {
-    loading.value = false
-    hasSearched.value = true
+    recordHits.value = []
+  }
+  recordsSearched.value = q
+  activeIndex.value = 0
+  loading.value = false
+}
+
+// A discovery hit as a row: the value that matched, under its module and field
+function recordItem(hit) {
+  const matching = hit.value?.matching_fields || {}
+  const fieldName = Object.keys(matching)[0]
+  const values = hit.value?.values || []
+  const field = fieldName ? values.find(v => v.name === fieldName) : values[0]
+  const value = field?.value?.[0]
+  const label = field ? field.label || field.name : ''
+
+  return {
+    kind: 'record',
+    name: String(value || hit.value?.recordID || ''),
+    link: `record:${hit.value?.recordID}`,
+    sub: [hit.value?.module?.name, label].filter(Boolean).join(' · '),
+    hit,
   }
 }
 
-function getHitHighlight(hit) {
-  const matchingFields = hit.value.matching_fields || {}
-  const fieldName = Object.keys(matchingFields)[0]
-  const values = hit.value.values || []
-
-  const field = fieldName ? values.find(v => v.name === fieldName) : values[0]
-
-  return {
-    label: field ? field.label || field.name : '',
-    value: field && field.value ? field.value[0] : '',
+function loadRecent() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')
+    recent.value = Array.isArray(saved) ? saved.filter(i => i?.name && i?.link) : []
+  } catch {
+    recent.value = []
   }
+}
+
+function saveRecent(list) {
+  recent.value = list
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list))
+  } catch {
+    // the list still holds for this visit
+  }
+}
+
+function remember(item, link) {
+  const entry = { kind: item.kind, name: item.name, link, icon: item.icon, hue: item.hue }
+  saveRecent([entry, ...recent.value.filter(i => i.link !== link)].slice(0, RECENT_MAX))
+}
+
+function clearRecent() {
+  saveRecent([])
 }
 
 async function resolveRecordNav(hit) {
@@ -376,54 +632,38 @@ async function resolveRecordNav(hit) {
   }
 
   const pageID = recordPages[0].pageID
-  const u = new URL(window.location.href)
-  const externalUrl = `${u.origin}/compose/namespace/${slug}/pages/${pageID}/records/${recordID}`
-  const routeLocation = { name: 'page.record', params: { slug, pageID, recordID } }
-
-  return { routeLocation, externalUrl }
+  return `/compose/namespace/${slug}/pages/${pageID}/records/${recordID}`
 }
 
-async function onResultClick(hit) {
-  if (hit.type !== 'compose:record') return
+async function openRow(row, newTab = false) {
+  if (row.action === 'records') {
+    selectGroup('records')
+    return
+  }
+
+  const { item } = row
+  let target = item.to || item.link
+
+  if (item.hit) {
+    try {
+      target = await resolveRecordNav(item.hit)
+    } catch {
+      target = null
+      $toast?.add({ severity: 'error', summary: props.labels.recordRedirectError, life: 3000 })
+    }
+    if (!target) return
+  }
+
+  const resolved = router.resolve(target)
+  remember(item, resolved.fullPath)
+
+  if (newTab) {
+    window.open(resolved.href, '_blank', 'noopener')
+    return
+  }
 
   closeSearch()
-  addToRecent(query.value)
-
-  try {
-    const nav = await resolveRecordNav(hit)
-    if (!nav) return
-
-    const { routeLocation, externalUrl } = nav
-
-    if (router.hasRoute('page.record')) {
-      router.push(routeLocation)
-    } else {
-      window.location.href = externalUrl
-    }
-  } catch {
-    $toast?.add({ severity: 'error', summary: props.labels.recordRedirectError, life: 3000 })
-  }
-}
-
-async function onOpenNewTab(hit) {
-  if (hit.type !== 'compose:record') return
-
-  addToRecent(query.value)
-
-  try {
-    const nav = await resolveRecordNav(hit)
-    if (!nav) return
-
-    const { routeLocation, externalUrl } = nav
-
-    if (router.hasRoute('page.record')) {
-      window.open(router.resolve(routeLocation).href, '_blank', 'noopener')
-    } else {
-      window.open(externalUrl, '_blank', 'noopener')
-    }
-  } catch {
-    $toast?.add({ severity: 'error', summary: props.labels.recordRedirectError, life: 3000 })
-  }
+  router.push(target)
 }
 
 defineExpose({ open: openSearch, visible: showModal })

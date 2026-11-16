@@ -12,31 +12,45 @@ tests: []
 
 ## Intention
 
-Global topbar search over the discovery service: a dialog that queries
-indexed resources (compose records and friends), highlights hits, and
-navigates to the matched resource.
+The spotlight: one box, opened from the topbar or with Ctrl/⌘+K, that finds a
+screen or a named thing as the person types and opens it from the keyboard.
+Navigation only — it opens things, it does not act on them.
 
 ## Map
 
-- `CTopbarSearch.vue` — search trigger + dialog: cancellable query via
-  `$DiscoveryAPI`, recent-searches history, grouped results. It also owns
-  record navigation, resolving the hit's namespace/page via `$ComposeAPI`.
-- `items/ItemGroup.vue` / `items/RecordItem.vue` — internal result rendering
-  (not exported); purely presentational — RecordItem only emits
-  `click`/`open-new-tab` and the parent resolves the target.
+- `CTopbarSearch.vue` — the dialog: the box, a row of kind filters, the list
+  (Top hit, then one group per filter), recently opened items and places
+  before anything is typed. Names come from `$SystemAPI.searchList`
+  (`GET /system/search`), places from the `places` prop, record content from
+  `$DiscoveryAPI` when `discovery` is set. It also owns record navigation,
+  resolving a hit's namespace and record page via `$ComposeAPI`.
+- `spotlight.ts` — the pure half: which kinds sit under which filter, how
+  well a name answers a query, the top hit, the highlighted parts of a name.
 
 ## Contracts consumers rely on
 
-- Requires `$DiscoveryAPI` injection — apps without the discovery service
-  configured must not render this component.
+- Requires `$SystemAPI`; `$DiscoveryAPI` and `$ComposeAPI` only when
+  `discovery` is set. An app that does not offer the search does not render
+  the component — mounted, it owns Ctrl/⌘+K.
+- `places` are screens the app already narrowed to what the person may
+  reach (`{ name, link, icon, hue, keywords }`); the component filters them
+  by name and never checks access itself. Everything else is whatever the
+  server returned, which is only what the caller can read.
+- A link is a router path. Enter opens it in place, Ctrl/⌘+Enter (or a
+  modified click) in a new tab; arrows move the active row, Tab and
+  Shift+Tab the kind filter; focus stays in the box.
+- Names are searched as the person types, after a short pause. Record
+  content is not: discovery runs when the Records filter is chosen and on
+  Enter there, never per keystroke.
 - All labels come via the `labels` prop (with English defaults), including
-  function-valued entries (`noResults`) — no i18n inside.
-- Search fires on Enter or a recent-search click only. There is deliberately
-  no search-as-you-type: discovery queries are too expensive per keystroke.
-- Record navigation depends on vue-router being present (compose-style routes
-  with namespace slug params).
+  function-valued entries (`noResults`, `noRecords`, `searchRecords`) — no
+  i18n inside.
+- Text wraps; nothing in the list is truncated.
+- `defineExpose({ open, visible })` is what the topbar button drives.
 
 ## When changing this
 
-Search is fired against whatever discovery indexed — result-shape changes on
-the discovery side (highlight structure, resource kinds) surface here first.
+A new searchable kind is registered on the server (`RegisterSearchKind`) and
+needs its filter in `SPOTLIGHT_GROUPS`, its glyph in
+`SPOTLIGHT_KIND_RESOURCE` and its label in `labels.kinds`. The list is built
+so a group of commands can be added beside the kinds later.

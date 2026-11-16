@@ -107,18 +107,11 @@
     <CAgentSidebar v-if="assistantOpen" :context-provider="agentContextProvider" />
     <CPermissionsDialog />
     <CTopbarSearch
+      v-if="searchAvailable"
       ref="searchRef"
-      :labels="{
-        placeholder: $t('navigation.search.placeholder'),
-        noResults: () => $t('navigation.search.noResults'),
-        notFoundNamespace: $t('navigation.search.notFoundNamespace'),
-        notFoundPage: $t('navigation.search.notFoundPage'),
-        recordRedirectError: $t('navigation.search.recordRedirectError'),
-        recentSearches: $t('navigation.search.recentSearches'),
-        clearHistory: $t('navigation.search.clearHistory'),
-        openInNewTab: $t('navigation.search.openInNewTab'),
-        numberOfResults: count => $t('navigation.search.numberOfResults', { count }),
-      }"
+      :places="searchPlaces"
+      :discovery="$Settings.get('discovery.enabled', false)"
+      :labels="searchLabels"
     />
   </div>
 </template>
@@ -152,7 +145,7 @@ import {
 } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterView, useRoute } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 
 import {
   useBrandLogo,
@@ -164,6 +157,9 @@ import {
 import ImpersonationBanner from '@/components/ImpersonationBanner.vue'
 import { appIconMap } from '@/utils/appIcons'
 import { useAppReachable } from '@/utils/appReachable'
+import { spotlightPlaces } from '@/utils/spotlightPlaces'
+import { builtinKey } from '@/sections/home/builtinApps'
+import { adminNav, reachableGroups } from '@/sections/admin/sidebar/adminNav'
 import { useDocumentTitle } from '@/utils/documentTitle'
 import { appIconImage, useFavicon } from '@/utils/favicon'
 
@@ -223,6 +219,7 @@ provide('$appReachable', appReachable)
 const assistantOpen = useAssistantOpen(appReachable)
 
 const route = useRoute()
+const router = useRouter()
 
 // --- Section awareness -------------------------------------------------------
 const activeSection = computed(() => sectionById(route.meta.section))
@@ -370,10 +367,84 @@ const searchRef = ref(null)
 
 // The search, when the instance has it, for any screen to open (Home's box in
 // place of Ask).
-const searchAvailable = computed(
-  () => $Settings.get('discovery.enabled', false) && $Settings.get('ui.topbar.showSearch', true),
+const searchAvailable = computed(() => $Settings.get('ui.topbar.showSearch', false) === true)
+
+// Screens the section on show adds to the search's places (a project's
+// stages), by the name of whoever set them.
+const searchContextPlaces = ref({})
+const setSearchPlaces = (source, places) => {
+  const next = { ...searchContextPlaces.value }
+  if (places?.length) next[source] = places
+  else delete next[source]
+  searchContextPlaces.value = next
+}
+provide('$search', {
+  available: searchAvailable,
+  open: () => searchRef.value?.open(),
+  setPlaces: setSearchPlaces,
+})
+
+const adminReachable = computed(() =>
+  applicationsStore.unifyOnly.some(app => builtinKey(app) === 'admin' && appReachable(app)),
 )
-provide('$search', { available: searchAvailable, open: () => searchRef.value?.open() })
+const searchPlaces = computed(() => {
+  if (!searchAvailable.value) return []
+  return [
+    ...Object.values(searchContextPlaces.value).flat(),
+    ...spotlightPlaces({
+      apps: applicationsStore.unifyOnly,
+      appReachable,
+      adminGroups: adminReachable.value
+        ? reachableGroups(adminNav, {
+            can: (component, operation) => rbacStore.can(component, operation),
+            federation: $Settings.get('federation.enabled', false),
+          })
+        : [],
+      t,
+      resolve: to => router.resolve(to),
+    }),
+  ]
+})
+
+const SEARCH_GROUPS = ['places', 'projects', 'build', 'automation', 'people', 'desk', 'records']
+const SEARCH_KINDS = [
+  'place',
+  'application',
+  'project',
+  'policy',
+  'aiSystem',
+  'namespace',
+  'module',
+  'page',
+  'chart',
+  'workflow',
+  'taq',
+  'agent',
+  'chatbot',
+  'user',
+  'role',
+  'request',
+  'record',
+]
+const SEARCH_HINTS = ['kind', 'move', 'open', 'newTab', 'close']
+const searchLabels = computed(() => ({
+  placeholder: t('navigation.search.placeholder'),
+  recentlyOpened: t('navigation.search.recentlyOpened'),
+  clearHistory: t('navigation.search.clearHistory'),
+  goTo: t('navigation.search.goTo'),
+  topHit: t('navigation.search.topHit'),
+  all: t('navigation.search.all'),
+  groups: Object.fromEntries(SEARCH_GROUPS.map(k => [k, t(`navigation.search.groups.${k}`)])),
+  kinds: Object.fromEntries(SEARCH_KINDS.map(k => [k, t(`navigation.search.kinds.${k}`)])),
+  searchRecords: query => t('navigation.search.searchRecords', { query }),
+  noResults: query => t('navigation.search.noResults', { query }),
+  noRecords: query => t('navigation.search.noRecords', { query }),
+  noResultsHint: t('navigation.search.noResultsHint'),
+  hints: Object.fromEntries(SEARCH_HINTS.map(k => [k, t(`navigation.search.hints.${k}`)])),
+  notFoundNamespace: t('navigation.search.notFoundNamespace'),
+  notFoundPage: t('navigation.search.notFoundPage'),
+  recordRedirectError: t('navigation.search.recordRedirectError'),
+}))
 const loading = ref(true)
 let realtimeClient
 

@@ -10,9 +10,7 @@
     "components/input/CInputAttachmentUpload.vue": 1,
     "components/input/CInputFile.vue": 2,
     "components/permissions/CPermissionsDialog.vue": 1,
-    "components/prompts/CPromptModal.vue": 1,
-    "components/search/items/ItemGroup.vue": 1,
-    "components/search/items/RecordItem.vue": 2
+    "components/prompts/CPromptModal.vue": 1
   },
   "progress-spinner": {
     "components/agent/CChatMessages.vue": 1,

@@ -36,7 +36,7 @@ thing first, with the assistant, what changed while they were away and their
 recent conversations beside it; the assistant takes the work's place when
 nothing waits, and asking opens the Assistant's page (/assistant). All of
 the assistant is there only while the Assistant application opens for the
-person; without it the search takes Ask's place, when the instance has one. While the
+person; without it the search takes Ask's place, while the instance's Enable search is on. While the
 setup checklist is up it is the whole page. At the top one band changes
 with who the person is and where they and the instance stand: setting the
 instance up for someone who can, a once-only welcome for everyone else.

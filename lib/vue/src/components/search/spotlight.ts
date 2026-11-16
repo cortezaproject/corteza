@@ -1,0 +1,151 @@
+import type { ResourceKindType } from '../../utils/resourceKinds'
+
+// One thing the spotlight can open. A place is a screen the app names; every
+// other kind comes from the server's search or, for records, from discovery.
+export interface SpotlightItem {
+  kind: string
+  name: string
+  // a router path, or any router location for a place
+  link?: string
+  to?: unknown
+  icon?: string
+  hue?: string
+  sub?: string
+  // extra words a place answers to
+  keywords?: string[]
+  // a discovery hit, for the record kind
+  hit?: unknown
+}
+
+export interface SpotlightGroup {
+  id: string
+  kinds: string[]
+}
+
+// The kinds under each filter, in the order the list shows them
+export const SPOTLIGHT_GROUPS: SpotlightGroup[] = [
+  { id: 'places', kinds: ['place'] },
+  { id: 'projects', kinds: ['project', 'policy', 'aiSystem'] },
+  { id: 'build', kinds: ['application', 'namespace', 'module', 'page', 'chart'] },
+  { id: 'automation', kinds: ['workflow', 'taq', 'agent', 'chatbot'] },
+  { id: 'people', kinds: ['user', 'role'] },
+  { id: 'desk', kinds: ['request'] },
+]
+
+export const SPOTLIGHT_KIND_RESOURCE: Record<string, ResourceKindType> = {
+  place: 'console:search',
+  application: 'system:application',
+  project: 'system:project',
+  policy: 'system:project-policy',
+  aiSystem: 'system:project-ai-system',
+  namespace: 'compose:namespace',
+  module: 'compose:module',
+  page: 'compose:page',
+  chart: 'compose:chart',
+  workflow: 'automation:workflow',
+  taq: 'automation:ng-automation',
+  agent: 'system:agent',
+  chatbot: 'system:chatbot',
+  user: 'system:user',
+  role: 'system:role',
+  request: 'system:project-request',
+  record: 'compose:record',
+}
+
+const fold = (s: string): string => s.toLowerCase().trim()
+
+// How well a name answers a query: 4 the same, 3 starts with it, 2 a word
+// starts with it, 1 holds it, 0 no match
+export function matchScore(name: string, query: string): number {
+  const n = fold(name || '')
+  const q = fold(query || '')
+  if (!q || !n) return 0
+  if (n === q) return 4
+  if (n.startsWith(q)) return 3
+  const at = n.indexOf(q)
+  if (at < 0) return 0
+  return /[\s›/·._-]/.test(n[at - 1]) ? 2 : 1
+}
+
+const itemScore = (item: SpotlightItem, query: string): number =>
+  Math.max(
+    matchScore(item.name, query),
+    ...(item.keywords || []).map(k => matchScore(k, query) && 1),
+  )
+
+// The places a query names, best match first
+export function matchPlaces(places: SpotlightItem[], query: string): SpotlightItem[] {
+  return places
+    .map((item, at) => ({ item, at, score: itemScore(item, query) }))
+    .filter(p => p.score > 0)
+    .sort((a, b) => b.score - a.score || a.at - b.at)
+    .map(p => p.item)
+}
+
+export interface NamePart {
+  text: string
+  match: boolean
+}
+
+// A name cut at every place the query occurs, to draw the matches strong
+export function highlightParts(name: string, query: string): NamePart[] {
+  const q = fold(query || '')
+  if (!q) return [{ text: name, match: false }]
+
+  const parts: NamePart[] = []
+  const lower = name.toLowerCase()
+  let from = 0
+  for (let at = lower.indexOf(q); at >= 0; at = lower.indexOf(q, from)) {
+    if (at > from) parts.push({ text: name.slice(from, at), match: false })
+    parts.push({ text: name.slice(at, at + q.length), match: true })
+    from = at + q.length
+  }
+  if (from < name.length) parts.push({ text: name.slice(from), match: false })
+  return parts
+}
+
+export const itemKey = (item: SpotlightItem): string => `${item.kind}:${item.link || item.name}`
+
+export interface SpotlightSection {
+  id: string
+  items: SpotlightItem[]
+}
+
+export interface SpotlightResults {
+  top: SpotlightItem | null
+  sections: SpotlightSection[]
+  // how many items each filter holds, `all` included
+  counts: Record<string, number>
+}
+
+// Items sorted into the filter groups, the same link kept once and the best
+// match of all lifted out as the top hit
+export function groupResults(items: SpotlightItem[], query: string): SpotlightResults {
+  const seen = new Set<string>()
+  const unique = items.filter(item => {
+    const id = item.link || itemKey(item)
+    if (seen.has(id)) return false
+    seen.add(id)
+    return true
+  })
+
+  let top: SpotlightItem | null = null
+  let best = 0
+  unique.forEach(item => {
+    const score = matchScore(item.name, query)
+    if (score > best) {
+      best = score
+      top = item
+    }
+  })
+  if (!top && unique.length) top = unique[0]
+
+  const counts: Record<string, number> = { all: unique.length }
+  const sections = SPOTLIGHT_GROUPS.map(group => {
+    const all = unique.filter(item => group.kinds.includes(item.kind))
+    counts[group.id] = all.length
+    return { id: group.id, items: all.filter(item => item !== top) }
+  }).filter(section => section.items.length > 0)
+
+  return { top, sections, counts }
+}

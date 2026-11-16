@@ -52,7 +52,7 @@ greeting:
   morning: Good morning
 saveError: Your choice could not be saved
 search:
-  placeholder: Search records, people and applications…
+  placeholder: Search or jump to…
 setupReminder:
   continue: Continue setup
   notNow: Hide until the next visit

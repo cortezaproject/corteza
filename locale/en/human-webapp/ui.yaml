@@ -98,5 +98,6 @@ settings:
         hide-theme-selector: Hide theme selector
         title: Profile
       search:
-        hide: Hide search
+        enable: Enable search
+        enableDescription: Shows the search in the top bar and on Home, and opens it with Ctrl+K or ⌘K.
       title: Topbar

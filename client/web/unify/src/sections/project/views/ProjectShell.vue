@@ -301,6 +301,30 @@ const reads = area => userReads(roles.value, store.currentUserID, area)
 const navStages = computed(() =>
   STAGES.map(s => readableStage(s, reads)).filter(s => s.sections.length),
 )
+
+// The project's stages, offered in the search while the project is open.
+const $search = inject('$search', null)
+watch(
+  () => [navStages.value, project.value],
+  () => {
+    $search?.setPlaces?.(
+      'project',
+      project.value
+        ? navStages.value.map(s => ({
+            name: `${projectName(project.value, t)} › ${t(s.labelKey)}`,
+            link: router.resolve({
+              name: 'project.stage',
+              params: { projectId: projectId.value, stage: s.key },
+            }).fullPath,
+            icon: s.icon,
+            hue: s.hue,
+          }))
+        : [],
+    )
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => $search?.setPlaces?.('project', []))
 // The stage's approval-gate standing, its own gate's and its sections'; see
 // stageGateState. 'none' while it carries no gate, or the gates are not in.
 const signoffState = computed(() =>

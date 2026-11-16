@@ -114,7 +114,10 @@ test('without the Assistant, Home offers the search in its place', async ({ page
     const res = await route.fetch()
     const body = await res.json()
     const settings = body.response || {}
-    settings.discovery = { ...(settings.discovery || {}), enabled: true }
+    settings.ui = {
+      ...(settings.ui || {}),
+      topbar: { ...(settings.ui?.topbar || {}), showSearch: true },
+    }
     await route.fulfill({ response: res, json: body })
   })
 

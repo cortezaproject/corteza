@@ -22,9 +22,9 @@
         />
 
         <CInputToggleCard
-          v-if="$Settings.get('discovery.enabled', false)"
-          v-model="hideSearch"
-          :label="$t('ui.settings.editor.topbar.search.hide')"
+          v-model="enableSearch"
+          :label="$t('ui.settings.editor.topbar.search.enable')"
+          :description="$t('ui.settings.editor.topbar.search.enableDescription')"
         />
 
         <CInputToggleCard
@@ -172,7 +172,7 @@ const loaded = ref(false)
 const topbar = reactive({
   hideAppSelector: false,
   hideNotifications: false,
-  showSearch: true,
+  showSearch: false,
   hideProfileLink: false,
   hideChangePasswordLink: false,
   hideThemeSelector: false,
@@ -187,10 +187,10 @@ const hideDrafts = computed({
   },
 })
 
-const hideSearch = computed({
-  get: () => topbar.showSearch !== true,
+const enableSearch = computed({
+  get: () => topbar.showSearch === true,
   set: val => {
-    topbar.showSearch = !val
+    topbar.showSearch = val
   },
 })
 

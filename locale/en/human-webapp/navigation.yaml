@@ -79,16 +79,54 @@ noPageTitle: No page title
 page: Pages
 publicPages: Public pages
 search:
+  all: All
   clearHistory: Clear
+  goTo: Go to
+  groups:
+    automation: Automation
+    build: Build
+    desk: Service desk
+    people: People
+    places: Places
+    projects: Projects
+    records: Records
+  hints:
+    close: close
+    kind: next kind
+    move: move
+    newTab: open in a new tab
+    open: open
+  kinds:
+    agent: Agent
+    aiSystem: AI system
+    application: Application
+    chart: Chart
+    chatbot: Chatbot
+    module: Module
+    namespace: Namespace
+    page: Page
+    place: Place
+    policy: Policy
+    project: Project
+    record: Record
+    request: Request
+    role: Role
+    taq: TAQ
+    user: User
+    workflow: Workflow
   label: Search
-  noResults: No results found
+  noRecords: No record holds "{query}"
+  noResults: Nothing you can open is named "{query}"
+  noResultsHint: Names of screens, applications, projects, modules, pages, charts, automations, agents, chatbots, people, policies and requests are searched.
   notFoundNamespace: Namespace not found
   notFoundPage: Page not found
-  numberOfResults: '{count} records'
-  openInNewTab: Open in new tab
-  placeholder: Search for records
-  recentSearches: Recent Searches
+  placeholder: Search or jump to…
+  places:
+    admin: Admin › {name}
+  recentlyOpened: Recently opened
   recordRedirectError: Error navigating to record
+  searchRecords: Search inside records for "{query}"
+  topHit: Top hit
 sessions: Sessions
 taqs: TAQs
 tile:

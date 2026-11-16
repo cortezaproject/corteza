@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest'
+import { groupResults, highlightParts, matchPlaces, matchScore } from './spotlight'
+
+describe('matchScore', () => {
+  it('ranks the same name over a prefix, a word start and a mention', () => {
+    expect(matchScore('Candidates', 'candidates')).toBe(4)
+    expect(matchScore('Candidates', 'can')).toBe(3)
+    expect(matchScore('Admin › Candidates', 'can')).toBe(2)
+    expect(matchScore('Scan uploads', 'can')).toBe(1)
+    expect(matchScore('Projects', 'can')).toBe(0)
+    expect(matchScore('Projects', '')).toBe(0)
+  })
+})
+
+describe('matchPlaces', () => {
+  const places = [
+    { kind: 'place', name: 'Scanner' },
+    { kind: 'place', name: 'Candidates' },
+    { kind: 'place', name: 'Users', keywords: ['can sign in'] },
+    { kind: 'place', name: 'Home' },
+  ]
+
+  it('keeps what the query names, best first, keywords last', () => {
+    expect(matchPlaces(places, 'can').map(p => p.name)).toEqual(['Candidates', 'Scanner', 'Users'])
+  })
+})
+
+describe('highlightParts', () => {
+  it('cuts the name at every match, case kept', () => {
+    expect(highlightParts('Candidate scan', 'CAN')).toEqual([
+      { text: 'Can', match: true },
+      { text: 'didate s', match: false },
+      { text: 'can', match: true },
+    ])
+  })
+
+  it('leaves a name without the query whole', () => {
+    expect(highlightParts('Home', 'can')).toEqual([{ text: 'Home', match: false }])
+  })
+})
+
+describe('groupResults', () => {
+  const items = [
+    { kind: 'place', name: 'Compose', link: '/compose' },
+    { kind: 'workflow', name: 'Scan uploads', link: '/workflow/1/edit' },
+    { kind: 'project', name: 'Candidate portal', link: '/projects/2' },
+    { kind: 'module', name: 'Candidates', link: '/compose/namespace/crm/admin/modules/3/edit' },
+    { kind: 'application', name: 'Compose', link: '/compose' },
+  ]
+
+  it('lifts the best match out as the top hit and groups the rest in order', () => {
+    const r = groupResults(items, 'candidates')
+    expect(r.top?.name).toBe('Candidates')
+    expect(r.sections.map(s => s.id)).toEqual(['places', 'projects', 'automation'])
+  })
+
+  it('keeps one item per link and counts the top hit in its group', () => {
+    const r = groupResults(items, 'candidates')
+    expect(r.counts).toMatchObject({
+      all: 4,
+      places: 1,
+      projects: 1,
+      build: 1,
+      automation: 1,
+      people: 0,
+    })
+  })
+
+  it('has no top hit without items', () => {
+    expect(groupResults([], 'x')).toEqual({
+      top: null,
+      sections: [],
+      counts: { all: 0, places: 0, projects: 0, build: 0, automation: 0, people: 0, desk: 0 },
+    })
+  })
+})
