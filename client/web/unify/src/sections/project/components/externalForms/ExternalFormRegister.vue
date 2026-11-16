@@ -158,7 +158,7 @@
                 aria-hidden="true"
               />
               <span class="text-muted-color shrink-0">{{ g.label }}</span>
-              <span class="flex-1 min-w-0 text-right whitespace-normal break-words">
+              <span class="flex-1 min-w-0 text-end whitespace-normal break-words">
                 {{ g.value }}
               </span>
             </li>

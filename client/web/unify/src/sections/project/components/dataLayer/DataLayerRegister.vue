@@ -88,7 +88,7 @@
         </Column>
         <Column
           :header="$t('project.console.dataLayer.columns.updated')"
-          body-class="align-top text-right"
+          body-class="align-top text-end"
           :pt="{ columnHeaderContent: 'justify-end' }"
         >
           <template #body="{ data: m }">

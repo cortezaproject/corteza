@@ -22,7 +22,7 @@
         :data-warn="r.warn || undefined"
         data-test-id="companion-review-value"
       >
-        <i v-if="r.warn" class="pi pi-exclamation-triangle text-xs mr-1" />
+        <i v-if="r.warn" class="pi pi-exclamation-triangle text-xs me-1" />
         {{ r.value }}
       </span>
       <button

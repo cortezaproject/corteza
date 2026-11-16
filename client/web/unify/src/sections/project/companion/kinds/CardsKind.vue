@@ -21,7 +21,7 @@
         role="checkbox"
         :aria-checked="c.on"
         :aria-disabled="c.locked"
-        class="flex items-start gap-2.5 p-3 rounded-lg ring-1 ring-inset text-left transition-colors"
+        class="flex items-start gap-2.5 p-3 rounded-lg ring-1 ring-inset text-start transition-colors"
         :class="[c.on ? ON : 'bg-surface ring-surface', c.locked ? 'cursor-default' : '']"
         :data-test-id="`companion-card-${c.key}`"
         :data-state="c.on ? 'on' : 'off'"

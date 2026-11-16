@@ -30,7 +30,7 @@
         class="shrink-0"
         data-test-id="project-card-avatars"
       />
-      <span class="flex-1 min-w-0 text-right whitespace-normal" data-test-id="project-card-updated">
+      <span class="flex-1 min-w-0 text-end whitespace-normal" data-test-id="project-card-updated">
         {{ $t('project.console.card.updated', { when: relativeTime(changedAt, locale) }) }}
       </span>
     </template>

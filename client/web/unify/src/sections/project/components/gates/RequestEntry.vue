@@ -8,7 +8,7 @@
     <div class="flex items-center gap-2 flex-wrap">
       <i class="pi pi-send text-xs text-muted-color" aria-hidden="true" />
       <span class="text-xs text-muted-color">{{ requestedLine }}</span>
-      <StatusPill class="ml-auto" :tone="TONE[state]" :icon="ICON[state]">
+      <StatusPill class="ms-auto" :tone="TONE[state]" :icon="ICON[state]">
         {{ statusLabel }}
       </StatusPill>
     </div>

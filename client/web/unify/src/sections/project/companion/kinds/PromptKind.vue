@@ -7,7 +7,7 @@
         type="button"
         role="radio"
         :aria-checked="c.on"
-        class="flex items-start gap-2.5 p-3 rounded-lg ring-1 ring-inset text-left transition-colors"
+        class="flex items-start gap-2.5 p-3 rounded-lg ring-1 ring-inset text-start transition-colors"
         :class="c.on ? ON : 'bg-surface ring-surface hover:bg-emphasis'"
         :data-test-id="`companion-preset-${c.key}`"
         :data-state="c.on ? 'on' : 'off'"

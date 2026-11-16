@@ -8,7 +8,7 @@
         v-for="s in rows"
         :key="s.id"
         type="button"
-        class="group w-full flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 py-3 text-left hover:bg-emphasis"
+        class="group w-full flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 py-3 text-start hover:bg-emphasis"
         :data-test-id="`compliance-row-${s.id}`"
         @click="$emit('open', s)"
       >
@@ -48,7 +48,7 @@
           </span>
         </span>
         <span
-          class="text-sm md:text-right md:w-72 md:shrink-0 whitespace-normal break-words"
+          class="text-sm md:text-end md:w-72 md:shrink-0 whitespace-normal break-words"
           :class="
             s.status === 'overdue'
               ? 'font-semibold text-red-600 dark:text-red-400'

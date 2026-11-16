@@ -44,7 +44,7 @@
             v-if="bulk && !readonly"
             v-tooltip.top="bulkLabel(cap)"
             type="button"
-            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-normal break-words text-left leading-tight rounded-md py-1 hover:bg-[var(--p-content-background)] hover:text-color"
+            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-normal break-words text-start leading-tight rounded-md py-1 hover:bg-[var(--p-content-background)] hover:text-color"
             :aria-label="bulkLabel(cap)"
             :data-test-id="`companion-cap-head-${cap}`"
             @click="$emit('bulk', cap)"
@@ -54,7 +54,7 @@
           </button>
           <span
             v-else
-            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-normal break-words text-left leading-tight py-1"
+            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-normal break-words text-start leading-tight py-1"
             :data-test-id="`companion-cap-head-${cap}`"
           >
             <span :class="ABBR" class="shrink-0" aria-hidden="true">{{ CAP_ABBR[cap] }}</span>
@@ -110,7 +110,7 @@
           <div
             v-for="section in row.sections"
             :key="section.area"
-            class="flex items-center gap-2 py-1.5 pl-12 pr-3 border-b border-surface bg-emphasis"
+            class="flex items-center gap-2 py-1.5 ps-12 pe-3 border-b border-surface bg-emphasis"
             :data-test-id="`companion-section-${section.area}`"
           >
             <div class="flex-1 min-w-0 flex items-center gap-2 flex-wrap">

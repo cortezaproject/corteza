@@ -54,7 +54,7 @@
         >
           <button
             type="button"
-            class="w-full flex items-center gap-3 p-4 text-left"
+            class="w-full flex items-center gap-3 p-4 text-start"
             :aria-expanded="openStep === step.key ? 'true' : 'false'"
             :data-test-id="`publish-step-${step.key}-toggle`"
             @click="openStep = openStep === step.key ? '' : step.key"
@@ -98,7 +98,7 @@
                 <div
                   v-for="c in g.changes"
                   :key="`${c.op}-${c.kind}-${c.module || ''}-${c.name}`"
-                  class="flex items-center gap-2 flex-wrap pl-6 text-sm"
+                  class="flex items-center gap-2 flex-wrap ps-6 text-sm"
                   :data-test-id="`publish-change-${c.kind}-${c.name}`"
                 >
                   <i :class="[OP_ICON[c.op], OP_TONE[c.op]]" class="text-xs" />
@@ -160,7 +160,7 @@
                 <p class="text-sm text-muted-color" data-test-id="publish-automatic">
                   {{ automaticText }}
                 </p>
-                <ul v-if="automatic.length" class="flex flex-col gap-1 pl-1">
+                <ul v-if="automatic.length" class="flex flex-col gap-1 ps-1">
                   <li
                     v-for="d in automatic"
                     :key="`${d.module}.${d.field}`"
@@ -231,7 +231,7 @@
 
             <!-- 4 · Go live -->
             <template v-else>
-              <ul class="flex flex-col gap-1.5 text-sm text-color list-disc pl-5">
+              <ul class="flex flex-col gap-1.5 text-sm text-color list-disc ps-5">
                 <li v-for="(line, i) in goLiveLines" :key="i">{{ line }}</li>
               </ul>
               <ul

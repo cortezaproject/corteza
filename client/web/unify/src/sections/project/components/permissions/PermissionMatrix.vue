@@ -51,7 +51,7 @@
               {{ $t(`${BASE}.legend.${s}`) }}
             </span>
             <span v-if="tracing" class="text-xs text-muted-color" data-test-id="perm-tracing">
-              <i class="pi pi-spin pi-spinner mr-1" />
+              <i class="pi pi-spin pi-spinner me-1" />
               {{ $t(`${BASE}.loading`) }}
             </span>
           </div>
@@ -79,7 +79,7 @@
             <div
               v-for="r in roles"
               :key="r.roleID"
-              class="flex items-center gap-2 px-2.5 py-2.5 border-l border-surface"
+              class="flex items-center gap-2 px-2.5 py-2.5 border-s border-surface"
               :data-test-id="`perm-role-${r.roleID}`"
             >
               <span class="w-5 h-5 rounded-md grid place-items-center shrink-0" :class="ROLE_TILE">
@@ -100,7 +100,7 @@
         >
           <button
             type="button"
-            class="group sticky z-10 col-span-full flex items-center gap-2.5 px-3 py-2.5 bg-emphasis border-b border-surface text-left"
+            class="group sticky z-10 col-span-full flex items-center gap-2.5 px-3 py-2.5 bg-emphasis border-b border-surface text-start"
             :style="{ top: `${headHeight}px` }"
             :aria-expanded="isOpen(g) ? 'true' : 'false'"
             :aria-label="
@@ -126,12 +126,12 @@
               :data-test-id="`perm-row-${row.key}`"
             >
               <div
-                class="flex flex-col gap-0.5 py-2.5 pr-3 min-w-0"
+                class="flex flex-col gap-0.5 py-2.5 pe-3 min-w-0"
                 :class="[
-                  row.kind === 'field' ? ['border-l-2', hue(g.hue).border] : '',
+                  row.kind === 'field' ? ['border-s-2', hue(g.hue).border] : '',
                   { 'cursor-pointer': hasFields(row) },
                 ]"
-                :style="{ paddingLeft: `${0.75 + row.depth}rem` }"
+                :style="{ paddingInlineStart: `${0.75 + row.depth}rem` }"
                 data-test-id="perm-row-head"
                 @click="hasFields(row) && toggleFields(row)"
               >
@@ -176,7 +176,7 @@
               <div
                 v-for="r in roles"
                 :key="r.roleID"
-                class="flex flex-col items-stretch justify-center border-l border-surface"
+                class="flex flex-col items-stretch justify-center border-s border-surface"
               >
                 <button
                   v-tooltip.bottom="{ value: cellTip(row, r), showDelay: TIP_DELAY }"

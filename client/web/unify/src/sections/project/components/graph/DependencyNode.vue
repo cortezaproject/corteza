@@ -1,6 +1,6 @@
 <template>
   <div
-    class="relative flex items-center gap-2 rounded-lg border bg-surface-0 dark:bg-surface-900 pl-1.5 pr-2.5 py-1.5 text-[0.8rem] leading-tight cursor-pointer transition-[color,box-shadow] hover:border-primary"
+    class="relative flex items-center gap-2 rounded-lg border bg-surface-0 dark:bg-surface-900 ps-1.5 pe-2.5 py-1.5 text-[0.8rem] leading-tight cursor-pointer transition-[color,box-shadow] hover:border-primary"
     :class="[
       data.state === 'dim' || data.state === 'muted' ? 'text-muted-color' : 'text-color',
       data.state === 'selected'
@@ -30,7 +30,7 @@
       />
       <span
         v-if="data.state === 'picked'"
-        class="absolute -right-1 -bottom-1 w-3.5 h-3.5 rounded-full grid place-items-center bg-primary text-primary-contrast ring-2 ring-surface-0 dark:ring-surface-900"
+        class="absolute -end-1 -bottom-1 w-3.5 h-3.5 rounded-full grid place-items-center bg-primary text-primary-contrast ring-2 ring-surface-0 dark:ring-surface-900"
         aria-hidden="true"
         data-test-id="dependency-node-picked"
       >
@@ -54,7 +54,7 @@
     <template v-if="data.counts">
       <span
         v-if="data.counts.left && data.counts.uses"
-        class="-left-2.5"
+        class="-start-2.5"
         :class="COUNT"
         :title="data.countsTitle"
         data-test-id="dependency-node-uses"
@@ -63,7 +63,7 @@
       </span>
       <span
         v-if="data.counts.right && data.counts.usedBy"
-        class="-right-2.5"
+        class="-end-2.5"
         :class="COUNT"
         :title="data.countsTitle"
         data-test-id="dependency-node-used-by"

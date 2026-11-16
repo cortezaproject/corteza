@@ -234,7 +234,7 @@
               <span
                 v-for="r in formRoles"
                 :key="r.roleID"
-                class="inline-flex items-center gap-1 rounded-full border border-surface py-0.5 pl-2 pr-1 text-xs font-medium whitespace-nowrap"
+                class="inline-flex items-center gap-1 rounded-full border border-surface py-0.5 ps-2 pe-1 text-xs font-medium whitespace-nowrap"
                 :data-test-id="`ug-role-${r.roleID}`"
               >
                 <i class="pi pi-id-card text-xs text-muted-color" aria-hidden="true" />

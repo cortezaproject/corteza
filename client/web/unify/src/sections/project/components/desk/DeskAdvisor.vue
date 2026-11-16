@@ -69,7 +69,7 @@
           </span>
         </CFormGroup>
       </div>
-      <ul class="m-0 pl-5 flex flex-col gap-1 text-caption">
+      <ul class="m-0 ps-5 flex flex-col gap-1 text-caption">
         <li v-for="k in NOTES" :key="k" class="whitespace-normal break-words">
           {{ $t(`${S}.notes.${k}`) }}
         </li>

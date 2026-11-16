@@ -8,7 +8,7 @@
       <span
         v-for="g in held"
         :key="g.userGroupID"
-        class="inline-flex items-center gap-1.5 rounded-full border border-surface bg-surface py-0.5 pl-2 pr-2.5 text-xs font-medium text-color whitespace-normal break-words"
+        class="inline-flex items-center gap-1.5 rounded-full border border-surface bg-surface py-0.5 ps-2 pe-2.5 text-xs font-medium text-color whitespace-normal break-words"
         :data-test-id="`eur-group-${g.userGroupID}`"
       >
         <i class="pi pi-users text-xs text-muted-color" aria-hidden="true" />

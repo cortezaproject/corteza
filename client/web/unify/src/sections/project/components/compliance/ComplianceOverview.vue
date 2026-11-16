@@ -111,7 +111,7 @@
               v-for="(a, i) in activity"
               :key="`${a.sub.id}-${a.kind}`"
               type="button"
-              class="group w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-emphasis"
+              class="group w-full flex items-start gap-3 px-4 py-3 text-start hover:bg-emphasis"
               :data-test-id="`compliance-activity-${i}`"
               @click="$emit('open', a.sub)"
             >

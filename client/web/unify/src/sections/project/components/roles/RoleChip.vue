@@ -25,7 +25,7 @@
       </span>
       <span
         v-if="chip.overrides"
-        class="ml-auto shrink-0 rounded-full bg-emphasis px-1.5 text-[0.625rem] font-bold text-color"
+        class="ms-auto shrink-0 rounded-full bg-emphasis px-1.5 text-[0.625rem] font-bold text-color"
         data-test-id="role-chip-overrides"
       >
         +{{ chip.overrides }}

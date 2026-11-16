@@ -51,7 +51,7 @@
       class="flex-1 flex min-h-0 bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
     >
       <aside
-        class="w-1/3 min-w-72 shrink-0 p-4 flex flex-col gap-2 border-r border-surface bg-emphasis"
+        class="w-1/3 min-w-72 shrink-0 p-4 flex flex-col gap-2 border-e border-surface bg-emphasis"
         data-test-id="pgb-aside"
       >
         <div class="flex items-baseline gap-2">
@@ -82,7 +82,7 @@
               @click="$emit('block', b.kind, page)"
             >
               <span
-                class="absolute top-1 right-1 w-5 h-5 rounded grid place-items-center"
+                class="absolute top-1 end-1 w-5 h-5 rounded grid place-items-center"
                 :class="COMPANION_TILE"
               >
                 <i class="pi pi-sparkles text-xs" />

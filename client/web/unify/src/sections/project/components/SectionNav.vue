@@ -11,7 +11,7 @@
     <button
       v-if="currentSection"
       type="button"
-      class="lg:hidden w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg text-left hover:bg-emphasis"
+      class="lg:hidden w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg text-start hover:bg-emphasis"
       :aria-expanded="open ? 'true' : 'false'"
       data-test-id="nav-fold-toggle"
       @click="open = !open"
@@ -51,7 +51,7 @@
           </div>
           <button
             type="button"
-            class="group w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
+            class="group w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-start transition-colors"
             :class="rowClass(section)"
             :data-test-id="`section-${section.key}`"
             :data-state="stepState(i)"
@@ -93,19 +93,19 @@
           </button>
           <div
             v-if="i < stage.sections.length - 1 && !headingAt(i + 1)"
-            class="h-2.5 ml-[27px] border-l-2"
+            class="h-2.5 ms-[27px] border-s-2"
             :class="i < currentIndex ? 'border-teal-600' : 'border-surface'"
           />
           <div
             v-if="isCurrent(section) && section.subs?.length"
-            class="mt-0.5 mb-1.5 ml-5 pl-2.5 border-l border-surface flex flex-col gap-0.5"
+            class="mt-0.5 mb-1.5 ms-5 ps-2.5 border-s border-surface flex flex-col gap-0.5"
             :data-test-id="`section-subs-${section.key}`"
           >
             <button
               v-for="(sub, j) in section.subs"
               :key="sub.key"
               type="button"
-              class="w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-md text-left text-sm transition-colors"
+              class="w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-md text-start text-sm transition-colors"
               :class="
                 isCurrentSub(section, j, sub)
                   ? 'bg-emphasis font-semibold text-color'
@@ -143,7 +143,7 @@
               <template v-for="(sub, j) in section.subs" :key="sub.key">
                 <button
                   type="button"
-                  class="group w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
+                  class="group w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-start transition-colors"
                   :class="queueClass(section, j, sub)"
                   :aria-current="isCurrentQueue(section, j, sub) ? 'page' : undefined"
                   :data-test-id="`queue-${sub.key}`"
@@ -174,7 +174,7 @@
                 </button>
                 <div
                   v-if="j < section.subs.length - 1"
-                  class="h-2.5 ml-[27px] border-l-2 border-surface"
+                  class="h-2.5 ms-[27px] border-s-2 border-surface"
                 />
               </template>
             </div>
@@ -182,7 +182,7 @@
           <template v-for="(section, i) in group.sections" v-else :key="section.key">
             <button
               type="button"
-              class="group w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
+              class="group w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-start transition-colors"
               :class="rowClass(section)"
               :data-test-id="`section-${section.key}`"
               @click="select(section.key)"
@@ -229,7 +229,7 @@
             </button>
             <div
               v-if="i < group.sections.length - 1"
-              class="h-2.5 ml-[27px] border-l-2 border-surface"
+              class="h-2.5 ms-[27px] border-s-2 border-surface"
             />
           </template>
         </div>

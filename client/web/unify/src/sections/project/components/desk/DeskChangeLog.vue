@@ -16,7 +16,7 @@
             {{ relativeTime(e.at, locale) }}
           </span>
         </div>
-        <ul class="m-0 pl-5 flex flex-col gap-0.5 text-sm">
+        <ul class="m-0 ps-5 flex flex-col gap-0.5 text-sm">
           <li v-for="c in e.changes" :key="c.field" class="whitespace-normal break-words">
             {{ changeText(c) }}
           </li>

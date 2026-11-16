@@ -96,7 +96,7 @@ describe('SectionNav', () => {
     rows.forEach(r => expect(r.text()).not.toMatch(/\d/))
 
     const list = wrapper.get('[data-test-id="nav-fold-list"]').element
-    const rails = [...list.querySelectorAll('div.border-l-2')]
+    const rails = [...list.querySelectorAll('div.border-s-2')]
     expect(rails).toHaveLength(15 - 6)
   })
 

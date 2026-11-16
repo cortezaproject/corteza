@@ -31,7 +31,7 @@
         severity="secondary"
         text
         size="small"
-        class="ml-auto"
+        class="ms-auto"
         data-test-id="pn-read"
         @click="openNotice(String(notice.current.id))"
       />
@@ -56,7 +56,7 @@
         :label="$t(`${BASE}.publish`)"
         icon="pi pi-send"
         size="small"
-        class="ml-auto"
+        class="ms-auto"
         :loading="publishing"
         data-test-id="pn-publish"
         @click="confirmPublish"

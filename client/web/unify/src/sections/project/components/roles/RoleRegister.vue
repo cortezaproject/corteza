@@ -274,7 +274,7 @@
           </div>
           <span
             v-if="r.updatedAt"
-            class="shrink-0 self-center text-right whitespace-nowrap"
+            class="shrink-0 self-center text-end whitespace-nowrap"
             :data-test-id="`role-updated-${r.role}`"
           >
             {{ $t('project.console.card.updated', { when: relativeTime(r.updatedAt, locale) }) }}

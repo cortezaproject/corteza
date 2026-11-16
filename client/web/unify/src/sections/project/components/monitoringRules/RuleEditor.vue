@@ -165,7 +165,7 @@
                 role="radio"
                 :aria-checked="draft.pattern === p"
                 :disabled="!editable"
-                class="w-full rounded-lg border px-3.5 py-3 text-left transition-colors disabled:cursor-default"
+                class="w-full rounded-lg border px-3.5 py-3 text-start transition-colors disabled:cursor-default"
                 :class="
                   draft.pattern === p
                     ? [

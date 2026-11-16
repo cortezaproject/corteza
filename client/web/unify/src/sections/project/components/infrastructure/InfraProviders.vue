@@ -107,7 +107,7 @@
 
               <div
                 v-if="canEdit"
-                class="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)] items-start pl-3.5"
+                class="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)] items-start ps-3.5"
                 :data-test-id="`ip-continuity-${e.id}`"
               >
                 <CInputChoices
@@ -136,7 +136,7 @@
               </div>
               <p
                 v-else
-                class="text-caption whitespace-normal break-words pl-3.5"
+                class="text-caption whitespace-normal break-words ps-3.5"
                 :data-test-id="`ip-continuity-${e.id}`"
               >
                 {{ continuityLine(e) }}

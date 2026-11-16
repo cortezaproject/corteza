@@ -87,7 +87,7 @@
       </div>
 
       <!-- Narrow, the box is the compact track's height, so the button centres on it -->
-      <div class="stage-bar__action shrink-0 ml-auto flex items-center h-[calc(3.5rem+2px)] mb-2">
+      <div class="stage-bar__action shrink-0 ms-auto flex items-center h-[calc(3.5rem+2px)] mb-2">
         <Button
           v-if="canPublish"
           :label="$t('project.console.publish')"

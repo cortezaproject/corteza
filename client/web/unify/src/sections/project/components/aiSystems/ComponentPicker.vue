@@ -95,7 +95,7 @@
           role="checkbox"
           :aria-checked="selected.has(nodeKey(n))"
           :disabled="!editable"
-          class="flex items-start gap-2.5 w-full rounded-lg border px-2.5 py-2 text-left transition-colors disabled:cursor-default"
+          class="flex items-start gap-2.5 w-full rounded-lg border px-2.5 py-2 text-start transition-colors disabled:cursor-default"
           :class="
             selected.has(nodeKey(n))
               ? 'border-primary bg-emphasis'

@@ -129,7 +129,7 @@
               />
               <i
                 v-if="SIGNATORY_ICON[signatoryState(gate, role)]"
-                class="ml-auto mt-1 text-sm"
+                class="ms-auto mt-1 text-sm"
                 :class="[
                   SIGNATORY_ICON[signatoryState(gate, role)],
                   SIGNATORY_TONE[signatoryState(gate, role)],

@@ -22,7 +22,7 @@
         v-for="r in rows"
         :key="r.key"
         class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg ring-1 ring-inset"
-        :class="[r.isNew ? NEW : 'bg-surface ring-surface', r.depth ? 'ml-6' : '']"
+        :class="[r.isNew ? NEW : 'bg-surface ring-surface', r.depth ? 'ms-6' : '']"
         :data-test-id="`companion-page-tree-row-${r.key}`"
       >
         <span
@@ -35,7 +35,7 @@
         <CPill :tone="r.tone" class="shrink-0" data-test-id="companion-page-tree-tag">
           {{ r.tag }}
         </CPill>
-        <span class="flex-1 min-w-0 text-caption text-right">
+        <span class="flex-1 min-w-0 text-caption text-end">
           {{ r.note }}
         </span>
       </div>

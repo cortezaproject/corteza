@@ -75,14 +75,14 @@
 
       <div class="flex-1 min-h-0 flex">
         <nav
-          class="w-60 shrink-0 flex flex-col gap-1 p-3 border-r border-surface bg-emphasis overflow-auto"
+          class="w-60 shrink-0 flex flex-col gap-1 p-3 border-e border-surface bg-emphasis overflow-auto"
           :aria-label="$t('project.console.companion.steps')"
         >
           <button
             v-for="s in rail"
             :key="s.n"
             type="button"
-            class="flex items-start gap-2.5 p-2.5 rounded-lg text-left transition-colors"
+            class="flex items-start gap-2.5 p-2.5 rounded-lg text-start transition-colors"
             :class="
               s.state === 'current'
                 ? 'bg-surface shadow-sm'
@@ -149,7 +149,7 @@
           <div class="shrink-0 border border-surface rounded-lg overflow-hidden">
             <button
               type="button"
-              class="w-full flex items-center gap-2.5 px-3 py-2.5 text-left"
+              class="w-full flex items-center gap-2.5 px-3 py-2.5 text-start"
               :class="companion.whyOpen ? WHY_OPEN : 'bg-surface'"
               :aria-expanded="companion.whyOpen"
               data-test-id="companion-why"

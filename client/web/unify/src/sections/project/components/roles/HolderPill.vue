@@ -1,7 +1,7 @@
 <template>
   <span
-    class="inline-flex items-center gap-1.5 rounded-full border border-surface bg-surface py-0.5 pl-0.5 text-xs font-medium text-color whitespace-nowrap"
-    :class="removable ? 'pr-1' : 'pr-2.5'"
+    class="inline-flex items-center gap-1.5 rounded-full border border-surface bg-surface py-0.5 ps-0.5 text-xs font-medium text-color whitespace-nowrap"
+    :class="removable ? 'pe-1' : 'pe-2.5'"
   >
     <CUserAvatar :userID="userID" :user="user" :name="name" tooltip="" />
     {{ name }}

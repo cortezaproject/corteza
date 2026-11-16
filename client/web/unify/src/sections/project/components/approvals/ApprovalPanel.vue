@@ -131,7 +131,7 @@
                   <span v-if="row.shared" class="text-xs text-muted-color">{{ row.shared }}</span>
                   <blockquote
                     v-if="row.quote"
-                    class="border-l-4 pl-3 py-1"
+                    class="border-s-4 ps-3 py-1"
                     :class="row.state === 'sentBack' ? QUOTE.back : QUOTE.signed"
                     :data-test-id="`approval-role-${row.role}-note`"
                   >

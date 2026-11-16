@@ -42,7 +42,7 @@
       <div class="flex items-start gap-2 p-3">
         <button
           type="button"
-          class="flex-1 min-w-0 flex items-start gap-3 text-left"
+          class="flex-1 min-w-0 flex items-start gap-3 text-start"
           :aria-expanded="!!opened[a.id]"
           :title="$t(`${A}.toggle`)"
           :data-test-id="`mr-action-toggle-${i}`"

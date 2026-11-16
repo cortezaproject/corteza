@@ -255,7 +255,7 @@
       <template #item="{ item, props: menuProps }">
         <a v-bind="menuProps.action" :class="item.class" :data-test-id="`eu-menu-${item.key}`">
           <span :class="item.icon" />
-          <span class="ml-2">{{ item.label }}</span>
+          <span class="ms-2">{{ item.label }}</span>
         </a>
       </template>
     </Menu>

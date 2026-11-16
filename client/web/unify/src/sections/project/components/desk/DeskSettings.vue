@@ -56,7 +56,7 @@
       data-test-id="desk-settings-confirm-dialog"
     >
       <div class="flex flex-col gap-4">
-        <ul class="m-0 pl-5 flex flex-col gap-0.5 text-sm" data-test-id="desk-settings-changes">
+        <ul class="m-0 ps-5 flex flex-col gap-0.5 text-sm" data-test-id="desk-settings-changes">
           <li v-for="c in changes" :key="c.field" class="whitespace-normal break-words">
             {{ changeText(c) }}
           </li>

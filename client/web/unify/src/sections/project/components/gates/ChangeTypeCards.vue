@@ -17,7 +17,7 @@
         type="button"
         role="radio"
         :aria-checked="type === modelValue"
-        class="flex items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors"
+        class="flex items-start gap-3 rounded-lg border px-3 py-2.5 text-start transition-colors"
         :class="
           type === modelValue ? 'border-primary bg-emphasis' : 'border-surface hover:bg-emphasis'
         "

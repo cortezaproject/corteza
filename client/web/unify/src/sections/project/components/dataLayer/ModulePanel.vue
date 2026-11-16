@@ -135,10 +135,10 @@
             <span>{{ $t('project.console.dataLayer.field.columns.values') }}</span>
             <span>{{ $t('project.console.dataLayer.field.columns.default') }}</span>
             <span>{{ $t('project.console.dataLayer.field.columns.calculated') }}</span>
-            <span class="text-right">
+            <span class="text-end">
               {{ $t('project.console.dataLayer.field.columns.unique') }}
             </span>
-            <span class="text-right">
+            <span class="text-end">
               {{ $t('project.console.dataLayer.field.columns.sensitivity') }}
             </span>
           </div>

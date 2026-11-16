@@ -6,7 +6,7 @@
       :class="
         wide
           ? 'top-0 inset-x-2 bottom-2 lg:inset-x-4 lg:bottom-4'
-          : 'inset-y-0 right-0 max-lg:left-0 lg:w-[50vw] lg:min-w-[32rem] lg:max-w-full'
+          : 'inset-y-0 end-0 max-lg:start-0 lg:w-[50vw] lg:min-w-[32rem] lg:max-w-full'
       "
       :style="!wide && width ? { width: `${width}px` } : undefined"
       :aria-label="t('project.console.graph.title')"
@@ -15,7 +15,7 @@
       <!-- Dragged to widen or narrow the half-screen panel from its left edge -->
       <CResizeHandle
         v-if="!wide"
-        class="absolute inset-y-0 left-0 z-30 max-lg:hidden"
+        class="absolute inset-y-0 start-0 z-30 max-lg:hidden"
         data-test-id="dependency-graph-resize"
         @mousedown="startResize"
       />
@@ -97,7 +97,7 @@
           <!-- The picked resource, in a card over the map's bottom right -->
           <CPanel
             v-if="!loading && selectedNode"
-            class="graph-detail absolute z-10 bottom-6 right-6 w-96 overflow-y-auto shadow-xl"
+            class="graph-detail absolute z-10 bottom-6 end-6 w-96 overflow-y-auto shadow-xl"
             data-test-id="dependency-detail-card"
           >
             <GraphDetail
@@ -262,7 +262,7 @@ watch(() => props.project.projectID, load)
 
 @container (max-width: 39.99rem) {
   .graph-detail {
-    left: 1.5rem;
+    inset-inline-start: 1.5rem;
     width: auto;
   }
 }

@@ -25,7 +25,7 @@
           {{ $t(`${S}.target`, { time: duration(c.targetMins) }) }}
         </span>
         <CPill
-          class="ml-auto"
+          class="ms-auto"
           :tone="SLA_TONE[c.state]"
           :data-test-id="`request-sla-${c.which}-state`"
         >

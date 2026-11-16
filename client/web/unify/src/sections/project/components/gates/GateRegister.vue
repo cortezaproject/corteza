@@ -19,7 +19,7 @@
         <CompanionLauncher :flow="FLOW" :project="project" :editable="editable" />
         <StatusPill
           v-if="gateView"
-          class="ml-auto"
+          class="ms-auto"
           :tone="readiness.tone"
           :icon="readiness.icon"
           :data-state="readiness.key"

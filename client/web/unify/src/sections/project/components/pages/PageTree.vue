@@ -34,11 +34,11 @@
         :data-test-id="item.testId"
       >
         <span :class="item.icon" />
-        <span class="ml-2">{{ item.label }}</span>
+        <span class="ms-2">{{ item.label }}</span>
       </a>
       <a v-else v-bind="itemProps.action" :data-test-id="item.testId">
         <span :class="item.icon" />
-        <span class="ml-2">{{ item.label }}</span>
+        <span class="ms-2">{{ item.label }}</span>
       </a>
     </template>
   </Menu>

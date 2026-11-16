@@ -10,7 +10,7 @@
           class="hidden md:flex items-center gap-4 px-4 py-2 border-b border-surface text-xs font-bold uppercase tracking-wide text-muted-color"
         >
           <span style="flex: 3 1 14rem">{{ $t(`${S}.columns.queue`) }}</span>
-          <span v-for="c in COUNTS" :key="c" class="text-right" style="flex: 1 1 5rem">
+          <span v-for="c in COUNTS" :key="c" class="text-end" style="flex: 1 1 5rem">
             {{ $t(`${S}.columns.${c}`) }}
           </span>
         </div>
@@ -22,7 +22,7 @@
             v-for="q in rows"
             :key="q.value"
             type="button"
-            class="group w-full flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left hover:bg-emphasis"
+            class="group w-full flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-start hover:bg-emphasis"
             :data-test-id="`desk-overview-${q.value}`"
             @click="goQueue(q)"
           >
@@ -38,7 +38,7 @@
             <span
               v-for="c in COUNTS"
               :key="c"
-              class="flex md:block items-baseline justify-between gap-2 text-sm md:text-right tabular-nums"
+              class="flex md:block items-baseline justify-between gap-2 text-sm md:text-end tabular-nums"
               :class="toneOf(c, q)"
               style="flex: 1 1 5rem"
             >
@@ -66,7 +66,7 @@
             v-for="e in escalations"
             :key="e.request.id"
             type="button"
-            class="w-full flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-emphasis"
+            class="w-full flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-start hover:bg-emphasis"
             :data-test-id="`desk-overview-escalation-${e.request.id}`"
             @click="goRequest(e.request)"
           >

@@ -52,7 +52,7 @@
             <div
               role="button"
               tabindex="0"
-              class="w-full flex flex-col gap-2 text-left hover:bg-emphasis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+              class="w-full flex flex-col gap-2 text-start hover:bg-emphasis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
               :data-test-id="`board-open-${r.id}`"
               @click="$emit('open', r.id)"
               @keydown.enter.prevent="$emit('open', r.id)"
@@ -119,12 +119,12 @@
                   :warn="warn"
                   plain
                   :hint="openedText(r)"
-                  class="ml-auto"
+                  class="ms-auto"
                   :test-id="`board-sla-${r.id}`"
                 />
                 <span
                   v-else
-                  class="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap"
+                  class="ms-auto inline-flex items-center gap-1.5 whitespace-nowrap"
                   :title="formatDate(r.createdAt, locale)"
                   :data-test-id="`board-opened-${r.id}`"
                 >

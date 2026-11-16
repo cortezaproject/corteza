@@ -4,7 +4,7 @@
       v-for="s in rows"
       :key="s.key"
       class="flex flex-col gap-2.5 rounded-lg ring-1 ring-inset"
-      :class="[s.on ? ON : 'bg-surface ring-surface', s.sub ? 'ml-10 px-2.5 py-2' : 'p-3']"
+      :class="[s.on ? ON : 'bg-surface ring-surface', s.sub ? 'ms-10 px-2.5 py-2' : 'p-3']"
       :data-test-id="`companion-switch-${s.key}`"
       :data-state="s.on ? 'on' : 'off'"
     >

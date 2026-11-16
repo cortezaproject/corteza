@@ -49,7 +49,7 @@
 
       <div class="flex items-stretch gap-2 px-4 pt-1 pb-3.5" data-test-id="event-log-chart">
         <div
-          class="shrink-0 flex flex-col justify-between h-24 text-[10px] leading-none text-muted-color text-right tabular-nums"
+          class="shrink-0 flex flex-col justify-between h-24 text-[10px] leading-none text-muted-color text-end tabular-nums"
           aria-hidden="true"
         >
           <span v-for="(v, i) in axis" :key="i">{{ v }}</span>

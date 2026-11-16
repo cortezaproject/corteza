@@ -29,7 +29,7 @@
         v-for="v in versions"
         :key="v.id"
         type="button"
-        class="flex items-center gap-3 px-2 py-2 rounded-lg text-left hover:bg-emphasis"
+        class="flex items-center gap-3 px-2 py-2 rounded-lg text-start hover:bg-emphasis"
         :class="current && current.id === v.id ? 'bg-emphasis' : ''"
         :data-test-id="`version-${v.label}`"
         @click="pick(v)"

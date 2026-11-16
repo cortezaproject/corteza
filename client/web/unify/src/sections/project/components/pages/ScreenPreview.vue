@@ -9,7 +9,7 @@
       <span
         v-for="n in 11"
         :key="n"
-        class="absolute inset-y-0 border-l border-surface"
+        class="absolute inset-y-0 border-s border-surface"
         :style="{ left: `${(n * 100) / 12}%` }"
       />
       <div

@@ -11,7 +11,7 @@
       </span>
       <span v-if="version" hidden data-test-id="topbar-project-version">· {{ version.label }}</span>
       <TopbarActions
-        class="ml-2"
+        class="ms-2"
         data-title-exclude
         :versions="versions"
         :current="version"

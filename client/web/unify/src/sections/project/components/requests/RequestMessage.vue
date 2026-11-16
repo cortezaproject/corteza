@@ -19,7 +19,7 @@
         rounded
         size="small"
         severity="secondary"
-        class="!absolute top-1 right-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+        class="!absolute top-1 end-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
         :class="{ '!opacity-100': menuOpen }"
         :aria-label="$t(`${D}.tools`)"
         :data-test-id="`request-message-tools-${message.id}`"
@@ -34,7 +34,7 @@
         @show="menuOpen = true"
         @hide="menuOpen = false"
       />
-      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 min-w-0 pr-7">
+      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 min-w-0 pe-7">
         <span class="text-item-title whitespace-normal break-words">
           {{ author }}
         </span>

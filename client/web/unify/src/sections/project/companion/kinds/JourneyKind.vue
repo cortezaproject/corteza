@@ -48,7 +48,7 @@
           />
         </div>
 
-        <label v-if="r.type === 'static_message'" class="flex flex-col gap-1 sm:pl-20">
+        <label v-if="r.type === 'static_message'" class="flex flex-col gap-1 sm:ps-20">
           <span class="text-xs font-bold uppercase tracking-wide text-muted-color">
             {{ labels.message }}
           </span>
@@ -63,7 +63,7 @@
           />
         </label>
 
-        <div v-else-if="r.type === 'form'" class="flex flex-col gap-2 sm:pl-20">
+        <div v-else-if="r.type === 'form'" class="flex flex-col gap-2 sm:ps-20">
           <span class="text-xs font-bold uppercase tracking-wide text-muted-color">
             {{ labels.fields }}
           </span>
@@ -135,11 +135,11 @@
           </label>
         </div>
 
-        <p v-else class="text-xs text-muted-color sm:pl-20">{{ labels.conversation }}</p>
+        <p v-else class="text-xs text-muted-color sm:ps-20">{{ labels.conversation }}</p>
 
         <span
           v-if="r.error"
-          class="text-xs font-medium sm:pl-20"
+          class="text-xs font-medium sm:ps-20"
           :class="ERROR"
           data-test-id="companion-journey-error"
         >

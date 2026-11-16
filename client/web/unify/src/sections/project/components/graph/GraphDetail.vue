@@ -65,7 +65,7 @@
           v-for="item in list.items"
           :key="item.node.id"
           type="button"
-          class="flex items-start gap-2 rounded-md px-1.5 py-1 text-left text-[0.8rem] text-color hover:bg-emphasis"
+          class="flex items-start gap-2 rounded-md px-1.5 py-1 text-start text-[0.8rem] text-color hover:bg-emphasis"
           :data-test-id="`dependency-detail-${list.key}-row`"
           @click="$emit('select', item.node.id)"
         >

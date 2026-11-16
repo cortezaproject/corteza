@@ -284,7 +284,7 @@
         </template>
         <blockquote
           v-if="framing"
-          class="border-l-2 border-primary pl-3 text-sm italic text-muted-color"
+          class="border-s-2 border-primary ps-3 text-sm italic text-muted-color"
           data-test-id="risk-framing"
         >
           {{ framing }}

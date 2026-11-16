@@ -216,7 +216,7 @@
           <template #body="{ data: r }">
             <div class="flex flex-col gap-1 min-w-0" :data-test-id="`requests-row-${r.id}`">
               <span class="text-body">
-                <span class="font-mono text-xs text-muted-color mr-2">{{ r.ref }}</span>
+                <span class="font-mono text-xs text-muted-color me-2">{{ r.ref }}</span>
                 <span class="font-semibold">{{ r.title }}</span>
               </span>
               <span class="text-caption" :data-test-id="`requests-origin-${r.id}`">
@@ -350,7 +350,7 @@
             :now="now"
             :warn="store.deskWarn"
             plain
-            class="shrink-0 max-w-[50%] text-right"
+            class="shrink-0 max-w-[50%] text-end"
             :test-id="`requests-card-sla-${r.id}`"
           />
         </template>

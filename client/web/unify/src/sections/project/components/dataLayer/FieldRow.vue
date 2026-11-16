@@ -2,7 +2,7 @@
   <div
     :role="editable ? 'button' : undefined"
     :tabindex="editable ? 0 : undefined"
-    class="w-full text-left grid gap-x-4 gap-y-2 px-4 py-4 min-h-16 items-start border-b border-surface last:border-b-0 md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.9fr)_minmax(10rem,1.6fr)_minmax(7rem,0.9fr)_minmax(10rem,1.4fr)_minmax(7rem,auto)_minmax(8rem,auto)]"
+    class="w-full text-start grid gap-x-4 gap-y-2 px-4 py-4 min-h-16 items-start border-b border-surface last:border-b-0 md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.9fr)_minmax(10rem,1.6fr)_minmax(7rem,0.9fr)_minmax(10rem,1.4fr)_minmax(7rem,auto)_minmax(8rem,auto)]"
     :class="
       editable
         ? 'cursor-pointer hover:bg-emphasis focus-visible:outline-none focus-visible:bg-emphasis'

@@ -1,5 +1,5 @@
 <template>
-  <CPanel class="flex flex-col gap-2 border-l-4 border-l-amber-500" data-test-id="ac-secret">
+  <CPanel class="flex flex-col gap-2 border-s-4 border-s-amber-500" data-test-id="ac-secret">
     <div class="flex items-start gap-2">
       <i class="pi pi-key text-amber-600 mt-1" />
       <div class="flex-1 min-w-0">

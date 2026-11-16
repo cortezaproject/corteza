@@ -428,7 +428,7 @@
             role="radio"
             :aria-checked="draft.action === a"
             :disabled="!editable"
-            class="w-full rounded-lg border px-3.5 py-3 text-left transition-colors disabled:cursor-default"
+            class="w-full rounded-lg border px-3.5 py-3 text-start transition-colors disabled:cursor-default"
             :class="
               draft.action === a
                 ? [
@@ -588,7 +588,7 @@
           <span
             v-for="(term, i) in draft.terms"
             :key="term"
-            class="inline-flex items-center gap-1 rounded-md ring-1 pl-2 pr-1 py-0.5 font-mono text-xs whitespace-normal break-words"
+            class="inline-flex items-center gap-1 rounded-md ring-1 ps-2 pe-1 py-0.5 font-mono text-xs whitespace-normal break-words"
             :class="[ROSE.bg, ROSE.text, ROSE.ring]"
           >
             {{ term }}

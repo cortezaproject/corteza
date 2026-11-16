@@ -13,7 +13,7 @@
         :class="[
           chipWrap(layer, i),
           isLink(f) ? LINK : 'border-surface text-color',
-          { 'pr-0.5': removable },
+          { 'pe-0.5': removable },
         ]"
         :tabindex="isLink(f) && layer !== MEASURE ? 0 : undefined"
         :title="isLink(f) ? undefined : kindLabelKey(f.kind) ? $t(kindLabelKey(f.kind)) : f.kind"
