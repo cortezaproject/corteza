@@ -179,7 +179,7 @@
 
       <CChatComposer
         inline
-        :placeholder="t('messaging.thread.placeholder', { name: title })"
+        :placeholder="t('messaging.thread.placeholder')"
         :disabled="!th?.loaded"
         @send="send"
       />
