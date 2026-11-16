@@ -39,7 +39,7 @@
         required
       >
         <template #actions>
-          <div class="ml-auto flex flex-wrap items-center justify-end gap-1">
+          <div class="ms-auto flex flex-wrap items-center justify-end gap-1">
             <CustomAppSnippets
               :modules="declaration.modules"
               @insert="sourceEditor?.insert($event)"

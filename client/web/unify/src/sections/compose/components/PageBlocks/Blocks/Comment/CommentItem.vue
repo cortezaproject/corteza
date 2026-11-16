@@ -28,7 +28,7 @@
         <div
           :title="commentFullDateTime"
           :class="{ 'always-visible': showTimeAlways }"
-          class="comment-time text-muted-color whitespace-nowrap overflow-hidden mr-1"
+          class="comment-time text-muted-color whitespace-nowrap overflow-hidden me-1"
         >
           <small>{{ commentTime }}</small>
         </div>
@@ -353,7 +353,7 @@ function onEditSubmit() {
 .comment-item .comment-toolbox {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   opacity: 0;
   transition: opacity 0.2s ease;
   z-index: 1;

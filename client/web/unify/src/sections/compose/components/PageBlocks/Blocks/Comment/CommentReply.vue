@@ -49,8 +49,8 @@ const contentPreview = computed(() => {
 <style scoped>
 .comment-reply {
   max-height: 6.5rem;
-  border-left-color: var(--p-primary-color) !important;
-  border-left-width: 3px !important;
+  border-inline-start-color: var(--p-primary-color) !important;
+  border-inline-start-width: 3px !important;
 }
 
 .comment-reply:hover {

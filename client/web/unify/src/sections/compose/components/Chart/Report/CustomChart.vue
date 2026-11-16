@@ -104,7 +104,7 @@
         <div v-if="issues.length" class="flex flex-col gap-1" data-testid="custom-chart-issues">
           <CFieldMessage v-for="(issue, i) in issues" :key="i">
             <span class="whitespace-normal break-words">{{ issueText(issue) }}</span>
-            <span v-if="issue.path" class="ml-1 font-mono whitespace-normal break-words">
+            <span v-if="issue.path" class="ms-1 font-mono whitespace-normal break-words">
               ({{ issue.path }})
             </span>
           </CFieldMessage>
@@ -128,7 +128,7 @@
           <div v-show="helpOpen">
             <div class="flex flex-col gap-3 text-sm">
               <p>{{ $t('chart.edit.custom.help.intro') }}</p>
-              <ol class="list-decimal pl-5 flex flex-col gap-1">
+              <ol class="list-decimal ps-5 flex flex-col gap-1">
                 <li>{{ $t('chart.edit.custom.help.step.reports') }}</li>
                 <li>{{ $t('chart.edit.custom.help.step.series') }}</li>
                 <li>{{ $t('chart.edit.custom.help.step.columns') }}</li>

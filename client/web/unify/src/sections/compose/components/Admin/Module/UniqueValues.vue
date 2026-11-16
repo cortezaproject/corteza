@@ -114,7 +114,7 @@
             </template>
           </Column>
 
-          <Column headerStyle="width: 4rem" bodyClass="text-right">
+          <Column headerStyle="width: 4rem" bodyClass="text-end">
             <template #body="{ index: cIndex }">
               <Button
                 icon="pi pi-times"

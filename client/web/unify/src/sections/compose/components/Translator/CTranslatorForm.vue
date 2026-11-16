@@ -41,14 +41,14 @@
         <thead class="bg-surface sticky top-0 z-10">
           <tr>
             <th
-              class="text-left px-3 py-2 font-medium text-muted-color whitespace-nowrap border-b border-surface"
+              class="text-start px-3 py-2 font-medium text-muted-color whitespace-nowrap border-b border-surface"
             >
               {{ $t('translator.key') }}
             </th>
             <th
               v-for="lang in visibleLanguages"
               :key="lang.tag"
-              class="text-left px-3 py-2 font-medium border-b border-surface"
+              class="text-start px-3 py-2 font-medium border-b border-surface"
             >
               {{ lang.localizedName }}
             </th>
@@ -84,7 +84,7 @@
                 v-for="lang in visibleLanguages"
                 :key="lang.tag"
                 :class="[
-                  'border-b border-surface border-l border-surface p-0',
+                  'border-b border-surface border-s border-surface p-0',
                   isDirty(section.resource, key, lang.tag) ? 'bg-amber-100 dark:bg-amber-900' : '',
                 ]"
               >

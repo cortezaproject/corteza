@@ -13,7 +13,7 @@
       :class="{ 'page-node-carried': tree.carriedKey.value === node.key }"
     >
       <div
-        class="page-row group relative inline-flex items-center gap-3 w-fit min-w-0 sm:min-w-56 max-w-full border rounded-md bg-[var(--p-content-background)] transition-colors hover:bg-emphasis cursor-pointer pl-3 pr-1 py-2"
+        class="page-row group relative inline-flex items-center gap-3 w-fit min-w-0 sm:min-w-56 max-w-full border rounded-md bg-[var(--p-content-background)] transition-colors hover:bg-emphasis cursor-pointer ps-3 pe-1 py-2"
         data-test-id="page-tree-node"
         :data-key="node.key"
         :data-parent="parentId"
@@ -79,7 +79,7 @@
           text
           severity="secondary"
           size="small"
-          class="shrink-0 ml-auto opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+          class="shrink-0 ms-auto opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
           :aria-label="$t('general.label.actions')"
           data-test-id="page-tree-actions"
           @click.stop="tree.showActionsMenu($event, node.data)"
@@ -148,9 +148,9 @@ const { CLabelList, CMarkdownLine, CTypeChip } = components
 }
 
 .tree-branch {
-  margin-left: 1rem;
+  margin-inline-start: 1rem;
   padding-top: 0.75rem;
-  padding-left: 15px;
+  padding-inline-start: 15px;
 }
 
 .page-node {
@@ -201,10 +201,10 @@ const { CLabelList, CMarkdownLine, CTypeChip } = components
 .tree-branch > .page-node::before {
   content: '';
   position: absolute;
-  left: -15px;
+  inset-inline-start: -15px;
   top: -0.75rem;
   bottom: 0;
-  border-left: 1px solid var(--page-tree-guide);
+  border-inline-start: 1px solid var(--page-tree-guide);
 }
 
 .tree-branch > .page-node:last-child::before {
@@ -215,16 +215,16 @@ const { CLabelList, CMarkdownLine, CTypeChip } = components
 .tree-root > .page-node:not(:last-child)::before {
   content: '';
   position: absolute;
-  left: 1rem;
+  inset-inline-start: 1rem;
   top: 24px;
   bottom: -0.75rem;
-  border-left: 1px solid var(--page-tree-guide);
+  border-inline-start: 1px solid var(--page-tree-guide);
 }
 
 .tree-branch > .page-node > .page-row::before {
   content: '';
   position: absolute;
-  left: -15px;
+  inset-inline-start: -15px;
   top: 50%;
   width: 11px;
   border-top: 1px solid var(--page-tree-guide);

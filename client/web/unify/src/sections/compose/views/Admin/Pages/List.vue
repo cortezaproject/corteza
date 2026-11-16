@@ -84,12 +84,12 @@
       <router-link v-if="item.route" v-slot="{ href, navigate }" :to="item.route" custom>
         <a v-ripple :href="href" v-bind="menuProps.action" @click="navigate">
           <span :class="item.icon" />
-          <span class="ml-2">{{ item.label }}</span>
+          <span class="ms-2">{{ item.label }}</span>
         </a>
       </router-link>
       <a v-else v-ripple v-bind="menuProps.action" :class="item.class">
         <span :class="item.icon" />
-        <span class="ml-2">{{ item.label }}</span>
+        <span class="ms-2">{{ item.label }}</span>
       </a>
     </template>
   </Menu>

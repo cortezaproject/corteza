@@ -18,7 +18,7 @@
           :aria-label="$t('block.navigation.openMenu')"
           aria-haspopup="true"
           data-test-id="button-navigation-menu"
-          class="!justify-start !text-left whitespace-normal break-words"
+          class="!justify-start !text-start whitespace-normal break-words"
           @click="toggleOverflowMenu"
         />
       </div>

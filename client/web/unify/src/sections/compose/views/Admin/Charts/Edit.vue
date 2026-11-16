@@ -342,7 +342,7 @@
         :header="colorSchemeModal.colorscheme.name"
         :disabled="colorSchemeModal.processing"
         outlined
-        class="mr-auto"
+        class="me-auto"
         @confirm="deleteColorScheme"
       />
       <Button

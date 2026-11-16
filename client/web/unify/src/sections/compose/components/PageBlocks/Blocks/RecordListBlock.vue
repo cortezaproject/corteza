@@ -468,7 +468,7 @@
               v-if="sortRank(col.name)"
               :value="sortRank(col.name)"
               size="small"
-              class="p-datatable-sort-badge ml-1"
+              class="p-datatable-sort-badge ms-1"
             />
           </template>
 
@@ -560,8 +560,8 @@
           v-if="options.editable || options.inlineRecordEditEnabled || hasRowActions"
           header-style="width: 5rem"
           :pt="{
-            headerCell: { class: 'border-l-0' },
-            bodyCell: { class: 'px-2 py-1 border-l-0' },
+            headerCell: { class: 'border-s-0' },
+            bodyCell: { class: 'px-2 py-1 border-s-0' },
           }"
           frozen
           align-frozen="right"
@@ -622,7 +622,7 @@
         <div
           v-for="(summary, si) in listSummaries"
           :key="si"
-          class="flex items-center border-r"
+          class="flex items-center border-e"
           data-test-id="record-list-summary"
         >
           <Button
@@ -630,7 +630,7 @@
             text
             size="small"
             severity="secondary"
-            class="whitespace-normal break-words text-left"
+            class="whitespace-normal break-words text-start"
             @click="openCustomSummary(summary)"
           >
             <span class="font-medium">{{ summary.label }}:</span>
@@ -689,7 +689,7 @@
           </div>
         </div>
 
-        <div v-if="!options.hidePaging" class="ml-auto flex items-center flex-wrap gap-2">
+        <div v-if="!options.hidePaging" class="ms-auto flex items-center flex-wrap gap-2">
           <!-- Numbered pages: the first, the last and the ones around the current -->
           <div
             v-if="numberedPaging"
@@ -840,12 +840,12 @@
         <router-link v-if="item.route" v-slot="{ href, navigate }" :to="item.route" custom>
           <a v-ripple :href="href" v-bind="props.action" @click="navigate">
             <span :class="item.icon" />
-            <span class="ml-2">{{ item.label }}</span>
+            <span class="ms-2">{{ item.label }}</span>
           </a>
         </router-link>
         <a v-else v-ripple v-bind="props.action" :class="item.class">
           <span :class="item.icon" />
-          <span class="ml-2">{{ item.label }}</span>
+          <span class="ms-2">{{ item.label }}</span>
         </a>
       </template>
     </Menu>
@@ -3154,7 +3154,7 @@ function persistUserPresets() {
 
 /* Data columns sit at their content's width, with room after it */
 .record-list-table :deep(:is(th, td)[data-field]) {
-  padding-right: 3rem;
+  padding-inline-end: 3rem;
 }
 
 .record-list-table :deep(.row-action-btn) {
@@ -3171,11 +3171,11 @@ function persistUserPresets() {
 }
 
 :deep(.p-datatable-gridlines :is(.p-datatable-thead, .p-datatable-tbody) tr > :first-child) {
-  border-left: 0;
+  border-inline-start: 0;
 }
 
 :deep(.p-datatable-gridlines :is(.p-datatable-thead, .p-datatable-tbody) tr > :last-child) {
-  border-right: 0;
+  border-inline-end: 0;
 }
 
 :deep(.p-datatable-gridlines .p-datatable-thead > tr > th) {

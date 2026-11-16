@@ -74,7 +74,7 @@
               >
                 <!-- Where the group starts, then how each row joins the one above; the query uses the same word -->
                 <span
-                  class="filter-connector w-14 shrink-0 text-right text-xs font-semibold uppercase tracking-wide pt-2"
+                  class="filter-connector w-14 shrink-0 text-end text-xs font-semibold uppercase tracking-wide pt-2"
                   :class="connector === 'OR' ? 'text-primary' : 'text-muted-color'"
                 >
                   {{
@@ -172,7 +172,7 @@
                 icon="pi pi-plus"
                 text
                 size="small"
-                class="self-start ml-14"
+                class="self-start ms-14"
                 @click="addFilter(gi)"
               />
             </div>

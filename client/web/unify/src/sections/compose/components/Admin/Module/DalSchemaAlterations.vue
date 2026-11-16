@@ -50,7 +50,7 @@
         </template>
       </Column>
 
-      <Column headerStyle="width: 200px" bodyClass="text-right">
+      <Column headerStyle="width: 200px" bodyClass="text-end">
         <template #body="{ data }">
           <ProgressSpinner
             v-if="data.processing"

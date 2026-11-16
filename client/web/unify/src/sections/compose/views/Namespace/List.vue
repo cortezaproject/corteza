@@ -231,7 +231,7 @@
 
       <template #body-name="{ data }">
         <div class="flex items-center gap-2">
-          <NamespaceTile :namespace="data" class="mr-1" lift />
+          <NamespaceTile :namespace="data" class="me-1" lift />
           <div class="flex flex-col min-w-0">
             <span class="flex flex-wrap items-center gap-2">
               <span class="text-sm whitespace-normal break-words">{{ data.name || '—' }}</span>
@@ -239,7 +239,7 @@
             </span>
             <span
               v-if="data.meta?.subtitle"
-              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] me-10"
               data-test-id="namespace-row-subtitle"
             >
               {{ data.meta.subtitle }}
@@ -292,7 +292,7 @@
     <template #item="{ item, props: menuProps }">
       <a v-ripple v-bind="menuProps.action" :class="item.class">
         <span :class="item.icon" />
-        <span class="ml-2">{{ item.label }}</span>
+        <span class="ms-2">{{ item.label }}</span>
       </a>
     </template>
   </Menu>

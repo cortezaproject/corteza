@@ -22,7 +22,7 @@
         rounded
         size="small"
         :severity="hasLiveFilter ? 'primary' : 'secondary'"
-        class="absolute top-1 right-1 z-10"
+        class="absolute top-1 end-1 z-10"
         @click="showFilterModal = true"
       />
     </div>

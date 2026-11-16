@@ -72,7 +72,7 @@
 
           <!-- Badge color styling -->
           <template #extra="{ item: opt }">
-            <div v-if="field.options.displayType === 'badge'" class="flex gap-4 pl-1">
+            <div v-if="field.options.displayType === 'badge'" class="flex gap-4 ps-1">
               <div class="flex items-center gap-2">
                 <label class="text-xs text-muted-color">
                   {{ $t('field.kind.select.options.style.textColor') }}

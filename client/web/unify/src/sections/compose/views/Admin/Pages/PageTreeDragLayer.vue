@@ -12,7 +12,7 @@
     <Transition name="page-carry">
       <div
         v-if="drag"
-        class="page-carry fixed flex flex-col gap-1 border rounded-md bg-[var(--p-content-background)] pl-3 pr-3 py-2"
+        class="page-carry fixed flex flex-col gap-1 border rounded-md bg-[var(--p-content-background)] ps-3 pe-3 py-2"
         :class="{ 'page-carry-landing': drag.landing }"
         :style="{
           left: `${drag.x - drag.offsetX}px`,
@@ -38,7 +38,7 @@
             v-for="kid in carriedRows"
             :key="kid.key"
             class="truncate text-xs text-muted-color"
-            :style="{ paddingLeft: `${kid.depth * 12}px` }"
+            :style="{ paddingInlineStart: `${kid.depth * 12}px` }"
           >
             {{ kid.label }}
           </li>
@@ -100,7 +100,7 @@ const carriedMore = computed(() => Math.max(0, carriedAll.value.length - CARRIED
 .page-drop-line::before {
   content: '';
   position: absolute;
-  left: -4px;
+  inset-inline-start: -4px;
   top: -3px;
   width: 8px;
   height: 8px;
@@ -121,7 +121,7 @@ const carriedMore = computed(() => Math.max(0, carriedAll.value.length - CARRIED
   margin: 0;
   padding: 0.125rem 0 0 0.25rem;
   list-style: none;
-  border-left: 1px solid var(--page-tree-guide, var(--p-surface-300));
+  border-inline-start: 1px solid var(--page-tree-guide, var(--p-surface-300));
 }
 
 .page-carry-enter-active {

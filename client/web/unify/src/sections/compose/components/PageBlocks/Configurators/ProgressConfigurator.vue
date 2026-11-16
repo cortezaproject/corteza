@@ -330,7 +330,7 @@
     </div>
 
     <!-- Sticky live preview -->
-    <div class="sticky bottom-0 left-0 w-full bg-surface rounded-border shadow p-3 z-10">
+    <div class="sticky bottom-0 start-0 w-full bg-surface rounded-border shadow p-3 z-10">
       <CFormGroup :label="$t('block.progress.preview')">
         <div class="h-14">
           <ProgressBlock :key="previewFetchKey" :block="previewBlock" :namespace="namespace" />

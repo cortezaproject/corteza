@@ -42,7 +42,7 @@
         <template #item="{ item, props: itemProps }">
           <a v-ripple v-bind="itemProps.action" :class="item.class">
             <span :class="item.icon" />
-            <span class="ml-2">{{ item.label }}</span>
+            <span class="ms-2">{{ item.label }}</span>
           </a>
         </template>
       </Menu>
@@ -357,7 +357,7 @@ const tabMenuItems = computed(() => {
 }
 
 .tabs-block :deep(.p-tab + .p-tab) {
-  border-left-width: 0;
+  border-inline-start-width: 0;
 }
 
 .tabs-block--vertical :deep(.p-tab.p-tab-active:not(.tabs-block__tab--pills)) {

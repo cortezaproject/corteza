@@ -15,7 +15,7 @@
         v-if="changeValue != null"
         :tone="changeTone"
         :icon="changeIcon"
-        class="ml-auto shrink-0"
+        class="ms-auto shrink-0"
       >
         {{ formattedChange }}
       </CPill>

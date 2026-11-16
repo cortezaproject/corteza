@@ -282,7 +282,7 @@
             <template #label>
               <span v-tooltip.top="$t('block.recordList.record.perPageHint')">
                 {{ $t('block.recordList.record.perPage') }}
-                <i class="pi pi-info-circle text-muted-color text-xs ml-1" />
+                <i class="pi pi-info-circle text-muted-color text-xs ms-1" />
               </span>
             </template>
             <InputNumber v-model="perPage" :min="0" :max="1000" class="w-full" />

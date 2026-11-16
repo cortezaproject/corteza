@@ -30,7 +30,7 @@
           >
             <button
               type="button"
-              class="flex flex-col gap-2 p-2 h-full text-left cursor-pointer disabled:cursor-not-allowed"
+              class="flex flex-col gap-2 p-2 h-full text-start cursor-pointer disabled:cursor-not-allowed"
               :disabled="!!s.misfit"
               v-tooltip.bottom="$t(`chart.edit.custom.starter.${s.id}.description`)"
               :data-testid="`custom-chart-starter-${s.id}`"
@@ -42,7 +42,7 @@
               </span>
             </button>
 
-            <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
+            <div class="absolute top-1.5 end-1.5 flex items-center gap-1">
               <span
                 v-if="s.misfit"
                 tabindex="0"

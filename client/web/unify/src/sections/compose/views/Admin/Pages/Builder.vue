@@ -204,11 +204,11 @@
           <div
             v-for="ob in orphanBlocks"
             :key="ob.blockID"
-            class="group flex items-center gap-2 pr-1 border border-surface rounded hover:bg-highlight transition-colors"
+            class="group flex items-center gap-2 pe-1 border border-surface rounded hover:bg-highlight transition-colors"
           >
             <button
               type="button"
-              class="flex items-center gap-3 flex-1 min-w-0 p-2 text-left cursor-pointer"
+              class="flex items-center gap-3 flex-1 min-w-0 p-2 text-start cursor-pointer"
               @click="addExistingBlock(ob)"
             >
               <i
@@ -1689,13 +1689,13 @@ watch(
 .block-toolbox {
   position: absolute;
   bottom: 5px;
-  left: 5px;
+  inset-inline-start: 5px;
   z-index: 10;
   display: flex;
   justify-content: center;
   padding: 4px;
-  border-top-right-radius: var(--p-card-border-radius);
-  border-bottom-left-radius: var(--p-card-border-radius);
+  border-start-end-radius: var(--p-card-border-radius);
+  border-end-start-radius: var(--p-card-border-radius);
 }
 
 .block-drag-tab {
@@ -1710,8 +1710,8 @@ watch(
   background-clip: padding-box;
   border: 1px solid var(--p-content-border-color);
   border-top: none;
-  border-bottom-left-radius: var(--p-card-border-radius);
-  border-bottom-right-radius: var(--p-card-border-radius);
+  border-end-start-radius: var(--p-card-border-radius);
+  border-end-end-radius: var(--p-card-border-radius);
   display: flex;
   align-items: center;
   justify-content: center;

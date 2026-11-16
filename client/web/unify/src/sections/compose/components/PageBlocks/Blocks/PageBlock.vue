@@ -14,7 +14,7 @@
           </slot>
         </div>
 
-        <div v-if="showHeaderActions" class="flex items-center gap-1 ml-auto shrink-0">
+        <div v-if="showHeaderActions" class="flex items-center gap-1 ms-auto shrink-0">
           <Button
             v-if="block.options?.showRefresh"
             v-tooltip.bottom="$t('block.general.label.refresh')"
@@ -77,16 +77,16 @@
     :style="magnifyStyle"
     :pt="{
       content: { class: 'flex-1 flex flex-col overflow-hidden p-0' },
-      header: { class: 'pl-3 py-2 pr-2 border-b border-surface gap-1' },
+      header: { class: 'ps-3 py-2 pe-2 border-b border-surface gap-1' },
       title: {
         style:
           'font-size: var(--p-card-title-font-size); font-weight: var(--p-card-title-font-weight)',
       },
-      headerActions: { class: 'ml-auto' },
+      headerActions: { class: 'ms-auto' },
     }"
   >
     <template #header>
-      <div class="flex items-center flex-1 min-w-0 pr-2">
+      <div class="flex items-center flex-1 min-w-0 pe-2">
         <span class="font-semibold text-lg whitespace-normal break-words min-w-0">
           {{ blockTitle }}
         </span>
@@ -97,7 +97,7 @@
           text
           severity="secondary"
           size="small"
-          class="p-1 border-0 ml-auto"
+          class="p-1 border-0 ms-auto"
           @click="$emit('refreshBlock', { manual: true })"
         />
       </div>

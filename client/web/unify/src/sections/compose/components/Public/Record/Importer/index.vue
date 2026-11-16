@@ -110,36 +110,36 @@
       <!-- Step 3: Error Report -->
       <div v-else-if="step === 3" class="flex flex-col gap-5">
         <CFormGroup :label="$t('block.recordList.import.report.title')">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm pl-1">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm ps-1">
             <div>
               <span class="text-muted-color">
                 {{ $t('block.recordList.import.report.startedAt') }}:
               </span>
-              <span class="font-medium ml-1">{{ fmtDate(progress.startedAt) }}</span>
+              <span class="font-medium ms-1">{{ fmtDate(progress.startedAt) }}</span>
             </div>
             <div>
               <span class="text-muted-color">
                 {{ $t('block.recordList.import.report.finishedAt') }}:
               </span>
-              <span class="font-medium ml-1">{{ fmtDate(progress.finishedAt) }}</span>
+              <span class="font-medium ms-1">{{ fmtDate(progress.finishedAt) }}</span>
             </div>
             <div>
               <span class="text-muted-color">
                 {{ $t('block.recordList.import.report.totalRecords') }}:
               </span>
-              <span class="font-medium ml-1">{{ progress.entryCount }}</span>
+              <span class="font-medium ms-1">{{ progress.entryCount }}</span>
             </div>
             <div>
               <span class="text-muted-color">
                 {{ $t('block.recordList.import.report.importedRecords') }}:
               </span>
-              <span class="font-medium ml-1 text-green-600">{{ progress.completed }}</span>
+              <span class="font-medium ms-1 text-green-600">{{ progress.completed }}</span>
             </div>
             <div>
               <span class="text-muted-color">
                 {{ $t('block.recordList.import.report.failedRecords') }}:
               </span>
-              <span class="font-medium ml-1 text-red-500">{{ progress.failed }}</span>
+              <span class="font-medium ms-1 text-red-500">{{ progress.failed }}</span>
             </div>
           </div>
         </CFormGroup>
@@ -162,19 +162,19 @@
           :label="$t('block.recordList.import.report.failedEntries')"
           v-if="failedEntries.length"
         >
-          <div class="flex flex-col gap-1 text-sm pl-1">
+          <div class="flex flex-col gap-1 text-sm ps-1">
             <div v-for="(ee, ix) in failedEntries" :key="ix">
               <template v-if="ee.length === 1 || ee[0] === ee[1]">
                 <span class="text-muted-color">
                   {{ $t('block.recordList.import.report.failedEntriesLine') }}:
                 </span>
-                <span class="font-medium ml-1">{{ ee[0] }}</span>
+                <span class="font-medium ms-1">{{ ee[0] }}</span>
               </template>
               <template v-else>
                 <span class="text-muted-color">
                   {{ $t('block.recordList.import.report.failedEntriesLines') }}:
                 </span>
-                <span class="font-medium ml-1">{{ ee[0] }} → {{ ee[1] }}</span>
+                <span class="font-medium ms-1">{{ ee[0] }} → {{ ee[1] }}</span>
               </template>
             </div>
           </div>

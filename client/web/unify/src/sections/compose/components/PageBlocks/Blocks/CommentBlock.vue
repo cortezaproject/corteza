@@ -176,7 +176,7 @@
 
           <!-- Submit row, with who else is writing -->
           <div class="flex items-center justify-between m-2 gap-2">
-            <CTypingLine :people="typingPeople" class="ml-1" />
+            <CTypingLine :people="typingPeople" class="ms-1" />
             <div class="flex items-center gap-1 shrink-0">
               <Button
                 v-if="attachmentField"
@@ -1251,7 +1251,7 @@ const offRefetch = $eventBus?.on('refetch-records', () => refresh())
 .reply-to-container .reply-to-close {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   opacity: 0;
   transition: opacity 0.2s ease;
   z-index: 1;
