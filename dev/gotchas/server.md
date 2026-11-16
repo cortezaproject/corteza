@@ -328,3 +328,7 @@ On activation the org tree (`pkg/rbac`) takes a user group whose `Config.Paths` 
 ## Deleting a setting row can leave `/settings/current` on the old value
 
 `PATCH /system/settings/` with an entry that has no `value` deletes the row, but the in-memory current settings can keep what it held: after deleting `compose.ui.record-toolbar` and `compose.ui.sidebar` rows, `GET /system/settings/current` still returned the deleted flags, and the webapp acted on them. To turn a setting back off in a live check, write the off value (`{"hideNew": false}`), as the admin forms do, then delete the row if it should not stay. Backlog b3a5258ea.
+
+## A query Postgres estimates above 100k cost pays ~20ms of JIT on every run
+
+Postgres compiles any query whose estimated cost passes `jit_above_cost` (100000 by default), and the compile costs ~15–20ms even when the query then runs in 2ms. A correlated `NOT EXISTS` whose condition is an `OR` over unindexed columns is estimated as a seq scan per outer row, so a table of a thousand rows is enough: the project `LiveOrHead` filter spent ~170ms per list this way. Spot it with `EXPLAIN (ANALYZE)`, which prints a `JIT:` block with its timing, or compare against `SET jit=off`. The fix is a cheaper plan, not turning JIT off: split the `OR` into one `NOT EXISTS` per equality and give each column an index (`filter.go` `f.LiveOrHead`, `system/project.cue` indexes).
