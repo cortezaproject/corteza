@@ -27,6 +27,8 @@ type (
 		MemberRemove(context.Context, *request.ChatMemberRemove) (interface{}, error)
 		MessageList(context.Context, *request.ChatMessageList) (interface{}, error)
 		MessageCreate(context.Context, *request.ChatMessageCreate) (interface{}, error)
+		MessageUpdate(context.Context, *request.ChatMessageUpdate) (interface{}, error)
+		MessageDelete(context.Context, *request.ChatMessageDelete) (interface{}, error)
 		Read(context.Context, *request.ChatRead) (interface{}, error)
 		Unread(context.Context, *request.ChatUnread) (interface{}, error)
 	}
@@ -41,6 +43,8 @@ type (
 		MemberRemove  func(http.ResponseWriter, *http.Request)
 		MessageList   func(http.ResponseWriter, *http.Request)
 		MessageCreate func(http.ResponseWriter, *http.Request)
+		MessageUpdate func(http.ResponseWriter, *http.Request)
+		MessageDelete func(http.ResponseWriter, *http.Request)
 		Read          func(http.ResponseWriter, *http.Request)
 		Unread        func(http.ResponseWriter, *http.Request)
 	}
@@ -176,6 +180,38 @@ func NewChat(h ChatAPI) *Chat {
 
 			api.Send(w, r, value)
 		},
+		MessageUpdate: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatMessageUpdate()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.MessageUpdate(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		MessageDelete: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatMessageDelete()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.MessageDelete(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		Read: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewChatRead()
@@ -222,6 +258,8 @@ func (h Chat) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.H
 		r.Delete("/chat/rooms/{roomID}/members/{userID}", h.MemberRemove)
 		r.Get("/chat/rooms/{roomID}/messages", h.MessageList)
 		r.Post("/chat/rooms/{roomID}/messages", h.MessageCreate)
+		r.Put("/chat/rooms/{roomID}/messages/{messageID}", h.MessageUpdate)
+		r.Delete("/chat/rooms/{roomID}/messages/{messageID}", h.MessageDelete)
 		r.Post("/chat/rooms/{roomID}/read", h.Read)
 		r.Get("/chat/unread", h.Unread)
 	})

@@ -2018,6 +2018,20 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatMessageCreate(args, extra)
   }
 
+  // Edit a message the caller wrote
+  async chatMessageUpdate(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatMessageUpdate(args, extra)
+  }
+
+  // Delete a message the caller wrote; its place in the room stays, without its text
+  async chatMessageDelete(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatMessageDelete(args, extra)
+  }
+
   // Mark a room read up to a message
   // Mirrors SystemAPI.chatRead.
   async findChatByID(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

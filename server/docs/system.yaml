@@ -3370,6 +3370,77 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/chat/rooms/{roomID}/messages/{messageID}:
+        delete:
+            operationId: chat.messageDelete
+            summary: Delete a message the caller wrote; its place in the room stays, without its text
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: messageID
+                  in: path
+                  required: true
+                  description: Message ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: chat.messageUpdate
+            summary: Edit a message the caller wrote
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: messageID
+                  in: path
+                  required: true
+                  description: Message ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                body:
+                                    type: string
+                                    description: Message text
+                            required:
+                                - body
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/chat/rooms/{roomID}/read:
         post:
             operationId: chat.read

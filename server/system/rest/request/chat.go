@@ -125,6 +125,35 @@ type (
 		Body string
 	}
 
+	ChatMessageUpdate struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// MessageID PATH parameter
+		//
+		// Message ID
+		MessageID uint64 `json:",string"`
+
+		// Body POST parameter
+		//
+		// Message text
+		Body string
+	}
+
+	ChatMessageDelete struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// MessageID PATH parameter
+		//
+		// Message ID
+		MessageID uint64 `json:",string"`
+	}
+
 	ChatRead struct {
 		// RoomID PATH parameter
 		//
@@ -643,6 +672,148 @@ func (r *ChatMessageCreate) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "roomID")
 		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatMessageUpdate request
+func NewChatMessageUpdate() *ChatMessageUpdate {
+	return &ChatMessageUpdate{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageUpdate) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID":    r.RoomID,
+		"messageID": r.MessageID,
+		"body":      r.Body,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageUpdate) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageUpdate) GetMessageID() uint64 {
+	return r.MessageID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageUpdate) GetBody() string {
+	return r.Body
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatMessageUpdate) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["body"]; ok && len(val) > 0 {
+				r.Body, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["body"]; ok && len(val) > 0 {
+			r.Body, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "messageID")
+		r.MessageID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatMessageDelete request
+func NewChatMessageDelete() *ChatMessageDelete {
+	return &ChatMessageDelete{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageDelete) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID":    r.RoomID,
+		"messageID": r.MessageID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageDelete) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageDelete) GetMessageID() uint64 {
+	return r.MessageID
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatMessageDelete) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "messageID")
+		r.MessageID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}

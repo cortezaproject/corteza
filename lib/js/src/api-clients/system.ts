@@ -11622,6 +11622,97 @@ export default class System {
     return `/chat/rooms/${roomID}/messages`
   }
 
+  // Edit a message the caller wrote
+  async chatMessageUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, messageID, body } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!messageID) {
+      throw Error('field messageID is empty')
+    }
+    if (!body) {
+      throw Error('field body is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.chatMessageUpdateEndpoint({
+        roomID,
+        messageID,
+      }),
+    }
+    cfg.data = {
+      body,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatMessageUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatMessageUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatMessageUpdateEndpoint(a: KV): string {
+    const { roomID, messageID } = a || {}
+    return `/chat/rooms/${roomID}/messages/${messageID}`
+  }
+
+  // Delete a message the caller wrote; its place in the room stays, without its text
+  async chatMessageDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, messageID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!messageID) {
+      throw Error('field messageID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.chatMessageDeleteEndpoint({
+        roomID,
+        messageID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatMessageDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatMessageDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatMessageDeleteEndpoint(a: KV): string {
+    const { roomID, messageID } = a || {}
+    return `/chat/rooms/${roomID}/messages/${messageID}`
+  }
+
   // Mark a room read up to a message
   async chatRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { roomID, seq } = (a as KV) || {}

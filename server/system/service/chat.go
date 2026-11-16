@@ -26,6 +26,7 @@ const (
 
 	// The websocket kinds a room's people hear.
 	chatEventMessage = "chatMessage"
+	chatEventChanged = "chatMessageChanged"
 	chatEventRoom    = "chatRoom"
 	chatEventRead    = "chatRead"
 )
@@ -382,7 +383,8 @@ func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) (types
 		return nil, f, err
 	}
 	f.ChatMessageID = nil
-	f.Deleted = filter.StateExcluded
+	// a deleted message keeps its place, without its text
+	f.Deleted = filter.StateInclusive
 
 	set, f, err := store.SearchChatMessages(ctx, svc.store, f)
 	if err != nil {
@@ -459,6 +461,101 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string) (res *typ
 		"message": res,
 	}, chatUserIDs(people)...)
 	return res, nil
+}
+
+// Edit replaces what a message says; only the person who wrote it may, while
+// they are in the room. The room's people see it change and that it did.
+func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string) (res *types.ChatMessage, err error) {
+	var (
+		aProps = &chatActionProps{}
+		people types.ChatMemberSet
+	)
+
+	err = func() error {
+		if res, people, err = svc.ownMessage(ctx, scope.CapWrite, roomID, messageID, aProps); err != nil {
+			return err
+		}
+		if body = xss.RichText(strings.TrimSpace(body)); mention.PlainText(body) == "" {
+			return ChatErrMessageEmpty()
+		}
+		if body == res.Body {
+			return nil
+		}
+		res.Body = body
+		res.UpdatedAt = now()
+		return store.UpdateChatMessage(ctx, svc.store, res)
+	}()
+	if err = svc.recordAction(ctx, aProps, ChatActionEditMessage, err); err != nil {
+		return nil, err
+	}
+
+	svc.tellChanged(res, people)
+	return res, nil
+}
+
+// Delete takes a message's text away for good and leaves its place in the
+// room; only the person who wrote it may, while they are in the room.
+func (svc *chat) Delete(ctx context.Context, roomID, messageID uint64) (res *types.ChatMessage, err error) {
+	var (
+		aProps = &chatActionProps{}
+		people types.ChatMemberSet
+	)
+
+	err = func() error {
+		if res, people, err = svc.ownMessage(ctx, scope.CapWrite, roomID, messageID, aProps); err != nil {
+			return err
+		}
+		res.Body = ""
+		res.Meta = types.ChatMessageMeta{}
+		res.DeletedAt = now()
+		return store.UpdateChatMessage(ctx, svc.store, res)
+	}()
+	if err = svc.recordAction(ctx, aProps, ChatActionDeleteMessage, err); err != nil {
+		return nil, err
+	}
+
+	svc.tellChanged(res, people)
+	return res, nil
+}
+
+// ownMessage loads a message the caller wrote in a room they are in, and the
+// room's people. A message already deleted is gone to everyone.
+func (svc *chat) ownMessage(ctx context.Context, cap scope.Capability, roomID, messageID uint64, aProps *chatActionProps) (*types.ChatMessage, types.ChatMemberSet, error) {
+	me, err := svc.caller(ctx, cap)
+	if err != nil {
+		return nil, nil, err
+	}
+	r, _, err := svc.memberOf(ctx, svc.store, roomID, me)
+	if err != nil {
+		return nil, nil, err
+	}
+	aProps.setRoom(r)
+	aProps.setMessageID(messageID)
+
+	m, err := store.LookupChatMessageByID(ctx, svc.store, messageID)
+	if errors.IsNotFound(err) || (err == nil && (m.RoomID != r.ID || m.DeletedAt != nil)) {
+		return nil, nil, ChatErrMessageNotFound()
+	} else if err != nil {
+		return nil, nil, err
+	}
+	if m.CreatedBy != me {
+		return nil, nil, ChatErrNotYourMessage()
+	}
+
+	people, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{r.ID}})
+	if err != nil {
+		return nil, nil, err
+	}
+	return m, people, nil
+}
+
+// tellChanged shows a room's people a message as it is after an edit or a
+// delete.
+func (svc *chat) tellChanged(m *types.ChatMessage, people types.ChatMemberSet) {
+	svc.send(chatEventChanged, map[string]any{
+		"roomID":  strconv.FormatUint(m.RoomID, 10),
+		"message": m,
+	}, chatUserIDs(people)...)
 }
 
 // MarkRead records that the caller has read a room up to seq. It never moves
@@ -607,7 +704,7 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 
 	last := map[uint64]*types.ChatMessage{}
 	if len(lastIDs) > 0 {
-		mm, _, err := store.SearchChatMessages(ctx, svc.store, types.ChatMessageFilter{ChatMessageID: lastIDs})
+		mm, _, err := store.SearchChatMessages(ctx, svc.store, types.ChatMessageFilter{ChatMessageID: lastIDs, Deleted: filter.StateInclusive})
 		if err != nil {
 			return nil, err
 		}

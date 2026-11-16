@@ -28,6 +28,8 @@ type (
 		RemoveMember(ctx context.Context, roomID, userID uint64) error
 		Messages(ctx context.Context, f types.ChatMessageFilter) (types.ChatMessageSet, types.ChatMessageFilter, error)
 		Post(ctx context.Context, roomID uint64, body string) (*types.ChatMessage, error)
+		Edit(ctx context.Context, roomID, messageID uint64, body string) (*types.ChatMessage, error)
+		Delete(ctx context.Context, roomID, messageID uint64) (*types.ChatMessage, error)
 		MarkRead(ctx context.Context, roomID uint64, seq int) (*types.ChatRoomView, error)
 	}
 
@@ -101,6 +103,14 @@ func (ctrl *Chat) MessageList(ctx context.Context, r *request.ChatMessageList) (
 
 func (ctrl *Chat) MessageCreate(ctx context.Context, r *request.ChatMessageCreate) (interface{}, error) {
 	return ctrl.svc.Post(ctx, r.RoomID, r.Body)
+}
+
+func (ctrl *Chat) MessageUpdate(ctx context.Context, r *request.ChatMessageUpdate) (interface{}, error) {
+	return ctrl.svc.Edit(ctx, r.RoomID, r.MessageID, r.Body)
+}
+
+func (ctrl *Chat) MessageDelete(ctx context.Context, r *request.ChatMessageDelete) (interface{}, error) {
+	return ctrl.svc.Delete(ctx, r.RoomID, r.MessageID)
 }
 
 func (ctrl *Chat) Read(ctx context.Context, r *request.ChatRead) (interface{}, error) {

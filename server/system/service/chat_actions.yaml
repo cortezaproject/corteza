@@ -48,6 +48,14 @@ actions:
     title: "Post a message"
     log: "posted message {{messageID}} in {{room}}"
 
+  - action: editMessage
+    title: "Edit a message"
+    log: "edited message {{messageID}} in {{room}}"
+
+  - action: deleteMessage
+    title: "Delete a message"
+    log: "deleted message {{messageID}} in {{room}}"
+
 errors:
   - error: notFound
     message: "conversation not found"
@@ -87,4 +95,12 @@ errors:
 
   - error: messageEmpty
     message: "a message needs some text"
+    severity: warning
+
+  - error: messageNotFound
+    message: "message not found"
+    severity: warning
+
+  - error: notYourMessage
+    message: "only the person who wrote a message can edit or delete it"
     severity: warning

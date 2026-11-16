@@ -470,7 +470,9 @@
       "chat messageList": "chatMessageList",
       "chat messageCreate": "chatMessageCreate",
       "chat read": "findChatByID",
-      "chat unread": "chatUnread"
+      "chat unread": "chatUnread",
+      "chat messageUpdate": "chatMessageUpdate",
+      "chat messageDelete": "chatMessageDelete"
     },
     "compose": {
       "namespace list": "findNamespaces",

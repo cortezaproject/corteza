@@ -362,3 +362,154 @@ func TestChat_EventForNobodyIsNotSent(t *testing.T) {
 	svc.tellRoom(context.Background(), nil, 1)
 	require.Empty(t, wire.heard)
 }
+
+// TL;DR: only the person who wrote a message edits or deletes it, while they
+// are in its room; everyone in the room sees the change, and a deleted
+// message keeps its place without its text.
+// Example: Ana edits "90k" to "95k" and Bor reads "95k", marked edited. Bor
+// cannot edit or delete Ana's message, Cene cannot reach it, and once Ana
+// deletes it Bor sees an empty row in its place and as the room's last message.
+func TestChat_EditAndDeleteOwnMessages(t *testing.T) {
+	svc, log, wire, as, ana, bor, cene, _ := newChatTest(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor})
+	require.NoError(t, err)
+	msg, err := svc.Post(as(ana), room.ID, "the offer is 90k")
+	require.NoError(t, err)
+	other, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Other", []uint64{bor})
+	require.NoError(t, err)
+
+	read := func(who uint64) *types.ChatMessage {
+		mm, _, err := svc.Messages(as(who), types.ChatMessageFilter{RoomID: room.ID})
+		require.NoError(t, err)
+		for _, m := range mm {
+			if m.ID == msg.ID {
+				return m
+			}
+		}
+		t.Fatalf("message %d not listed", msg.ID)
+		return nil
+	}
+
+	t.Run("the author edits it, and the room sees it edited", func(t *testing.T) {
+		before := len(wire.heard)
+		edited, err := svc.Edit(as(ana), room.ID, msg.ID, `<p>the offer is <strong>95k</strong><script>alert(1)</script></p>`)
+		require.NoError(t, err)
+		require.NotNil(t, edited.UpdatedAt)
+		require.Equal(t, msg.Seq, edited.Seq, "an edit keeps the message's place")
+
+		got := read(bor)
+		require.Contains(t, got.Body, "<strong>95k</strong>")
+		require.NotContains(t, got.Body, "script")
+		require.NotNil(t, got.UpdatedAt)
+
+		require.Greater(t, len(wire.heard), before)
+		h := wire.last(chatEventChanged)
+		require.NotNil(t, h)
+		require.ElementsMatch(t, []uint64{ana, bor}, h.userIDs)
+		require.Equal(t, edited, h.payload.(map[string]any)["message"])
+	})
+
+	t.Run("an edit to nothing is refused", func(t *testing.T) {
+		_, err := svc.Edit(as(ana), room.ID, msg.ID, "  <script>x</script> ")
+		require.ErrorContains(t, err, "needs some text")
+		require.Contains(t, read(ana).Body, "95k")
+	})
+
+	t.Run("nobody else edits or deletes it", func(t *testing.T) {
+		_, err := svc.Edit(as(bor), room.ID, msg.ID, "the offer is 1k")
+		require.ErrorContains(t, err, "only the person who wrote")
+		_, err = svc.Delete(as(bor), room.ID, msg.ID)
+		require.ErrorContains(t, err, "only the person who wrote")
+
+		_, err = svc.Edit(as(cene), room.ID, msg.ID, "the offer is 1k")
+		require.Error(t, err)
+		_, err = svc.Delete(as(cene), room.ID, msg.ID)
+		require.Error(t, err)
+
+		_, err = svc.Edit(context.Background(), room.ID, msg.ID, "the offer is 1k")
+		require.Error(t, err)
+
+		require.Contains(t, read(ana).Body, "95k")
+	})
+
+	t.Run("a message is reached through its own room only", func(t *testing.T) {
+		_, err := svc.Edit(as(ana), other.ID, msg.ID, "moved")
+		require.ErrorContains(t, err, "message not found")
+		_, err = svc.Delete(as(ana), other.ID, msg.ID)
+		require.ErrorContains(t, err, "message not found")
+		_, err = svc.Edit(as(ana), room.ID, nextID(), "nothing")
+		require.ErrorContains(t, err, "message not found")
+	})
+
+	t.Run("someone who left the room no longer edits what they wrote there", func(t *testing.T) {
+		hers, err := svc.Post(as(bor), room.ID, "bor was here")
+		require.NoError(t, err)
+		require.NoError(t, svc.RemoveMember(as(bor), room.ID, bor))
+		_, err = svc.Edit(as(bor), room.ID, hers.ID, "gone")
+		require.Error(t, err)
+		_, err = svc.Delete(as(bor), room.ID, hers.ID)
+		require.Error(t, err)
+		_, err = svc.AddMember(as(ana), room.ID, bor)
+		require.NoError(t, err)
+		// back in the room, they may again
+		_, err = svc.Delete(as(bor), room.ID, hers.ID)
+		require.NoError(t, err)
+	})
+
+	t.Run("the author deletes it; its place stays, its text is gone", func(t *testing.T) {
+		gone, err := svc.Delete(as(ana), room.ID, msg.ID)
+		require.NoError(t, err)
+		require.NotNil(t, gone.DeletedAt)
+		require.Empty(t, gone.Body)
+
+		got := read(bor)
+		require.NotNil(t, got.DeletedAt)
+		require.Empty(t, got.Body)
+		require.Empty(t, got.Meta.Mentioned)
+
+		h := wire.last(chatEventChanged)
+		require.NotNil(t, h)
+		require.ElementsMatch(t, []uint64{ana, bor}, h.userIDs)
+		require.Equal(t, gone, h.payload.(map[string]any)["message"])
+
+		for _, h := range wire.heard {
+			require.NotContains(t, h.userIDs, cene)
+		}
+	})
+
+	t.Run("a deleted message cannot be edited or deleted again", func(t *testing.T) {
+		_, err := svc.Edit(as(ana), room.ID, msg.ID, "back")
+		require.ErrorContains(t, err, "message not found")
+		_, err = svc.Delete(as(ana), room.ID, msg.ID)
+		require.ErrorContains(t, err, "message not found")
+	})
+
+	t.Run("a deleted last message is still the room's last, without text", func(t *testing.T) {
+		last, err := svc.Post(as(ana), room.ID, "last words")
+		require.NoError(t, err)
+		_, err = svc.Delete(as(ana), room.ID, last.ID)
+		require.NoError(t, err)
+
+		v, err := svc.Room(as(bor), room.ID)
+		require.NoError(t, err)
+		require.NotNil(t, v.LastMessage)
+		require.Equal(t, last.ID, v.LastMessage.ID)
+		require.NotNil(t, v.LastMessage.DeletedAt)
+		require.Empty(t, v.LastMessage.Body)
+	})
+
+	t.Run("the log names the edit and the delete, never the text", func(t *testing.T) {
+		seen := map[string]bool{}
+		for _, act := range log.actions {
+			raw, err := json.Marshal(act)
+			require.NoError(t, err)
+			for _, said := range []string{"90k", "95k", "1k", "offer", "last words", "bor was here"} {
+				require.NotContains(t, string(raw), said)
+			}
+			seen[act.Action] = true
+		}
+		require.True(t, seen["editMessage"])
+		require.True(t, seen["deleteMessage"])
+	})
+}

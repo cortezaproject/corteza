@@ -4687,6 +4687,24 @@ endpoints:
             - { type: uint64, name: roomID, required: true, title: Room ID }
           post:
             - { type: string, name: body, required: true, title: Message text }
+      - name: messageUpdate
+        method: PUT
+        title: Edit a message the caller wrote
+        path: '/rooms/{roomID}/messages/{messageID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+            - { type: uint64, name: messageID, required: true, title: Message ID }
+          post:
+            - { type: string, name: body, required: true, title: Message text }
+      - name: messageDelete
+        method: DELETE
+        title: Delete a message the caller wrote; its place in the room stays, without its text
+        path: '/rooms/{roomID}/messages/{messageID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+            - { type: uint64, name: messageID, required: true, title: Message ID }
       - name: read
         method: POST
         title: Mark a room read up to a message

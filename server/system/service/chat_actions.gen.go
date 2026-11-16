@@ -359,6 +359,44 @@ func ChatActionPostMessage(props ...*chatActionProps) *chatAction {
 	return a
 }
 
+// ChatActionEditMessage returns "system:chat-room.editMessage" action
+//
+// This function is auto-generated.
+func ChatActionEditMessage(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "editMessage",
+		log:       "edited message {{messageID}} in {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionDeleteMessage returns "system:chat-room.deleteMessage" action
+//
+// This function is auto-generated.
+func ChatActionDeleteMessage(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "deleteMessage",
+		log:       "deleted message {{messageID}} in {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 // Error constructors
@@ -718,6 +756,72 @@ func ChatErrMessageEmpty(mm ...*chatActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.messageEmpty"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrMessageNotFound returns "system:chat-room.messageNotFound" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrMessageNotFound(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("message not found", nil),
+
+		errors.Meta("type", "messageNotFound"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.messageNotFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrNotYourMessage returns "system:chat-room.notYourMessage" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotYourMessage(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only the person who wrote a message can edit or delete it", nil),
+
+		errors.Meta("type", "notYourMessage"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notYourMessage"),
 
 		errors.StackSkip(1),
 	)
