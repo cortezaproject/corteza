@@ -174,6 +174,15 @@ func ProjectPolicies(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/context/policies")
 }
 
+// ProjectPolicy is one policy, opened in the policies' panel.
+func ProjectPolicy(projectID, policyID uint64) string {
+	list := ProjectPolicies(projectID)
+	if list == "" || policyID == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s?panel=%d", list, policyID)
+}
+
 // ProjectSensitiveData is the project's sensitive data register, in its
 // Policies and Risk stage.
 func ProjectSensitiveData(projectID uint64) string {
@@ -189,6 +198,15 @@ func ProjectKnowledgeBases(projectID uint64) string {
 // ProjectAiSystems is the project's AI systems, in its Govern stage.
 func ProjectAiSystems(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/aiSystems")
+}
+
+// ProjectAiSystem is one AI system, opened in the AI systems' panel.
+func ProjectAiSystem(projectID, aiSystemID uint64) string {
+	list := ProjectAiSystems(projectID)
+	if list == "" || aiSystemID == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s?panel=%d", list, aiSystemID)
 }
 
 // ProjectRuntimeEnforcement is the project's runtime enforcements, in its

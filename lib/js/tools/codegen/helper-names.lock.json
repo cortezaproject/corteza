@@ -449,7 +449,8 @@
       "userGroup memberRemove": "userGroupMemberRemove",
       "project listEndUsers": "projectListEndUsers",
       "project addEndUser": "projectAddEndUser",
-      "project removeEndUser": "projectRemoveEndUser"
+      "project removeEndUser": "projectRemoveEndUser",
+      "search list": "findSearches"
     },
     "compose": {
       "namespace list": "findNamespaces",

@@ -30,6 +30,7 @@ tags:
     - name: Attachments
     - name: Template
     - name: Reports
+    - name: Search
     - name: Statistics
     - name: System automation scripts
     - name: Event log
@@ -15150,6 +15151,40 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/search/:
+        get:
+            operationId: search.list
+            summary: Named things the caller can read whose name matches, for the spotlight
+            tags:
+                - Search
+            parameters:
+                - name: query
+                  in: query
+                  required: false
+                  description: Text to match names against; empty finds nothing
+                  schema:
+                    type: string
+                - name: kinds
+                  in: query
+                  required: false
+                  description: Kinds to search (application, project, namespace, module, page, chart, workflow, taq, agent, chatbot, user, role, policy, request, aiSystem); empty searches all of them
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: limit
+                  in: query
+                  required: false
+                  description: Most results per kind; defaults to 8, at most 50
+                  schema:
+                    type: integer
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

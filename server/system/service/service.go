@@ -185,6 +185,7 @@ var (
 	DefaultConfiguredConnection      *configuredConnection
 
 	DefaultStatistics *statistics
+	DefaultSearch     *search
 	DefaultLlmUsage   *llmUsage
 
 	DefaultActionlogReport *actionlogReport
@@ -342,6 +343,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	corredor.Service().SetRunRecorder(DefaultCorredorScript.Record)
 	corredor.Service().SetTestGuard(DefaultCorredorScript.CanTest)
 	DefaultStatistics = Statistics()
+	DefaultSearch = Search()
 	DefaultLlmUsage = LlmUsage()
 	DefaultActionlogReport = ActionlogReport()
 	DefaultQueue = Queue()

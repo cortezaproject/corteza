@@ -6363,6 +6363,44 @@ export default class System {
     return `/reports/${reportID}/run`
   }
 
+  // Named things the caller can read whose name matches, for the spotlight
+  async searchList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { query, kinds, limit } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.searchListEndpoint(),
+    }
+    cfg.params = {
+      query,
+      kinds,
+      limit,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  searchListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.searchList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  searchListEndpoint(): string {
+    return '/search/'
+  }
+
   // System statistics for the admin dashboard
   async statsList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { from, to, bucket } = (a as KV) || {}

@@ -2808,6 +2808,31 @@ endpoints:
                 type: 'reporting.FrameDefinitionSet',
                 title: Report data frame definitions,
               }
+  - title: Search
+    entrypoint: search
+    path: '/search'
+    authentication:
+      - Client ID
+      - Session ID
+    apis:
+      - name: list
+        method: GET
+        title: Named things the caller can read whose name matches, for the spotlight
+        path: '/'
+        parameters:
+          get:
+            - name: query
+              type: string
+              required: false
+              title: Text to match names against; empty finds nothing
+            - name: kinds
+              type: '[]string'
+              required: false
+              title: Kinds to search (application, project, namespace, module, page, chart, workflow, taq, agent, chatbot, user, role, policy, request, aiSystem); empty searches all of them
+            - name: limit
+              type: uint
+              required: false
+              title: Most results per kind; defaults to 8, at most 50
   - title: Statistics
     entrypoint: stats
     path: '/stats'

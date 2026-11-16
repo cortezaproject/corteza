@@ -44,6 +44,7 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewReport(Report{}.New()).MountRoutes(r)
 			handlers.NewSettings(Settings{}.New()).MountRoutes(r)
 			handlers.NewStats(Stats{}.New()).MountRoutes(r)
+			handlers.NewSearch(Search{}.New()).MountRoutes(r)
 			handlers.NewReminder(Reminder{}.New()).MountRoutes(r)
 			handlers.NewActionlog(Actionlog{}.New()).MountRoutes(r)
 			handlers.NewMcpSession(McpSession{}.New()).MountRoutes(r)

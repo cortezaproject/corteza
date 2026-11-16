@@ -1162,6 +1162,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.reportRun(args, extra)
   }
 
+  // Named things the caller can read whose name matches, for the spotlight
+  // Mirrors SystemAPI.searchList.
+  findSearches(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.searchList(args, extra)
+  }
+
   // System statistics for the admin dashboard
   statsList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
