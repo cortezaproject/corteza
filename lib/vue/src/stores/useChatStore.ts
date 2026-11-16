@@ -189,6 +189,39 @@ export const useChatStore = defineStore('chat', () => {
     th.messages = th.messages.filter(m => m.messageID !== messageID)
   }
 
+  // Puts a message as it now is, edited or deleted, wherever it is shown. A
+  // delete is final, and an older edit never replaces a newer one.
+  function putChanged(roomID: string, message: any) {
+    if (!message?.messageID) return
+    const id = String(message.messageID)
+    const fresher = (held: any) =>
+      !held?.deletedAt &&
+      (message.deletedAt ||
+        String(message.updatedAt || '').localeCompare(String(held?.updatedAt || '')) >= 0)
+
+    const th = threads.value[roomID]
+    if (th) {
+      const i = th.messages.findIndex(m => String(m.messageID) === id)
+      if (i >= 0 && fresher(th.messages[i])) th.messages.splice(i, 1, message)
+    }
+    const room = findRoom(roomID)
+    if (room && String(room.lastMessageID) === id && fresher(room.lastMessage)) {
+      room.lastMessage = message
+    }
+  }
+
+  // Replaces what a message the person wrote says.
+  async function editMessage(roomID: string, messageID: string, body: string) {
+    const text = body.trim()
+    if (!text) return
+    putChanged(roomID, await $SystemAPI.chatMessageUpdate({ roomID, messageID, body: text }))
+  }
+
+  // Takes a message the person wrote away; its place stays, without its text.
+  async function deleteMessage(roomID: string, messageID: string) {
+    putChanged(roomID, await $SystemAPI.chatMessageDelete({ roomID, messageID }))
+  }
+
   // Moves a room's last-message markers forward to a message.
   function noteMessage(roomID: string, message: any) {
     const room = findRoom(roomID)
@@ -282,14 +315,21 @@ export const useChatStore = defineStore('chat', () => {
     })
   }
 
-  // handleRealtime takes the server's word on a message, a room or a read
-  // mark; true when the message was one of them.
+  const realtimeKinds = ['chatMessage', 'chatMessageChanged', 'chatRoom', 'chatRead']
+
+  // handleRealtime takes the server's word on a message, an edit or delete of
+  // one, a room or a read mark; true when the message was one of them.
   function handleRealtime(msg: any): boolean {
     const kind = msg?.['@type']
-    if (kind !== 'chatMessage' && kind !== 'chatRoom' && kind !== 'chatRead') return false
+    if (!realtimeKinds.includes(kind)) return false
     const v = msg['@value'] || {}
     const roomID = String(v.roomID || '')
     if (!roomID || !loaded.value) return true
+
+    if (kind === 'chatMessageChanged') {
+      putChanged(roomID, v.message)
+      return true
+    }
 
     if (kind === 'chatRoom') {
       refreshRoom(roomID)
@@ -356,6 +396,8 @@ export const useChatStore = defineStore('chat', () => {
     loadOlder,
     post,
     discard,
+    editMessage,
+    deleteMessage,
     markRead,
     watch,
     createRoom,

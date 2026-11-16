@@ -118,12 +118,14 @@
             <!-- A run of one person's messages names them once; the ones
                  after it show their time at the end of the row on hover -->
             <div
-              class="group flex items-start gap-2.5 rounded-border px-1.5 hover:bg-emphasis"
+              class="group relative flex items-start gap-2.5 rounded-border px-1.5 hover:bg-emphasis"
               :class="[
                 row.grouped ? 'py-0.5' : 'pt-1.5 pb-0.5 mt-1.5',
                 row.pending ? 'opacity-60' : '',
+                editingID === row.key ? 'bg-emphasis' : '',
               ]"
               :data-grouped="row.grouped || undefined"
+              :data-message-id="row.key"
               data-testid="messaging-message"
             >
               <span v-if="row.grouped" class="w-[34px] shrink-0" aria-hidden="true" />
@@ -137,11 +139,67 @@
                     {{ row.time }}
                   </time>
                 </div>
-                <!-- Rich text the server has made safe; sanitised here again -->
                 <div
-                  class="message-body rt-content text-sm break-words [overflow-wrap:anywhere]"
-                  v-html="row.html"
-                />
+                  v-if="row.deleted"
+                  class="flex items-center gap-1.5 text-sm text-muted-color"
+                  data-testid="messaging-message-deleted"
+                >
+                  <i class="pi pi-trash text-xs" aria-hidden="true" />
+                  {{ t('messaging.thread.deleted') }}
+                </div>
+                <!-- Editing one's own message, in its place -->
+                <div v-else-if="editingID === row.key" class="py-1" data-testid="messaging-edit">
+                  <Textarea
+                    :ref="setEditBox"
+                    v-model="editText"
+                    rows="1"
+                    autoResize
+                    class="w-full resize-none text-sm"
+                    :disabled="editSaving"
+                    :aria-label="t('messaging.thread.edit')"
+                    data-testid="messaging-edit-text"
+                    @keydown.enter.exact.prevent="saveEdit"
+                    @keydown.esc.prevent="cancelEdit"
+                  />
+                  <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span class="text-caption">{{ t('messaging.thread.editHint') }}</span>
+                    <Button
+                      :label="t('general.label.cancel')"
+                      severity="secondary"
+                      variant="text"
+                      size="small"
+                      data-testid="messaging-edit-cancel"
+                      @click="cancelEdit"
+                    />
+                    <Button
+                      :label="t('general.label.save')"
+                      variant="text"
+                      size="small"
+                      :loading="editSaving"
+                      data-testid="messaging-edit-save"
+                      @click="saveEdit"
+                    />
+                    <span v-if="editFailed" class="text-xs text-red-600" role="alert">
+                      {{ t('messaging.thread.changeFailed') }}
+                    </span>
+                  </div>
+                </div>
+                <div v-else class="text-sm break-words [overflow-wrap:anywhere]">
+                  <!-- Rich text the server has made safe; sanitised here again -->
+                  <div
+                    class="message-body rt-content"
+                    :class="{ 'is-edited': row.edited }"
+                    v-html="row.html"
+                  />
+                  <span
+                    v-if="row.edited"
+                    class="ms-1 text-caption"
+                    v-tooltip.top="{ value: row.editedAt, showDelay: 300 }"
+                    data-testid="messaging-message-edited"
+                  >
+                    {{ t('messaging.thread.edited') }}
+                  </span>
+                </div>
                 <div
                   v-if="row.failed"
                   class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-red-600"
@@ -172,6 +230,36 @@
               >
                 {{ row.time }}
               </time>
+              <!-- Edit and Delete on one's own message, on hover or keyboard focus -->
+              <div
+                v-if="row.canChange && editingID !== row.key"
+                class="absolute -top-3 end-2 z-[1] flex gap-0.5 rounded-border border border-surface bg-[var(--p-content-background)] p-0.5 shadow-sm transition-opacity group-hover:opacity-100 group-has-[:focus-visible]:opacity-100"
+                :class="deletingID === row.key ? 'opacity-100' : 'opacity-0'"
+                data-testid="messaging-message-actions"
+              >
+                <Button
+                  icon="pi pi-pencil"
+                  severity="secondary"
+                  variant="text"
+                  size="small"
+                  class="!h-7 !w-7"
+                  :aria-label="t('messaging.thread.edit')"
+                  v-tooltip.top="{ value: t('messaging.thread.edit'), showDelay: 500 }"
+                  data-testid="messaging-message-edit"
+                  @click="startEdit(row)"
+                />
+                <Button
+                  icon="pi pi-trash"
+                  severity="secondary"
+                  variant="text"
+                  size="small"
+                  class="!h-7 !w-7"
+                  :aria-label="t('messaging.thread.delete')"
+                  v-tooltip.top="{ value: t('messaging.thread.delete'), showDelay: 500 }"
+                  data-testid="messaging-message-delete"
+                  @click="askDelete($event, row)"
+                />
+              </div>
             </div>
           </template>
         </template>
@@ -182,8 +270,36 @@
         :placeholder="t('messaging.thread.placeholder')"
         :disabled="!th?.loaded"
         @send="send"
+        @up="editLast"
       />
     </template>
+
+    <!-- Asks before a message's text is taken away for good -->
+    <Popover ref="deletePop" @hide="onDeleteHide">
+      <div class="flex max-w-64 flex-col gap-2 text-sm" data-testid="messaging-delete-confirm">
+        <span>{{ t('messaging.thread.deleteConfirm') }}</span>
+        <span v-if="deleteFailed" class="text-xs text-red-600" role="alert">
+          {{ t('messaging.thread.changeFailed') }}
+        </span>
+        <div class="flex justify-end gap-1.5">
+          <Button
+            :label="t('general.label.cancel')"
+            severity="secondary"
+            variant="text"
+            size="small"
+            @click="deletePop?.hide()"
+          />
+          <Button
+            :label="t('general.label.delete')"
+            severity="danger"
+            size="small"
+            :loading="deleteSaving"
+            data-testid="messaging-delete-confirm-button"
+            @click="confirmDelete"
+          />
+        </div>
+      </div>
+    </Popover>
 
     <CMessagingRoomDialog v-model:visible="detailsOpen" :roomID="roomID" />
     <CMessagingNewDialog v-if="newOpen" v-model:visible="newOpen" />
@@ -206,7 +322,7 @@ import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import CMessagingRoomDialog from './CMessagingRoomDialog.vue'
-import { dayKey, dayOf, isDirect, roomTitle, textToHTML } from './rooms'
+import { dayKey, dayOf, htmlToText, isDirect, roomTitle, textToHTML } from './rooms'
 
 // One conversation: its header, its messages oldest first as flat rows, and
 // the box to write in. It opens at the newest message, fetches older ones as
@@ -261,6 +377,9 @@ const newOpen = ref(false)
 const timeFormat = computed(
   () => new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit' }),
 )
+const editedFormat = computed(
+  () => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
+)
 const dayFormat = computed(
   () => new Intl.DateTimeFormat(locale.value, { weekday: 'long', day: 'numeric', month: 'long' }),
 )
@@ -289,6 +408,7 @@ const rows = computed(() => {
       String(before.createdBy) === String(m.createdBy) &&
       Math.abs(new Date(m.createdAt).getTime() - new Date(before.createdAt).getTime()) < RUN_MS
     before = m
+    const deleted = !!m.deletedAt
     return {
       grouped,
       key: String(m.messageID),
@@ -304,6 +424,12 @@ const rows = computed(() => {
       html: sanitizeHtml(String(m.body || '')),
       pending: !!m.pending,
       failed: !!m.failed,
+      deleted,
+      edited: !deleted && !!m.updatedAt,
+      editedAt: m.updatedAt
+        ? t('messaging.thread.editedAt', { time: editedFormat.value.format(new Date(m.updatedAt)) })
+        : '',
+      canChange: mine && !deleted && !m.pending && !m.failed,
     }
   })
 })
@@ -426,6 +552,102 @@ function retry(row: { key: string; body: string }) {
   chat.discard(props.roomID, row.key)
   post(row.body)
 }
+
+// --- Editing and deleting one's own messages ---
+
+const editingID = ref('')
+const editText = ref('')
+const editSaving = ref(false)
+const editFailed = ref(false)
+let editBox: any = null
+
+function setEditBox(el: any) {
+  editBox = el
+}
+
+function startEdit(row: { key: string; body: string }) {
+  editingID.value = row.key
+  editText.value = htmlToText(row.body)
+  editFailed.value = false
+  nextTick(() => {
+    const el: HTMLTextAreaElement | undefined = editBox?.$el
+    if (!el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  })
+}
+
+function cancelEdit() {
+  editingID.value = ''
+  editSaving.value = false
+  editFailed.value = false
+}
+
+async function saveEdit() {
+  const row = rows.value.find(r => r.key === editingID.value)
+  const text = editText.value.trim()
+  if (!row || editSaving.value) return
+  if (!text || text === htmlToText(row.body)) {
+    cancelEdit()
+    return
+  }
+  editSaving.value = true
+  editFailed.value = false
+  try {
+    await chat.editMessage(props.roomID, row.key, textToHTML(text))
+    cancelEdit()
+  } catch {
+    editFailed.value = true
+  } finally {
+    editSaving.value = false
+  }
+}
+
+// ↑ in an empty message box edits the person's last message.
+function editLast() {
+  const row = [...rows.value].reverse().find(r => r.canChange)
+  if (row) startEdit(row)
+}
+
+const deletePop = ref<any>(null)
+const deletingID = ref('')
+const deleteSaving = ref(false)
+const deleteFailed = ref(false)
+
+function askDelete(event: Event, row: { key: string }) {
+  deletingID.value = row.key
+  deleteFailed.value = false
+  deletePop.value?.show(event)
+}
+
+function onDeleteHide() {
+  if (!deleteSaving.value) deletingID.value = ''
+}
+
+async function confirmDelete() {
+  const messageID = deletingID.value
+  if (!messageID || deleteSaving.value) return
+  deleteSaving.value = true
+  deleteFailed.value = false
+  try {
+    await chat.deleteMessage(props.roomID, messageID)
+    deleteSaving.value = false
+    deletePop.value?.hide()
+    deletingID.value = ''
+  } catch {
+    deleteFailed.value = true
+    deleteSaving.value = false
+  }
+}
+
+// Another conversation on screen leaves any edit or delete behind.
+watch(
+  () => props.roomID,
+  () => {
+    cancelEdit()
+    deletePop.value?.hide()
+  },
+)
 </script>
 
 <style scoped>
@@ -435,5 +657,10 @@ function retry(row: { key: string; body: string }) {
 }
 .message-body :deep(p + p) {
   margin-top: 0.25rem;
+}
+/* An edited message's mark follows its last line. */
+.message-body.is-edited,
+.message-body.is-edited :deep(> :last-child) {
+  display: inline;
 }
 </style>

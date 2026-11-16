@@ -156,7 +156,7 @@ function rowOf(room: any) {
   const direct = isDirect(room)
   const others = otherMemberIDs(room, me.value)
   const last = room.lastMessage
-  const text = messagePreview(last)
+  const text = last?.deletedAt ? t('messaging.thread.deleted') : messagePreview(last)
   const mine = last && String(last.createdBy) === me.value
   const author = mine
     ? t('messaging.you')

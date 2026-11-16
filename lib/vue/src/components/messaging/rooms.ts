@@ -52,6 +52,19 @@ export function textToHTML(text: string): string {
     .join('')
 }
 
+// A message's rich text back as the plain text typed for it: a blank line
+// between paragraphs, a line break per line. Formatting is not kept.
+export function htmlToText(html: string): string {
+  const marked = String(html || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h\d|blockquote)>/gi, '\n\n')
+  const text =
+    typeof DOMParser === 'undefined'
+      ? marked.replace(/<[^>]*>/g, '')
+      : new DOMParser().parseFromString(marked, 'text/html').body.textContent || ''
+  return text.replace(/\n{3,}/g, '\n\n').trim()
+}
+
 // The day a message was written, as the calendar day of the reader.
 export function dayKey(iso?: string): string {
   return iso ? new Date(iso).toDateString() : ''

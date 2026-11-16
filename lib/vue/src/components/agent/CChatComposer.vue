@@ -28,6 +28,7 @@
         autoResize
         @input="updateScrollable"
         @keydown.enter.exact.prevent="submit"
+        @keydown.up.exact="onUp"
       />
       <div class="flex justify-end">
         <Button
@@ -103,6 +104,8 @@ const props = defineProps({
 const emit = defineEmits<{
   (_e: 'send', _input: string): void
   (_e: 'stop'): void
+  // ↑ pressed in an empty box
+  (_e: 'up'): void
 }>()
 
 const text = ref('')
@@ -120,6 +123,12 @@ function updateScrollable() {
 }
 // Recompute after the text is cleared on send (textarea shrinks back).
 watch(text, updateScrollable)
+
+function onUp(e: KeyboardEvent) {
+  if (text.value) return
+  e.preventDefault()
+  emit('up')
+}
 
 function submit() {
   const txt = text.value.trim()

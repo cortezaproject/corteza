@@ -30,7 +30,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
 - `CMessagingRooms.vue` — the person's conversations under Rooms and
   Private, most recently written first: each row its name (a private
   conversation is named after the other people in it), its last message as
-  one line of plain text behind its author, and its unread count. New
+  one line of plain text behind its author ("Message deleted" for a deleted
+  one), and its unread count. New
   conversation opens `CMessagingNewDialog`; `collapseIcon` adds the control
   that folds the list away. Reads the rooms when nobody has yet.
 - `CMessagingThread.vue` — one conversation: header (name, how many people,
@@ -39,7 +40,12 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   time, text) under day lines, and `CChatComposer` on one line (`inline`).
   Messages one person writes within five minutes of each other, on one day,
   read as a run: the first names them, the rest are text only, with their
-  time at the end of the row on hover. `headerTo` draws the
+  time at the end of the row on hover. The person's own messages offer Edit
+  and Delete in a small bar at the row's top end, on hover or keyboard
+  focus: Edit turns the text into a box in place (Enter saves, Esc
+  cancels), ↑ in an empty message box edits their last message, and Delete
+  asks in a popover first. An edited message ends with "(edited)", its time
+  on hover; a deleted one keeps its row as "Message deleted". `headerTo` draws the
   header elsewhere (the topbar's title); `toolsTo` draws ⓘ elsewhere as a
   labelled button (Room info, Conversation info) and leaves it out of the
   header.
@@ -52,7 +58,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
 - `CMessagingSidebarButton.vue` — the topbar button, badged with the
   person's unread messages (99+ above 99).
 - `rooms.ts` — naming a conversation, a message as plain text, typed text as
-  the rich text a message is stored as, day grouping.
+  the rich text a message is stored as and back (for editing), day grouping.
 - `galleryFixture.ts` — two conversations and their people for the gallery
   entries; not exported.
 
@@ -71,6 +77,10 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   visible; a thread that is not mounted reads nothing.
 - A message that failed to send stays in place, marked, with Try again and
   Discard.
+- Edit and Delete are offered on the person's own sent messages only, never
+  on one pending, failed or deleted; the server refuses the rest anyway.
+  Editing is plain text, as the composer is, so formatting the message held
+  is not kept by an edit. A failed edit or delete stays open with its error.
 - What the person may do comes from the room as the server sent it
   (`canUpdate`, `canManageMembers`, `canLeave`): the controls are left out or
   disabled, never offered and then refused. Leaving is confirmed by a second

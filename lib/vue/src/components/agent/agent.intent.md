@@ -42,7 +42,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   Ask box wherever it is used: one rounded box holding the borderless text
   (one line, growing to six) and the send or Stop button in its bottom-right
   corner. `inline` (messaging) puts a round send button beside the text
-  instead, plain until something is typed. Links to this app's screens open
+  instead, plain until something is typed. ↑ in an empty box emits `up`
+  (messaging edits the last message with it). Links to this app's screens open
   in place. Its markdown is styled at chat size (`chat-md`) over the shared
   rich-text styles, which are sized for documents.
   A `run` prop shows the run going on as it happens: an activity block folded

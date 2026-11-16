@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayOf, messagePreview, otherMemberIDs, roomTitle, textToHTML } from './rooms'
+import { dayOf, htmlToText, messagePreview, otherMemberIDs, roomTitle, textToHTML } from './rooms'
 
 const users: Record<string, any> = {
   '2': { userID: '2', name: 'Maja Kovač' },
@@ -41,6 +41,17 @@ describe('textToHTML', () => {
   it('writes what was typed as paragraphs and line breaks, markup as text', () => {
     expect(textToHTML(' one\ntwo\n\nthree ')).toBe('<p>one<br>two</p><p>three</p>')
     expect(textToHTML('<b>a</b> & b')).toBe('<p>&lt;b&gt;a&lt;/b&gt; &amp; b</p>')
+  })
+})
+
+describe('htmlToText', () => {
+  it('gives back what was typed for a message, so editing starts from it', () => {
+    const typed = 'one\ntwo\n\nthree <b>&</b>'
+    expect(htmlToText(textToHTML(typed))).toBe(typed)
+    expect(htmlToText('<p><strong>bold</strong> word</p><ul><li>a</li><li>b</li></ul>')).toBe(
+      'bold word\n\na\n\nb',
+    )
+    expect(htmlToText('')).toBe('')
   })
 })
 

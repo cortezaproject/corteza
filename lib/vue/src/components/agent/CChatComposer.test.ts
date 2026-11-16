@@ -41,6 +41,16 @@ describe('CChatComposer', () => {
     expect((ta.element as HTMLTextAreaElement).value).toBe('')
   })
 
+  it('tells the host about ↑ in an empty box only', async () => {
+    const w = render()
+    const ta = w.find('textarea')
+    await ta.trigger('keydown', { key: 'ArrowUp' })
+    expect(w.emitted('up')).toHaveLength(1)
+    await ta.setValue('Hello')
+    await ta.trigger('keydown', { key: 'ArrowUp' })
+    expect(w.emitted('up')).toHaveLength(1)
+  })
+
   it('offers Stop in place of send while a stoppable reply runs', () => {
     const w = render({ stoppable: true, loading: true })
     expect(w.find('[data-testid="chat-composer-stop"]').exists()).toBe(true)

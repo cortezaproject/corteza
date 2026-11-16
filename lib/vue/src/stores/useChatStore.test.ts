@@ -236,4 +236,89 @@ describe('useChatStore', () => {
     await store.resync()
     expect(chatRoomList).not.toHaveBeenCalled()
   })
+
+  describe('editing and deleting', () => {
+    const changed = (m: any) => ({
+      '@type': 'chatMessageChanged',
+      '@value': { roomID: m.roomID, message: m },
+    })
+    const edited = message(2, ME, { body: '<p>fixed</p>', updatedAt: '2026-11-16T10:05:00Z' })
+    const deleted = message(2, ME, { body: '', deletedAt: '2026-11-16T10:06:00Z' })
+
+    it("edits a message in its place and as the room's last", async () => {
+      const chatMessageUpdate = vi.fn(async () => edited)
+      const store = await loaded({ chatMessageUpdate })
+      store.findRoom('10').lastMessage = message(2, ME)
+
+      await store.editMessage('10', '102', '  <p>fixed</p> ')
+      expect(chatMessageUpdate).toHaveBeenCalledWith({
+        roomID: '10',
+        messageID: '102',
+        body: '<p>fixed</p>',
+      })
+      expect(store.thread('10').messages.map(m => m.body)).toEqual([
+        '<p>message 1</p>',
+        '<p>fixed</p>',
+      ])
+      expect(store.findRoom('10').lastMessage).toEqual(edited)
+    })
+
+    it('sends no edit that leaves a message blank', async () => {
+      const chatMessageUpdate = vi.fn()
+      const store = await loaded({ chatMessageUpdate })
+      await store.editMessage('10', '102', '   ')
+      expect(chatMessageUpdate).not.toHaveBeenCalled()
+    })
+
+    it('keeps a deleted message in its place, without its text', async () => {
+      const chatMessageDelete = vi.fn(async () => deleted)
+      const store = await loaded({ chatMessageDelete })
+      await store.deleteMessage('10', '102')
+      expect(chatMessageDelete).toHaveBeenCalledWith({ roomID: '10', messageID: '102' })
+      const shown = store.thread('10').messages
+      expect(shown).toHaveLength(2)
+      expect(shown[1]).toMatchObject({ messageID: '102', body: '', deletedAt: deleted.deletedAt })
+    })
+
+    it("shows another person's edit and delete as they happen, counting nothing unread", async () => {
+      const store = await loaded({}, [room({ lastMessage: message(2) })])
+      const theirs = message(2, OTHER, {
+        body: '<p>theirs, fixed</p>',
+        updatedAt: '2026-11-16T10:05:00Z',
+      })
+
+      expect(store.handleRealtime(changed(theirs))).toBe(true)
+      expect(store.thread('10').messages[1].body).toBe('<p>theirs, fixed</p>')
+      expect(store.findRoom('10').lastMessage).toEqual(theirs)
+      expect(store.unread).toBe(0)
+
+      const gone = message(2, OTHER, { body: '', deletedAt: '2026-11-16T10:06:00Z' })
+      store.handleRealtime(changed(gone))
+      expect(store.thread('10').messages[1].deletedAt).toBe(gone.deletedAt)
+      expect(store.findRoom('10').lastMessage).toEqual(gone)
+      expect(store.findRoom('10')).toMatchObject({ lastSeq: 2, unread: 0 })
+    })
+
+    it('never brings a deleted message back, nor an older edit over a newer one', async () => {
+      const store = await loaded()
+      store.handleRealtime(changed(edited))
+      store.handleRealtime(
+        changed(message(2, ME, { body: '<p>older</p>', updatedAt: '2026-11-16T10:01:00Z' })),
+      )
+      expect(store.thread('10').messages[1].body).toBe('<p>fixed</p>')
+
+      store.handleRealtime(changed(deleted))
+      store.handleRealtime(changed(edited))
+      expect(store.thread('10').messages[1]).toMatchObject({
+        body: '',
+        deletedAt: deleted.deletedAt,
+      })
+    })
+
+    it('changes nothing for a message the screen does not hold', async () => {
+      const store = await loaded()
+      store.handleRealtime(changed(message(9, OTHER, { body: '<p>far back</p>', updatedAt: 'x' })))
+      expect(store.thread('10').messages.map(m => m.messageID)).toEqual(['101', '102'])
+    })
+  })
 })

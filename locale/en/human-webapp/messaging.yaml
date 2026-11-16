@@ -36,7 +36,15 @@ new:
   title: New conversation
   tooMany: A private conversation holds at most {max} other people. Start a room for a larger group.
 thread:
+  changeFailed: That could not be saved. Try again.
+  delete: Delete message
+  deleteConfirm: Delete this message for everyone? Its text is gone for good.
+  deleted: Message deleted
   discard: Discard
+  edit: Edit message
+  edited: (edited)
+  editedAt: Edited {time}
+  editHint: Enter to save · Esc to cancel
   empty: No messages yet. Write the first one below.
   none: Pick a conversation from the list, or start a new one.
   notSent: This message was not sent.

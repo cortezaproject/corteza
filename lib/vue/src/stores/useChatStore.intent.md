@@ -33,8 +33,9 @@ unread, and the conversation the drawer and the Messaging page both show.
 System API: `chatRoomList`, `chatRoomRead`, `chatRoomCreate`,
 `chatRoomUpdate`, `chatMemberAdd`, `chatMemberRemove`, `chatMessageList`
 (50 a page, `pageCursor` for the page before), `chatMessageCreate`,
-`chatRead`. Realtime: `chatMessage`, `chatRoom`, `chatRead`, handed in by the
-shell through `handleRealtime`.
+`chatRead`, `chatMessageUpdate`, `chatMessageDelete`. Realtime:
+`chatMessage`, `chatMessageChanged` (a message edited or deleted, as it now
+is), `chatRoom`, `chatRead`, handed in by the shell through `handleRealtime`.
 
 ## Consumers
 
@@ -61,6 +62,11 @@ section.
   for a room not held, and every `chatRoom`, re-reads that room; a room that
   can no longer be read is dropped, with its messages, and stops being the
   active one.
+- `editMessage` and `deleteMessage` put the server's answer in place; so does
+  a `chatMessageChanged`, in the thread and as the room's `lastMessage` when
+  it is that one. Neither moves `seq`, the last-message markers or `unread`.
+  A deleted message keeps its place with no body; a delete is final, and an
+  older edit never replaces a newer one. A blank edit is not sent.
 - `resync` does nothing before the rooms were first read; after, it re-reads
   the rooms and the latest page of every thread opened.
 - Nothing is persisted: a reload starts from the server.
