@@ -57,7 +57,13 @@ describe('groupResults', () => {
       ],
       'candidates',
     )
-    expect(r.sections.map(s => s.id)).toEqual(['places', 'projects', 'apps', 'data', 'automation'])
+    expect(r.sections.map(s => s.id)).toEqual([
+      'places',
+      'projects',
+      'apps',
+      'modules',
+      'automation',
+    ])
     expect(r.sections[2].items.map(i => i.kind)).toEqual(['application', 'page'])
   })
 
@@ -68,7 +74,7 @@ describe('groupResults', () => {
       places: 1,
       projects: 1,
       apps: 0,
-      data: 1,
+      modules: 1,
       automation: 1,
       people: 0,
     })
@@ -82,7 +88,7 @@ describe('groupResults', () => {
         places: 0,
         projects: 0,
         apps: 0,
-        data: 0,
+        modules: 0,
         charts: 0,
         automation: 0,
         people: 0,

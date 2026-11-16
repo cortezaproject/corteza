@@ -347,7 +347,7 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "ef931121fe31",
+      "h": "3a51aac7ca54",
       "doc": "client/web/unify/src/App.intent.md",
       "t": "2026-11-16"
     },
@@ -6117,7 +6117,7 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/search/CTopbarSearch.vue": {
-      "h": "8712612fd9b9",
+      "h": "35ebbb78c392",
       "doc": "lib/vue/src/components/search/search.intent.md",
       "t": "2026-11-16"
     },
@@ -6127,12 +6127,12 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/search/spotlight.test.ts": {
-      "h": "baa31a5a975b",
+      "h": "f75ba69d9cbe",
       "doc": "lib/vue/src/components/search/search.intent.md",
       "t": "2026-11-16"
     },
     "lib/vue/src/components/search/spotlight.ts": {
-      "h": "45275e89d6f5",
+      "h": "444c541410a6",
       "doc": "lib/vue/src/components/search/search.intent.md",
       "t": "2026-11-16"
     },

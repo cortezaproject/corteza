@@ -410,7 +410,7 @@ const SEARCH_GROUPS = [
   'places',
   'projects',
   'apps',
-  'data',
+  'modules',
   'charts',
   'automation',
   'people',

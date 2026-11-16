@@ -85,8 +85,8 @@ search:
     apps: Apps & pages
     automation: Automation
     charts: Charts
-    data: Data
     desk: Service desk
+    modules: Modules
     people: People
     places: Places
     projects: Projects
@@ -104,7 +104,7 @@ search:
     chart: Chart
     chatbot: Chatbot
     module: Module
-    namespace: Namespace
+    namespace: Native app
     page: Page
     place: Place
     policy: Policy
