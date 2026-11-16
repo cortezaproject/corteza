@@ -67,8 +67,6 @@
       <Button
         :label="t(direct ? 'messaging.details.directInfo' : 'messaging.details.roomInfo')"
         icon="pi pi-info-circle"
-        severity="secondary"
-        outlined
         size="small"
         data-testid="messaging-details"
         @click="detailsOpen = true"
