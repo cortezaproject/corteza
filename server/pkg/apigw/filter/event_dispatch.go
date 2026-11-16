@@ -96,8 +96,19 @@ func (h eventDispatch) Handler() types.HandlerFunc {
 
 		ev := sysEvent.ConnectionWebhookEvent(h.params.ConnectionID, h.params.ConfiguredConnectionID, h.params.EventType, vars)
 
-		return eventbus.Service().WaitFor(context.WithoutCancel(ctx), ev)
+		return oneOrJoined(eventbus.Service().WaitForEach(context.WithoutCancel(ctx), ev))
 	}
+}
+
+// oneOrJoined returns the only error of a joined error as it is, so the
+// response keeps that error's HTTP status
+func oneOrJoined(err error) error {
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		if errs := joined.Unwrap(); len(errs) == 1 {
+			return errs[0]
+		}
+	}
+	return err
 }
 
 // mapBody maps the HTTP response into our internal requested structure

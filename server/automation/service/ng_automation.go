@@ -1381,7 +1381,7 @@ func prepConstraintBits(c types.NgTriggerConstraint) (name string, _ string, val
 }
 
 func makeAutomationHandler(svc *ngAutomation, a *types.NgAutomation, t *types.NgAutomationTrigger) eventbus.HandlerFn {
-	return func(ctx context.Context, ev eventbus.Event) error {
+	run := func(ctx context.Context, ev eventbus.Event) error {
 		var scope *expr.Vars
 		if dec, ok := ev.(varsEncoder); ok {
 			var err error
@@ -1401,12 +1401,27 @@ func makeAutomationHandler(svc *ngAutomation, a *types.NgAutomation, t *types.Ng
 		}
 
 		// a failed run fails the event, so a before-save TAQ refuses the save
-		runErr := taqTriggerFailure(a, t, NgRunError(out))
-		if e, ok := runErr.(*errors.Error); ok {
-			errors.Meta(NgRunTAQMetaKey{}, NgRunTAQ{ID: a.ID, Name: a.Meta.Short})(e)
-		}
-		return runErr
+		return taqTriggerFailure(a, t, NgRunError(out))
 	}
+
+	return func(ctx context.Context, ev eventbus.Event) error {
+		return withFailedTAQ(run(ctx, ev), a)
+	}
+}
+
+// withFailedTAQ names TAQ a on err, so whoever logs the error can say which
+// TAQ failed
+func withFailedTAQ(err error, a *types.NgAutomation) error {
+	if err == nil {
+		return nil
+	}
+
+	e, ok := err.(*errors.Error)
+	if !ok {
+		e = errors.New(errors.KindInternal, err.Error(), errors.Wrap(err))
+	}
+
+	return e.Apply(errors.Meta(NgRunTAQMetaKey{}, NgRunTAQ{ID: a.ID, Name: a.Meta.Short}))
 }
 
 // taqTriggerFailure names the TAQ, the step and the event a triggered run
@@ -1479,7 +1494,7 @@ func NgRunError(out *execTypes.ExecutionResult) error {
 	}
 
 	if out.Error == "" {
-		return fmt.Errorf("automation %s failed", out.ExecutableID.Value())
+		return errors.Newf(errors.KindAutomation, "automation %s failed", out.ExecutableID.Value())
 	}
 
 	return errors.New(errors.KindAutomation, out.Error).Wrap(out.Err)
