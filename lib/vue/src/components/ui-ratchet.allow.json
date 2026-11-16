@@ -55,7 +55,6 @@
   },
   "physical-direction": {
     "components/agent/CAgentChat.vue": 1,
-    "components/agent/CAgentSidebar.vue": 1,
     "components/agent/CAgentSidebarButton.vue": 1,
     "components/agent/CChatMessages.vue": 5,
     "components/agent/CChatTrail.vue": 2,
@@ -93,7 +92,6 @@
     "components/label/CLabel.vue": 1,
     "components/map/CMap.vue": 1,
     "components/navigation/CAppList.vue": 1,
-    "components/navigation/CAppListSidebar.vue": 1,
     "components/navigation/CGroupedNav.vue": 1,
     "components/navigation/CGroupedNavRow.vue": 3,
     "components/navigation/CSidebar.vue": 1,
@@ -101,7 +99,6 @@
     "components/navigation/CTopbar.vue": 4,
     "components/notifications/CNotificationButton.vue": 1,
     "components/notifications/CNotificationsDigest.vue": 1,
-    "components/notifications/CNotificationSidebar.vue": 1,
     "components/notifications/NotificationItem.vue": 3,
     "components/notifications/Notifications.vue": 1,
     "components/page/CPageHeader.vue": 2,

@@ -75,7 +75,6 @@
     "components/MarkdownText.vue": 1,
     "components/tokenUsage/TokenUsage.vue": 11,
     "reminders/ReminderList.vue": 2,
-    "reminders/ReminderSidebar.vue": 1,
     "reminders/ReminderToastBody.vue": 2,
     "sections/admin/components/ApiGateway/CFilterParamsEditor.vue": 1,
     "sections/admin/components/Dashboard/AttentionList.vue": 1,
@@ -227,7 +226,7 @@
     "sections/taq/components/builder/TracePanel.vue": 1,
     "sections/taq/components/flow/IssueBadge.vue": 1,
     "sections/taq/components/flow/TriggerNode.vue": 1,
-    "sections/taq/views/Builder.vue": 6,
+    "sections/taq/views/Builder.vue": 4,
     "sections/taq/views/List.vue": 1,
     "sections/workflow/components/Configurator/Function.vue": 2,
     "sections/workflow/components/Configurator/Trigger.vue": 2,
@@ -236,7 +235,7 @@
     "sections/workflow/components/FlowNodes/TriggerNode.vue": 5,
     "sections/workflow/components/FlowNodes/VisualNode.vue": 4,
     "sections/workflow/components/FlowNodes/WorkflowNode.vue": 4,
-    "sections/workflow/components/WorkflowEditor.vue": 9,
+    "sections/workflow/components/WorkflowEditor.vue": 8,
     "sections/workflow/views/Home.vue": 1
   }
 }

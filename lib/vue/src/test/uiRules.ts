@@ -14,7 +14,7 @@ const TEXT_ROLES = [
 // when the page runs right to left. Centring on `left-1/2` is the same either
 // way and is not one.
 const PHYSICAL_CLASS =
-  /-?(?:m[lr]|p[lr]|scroll-[mp][lr])-.+|-?(?:left|right)-(?!1\/2$).+|border-[lr](?:-.+)?|rounded-(?:[lr]|[tb][lr])(?:-.+)?|(?:text|float|clear)-(?:left|right)|space-x-.+/
+  /-?(?:m[lr]|p[lr]|scroll-[mp][lr])-.+|-?(?:left|right)-(?!1\/2$)(?:[\d[].*|auto|full|px)|border-[lr](?:-.+)?|rounded-(?:[lr]|[tb][lr])(?:-.+)?|(?:text|float|clear)-(?:left|right)|space-x-.+/
 const PHYSICAL_CSS =
   /(?<![\w-])(?:(?:margin|padding|border|scroll-margin|scroll-padding)-(?:left|right)(?:-[a-z]+)?|left|right|border-(?:top|bottom)-(?:left|right)-radius)\s*:(?!\s*50%)|(?<![\w-])(?:text-align|float|clear)\s*:\s*(?:left|right)\b/
 
