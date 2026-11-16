@@ -276,3 +276,18 @@ already shows it. A report of an app that "still asks" after its ask setting
 was set to never is, first, a page opened before the save: reload it before
 debugging the consent gate (`host.js` `consentGate`, held by
 `gotchas.spec.ts`'s ask-mode cases).
+
+### FullCalendar 7 is styled through its theme's variables and content slots
+
+The Calendar block runs FullCalendar 7 with the Forma theme. Its classes are
+hashed atomics (`fc-forma-lNM`), so a selector aimed at one breaks on the next
+release: colour it through the `--fc-forma-*` variables (mapped onto PrimeVue
+tokens in `CalendarBlock.vue`, which is why dark mode follows the app) and
+shape an event through the `eventContent` slot. The theme tints an event
+itself from its `color`, so pass the plain feed colour. Names v6 code reaches
+for are gone and fail silently: `slotLabelFormat` is `slotHeaderFormat`, event
+`backgroundColor`/`borderColor`/`textColor` are `color`/`contrastColor`,
+`classNames` is `className` and reads back as one joined string, and
+`updateSize()` no longer exists (the calendar resizes itself). In a month grid
+a timed event draws as a dot unless `eventDisplay: 'block'` is set at the top
+level; set inside `views.dayGridMonth` it is ignored.
