@@ -62,6 +62,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 
 ## Tailwind and theming
 
+- **`space-x-*` and `divide-x` are physical in Tailwind 3.4**, unlike `ms-`/`border-s`: they set `margin-left`/`border-left-width` on every child after the first, so right to left the gap or line lands on the far side. Write `gap-*`, `[&>*+*]:-ms-1` for an overlap, `[&>*+*]:border-s` for a divider; the ratchet counts both.
 - **`dark:` with `!` loses to the light class**: utilities are layered, variants are not, and `!important` flips the precedence. Skip `!` when recolouring PrimeVue.
 - **Tailwind turns generic class names into rules**: a literal `block` class emitted `.block { display: block }` and broke every Card. Check hook class names against Tailwind's utilities; assert on `getComputedStyle`.
 - **`bg-surface` takes no variant.** It is a PrimeVue-layer class (`var(--p-content-background)`), not a Tailwind utility, so `hover:bg-surface` generates nothing and the hover does nothing; `bg-emphasis` is a utility and does take one. For a theme-aware white on hover write `hover:bg-[var(--p-content-background)]`. In the light theme `bg-emphasis` is the canvas colour, `rgb(244, 244, 245)`.
