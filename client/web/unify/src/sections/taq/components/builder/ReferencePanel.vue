@@ -73,7 +73,7 @@
                       <AccordionContent>
                         <!-- Explicit button to select the entire object -->
                         <button
-                          class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-emphasis cursor-pointer text-left transition-colors w-full mb-1"
+                          class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-emphasis cursor-pointer text-start transition-colors w-full mb-1"
                           :class="
                             isActive(step.handle, result.sourceName)
                               ? 'bg-highlight !text-primary'
@@ -133,11 +133,11 @@
                                     </AccordionHeader>
                                     <AccordionContent class="!p-0 !pt-0 border-none pb-1 mt-1">
                                       <div
-                                        class="pl-1.5 flex flex-col gap-0.5 border-l border-surface"
+                                        class="ps-1.5 flex flex-col gap-0.5 border-s border-surface"
                                       >
                                         <!-- Explicit button to select the entire values object -->
                                         <button
-                                          class="flex items-center justify-between px-1.5 py-1 rounded-md hover:bg-emphasis cursor-pointer text-left transition-colors w-full mb-0.5"
+                                          class="flex items-center justify-between px-1.5 py-1 rounded-md hover:bg-emphasis cursor-pointer text-start transition-colors w-full mb-0.5"
                                           :class="
                                             isActive(step.handle, result.sourceName + '.values')
                                               ? 'bg-highlight !text-primary'
@@ -169,7 +169,7 @@
                                             fieldKey(step, result)
                                           ].filter(f => !f.isProperty)"
                                           :key="modField.name"
-                                          class="flex items-center justify-between px-1.5 py-1 rounded-md hover:bg-emphasis cursor-pointer text-left transition-colors w-full"
+                                          class="flex items-center justify-between px-1.5 py-1 rounded-md hover:bg-emphasis cursor-pointer text-start transition-colors w-full"
                                           :class="
                                             isActive(
                                               step.handle,
@@ -222,7 +222,7 @@
                               <!-- Regular Struct Fields -->
                               <button
                                 v-else
-                                class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-emphasis cursor-pointer text-left transition-colors w-full mb-0.5"
+                                class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-emphasis cursor-pointer text-start transition-colors w-full mb-0.5"
                                 :class="
                                   isActive(step.handle, result.sourceName + '.' + field.name)
                                     ? 'bg-highlight !text-primary'
@@ -270,7 +270,7 @@
                 <!-- Simple result — clickable button -->
                 <button
                   v-else
-                  class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-emphasis cursor-pointer text-left transition-colors"
+                  class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-emphasis cursor-pointer text-start transition-colors"
                   :class="
                     isActive(step.handle, result.sourceName) ? 'bg-highlight !text-primary' : ''
                   "

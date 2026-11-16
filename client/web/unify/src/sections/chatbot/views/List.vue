@@ -64,7 +64,7 @@
             </span>
             <span
               v-if="data.handle && data.name"
-              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] me-10"
             >
               {{ data.handle }}
             </span>

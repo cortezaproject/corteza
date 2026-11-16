@@ -7,7 +7,7 @@
   >
     <span
       v-tooltip.top="issues.map(i => i.message).join('\n')"
-      class="absolute -top-3 -right-3 z-10 w-6 h-6 rounded-full shadow flex items-center justify-center ring-2 ring-white dark:ring-surface-900 pointer-events-auto"
+      class="absolute -top-3 -end-3 z-10 w-6 h-6 rounded-full shadow flex items-center justify-center ring-2 ring-white dark:ring-surface-900 pointer-events-auto"
       :class="NEGATIVE"
       role="img"
       :aria-label="$t('builder.issues.badge', issues.length)"

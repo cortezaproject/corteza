@@ -12,7 +12,7 @@
     <Teleport to="#topbar-title" defer :disabled="narrow">
       <span
         class="flex items-center gap-2 leading-normal"
-        :class="narrow ? 'px-2 pt-2' : 'ml-5'"
+        :class="narrow ? 'px-2 pt-2' : 'ms-5'"
         data-title-exclude
         data-test-id="desk-scope"
       >

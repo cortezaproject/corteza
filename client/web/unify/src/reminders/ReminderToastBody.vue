@@ -35,7 +35,7 @@
           severity="secondary"
           outlined
           icon="pi pi-clock"
-          class="!rounded-r-none"
+          class="!rounded-e-none"
           :label="$t('reminder.snooze.default')"
           data-test-id="reminder-snooze"
           @click="emit('snooze', SNOOZE_DEFAULT)"
@@ -45,7 +45,7 @@
           severity="secondary"
           outlined
           icon="pi pi-chevron-down"
-          class="!rounded-l-none !border-l-0 after:!hidden"
+          class="!rounded-s-none !border-s-0 after:!hidden"
           :aria-label="$t('reminder.snooze.more')"
           aria-haspopup="true"
           data-test-id="reminder-snooze-more"

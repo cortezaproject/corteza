@@ -164,7 +164,7 @@
                     </span>
                     <Button
                       size="small"
-                      class="ml-auto !p-0"
+                      class="ms-auto !p-0"
                       :label="$t('home.today.open')"
                       variant="link"
                       data-test-id="home-recent-open"
@@ -175,7 +175,7 @@
                     v-for="(item, i) in recent"
                     :key="item.key"
                     type="button"
-                    class="flex cursor-pointer items-start gap-2.5 border-0 border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
+                    class="flex cursor-pointer items-start gap-2.5 border-0 border-surface bg-transparent px-4 py-2.5 text-start text-color hover:bg-emphasis"
                     :class="{ 'border-t': i > 0 }"
                     data-test-id="home-recent-item"
                     @click="openRecent(item)"

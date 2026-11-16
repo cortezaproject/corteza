@@ -22,7 +22,7 @@
     <!-- In the page's own gutters, so it lines up with the cards below -->
     <div
       v-if="!canEdit || isSystem"
-      class="shrink-0 flex flex-col gap-2 px-4 md:pl-6 pt-4"
+      class="shrink-0 flex flex-col gap-2 px-4 md:ps-6 pt-4"
       data-testid="agent-editor-notices"
     >
       <CNotice v-if="!canEdit" tone="attention" class="!my-0">
@@ -368,7 +368,7 @@
                     <tr class="text-muted-color">
                       <!-- The subject column heads itself: every cell
                                    under it names one. -->
-                      <th class="border-b border-surface pl-4" />
+                      <th class="border-b border-surface ps-4" />
                       <!-- The glyph alone heads the column; what it
                                    counts is the sentence the dialog's own rows
                                    carry, so the two read as one notation. -->
@@ -398,7 +398,7 @@
                       class="hover:bg-emphasis"
                       :data-testid="`tool-summary-${subject.key}`"
                     >
-                      <th scope="row" class="py-2 pl-4 pr-2 text-left font-normal text-color">
+                      <th scope="row" class="py-2 ps-4 pe-2 text-start font-normal text-color">
                         {{ subject.label }}
                       </th>
                       <!-- A subject with nothing in one column has no
@@ -425,7 +425,7 @@
                     <tr class="font-medium text-color" data-testid="tool-summary-total">
                       <th
                         scope="row"
-                        class="border-t border-surface pb-4 pl-4 pr-2 pt-3 text-left font-medium"
+                        class="border-t border-surface pb-4 ps-4 pe-2 pt-3 text-start font-medium"
                       >
                         {{ $t('agent.editor.tools.summary.allTools') }}
                       </th>
@@ -485,7 +485,7 @@
                       class="block px-3 py-2 text-sm text-primary"
                       data-testid="provider-add"
                     >
-                      <i class="pi pi-plus text-xs mr-1" />
+                      <i class="pi pi-plus text-xs me-1" />
                       {{ $t('agent.editor.provider.add') }}
                     </a>
                   </template>
@@ -849,7 +849,7 @@
         v-model:open="chatOpen"
         :docked="showChat"
         :label="$t('agent.editor.split.chatTitle')"
-        class="shrink-0 flex flex-col p-4 pl-0 overflow-hidden"
+        class="shrink-0 flex flex-col p-4 ps-0 overflow-hidden"
         :style="{ width: chatWidth + 'px' }"
       >
         <CPanel fill flush class="flex-1 overflow-hidden" data-testid="agent-chat-pane">

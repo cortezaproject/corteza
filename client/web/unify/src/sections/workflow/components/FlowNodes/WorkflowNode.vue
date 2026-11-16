@@ -395,7 +395,7 @@ const valueRows = computed(() => {
 .workflow-node__icon {
   width: 24px;
   height: 24px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   object-fit: contain;
 }
 
@@ -411,7 +411,7 @@ const valueRows = computed(() => {
 .workflow-node__header-actions {
   display: flex;
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
   gap: 4px;
 }
 
@@ -427,7 +427,7 @@ const valueRows = computed(() => {
 .workflow-node__issue-badge {
   position: absolute;
   top: -8px;
-  right: -8px;
+  inset-inline-end: -8px;
   width: 18px;
   height: 18px;
   display: flex;
@@ -459,7 +459,7 @@ const valueRows = computed(() => {
 .workflow-node__trace-badge {
   position: absolute;
   top: -8px;
-  right: -8px;
+  inset-inline-end: -8px;
 }
 
 .workflow-node__trace-icon {

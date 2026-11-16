@@ -47,7 +47,7 @@
                 <span>{{ a.label || a.target }}</span>
                 <span v-if="a.required" class="text-red-500">*</span>
               </div>
-              <div class="ml-auto flex items-center gap-1.5 shrink-0">
+              <div class="ms-auto flex items-center gap-1.5 shrink-0">
                 <span
                   v-if="a.valueType === 'expr'"
                   v-tooltip="$t('steps.function.configurator.expression')"
@@ -212,7 +212,7 @@
               <div class="flex-1 min-w-0 flex flex-col gap-0.5">
                 <div class="flex items-center gap-2 min-w-0">
                   <div class="font-medium text-primary truncate">{{ a.target }}</div>
-                  <div class="ml-auto text-xs text-muted-color truncate shrink-0">
+                  <div class="ms-auto text-xs text-muted-color truncate shrink-0">
                     ({{ a.type }})
                   </div>
                 </div>

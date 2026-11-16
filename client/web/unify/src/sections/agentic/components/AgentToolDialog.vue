@@ -39,7 +39,7 @@
           >
             <button
               type="button"
-              class="flex items-start gap-2 flex-1 min-w-0 text-left"
+              class="flex items-start gap-2 flex-1 min-w-0 text-start"
               :data-testid="`collapse-${d.key}`"
               @click="toggleCollapsed(d.key)"
             >

@@ -14,7 +14,7 @@
         <li v-for="(page, i) in pages" :key="page.key">
           <button
             type="button"
-            class="flex w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-sm text-color cursor-pointer hover:bg-emphasis"
+            class="flex w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-start text-sm text-color cursor-pointer hover:bg-emphasis"
             :class="{ 'bg-emphasis font-semibold text-primary': shown(i) }"
             :aria-current="shown(i) ? 'step' : undefined"
             :data-test-id="`home-wizard-nav-${page.key}`"
@@ -32,7 +32,7 @@
 
       <section
         v-if="finished"
-        class="flex min-h-0 flex-col gap-4 md:overflow-y-auto md:pr-1"
+        class="flex min-h-0 flex-col gap-4 md:overflow-y-auto md:pe-1"
         data-test-id="home-wizard-done"
       >
         <i
@@ -46,14 +46,14 @@
 
       <section
         v-else
-        class="flex min-h-0 flex-col gap-4 md:overflow-y-auto md:pr-1"
+        class="flex min-h-0 flex-col gap-4 md:overflow-y-auto md:pe-1"
         :data-test-id="`home-wizard-step-${current.key}`"
       >
         <h3 class="m-0 text-lg font-semibold text-color">{{ pageTitle(current.key) }}</h3>
 
         <div v-if="current.key === 'welcome'" class="flex flex-col gap-3">
           <p class="m-0 text-body">{{ $t('home.wizard.welcome.lead') }}</p>
-          <ul class="m-0 flex list-disc flex-col gap-1 pl-5">
+          <ul class="m-0 flex list-disc flex-col gap-1 ps-5">
             <li v-for="s in steps" :key="s.key" class="text-body">
               {{ $t(`home.setup.steps.${s.key}.title`) }}
             </li>

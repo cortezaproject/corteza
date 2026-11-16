@@ -51,7 +51,7 @@
         class="absolute inset-x-0 top-[29px] h-[3px] rounded bg-surface-200 dark:bg-surface-700"
       />
       <div
-        class="absolute left-0 top-[29px] h-[3px] rounded bg-surface-300 dark:bg-surface-600"
+        class="absolute start-0 top-[29px] h-[3px] rounded bg-surface-300 dark:bg-surface-600"
         :style="{ width: `calc(${INSET}px + ${line.now} * (100% - ${2 * INSET}px))` }"
       />
       <div

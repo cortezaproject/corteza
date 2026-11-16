@@ -55,7 +55,7 @@
     <!-- Main canvas area -->
     <div class="w-full h-full border-0 shadow-sm rounded-none relative">
       <!-- Workflow info overlay -->
-      <div v-if="workflow.meta" class="absolute pl-2 pt-2" style="z-index: 1">
+      <div v-if="workflow.meta" class="absolute ps-2 pt-2" style="z-index: 1">
         <CNotice
           v-if="readOnly"
           tone="attention"
@@ -115,7 +115,7 @@
       </div>
 
       <!-- Bottom bar: save + zoom -->
-      <div class="flex flex-wrap absolute bottom-0 left-0 p-2 gap-2 w-full" style="z-index: 1">
+      <div class="flex flex-wrap absolute bottom-0 start-0 p-2 gap-2 w-full" style="z-index: 1">
         <Button
           v-if="changeDetected && canUpdateWorkflow"
           data-test-id="button-save-workflow"
@@ -130,7 +130,7 @@
         />
 
         <div
-          class="flex items-center bg-surface border border-surface py-2 px-3 gap-3 rounded ml-auto"
+          class="flex items-center bg-surface border border-surface py-2 px-3 gap-3 rounded ms-auto"
         >
           <Button
             v-tooltip.top="'Undo (Ctrl+Z)'"
@@ -159,17 +159,17 @@
           style="z-index: 1"
         >
           {{ getZoomPercent }}
-          <Button text severity="secondary" class="ml-4 p-0" @click="zoom(false)">
+          <Button text severity="secondary" class="ms-4 p-0" @click="zoom(false)">
             <i class="pi pi-search-minus" />
           </Button>
-          <Button text severity="secondary" class="ml-1 p-0" @click="zoom()">
+          <Button text severity="secondary" class="ms-1 p-0" @click="zoom()">
             <i class="pi pi-search-plus" />
           </Button>
           <Button
             :label="$t('editor.reset')"
             text
             severity="secondary"
-            class="ml-2 p-0"
+            class="ms-2 p-0"
             @click="resetZoom()"
           />
         </div>
@@ -266,11 +266,11 @@
     <!-- Sidebar for step configurator -->
     <Transition
       enter-active-class="transition-transform duration-300 ease-in-out"
-      enter-from-class="translate-x-full"
+      enter-from-class="translate-x-full rtl:-translate-x-full"
       enter-to-class="translate-x-0"
       leave-active-class="transition-transform duration-300 ease-in-out"
       leave-from-class="translate-x-0"
-      leave-to-class="translate-x-full"
+      leave-to-class="translate-x-full rtl:-translate-x-full"
     >
       <div v-show="sidebar.show" class="right-sidebar flex" :style="{ width: `${drawerWidth}px` }">
         <!-- Resize handle -->
@@ -278,8 +278,8 @@
         <!-- Drawer content -->
         <div class="flex-1 flex flex-col overflow-auto px-3 py-2">
           <!-- Header -->
-          <div class="flex items-start justify-between pr-1 group/header">
-            <div class="flex items-center gap-3 flex-1 min-w-0 pr-2">
+          <div class="flex items-start justify-between pe-1 group/header">
+            <div class="flex items-center gap-3 flex-1 min-w-0 pe-2">
               <div class="rounded-border flex items-center justify-center shrink-0 bg-surface">
                 <img
                   v-if="getSidebarItemIcon"

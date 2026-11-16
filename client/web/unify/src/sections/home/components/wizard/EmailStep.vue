@@ -8,7 +8,7 @@
       <SmtpServerFields v-model="server" fold-tls />
 
       <CNotice v-if="problems.length" tone="attention">
-        <ul class="m-0 flex flex-col gap-1 pl-4">
+        <ul class="m-0 flex flex-col gap-1 ps-4">
           <li v-for="p in problems" :key="p" class="whitespace-normal break-words">{{ p }}</li>
         </ul>
       </CNotice>

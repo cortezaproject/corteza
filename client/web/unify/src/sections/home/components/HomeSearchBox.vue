@@ -2,7 +2,7 @@
   <!-- Ask's place for someone without the Assistant: opens the search -->
   <button
     type="button"
-    class="home-search flex w-full cursor-pointer items-center gap-3 text-left text-muted-color"
+    class="home-search flex w-full cursor-pointer items-center gap-3 text-start text-muted-color"
     :class="hero ? 'home-search-hero p-5 text-lg md:p-6' : 'p-4'"
     data-test-id="home-search"
     @click="$emit('open')"

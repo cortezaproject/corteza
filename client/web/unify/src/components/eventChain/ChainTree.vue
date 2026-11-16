@@ -18,7 +18,7 @@
 
       <ol
         :class="{ 'before:hidden': lone }"
-        class="relative flex flex-col gap-1 pl-6 before:absolute before:left-[0.4375rem] before:top-3 before:bottom-3 before:border-l-2 before:border-surface-200 dark:before:border-surface-700"
+        class="relative flex flex-col gap-1 ps-6 before:absolute before:start-[0.4375rem] before:top-3 before:bottom-3 before:border-s-2 before:border-surface-200 dark:before:border-surface-700"
       >
         <li
           v-for="row in visible"
@@ -37,7 +37,7 @@
           <span
             aria-hidden="true"
             :class="[
-              'absolute -left-[1.3125rem] top-2.5 size-2.5 rounded-full border-2',
+              'absolute -start-[1.3125rem] top-2.5 size-2.5 rounded-full border-2',
               row.focus
                 ? 'bg-primary border-primary'
                 : 'bg-surface-0 dark:bg-surface-900 border-surface-300 dark:border-surface-600',
@@ -52,7 +52,7 @@
               }}
             </span>
             <span
-              class="ml-auto font-mono text-xs text-muted-color shrink-0 whitespace-nowrap pt-0.5"
+              class="ms-auto font-mono text-xs text-muted-color shrink-0 whitespace-nowrap pt-0.5"
             >
               {{
                 row.offsetMs === 0 ? clock(row.entries[0].timestamp) : formatOffset(row.offsetMs)
@@ -64,30 +64,30 @@
             <button
               v-if="selectable"
               type="button"
-              class="text-left whitespace-normal break-words hover:underline"
+              class="text-start whitespace-normal break-words hover:underline"
               @click="$emit('select', row.entry)"
             >
               <i
                 v-if="Number(row.entry.severity) <= 3"
-                class="pi pi-times-circle text-red-500 mr-1"
+                class="pi pi-times-circle text-red-500 me-1"
               />
               <i
                 v-else-if="Number(row.entry.severity) === 4"
-                class="pi pi-exclamation-triangle text-orange-500 mr-1"
+                class="pi pi-exclamation-triangle text-orange-500 me-1"
               />
               <span class="font-medium">{{ label(row.entry) }}</span>
               <span v-if="detail(row.entry)" class="text-muted-color">
                 · {{ detail(row.entry) }}
               </span>
             </button>
-            <span v-else class="text-left whitespace-normal break-words">
+            <span v-else class="text-start whitespace-normal break-words">
               <i
                 v-if="Number(row.entry.severity) <= 3"
-                class="pi pi-times-circle text-red-500 mr-1"
+                class="pi pi-times-circle text-red-500 me-1"
               />
               <i
                 v-else-if="Number(row.entry.severity) === 4"
-                class="pi pi-exclamation-triangle text-orange-500 mr-1"
+                class="pi pi-exclamation-triangle text-orange-500 me-1"
               />
               <span class="font-medium">{{ label(row.entry) }}</span>
               <span v-if="detail(row.entry)" class="text-muted-color">
@@ -100,7 +100,7 @@
             </CPill>
 
             <span
-              class="ml-auto font-mono text-xs text-muted-color shrink-0 whitespace-nowrap pt-0.5"
+              class="ms-auto font-mono text-xs text-muted-color shrink-0 whitespace-nowrap pt-0.5"
             >
               {{ row.offsetMs === 0 ? clock(row.entry.timestamp) : formatOffset(row.offsetMs) }}
             </span>
@@ -109,7 +109,7 @@
           <button
             v-else
             type="button"
-            class="text-left text-muted-color hover:underline"
+            class="text-start text-muted-color hover:underline"
             @click="unfold(row.key)"
           >
             {{ $t('general.eventChain.folded', { count: row.entries.length }, row.entries.length) }}

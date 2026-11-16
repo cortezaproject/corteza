@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="group flex cursor-pointer items-start gap-3 border-0 border-surface bg-transparent px-4 py-2.5 text-left text-color hover:bg-emphasis"
+    class="group flex cursor-pointer items-start gap-3 border-0 border-surface bg-transparent px-4 py-2.5 text-start text-color hover:bg-emphasis"
     :class="{ 'border-t': !underHeader }"
     :data-test-id="testId"
     @click="$emit('go', item)"

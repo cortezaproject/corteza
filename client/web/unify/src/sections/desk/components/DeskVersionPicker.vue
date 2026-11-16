@@ -33,7 +33,7 @@
           type="button"
           role="option"
           :aria-selected="option.value === modelValue ? 'true' : 'false'"
-          class="flex items-center gap-3 px-2 py-2 rounded-lg text-left hover:bg-emphasis"
+          class="flex items-center gap-3 px-2 py-2 rounded-lg text-start hover:bg-emphasis"
           :class="option.value === modelValue ? 'bg-emphasis' : ''"
           :data-test-id="`desk-version-option-${option.value}`"
           @click="pick(option)"

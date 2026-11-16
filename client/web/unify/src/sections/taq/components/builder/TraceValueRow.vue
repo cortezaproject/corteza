@@ -5,7 +5,7 @@
         'flex items-start gap-1.5 py-0.5 rounded-sm',
         row.isContainer ? 'cursor-pointer hover:bg-emphasis' : '',
       ]"
-      :style="{ paddingLeft: `${depth * 12}px` }"
+      :style="{ paddingInlineStart: `${depth * 12}px` }"
       @click="row.isContainer && toggle()"
     >
       <i

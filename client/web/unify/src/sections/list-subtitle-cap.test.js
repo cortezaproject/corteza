@@ -31,8 +31,7 @@ function subtitleFaults(source) {
     else if (list.some(c => c.startsWith('max-w-'))) bad.push(`width cap: ${classes}`)
     else if (!list.some(c => wraps.includes(c))) bad.push(`not wrapping anywhere: ${classes}`)
     else if (!list.includes('whitespace-normal')) bad.push(`inherits the cell's nowrap: ${classes}`)
-    else if (!list.some(c => /^m[er]-\d+$/.test(c)))
-      bad.push(`runs into the next column: ${classes}`)
+    else if (!list.some(c => /^me-\d+$/.test(c))) bad.push(`runs into the next column: ${classes}`)
   }
   return bad
 }

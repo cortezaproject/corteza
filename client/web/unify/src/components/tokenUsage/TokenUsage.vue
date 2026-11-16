@@ -46,12 +46,12 @@
         <section class="rounded-border border border-surface bg-surface min-w-0">
           <table class="w-full text-sm" data-testid="token-usage-models">
             <thead>
-              <tr class="text-left text-xs uppercase tracking-wide text-muted-color">
+              <tr class="text-start text-xs uppercase tracking-wide text-muted-color">
                 <th class="px-3 py-2 font-semibold">{{ $t('agent.tokenUsage.columns.model') }}</th>
-                <th class="px-3 py-2 font-semibold text-right">
+                <th class="px-3 py-2 font-semibold text-end">
                   {{ $t('agent.tokenUsage.columns.calls') }}
                 </th>
-                <th class="px-3 py-2 font-semibold text-right">
+                <th class="px-3 py-2 font-semibold text-end">
                   {{ $t('agent.tokenUsage.columns.tokens') }}
                 </th>
                 <th class="px-3 py-2 font-semibold w-1/4">
@@ -74,8 +74,8 @@
                   <span v-if="m.provider" class="text-muted-color">{{ m.provider }} ·</span>
                   {{ m.model || $t('agent.tokenUsage.unknownModel') }}
                 </td>
-                <td class="px-3 py-2 text-right tabular-nums">{{ full(m.calls) }}</td>
-                <td class="px-3 py-2 text-right tabular-nums" :title="split(m)">
+                <td class="px-3 py-2 text-end tabular-nums">{{ full(m.calls) }}</td>
+                <td class="px-3 py-2 text-end tabular-nums" :title="split(m)">
                   {{ compact(tokens(m)) }}
                 </td>
                 <td class="px-3 py-2"><ShareBar :value="share(m)" /></td>
@@ -87,17 +87,17 @@
         <section class="rounded-border border border-surface bg-surface min-w-0">
           <table class="w-full text-sm" :data-testid="`token-usage-${scope}s`">
             <thead>
-              <tr class="text-left text-xs uppercase tracking-wide text-muted-color">
+              <tr class="text-start text-xs uppercase tracking-wide text-muted-color">
                 <th class="px-3 py-2 font-semibold">
                   {{ $t(`agent.tokenUsage.columns.${scope}`) }}
                 </th>
                 <th v-if="scope === 'conversation'" class="px-3 py-2 font-semibold">
                   {{ $t('agent.tokenUsage.columns.user') }}
                 </th>
-                <th class="px-3 py-2 font-semibold text-right">
+                <th class="px-3 py-2 font-semibold text-end">
                   {{ $t('agent.tokenUsage.columns.calls') }}
                 </th>
-                <th class="px-3 py-2 font-semibold text-right">
+                <th class="px-3 py-2 font-semibold text-end">
                   {{ $t('agent.tokenUsage.columns.tokens') }}
                 </th>
                 <th v-if="scope === 'agent'" class="px-3 py-2 font-semibold w-1/4">
@@ -116,7 +116,7 @@
                   <button
                     v-if="scope === 'conversation'"
                     type="button"
-                    class="text-primary hover:underline text-left whitespace-normal break-words"
+                    class="text-primary hover:underline text-start whitespace-normal break-words"
                     @click="$emit('open-conversation', r.key)"
                   >
                     {{ r.name || $t('agent.tokenUsage.untitledConversation') }}
@@ -136,8 +136,8 @@
                 <td v-if="scope === 'conversation'" class="px-3 py-2 whitespace-normal break-words">
                   {{ r.user }}
                 </td>
-                <td class="px-3 py-2 text-right tabular-nums">{{ full(r.calls) }}</td>
-                <td class="px-3 py-2 text-right tabular-nums" :title="split(r.totals)">
+                <td class="px-3 py-2 text-end tabular-nums">{{ full(r.calls) }}</td>
+                <td class="px-3 py-2 text-end tabular-nums" :title="split(r.totals)">
                   {{ compact(tokens(r.totals)) }}
                 </td>
                 <td v-if="scope === 'agent'" class="px-3 py-2">

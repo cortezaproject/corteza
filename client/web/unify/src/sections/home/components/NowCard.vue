@@ -7,7 +7,7 @@
       <Button
         v-if="openTo"
         size="small"
-        class="ml-auto !p-0"
+        class="ms-auto !p-0"
         :label="$t('home.today.open')"
         variant="link"
         data-test-id="home-now-open"

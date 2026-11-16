@@ -16,7 +16,7 @@
     </CIconTile>
     <span
       v-if="badge"
-      class="absolute -right-[2px] -bottom-[2px] grid place-items-center rounded ring-[1.5px] ring-white dark:ring-surface-900"
+      class="absolute -end-[2px] -bottom-[2px] grid place-items-center rounded ring-[1.5px] ring-white dark:ring-surface-900"
       :class="[BADGE[size].box, hueOf(hue).solid]"
       data-taq-badge
     >

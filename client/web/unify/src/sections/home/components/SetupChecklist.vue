@@ -1,6 +1,6 @@
 <template>
   <section
-    class="home-band relative flex flex-col gap-4 p-5 pr-12 md:flex-row md:gap-8"
+    class="home-band relative flex flex-col gap-4 p-5 pe-12 md:flex-row md:gap-8"
     data-test-id="home-setup-checklist"
   >
     <Button
@@ -9,7 +9,7 @@
       severity="secondary"
       size="small"
       rounded
-      class="!absolute right-2 top-2"
+      class="!absolute end-2 top-2"
       :aria-label="$t('home.setup.hide')"
       data-test-id="home-setup-hide"
       @click="confirmHide"

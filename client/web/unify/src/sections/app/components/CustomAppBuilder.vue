@@ -44,7 +44,7 @@
     </CNotice>
     <CFormGroup v-else :label="$t('app.source.label')" :description="$t('app.source.description')">
       <template #actions>
-        <div class="ml-auto flex flex-wrap items-center justify-end gap-1">
+        <div class="ms-auto flex flex-wrap items-center justify-end gap-1">
           <CustomAppSnippets
             v-if="editable"
             :modules="declaration.modules"

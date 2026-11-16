@@ -18,7 +18,7 @@
       >
         {{ hasError ? $t('builder.trace.failed') : $t('builder.trace.completed') }}
       </CPill>
-      <div v-if="duration" class="flex items-center gap-1 text-xs text-muted-color ml-1">
+      <div v-if="duration" class="flex items-center gap-1 text-xs text-muted-color ms-1">
         <i class="pi pi-clock text-[10px]" />
         <span>{{ duration }}</span>
       </div>

@@ -3,7 +3,7 @@
     <span v-if="editor.loadError.value">{{ $t('builder.loadFailed.title') }}</span>
     <div
       v-else
-      class="flex items-center gap-2 group/title hover:bg-emphasis px-2 py-1 rounded-border cursor-pointer -ml-2 transition-colors"
+      class="flex items-center gap-2 group/title hover:bg-emphasis px-2 py-1 rounded-border cursor-pointer -ms-2 transition-colors"
       @click="showConfigDialog = true"
     >
       <TopbarTile v-if="editor.isSaved.value" v-bind="topbarTile" />
@@ -46,7 +46,7 @@
     <!-- Top-left overlay actions -->
     <div
       ref="overlayRef"
-      class="absolute top-3 left-3 bottom-20 z-20 flex flex-col gap-2 max-w-screen-lg pointer-events-none [&>*]:pointer-events-auto"
+      class="absolute top-3 start-3 bottom-20 z-20 flex flex-col gap-2 max-w-screen-lg pointer-events-none [&>*]:pointer-events-auto"
     >
       <RouterLink
         v-if="projectLink"
@@ -161,7 +161,7 @@
             <li v-for="(placed, i) in issues.all" :key="i">
               <button
                 type="button"
-                class="w-full text-left flex flex-col gap-0.5 px-2 py-1.5 rounded-border hover:bg-emphasis disabled:hover:bg-transparent disabled:cursor-default"
+                class="w-full text-start flex flex-col gap-0.5 px-2 py-1.5 rounded-border hover:bg-emphasis disabled:hover:bg-transparent disabled:cursor-default"
                 :disabled="!placed.nodeId"
                 @click="focusIssue(placed)"
               >
@@ -183,7 +183,7 @@
           <label
             id="taq-run-as-label"
             for="taq-run-as"
-            class="absolute -top-2 left-2 px-1 text-xs font-medium text-primary bg-surface z-10 leading-none"
+            class="absolute -top-2 start-2 px-1 text-xs font-medium text-primary bg-surface z-10 leading-none"
           >
             {{ $t('builder.canvas.runAs') }}
           </label>
@@ -455,13 +455,13 @@
     <!-- Reference Panel (opens on input click, closes via button or sidebar close) -->
     <Transition
       enter-active-class="transition-transform duration-200 ease-out"
-      enter-from-class="translate-x-[300px]"
+      enter-from-class="translate-x-[300px] rtl:-translate-x-[300px]"
       enter-to-class="translate-x-0"
     >
       <div
         v-if="selectedNode && showReferencePanel"
         class="right-sidebar"
-        :style="{ right: `calc(${drawerWidth}px + 1.75rem)`, width: '300px' }"
+        :style="{ insetInlineEnd: `calc(${drawerWidth}px + 1.75rem)`, width: '300px' }"
       >
         <ReferencePanel
           :upstream-results="upstreamResults"
@@ -476,11 +476,11 @@
     <!-- Config Sidebar (resizable drawer) -->
     <Transition
       enter-active-class="transition-transform duration-300 ease-in-out"
-      enter-from-class="translate-x-full"
+      enter-from-class="translate-x-full rtl:-translate-x-full"
       enter-to-class="translate-x-0"
       leave-active-class="transition-transform duration-300 ease-in-out"
       leave-from-class="translate-x-0"
-      leave-to-class="translate-x-full"
+      leave-to-class="translate-x-full rtl:-translate-x-full"
     >
       <div v-if="selectedNode" class="right-sidebar flex" :style="{ width: `${drawerWidth}px` }">
         <!-- Resize handle -->

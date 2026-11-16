@@ -94,7 +94,7 @@ describe('agent list columns', () => {
     expect(subtitle.classes()).not.toContain('truncate')
     expect(subtitle.classes()).toContain('[overflow-wrap:anywhere]')
     expect(subtitle.classes().some(c => c.startsWith('max-w-'))).toBe(false)
-    expect(subtitle.classes()).toContain('mr-10')
+    expect(subtitle.classes()).toContain('me-10')
   })
 })
 

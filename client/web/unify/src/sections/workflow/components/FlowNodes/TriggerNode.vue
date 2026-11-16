@@ -307,7 +307,7 @@ const valueRows = computed(() => {
 .trigger-node__icon {
   width: 24px;
   height: 24px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 
 .trigger-node__title {
@@ -322,7 +322,7 @@ const valueRows = computed(() => {
 .trigger-node__header-actions {
   display: flex;
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
   gap: 4px;
 }
 
@@ -337,7 +337,7 @@ const valueRows = computed(() => {
   width: 20px;
   height: 20px;
   border: 0.2em solid currentColor;
-  border-right-color: transparent;
+  border-inline-end-color: transparent;
   border-radius: 50%;
   animation: trigger-spin 0.75s linear infinite;
   color: var(--p-text-muted-color);
@@ -352,7 +352,7 @@ const valueRows = computed(() => {
 .trigger-node__issue-badge {
   position: absolute;
   top: -8px;
-  right: -8px;
+  inset-inline-end: -8px;
   width: 18px;
   height: 18px;
   display: flex;
@@ -384,7 +384,7 @@ const valueRows = computed(() => {
 .trigger-node__trace-badge {
   position: absolute;
   top: -8px;
-  right: -8px;
+  inset-inline-end: -8px;
 }
 
 .trigger-node__trace-icon {

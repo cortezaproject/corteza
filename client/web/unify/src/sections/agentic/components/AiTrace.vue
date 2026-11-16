@@ -121,7 +121,7 @@
 
                     <span
                       v-if="decision.usage?.inputTokens || decision.usage?.outputTokens"
-                      class="ml-auto text-xs text-muted-color tabular-nums"
+                      class="ms-auto text-xs text-muted-color tabular-nums"
                       :title="
                         $t('agent.editor.inspect.callTokensHelp', callTokenParts(decision.usage))
                       "
@@ -196,7 +196,7 @@
                           v-if="getToolCallError(traceEntry, toolName)"
                           class="text-xs text-red-600 bg-red-50 rounded px-2 py-1.5"
                         >
-                          <i class="pi pi-exclamation-triangle mr-1 text-xs" />
+                          <i class="pi pi-exclamation-triangle me-1 text-xs" />
                           {{ getToolCallError(traceEntry, toolName) }}
                         </div>
 

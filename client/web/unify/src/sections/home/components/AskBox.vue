@@ -36,7 +36,7 @@
         variant="outlined"
         size="small"
         rounded
-        class="min-w-0 !whitespace-normal !text-left"
+        class="min-w-0 !whitespace-normal !text-start"
         data-test-id="home-ask-suggestion"
         @click="$emit('ask', s.text)"
       >

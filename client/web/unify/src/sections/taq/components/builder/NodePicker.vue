@@ -29,7 +29,7 @@
           v-for="node in pinnedNodes"
           :key="node.id"
           type="button"
-          class="pinned-node group flex items-center gap-2 pl-1 pr-2 py-1 rounded-border border border-surface text-sm text-color transition-colors"
+          class="pinned-node group flex items-center gap-2 ps-1 pe-2 py-1 rounded-border border border-surface text-sm text-color transition-colors"
           :class="node.disabled ? 'opacity-60 cursor-not-allowed' : 'hover:bg-emphasis'"
           :data-pinned-ref="node.ref"
           :aria-disabled="node.disabled"
@@ -37,7 +37,7 @@
           @click="selectNode(node)"
         >
           <TaqTile :icon="node.icon" :hue="node.hue" size="xs" :lift="!node.disabled" />
-          <span class="whitespace-normal break-words text-left">{{ node.label }}</span>
+          <span class="whitespace-normal break-words text-start">{{ node.label }}</span>
         </button>
       </div>
     </div>
@@ -45,7 +45,7 @@
     <!-- Panes -->
     <div class="flex flex-1 overflow-hidden">
       <!-- Left Pane: Groups under their concern headings -->
-      <div class="w-72 shrink-0 border-r border-surface p-3 overflow-y-auto">
+      <div class="w-72 shrink-0 border-e border-surface p-3 overflow-y-auto">
         <section
           v-for="heading in headedCategories"
           :key="heading.key"
@@ -86,7 +86,7 @@
               v-for="category in heading.categories"
               :key="category.id"
               type="button"
-              class="picker-category group w-full flex items-center gap-3 px-3 py-1.5 rounded-border text-left text-color transition-colors"
+              class="picker-category group w-full flex items-center gap-3 px-3 py-1.5 rounded-border text-start text-color transition-colors"
               :class="
                 selectedGroup === category.id ? 'bg-emphasis font-semibold' : 'hover:bg-emphasis'
               "
@@ -115,7 +115,7 @@
       <!-- Right Pane: Items -->
       <div class="flex-1 flex flex-col p-4 overflow-hidden">
         <!-- Items Grid/List -->
-        <div class="flex-1 overflow-y-auto pr-2">
+        <div class="flex-1 overflow-y-auto pe-2">
           <div v-if="visibleNodes.length > 0" class="space-y-2" role="listbox">
             <div
               v-for="({ key, groupLabel, node }, index) in visibleNodes"

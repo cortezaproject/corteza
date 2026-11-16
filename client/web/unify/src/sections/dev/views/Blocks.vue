@@ -5,7 +5,7 @@
 
   <div class="flex h-full min-h-0" data-test-id="dev-blocks">
     <nav
-      class="w-64 shrink-0 overflow-y-auto border-r border-surface bg-surface p-3 flex flex-col gap-4"
+      class="w-64 shrink-0 overflow-y-auto border-e border-surface bg-surface p-3 flex flex-col gap-4"
       aria-label="Blocks"
     >
       <div v-for="group in families" :key="group.family" class="flex flex-col gap-1">

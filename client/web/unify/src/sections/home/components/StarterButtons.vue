@@ -4,7 +4,7 @@
       v-for="(s, i) in starters"
       :key="i"
       type="button"
-      class="flex flex-col gap-0.5 rounded-lg border border-surface bg-transparent p-3 text-left text-color transition-colors hover:border-primary hover:bg-emphasis cursor-pointer"
+      class="flex flex-col gap-0.5 rounded-lg border border-surface bg-transparent p-3 text-start text-color transition-colors hover:border-primary hover:bg-emphasis cursor-pointer"
       data-test-id="home-welcome-starter"
       @click="$emit('start', s)"
     >

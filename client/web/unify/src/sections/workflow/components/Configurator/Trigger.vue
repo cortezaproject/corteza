@@ -74,13 +74,13 @@
             >
               <span class="truncate">{{ getConstraintNameLabel(c.name) }}</span>
               <span class="text-muted-color text-sm">{{ getConstraintOperatorLabel(c.op) }}</span>
-              <span class="truncate flex-1 text-right">{{ c.values.join(' or ') }}</span>
+              <span class="truncate flex-1 text-end">{{ c.values.join(' or ') }}</span>
               <CInputDelete
                 icon="pi pi-trash"
                 severity="danger"
                 text
                 size="small"
-                class="ml-2"
+                class="ms-2"
                 :header="getConstraintNameLabel(c.name) || $t('general.label.delete')"
                 :message="$t('notification.delete-confirmation')"
                 @click.stop

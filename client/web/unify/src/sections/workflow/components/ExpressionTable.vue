@@ -16,7 +16,7 @@
             <div class="font-medium text-primary truncate">
               <span>{{ item.target || $t('general.label.untitled', 'Untitled') }}</span>
             </div>
-            <div v-if="item.type" class="ml-auto text-xs text-muted-color truncate shrink-0">
+            <div v-if="item.type" class="ms-auto text-xs text-muted-color truncate shrink-0">
               ({{ item.type }})
             </div>
           </div>

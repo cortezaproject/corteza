@@ -31,7 +31,7 @@ const html = computed(() => renderMarkdown(props.source || '', { html: props.htm
 
 .markdown-text :deep(ul),
 .markdown-text :deep(ol) {
-  padding-left: 1.25rem;
+  padding-inline-start: 1.25rem;
 }
 
 .markdown-text :deep(ul) {

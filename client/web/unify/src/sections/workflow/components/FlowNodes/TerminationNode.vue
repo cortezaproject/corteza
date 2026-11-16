@@ -187,7 +187,7 @@ const displayDescription = computed(() => props.data?.description || stepDescrip
 .termination-node__icon {
   width: 24px;
   height: 24px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 
 .termination-node__description {
@@ -203,7 +203,7 @@ const displayDescription = computed(() => props.data?.description || stepDescrip
 .termination-node__trace-badge {
   position: absolute;
   top: -8px;
-  right: -8px;
+  inset-inline-end: -8px;
 }
 
 .termination-node__trace-icon {

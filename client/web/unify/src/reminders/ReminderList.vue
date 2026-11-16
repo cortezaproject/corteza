@@ -32,7 +32,7 @@
 
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <div
-            class="whitespace-normal break-words pr-6 font-semibold text-color"
+            class="whitespace-normal break-words pe-6 font-semibold text-color"
             :class="{ 'text-muted-color line-through': reminder.dismissedAt }"
             data-test-id="reminder-title"
           >
@@ -74,7 +74,7 @@
           variant="text"
           rounded
           size="small"
-          class="!absolute right-1 top-1 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+          class="!absolute end-1 top-1 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
           :aria-label="$t('reminder.actions')"
           data-test-id="reminder-menu"
           @click="openMenu($event, reminder)"

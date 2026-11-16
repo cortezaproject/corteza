@@ -107,7 +107,7 @@ function onResize({ params }) {
   font-weight: 600;
   color: var(--p-text-color);
   background: var(--p-content-background);
-  border-right: 1px solid var(--p-content-border-color);
+  border-inline-end: 1px solid var(--p-content-border-color);
   border-radius: 0 6px 6px 0;
   flex: 0 0 32px;
   text-align: center;
@@ -167,7 +167,7 @@ function onResize({ params }) {
 .visual-node__content :deep(ul),
 .visual-node__content :deep(ol) {
   margin: 0 0 0.5em;
-  padding-left: 1.4em;
+  padding-inline-start: 1.4em;
 }
 .visual-node__content :deep(li) {
   margin: 0.15em 0;
@@ -190,8 +190,8 @@ function onResize({ params }) {
 }
 .visual-node__content :deep(blockquote) {
   margin: 0 0 0.5em;
-  padding-left: 0.8em;
-  border-left: 3px solid var(--p-content-border-color);
+  padding-inline-start: 0.8em;
+  border-inline-start: 3px solid var(--p-content-border-color);
   color: var(--p-text-muted-color, var(--p-text-color));
 }
 </style>

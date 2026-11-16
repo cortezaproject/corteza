@@ -56,7 +56,7 @@
 
                 <div class="flex flex-col gap-2">
                   <span class="font-medium">{{ $t('builder.script.helpers.rules.title') }}</span>
-                  <ul class="m-0 pl-5 flex flex-col gap-1 list-disc">
+                  <ul class="m-0 ps-5 flex flex-col gap-1 list-disc">
                     <li class="whitespace-normal break-words">
                       {{ $t('builder.script.helpers.rules.modules') }}
                     </li>
