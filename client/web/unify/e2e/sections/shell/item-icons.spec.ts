@@ -3,9 +3,9 @@ import { appReady, byTestId, expect, fillsOnHover, test, watchForCrashes } from 
 // A resource's own icon and colour, picked from the one preset list, drawn
 // wherever the resource is shown: an agent's in the Agents list and on its
 // project card (gray while inactive), a module's on its Data layer card, its
-// Compose drawer row and its Compose Modules list row. A module starts with
-// the database icon wherever it is created. A resource that picked no icon has
-// no tile in its section's list.
+// Compose drawer row and its Compose Modules list row. A module made in the
+// Data layer starts with the database icon; one made in Compose starts with
+// none. A resource that picked no icon has no tile in its section's list.
 //
 // Setup/teardown are hooks through the API, not tests: inside a serial block a
 // failing test skips the rest, and cleanup has to survive that.
@@ -143,11 +143,13 @@ test.describe.serial('item icons', () => {
     expect(crashes).toEqual([])
   })
 
-  test("Compose's new-module form starts with the database icon", async ({ page }) => {
+  test("Compose's new-module form starts with no icon and no colour", async ({ page }) => {
     await page.goto(`/compose/namespace/${slug}/admin/modules/create`)
     await appReady(page)
-    await expect(byTestId(page, 'item-icon-database')).toHaveAttribute('aria-pressed', 'true', {
+    await expect(byTestId(page, 'item-icon-none')).toHaveAttribute('aria-pressed', 'true', {
       timeout: 30000,
     })
+    await expect(byTestId(page, 'item-icon-database')).toHaveAttribute('aria-pressed', 'false')
+    await expect(byTestId(page, 'item-color-none')).toHaveAttribute('aria-pressed', 'true')
   })
 })

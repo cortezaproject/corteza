@@ -260,7 +260,6 @@ import {
   useRBACStore,
   useSaveConflict,
   usePresence,
-  resourceKind,
 } from '@planetcrust/human-vue'
 import { appIconMap } from '@/utils/appIcons'
 import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
@@ -321,7 +320,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: application.value?.meta?.icon,
     color: application.value?.meta?.color,
-    hue: resourceKind('system:application').hue,
   }),
 )
 const { capture, markSaved } = useDraftGuard({
@@ -436,7 +434,7 @@ async function loadApplication() {
   if (!applicationID) {
     application.value = new system.Application({
       enabled: true,
-      meta: { icon: resourceKind('system:application').icon },
+      meta: {},
     })
     tileMode.value = 'icon'
     capture()
