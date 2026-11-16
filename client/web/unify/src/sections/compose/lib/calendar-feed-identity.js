@@ -3,47 +3,36 @@ import { ITEM_ICONS, RESOURCE_KINDS, isHue } from '@planetcrust/human-vue'
 
 // What a Calendar feed looks like: the icon its events and legend chip carry,
 // and the colour they are drawn in. A feed following its source takes the
-// module's own icon and colour (a reminder feed, the reminder's), each only
-// where the module picked one; what the module has not picked comes from the
-// feed: its colour, and no icon. A module with neither offers no such choice.
+// module's icon and colour as the sidebar draws them (a reminder feed, the
+// reminder's): its own colour, else the module kind's when it has an icon. A
+// module with neither offers no such choice, and draws in the feed's colour.
 
 export const hueColor = hue => `var(--p-${hue}-500)`
 
-// The icon and colour the feed's source has of its own; empty fields where it
-// picked none.
+// The icon and colour the feed's source is drawn in; empty fields where it has
+// none.
 export function sourceIdentity(feed, module) {
   if (feed?.resource === compose.PageBlockCalendar.feedResources.reminder) {
     const { icon, hue } = RESOURCE_KINDS['system:reminder']
     return { icon, hue }
   }
   const meta = module?.meta || {}
-  return {
-    icon: ITEM_ICONS.includes(meta.icon) ? meta.icon : '',
-    hue: isHue(meta.color) ? meta.color : '',
-  }
+  const icon = ITEM_ICONS.includes(meta.icon) ? meta.icon : ''
+  const own = isHue(meta.color) ? meta.color : ''
+  return { icon, hue: own || (icon ? RESOURCE_KINDS['compose:module'].hue : '') }
 }
 
-// Which "follow the source" choice the feed can offer: 'full' (icon and
-// colour, or a reminder), 'icon' (an icon but no colour), or '' (nothing to
-// follow, so only a custom colour).
-export function sourceOffer(feed, module) {
-  const { icon, hue } = sourceIdentity(feed, module)
-  if (hue) return 'full'
-  if (icon) return 'icon'
-  return ''
+// Whether the feed can follow its source: the source has an icon or colour.
+export function canFollowSource(feed, module) {
+  return !!sourceIdentity(feed, module).hue
 }
 
-// What the calendar draws for a feed: its icon, the hue of that icon's tile
-// (the module's own colour, else a module's kind colour, as the console draws an
-// item tile), and the colour of its events (the module's own, else the feed's).
+// What the calendar draws for a feed: its icon, the hue of that icon's tile,
+// and the colour of its events.
 export function feedIdentity(feed, module) {
   const custom = compose.PageBlockCalendar.makeColors(feed?.options?.color).color
   if (feed?.options?.colorSource !== 'module') return { icon: '', hue: '', color: custom }
 
   const { icon, hue } = sourceIdentity(feed, module)
-  return {
-    icon,
-    hue: icon ? hue || RESOURCE_KINDS['compose:module'].hue : '',
-    color: hue ? hueColor(hue) : custom,
-  }
+  return { icon, hue: icon ? hue : '', color: hue ? hueColor(hue) : custom }
 }
