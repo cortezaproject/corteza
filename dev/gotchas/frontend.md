@@ -57,6 +57,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 - **Dates come from `Intl`** (`lib/vue/src/plugins/primevue-locale.ts`). PrimeVue tokens are jQuery-UI's (`yy` is the four-digit year), its `firstDayOfWeek` is 0..6 from Sunday while Intl is 1..7 from Monday, Node 22 has `weekInfo` but not `getWeekInfo()`, and week start must use the raw locale tag.
 - **The system locale is the `Intl` default, not `navigator.language`** (`systemLocale()`): the two differ whenever the browser's UI language and the top of its preferred-languages list differ, and CDP `Emulation.setLocaleOverride` moves only `Intl`. Page direction comes from it through `applyPageDirection()`; FullCalendar must be handed `direction` itself (`usePageDirection()`).
 - **`:dir()` and `[dir]` follow the attribute, not computed `direction`.** VueFlow's CSS already computes `ltr` on its canvas, yet `:dir(rtl)` (PrimeVue's RTL rules) and the icon mirroring in `styles.css` still match inside it until an ancestor carries `dir="ltr"`. Assert `el.matches(':dir(ltr)')`, not `getComputedStyle(el).direction`.
+- **The physical-direction ratchet reads `.vue` files only.** A class string in a `.ts` file (a column's `class:`, a gallery's `h()`) and a plain `.css` file are not counted, so they need a hand pass; `dev/agent/rtl-codemod.py` rewrites the `.vue` side. A component class named like a utility (`right-sidebar`) is neither a hit nor rewritten: `left-`/`right-` count only before a value (`0`, `[6px]`, `auto`, `full`, `px`).
 
 ## Tailwind and theming
 
