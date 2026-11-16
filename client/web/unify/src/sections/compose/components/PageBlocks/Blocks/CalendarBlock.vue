@@ -77,10 +77,10 @@
           :title="$t('block.calendar.legendFilter')"
           :data-test-id="`calendar-legend-${item.index}`"
           @click="toggleFeed(item.index)"
-          @mouseenter="hoveredFeed = item.index"
-          @mouseleave="hoveredFeed = null"
-          @focus="hoveredFeed = item.index"
-          @blur="hoveredFeed = null"
+          @mouseenter="hoverFeed(item.index)"
+          @mouseleave="unhoverFeed"
+          @focus="hoverFeed(item.index)"
+          @blur="unhoverFeed"
         >
           <CIconTile v-if="item.icon" :icon="item.icon" :hue="item.hue" size="xs" lift />
           <span
@@ -264,6 +264,27 @@ const legend = computed(() =>
 const shownFeeds = ref(new Set())
 const hoveredFeed = ref(null)
 
+// The hover settles before the calendar follows it: dimming starts once the
+// pointer rests on a chip, and lifts only once it has left the legend, so
+// moving from chip to chip crossfades without the events flashing back.
+const HOVER_IN_MS = 120
+const HOVER_OUT_MS = 180
+let hoverTimer = null
+
+function hoverFeed(index) {
+  clearTimeout(hoverTimer)
+  if (hoveredFeed.value !== null) {
+    hoveredFeed.value = index
+    return
+  }
+  hoverTimer = setTimeout(() => (hoveredFeed.value = index), HOVER_IN_MS)
+}
+
+function unhoverFeed() {
+  clearTimeout(hoverTimer)
+  hoverTimer = setTimeout(() => (hoveredFeed.value = null), HOVER_OUT_MS)
+}
+
 function toggleFeed(index) {
   const next = new Set(shownFeeds.value)
   if (next.has(index)) next.delete(index)
@@ -323,7 +344,9 @@ const firstDay = computed(() => localeFirstDayOfWeek(dateLocale.value))
 const dimmedClass = computed(() => {
   const hovered = hoveredFeed.value
   return ({ event }) =>
-    hovered !== null && event.extendedProps?.feedIndex !== hovered ? 'calendar-event-dimmed' : ''
+    hovered !== null && event.extendedProps?.feedIndex !== hovered
+      ? 'calendar-event-fade calendar-event-dimmed'
+      : 'calendar-event-fade'
 })
 
 const calendarOptions = computed(() => ({
@@ -631,6 +654,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(hoverTimer)
   resizeObserver?.disconnect()
   resizeObserver = null
   events.value = []
@@ -728,8 +752,21 @@ const offRefetch = $eventBus?.on('refetch-records', refresh)
   cursor: pointer;
 }
 
+.calendar-container .calendar-event-fade {
+  transition:
+    opacity 220ms ease-out,
+    filter 220ms ease-out;
+}
+
 .calendar-container .calendar-event-dimmed {
-  opacity: 0.3;
+  opacity: 0.35;
+  filter: saturate(0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-container .calendar-event-fade {
+    transition: none;
+  }
 }
 
 .calendar-legend-chip {

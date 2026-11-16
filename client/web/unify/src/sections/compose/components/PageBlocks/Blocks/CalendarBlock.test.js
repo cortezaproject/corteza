@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
@@ -391,19 +391,60 @@ describe('CalendarBlock legend filter', () => {
     expect(w.find('[data-test-id="calendar-legend-all"]').exists()).toBe(false)
   })
 
-  it("dims the other feeds' events while a chip is hovered", async () => {
-    const w = await mounted()
-    const dim = id =>
-      w
-        .findComponent({ name: 'FullCalendar' })
-        .props('options')
-        .eventClass({ event: { extendedProps: { feedIndex: id } } })
+  describe('hover', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
 
-    expect(dim(0)).toBe('')
-    await chip(w, 1).trigger('mouseenter')
-    expect([dim(0), dim(1), dim(2)]).toEqual(['calendar-event-dimmed', '', 'calendar-event-dimmed'])
-    await chip(w, 1).trigger('mouseleave')
-    expect(dim(0)).toBe('')
+    const dimmed = w =>
+      [0, 1, 2].map(id =>
+        w
+          .findComponent({ name: 'FullCalendar' })
+          .props('options')
+          .eventClass({ event: { extendedProps: { feedIndex: id } } })
+          .includes('calendar-event-dimmed'),
+      )
+    const settle = async (w, ms) => {
+      vi.advanceTimersByTime(ms)
+      await nextTick()
+    }
+
+    it("dims the other feeds' events once the pointer rests on a chip", async () => {
+      const w = await mounted()
+      await chip(w, 1).trigger('mouseenter')
+      expect(dimmed(w)).toEqual([false, false, false])
+      await settle(w, 150)
+      expect(dimmed(w)).toEqual([true, false, true])
+    })
+
+    it('moves the dimming from chip to chip without lifting it in between', async () => {
+      const w = await mounted()
+      await chip(w, 0).trigger('mouseenter')
+      await settle(w, 150)
+      await chip(w, 0).trigger('mouseleave')
+      await chip(w, 1).trigger('mouseenter')
+      expect(dimmed(w)).toEqual([true, false, true])
+      await settle(w, 500)
+      expect(dimmed(w)).toEqual([true, false, true])
+    })
+
+    it('lifts the dimming once the pointer has left the legend', async () => {
+      const w = await mounted()
+      await chip(w, 1).trigger('mouseenter')
+      await settle(w, 150)
+      await chip(w, 1).trigger('mouseleave')
+      expect(dimmed(w)).toEqual([true, false, true])
+      await settle(w, 200)
+      expect(dimmed(w)).toEqual([false, false, false])
+    })
+
+    it('ignores a pointer that only passes over a chip', async () => {
+      const w = await mounted()
+      await chip(w, 1).trigger('mouseenter')
+      await settle(w, 50)
+      await chip(w, 1).trigger('mouseleave')
+      await settle(w, 500)
+      expect(dimmed(w)).toEqual([false, false, false])
+    })
   })
 
   it('steps the opened record through the shown events only', async () => {
