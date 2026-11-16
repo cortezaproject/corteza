@@ -388,6 +388,7 @@ type (
 				HideThemeSelector      bool `json:"hideThemeSelector"`
 				HideNotifications      bool `json:"hideNotifications"`
 				ShowDrafts             bool `json:"showDrafts"`
+				ShowSearch             bool `json:"showSearch"`
 
 				ProfileLinks []struct {
 					Handle string `json:"handle"`

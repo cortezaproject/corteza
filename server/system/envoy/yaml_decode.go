@@ -6,10 +6,8 @@ import (
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/envoyx"
-	"github.com/crusttech/human/server/pkg/locale"
 	"github.com/crusttech/human/server/pkg/y7s"
 	"github.com/crusttech/human/server/system/types"
-	systemTypes "github.com/crusttech/human/server/system/types"
 	sqlt "github.com/jmoiron/sqlx/types"
 	"gopkg.in/yaml.v3"
 )
@@ -34,9 +32,28 @@ func (d *auxYamlDoc) unmarshalSettingsNode(n *yaml.Node) (out envoyx.NodeSet, er
 		s := &types.SettingValue{}
 		switch v.Kind {
 		case yaml.MappingNode:
-			if err = v.Decode(&s); err != nil {
+			aux := make(map[string]interface{})
+			if err = v.Decode(&aux); err != nil {
 				return
 			}
+
+			// a mapping that names itself is the setting spelled out; any
+			// other is the value of the setting its key names
+			if _, named := aux["name"]; named {
+				if err = v.Decode(&s); err != nil {
+					return
+				}
+				break
+			}
+
+			if err = y7s.DecodeScalar(k, "setting name", &s.Name); err != nil {
+				return err
+			}
+			m, err := json.Marshal(aux)
+			if err != nil {
+				return err
+			}
+			s.Value = sqlt.JSONText(m)
 
 		default:
 			if err = y7s.DecodeScalar(k, "setting name", &s.Name); err != nil {
@@ -102,26 +119,6 @@ func (d *auxYamlDoc) unmarshalSettingsNode(n *yaml.Node) (out envoyx.NodeSet, er
 		return
 	})
 
-	err = y7s.EachMap(n, func(lang, loc *yaml.Node) error {
-		langTag := systemTypes.Lang{Tag: locale.MakeTag(lang.Value)}
-
-		return y7s.EachMap(loc, func(res, kv *yaml.Node) error {
-			return y7s.EachMap(kv, func(k, msg *yaml.Node) error {
-				out = append(out, &envoyx.Node{
-					Resource: &systemTypes.ResourceTranslation{
-						Resource: res.Value,
-						Lang:     langTag,
-						K:        k.Value,
-						Message:  msg.Value,
-					},
-					// Providing resource type as plain text to reduce cross component references
-					ResourceType: "corteza::system:resource-translation",
-					References:   envoyx.SplitResourceIdentifier(res.Value),
-				})
-				return nil
-			})
-		})
-	})
 	if err != nil {
 		return
 	}
