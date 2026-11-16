@@ -3,12 +3,27 @@ import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { compose } from '@planetcrust/human-js'
 
-const MODULES = [{ moduleID: 'M1', name: 'Activity', fields: [] }]
+const MODULES = [
+  { moduleID: 'M1', name: 'Activity', fields: [] },
+  { moduleID: 'M2', name: 'Meetings', fields: [], meta: { icon: 'pi pi-users', color: 'blue' } },
+  { moduleID: 'M3', name: 'Deadlines', fields: [], meta: { icon: 'pi pi-flag' } },
+]
 
 const stub = (name, props = []) => ({ name, props, template: '<div><slot /></div>' })
 
 vi.mock('@planetcrust/human-vue', () => ({
+  // The icon list and kinds the feed identity reads, as far as these tests use them.
+  ITEM_ICONS: ['pi pi-users', 'pi pi-flag'],
+  RESOURCE_KINDS: { 'system:reminder': { icon: 'pi pi-clock', hue: 'amber' } },
+  isHue: name => ['blue', 'amber', 'indigo'].includes(name),
   components: {
+    CSegmented: {
+      name: 'CSegmented',
+      props: ['options', 'modelValue', 'testId'],
+      emits: ['update:modelValue'],
+      template: '<div />',
+    },
+    CTypeChip: { name: 'CTypeChip', props: ['icon', 'hue', 'label'], template: '<span />' },
     CInputSelect: { name: 'CInputSelect', template: '<div />' },
     CInputColorPicker: { name: 'CInputColorPicker', props: ['modelValue'], template: '<div />' },
     CInputToggleCard: {
@@ -79,7 +94,11 @@ function mountConfigurator(feed = {}, options = {}) {
         Divider: stub('Divider'),
         Button: stub('Button', ['label', 'icon']),
         Checkbox: { name: 'Checkbox', props: ['modelValue'], template: '<input />' },
-        CFormGroup: stub('CFormGroup', ['label']),
+        CFormGroup: {
+          name: 'CFormGroup',
+          props: ['label'],
+          template: '<div><slot name="actions" /><slot /></div>',
+        },
         CInputModule: PickerStub,
         CInputModuleField: FieldPickerStub,
         CInputExpression: stub('CInputExpression', ['modelValue']),
@@ -169,5 +188,84 @@ describe('calendar configurator navigation', () => {
     const { blockDraft, wrapper } = mountConfigurator()
     await toggle(wrapper).vm.$emit('update:modelValue', false)
     expect(blockDraft.value.options.enableRecordPageNavigation).toBe(false)
+  })
+})
+
+describe('CalendarConfigurator event colour', () => {
+  const segmented = w => w.findComponent({ name: 'CSegmented' })
+  const picker = w => w.findComponent({ name: 'CInputColorPicker' })
+  const record = (moduleID, options = {}) => ({
+    resource: 'compose:record',
+    options: { moduleID, ...options },
+  })
+
+  it("offers a module's own icon and colour, and shows them in place of the picker", () => {
+    const { wrapper } = mountConfigurator(record('M2', { colorSource: 'module' }))
+
+    expect(
+      segmented(wrapper)
+        .props('options')
+        .map(o => o.label),
+    ).toEqual(['block.calendar.colorSource.module', 'block.calendar.colorSource.custom'])
+    expect(segmented(wrapper).props('modelValue')).toBe('module')
+    expect(wrapper.findComponent({ name: 'CTypeChip' }).props()).toMatchObject({
+      icon: 'pi pi-users',
+      hue: 'blue',
+    })
+    expect(picker(wrapper).exists()).toBe(false)
+  })
+
+  it('keeps the picker for an icon-only module, and says why', () => {
+    const { wrapper } = mountConfigurator(record('M3', { colorSource: 'module' }))
+
+    expect(segmented(wrapper).props('options')[0].label).toBe(
+      'block.calendar.colorSource.moduleIcon',
+    )
+    expect(picker(wrapper).exists()).toBe(true)
+    expect(wrapper.find('[data-test-id="calendar-icon-only-hint-0"]').exists()).toBe(true)
+  })
+
+  it('offers only a custom colour for a module with neither', () => {
+    const { wrapper } = mountConfigurator(record('M1', { colorSource: 'module' }))
+
+    expect(segmented(wrapper).exists()).toBe(false)
+    expect(picker(wrapper).exists()).toBe(true)
+  })
+
+  it('shows a feed saved before the choice as a custom colour, and leaves it untouched', () => {
+    const { blockDraft, wrapper } = mountConfigurator(record('M2'))
+
+    expect(segmented(wrapper).props('modelValue')).toBe('custom')
+    expect(picker(wrapper).exists()).toBe(true)
+    expect(draftFeed(blockDraft).options.colorSource).toBe('custom')
+  })
+
+  it("offers a reminder feed the reminder's own icon and colour", () => {
+    const { wrapper } = mountConfigurator({ resource: 'system:reminder' })
+
+    expect(segmented(wrapper).props('options')[0].label).toBe('block.calendar.colorSource.reminder')
+  })
+
+  it('switches the source and keeps it across the block round-trip', async () => {
+    const { blockDraft, wrapper } = mountConfigurator(record('M2'))
+
+    await segmented(wrapper).vm.$emit('update:modelValue', 'module')
+
+    expect(draftFeed(blockDraft).options.colorSource).toBe('module')
+    expect(roundTrip(blockDraft).options.colorSource).toBe('module')
+  })
+
+  it('starts a new feed following its module', async () => {
+    const { blockDraft, wrapper } = mountConfigurator(record('M2'))
+
+    const add = wrapper
+      .findAllComponents({ name: 'Button' })
+      .find(b => b.props('label') === 'general.label.add')
+    await add.vm.$emit('click')
+
+    expect(blockDraft.value.options.feeds).toHaveLength(2)
+    const added = blockDraft.value.options.feeds.at(-1)
+    expect(added.resource).toBe('compose:record')
+    expect(added.options.colorSource).toBe('module')
   })
 })

@@ -3,9 +3,15 @@ import { Apply, NoID } from '../../../../cast'
 import { IsOf } from '../../../../guards'
 import { defaultFeedColor } from './shared'
 
+// Where a feed's look comes from: the module's (or the reminder's) own icon and
+// colour, or the colour picked on the feed. A feed saved before the choice
+// existed has a custom colour.
+export type ColorSource = 'module' | 'custom'
+
 interface FeedOptions {
   moduleID: string
   color: string
+  colorSource: ColorSource
   prefilter: string
 }
 
@@ -19,9 +25,10 @@ interface LegacyFeed {
 
 export type FeedInput = Partial<Feed> | Feed | LegacyFeed
 
-const defOptions = {
+const defOptions: FeedOptions = {
   moduleID: NoID,
   color: defaultFeedColor,
+  colorSource: 'custom',
   prefilter: '',
 }
 
@@ -54,6 +61,7 @@ export default class Feed {
 
       if (i.options) {
         this.options = { ...this.options, ...i.options }
+        if (this.options.colorSource !== 'module') this.options.colorSource = 'custom'
       }
     }
   }

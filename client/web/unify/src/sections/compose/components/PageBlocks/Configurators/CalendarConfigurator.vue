@@ -196,12 +196,46 @@
                 </template>
               </template>
 
-              <CFormGroup :label="$t('block.calendar.colorLabel')">
-                <CInputColorPicker
-                  :model-value="feed.options?.color || getPrimaryColor()"
-                  show-text
-                  @update:model-value="feed.options.color = $event"
-                />
+              <CFormGroup :label="$t('block.calendar.colorLabel')" class="md:col-span-2">
+                <div class="flex flex-col gap-2">
+                  <CSegmented
+                    v-if="sourceOffer(feed, feedModule(feed))"
+                    :options="colorSourceOptions(feed)"
+                    :model-value="colorSourceOf(feed)"
+                    :test-id="`calendar-color-source-${i}`"
+                    @update:model-value="feed.options.colorSource = $event"
+                  />
+
+                  <div
+                    v-if="followsFullSource(feed)"
+                    class="flex flex-wrap items-center gap-2"
+                    :data-test-id="`calendar-source-identity-${i}`"
+                  >
+                    <CTypeChip
+                      :icon="sourceIdentity(feed, feedModule(feed)).icon"
+                      :hue="sourceIdentity(feed, feedModule(feed)).hue"
+                      :label="feedLabel(feed, i)"
+                    />
+                    <span class="text-sm text-muted-color">
+                      {{ $t('block.calendar.colorSource.followsHint') }}
+                    </span>
+                  </div>
+
+                  <template v-else>
+                    <CInputColorPicker
+                      :model-value="feed.options?.color || getPrimaryColor()"
+                      show-text
+                      @update:model-value="feed.options.color = $event"
+                    />
+                    <span
+                      v-if="colorSourceOf(feed) === 'module'"
+                      class="text-sm text-muted-color"
+                      :data-test-id="`calendar-icon-only-hint-${i}`"
+                    >
+                      {{ $t('block.calendar.colorSource.iconOnlyHint') }}
+                    </span>
+                  </template>
+                </div>
               </CFormGroup>
             </CFormSection>
           </template>
@@ -218,8 +252,9 @@ import { components } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
+import { sourceIdentity, sourceOffer } from '@/sections/compose/lib/calendar-feed-identity'
 
-const { CInputColorPicker, CInputSelect, CInputToggleCard } = components
+const { CInputColorPicker, CInputSelect, CInputToggleCard, CSegmented, CTypeChip } = components
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()
@@ -317,8 +352,39 @@ function updateOption(key, value) {
   block.value.options[key] = value
 }
 
+// A feed's module, or none for a reminder feed.
+function feedModule(feed) {
+  return isRecordFeed(feed) ? moduleStore.getByID(feed.options?.moduleID) : null
+}
+
+// The source the feed draws from as shown: following its module only while
+// the module has an icon or colour to follow.
+function colorSourceOf(feed) {
+  return sourceOffer(feed, feedModule(feed)) && feed.options?.colorSource === 'module'
+    ? 'module'
+    : 'custom'
+}
+
+function followsFullSource(feed) {
+  return colorSourceOf(feed) === 'module' && sourceOffer(feed, feedModule(feed)) === 'full'
+}
+
+function colorSourceOptions(feed) {
+  const offer = sourceOffer(feed, feedModule(feed))
+  const follow = !isRecordFeed(feed) ? 'reminder' : offer === 'icon' ? 'moduleIcon' : 'module'
+  return [
+    { value: 'module', label: t(`block.calendar.colorSource.${follow}`) },
+    { value: 'custom', label: t('block.calendar.colorSource.custom') },
+  ]
+}
+
+// A new feed follows its source's icon and colour; one saved before the choice
+// existed keeps its custom colour.
 function addFeed() {
-  const newFeed = compose.PageBlockCalendar.makeFeed()
+  const newFeed = compose.PageBlockCalendar.makeFeed({
+    resource: feedResources.record,
+    options: { colorSource: 'module' },
+  })
   const currentFeeds = [...feeds.value, newFeed]
   updateOption('feeds', currentFeeds)
   selectedFeed.value = currentFeeds.length - 1

@@ -68,7 +68,8 @@
         data-test-id="calendar-legend"
       >
         <CTypeChip v-for="item in legend" :key="item.key" role="listitem">
-          <span class="w-2 h-2 rounded-sm shrink-0" :style="{ background: item.color }" />
+          <i v-if="item.icon" :class="item.icon" class="text-xs" :style="{ color: item.color }" />
+          <span v-else class="w-2 h-2 rounded-sm shrink-0" :style="{ background: item.color }" />
           {{ item.label }}
         </CTypeChip>
       </div>
@@ -88,16 +89,24 @@
               :class="{
                 'calendar-event-allday': arg.event.allDay,
                 'calendar-event-stacked': arg.view.type.startsWith('timeGrid'),
+                'calendar-event-clickable': arg.event.extendedProps.clickable,
               }"
             >
               <span class="calendar-event-when">
+                <i
+                  v-if="arg.event.extendedProps.icon"
+                  :class="arg.event.extendedProps.icon"
+                  class="calendar-event-icon"
+                  :style="{ color: arg.event.extendedProps.feedColor }"
+                />
                 <span
-                  v-if="arg.event.extendedProps.point"
+                  v-else-if="arg.event.extendedProps.point"
                   class="calendar-event-point"
                   :style="{ background: arg.event.extendedProps.feedColor }"
                 />
                 <span v-if="arg.timeText" class="calendar-event-time">{{ arg.timeText }}</span>
               </span>
+              <wbr />
               <span class="calendar-event-title">{{ arg.event.title }}</span>
             </div>
           </template>
@@ -130,6 +139,7 @@ import listPlugin from '@fullcalendar/vue3/list'
 import '@fullcalendar/vue3/skeleton.css'
 import '@fullcalendar/vue3/themes/forma/theme.css'
 import { evaluatePrefilter, usesRecordVariables } from '../../../lib/record-filter'
+import { feedIdentity } from '../../../lib/calendar-feed-identity'
 
 const { CLoadingState, CSegmented, CTypeChip } = components
 
@@ -200,30 +210,53 @@ const calendarApi = computed(() => {
   return calendarRef.value?.getApi?.()
 })
 
-// One entry per feed, in the feed's colour: a module's name, or Reminders.
-const legend = computed(() => {
-  const { feedResources } = compose.PageBlockCalendar
-  return (options.value.feeds || []).map((feed, i) => {
-    const color = compose.PageBlockCalendar.makeColors(feed.options?.color).color
-    const label =
-      feed.resource === feedResources.reminder
-        ? t('block.calendar.reminderFeed.optionLabel')
-        : moduleStore.getByID(feed.options?.moduleID)?.name || t('block.calendar.label')
-    return { key: `${i}-${feed.options?.moduleID || feed.resource}`, color, label }
-  })
-})
+const isReminderFeed = feed => feed.resource === compose.PageBlockCalendar.feedResources.reminder
 
-// The theme tints each event from its feed colour; the content also needs the
-// colour itself and whether the event is a moment with no end.
-const displayEvents = computed(() =>
-  events.value.map(e => ({
-    ...e,
-    extendedProps: {
-      ...e.extendedProps,
-      feedColor: e.color,
-      point: (e.className || []).includes('event-point'),
-    },
+const feedModule = feed =>
+  isReminderFeed(feed) ? null : moduleStore.getByID(feed.options?.moduleID)
+
+// Each feed's icon and colour, by position.
+const identities = computed(() =>
+  (options.value.feeds || []).map(feed => feedIdentity(feed, feedModule(feed))),
+)
+
+// One entry per feed, in its icon and colour: a module's name, or Reminders.
+const legend = computed(() =>
+  (options.value.feeds || []).map((feed, i) => ({
+    key: `${i}-${feed.options?.moduleID || feed.resource}`,
+    ...identities.value[i],
+    label: isReminderFeed(feed)
+      ? t('block.calendar.reminderFeed.optionLabel')
+      : feedModule(feed)?.name || t('block.calendar.label'),
   })),
+)
+
+// The record page an event opens, if there is one: a reminder opens nothing,
+// nor does a record of a module without a record page.
+function recordPageFor({ moduleID, recordID } = {}) {
+  if (!moduleID || !recordID) return undefined
+  return (pageStore.set || []).find(p => p.moduleID === moduleID)
+}
+
+// The theme tints each event from its colour; the content also draws the
+// feed's icon, and an event looks clickable only when a click opens something.
+const displayEvents = computed(() =>
+  events.value.map(e => {
+    const { icon, color } = identities.value[e.extendedProps?.feedIndex] || { color: e.color }
+    const clickable = !!recordPageFor(e.extendedProps)
+    return {
+      ...e,
+      color,
+      interactive: clickable,
+      extendedProps: {
+        ...e.extendedProps,
+        feedColor: color,
+        icon,
+        clickable,
+        point: (e.className || []).includes('event-point'),
+      },
+    }
+  }),
 )
 
 // The user's language setting, else the browser's locale, as date inputs use
@@ -334,7 +367,11 @@ async function loadEvents(start, end) {
 
     const { feedResources } = compose.PageBlockCalendar
 
-    for (const feed of feeds) {
+    for (const [feedIndex, feed] of feeds.entries()) {
+      // Each event knows its feed, which decides its icon and colour.
+      const fromFeed = list =>
+        list.map(e => ({ ...e, extendedProps: { ...e.extendedProps, feedIndex } }))
+
       // Reminders are the signed-in user's own, so there is nothing to map:
       // the feed contributes its colour and the API supplies the rest.
       if (feed.resource === feedResources.reminder) {
@@ -346,7 +383,7 @@ async function loadEvents(start, end) {
             start,
             end,
           })
-          allEvents.push(...feedEvents)
+          allEvents.push(...fromFeed(feedEvents))
         } catch (e) {
           console.error('Failed to load calendar feed:', e)
         }
@@ -410,7 +447,7 @@ async function loadEvents(start, end) {
             feedClone,
             { start, end },
           )
-          allEvents.push(...feedEvents)
+          allEvents.push(...fromFeed(feedEvents))
         } catch (e) {
           console.error('Failed to load calendar feed:', e)
         }
@@ -433,11 +470,7 @@ async function loadEvents(start, end) {
  */
 function handleEventClick({ event }) {
   const { recordID, moduleID, canUpdateRecord } = event.extendedProps || {}
-  if (!moduleID || !recordID) return
-
-  // Find the page for this module
-  const pages = pageStore.set || []
-  const recordPage = pages.find(p => p.moduleID === moduleID)
+  const recordPage = recordPageFor({ moduleID, recordID })
   if (!recordPage) return
 
   recordStore.setNavigationIDs(
@@ -617,8 +650,8 @@ const offRefetch = $eventBus?.on('refetch-records', refresh)
   outline-offset: -2px;
 }
 
-/* An event: a diamond when it is a moment with no end, the time, and a title
-   that wraps under them. */
+/* An event: its feed's icon, else a diamond when it is a moment with no end;
+   the time; and a title that wraps under them. */
 .calendar-event {
   display: block;
   min-width: 0;
@@ -627,7 +660,16 @@ const offRefetch = $eventBus?.on('refetch-records', refresh)
   white-space: normal;
   overflow-wrap: break-word;
   line-height: 1.3;
+  cursor: default;
+}
+
+.calendar-event-clickable {
   cursor: pointer;
+}
+
+.calendar-event-icon {
+  margin-inline-end: 0.3rem;
+  font-size: 0.75rem;
 }
 
 .calendar-event-point {
@@ -638,6 +680,11 @@ const offRefetch = $eventBus?.on('refetch-records', refresh)
   border-radius: 1px;
   transform: rotate(45deg);
   vertical-align: 0.1em;
+}
+
+/* The icon and the time stay on one line; the title wraps after them. */
+.calendar-event-when {
+  white-space: nowrap;
 }
 
 .calendar-event-time {
@@ -652,6 +699,7 @@ const offRefetch = $eventBus?.on('refetch-records', refresh)
 
 .calendar-event-stacked .calendar-event-when {
   display: block;
+  white-space: normal;
   font-size: 0.75rem;
 }
 

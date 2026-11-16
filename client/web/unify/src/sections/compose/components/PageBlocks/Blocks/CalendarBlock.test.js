@@ -26,6 +26,10 @@ vi.stubGlobal(
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
 vi.mock('@planetcrust/human-vue', () => ({
+  // The icon list and kinds the feed identity reads, as far as these tests use them.
+  ITEM_ICONS: ['pi pi-users', 'pi pi-flag'],
+  RESOURCE_KINDS: { 'system:reminder': { icon: 'pi pi-clock', hue: 'amber' } },
+  isHue: name => ['blue', 'amber', 'indigo'].includes(name),
   useModuleStore: () => ({ getByID: id => modules[id] || null, findByID: vi.fn() }),
   usePageStore: () => ({ set: pages }),
   useRecordStore: () => ({ setNavigationIDs }),
@@ -276,5 +280,60 @@ describe('CalendarBlock events as drawn', () => {
       extendedProps: { feedColor: 'rgba(229,107,91,1)', point: true },
     })
     expect(sync.extendedProps.point).toBe(false)
+  })
+})
+
+describe('CalendarBlock feed identity on events', () => {
+  beforeEach(() => {
+    modules['301'] = { name: 'Meetings', meta: { icon: 'pi pi-users', color: 'blue' } }
+  })
+
+  it("draws a module-following feed's events and legend chip in the module's icon and colour", async () => {
+    const w = mountBlock({
+      feeds: [
+        { resource: 'compose:record', options: { moduleID: '301', colorSource: 'module' } },
+        { resource: 'system:reminder', options: { color: '#10B981' } },
+      ],
+    })
+    w.vm.events = [
+      { id: '1', title: 'Sync', color: 'rgba(229,107,91,1)', extendedProps: { feedIndex: 0 } },
+      { id: '2', title: 'Call', color: 'rgba(16,185,129,1)', extendedProps: { feedIndex: 1 } },
+    ]
+    await nextTick()
+    const [sync, call] = w.findComponent({ name: 'FullCalendar' }).props('options').events
+    expect(sync).toMatchObject({
+      color: 'var(--p-blue-500)',
+      extendedProps: { icon: 'pi pi-users' },
+    })
+    expect(call).toMatchObject({ color: 'rgba(16,185,129,1)', extendedProps: { icon: '' } })
+    expect(w.find('[data-test-id="calendar-legend"] i.pi-users').exists()).toBe(true)
+  })
+})
+
+describe('CalendarBlock clickable events', () => {
+  beforeEach(() => {
+    pages.splice(0, pages.length, { pageID: '501', moduleID: '301' })
+  })
+
+  it('makes an event interactive only when a click opens a record page', async () => {
+    const w = mountBlock({})
+    w.vm.events = [
+      { id: '1', title: 'Opens', extendedProps: { moduleID: '301', recordID: '401' } },
+      { id: '2', title: 'No page', extendedProps: { moduleID: '399', recordID: '402' } },
+      { id: '3', title: 'Reminder', extendedProps: { reminderID: '9' } },
+    ]
+    await nextTick()
+    const shown = w.findComponent({ name: 'FullCalendar' }).props('options').events
+    expect(shown.map(e => [e.interactive, e.extendedProps.clickable])).toEqual([
+      [true, true],
+      [false, false],
+      [false, false],
+    ])
+  })
+
+  it('opens nothing for an event that does not look clickable', () => {
+    push.mockClear()
+    clickEvent({}, { moduleID: '399' })
+    expect(push).not.toHaveBeenCalled()
   })
 })
