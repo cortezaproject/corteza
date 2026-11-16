@@ -14,7 +14,7 @@ const TEXT_ROLES = [
 // when the page runs right to left. Centring on `left-1/2` is the same either
 // way and is not one.
 const PHYSICAL_CLASS =
-  /-?(?:m[lr]|p[lr]|scroll-[mp][lr])-.+|-?(?:left|right)-(?!1\/2$)(?:[\d[].*|auto|full|px)|border-[lr](?:-.+)?|rounded-(?:[lr]|[tb][lr])(?:-.+)?|(?:text|float|clear)-(?:left|right)|space-x-.+/
+  /-?(?:m[lr]|p[lr]|scroll-[mp][lr])-.+|-?(?:left|right)-(?!1\/2$)(?:[\d[].*|auto|full|px)|border-[lr](?:-.+)?|rounded-(?:[lr]|[tb][lr])(?:-.+)?|(?:text|float|clear)-(?:left|right)|-?(?:space|divide)-x(?:-.+)?/
 const PHYSICAL_CSS =
   /(?<![\w-])(?:(?:margin|padding|border|scroll-margin|scroll-padding)-(?:left|right)(?:-[a-z]+)?|left|right|border-(?:top|bottom)-(?:left|right)-radius)\s*:(?!\s*50%)|(?<![\w-])(?:text-align|float|clear)\s*:\s*(?:left|right)\b/
 
@@ -22,7 +22,7 @@ export const UI_RULES: Rule[] = [
   {
     id: 'physical-direction',
     what: 'left or right utility or property',
-    use: 'its start/end form: ms-/me-, ps-/pe-, start-/end-, border-s/e, rounded-s/e, text-start/end, gap for space-x; margin-inline-start and the like in CSS',
+    use: 'its start/end form: ms-/me-, ps-/pe-, start-/end-, border-s/e, rounded-s/e, text-start/end, gap for space-x, [&>*+*]:border-s for divide-x; margin-inline-start and the like in CSS',
     find: classOrStyle(PHYSICAL_CLASS, PHYSICAL_CSS),
   },
   {

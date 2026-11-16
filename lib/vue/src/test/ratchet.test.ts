@@ -58,9 +58,11 @@ describe('the physical-direction rule', () => {
       '  <div class="-right-1 absolute left-[6px] right-full" />',
       '  <div :class="{ \'border-l\': on }" />',
       '  <div class="rounded-tl-md space-x-2" />',
+      "  <span :class=\"sm ? '-space-x-1' : '-space-x-2'\" />",
+      '  <div class="grid md:divide-x divide-surface" />',
       '</template>',
     ].join('\n')
-    expect(find(text)).toEqual([2, 3, 4, 5, 6, 7])
+    expect(find(text)).toEqual([2, 3, 4, 5, 6, 7, 8, 9])
   })
 
   it('leaves start/end utilities, centring and non-class attributes alone', () => {
@@ -68,6 +70,7 @@ describe('the physical-direction rule', () => {
       '<template>',
       '  <div class="ms-2 pe-4 start-0 end-0 text-start border-s rounded-e" />',
       '  <div class="left-1/2 -translate-x-1/2 inset-x-0" />',
+      '  <div class="divide-y [&>*+*]:-ms-1 md:[&>*+*]:border-s" />',
       '  <aside class="right-sidebar flex" />',
       '  <i class="pi pi-arrow-left" />',
       '  <Popover placement="right-start" />',
