@@ -82,7 +82,14 @@
           @focus="hoverFeed(item.index)"
           @blur="unhoverFeed"
         >
-          <CIconTile v-if="item.icon" :icon="item.icon" :hue="item.hue" size="xs" lift />
+          <CIconTile
+            v-if="item.icon"
+            :icon="item.icon"
+            :hue="item.hue"
+            :tile="item.hue ? 'soft' : 'bare'"
+            size="xs"
+            :lift="!!item.hue"
+          />
           <span
             v-else
             class="w-2 h-2 mx-1.5 rounded-sm shrink-0"

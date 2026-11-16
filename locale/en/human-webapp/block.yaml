@@ -155,7 +155,9 @@ calendar:
   colorSource:
     custom: Custom color
     followsHint: Events use this icon and color, and follow it when it changes.
+    iconOnlyHint: The module has an icon but no color of its own, so its events show the icon in this color.
     module: Module's icon and color
+    moduleIcon: Module's icon
     reminder: Reminder icon and color
   colorPicker: Choose a color
   eventSource: Event source

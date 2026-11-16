@@ -43,7 +43,11 @@ vi.mock('@planetcrust/human-vue', () => ({
   components: {
     CLoadingState: { name: 'CLoadingState', template: '<div />' },
     CSegmented: { name: 'CSegmented', props: ['options', 'modelValue'], template: '<div />' },
-    CIconTile: { name: 'CIconTile', props: ['icon', 'hue', 'size', 'lift'], template: '<span />' },
+    CIconTile: {
+      name: 'CIconTile',
+      props: ['icon', 'hue', 'tile', 'size', 'lift'],
+      template: '<span />',
+    },
   },
 }))
 
@@ -316,6 +320,32 @@ describe('CalendarBlock feed identity on events', () => {
       hue: 'blue',
     })
     expect(sync.extendedProps.hue).toBe('blue')
+  })
+
+  it("draws an icon-only module's icon bare, and its events in the feed's colour", async () => {
+    modules['302'] = { name: 'Deadlines', meta: { icon: 'pi pi-flag' } }
+    const w = mountBlock({
+      feeds: [
+        {
+          resource: 'compose:record',
+          options: { moduleID: '302', color: '#E56B5B', colorSource: 'module' },
+        },
+        { resource: 'system:reminder', options: { color: '#10B981' } },
+      ],
+    })
+    w.vm.events = [{ id: '1', title: 'Due', extendedProps: { feedIndex: 0 } }]
+    await nextTick()
+    const [due] = w.findComponent({ name: 'FullCalendar' }).props('options').events
+    expect(due).toMatchObject({
+      color: 'rgba(229,107,91,1)',
+      extendedProps: { icon: 'pi pi-flag' },
+    })
+    expect(w.findComponent({ name: 'CIconTile' }).props()).toMatchObject({
+      icon: 'pi pi-flag',
+      hue: '',
+      tile: 'bare',
+      lift: false,
+    })
   })
 })
 
