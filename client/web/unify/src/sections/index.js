@@ -12,6 +12,7 @@ import compose from './compose'
 import desk from './desk'
 import dev from './dev'
 import home from './home'
+import messaging from './messaging'
 import one from './one'
 import project from './project'
 import taq from './taq'
@@ -29,6 +30,7 @@ export const sections = [
   desk,
   compliance,
   assistant,
+  messaging,
   app,
   one,
   // Developer tools; a production build drops the section and its views.

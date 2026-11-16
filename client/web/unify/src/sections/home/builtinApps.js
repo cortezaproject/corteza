@@ -12,6 +12,7 @@ const BUILTIN = new Set([
   'desk',
   'compliance',
   'assistant',
+  'messaging',
   'one',
   'admin',
 ])

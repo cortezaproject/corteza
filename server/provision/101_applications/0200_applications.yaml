@@ -58,6 +58,18 @@ applications:
       listed: true
       url: assistant/
 
+  - name: Messaging
+    (envoy): { skipIf: '!missing' }
+    meta:
+      icon: pi pi-send
+      color: emerald
+      description: Rooms and private conversations with the people you work with
+    enabled: true
+    weight: 2
+    unify:
+      listed: true
+      url: messaging/
+
   - name: Agentic
     (envoy): { skipIf: '!missing' }
     meta:

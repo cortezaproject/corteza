@@ -30,5 +30,5 @@ func TestProvisionApplicationsDescribed(t *testing.T) {
 		require.NotNil(t, app.Meta, "%s has no meta", app.Name)
 		require.NotEmpty(t, app.Meta.Description, "%s has no description", app.Name)
 	}
-	require.Equal(t, 9, listed, "the listed built-in applications")
+	require.Equal(t, 10, listed, "the listed built-in applications")
 }

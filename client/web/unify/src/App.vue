@@ -51,8 +51,9 @@
           <template #tools>
             <CPresencePill />
           </template>
-          <template v-if="searchAvailable" #right-tools>
+          <template #right-tools>
             <Button
+              v-if="searchAvailable"
               v-tooltip.bottom="$t('navigation.search.label')"
               icon="pi pi-search"
               severity="secondary"
@@ -61,6 +62,7 @@
               :class="searchRef?.visible && openTint('console:search')"
               @click="searchRef.open()"
             />
+            <CMessagingSidebarButton v-if="messagingOpen && !topbarSettings.hideMessagingSidebar" />
           </template>
         </CTopbar>
         <!-- Somebody else just wrote a resource a screen here has open. -->
@@ -105,6 +107,7 @@
     <ReminderSidebar />
     <ReminderToastHost />
     <CAgentSidebar v-if="assistantOpen" :context-provider="agentContextProvider" />
+    <CMessagingSidebar v-if="messagingOpen && !topbarSettings.hideMessagingSidebar" />
     <CPermissionsDialog />
     <CTopbarSearch
       v-if="searchAvailable"
@@ -121,6 +124,7 @@ import { homeHref } from '@/router'
 import { sectionById } from '@/sections'
 import { previewsSwitchedOffApp } from '@/sections/app/preview'
 import { useAssistantOpen } from '@/sections/assistant/access'
+import { useMessagingOpen } from '@/sections/messaging/access'
 import { appDescription } from '@/sections/home/builtinApps'
 import ReminderSidebar from '@/reminders/ReminderSidebar.vue'
 import ReminderToastHost from '@/reminders/ReminderToastHost.vue'
@@ -134,6 +138,7 @@ import {
   agentScreen,
   useAgentChatStore,
   useApplicationsStore,
+  useChatStore,
   useNotificationsStore,
   usePresenceStore,
   useRBACStore,
@@ -175,6 +180,8 @@ const {
   CPresencePill,
   CPermissionsDialog,
   CAgentSidebar,
+  CMessagingSidebar,
+  CMessagingSidebarButton,
   CTopbarSearch,
   CAppDisabled,
 } = components
@@ -197,6 +204,7 @@ const notificationsStore = useNotificationsStore()
 const reminderStore = useReminderStore()
 const presenceStore = usePresenceStore()
 const agentChatStore = useAgentChatStore()
+const chatStore = useChatStore()
 // The configured app icon for the OS colour scheme: it is drawn on the
 // browser tab and in desktop notifications, not inside the app.
 const iconUrl = useBrandLogo('icon', { scheme: useOsColorScheme() })
@@ -217,6 +225,11 @@ provide('$appReachable', appReachable)
 // The drawer and its topbar button exist only while the Assistant application
 // opens for the person.
 const assistantOpen = useAssistantOpen(appReachable)
+
+// Messaging likewise; its conversations are read once it opens, for the
+// topbar's unread count.
+const messagingOpen = useMessagingOpen(appReachable)
+watch(messagingOpen, open => open && chatStore.loadRooms().catch(() => {}), { immediate: true })
 
 const route = useRoute()
 const router = useRouter()
@@ -520,6 +533,8 @@ onMounted(async () => {
       presenceStore.connect((type, value) => realtimeClient.send(type, value))
       // Runs that started or ended while the socket was down.
       agentChatStore.syncRunning()
+      // Messages posted while the socket was down.
+      chatStore.resync().catch(() => {})
     },
     onMessage: ({ data }) => {
       const msg = JSON.parse(data)
@@ -539,6 +554,8 @@ onMounted(async () => {
       if (presenceStore.handleRealtime(msg)) return
       // The person's assistant runs starting and ending, on any screen.
       if (agentChatStore.handleRealtime(msg)) return
+      // Messages, rooms and read marks of the person's conversations.
+      if (chatStore.handleRealtime(msg)) return
       switch (msg['@type']) {
         case 'reminder':
           reminderStore.handleRealtimeReminder(msg['@value'])

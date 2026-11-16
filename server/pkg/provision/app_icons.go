@@ -20,6 +20,7 @@ var builtinAppTiles = map[string]appTile{
 	"desk":       {"pi pi-ticket", "amber"},
 	"compliance": {"pi pi-list-check", "rose"},
 	"assistant":  {"pi pi-sparkles", "violet"},
+	"messaging":  {"pi pi-send", "emerald"},
 	"agentic":    {"pi pi-sparkles", "violet"},
 	"chatbot":    {"pi pi-comments", "violet"},
 	"taq":        {"pi pi-bolt", "orange"},
