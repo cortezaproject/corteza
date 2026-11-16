@@ -46,10 +46,16 @@ async function withSettingsRestored(p, body) {
   }
 }
 
+// A menu row by its label; 'System' also matches its entry naming what it
+// resolves to, such as 'System (Light)'.
 const menuRow = (p, label) =>
   raw(p)
     .locator('[data-pc-section="itemlink"]')
-    .filter({ has: raw(p).locator(`[data-pc-section="itemlabel"]:text-is("${label}")`) })
+    .filter({
+      has: raw(p).locator('[data-pc-section="itemlabel"]', {
+        hasText: new RegExp(`^${label}( \\(.*\\))?$`),
+      }),
+    })
 
 async function pick(p, setting, choice) {
   await raw(p).locator('[data-test-id="dropdown-profile"]').click()

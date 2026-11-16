@@ -102,9 +102,6 @@ const row = (label: string) =>
     a => a.querySelector('[data-pc-section="itemlabel"]')?.textContent?.trim() === label,
   ) as HTMLElement
 
-const value = (label: string) =>
-  row(label)?.querySelector('[data-profile-item-value]')?.textContent?.trim()
-
 async function open(label: string) {
   row(label).click()
   await flushPromises()
@@ -113,11 +110,24 @@ async function open(label: string) {
 const checked = (label: string) => !!row(label)?.querySelector('.pi-check')
 
 describe('CTopbar display settings', () => {
-  it("shows each setting's value on its row, System naming what it resolves to", async () => {
-    const { wrapper } = await mountTopbar({ theme: 'dark', languageSetting: '', textDirection: '' })
-    expect(value('Theme')).toBe('Dark')
-    expect(value('Language')).toBe('System · English')
-    expect(value('Text direction')).toBe('System · Left to right')
+  it('keeps the rows plain, and names what System gives in each submenu', async () => {
+    const { wrapper } = await mountTopbar({
+      theme: 'dark',
+      languageSetting: '',
+      textDirection: 'rtl',
+    })
+    expect(row('Theme')?.textContent?.trim()).toBe('Theme')
+
+    await open('Theme')
+    expect(row('System (Light)')).toBeTruthy()
+    expect(checked('Dark')).toBe(true)
+
+    await open('Language')
+    expect(checked('System (English)')).toBe(true)
+
+    await open('Text direction')
+    expect(row('System (Left to right)')).toBeTruthy()
+    expect(checked('Right to left')).toBe(true)
     wrapper.unmount()
   })
 
@@ -145,7 +155,7 @@ describe('CTopbar display settings', () => {
   it("puts the theme back to the system's and saves only it", async () => {
     const { wrapper, userUpdate } = await mountTopbar({ theme: 'dark' })
     await open('Theme')
-    row('System').click()
+    row('System (Light)').click()
     await flushPromises()
 
     expect(theme.followTheme).toHaveBeenLastCalledWith('')

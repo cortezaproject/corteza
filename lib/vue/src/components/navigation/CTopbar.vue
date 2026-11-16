@@ -133,13 +133,6 @@
               <a v-bind="itemProps.action" :href="item.url" :target="item.target || undefined">
                 <span v-if="item.icon" v-bind="itemProps.icon" />
                 <span v-bind="itemProps.label">{{ item.label }}</span>
-                <span
-                  v-if="item.value"
-                  class="ms-auto ps-4 text-xs text-muted-color whitespace-nowrap"
-                  data-profile-item-value
-                >
-                  {{ item.value }}
-                </span>
                 <CCount
                   v-if="item.badge"
                   :value="item.badge"
@@ -360,8 +353,24 @@ const languageLabel = tag => {
   return l.localizedName === l.name ? l.name : `${l.localizedName} (${l.name})`
 }
 
-// A setting's row shows its value; the system's names what it resolves to.
-const shown = (setting, label) => (setting ? label : `${props.labels.systemSetting} · ${label}`)
+// The System entry names what the system's setting gives right now.
+const systemChoice = (resolved, checked, command) =>
+  choice(`${props.labels.systemSetting} (${resolved})`, checked, command)
+
+// The language the browser asks for first among those on offer, else English;
+// what the server picks for a user with no language of their own.
+const browserLanguage = () => {
+  if (!currentLanguage.value && $Auth.user?.meta?.preferredLanguage) {
+    return $Auth.user.meta.preferredLanguage
+  }
+  const offered = languages.value.map(l => l.tag)
+  for (const tag of globalThis.navigator?.languages || []) {
+    const base = tag.split('-')[0]
+    const hit = offered.find(o => o === tag) || offered.find(o => o.split('-')[0] === base)
+    if (hit) return hit
+  }
+  return 'en'
+}
 
 // A submenu entry; the one in force carries a check.
 const choice = (label, checked, command) => ({
@@ -373,9 +382,8 @@ const choice = (label, checked, command) => ({
 const themeItem = computed(() => ({
   label: props.labels.userSettingsTheme,
   icon: 'pi pi-palette',
-  value: shown(currentTheme.value, themeLabel(resolveTheme(currentTheme.value))),
   items: [
-    choice(props.labels.systemSetting, !currentTheme.value, () => changeTheme('')),
+    systemChoice(themeLabel(resolveTheme('')), !currentTheme.value, () => changeTheme('')),
     choice(props.labels.lightTheme, currentTheme.value === 'light', () => changeTheme('light')),
     choice(props.labels.darkTheme, currentTheme.value === 'dark', () => changeTheme('dark')),
   ],
@@ -384,12 +392,10 @@ const themeItem = computed(() => ({
 const languageItem = computed(() => ({
   label: props.labels.userSettingsLanguage,
   icon: 'pi pi-language',
-  value: shown(
-    currentLanguage.value,
-    languageLabel(currentLanguage.value || $Auth.user?.meta?.preferredLanguage),
-  ),
   items: [
-    choice(props.labels.systemSetting, !currentLanguage.value, () => changeLanguage('')),
+    systemChoice(languageLabel(browserLanguage()), !currentLanguage.value, () =>
+      changeLanguage(''),
+    ),
     ...languages.value.map(l =>
       choice(languageLabel(l.tag), currentLanguage.value === l.tag, () => changeLanguage(l.tag)),
     ),
@@ -399,9 +405,10 @@ const languageItem = computed(() => ({
 const directionItem = computed(() => ({
   label: props.labels.userSettingsDirection,
   icon: 'pi pi-align-left',
-  value: shown(currentDirection.value, directionLabel(pageDirection(currentDirection.value))),
   items: [
-    choice(props.labels.systemSetting, !currentDirection.value, () => changeDirection('')),
+    systemChoice(directionLabel(pageDirection('')), !currentDirection.value, () =>
+      changeDirection(''),
+    ),
     choice(props.labels.leftToRight, currentDirection.value === 'ltr', () =>
       changeDirection('ltr'),
     ),
