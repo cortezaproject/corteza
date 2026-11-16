@@ -43,7 +43,7 @@ export async function ReminderFeed(
       options,
     )
     .then(({ set }) => {
-      const { backgroundColor, borderColor, textColor } = makeColors(feed.options.color)
+      const { color, contrastColor } = makeColors(feed.options.color)
 
       if (!AreObjectsOf<Reminder>(set, 'reminderID', 'assignedTo', 'remindAt', 'payload')) {
         return []
@@ -52,19 +52,19 @@ export async function ReminderFeed(
       return set.map(r => {
         r = new Reminder(r)
 
-        const classNames = ['event', 'event-reminder']
+        // A reminder fires at a moment; it has no end.
+        const className = ['event', 'event-reminder', 'event-point']
         if (r.assignedTo !== user.userID) {
-          classNames.push('event-not-owner')
+          className.push('event-not-owner')
         }
 
         const e: Event = {
           id: r.reminderID,
           title: (r.payload.title as string) ?? r.reminderID ?? '-',
           start: r.remindAt?.toISOString(),
-          backgroundColor,
-          borderColor,
-          textColor,
-          classNames,
+          color,
+          contrastColor,
+          className,
           allDay: false,
           extendedProps: {
             reminderID: r.reminderID,

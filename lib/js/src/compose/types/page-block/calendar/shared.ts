@@ -10,15 +10,14 @@ const ln = (n: number): number => Math.round(n < 0 ? 255 + n : n > 255 ? n - 255
 export const toRGBA = ([r, g, b, a]: number[]): string => `rgba(${ln(r)}, ${ln(g)}, ${ln(b)}, ${a})`
 
 interface Colors {
-  backgroundColor: string
-  borderColor: string
-  textColor: string
+  color: string
+  contrastColor: string
 }
 
 /**
  * Helper to determine event's colors
  * @param {String} hex Base color in HEX format; anything else gets the default feed colour
- * @returns {Object} { backgroundColor: String, borderColor: String, isLight: Boolean }
+ * @returns {Object} { color: String, contrastColor: String }
  */
 export function makeColors(hex: string): Colors {
   let bg: number[]
@@ -27,14 +26,12 @@ export function makeColors(hex: string): Colors {
   } catch {
     bg = hr(defaultFeedColor, { format: 'array' })
   }
-  const br = [...bg]
   const isLight =
     bg.slice(0, 3).reduce((acc, cur) => acc + cur, 0) / (bg.length - 1) > isLightThreshold
 
   return {
-    textColor: isLight ? '#000' : '#fff',
-    backgroundColor: `rgba(${bg.join(',')})`,
-    borderColor: `rgba(${br.join(',')})`,
+    color: `rgba(${bg.join(',')})`,
+    contrastColor: isLight ? '#000' : '#fff',
   }
 }
 
@@ -45,9 +42,8 @@ export interface Event {
   start?: string
   end?: string
   allDay: boolean
-  backgroundColor: string
-  borderColor: string
-  textColor: string
-  classNames: string[]
+  color: string
+  contrastColor: string
+  className: string[]
   extendedProps: object
 }

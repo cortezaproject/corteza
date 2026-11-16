@@ -9,6 +9,9 @@ vi.mock('./PageBlock.vue', () => ({
 vi.mock('@fullcalendar/vue3', () => ({
   default: { name: 'FullCalendar', props: ['options'], template: '<div />' },
 }))
+vi.mock('@fullcalendar/vue3/skeleton.css', () => ({}))
+vi.mock('@fullcalendar/vue3/themes/forma/theme.css', () => ({}))
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
 vi.mock(import('@planetcrust/human-vue'), async importOriginal => ({
   ...(await importOriginal()),

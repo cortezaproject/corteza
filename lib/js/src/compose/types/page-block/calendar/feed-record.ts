@@ -48,7 +48,7 @@ function getRecordValue(record: Readonly<Record>, field: string): (string | unde
 }
 
 /**
- * Method expands the given record in a (set) of FC event objects.
+ * Method expands the given record in a (set) of FullCalendar event objects.
  * Handles basic recurrence -- multiple date fields.
  * @param {Record} record Record to expand
  * @param {Feed} feed Feed, this record belongs to
@@ -64,10 +64,13 @@ function expandRecord(record: Readonly<Record>, feed: Feed): Event[] {
   // Make sure ends is at least as long as starts, to avoid length checks
   ends.push(...new Array(Math.max(starts.length - ends.length, 0)).fill(undefined))
 
-  const classNames = ['event', 'event-record']
-  const { backgroundColor, borderColor, textColor } = makeColors(feed.options.color)
+  const { color, contrastColor } = makeColors(feed.options.color)
 
   starts.forEach((start, i) => {
+    // A start with no end is a moment (a deadline), not a span.
+    const className = ['event', 'event-record']
+    if (!ends[i] && !feed.allDay) className.push('event-point')
+
     events.push({
       // So FC knows how to group these expanded events
       groupId: record.recordID,
@@ -76,10 +79,9 @@ function expandRecord(record: Readonly<Record>, feed: Feed): Event[] {
       start: start,
       end: ends[i],
       allDay: feed.allDay,
-      backgroundColor,
-      borderColor,
-      classNames,
-      textColor,
+      color,
+      contrastColor,
+      className,
 
       extendedProps: {
         moduleID: record.module.moduleID,

@@ -4,6 +4,7 @@ import { PageBlock, Registry, BlockIssue, isUnsetID } from '../base'
 import Feed, { FeedInput } from './feed'
 import { RecordFeed } from './feed-record'
 import { ReminderFeed } from './feed-reminder'
+import { makeColors } from './shared'
 const { merge } = lodash
 
 const kind = 'Calendar'
@@ -167,6 +168,7 @@ export class PageBlockCalendar extends PageBlock {
 
   static ReminderFeed = ReminderFeed
   static RecordFeed = RecordFeed
+  static makeColors = makeColors
 
   validate(): Array<BlockIssue> {
     const ee = super.validate()

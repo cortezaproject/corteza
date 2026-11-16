@@ -161,6 +161,9 @@ calendar:
   hideTitle: Hide title text
   hideToday: Hide today button
   label: Calendar
+  legend: What each colour on the calendar stands for
+  nextPeriod: Show the next period
+  previousPeriod: Show the previous period
   recordFeed:
     eventAllDay: Show as all-day-events
     eventEndFieldLabel: Event end

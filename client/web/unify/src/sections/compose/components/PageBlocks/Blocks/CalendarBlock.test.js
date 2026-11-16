@@ -1,27 +1,41 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
-const { push, pages, setNavigationIDs } = vi.hoisted(() => ({
+const { push, pages, setNavigationIDs, modules, observers } = vi.hoisted(() => ({
   push: vi.fn(),
   pages: [],
   setNavigationIDs: vi.fn(),
+  modules: {},
+  observers: [],
 }))
 
+// Keeps each observer's callback so a test can resize the block.
 vi.stubGlobal(
   'ResizeObserver',
   class {
+    constructor(cb) {
+      observers.push(cb)
+    }
     observe() {}
     unobserve() {}
     disconnect() {}
   },
 )
 
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
+
 vi.mock('@planetcrust/human-vue', () => ({
   useModuleStore: () => ({ getByID: id => modules[id] || null, findByID: vi.fn() }),
   usePageStore: () => ({ set: pages }),
   useRecordStore: () => ({ setNavigationIDs }),
   localeFirstDayOfWeek: () => 1,
-  components: { CLoadingState: { name: 'CLoadingState', template: '<div />' } },
+  useIsDark: () => ({ value: false }),
+  components: {
+    CLoadingState: { name: 'CLoadingState', template: '<div />' },
+    CSegmented: { name: 'CSegmented', props: ['options', 'modelValue'], template: '<div />' },
+    CTypeChip: { name: 'CTypeChip', template: '<span><slot /></span>' },
+  },
 }))
 
 vi.mock('@/reminders/store', () => ({
@@ -29,13 +43,24 @@ vi.mock('@/reminders/store', () => ({
 }))
 
 // Stands in for FullCalendar: holds the options it is given so a test can
-// click an event the way a viewer would.
-vi.mock('@fullcalendar/vue3', () => ({
-  default: { name: 'FullCalendar', props: ['options'], template: '<div />' },
+// click an event the way a viewer would, and answers the view calls.
+const { calendarApi } = vi.hoisted(() => ({
+  calendarApi: { view: { type: 'dayGridMonth' }, changeView: vi.fn() },
 }))
-vi.mock('@fullcalendar/daygrid', () => ({ default: {} }))
-vi.mock('@fullcalendar/timegrid', () => ({ default: {} }))
-vi.mock('@fullcalendar/list', () => ({ default: {} }))
+vi.mock('@fullcalendar/vue3', () => ({
+  default: {
+    name: 'FullCalendar',
+    props: ['options'],
+    template: '<div />',
+    methods: { getApi: () => calendarApi },
+  },
+}))
+vi.mock('@fullcalendar/vue3/themes/forma', () => ({ default: {} }))
+vi.mock('@fullcalendar/vue3/daygrid', () => ({ default: {} }))
+vi.mock('@fullcalendar/vue3/timegrid', () => ({ default: {} }))
+vi.mock('@fullcalendar/vue3/list', () => ({ default: {} }))
+vi.mock('@fullcalendar/vue3/skeleton.css', () => ({}))
+vi.mock('@fullcalendar/vue3/themes/forma/theme.css', () => ({}))
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push, resolve: () => ({ href: '' }) }),
@@ -134,5 +159,122 @@ describe('CalendarBlock previous/next navigation', () => {
   it('clears the navigation when the block switches it off', () => {
     clickEvent({ enableRecordPageNavigation: false }, {}, [event('401', '2026-11-02', 'One')])
     expect(setNavigationIDs).toHaveBeenCalledWith([])
+  })
+})
+
+function mountBlock(options) {
+  return mount(CalendarBlock, {
+    props: {
+      block: { options: { feeds: [], header: {}, ...options } },
+      namespace: { namespaceID: '201' },
+    },
+    global: { mocks: { $t: k => k } },
+  })
+}
+
+const recordFeed = (moduleID, color) => ({
+  resource: 'compose:record',
+  startField: 'start',
+  options: { moduleID, color },
+})
+
+describe('CalendarBlock toolbar', () => {
+  it('offers every enabled view and drops what the header hides', async () => {
+    const w = mountBlock({ header: { hidePrevNext: true } })
+    await nextTick()
+    expect(
+      w
+        .findComponent({ name: 'CSegmented' })
+        .props('options')
+        .map(o => o.value),
+    ).toEqual(['dayGridMonth', 'timeGridWeek', 'timeGridDay', 'listMonth'])
+    expect(w.find('[data-test-id="calendar-prev"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="calendar-today"]').exists()).toBe(true)
+  })
+
+  it('shows no toolbar when the header is hidden', () => {
+    const w = mountBlock({ header: { hide: true } })
+    expect(w.find('[data-test-id="calendar-toolbar"]').exists()).toBe(false)
+  })
+
+  it('offers no view switch for a single view', () => {
+    const w = mountBlock({ header: { views: ['listMonth'] } })
+    expect(w.findComponent({ name: 'CSegmented' }).exists()).toBe(false)
+  })
+})
+
+describe('CalendarBlock legend', () => {
+  beforeEach(() => {
+    modules['301'] = { name: 'Meetings' }
+    modules['302'] = { name: 'Deadlines' }
+  })
+
+  it('names each feed in its colour once there are two', () => {
+    const w = mountBlock({
+      feeds: [
+        recordFeed('301', '#3B82F6'),
+        recordFeed('302', '#E56B5B'),
+        { resource: 'system:reminder', options: { color: '#10B981' } },
+      ],
+    })
+    const chips = w.findAll('[data-test-id="calendar-legend"] > span')
+    expect(chips.map(c => c.text())).toEqual([
+      'Meetings',
+      'Deadlines',
+      'block.calendar.reminderFeed.optionLabel',
+    ])
+    expect(chips[0].find('span').attributes('style')).toContain('rgb(59, 130, 246)')
+  })
+
+  it('shows no legend for a single feed', () => {
+    const w = mountBlock({ feeds: [recordFeed('301', '#3B82F6')] })
+    expect(w.find('[data-test-id="calendar-legend"]').exists()).toBe(false)
+  })
+})
+
+describe('CalendarBlock width', () => {
+  beforeEach(() => {
+    observers.length = 0
+    calendarApi.changeView.mockClear()
+    calendarApi.view.type = 'dayGridMonth'
+  })
+
+  const resize = width => observers.at(-1)([{ contentRect: { width } }])
+
+  it('shows the agenda while narrow and returns to the chosen view when wide again', async () => {
+    mountBlock({ defaultView: 'timeGridWeek' })
+    await nextTick()
+    calendarApi.view.type = 'timeGridWeek'
+
+    resize(500)
+    expect(calendarApi.changeView).toHaveBeenLastCalledWith('listMonth')
+
+    calendarApi.view.type = 'listMonth'
+    resize(1200)
+    expect(calendarApi.changeView).toHaveBeenLastCalledWith('timeGridWeek')
+  })
+
+  it('stays on its view when the author did not enable the agenda', async () => {
+    mountBlock({ header: { views: ['dayGridMonth', 'timeGridWeek'] } })
+    await nextTick()
+    resize(500)
+    expect(calendarApi.changeView).not.toHaveBeenCalled()
+  })
+})
+
+describe('CalendarBlock events as drawn', () => {
+  it('keeps the feed colour and marks a moment with no end', async () => {
+    const w = mountBlock({})
+    w.vm.events = [
+      { id: '1', title: 'Due', color: 'rgba(229,107,91,1)', className: ['event', 'event-point'] },
+      { id: '2', title: 'Sync', color: 'rgba(59,130,246,1)', className: ['event'] },
+    ]
+    await nextTick()
+    const [due, sync] = w.findComponent({ name: 'FullCalendar' }).props('options').events
+    expect(due).toMatchObject({
+      color: 'rgba(229,107,91,1)',
+      extendedProps: { feedColor: 'rgba(229,107,91,1)', point: true },
+    })
+    expect(sync.extendedProps.point).toBe(false)
   })
 })

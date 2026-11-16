@@ -1,56 +1,79 @@
 <template>
   <PageBlock :block="block" :record="record" @refreshBlock="refresh">
-    <div class="flex flex-col h-full p-2 calendar-container">
-      <!-- Custom Header -->
-      <div v-if="!header.hide">
-        <div
-          v-if="!header.hidePrevNext || !header.hideTitle"
-          class="flex items-baseline justify-center mb-2 gap-2"
+    <div ref="containerRef" class="flex flex-col h-full calendar-container">
+      <div
+        v-if="showToolbar"
+        class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pt-3 pb-2"
+        data-test-id="calendar-toolbar"
+      >
+        <h3
+          v-if="!header.hideTitle"
+          class="m-0 text-lg font-semibold whitespace-normal break-words"
+          data-test-id="calendar-title"
         >
-          <Button
+          {{ title }}
+        </h3>
+
+        <div
+          v-if="!header.hidePrevNext || !header.hideToday"
+          class="inline-flex items-stretch border border-surface rounded-lg overflow-hidden"
+          role="group"
+        >
+          <button
             v-if="!header.hidePrevNext"
-            icon="pi pi-angle-left"
-            text
-            size="small"
+            type="button"
+            class="calendar-nav"
+            :aria-label="$t('block.calendar.previousPeriod')"
+            data-test-id="calendar-prev"
             @click="calendarApi?.prev()"
-          />
-          <span v-if="!header.hideTitle" class="text-xl font-semibold">
-            {{ title }}
-          </span>
-          <Button
+          >
+            <i class="pi pi-angle-left" />
+          </button>
+          <button
+            v-if="!header.hideToday"
+            type="button"
+            class="calendar-nav font-medium text-color"
+            data-test-id="calendar-today"
+            @click="calendarApi?.today()"
+          >
+            {{ $t('block.calendar.today') }}
+          </button>
+          <button
             v-if="!header.hidePrevNext"
-            icon="pi pi-angle-right"
-            text
-            size="small"
+            type="button"
+            class="calendar-nav"
+            :aria-label="$t('block.calendar.nextPeriod')"
+            data-test-id="calendar-next"
             @click="calendarApi?.next()"
-          />
+          >
+            <i class="pi pi-angle-right" />
+          </button>
         </div>
 
-        <div class="grid grid-cols-12 gap-2 mb-2">
-          <div class="col-span-12 sm:col-span-9 flex flex-wrap gap-1">
-            <Button
-              v-for="view in views"
-              :key="view"
-              :label="$t(`block.calendar.view.${view}`)"
-              size="small"
-              severity="secondary"
-              @click="changeView(view)"
-            />
-          </div>
-          <div v-if="!header.hideToday" class="col-span-12 sm:col-span-3 flex justify-end">
-            <Button
-              :label="$t('block.calendar.today')"
-              size="small"
-              severity="secondary"
-              class="w-full"
-              @click="calendarApi?.today()"
-            />
-          </div>
-        </div>
+        <CSegmented
+          v-if="viewOptions.length > 1"
+          class="ms-auto"
+          :options="viewOptions"
+          :model-value="currentView"
+          test-id="calendar-view"
+          @update:model-value="pickView"
+        />
       </div>
 
-      <!-- Calendar -->
-      <div ref="containerRef" class="flex-1 min-h-0 overflow-hidden relative">
+      <div
+        v-if="legend.length > 1"
+        class="flex flex-wrap gap-1.5 px-3 pb-2"
+        :aria-label="$t('block.calendar.legend')"
+        role="list"
+        data-test-id="calendar-legend"
+      >
+        <CTypeChip v-for="item in legend" :key="item.key" role="listitem">
+          <span class="w-2 h-2 rounded-sm shrink-0" :style="{ background: item.color }" />
+          {{ item.label }}
+        </CTypeChip>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-hidden relative">
         <CLoadingState
           v-if="processing"
           size="sm"
@@ -58,7 +81,27 @@
           class="absolute inset-0 z-10 loading-overlay"
         />
 
-        <FullCalendar ref="calendarRef" class="h-full" :options="calendarOptions" />
+        <FullCalendar ref="calendarRef" class="h-full" :options="calendarOptions">
+          <template #eventContent="arg">
+            <div
+              class="calendar-event"
+              :class="{
+                'calendar-event-allday': arg.event.allDay,
+                'calendar-event-stacked': arg.view.type.startsWith('timeGrid'),
+              }"
+            >
+              <span class="calendar-event-when">
+                <span
+                  v-if="arg.event.extendedProps.point"
+                  class="calendar-event-point"
+                  :style="{ background: arg.event.extendedProps.feedColor }"
+                />
+                <span v-if="arg.timeText" class="calendar-event-time">{{ arg.timeText }}</span>
+              </span>
+              <span class="calendar-event-title">{{ arg.event.title }}</span>
+            </div>
+          </template>
+        </FullCalendar>
       </div>
     </div>
   </PageBlock>
@@ -68,9 +111,11 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, inject, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { compose } from '@planetcrust/human-js'
+import { useI18n } from 'vue-i18n'
 import {
   components,
   localeFirstDayOfWeek,
+  useIsDark,
   useModuleStore,
   useRecordStore,
 } from '@planetcrust/human-vue'
@@ -78,12 +123,24 @@ import { usePageStore } from '@planetcrust/human-vue'
 import { useReminderStore } from '@/reminders/store'
 import PageBlock from './PageBlock.vue'
 import FullCalendar from '@fullcalendar/vue3'
-import dayGridPlugin from '@fullcalendar/daygrid'
-import timeGridPlugin from '@fullcalendar/timegrid'
-import listPlugin from '@fullcalendar/list'
+import formaTheme from '@fullcalendar/vue3/themes/forma'
+import dayGridPlugin from '@fullcalendar/vue3/daygrid'
+import timeGridPlugin from '@fullcalendar/vue3/timegrid'
+import listPlugin from '@fullcalendar/vue3/list'
+import '@fullcalendar/vue3/skeleton.css'
+import '@fullcalendar/vue3/themes/forma/theme.css'
 import { evaluatePrefilter, usesRecordVariables } from '../../../lib/record-filter'
 
-const { CLoadingState } = components
+const { CLoadingState, CSegmented, CTypeChip } = components
+
+// Below this width a month or week grid has no room for titles, so the block
+// shows the agenda instead.
+const NARROW_WIDTH = 760
+const AGENDA_VIEW = 'listMonth'
+
+// One clock format for event times and the time axis; the locale decides
+// between 12 and 24 hours.
+const TIME_FORMAT = { hour: 'numeric', minute: '2-digit' }
 
 const props = defineProps({
   block: { type: Object, required: true },
@@ -102,6 +159,8 @@ const moduleStore = useModuleStore()
 const pageStore = usePageStore()
 const recordStore = useRecordStore()
 const reminderStore = useReminderStore()
+const { t } = useI18n()
+const isDark = useIsDark()
 
 const calendarRef = ref(null)
 const containerRef = ref(null)
@@ -117,17 +176,55 @@ const options = computed(() => props.block.options || {})
 
 const header = computed(() => options.value.header || {})
 
-const views = computed(() => {
-  if (header.value.hide) return []
+// The views the author enabled, whether or not the header shows them.
+const enabledViews = computed(() => {
   const h = header.value
   return props.block.reorderViews
     ? props.block.reorderViews(h.views)
     : h.views || ['dayGridMonth', 'timeGridWeek', 'timeGridDay', 'listMonth']
 })
 
+const views = computed(() => (header.value.hide ? [] : enabledViews.value))
+
+const viewOptions = computed(() =>
+  views.value.map(value => ({ value, label: t(`block.calendar.view.${value}`) })),
+)
+
+const showToolbar = computed(() => {
+  const h = header.value
+  if (h.hide) return false
+  return !h.hideTitle || !h.hidePrevNext || !h.hideToday || viewOptions.value.length > 1
+})
+
 const calendarApi = computed(() => {
   return calendarRef.value?.getApi?.()
 })
+
+// One entry per feed, in the feed's colour: a module's name, or Reminders.
+const legend = computed(() => {
+  const { feedResources } = compose.PageBlockCalendar
+  return (options.value.feeds || []).map((feed, i) => {
+    const color = compose.PageBlockCalendar.makeColors(feed.options?.color).color
+    const label =
+      feed.resource === feedResources.reminder
+        ? t('block.calendar.reminderFeed.optionLabel')
+        : moduleStore.getByID(feed.options?.moduleID)?.name || t('block.calendar.label')
+    return { key: `${i}-${feed.options?.moduleID || feed.resource}`, color, label }
+  })
+})
+
+// The theme tints each event from its feed colour; the content also needs the
+// colour itself and whether the event is a moment with no end.
+const displayEvents = computed(() =>
+  events.value.map(e => ({
+    ...e,
+    extendedProps: {
+      ...e.extendedProps,
+      feedColor: e.color,
+      point: (e.className || []).includes('event-point'),
+    },
+  })),
+)
 
 // The user's language setting, else the browser's locale, as date inputs use
 const dateLocale = computed(
@@ -137,17 +234,29 @@ const dateLocale = computed(
 const firstDay = computed(() => localeFirstDayOfWeek(dateLocale.value))
 
 const calendarOptions = computed(() => ({
-  plugins: [dayGridPlugin, timeGridPlugin, listPlugin],
-  initialView: options.value.defaultView || 'dayGridMonth',
+  plugins: [formaTheme, dayGridPlugin, timeGridPlugin, listPlugin],
+  class: 'human-calendar',
+  colorScheme: isDark.value ? 'dark' : 'light',
+  initialView: initialView(),
   locale: dateLocale.value,
   ...(firstDay.value === undefined ? {} : { firstDay: firstDay.value }),
-  headerToolbar: false,
   editable: false,
   dayMaxEvents: true,
-  events: events.value,
+  fixedWeekCount: false,
+  nowIndicator: true,
+  scrollTime: '08:00:00',
+  defaultTimedEventDuration: '00:30:00',
+  eventTimeFormat: TIME_FORMAT,
+  slotHeaderFormat: TIME_FORMAT,
+  listDayFormat: { month: 'short', day: 'numeric' },
+  listDayAltFormat: { weekday: 'long' },
+  eventDisplay: 'block',
+  views: {
+    timeGridWeek: { titleFormat: { year: 'numeric', month: 'long', day: 'numeric' } },
+  },
+  events: displayEvents.value,
   height: '100%',
   expandRows: true,
-  handleWindowResize: true,
   datesSet: onDatesSet,
   eventClick: handleEventClick,
 }))
@@ -173,11 +282,30 @@ function onDatesSet(info) {
   loadEvents(info.start, info.end)
 }
 
-/**
- * Changes the current calendar view.
- */
+// The view the author or the viewer chose; the agenda stands in for it while
+// the block is narrow.
+const chosenView = ref(options.value.defaultView || 'dayGridMonth')
+const narrow = ref(false)
+
+function initialView() {
+  return narrow.value && enabledViews.value.includes(AGENDA_VIEW) ? AGENDA_VIEW : chosenView.value
+}
+
 function changeView(view) {
-  calendarApi.value?.changeView(view)
+  if (view && view !== calendarApi.value?.view?.type) calendarApi.value?.changeView(view)
+}
+
+function pickView(view) {
+  chosenView.value = view
+  changeView(view)
+}
+
+function onResize(width) {
+  const isNarrow = width > 0 && width < NARROW_WIDTH
+  if (isNarrow === narrow.value) return
+  narrow.value = isNarrow
+  if (!enabledViews.value.includes(AGENDA_VIEW)) return
+  changeView(isNarrow ? AGENDA_VIEW : chosenView.value)
 }
 
 /**
@@ -397,12 +525,12 @@ onMounted(() => {
     }
   })
 
-  // grid-layout-plus resizes the block via CSS transforms — no window resize fires.
-  // Observe container size so FullCalendar can recompute its internal layout.
+  // grid-layout-plus resizes the block via CSS transforms, so no window resize
+  // fires; the block's own width decides between grid and agenda.
   nextTick(() => {
     if (!containerRef.value) return
-    resizeObserver = new ResizeObserver(() => {
-      calendarApi.value?.updateSize()
+    resizeObserver = new ResizeObserver(entries => {
+      onResize(entries[0]?.contentRect?.width ?? containerRef.value?.clientWidth ?? 0)
     })
     resizeObserver.observe(containerRef.value)
   })
@@ -432,55 +560,102 @@ const offRefetch = $eventBus?.on('refetch-records', refresh)
   background: var(--p-mask-background);
 }
 
-.calendar-container .fc {
+/* The Forma theme's palette, drawn from the console's PrimeVue tokens so the
+   calendar follows the app's light and dark themes. */
+.calendar-container {
+  --fc-forma-primary: var(--p-primary-color);
+  --fc-forma-primary-over: var(--p-primary-hover-color);
+  --fc-forma-primary-down: var(--p-primary-active-color);
+  --fc-forma-primary-foreground: var(--p-primary-contrast-color);
+  --fc-forma-event: var(--p-primary-color);
+  --fc-forma-event-contrast: var(--p-primary-contrast-color);
+  --fc-forma-background-event: var(--p-primary-color);
+  --fc-forma-highlight: var(--p-highlight-background);
+  --fc-forma-background: var(--p-content-background);
+  --fc-forma-faint: color-mix(in srgb, var(--p-text-color) 3%, transparent);
+  --fc-forma-muted: color-mix(in srgb, var(--p-text-color) 6%, transparent);
+  --fc-forma-strong: color-mix(in srgb, var(--p-text-color) 12%, transparent);
+  --fc-forma-stronger: color-mix(in srgb, var(--p-text-color) 16%, transparent);
+  --fc-forma-strongest: color-mix(in srgb, var(--p-text-color) 20%, transparent);
+  --fc-forma-foreground: var(--p-text-color);
+  --fc-forma-faint-foreground: color-mix(in srgb, var(--p-text-muted-color) 60%, transparent);
+  --fc-forma-muted-foreground: var(--p-text-muted-color);
+  --fc-forma-border: var(--p-content-border-color);
+  --fc-forma-muted-border: var(--p-content-border-color);
+  --fc-forma-strong-border: color-mix(in srgb, var(--p-text-color) 35%, transparent);
+}
+
+.calendar-container .human-calendar {
   font-size: 0.875rem;
+  font-family: inherit;
 }
 
-/* Borders and background using PrimeVue surface colors */
-.calendar-container .fc th {
-  border-color: var(--p-content-border-color);
-}
-
-.calendar-container .fc td {
-  border-color: var(--p-content-border-color);
-}
-
-.calendar-container .fc .fc-scrollgrid {
-  border-color: var(--p-content-border-color);
-}
-
-/* Column header styling */
-.calendar-container .fc .fc-col-header-cell {
-  white-space: pre-wrap;
-  background: var(--p-content-hover-background);
-  font-weight: 600;
-  padding: 0.5rem 0;
-}
-
-/* Today highlight matches @Human's light blue */
-.calendar-container .fc .fc-day-today {
-  background: var(--p-highlight-background) !important;
-}
-
-/* Event cursor */
-.calendar-container .fc .fc-daygrid-event,
-.calendar-container .fc .fc-timegrid-event,
-.calendar-container .fc .fc-list-event {
+.calendar-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.625rem;
+  font-size: 0.875rem;
+  color: var(--p-text-muted-color);
+  border-inline-end: 1px solid var(--p-content-border-color);
   cursor: pointer;
 }
 
-/* "More" events popover */
-.fc-popover {
-  border-color: var(--p-content-border-color);
-  box-shadow: var(--p-overlay-popover-shadow);
+.calendar-nav:last-child {
+  border-inline-end: 0;
 }
 
-.fc-popover .fc-popover-header {
-  padding: 0.5rem;
+.calendar-nav:hover {
   background: var(--p-content-hover-background);
+  color: var(--p-text-color);
 }
 
-.fc-popover .fc-popover-body {
-  padding: 0.25rem;
+.calendar-nav:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -2px;
+}
+
+/* An event: a diamond when it is a moment with no end, the time, and a title
+   that wraps under them. */
+.calendar-event {
+  display: block;
+  min-width: 0;
+  padding: 0.0625rem 0.25rem;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.calendar-event-point {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-inline-end: 0.35rem;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  vertical-align: 0.1em;
+}
+
+.calendar-event-time {
+  margin-inline-end: 0.3rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.calendar-event-title {
+  font-weight: 500;
+}
+
+.calendar-event-stacked .calendar-event-when {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.calendar-event-allday {
+  font-weight: 500;
 }
 </style>
