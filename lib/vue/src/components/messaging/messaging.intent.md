@@ -36,8 +36,13 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
 - `CMessagingThread.vue` — one conversation: header (name, how many people,
   ⓘ for `CMessagingRoomDialog`, ☰ when the host's list is folded,
   `#actions`), messages oldest first as flat rows (picture, name or You,
-  time, text) under day lines, and `CChatComposer`. `headerTo` draws the
-  header elsewhere (the topbar's title).
+  time, text) under day lines, and `CChatComposer` on one line (`inline`).
+  Messages one person writes within five minutes of each other, on one day,
+  read as a run: the first names them, the rest are text only, with their
+  time at the end of the row on hover. `headerTo` draws the
+  header elsewhere (the topbar's title); `toolsTo` draws ⓘ elsewhere as a
+  labelled button (Room info, Conversation info) and leaves it out of the
+  header.
 - `CMessagingNewDialog.vue` — a private conversation with up to 7 other
   people, or a named room.
 - `CMessagingRoomDialog.vue` — a room's name, the people in a conversation,

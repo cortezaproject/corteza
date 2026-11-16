@@ -41,7 +41,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   also reused by chatbot/ (inbox reply box). The composer is drawn as Home's
   Ask box wherever it is used: one rounded box holding the borderless text
   (one line, growing to six) and the send or Stop button in its bottom-right
-  corner. Links to this app's screens open
+  corner. `inline` (messaging) puts a round send button beside the text
+  instead, plain until something is typed. Links to this app's screens open
   in place. Its markdown is styled at chat size (`chat-md`) over the shared
   rich-text styles, which are sized for documents.
   A `run` prop shows the run going on as it happens: an activity block folded

@@ -46,7 +46,7 @@
           </span>
         </div>
         <Button
-          v-if="room"
+          v-if="room && !toolsTo"
           icon="pi pi-info-circle"
           severity="secondary"
           variant="text"
@@ -60,6 +60,19 @@
         />
         <slot name="actions" />
       </div>
+    </Teleport>
+
+    <!-- The way to the conversation's details, among the host's tools -->
+    <Teleport v-if="toolsTo && room" :to="toolsTo" defer>
+      <Button
+        :label="t(direct ? 'messaging.details.directInfo' : 'messaging.details.roomInfo')"
+        icon="pi pi-info-circle"
+        severity="secondary"
+        outlined
+        size="small"
+        data-testid="messaging-details"
+        @click="detailsOpen = true"
+      />
     </Teleport>
 
     <!-- Nothing picked, or the pick is not one of the person's conversations -->
@@ -102,14 +115,21 @@
             <div v-if="row.day" class="py-2 text-center text-caption">
               {{ row.day }}
             </div>
+            <!-- A run of one person's messages names them once; the ones
+                 after it show their time at the end of the row on hover -->
             <div
-              class="flex items-start gap-2.5 py-1.5"
-              :class="row.pending ? 'opacity-60' : ''"
+              class="group flex items-start gap-2.5 rounded-border px-1.5 hover:bg-emphasis"
+              :class="[
+                row.grouped ? 'py-0.5' : 'pt-1.5 pb-0.5 mt-1.5',
+                row.pending ? 'opacity-60' : '',
+              ]"
+              :data-grouped="row.grouped || undefined"
               data-testid="messaging-message"
             >
-              <CUserAvatar :userID="row.createdBy" size="md" tooltip="" :lift="false" />
+              <span v-if="row.grouped" class="w-[34px] shrink-0" aria-hidden="true" />
+              <CUserAvatar v-else :userID="row.createdBy" size="md" tooltip="" :lift="false" />
               <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-baseline gap-x-2">
+                <div v-if="!row.grouped" class="flex flex-wrap items-baseline gap-x-2">
                   <span class="text-sm font-semibold" :class="row.mine ? 'text-primary' : ''">
                     {{ row.author }}
                   </span>
@@ -119,7 +139,7 @@
                 </div>
                 <!-- Rich text the server has made safe; sanitised here again -->
                 <div
-                  class="rt-content text-sm break-words [overflow-wrap:anywhere]"
+                  class="message-body rt-content text-sm break-words [overflow-wrap:anywhere]"
                   v-html="row.html"
                 />
                 <div
@@ -145,12 +165,20 @@
                   />
                 </div>
               </div>
+              <time
+                v-if="row.grouped"
+                class="shrink-0 self-center text-caption opacity-0 group-hover:opacity-100"
+                :datetime="row.createdAt"
+              >
+                {{ row.time }}
+              </time>
             </div>
           </template>
         </template>
       </div>
 
       <CChatComposer
+        inline
         :placeholder="t('messaging.thread.placeholder', { name: title })"
         :disabled="!th?.loaded"
         @send="send"
@@ -192,6 +220,12 @@ const props = defineProps({
   },
   // A selector the header is drawn in instead of above the messages.
   headerTo: {
+    type: String,
+    default: '',
+  },
+  // A selector the details button is drawn in, labelled, instead of in the
+  // header (the shell's topbar tools).
+  toolsTo: {
     type: String,
     default: '',
   },
@@ -238,14 +272,25 @@ function dayLabel(iso: string): string {
   return dayFormat.value.format(new Date(iso))
 }
 
+// Messages one person writes this soon after each other read as one run.
+const RUN_MS = 5 * 60000
+
 const rows = computed(() => {
   let lastDay = ''
+  let before: any = null
   return (th.value?.messages || []).map((m: any) => {
     const day = dayKey(m.createdAt)
     const newDay = day !== lastDay
     lastDay = day
     const mine = String(m.createdBy) === me.value
+    const grouped =
+      !newDay &&
+      !!before &&
+      String(before.createdBy) === String(m.createdBy) &&
+      Math.abs(new Date(m.createdAt).getTime() - new Date(before.createdAt).getTime()) < RUN_MS
+    before = m
     return {
+      grouped,
       key: String(m.messageID),
       day: newDay && m.createdAt ? dayLabel(m.createdAt) : '',
       createdBy: String(m.createdBy),
@@ -382,3 +427,13 @@ function retry(row: { key: string; body: string }) {
   post(row.body)
 }
 </script>
+
+<style scoped>
+/* A message is a line of chat, not a document: its paragraphs sit close. */
+.message-body :deep(p) {
+  margin: 0;
+}
+.message-body :deep(p + p) {
+  margin-top: 0.25rem;
+}
+</style>

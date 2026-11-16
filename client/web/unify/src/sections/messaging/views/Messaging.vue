@@ -1,10 +1,13 @@
 <template>
-  <!-- The conversation on the page's own background, in a readable column;
-       its header (the room and its people) is the topbar's title. -->
-  <div class="flex h-full min-h-0 flex-col px-4" data-test-id="messaging">
-    <div class="mx-auto flex min-h-0 w-full max-w-[860px] flex-1 flex-col">
-      <CMessagingThread :roomID="chat.activeRoomID" header-to="#topbar-title" />
-    </div>
+  <!-- The conversation across the whole page, on its own background; its
+       header (the room and its people) is the topbar's title, and the way to
+       its details sits among the topbar's tools. -->
+  <div class="flex h-full min-h-0 flex-col px-2" data-test-id="messaging">
+    <CMessagingThread
+      :roomID="chat.activeRoomID"
+      header-to="#topbar-title"
+      tools-to="#topbar-tools"
+    />
   </div>
 </template>
 

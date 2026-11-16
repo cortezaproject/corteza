@@ -29,9 +29,11 @@ conversations and stands or falls with it.
   (provisioned as Messaging where an instance has none).
 - `/messaging/:roomID?` (`messaging`): the list in the section sidebar
   (`CMessagingRooms`, open on a first visit), the conversation beside it
-  (`CMessagingThread`) on the page's own background, in a centred column at
-  most 860 px wide, not in a panel. Its header (the conversation and how many
-  people are in it) is the topbar's title (`headerTo`). The address names the
+  (`CMessagingThread`) across the whole page on the page's own background,
+  not in a centred column and not in a panel. Its header (the conversation
+  and how many people are in it) is the topbar's title (`headerTo`), and the
+  way to its details is a labelled button among the topbar's tools
+  (`toolsTo: '#topbar-tools'`). The address names the
   conversation shown: opening one with an ID shows that conversation, and
   picking another replaces the address. An ID that is not one of the person's
   conversations shows nothing of it. The topbar's drawer button and the
