@@ -112,14 +112,13 @@ export interface SpotlightSection {
 }
 
 export interface SpotlightResults {
-  top: SpotlightItem | null
   sections: SpotlightSection[]
   // how many items each filter holds, `all` included
   counts: Record<string, number>
 }
 
-// Items sorted into the filter groups, the same link kept once and the best
-// match of all lifted out as the top hit
+// Items sorted into the filter groups, the same link kept once and each
+// group's best matches first
 export function groupResults(items: SpotlightItem[], query: string): SpotlightResults {
   const seen = new Set<string>()
   const unique = items.filter(item => {
@@ -129,23 +128,16 @@ export function groupResults(items: SpotlightItem[], query: string): SpotlightRe
     return true
   })
 
-  let top: SpotlightItem | null = null
-  let best = 0
-  unique.forEach(item => {
-    const score = matchScore(item.name, query)
-    if (score > best) {
-      best = score
-      top = item
-    }
-  })
-  if (!top && unique.length) top = unique[0]
-
   const counts: Record<string, number> = { all: unique.length }
   const sections = SPOTLIGHT_GROUPS.map(group => {
-    const all = unique.filter(item => group.kinds.includes(item.kind))
+    const all = unique
+      .filter(item => group.kinds.includes(item.kind))
+      .map((item, at) => ({ item, at, score: matchScore(item.name, query) }))
+      .sort((a, b) => b.score - a.score || a.at - b.at)
+      .map(scored => scored.item)
     counts[group.id] = all.length
-    return { id: group.id, items: all.filter(item => item !== top) }
+    return { id: group.id, items: all }
   }).filter(section => section.items.length > 0)
 
-  return { top, sections, counts }
+  return { sections, counts }
 }

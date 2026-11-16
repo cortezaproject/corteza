@@ -5,14 +5,14 @@
     :draggable="false"
     :dismissable-mask="true"
     position="top"
-    :style="{ marginTop: '18vh', width: '640px', maxWidth: '95vw' }"
+    :style="{ marginTop: '24vh', width: '640px', maxWidth: '95vw' }"
     :pt="{
       header: { class: 'hidden' },
       content: { class: '!p-0 overflow-hidden' },
     }"
     @show="onShown"
   >
-    <div class="flex flex-col" style="max-height: 64vh" data-testid="spotlight">
+    <div class="flex flex-col" style="max-height: 58vh" data-testid="spotlight">
       <div class="flex items-center border-b border-surface">
         <i class="pi pi-search text-muted-color ms-4" />
         <InputText
@@ -88,20 +88,14 @@
             :aria-selected="row.index === activeIndex"
             :data-active="row.index === activeIndex"
             data-testid="spotlight-row"
-            class="flex items-center gap-2.5 px-2 rounded-lg cursor-pointer"
-            :class="[
-              row.index === activeIndex ? 'bg-emphasis' : '',
-              section.id === 'top' ? 'py-2' : 'py-1.5',
-            ]"
+            class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg cursor-pointer"
+            :class="row.index === activeIndex ? 'bg-emphasis' : ''"
             @mousemove="activeIndex = row.index"
             @click="openRow(row, $event.metaKey || $event.ctrlKey)"
           >
             <span
-              class="flex-none grid place-items-center"
-              :class="[
-                row.tint,
-                section.id === 'top' ? 'w-9 h-9 rounded-[9px]' : 'w-7 h-7 rounded-[7px] text-sm',
-              ]"
+              class="flex-none grid place-items-center w-7 h-7 rounded-[7px] text-sm"
+              :class="row.tint"
             >
               <i :class="row.icon" />
             </span>
@@ -207,7 +201,6 @@ const props = defineProps({
       recentlyOpened: 'Recently opened',
       clearHistory: 'Clear',
       goTo: 'Go to',
-      topHit: 'Top hit',
       all: 'All',
       groups: {
         places: 'Places',
@@ -344,11 +337,7 @@ const sections = computed(() => {
   } else if (activeGroup.value === 'records') {
     list = [{ id: 'records', rows: recordHits.value.map(i => toRow(i)) }]
   } else if (activeGroup.value === 'all') {
-    const { top, sections: groups } = results.value
-    if (top) {
-      list.push({ id: 'top', title: props.labels.topHit, rows: [toRow(top, { chip: true })] })
-    }
-    groups.forEach(g => {
+    results.value.sections.forEach(g => {
       list.push({
         id: g.id,
         title: props.labels.groups[g.id],

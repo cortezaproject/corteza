@@ -432,7 +432,6 @@ const searchLabels = computed(() => ({
   recentlyOpened: t('navigation.search.recentlyOpened'),
   clearHistory: t('navigation.search.clearHistory'),
   goTo: t('navigation.search.goTo'),
-  topHit: t('navigation.search.topHit'),
   all: t('navigation.search.all'),
   groups: Object.fromEntries(SEARCH_GROUPS.map(k => [k, t(`navigation.search.groups.${k}`)])),
   kinds: Object.fromEntries(SEARCH_KINDS.map(k => [k, t(`navigation.search.kinds.${k}`)])),

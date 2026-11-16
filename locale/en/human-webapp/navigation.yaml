@@ -126,7 +126,6 @@ search:
   recentlyOpened: Recently opened
   recordRedirectError: Error navigating to record
   searchRecords: Search inside records for "{query}"
-  topHit: Top hit
 sessions: Sessions
 taqs: TAQs
 tile:

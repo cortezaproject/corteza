@@ -19,13 +19,13 @@ Navigation only — it opens things, it does not act on them.
 ## Map
 
 - `CTopbarSearch.vue` — the dialog: the box, a row of kind filters, the list
-  (Top hit, then one group per filter), recently opened items and places
+  (one group per filter, each group's best match first), recently opened items and places
   before anything is typed. Names come from `$SystemAPI.searchList`
   (`GET /system/search`), places from the `places` prop, record content from
   `$DiscoveryAPI` when `discovery` is set. It also owns record navigation,
   resolving a hit's namespace and record page via `$ComposeAPI`.
 - `spotlight.ts` — the pure half: which kinds sit under which filter, how
-  well a name answers a query, the top hit, the highlighted parts of a name.
+  well a name answers a query, the order within a group, the highlighted parts of a name.
 
 ## Contracts consumers rely on
 

@@ -48,13 +48,20 @@ describe('groupResults', () => {
     { kind: 'application', name: 'Compose', link: '/compose' },
   ]
 
-  it('lifts the best match out as the top hit and groups the rest in order', () => {
-    const r = groupResults(items, 'candidates')
-    expect(r.top?.name).toBe('Candidates')
-    expect(r.sections.map(s => s.id)).toEqual(['places', 'projects', 'automation'])
+  it('groups the items in filter order, the best match of each group first', () => {
+    const r = groupResults(
+      [
+        ...items,
+        { kind: 'page', name: 'All candidates', link: '/p/4' },
+        { kind: 'chart', name: 'Candidates', link: '/c/5' },
+      ],
+      'candidates',
+    )
+    expect(r.sections.map(s => s.id)).toEqual(['places', 'projects', 'build', 'automation'])
+    expect(r.sections[2].items.map(i => i.kind)).toEqual(['module', 'chart', 'page'])
   })
 
-  it('keeps one item per link and counts the top hit in its group', () => {
+  it('keeps one item per link and counts each group', () => {
     const r = groupResults(items, 'candidates')
     expect(r.counts).toMatchObject({
       all: 4,
@@ -66,9 +73,8 @@ describe('groupResults', () => {
     })
   })
 
-  it('has no top hit without items', () => {
+  it('has no sections without items', () => {
     expect(groupResults([], 'x')).toEqual({
-      top: null,
       sections: [],
       counts: { all: 0, places: 0, projects: 0, build: 0, automation: 0, people: 0, desk: 0 },
     })
