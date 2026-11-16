@@ -1,7 +1,7 @@
 // Package iconargs reads the `icon` and `color` arguments the MCP tools of
 // agents, chatbots, TAQs, workflows and modules take: the preset icon and the palette
-// hue of the item's tile in its section's navigation. Both are optional; an
-// item with neither draws its kind's icon in its concern's hue.
+// hue of the item's tile in its section's navigation. Both are optional: an
+// item with no icon has no tile, and an icon with no colour is drawn bare.
 package iconargs
 
 import (
@@ -38,9 +38,9 @@ var (
 	ColorChoices = strings.Join(Colors, ", ")
 
 	IconDoc = `Icon of the item's tile in the section's navigation: one of ` + IconChoices +
-		`. Omit to leave it as it is; an empty string clears it, and the tile shows its kind's icon.`
+		`. Omit to leave it as it is; an empty string clears it, and the item then has no tile.`
 	ColorDoc = `Colour of the item's tile: one of ` + ColorChoices +
-		`. Omit to leave it as it is; an empty string clears it, and the tile takes its concern's colour.`
+		`. Omit to leave it as it is; an empty string clears it, and the icon is then drawn bare, with no tile behind it.`
 )
 
 // Check refuses an icon or a colour the navigation cannot draw. Empty is

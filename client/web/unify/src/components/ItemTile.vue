@@ -18,9 +18,9 @@
   <CIconTile
     v-else-if="tile"
     :icon="tile.icon"
-    :hue="isHue(color) ? color : resourceKind(kind)?.hue || 'gray'"
-    tile="soft"
-    lift
+    :hue="hue"
+    :tile="hue ? 'soft' : 'bare'"
+    :lift="!!hue"
     size="sm"
     data-test-id="item-tile"
     data-item-tile="icon"
@@ -33,9 +33,10 @@ import { computed, ref } from 'vue'
 import { itemTile } from '@/utils/itemNav'
 
 // The tile before a resource's name in a list: its own icon in its own colour,
-// or its image; a resource that picked neither draws none. An icon picked
-// without a colour takes its kind's. An icon tile rests in its tint and fills
-// while its row is hovered.
+// or its image; a resource that picked neither draws none, and an icon picked
+// without a colour is drawn bare. `kindFallback` gives that icon its kind's
+// colour instead, for a project register, which draws its own. An icon tile
+// rests in its tint and fills while its row is hovered.
 const { CIconTile } = components
 
 const props = defineProps({
@@ -43,6 +44,12 @@ const props = defineProps({
   color: { type: String, default: '' },
   kind: { type: String, default: '' },
   image: { type: String, default: '' },
+  kindFallback: { type: Boolean, default: false },
+})
+
+const hue = computed(() => {
+  if (isHue(props.color)) return props.color
+  return props.kindFallback ? resourceKind(props.kind)?.hue || '' : ''
 })
 
 // An image that would not load; the tile falls back to its kind's icon.

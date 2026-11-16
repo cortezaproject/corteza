@@ -11,6 +11,14 @@ describe('TopbarTile', () => {
     expect(tile.find('i').classes()).toContain('pi-bell')
   })
 
+  it('draws an icon with no hue bare, with no tile behind it', () => {
+    const tile = mount(TopbarTile, { props: { icon: 'pi pi-bell' } }).find(
+      '[data-topbar-part="tile"]',
+    )
+    expect(tile.classes().some(c => c.startsWith('bg-'))).toBe(false)
+    expect(tile.find('i').classes()).toContain('pi-bell')
+  })
+
   it('draws an image in place of the icon', () => {
     const w = mount(TopbarTile, { props: { image: 'https://x.test/a.png', hue: 'blue' } })
     expect(w.find('[data-topbar-part="tile"] img').attributes('src')).toBe('https://x.test/a.png')

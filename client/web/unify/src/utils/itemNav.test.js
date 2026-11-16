@@ -36,6 +36,13 @@ describe('itemRow', () => {
     expect(row('')).toBeUndefined()
   })
 
+  it('draws the icon bare when the item picked no colour', () => {
+    const row = c => itemRow({ key: '1', label: 'A', icon: 'pi pi-inbox', color: c }).bare
+    expect(row('orange')).toBe(false)
+    expect(row('')).toBe(true)
+    expect(row('chartreuse')).toBe(true)
+  })
+
   it('carries the handle for search and no labels', () => {
     const r = itemRow({
       key: '1',
@@ -70,14 +77,14 @@ describe('itemRow', () => {
 })
 
 describe('itemTopbarTile', () => {
-  it("draws the item's own icon in its colour, else the concern's hue, and none without one", () => {
-    expect(itemTopbarTile({ icon: 'pi pi-bell', color: 'teal', hue: 'violet' })).toEqual({
+  it("draws the item's own icon in its own colour, bare without one, and none without an icon", () => {
+    expect(itemTopbarTile({ icon: 'pi pi-bell', color: 'teal' })).toEqual({
       image: '',
       icon: 'pi pi-bell',
       hue: 'teal',
     })
-    expect(itemTopbarTile({ icon: 'pi pi-bell', hue: 'violet' }).hue).toBe('violet')
-    expect(itemTopbarTile({ icon: undefined, hue: 'violet' }).icon).toBe('')
+    expect(itemTopbarTile({ icon: 'pi pi-bell' }).hue).toBe('')
+    expect(itemTopbarTile({ icon: undefined }).icon).toBe('')
   })
 })
 

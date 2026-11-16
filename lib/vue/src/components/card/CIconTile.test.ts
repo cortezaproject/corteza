@@ -19,6 +19,17 @@ describe('CIconTile', () => {
     expect(tile('md').find('i').classes()).toEqual(['pi', 'pi-folder'])
   })
 
+  it('draws a bare tile as the glyph alone, in no hue, lifted or not', () => {
+    for (const lift of [false, true]) {
+      const bare = mount(CIconTile, {
+        props: { icon: 'pi pi-folder', hue: 'blue', tile: 'bare', lift },
+      })
+      expect(bare.classes().some(c => c.startsWith('bg-'))).toBe(false)
+      expect(bare.classes()).toContain('text-color')
+      expect(bare.find('i').classes()).toContain('pi-folder')
+    }
+  })
+
   // A soft tile is a tint one step stronger than a background wash, its glyph
   // in the hue; a solid one is filled with a white glyph.
   it('draws a soft tile as its hue tint, a solid one filled', () => {

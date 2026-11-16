@@ -27,14 +27,16 @@ describe('pageTree', () => {
 })
 
 describe('pageTile', () => {
-  it('draws a preset on its hue or an image, and nothing for a page without its own icon', () => {
+  it('draws a preset on its hue, bare without one, or an image, and nothing for a page without its own icon', () => {
     expect(pageTile(page('1', preset('pi pi-users', 'teal')))).toEqual({
       icon: 'pi pi-users',
       hue: 'teal',
+      bare: false,
     })
     expect(pageTile(page('1', preset('pi pi-users')))).toEqual({
       icon: 'pi pi-users',
       hue: undefined,
+      bare: true,
     })
     expect(pageTile(page('1'))).toEqual({})
     const link = { config: { navItem: { icon: { type: 'link', src: 'https://x.test/a.png' } } } }
@@ -43,14 +45,16 @@ describe('pageTile', () => {
 })
 
 describe('moduleTile', () => {
-  it("draws a module's own icon and colour, and nothing for a module without an icon", () => {
+  it("draws a module's own icon and colour, the icon bare without a colour, and nothing without an icon", () => {
     expect(moduleTile({ meta: { icon: 'pi pi-box', color: 'teal' } })).toEqual({
       icon: 'pi pi-box',
       hue: 'teal',
+      bare: false,
     })
     expect(moduleTile({ meta: { icon: 'pi pi-box', color: 'nope' } })).toEqual({
       icon: 'pi pi-box',
       hue: undefined,
+      bare: true,
     })
     expect(moduleTile({ meta: { color: 'teal' } })).toEqual({})
     expect(moduleTile({})).toEqual({})

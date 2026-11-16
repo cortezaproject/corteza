@@ -272,7 +272,6 @@ import {
   useSaveConflict,
   usePresence,
   buildRoleScope,
-  resourceKind,
 } from '@planetcrust/human-vue'
 import RoleMembers from '@/sections/admin/components/Role/RoleMembers.vue'
 import RolePermissionClone from '@/sections/admin/components/Role/RolePermissionClone.vue'
@@ -314,7 +313,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: role.value?.meta?.icon,
     color: role.value?.meta?.color,
-    hue: resourceKind('system:role').hue,
   }),
 )
 

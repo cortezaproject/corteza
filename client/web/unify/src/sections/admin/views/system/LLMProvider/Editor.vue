@@ -239,7 +239,7 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
-import { components, resourceKind, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import { PROVIDER_URLS, providerOptions as kindOptions, useProviderKind } from './providerKind'
 
 const {
@@ -276,7 +276,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: llmProvider.value?.meta?.icon,
     color: llmProvider.value?.meta?.color,
-    hue: resourceKind('system:llm-provider').hue,
   }),
 )
 // The provider as the server last returned it; the key dialog saves against

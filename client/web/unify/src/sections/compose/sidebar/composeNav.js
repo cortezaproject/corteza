@@ -25,16 +25,16 @@ export function pageTree(pages, row) {
 // icon of its own has no tile.
 export function pageTile(page, baseURL = '') {
   const preset = pagePreset(page)
-  if (preset) return { icon: preset.icon, hue: preset.hue || undefined }
+  if (preset) return { icon: preset.icon, hue: preset.hue || undefined, bare: !preset.hue }
   const image = pageIconImage(page, baseURL)
   return image ? { image } : {}
 }
 
-// A module's tile: the icon and colour it picked; a module with no icon of its
-// own has no tile.
+// A module's tile: the icon and colour it picked, the icon bare without a
+// colour; a module with no icon of its own has no tile.
 export function moduleTile(module) {
   const { icon, color } = module?.meta || {}
-  return icon ? { icon, hue: isHue(color) ? color : undefined } : {}
+  return icon ? { icon, hue: isHue(color) ? color : undefined, bare: !isHue(color) } : {}
 }
 
 const pageLabel = p => p.title || p.handle || p.pageID

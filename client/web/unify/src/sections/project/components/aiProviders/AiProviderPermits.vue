@@ -59,7 +59,7 @@
             @update:model-value="toggle(p, $event)"
           >
             <span class="inline-flex items-center gap-2">
-              <ItemTile :icon="p.icon" :color="p.color" kind="system:llm-provider" />
+              <ItemTile :icon="p.icon" :color="p.color" kind="system:llm-provider" kind-fallback />
               <span data-test-id="ap-name">
                 {{ p.missing ? $t(`${BASE}.missingName`) : p.name }}
               </span>

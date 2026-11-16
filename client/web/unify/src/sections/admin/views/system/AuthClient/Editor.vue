@@ -479,7 +479,6 @@ import {
   useRBACStore,
   useSaveConflict,
   usePresence,
-  resourceKind,
 } from '@planetcrust/human-vue'
 import axios from 'axios'
 
@@ -524,7 +523,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: authClient.value?.meta?.icon,
     color: authClient.value?.meta?.color,
-    hue: resourceKind('system:auth-client').hue,
   }),
 )
 const { capture, markSaved } = useDraftGuard({

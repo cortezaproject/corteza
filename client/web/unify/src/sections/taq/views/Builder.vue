@@ -602,7 +602,6 @@ import {
 import { placeIssues } from '@/sections/taq/utils/taq-issues'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { itemTopbarTile } from '@/utils/itemNav'
-import { CONCERN_HUES } from '@planetcrust/human-vue'
 import {
   useAutomationStore,
   useRBACStore,
@@ -766,7 +765,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: editor.automation.value.meta?.icon,
     color: editor.automation.value.meta?.color,
-    hue: CONCERN_HUES.automation,
   }),
 )
 

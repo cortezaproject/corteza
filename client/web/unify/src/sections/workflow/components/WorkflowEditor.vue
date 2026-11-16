@@ -504,7 +504,6 @@ import {
 import toolbarConfig from '../lib/toolbar'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { itemTopbarTile } from '@/utils/itemNav'
-import { CONCERN_HUES } from '@planetcrust/human-vue'
 import eventBus from '../lib/eventBus'
 import { nextId } from '../lib/id'
 import { getIcon } from '../lib/icon'
@@ -574,7 +573,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: workflow.value.meta?.icon,
     color: workflow.value.meta?.color,
-    hue: CONCERN_HUES.automation,
   }),
 )
 const triggers = ref([])

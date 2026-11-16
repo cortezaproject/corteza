@@ -22,8 +22,8 @@
 import { ITEM_ICONS, components } from '@planetcrust/human-vue'
 
 // The icon and colour of any resource's tile, wherever the resource is shown;
-// the one picker, offering the one list. No icon draws the kind's icon, no
-// colour the concern's.
+// the one picker, offering the one list. Tiles draw what is picked here: no
+// icon draws no tile, and an icon with no colour is drawn bare.
 const { CInputIconColor } = components
 
 defineProps({

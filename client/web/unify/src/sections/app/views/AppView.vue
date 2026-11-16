@@ -34,12 +34,7 @@
 </template>
 
 <script setup>
-import {
-  components,
-  ownTile,
-  resolveAppLogoUrl,
-  useApplicationsStore,
-} from '@planetcrust/human-vue'
+import { components, resolveAppLogoUrl, useApplicationsStore } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -48,6 +43,7 @@ import CustomAppFrame from '../components/CustomAppFrame.vue'
 import { appHidesTopbar } from '../fullscreen'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { appIconMap } from '@/utils/appIcons'
+import { itemTopbarTile } from '@/utils/itemNav'
 
 const { CLoadingState, CNotice } = components
 
@@ -65,10 +61,10 @@ const loading = ref(true)
 const problem = ref('')
 const application = ref(null)
 
-// The app's tile before its name: its own icon, else its logo.
+// The app's tile before its name: its own icon in its own colour, else its logo.
 const topbarTile = computed(() => {
   const meta = application.value?.meta
-  if (meta?.icon) return { ...ownTile(meta, 'system:application'), image: '' }
+  if (meta?.icon) return itemTopbarTile(meta)
   return {
     icon: '',
     hue: 'gray',

@@ -382,7 +382,6 @@ import {
   useRBACStore,
   useSaveConflict,
   usePresence,
-  resourceKind,
 } from '@planetcrust/human-vue'
 import { chartConstructor } from '../../../lib/charts'
 import { customChartIssues, newCustomConfig } from '../../../lib/custom-chart'
@@ -443,7 +442,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: chart.value?.meta?.icon,
     color: chart.value?.meta?.color,
-    hue: resourceKind('compose:chart').hue,
   }),
 )
 const { capture, markSaved } = useDraftGuard({

@@ -67,7 +67,8 @@ import CGroupedNavRow from './CGroupedNavRow.vue'
 
 // A section's navigation drawn the way a project step's menu is: groups under
 // uncoloured uppercase headings, a count beside a heading that has one, each
-// row an icon tile in its group's hue (an item's own hue wins) with a rail
+// row an icon tile in its group's hue (an item's own hue wins; a `bare` item's
+// icon has no tile) with a rail
 // between the rows of a group. A row may carry rows nested under it. The current row is the theme's highlight with a solid tile;
 // every other tile is soft. An item with `to` is a router link, one without a
 // button that only emits `select`. With a search placeholder a search box
@@ -85,6 +86,8 @@ export interface GroupedNavItem {
   /** No icon and no image: the row has no tile. */
   icon?: string
   hue?: string
+  /** The icon drawn bare, with no tile behind it and no hue of the group's. */
+  bare?: boolean
   /** An image drawn in the tile in place of the icon. */
   image?: string
   to?: RouteLocationRaw

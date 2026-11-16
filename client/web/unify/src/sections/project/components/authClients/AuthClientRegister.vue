@@ -53,6 +53,7 @@
                 :icon="c.icon"
                 :color="c.color"
                 kind="system:auth-client"
+                kind-fallback
               />
               <div class="min-w-0">
                 <div class="text-item-title inline-flex flex-wrap items-center gap-1.5">

@@ -121,6 +121,7 @@ const hasChildren = computed(() => !!props.item.children?.length)
 const open = computed(() => props.forceOpen || props.expandedKeys.has(props.item.key))
 const tileClass = computed(() => {
   if (props.item.image) return 'bg-emphasis'
+  if (props.item.bare) return current.value ? 'text-primary' : 'text-muted-color'
   if (current.value) return tile(tint.value)
   const h = hue(tint.value)
   return props.item.disabled ? h.tint : `${h.tint} ${h.lift} transition-colors duration-150`

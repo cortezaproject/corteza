@@ -669,8 +669,8 @@ func fix_2026_10_08_addDescriptionOnChatbots(ctx context.Context, s *Store) erro
 	)
 }
 
-// A chatbot picks its tile's icon and hue. Existing rows get neither, and draw
-// their kind's icon in its concern's hue.
+// A chatbot picks its tile's icon and hue. Existing rows get neither, and have
+// no tile.
 // A privacy notice version keeps the contents its author ticked as covered.
 // Existing versions have none ticked.
 func fix_2026_11_09_addMetaOnProjectPrivacyNoticeVersions(ctx context.Context, s *Store) error {

@@ -9,13 +9,14 @@ import { computed } from 'vue'
 import { hue as hueOf } from '../../utils/hues'
 
 // The icon tile that names a thing in its hue: `solid` a filled tile with a
-// white icon, `soft` a tint with the glyph in the hue. `md` beside a card or
+// white icon, `soft` a tint with the glyph in the hue, `bare` the glyph alone
+// in the tile's place, for a thing that picked no colour. `md` beside a card or
 // page heading, `sm` in a row or menu, `xs` inline with a line of text, as in
 // a select's value. CEntityLabel puts a title beside it. A `lift` tile is
 // soft and fades to solid while a `group` ancestor is hovered.
 defineOptions({ name: 'CIconTile' })
 
-export type IconTile = 'solid' | 'soft'
+export type IconTile = 'solid' | 'soft' | 'bare'
 
 const props = withDefaults(
   defineProps<{
@@ -39,6 +40,7 @@ const SIZE = {
 const GLYPH = { md: '', sm: '', xs: 'text-[0.6rem]' }
 
 const tileClass = computed(() => {
+  if (props.tile === 'bare') return 'text-color'
   const h = hueOf(props.hue)
   if (props.lift) return `${h.tint} ${h.lift} transition-colors duration-150`
   return props.tile === 'soft' ? h.tint : h.solid

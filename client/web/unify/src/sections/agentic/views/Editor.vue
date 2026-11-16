@@ -910,7 +910,7 @@ import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { itemTopbarTile } from '@/utils/itemNav'
-import { CAgentChat, CONCERN_HUES, makeAgentChatTranslations } from '@planetcrust/human-vue'
+import { CAgentChat, makeAgentChatTranslations } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -985,7 +985,6 @@ const topbarTile = computed(() =>
   itemTopbarTile({
     icon: agent.value?.meta?.icon,
     color: agent.value?.meta?.color,
-    hue: CONCERN_HUES.ai,
   }),
 )
 const rbac = useRBACStore()

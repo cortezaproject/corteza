@@ -29,7 +29,7 @@
             name === icon
               ? isHue(color)
                 ? `${tile(color)} border-transparent`
-                : 'border-primary bg-emphasis text-color'
+                : 'border-primary text-color'
               : 'border-surface text-muted-color hover:bg-emphasis'
           "
           :aria-pressed="name === icon"
@@ -73,8 +73,8 @@ import CFormSection from './CFormSection.vue'
 // An icon and the palette hue it is drawn in, picked as two form groups on one
 // row, one above the other below the md width: a grid of `icons`, the picked
 // one on its hue's tile, and a row of the palette's hues. The row spans its
-// parent's grid. `allowNoneIcon` and `allowNoneColor` add a "none" choice,
-// which reads as ''.
+// parent's grid; picked with no hue, its icon is bare, as tiles draw it.
+// `allowNoneIcon` and `allowNoneColor` add a "none" choice, which reads as ''.
 const props = defineProps({
   icon: { type: String, default: '' },
   color: { type: String, default: '' },

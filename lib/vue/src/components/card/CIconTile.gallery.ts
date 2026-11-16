@@ -17,5 +17,13 @@ export default {
           h(CIconTile, { icon: 'pi pi-link', hue: 'blue', tile: 'soft', size: 'sm' }),
         ]),
     },
+    {
+      name: 'Bare, for a thing that picked no colour',
+      render: () =>
+        h('div', { class: 'flex flex-wrap items-center gap-3' }, [
+          h(CIconTile, { icon: 'pi pi-database', tile: 'bare' }),
+          h(CIconTile, { icon: 'pi pi-users', tile: 'bare', size: 'sm' }),
+        ]),
+    },
   ],
 } satisfies GalleryEntry

@@ -33,6 +33,25 @@ const tileOf = (w: ReturnType<typeof render>, key: string) =>
   w.find(`[data-nav-item="${key}"] [data-entity-part="tile"]`).classes().join(' ')
 
 describe('CGroupedNav', () => {
+  it("draws a bare row's icon with no tile and none of its group's hue", () => {
+    const bare = [
+      {
+        key: 'access',
+        hue: 'fuchsia',
+        items: [{ key: 'plain', label: 'Plain', icon: 'pi pi-book', bare: true }],
+      },
+    ]
+    const at = (current = '') =>
+      mount(CGroupedNav, { props: { groups: bare, current }, global: { plugins: [router] } })
+    const w = at()
+    const plain = tileOf(w, 'plain')
+    expect(w.find('[data-nav-item="plain"] .pi-book').exists()).toBe(true)
+    expect(plain).not.toContain(HUES.fuchsia.tint.split(' ')[0])
+    expect(plain).not.toContain('bg-emphasis')
+    expect(plain).toContain('text-muted-color')
+    expect(tileOf(at('plain'), 'plain')).toContain('text-primary')
+  })
+
   it('heads a group that has a label, and only that one', () => {
     const heads = render().findAll('[data-nav-part="heading"]')
     expect(heads.map(h => h.text())).toEqual(['Access'])

@@ -42,7 +42,7 @@ const APPS = [
     applicationID: '2',
     name: 'TAQ',
     enabled: true,
-    meta: { description: 'Workflows and triggers' },
+    meta: { description: 'Workflows and triggers', icon: 'pi pi-bolt' },
     unify: { listed: true, url: 'taq/' },
   },
 ]
@@ -91,6 +91,14 @@ async function pick(wrapper: Awaited<ReturnType<typeof mountList>>['wrapper'], t
 }
 
 describe('CAppList home menu', () => {
+  it('draws an icon picked without a colour bare, not in the application kind colour', async () => {
+    const { wrapper } = await mountList({ canPick: false })
+    const tile = wrapper.find('[data-entity-part="tile"]')
+    expect(tile.find('.pi-bolt').exists()).toBe(true)
+    expect(tile.classes().some(c => c.startsWith('bg-'))).toBe(false)
+    wrapper.unmount()
+  })
+
   it('shows an application description under its name', async () => {
     const { wrapper } = await mountList({ canPick: false })
     const described = wrapper.findAll('[data-test-id="app-tile-description"]')

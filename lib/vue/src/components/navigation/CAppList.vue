@@ -42,9 +42,11 @@
             />
             <CEntityLabel
               class="flex-1"
-              :icon="app.meta?.icon ? ownTile(app.meta, 'system:application').icon : ''"
-              :hue="ownTile(app.meta, 'system:application').hue"
-              :tile="variant !== 'grid' && isActiveApp(app) ? 'solid' : 'soft'"
+              :icon="app.meta?.icon || ''"
+              :hue="appHue(app)"
+              :tile="
+                !appHue(app) ? 'bare' : variant !== 'grid' && isActiveApp(app) ? 'solid' : 'soft'
+              "
               :lift="isOpenable(app) && !isActiveApp(app)"
             >
               <template #title>
@@ -88,17 +90,14 @@
               <template #header>
                 <div v-if="app.meta?.icon" class="grid place-items-center pt-6 pb-2">
                   <CIconTile
-                    :icon="ownTile(app.meta, 'system:application').icon"
-                    :hue="ownTile(app.meta, 'system:application').hue"
-                    tile="soft"
+                    :icon="app.meta.icon"
+                    :hue="appHue(app)"
+                    :tile="appHue(app) ? 'soft' : 'bare'"
                     :lift="isOpenable(app)"
                     class="!w-16 !h-16 !rounded-2xl"
                     data-test-id="app-tile-icon"
                   >
-                    <i
-                      :class="[ownTile(app.meta, 'system:application').icon, '!text-2xl']"
-                      aria-hidden="true"
-                    />
+                    <i :class="[app.meta.icon, '!text-2xl']" aria-hidden="true" />
                   </CIconTile>
                 </div>
                 <img
@@ -172,7 +171,7 @@ import { useRBACStore } from '../../composables/useRBAC'
 import { useInternalLink } from '../../composables/useInternalLink'
 import { useApplicationsStore } from '../../stores/useApplicationsStore'
 import { appIconFallback, resolveAppLogoUrl } from '../../utils/appIcons'
-import { ownTile } from '../../utils/itemIcons'
+import { isHue } from '../../utils/hues'
 import CIconTile from '../card/CIconTile.vue'
 import CEntityLabel from '../card/CEntityLabel.vue'
 import { resolveAppUrl } from '../../utils/appUrl'
@@ -187,6 +186,9 @@ const $appReachable = inject('$appReachable', null)
 // greyed, inert. Hiding it instead would leave the menu silently shorter than
 // the registry, with nothing saying why.
 const isOpenable = app => app.enabled && ($appReachable ? $appReachable(app) : true)
+
+// The colour an app picked for its icon; its icon is drawn bare without one.
+const appHue = app => (isHue(app.meta?.color) ? app.meta.color : '')
 
 const props = defineProps({
   query: {

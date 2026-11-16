@@ -28,6 +28,14 @@ describe('CInputIconColor', () => {
     expect(at(w, 'pg-color-teal').classes()).toContain('ring-2')
   })
 
+  it('draws the picked icon bare when no hue is picked, with the plain swatch on', () => {
+    const w = mountDuo({ icon: 'pi pi-home' })
+    const picked = at(w, 'pg-icon-home').classes()
+    expect(picked).toContain('border-primary')
+    expect(picked.some(c => c.startsWith('bg-'))).toBe(false)
+    expect(at(w, 'pg-color-none').classes()).toContain('ring-2')
+  })
+
   it('offers no icon only when allowed, and it reads as empty', async () => {
     expect(at(mountDuo(), 'pg-icon-none').exists()).toBe(false)
     const w = mountDuo({ icon: 'pi pi-home', allowNoneIcon: true, noneIconLabel: 'No icon' })
