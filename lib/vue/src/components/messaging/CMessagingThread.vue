@@ -156,27 +156,28 @@
                     @keydown.enter.exact.prevent="saveEdit"
                     @keydown.esc.prevent="cancelEdit"
                   />
-                  <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span class="text-caption">{{ t('messaging.thread.editHint') }}</span>
-                    <Button
-                      :label="t('general.label.cancel')"
-                      severity="secondary"
-                      variant="text"
-                      size="small"
-                      data-testid="messaging-edit-cancel"
-                      @click="cancelEdit"
-                    />
-                    <Button
-                      :label="t('general.label.save')"
-                      variant="text"
-                      size="small"
-                      :loading="editSaving"
-                      data-testid="messaging-edit-save"
-                      @click="saveEdit"
-                    />
                     <span v-if="editFailed" class="text-xs text-red-600" role="alert">
                       {{ t('messaging.thread.changeFailed') }}
                     </span>
+                    <div class="ms-auto flex items-center gap-1.5">
+                      <Button
+                        :label="t('general.label.cancel')"
+                        severity="secondary"
+                        variant="text"
+                        size="small"
+                        data-testid="messaging-edit-cancel"
+                        @click="cancelEdit"
+                      />
+                      <Button
+                        :label="t('general.label.save')"
+                        size="small"
+                        :loading="editSaving"
+                        data-testid="messaging-edit-save"
+                        @click="saveEdit"
+                      />
+                    </div>
                   </div>
                 </div>
                 <div v-else class="text-sm break-words [overflow-wrap:anywhere]">
@@ -568,8 +569,10 @@ function startEdit(row: { key: string; body: string }) {
   nextTick(() => {
     const el: HTMLTextAreaElement | undefined = editBox?.$el
     if (!el) return
-    el.focus()
+    el.focus({ preventScroll: true })
     el.setSelectionRange(el.value.length, el.value.length)
+    // the box and its buttons in full, the last message's included
+    el.closest('[data-testid="messaging-edit"]')?.scrollIntoView({ block: 'nearest' })
   })
 }
 
