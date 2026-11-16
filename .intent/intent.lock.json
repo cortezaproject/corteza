@@ -5661,6 +5661,16 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-08-24"
     },
+    "lib/vue/src/components/input/CItemTileInput.gallery.ts": {
+      "h": "773b3fe794e6",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/input/CItemTileInput.vue": {
+      "h": "90820d6fbb21",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-11-16"
+    },
     "lib/vue/src/components/input/CRichTextInput.extensions.test.ts": {
       "h": "39eb9f568b52",
       "doc": "lib/vue/src/components/input/input.intent.md",
@@ -5722,9 +5732,9 @@
       "t": "2026-11-03"
     },
     "lib/vue/src/components/input/index.ts": {
-      "h": "f9ea1431d8ea",
+      "h": "9a6e2f6bc214",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-11-10"
+      "t": "2026-11-16"
     },
     "lib/vue/src/components/input/schedule.test.ts": {
       "h": "4ce48c02a453",
