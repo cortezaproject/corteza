@@ -12,7 +12,7 @@
 
     <template v-else>
       <div
-        class="grid grid-cols-2 md:grid-cols-5 rounded-border border border-surface bg-surface divide-x divide-surface"
+        class="grid grid-cols-2 md:grid-cols-5 rounded-border border border-surface bg-surface [&>*+*]:border-s divide-surface"
         data-testid="token-usage-totals"
       >
         <div v-for="tile in tiles" :key="tile.key" class="p-3 min-w-0">

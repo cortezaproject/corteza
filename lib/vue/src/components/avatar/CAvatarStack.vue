@@ -3,7 +3,7 @@
     <span
       v-if="stack.shown.length"
       class="flex shrink-0"
-      :class="size === 'sm' ? '-space-x-1' : '-space-x-2'"
+      :class="size === 'sm' ? '[&>*+*]:-ms-1' : '[&>*+*]:-ms-2'"
     >
       <CAvatar
         v-for="p in stack.shown"

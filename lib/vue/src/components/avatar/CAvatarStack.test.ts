@@ -37,8 +37,8 @@ describe('CAvatarStack', () => {
   it('overlaps larger avatars further', () => {
     const row = (size?: string) =>
       mountStack({ people, ...(size ? { size } : {}) }).find('[data-avatar-stack] > span')
-    expect(row().classes()).toContain('-space-x-1')
-    expect(row('md').classes()).toContain('-space-x-2')
+    expect(row().classes()).toContain('[&>*+*]:-ms-1')
+    expect(row('md').classes()).toContain('[&>*+*]:-ms-2')
   })
 })
 
