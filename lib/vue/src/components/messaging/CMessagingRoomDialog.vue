@@ -72,18 +72,6 @@
     </div>
 
     <template #footer>
-      <!-- Leaving is asked twice: nobody but an owner can bring the person back -->
-      <Button
-        v-if="room?.canLeave"
-        :label="leaving ? t('messaging.details.leaveConfirm') : t('messaging.details.leave')"
-        severity="danger"
-        :variant="leaving ? undefined : 'text'"
-        size="small"
-        class="me-auto"
-        :disabled="busy"
-        data-testid="messaging-room-leave"
-        @click="leave"
-      />
       <Button
         :label="t('general.label.close')"
         severity="secondary"
@@ -112,8 +100,8 @@ import CPill from '../chip/CPill.vue'
 import CInputUser from '../input/CInputUser.vue'
 import { isDirect } from './rooms'
 
-// A conversation's details: a room's name, the people in it, and the way
-// out. Renaming and changing who is in it are an owner's; everyone may leave.
+// A conversation's details: a room's name and the people in it. Renaming
+// and changing who is in it are an owner's.
 defineOptions({ name: 'CMessagingRoomDialog' })
 
 const props = defineProps({
@@ -151,12 +139,10 @@ const dirty = computed(
 )
 
 const busy = ref(false)
-const leaving = ref(false)
 const error = ref('')
 
 watch(visible, () => {
   draft.value = null
-  leaving.value = false
   error.value = ''
 })
 
@@ -190,12 +176,4 @@ const add = (userID: unknown) => {
 }
 
 const remove = (userID: string) => run(() => chat.removeMember(props.roomID, userID))
-
-function leave() {
-  if (!leaving.value) {
-    leaving.value = true
-    return
-  }
-  run(() => chat.removeMember(props.roomID, me.value))
-}
 </script>

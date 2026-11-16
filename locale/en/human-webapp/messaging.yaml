@@ -1,17 +1,16 @@
 details:
   add: Add a person
-  directInfo: Conversation info
   directTitle: Conversation details
   failed: That could not be saved. Try again.
-  leave: Leave conversation
-  leaveConfirm: Leave, and stop receiving its messages
+  leave: Leave room
+  leaveAction: Leave
+  leaveAsk: Leave this room? You stop receiving its messages, and only its owner can add you back.
   name: Room name
   open: Conversation details
   owner: Owner
   people: People in this conversation · {count}
   readOnly: Your access to this room is as a member, so its name and its people are read-only.
   remove: Remove from the conversation
-  roomInfo: Room info
   roomTitle: Room details
   unknown: Unknown person
 list:
