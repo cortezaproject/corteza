@@ -15,7 +15,7 @@
       variant="text"
       size="small"
       rounded
-      class="ml-2 opacity-0 group-hover:opacity-100 shrink-0"
+      class="ms-2 opacity-0 group-hover:opacity-100 shrink-0"
       @click.stop="$emit('open-new-tab')"
     />
   </div>

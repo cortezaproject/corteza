@@ -10,7 +10,7 @@
       class="group w-full justify-between"
       :class="{
         'bg-highlight !text-primary': itemIsActive,
-        '!w-[calc(100%-0.5rem)] ml-2': depth > 0,
+        '!w-[calc(100%-0.5rem)] ms-2': depth > 0,
       }"
       @click="handleAction($event)"
     >
@@ -30,7 +30,7 @@
             />
             <i v-else :class="itemIcon" />
           </span>
-          <span class="min-w-0 text-left whitespace-normal break-words" data-nav-part="label">
+          <span class="min-w-0 text-start whitespace-normal break-words" data-nav-part="label">
             {{ label }}
           </span>
         </div>
@@ -50,7 +50,7 @@
         </slot>
         <i
           v-if="hasChildren"
-          class="text-xs cursor-pointer transition-transform ml-auto p-2 -m-2"
+          class="text-xs cursor-pointer transition-transform ms-auto p-2 -m-2"
           :class="isExpanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
           @click.stop="$emit('toggle', node[idKey])"
         />
@@ -65,7 +65,7 @@
       @before-leave="onBeforeLeave"
       @leave="onLeave"
     >
-      <div v-if="isExpanded" class="overflow-hidden ml-3 border-l">
+      <div v-if="isExpanded" class="overflow-hidden ms-3 border-s">
         <CSidebarNavItem
           v-for="child in node._children"
           :key="child[idKey]"

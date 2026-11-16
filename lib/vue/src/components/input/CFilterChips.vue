@@ -4,7 +4,7 @@
       v-for="option in options"
       :key="option.key"
       type="button"
-      class="inline-flex items-center gap-1.5 min-h-8 px-3 py-1 rounded-full border text-sm text-left transition-colors"
+      class="inline-flex items-center gap-1.5 min-h-8 px-3 py-1 rounded-full border text-sm text-start transition-colors"
       :class="
         selected(option.key)
           ? 'bg-primary border-transparent text-primary-contrast font-semibold'

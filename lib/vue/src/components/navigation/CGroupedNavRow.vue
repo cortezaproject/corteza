@@ -9,7 +9,7 @@
         v-bind="
           item.to && !item.disabled ? { to: item.to } : { type: 'button', disabled: item.disabled }
         "
-        class="flex-1 min-w-0 flex items-center gap-2 min-h-10 py-1.5 px-2 text-left"
+        class="flex-1 min-w-0 flex items-center gap-2 min-h-10 py-1.5 px-2 text-start"
         :class="item.disabled ? 'cursor-not-allowed' : 'group'"
         :aria-current="current ? 'page' : undefined"
         :data-nav-item="item.key"
@@ -35,7 +35,7 @@
       <button
         v-if="hasChildren"
         type="button"
-        class="shrink-0 grid place-items-center w-8 h-8 mr-1 rounded-md text-muted-color hover:bg-emphasis"
+        class="shrink-0 grid place-items-center w-8 h-8 me-1 rounded-md text-muted-color hover:bg-emphasis"
         :aria-expanded="open"
         :aria-label="item.label"
         data-nav-part="toggle"
@@ -51,7 +51,7 @@
 
     <div
       v-if="hasChildren && open"
-      class="ml-[22px] border-l-2 border-surface pl-2 py-1 flex flex-col gap-0.5"
+      class="ms-[22px] border-s-2 border-surface ps-2 py-1 flex flex-col gap-0.5"
       data-nav-part="children"
     >
       <CGroupedNavRow

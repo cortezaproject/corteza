@@ -180,12 +180,12 @@
             v-if="actionItems"
             key="__actions"
             header=""
-            class="text-right w-12"
+            class="text-end w-12"
             frozen
             alignFrozen="right"
             :pt="{
-              headerCell: { class: [headerCellClass, 'border-l-0'] },
-              bodyCell: { class: 'px-2 py-1 border-l-0' },
+              headerCell: { class: [headerCellClass, 'border-s-0'] },
+              bodyCell: { class: 'px-2 py-1 border-s-0' },
             }"
           >
             <template #body="slotProps">
@@ -227,12 +227,12 @@
           <router-link v-if="item.route" v-slot="{ href, navigate }" :to="item.route" custom>
             <a v-ripple :href="href" v-bind="menuProps.action" @click="navigate">
               <span :class="item.icon" />
-              <span class="ml-2">{{ item.label }}</span>
+              <span class="ms-2">{{ item.label }}</span>
             </a>
           </router-link>
           <a v-else v-ripple v-bind="menuProps.action" :class="item.class">
             <span :class="item.icon" />
-            <span class="ml-2">{{ item.label }}</span>
+            <span class="ms-2">{{ item.label }}</span>
           </a>
         </template>
       </Menu>
@@ -527,11 +527,11 @@ const rowClass = row => {
 }
 
 :deep(.p-datatable-gridlines :is(.p-datatable-thead, .p-datatable-tbody) tr > :first-child) {
-  border-left: 0;
+  border-inline-start: 0;
 }
 
 :deep(.p-datatable-gridlines :is(.p-datatable-thead, .p-datatable-tbody) tr > :last-child) {
-  border-right: 0;
+  border-inline-end: 0;
 }
 
 :deep(.p-datatable-gridlines .p-datatable-thead > tr > th) {

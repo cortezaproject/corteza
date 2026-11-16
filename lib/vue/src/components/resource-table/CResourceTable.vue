@@ -45,8 +45,8 @@
         rowReorder
         headerStyle="width: 2rem"
         :pt="{
-          headerCell: { class: 'border-r-0' },
-          bodyCell: { class: 'cursor-move border-r-0' },
+          headerCell: { class: 'border-e-0' },
+          bodyCell: { class: 'cursor-move border-e-0' },
         }"
       />
 
@@ -83,11 +83,11 @@
         v-if="actionItems"
         key="__actions"
         header=""
-        class="text-right w-12"
+        class="text-end w-12"
         :header-style="actionsHeaderStyle"
         :pt="{
-          headerCell: { class: 'border-l-0' },
-          bodyCell: { class: 'px-2 py-1 border-l-0' },
+          headerCell: { class: 'border-s-0' },
+          bodyCell: { class: 'px-2 py-1 border-s-0' },
         }"
       >
         <template #body="slotProps">
@@ -113,12 +113,12 @@
         <router-link v-if="item.route" v-slot="{ href, navigate }" :to="item.route" custom>
           <a v-ripple :href="href" v-bind="props.action" @click="navigate">
             <span :class="item.icon" />
-            <span class="ml-2">{{ item.label }}</span>
+            <span class="ms-2">{{ item.label }}</span>
           </a>
         </router-link>
         <a v-else v-ripple v-bind="props.action" :class="item.class">
           <span :class="item.icon" />
-          <span class="ml-2">{{ item.label }}</span>
+          <span class="ms-2">{{ item.label }}</span>
         </a>
       </template>
     </Menu>

@@ -100,7 +100,7 @@ function onRemove(index: number) {
 }
 
 .c-list-detail__detail {
-  border-left: 1px solid var(--p-content-border-color);
+  border-inline-start: 1px solid var(--p-content-border-color);
 }
 
 @container (max-width: 34rem) {
@@ -109,7 +109,7 @@ function onRemove(index: number) {
   }
 
   .c-list-detail__detail {
-    border-left: 0;
+    border-inline-start: 0;
     border-top: 1px solid var(--p-content-border-color);
   }
 }

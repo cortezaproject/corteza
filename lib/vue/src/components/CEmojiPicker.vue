@@ -435,7 +435,7 @@ export default {
 
 .c-emoji-picker-search-icon {
   position: absolute;
-  left: 1rem;
+  inset-inline-start: 1rem;
   top: 50%;
   transform: translateY(-50%);
   width: 0.8rem;

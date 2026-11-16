@@ -62,8 +62,8 @@
               :class="[
                 'px-3.5 py-2.5 rounded-2xl text-sm leading-normal transition-all duration-200',
                 msg.role === 'user'
-                  ? 'max-w-[85%] rounded-br-sm bg-primary text-primary-contrast break-words [overflow-wrap:anywhere]'
-                  : 'chat-reply max-w-[92%] rounded-bl-sm bg-emphasis text-color',
+                  ? 'max-w-[85%] rounded-ee-sm bg-primary text-primary-contrast break-words [overflow-wrap:anywhere]'
+                  : 'chat-reply max-w-[92%] rounded-es-sm bg-emphasis text-color',
                 msg.traceIndex !== undefined ? 'cursor-pointer' : '',
                 msg.traceIndex !== undefined && ['agent', 'assistant'].includes(msg.role)
                   ? 'hover:shadow-md'
@@ -151,7 +151,7 @@
       <!-- The run going on: its steps, reasoning and reply as they happen -->
       <div v-if="run" class="flex flex-col items-start" data-test-id="chat-live">
         <div
-          class="chat-reply max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-emphasis text-color text-sm leading-normal flex flex-col gap-2"
+          class="chat-reply max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-es-sm bg-emphasis text-color text-sm leading-normal flex flex-col gap-2"
         >
           <div
             v-if="!hideThinking || !hideToolUsage"
@@ -161,7 +161,7 @@
             <!-- Folded to the step and the time until clicked -->
             <button
               type="button"
-              class="flex items-center gap-2 font-medium text-left cursor-pointer"
+              class="flex items-center gap-2 font-medium text-start cursor-pointer"
               :aria-expanded="liveOpen"
               data-test-id="chat-activity-toggle"
               @click="liveOpen = !liveOpen"
@@ -767,7 +767,7 @@ defineExpose({ scrollToBottom })
 .chat-md :deep(ul),
 .chat-md :deep(ol) {
   margin: 0 0 0.5rem !important;
-  padding-left: 1.25rem;
+  padding-inline-start: 1.25rem;
 }
 .chat-md :deep(li) {
   margin: 0.125rem 0;
@@ -800,7 +800,7 @@ defineExpose({ scrollToBottom })
 .chat-md :deep(blockquote) {
   margin: 0 0 0.5rem;
   padding: 0.5rem 0.625rem;
-  border-left: 0;
+  border-inline-start: 0;
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
   font-size: 0.8125rem;

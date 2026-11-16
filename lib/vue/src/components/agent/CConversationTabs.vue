@@ -5,7 +5,7 @@
         v-for="(tab, idx) in tabs"
         :key="idx"
         type="button"
-        class="group flex items-start gap-1.5 py-2 pl-3 pr-1 border-b border-r border-r-surface text-left transition-colors duration-200 outline-none select-none max-w-[160px] shrink-0"
+        class="group flex items-start gap-1.5 py-2 ps-3 pe-1 border-b border-e border-e-surface text-start transition-colors duration-200 outline-none select-none max-w-[160px] shrink-0"
         :class="[
           activeIndex === idx
             ? 'border-b-primary text-primary font-medium'
@@ -21,7 +21,7 @@
         />
       </button>
     </div>
-    <div class="flex items-center px-1 border-l border-surface shrink-0">
+    <div class="flex items-center px-1 border-s border-surface shrink-0">
       <slot name="actions" />
     </div>
   </div>

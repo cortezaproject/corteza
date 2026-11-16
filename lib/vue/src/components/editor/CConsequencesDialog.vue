@@ -102,7 +102,7 @@
                 {{ t('general.editor.consequences.places', { count: u.places }, u.places) }}
               </span>
               <CPill
-                class="ml-auto"
+                class="ms-auto"
                 :tone="u.fixed ? 'positive' : u.mention ? 'neutral' : 'attention'"
                 data-test-id="consequences-use-state"
               >

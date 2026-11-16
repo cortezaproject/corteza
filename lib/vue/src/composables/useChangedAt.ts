@@ -89,7 +89,7 @@ export function changedAtField(
     key: CHANGED_AT_KEY,
     header,
     sortable: true,
-    class: 'text-right',
+    class: 'text-end',
     pt: {
       columnHeaderContent: 'justify-end',
     },

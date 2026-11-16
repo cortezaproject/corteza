@@ -41,7 +41,7 @@
           <i
             v-if="col.tooltip"
             v-tooltip.top="col.tooltip"
-            class="pi pi-info-circle text-sm cursor-help ml-1"
+            class="pi pi-info-circle text-sm cursor-help ms-1"
           />
         </span>
         <span v-if="!hideRemove" class="w-10" />

@@ -47,7 +47,7 @@
           class="flex items-center gap-1"
           :class="
             revealOnHover
-              ? 'absolute inset-y-0 right-0 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100'
+              ? 'absolute inset-y-0 end-0 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100'
               : ''
           "
         >

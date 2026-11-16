@@ -80,7 +80,7 @@ describe('changedAtField', () => {
     const f = changedAtField('Last change')
     expect(f.header).toBe('Last change')
     expect(f.sortable).toBe(true)
-    expect(f.class).toBe('text-right')
+    expect(f.class).toBe('text-end')
   })
 
   it('takes overrides for lists the server cannot sort', () => {

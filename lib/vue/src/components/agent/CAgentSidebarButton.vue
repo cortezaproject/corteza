@@ -18,7 +18,7 @@
     <!-- A reply arrived while the drawer was closed -->
     <span
       v-else-if="agentStore.unseenReply"
-      class="pointer-events-none absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-primary border-2 border-[var(--p-content-background)]"
+      class="pointer-events-none absolute top-1 end-1 w-2.5 h-2.5 rounded-full bg-primary border-2 border-[var(--p-content-background)]"
       data-testid="agent-unseen"
     />
   </div>

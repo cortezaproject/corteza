@@ -21,7 +21,7 @@
           <span>
             {{ getOptionLabel(option) }}
           </span>
-          <CPill v-if="option.deletedAt" tone="negative" class="ml-2">
+          <CPill v-if="option.deletedAt" tone="negative" class="ms-2">
             {{ $t('general.deleted') }}
           </CPill>
         </div>

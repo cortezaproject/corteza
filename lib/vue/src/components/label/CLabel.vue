@@ -10,7 +10,7 @@
     <button
       v-if="removable"
       type="button"
-      class="shrink-0 -mr-0.5 ml-0.5 rounded-full opacity-70 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1"
+      class="shrink-0 -me-0.5 ms-0.5 rounded-full opacity-70 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1"
       :aria-label="removeLabel || name"
       data-label-remove
       @click.stop="$emit('remove')"

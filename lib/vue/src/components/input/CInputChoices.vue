@@ -21,7 +21,7 @@
           :aria-checked="item.on"
           :tabindex="multiple || flags || item.on || (!hasChoice && i === firstEnabled) ? 0 : -1"
           :disabled="disabled || item.disabled"
-          class="inline-flex gap-2 min-h-9 px-3.5 py-1.5 rounded-lg border text-sm text-left transition-colors disabled:cursor-default"
+          class="inline-flex gap-2 min-h-9 px-3.5 py-1.5 rounded-lg border text-sm text-start transition-colors disabled:cursor-default"
           :class="[
             layout === 'grid' ? 'items-start' : 'items-center',
             item.on

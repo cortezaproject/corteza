@@ -16,7 +16,7 @@
             severity="danger"
             text
             size="small"
-            class="!absolute top-1 right-1"
+            class="!absolute top-1 end-1"
             @click="$emit('clear')"
           />
         </div>

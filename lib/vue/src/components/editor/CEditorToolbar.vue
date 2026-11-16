@@ -5,7 +5,7 @@
   >
     <div
       v-if="createTo || $slots.start"
-      class="mr-auto flex flex-wrap items-center gap-3 min-w-0"
+      class="me-auto flex flex-wrap items-center gap-3 min-w-0"
       data-toolbar-part="start"
     >
       <CRouterLinkButton

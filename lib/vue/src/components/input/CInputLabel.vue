@@ -63,7 +63,7 @@
                 aria-hidden="true"
               />
               <CLabel :name="d.name" :color="d.color" :icon="d.icon" small />
-              <span v-if="projectID" class="ml-auto text-xs text-muted-color whitespace-nowrap">
+              <span v-if="projectID" class="ms-auto text-xs text-muted-color whitespace-nowrap">
                 {{
                   d.projectID && d.projectID !== '0'
                     ? t('general.resourceLabels.scope.project')
@@ -83,7 +83,7 @@
             @click="startCreate"
           >
             <i class="pi pi-plus text-xs" aria-hidden="true" />
-            <span class="whitespace-normal break-words text-left">
+            <span class="whitespace-normal break-words text-start">
               {{
                 query.trim()
                   ? t('general.resourceLabels.createNamed', { name: query.trim() })

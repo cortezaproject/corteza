@@ -43,7 +43,7 @@
         <slot name="note" />
       </span>
     </label>
-    <div v-if="$slots.end" class="flex items-center gap-2 self-center shrink-0 pr-3.5 py-2">
+    <div v-if="$slots.end" class="flex items-center gap-2 self-center shrink-0 pe-3.5 py-2">
       <slot name="end" />
     </div>
   </div>

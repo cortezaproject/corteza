@@ -9,7 +9,7 @@
     >
       <span
         v-if="i < entries.length - 1"
-        class="absolute left-[6px] top-4 bottom-0 border-l border-surface"
+        class="absolute start-[6px] top-4 bottom-0 border-s border-surface"
         aria-hidden="true"
       />
       <template v-if="entry.kind === 'step'">
@@ -23,7 +23,7 @@
       </template>
       <template v-else>
         <span
-          class="mt-[0.3rem] ml-[3px] h-[7px] w-[7px] rounded-full bg-emphasis border border-surface"
+          class="mt-[0.3rem] ms-[3px] h-[7px] w-[7px] rounded-full bg-emphasis border border-surface"
           aria-hidden="true"
         />
         <div class="trail-md text-color opacity-80" v-html="renderMarkdown(entry.text)" />
@@ -70,7 +70,7 @@ function stepIcon(status: ChatStepStatus): string {
 }
 .trail-md :deep(ul),
 .trail-md :deep(ol) {
-  padding-left: 1rem;
+  padding-inline-start: 1rem;
 }
 .trail-md :deep(> :last-child) {
   margin-bottom: 0 !important;

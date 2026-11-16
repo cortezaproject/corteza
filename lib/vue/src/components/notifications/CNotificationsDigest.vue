@@ -17,7 +17,7 @@
       <li v-for="g in shown" :key="g.latest.notificationID">
         <button
           type="button"
-          class="w-full text-left rounded-lg border border-surface p-3 hover:bg-emphasis hover:border-primary transition-colors cursor-pointer bg-transparent text-color"
+          class="w-full text-start rounded-lg border border-surface p-3 hover:bg-emphasis hover:border-primary transition-colors cursor-pointer bg-transparent text-color"
           data-test-id="notifications-digest-item"
           @click="$emit('open', g.latest, g.members)"
         >

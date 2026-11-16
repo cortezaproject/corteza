@@ -253,17 +253,17 @@ const ACTIONS: Action[] = [
 
 .c-markdown-editor-content .tiptap ul {
   list-style: disc;
-  padding-left: 1.5rem;
+  padding-inline-start: 1.5rem;
 }
 
 .c-markdown-editor-content .tiptap ol {
   list-style: decimal;
-  padding-left: 1.5rem;
+  padding-inline-start: 1.5rem;
 }
 
 .c-markdown-editor-content .tiptap blockquote {
-  border-left: 3px solid var(--p-content-border-color);
-  padding-left: 0.75rem;
+  border-inline-start: 3px solid var(--p-content-border-color);
+  padding-inline-start: 0.75rem;
   color: var(--p-text-muted-color);
 }
 
@@ -284,7 +284,7 @@ const ACTIONS: Action[] = [
 .c-markdown-editor-content .tiptap p.is-editor-empty:first-child::before {
   color: var(--p-text-muted-color);
   content: attr(data-placeholder);
-  float: left;
+  float: inline-start;
   height: 0;
   pointer-events: none;
 }

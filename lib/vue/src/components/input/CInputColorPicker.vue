@@ -54,7 +54,7 @@
       </button>
     </slot>
 
-    <span v-if="showText" class="ml-2 text-sm text-muted-color">
+    <span v-if="showText" class="ms-2 text-sm text-muted-color">
       {{ modelValue || emptyLabel }}
     </span>
 
@@ -74,7 +74,7 @@
             max="255"
             class="c-alpha-slider flex-1"
           />
-          <span class="text-xs w-8 text-right">{{ Math.round((alpha / 255) * 100) }}%</span>
+          <span class="text-xs w-8 text-end">{{ Math.round((alpha / 255) * 100) }}%</span>
         </div>
 
         <!-- Hex display -->

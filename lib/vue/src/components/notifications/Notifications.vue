@@ -18,7 +18,7 @@
             <Tab value="all">{{ $t('notifications.all') }}</Tab>
           </TabList>
 
-          <div class="ml-auto flex items-center gap-1 mr-1">
+          <div class="ms-auto flex items-center gap-1 me-1">
             <Button
               v-if="notifications.hasUnread"
               v-tooltip.bottom="$t('notifications.markAllAsRead')"

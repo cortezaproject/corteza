@@ -24,7 +24,7 @@
           <OptionLook :option="slotProps.option" />
           <span
             v-if="countOf(slotProps.option) != null"
-            class="ml-auto shrink-0 text-xs text-muted-color"
+            class="ms-auto shrink-0 text-xs text-muted-color"
             data-option-part="count"
           >
             {{ countOf(slotProps.option) }}

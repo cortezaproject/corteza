@@ -4,7 +4,7 @@
     :class="{ 'opacity-60': notification.readAt }"
   >
     <div
-      class="group relative border surface-border bg-surface rounded-border p-3 pr-2 transition-colors"
+      class="group relative border surface-border bg-surface rounded-border p-3 pe-2 transition-colors"
       @click="handleClick"
     >
       <div class="flex items-start gap-2">
@@ -18,7 +18,7 @@
           severity="secondary"
           variant="text"
           size="small"
-          class="absolute top-0 right-0 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+          class="absolute top-0 end-0 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
           @click.stop="toggleMenu"
         />
       </div>
@@ -31,7 +31,7 @@
         {{ notification.config.description }}
       </div>
     </div>
-    <div class="mt-3 text-xs text-muted-color text-right">
+    <div class="mt-3 text-xs text-muted-color text-end">
       {{ formatDateTime(notification.createdAt) }}
     </div>
   </div>

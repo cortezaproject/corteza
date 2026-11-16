@@ -42,7 +42,7 @@
           />
           <div
             v-if="i < group.items.length - 1"
-            class="h-2.5 ml-[22px] border-l-2 border-surface"
+            class="h-2.5 ms-[22px] border-s-2 border-surface"
             data-nav-part="rail"
           />
         </template>

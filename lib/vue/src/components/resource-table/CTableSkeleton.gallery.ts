@@ -7,7 +7,7 @@ const header = (labels: string[]) =>
     'thead',
     h(
       'tr',
-      labels.map(l => h('th', { class: 'text-left p-3 text-sm' }, l)),
+      labels.map(l => h('th', { class: 'text-start p-3 text-sm' }, l)),
     ),
   )
 

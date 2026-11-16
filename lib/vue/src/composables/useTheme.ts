@@ -196,18 +196,18 @@ export function getTheme(theme: Theme) {
 
       .p-datatable-column-resizer {
         width: 1.25rem !important;
-        right: -0.625rem !important;
+        inset-inline-end: -0.625rem !important;
         z-index: 1;
       }
 
       /* The last column's grip stays inside the table, or it scrolls it */
       .p-datatable-thead > tr > th:last-child > .p-datatable-column-resizer {
         width: 0.625rem !important;
-        right: 0 !important;
+        inset-inline-end: 0 !important;
       }
 
       .p-datatable-thead > tr > th:last-child > .p-datatable-column-resizer::after {
-        right: 0;
+        inset-inline-end: 0;
       }
 
       /* Frozen headers stay above the grips of columns scrolled under them */
@@ -246,7 +246,7 @@ export function getTheme(theme: Theme) {
       .right-sidebar {
         position: fixed;
         top: calc(var(--topbar-height) + 0.75rem);
-        right: 0.75rem;
+        inset-inline-end: 0.75rem;
         bottom: var(--right-sidebar-bottom);
         width: var(--right-sidebar-width);
         max-width: 100%;

@@ -76,7 +76,7 @@
           :class="
             listPlacement === 'beside'
               ? 'fixed z-50 bg-[var(--p-content-background)] border border-surface rounded-xl shadow-[var(--p-overlay-popover-shadow)] overflow-hidden'
-              : 'absolute inset-y-0 left-0 z-20 w-[min(280px,90%)] bg-[var(--p-content-background)] border-r border-surface shadow-lg'
+              : 'absolute inset-y-0 start-0 z-20 w-[min(280px,90%)] bg-[var(--p-content-background)] border-e border-surface shadow-lg'
           "
           :style="listPlacement === 'beside' ? besideStyle : undefined"
           data-testid="agent-list-panel"

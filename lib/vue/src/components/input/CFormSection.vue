@@ -16,7 +16,7 @@
           <button
             v-if="collapsible"
             type="button"
-            class="inline-flex items-start gap-2 text-left font-semibold text-color bg-transparent border-0 p-0 cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            class="inline-flex items-start gap-2 text-start font-semibold text-color bg-transparent border-0 p-0 cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             :aria-expanded="!isCollapsed"
             :aria-controls="bodyId"
             data-section-part="toggle"
@@ -36,7 +36,7 @@
         <p
           v-if="isCollapsed && $slots.summary"
           class="m-0 mt-0.5 text-body"
-          :class="{ 'pl-5': collapsible }"
+          :class="{ 'ps-5': collapsible }"
           data-section-part="summary"
         >
           <slot name="summary" />
@@ -44,7 +44,7 @@
         <p
           v-else-if="description || $slots.description"
           class="m-0 mt-0.5 text-description"
-          :class="{ 'pl-5': collapsible }"
+          :class="{ 'ps-5': collapsible }"
           data-section-part="description"
         >
           <slot name="description">{{ description }}</slot>

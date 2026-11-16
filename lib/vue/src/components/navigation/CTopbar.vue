@@ -1,5 +1,5 @@
 <template>
-  <div data-testid="app-topbar" class="header-navigation flex flex-wrap items-center p-2 !pr-3">
+  <div data-testid="app-topbar" class="header-navigation flex flex-wrap items-center p-2 !pe-3">
     <!-- Sidebar toggle + small logo -->
     <div v-if="!hideLogo && !sidebarExpanded" class="flex items-center">
       <!-- No sidebar on this route: the wordmark logo the sidebar would carry,
@@ -35,7 +35,7 @@
     <!-- basis-0: the title gives up width before the row wraps, its text
          wrapping onto more lines down to the 12rem floor; the tools + right
          cluster drop below it (root flex-wrap) only past that floor. -->
-    <div class="topbar-title-area flex grow shrink basis-0 max-w-full items-center gap-2 ml-2 mr-2">
+    <div class="topbar-title-area flex grow shrink basis-0 max-w-full items-center gap-2 ms-2 me-2">
       <div
         id="topbar-title"
         ref="titleEl"
@@ -65,7 +65,7 @@
 
     <!-- One wrapper so tools + right icons wrap below the title as a single
          right-aligned unit when the row runs out of room. -->
-    <div class="ml-auto flex items-center gap-2">
+    <div class="ms-auto flex items-center gap-2">
       <div id="topbar-tools" class="topbar-tools tools-wrapper flex items-center gap-2">
         <slot name="tools" />
       </div>
@@ -137,7 +137,7 @@
                   v-if="item.badge"
                   :value="item.badge"
                   tone="attention"
-                  class="ml-auto"
+                  class="ms-auto"
                   data-profile-item-badge
                 />
                 <span v-if="hasSubmenu" v-bind="itemProps.submenuicon" class="pi pi-angle-right" />

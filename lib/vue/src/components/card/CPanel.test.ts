@@ -25,7 +25,7 @@ describe('CPanel', () => {
     expect(w.find('[data-section-part="title"]').element.parentElement!.className).toMatch(
       /\bflex-1\b.*\bbasis-48\b/,
     )
-    expect(w.find('[data-section-part="actions"]').classes()).toContain('ml-auto')
+    expect(w.find('[data-section-part="actions"]').classes()).toContain('ms-auto')
   })
 
   it('is just the card without a title', () => {

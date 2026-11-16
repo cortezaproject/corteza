@@ -16,7 +16,7 @@
       v-bind="docked ? $attrs : drawerAttrs"
       :data-editor-aside="docked ? 'docked' : 'drawer'"
     >
-      <div v-if="!docked" class="flex items-center gap-2 shrink-0 pl-1" data-editor-aside-header>
+      <div v-if="!docked" class="flex items-center gap-2 shrink-0 ps-1" data-editor-aside-header>
         <span class="flex-1 min-w-0 whitespace-normal break-words font-semibold">
           {{ label }}
         </span>

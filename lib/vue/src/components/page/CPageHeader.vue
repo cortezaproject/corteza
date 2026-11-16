@@ -9,7 +9,7 @@
         severity="secondary"
         variant="text"
         rounded
-        class="-ml-3 shrink-0"
+        class="-ms-3 shrink-0"
         data-page-part="back"
         :data-test-id="backTestId"
         @click="$emit('back')"
@@ -41,7 +41,7 @@
       </div>
       <div
         v-if="$slots.actions"
-        class="ml-auto shrink-0 min-h-10 flex flex-wrap items-center justify-end gap-2"
+        class="ms-auto shrink-0 min-h-10 flex flex-wrap items-center justify-end gap-2"
         data-page-part="actions"
       >
         <slot name="actions" />

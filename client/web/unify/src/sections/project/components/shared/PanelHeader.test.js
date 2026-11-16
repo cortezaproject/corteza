@@ -39,7 +39,7 @@ describe('PanelHeader', () => {
     const w = mountHeader({ subtitle: 'How personal data is handled' })
     expect(w.get('[data-test-id="panel-subtitle"]').classes()).toContain('max-sm:hidden')
     expect(w.get('[data-page-part="head"]').element.lastElementChild.className).toMatch(
-      /\bml-auto\b.*\bjustify-end\b/,
+      /\bms-auto\b.*\bjustify-end\b/,
     )
   })
 

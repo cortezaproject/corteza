@@ -2,7 +2,7 @@
   <div class="flex gap-3 items-stretch">
     <!-- Available fields -->
     <div class="flex-1 flex flex-col border border-surface rounded-border overflow-hidden min-w-0">
-      <div class="flex items-center justify-between py-1 pl-2 pr-0 border-b border-surface">
+      <div class="flex items-center justify-between py-1 ps-2 pe-0 border-b border-surface">
         <div class="flex items-center gap-2">
           <span class="text-sm font-medium text-color">{{ availableLabel }}</span>
           <span class="text-xs text-muted-color">({{ filteredAvailable.length }})</span>
@@ -47,7 +47,7 @@
 
     <!-- Selected fields -->
     <div class="flex-1 flex flex-col border border-surface rounded-border overflow-hidden min-w-0">
-      <div class="flex items-center justify-between py-1 pl-2 pr-0 border-b border-surface">
+      <div class="flex items-center justify-between py-1 ps-2 pe-0 border-b border-surface">
         <div class="flex items-center gap-2">
           <span class="text-sm font-medium text-color">{{ selectedLabel }}</span>
           <span class="text-xs text-muted-color">({{ selected.length }})</span>

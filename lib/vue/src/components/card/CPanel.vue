@@ -46,7 +46,7 @@
       </div>
       <div
         v-if="$slots.actions"
-        class="shrink-0 ml-auto flex flex-wrap items-center justify-end gap-2"
+        class="shrink-0 ms-auto flex flex-wrap items-center justify-end gap-2"
         data-section-part="actions"
       >
         <slot name="actions" />

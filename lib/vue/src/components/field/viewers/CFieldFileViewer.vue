@@ -54,7 +54,7 @@
       <a
         v-if="isDownloadEnabled && att.downloadUrl"
         :href="att.downloadUrl"
-        class="preview-download-button absolute top-0 right-0"
+        class="preview-download-button absolute top-0 end-0"
         @click.stop
       >
         <Button icon="pi pi-download" text size="small" severity="secondary" />

@@ -109,7 +109,7 @@ export default {
   color: var(--p-text-color);
   padding: 0.35rem 0.75rem;
   border: none;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;

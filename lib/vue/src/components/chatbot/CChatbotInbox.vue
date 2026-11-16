@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-row flex-1 min-h-0 overflow-hidden">
     <!-- Sessions list -->
-    <div class="w-96 shrink-0 border-r border-surface flex flex-col min-h-0">
+    <div class="w-96 shrink-0 border-e border-surface flex flex-col min-h-0">
       <div class="p-3 border-b border-surface flex items-center gap-2 shrink-0">
         <span class="font-medium text-sm truncate">{{ l('inbox') }}</span>
         <CPill>{{ filteredSessions.length }}</CPill>
@@ -9,7 +9,7 @@
           v-if="showFilter"
           v-tooltip.bottom="l('filterTitle')"
           icon="pi pi-filter"
-          :class="['ml-auto', { 'text-primary': hasActiveFilter }]"
+          :class="['ms-auto', { 'text-primary': hasActiveFilter }]"
           severity="secondary"
           size="small"
           text
@@ -91,7 +91,7 @@
               class="pi text-[10px]"
               :class="isCollapsed(g.key) ? 'pi-chevron-right' : 'pi-chevron-down'"
             />
-            <span class="flex-1 text-left">{{ g.label }}</span>
+            <span class="flex-1 text-start">{{ g.label }}</span>
             <span class="text-xs normal-case opacity-70">{{ g.items.length }}</span>
           </button>
 
@@ -101,7 +101,7 @@
               :key="s.id"
               type="button"
               :class="[
-                'w-full text-left p-3 border border-surface rounded-border shadow-sm hover:bg-emphasis transition-colors',
+                'w-full text-start p-3 border border-surface rounded-border shadow-sm hover:bg-emphasis transition-colors',
                 s.id === selectedID ? 'ring-2 ring-primary bg-emphasis' : '',
               ]"
               @click="selectSession(s)"
@@ -110,7 +110,7 @@
                 <span class="flex-1 truncate text-sm font-medium">{{ chatbotName(s) }}</span>
                 <CPill v-if="s.source === 'preview'" tone="info">{{ l('sourcePreview') }}</CPill>
               </div>
-              <div class="text-xs text-muted-color truncate mt-1 text-right">
+              <div class="text-xs text-muted-color truncate mt-1 text-end">
                 {{ formatTime(s.createdAt) }}
               </div>
             </button>
@@ -147,7 +147,7 @@
             <button
               v-if="canManageHandoff"
               type="button"
-              class="text-xs text-muted-color hover:text-primary text-left flex items-center gap-1"
+              class="text-xs text-muted-color hover:text-primary text-start flex items-center gap-1"
               :title="l('changeAlias')"
               @click="aliasMenu?.toggle($event)"
             >

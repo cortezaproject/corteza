@@ -785,7 +785,7 @@ defineExpose({ focus, clear, editor, allEmojis })
 .c-rich-text-input .rt-editor-content .tiptap p.is-editor-empty:first-child::before {
   color: var(--p-text-muted-color);
   content: attr(data-placeholder);
-  float: left;
+  float: inline-start;
   height: 0;
   pointer-events: none;
 }
@@ -831,7 +831,7 @@ defineExpose({ focus, clear, editor, allEmojis })
 .rt-dropdown {
   position: absolute;
   top: 100%;
-  left: 0;
+  inset-inline-start: 0;
   z-index: 100;
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);

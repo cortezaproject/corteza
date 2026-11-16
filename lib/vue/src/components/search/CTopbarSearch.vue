@@ -15,7 +15,7 @@
     <div class="flex flex-col" style="max-height: 70vh">
       <!-- Search input -->
       <div class="flex items-center">
-        <i class="pi pi-search text-muted-color ml-3" />
+        <i class="pi pi-search text-muted-color ms-3" />
         <InputText
           ref="searchInputRef"
           v-model="query"
@@ -26,7 +26,7 @@
         <ProgressSpinner
           v-if="loading"
           style="width: 1.25rem; height: 1.25rem"
-          class="mr-3"
+          class="me-3"
           stroke-width="4"
         />
       </div>

@@ -5,7 +5,7 @@
     :modal="isMobile"
     :dismissable="isMobile"
     :pt="{
-      root: 'border-r border-surface',
+      root: 'border-e border-surface',
       header: { class: 'items-start p-2 gap-3' },
       content: 'p-0',
       pcCloseButton: {

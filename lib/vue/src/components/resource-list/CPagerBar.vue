@@ -30,7 +30,7 @@
       </div>
 
       <CPager
-        class="ml-auto"
+        class="ms-auto"
         :has-prev="!!pagination.prevPage"
         :has-next="!!pagination.nextPage"
         :prev-label="translations.prevPagination"

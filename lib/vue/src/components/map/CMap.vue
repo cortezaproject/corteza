@@ -525,7 +525,7 @@ watch(effectiveMaxBounds, bounds => {
 .map-controls {
   position: absolute;
   top: 10px;
-  right: 10px;
+  inset-inline-end: 10px;
   z-index: 1000;
   display: flex;
   flex-direction: column;

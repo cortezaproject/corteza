@@ -3,7 +3,7 @@
     v-model:visible="dialogVisible"
     :title="dialogTitle"
     :pt="{
-      header: { class: 'p-3 pr-2' },
+      header: { class: 'p-3 pe-2' },
       content: { class: 'flex flex-col min-h-0 p-0' },
     }"
     @hide="onHide"
@@ -24,7 +24,7 @@
           <div class="perm-col-left p-3 text-sm text-muted-color">
             {{ $t('permissions.ui.edit.description') }}
           </div>
-          <div class="flex-1 p-3 text-sm text-muted-color border-l hidden lg:block">
+          <div class="flex-1 p-3 text-sm text-muted-color border-s hidden lg:block">
             {{ $t('permissions.ui.evaluate.description') }}
           </div>
         </div>
@@ -53,7 +53,7 @@
               v-for="(e, i) in evaluate"
               :key="i"
               :style="evalColumnStyle(e)"
-              class="flex flex-col items-center justify-center min-w-0 p-3 border-l cursor-pointer hover:bg-emphasis transition-colors overflow-hidden"
+              class="flex flex-col items-center justify-center min-w-0 p-3 border-s cursor-pointer hover:bg-emphasis transition-colors overflow-hidden"
               @click="removeEvalColumn(i)"
             >
               <span
@@ -71,7 +71,7 @@
             <div
               v-if="evaluate.length < MAX_EVAL_COLUMNS"
               :style="{ width: ADD_COLUMN_WIDTH }"
-              class="flex flex-col items-center justify-center p-3 border-l cursor-pointer hover:bg-emphasis transition-colors"
+              class="flex flex-col items-center justify-center p-3 border-s cursor-pointer hover:bg-emphasis transition-colors"
               @click="showAddEval = true"
             >
               <span class="text-primary">{{ $t('permissions.ui.add.label') }}</span>
@@ -79,7 +79,7 @@
             </div>
 
             <!-- Whatever the columns did not need -->
-            <div class="flex-1 border-l" />
+            <div class="flex-1 border-s" />
           </div>
         </div>
 
@@ -136,7 +136,7 @@
               v-for="(e, i) in evaluate"
               :key="i"
               :style="evalColumnStyle(e)"
-              class="flex items-center justify-center min-w-0 border-l bg-emphasis cursor-not-allowed"
+              class="flex items-center justify-center min-w-0 border-s bg-emphasis cursor-not-allowed"
             >
               <i
                 v-if="getEvalAccess(e, rule.operation) === 'unknown-context'"
@@ -154,9 +154,9 @@
             <div
               v-if="evaluate.length < MAX_EVAL_COLUMNS"
               :style="{ width: ADD_COLUMN_WIDTH }"
-              class="border-l"
+              class="border-s"
             />
-            <div class="flex-1 border-l" />
+            <div class="flex-1 border-s" />
           </div>
         </div>
 

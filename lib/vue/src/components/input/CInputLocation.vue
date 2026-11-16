@@ -84,7 +84,7 @@
       />
 
       <template #footer>
-        <div class="flex items-center text-muted-color text-sm mr-auto">
+        <div class="flex items-center text-muted-color text-sm me-auto">
           {{ $t('field.kind.geometry.clickToPlaceMarker') }}
         </div>
         <Button

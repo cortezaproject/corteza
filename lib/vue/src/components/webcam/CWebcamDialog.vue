@@ -28,7 +28,7 @@
           :label="$t('general.webcam.buttons.switch')"
           size="small"
           severity="secondary"
-          class="!absolute top-2 right-2"
+          class="!absolute top-2 end-2"
           data-test-id="webcam-switch"
           @click="switchCamera"
         />
@@ -39,7 +39,7 @@
           <img :src="shot.url" :alt="shot.file.name" class="h-16 w-20 object-cover rounded" />
           <button
             type="button"
-            class="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-surface-0 dark:bg-surface-800 border border-surface text-muted-color hover:text-red-500 flex items-center justify-center"
+            class="absolute -top-2 -end-2 h-5 w-5 rounded-full bg-surface-0 dark:bg-surface-800 border border-surface text-muted-color hover:text-red-500 flex items-center justify-center"
             :aria-label="$t('general.webcam.buttons.remove')"
             @click="removeShot(shot.id)"
           >
@@ -50,7 +50,7 @@
     </div>
 
     <template #footer>
-      <span class="mr-auto text-sm text-muted-color">
+      <span class="me-auto text-sm text-muted-color">
         {{ shots.length ? $t('general.webcam.count', { count: shots.length }, shots.length) : '' }}
       </span>
       <Button

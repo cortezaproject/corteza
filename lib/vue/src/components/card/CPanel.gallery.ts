@@ -36,8 +36,8 @@ export default {
           h(CPanel, { flush: true }, () =>
             h('table', { class: 'w-full text-sm' }, [
               h('tr', { class: 'border-b border-surface' }, [
-                h('th', { class: 'text-left p-3' }, 'Name'),
-                h('th', { class: 'text-left p-3' }, 'Status'),
+                h('th', { class: 'text-start p-3' }, 'Name'),
+                h('th', { class: 'text-start p-3' }, 'Status'),
               ]),
               h('tr', [
                 h('td', { class: 'p-3' }, 'Human oversight of agents'),

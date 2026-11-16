@@ -21,7 +21,7 @@
         <nav
           v-if="showRail"
           ref="rail"
-          class="c-editor-sections__rail flex-col gap-1.5 w-64 shrink-0 mr-6 self-start max-h-full overflow-y-auto bg-surface border border-surface rounded-xl p-2"
+          class="c-editor-sections__rail flex-col gap-1.5 w-64 shrink-0 me-6 self-start max-h-full overflow-y-auto bg-surface border border-surface rounded-xl p-2"
           :class="filled ? 'sticky top-0' : 'sticky top-4 md:top-6'"
           :aria-label="$t('general.editor.sections')"
           data-editor-sections-rail
@@ -37,7 +37,7 @@
             </div>
             <button
               type="button"
-              class="group w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
+              class="group w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-start text-sm transition-colors"
               :class="
                 isCurrent(section.id)
                   ? 'bg-emphasis border-surface font-semibold'
@@ -74,7 +74,7 @@
               v-for="item in views"
               :key="item.id"
               type="button"
-              class="group w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
+              class="group w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-start text-sm transition-colors"
               :class="
                 item.id === view
                   ? 'bg-emphasis border-surface font-semibold'
@@ -411,13 +411,13 @@ defineExpose({ activeID, jump })
 @container (min-width: 1549px) {
   .c-editor-sections__rail {
     display: flex;
-    margin-left: auto;
+    margin-inline-start: auto;
   }
   .c-editor-sections__balance {
     display: block;
     flex: none;
     width: 262.5px;
-    margin-right: auto;
+    margin-inline-end: auto;
   }
   .c-editor-sections__cards {
     width: min(1296px, 100% - 525px);
@@ -442,7 +442,7 @@ defineExpose({ activeID, jump })
     flex-wrap: wrap;
     align-self: stretch;
     width: auto;
-    margin-right: 0;
+    margin-inline-end: 0;
     z-index: 20;
     outline: 1rem solid var(--body-bg);
   }
@@ -506,7 +506,7 @@ defineExpose({ activeID, jump })
     flex-direction: column;
     flex-wrap: nowrap;
     align-self: flex-start;
-    margin-left: var(--lead);
+    margin-inline-start: var(--lead);
     position: sticky;
   }
   .c-editor-sections__row--views > .c-editor-sections__cards {

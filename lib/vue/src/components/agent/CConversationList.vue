@@ -102,7 +102,7 @@
             class="!w-6 !h-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
             :class="[
               menuItem?.key === item.key ? '!opacity-100' : '',
-              singleLine ? '!absolute right-1.5 top-1 !bg-[var(--p-content-background)]' : '',
+              singleLine ? '!absolute end-1.5 top-1 !bg-[var(--p-content-background)]' : '',
             ]"
             :aria-label="labels.moreActions"
             aria-haspopup="true"

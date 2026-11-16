@@ -1,7 +1,7 @@
 <template>
   <CardRoot
     :tag="tag"
-    class="bg-surface border rounded-xl p-4 flex flex-col gap-3 text-left shadow-sm"
+    class="bg-surface border rounded-xl p-4 flex flex-col gap-3 text-start shadow-sm"
     :class="[
       active ? 'border-primary ring-1 ring-primary' : 'border-surface',
       clickable
@@ -32,7 +32,7 @@
       <slot name="aside" />
       <div
         v-if="$slots.menu"
-        class="shrink-0 -my-1 -mr-1"
+        class="shrink-0 -my-1 -me-1"
         data-card-part="menu"
         @click.stop
         @keydown.stop
