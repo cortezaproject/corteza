@@ -35,34 +35,44 @@ vi.stubGlobal(
   },
 )
 
-// Weeks start where the user's locale starts them, not always on Sunday, and
-// month and day names are in that locale.
+// Dates, the week's first day and the direction follow the system's locale;
+// the profile language picks translations only.
 
-function calendarOptions(preferredLanguage) {
-  const w = mount(CalendarBlock, {
-    props: { block: { options: { feeds: [], header: {} } }, namespace: { namespaceID: 'N1' } },
-    global: {
-      plugins: [createTestPinia()],
-      stubs: { Button: true, ProgressSpinner: true },
-      mocks: { $t: k => k },
-      provide: {
-        $ComposeAPI: null,
-        $SystemAPI: null,
-        $Auth: { user: { meta: { preferredLanguage } } },
-        $eventBus: null,
+function calendarOptions(system, preferredLanguage = 'en') {
+  const language = vi.spyOn(globalThis.navigator, 'language', 'get').mockReturnValue(system)
+  try {
+    const w = mount(CalendarBlock, {
+      props: { block: { options: { feeds: [], header: {} } }, namespace: { namespaceID: 'N1' } },
+      global: {
+        plugins: [createTestPinia()],
+        stubs: { Button: true, ProgressSpinner: true },
+        mocks: { $t: k => k },
+        provide: {
+          $ComposeAPI: null,
+          $SystemAPI: null,
+          $Auth: { user: { meta: { preferredLanguage } } },
+          $eventBus: null,
+        },
       },
-    },
-  })
-  return w.getComponent({ name: 'FullCalendar' }).props('options')
+    })
+    return w.getComponent({ name: 'FullCalendar' }).props('options')
+  } finally {
+    language.mockRestore()
+  }
 }
 
 describe('CalendarBlock locale', () => {
-  it("starts the week on the user's locale's first day", () => {
+  it("starts the week on the system locale's first day", () => {
     expect(calendarOptions('sl-SI')).toMatchObject({ locale: 'sl-SI', firstDay: 1 })
     expect(calendarOptions('en-US')).toMatchObject({ locale: 'en-US', firstDay: 0 })
   })
 
-  it("falls back to the browser's locale", () => {
-    expect(calendarOptions(undefined).locale).toBe(navigator.language)
+  it('ignores the profile language for dates and direction', () => {
+    expect(calendarOptions('sl-SI', 'ar')).toMatchObject({ locale: 'sl-SI', direction: 'ltr' })
+  })
+
+  it('runs right to left in a right-to-left system locale', () => {
+    expect(calendarOptions('ar-EG').direction).toBe('rtl')
+    expect(calendarOptions('he').direction).toBe('rtl')
   })
 })

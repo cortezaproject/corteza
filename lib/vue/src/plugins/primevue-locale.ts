@@ -100,6 +100,29 @@ export function localeFirstDayOfWeek(locale?: string): number | undefined {
   }
 }
 
+// The languages written right to left, as the sign-in pages list them
+// (server/auth/assets/templates/inc_header.html.tpl), for an engine without
+// Intl text info.
+const RTL_LANGUAGES = ['ar', 'he', 'fa', 'ur', 'ps', 'sd']
+
+/**
+ * The direction a locale is written in: Intl's text info where the engine has
+ * it, else the sign-in pages' list. Unparseable or unknown reads as 'ltr'.
+ */
+export function localeDirection(locale?: string): 'ltr' | 'rtl' {
+  try {
+    const l = new Intl.Locale(locale ?? resolveLocale()) as Intl.Locale & {
+      getTextInfo?: () => { direction?: string }
+      textInfo?: { direction?: string }
+    }
+    const direction = l.getTextInfo?.().direction ?? l.textInfo?.direction
+    if (direction === 'rtl' || direction === 'ltr') return direction
+    return RTL_LANGUAGES.includes(l.language) ? 'rtl' : 'ltr'
+  } catch {
+    return 'ltr'
+  }
+}
+
 /**
  * The partial PrimeVue `locale` config for a language. PrimeVue deep-merges it
  * over its defaults, so every key left out here keeps its built-in value — which

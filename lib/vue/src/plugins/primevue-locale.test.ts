@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import {
   localeDateFormat,
+  localeDirection,
   localeFirstDayOfWeek,
   primeVueLocale,
   resolveLocale,
@@ -144,5 +145,41 @@ describe('primeVueLocale', () => {
     expect((en.dayNames as string[])[0]).toBe('Sunday')
     expect((en.monthNames as string[])[0]).toBe('January')
     expect(en.dateFormat).toBe('mm/dd/yy')
+  })
+})
+
+describe('localeDirection', () => {
+  it('reads right-to-left languages as rtl, with or without a region', () => {
+    expect(localeDirection('ar')).toBe('rtl')
+    expect(localeDirection('he-IL')).toBe('rtl')
+    expect(localeDirection('fa')).toBe('rtl')
+  })
+
+  it('reads left-to-right languages as ltr', () => {
+    expect(localeDirection('en')).toBe('ltr')
+    expect(localeDirection('sl-SI')).toBe('ltr')
+  })
+
+  it('reads an unparseable tag as ltr', () => {
+    expect(localeDirection('not a locale!')).toBe('ltr')
+  })
+
+  it("falls back to the sign-in pages' list where Intl has no text info", () => {
+    const proto = Intl.Locale.prototype as any
+    const saved = ['getTextInfo', 'textInfo'].map(k => [
+      k,
+      Object.getOwnPropertyDescriptor(proto, k),
+    ])
+    try {
+      for (const [k] of saved)
+        Object.defineProperty(proto, k as string, { value: undefined, configurable: true })
+      expect(localeDirection('ur-PK')).toBe('rtl')
+      expect(localeDirection('de')).toBe('ltr')
+    } finally {
+      for (const [k, d] of saved) {
+        if (d) Object.defineProperty(proto, k as string, d as PropertyDescriptor)
+        else delete proto[k as string]
+      }
+    }
   })
 })

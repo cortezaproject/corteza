@@ -149,6 +149,7 @@ automation:
     success: Success
     warning: Warning
 calendar:
+  allDay: All day
   calendarHeader: Calendar header
   colorLabel: Event color
   colorSource:
@@ -168,6 +169,8 @@ calendar:
   label: Calendar
   legend: What each colour on the calendar stands for
   legendFilter: Show only these events; pick more to add them
+  moreEvents: +{count} more
+  noEvents: No events in this period
   nextPeriod: Show the next period
   previousPeriod: Show the previous period
   recordFeed:

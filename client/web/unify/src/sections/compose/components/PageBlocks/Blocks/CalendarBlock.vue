@@ -1,6 +1,6 @@
 <template>
   <PageBlock :block="block" :record="record" @refreshBlock="refresh">
-    <div ref="containerRef" class="flex flex-col h-full calendar-container">
+    <div ref="containerRef" :dir="direction" class="flex flex-col h-full calendar-container">
       <div
         v-if="showToolbar"
         class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pt-3 pb-2"
@@ -133,7 +133,7 @@
                 <span v-if="arg.timeText" class="calendar-event-time">{{ arg.timeText }}</span>
               </span>
               <wbr />
-              <span class="calendar-event-title">{{ arg.event.title }}</span>
+              <span class="calendar-event-title" dir="auto">{{ arg.event.title }}</span>
             </div>
           </template>
         </FullCalendar>
@@ -149,6 +149,7 @@ import { compose } from '@planetcrust/human-js'
 import { useI18n } from 'vue-i18n'
 import {
   components,
+  localeDirection,
   localeFirstDayOfWeek,
   hue as hueOf,
   useIsDark,
@@ -332,12 +333,15 @@ const displayEvents = computed(() =>
   }),
 )
 
-// The user's language setting, else the browser's locale, as date inputs use
-const dateLocale = computed(
-  () => $Auth?.user?.meta?.preferredLanguage || globalThis.navigator?.language || undefined,
-)
+// The system's locale decides dates, the week's first day and direction; the
+// profile language picks translations only.
+const dateLocale = computed(() => globalThis.navigator?.language || undefined)
 
 const firstDay = computed(() => localeFirstDayOfWeek(dateLocale.value))
+
+// The whole block, toolbar and legend included, runs in the language's
+// direction.
+const direction = computed(() => localeDirection(dateLocale.value))
 
 // A new function per hovered feed, so the calendar redraws its events when the
 // hover moves.
@@ -355,6 +359,10 @@ const calendarOptions = computed(() => ({
   colorScheme: isDark.value ? 'dark' : 'light',
   initialView: initialView(),
   locale: dateLocale.value,
+  direction: direction.value,
+  moreLinkText: count => t('block.calendar.moreEvents', { count }),
+  allDayText: t('block.calendar.allDay'),
+  noEventsText: t('block.calendar.noEvents'),
   ...(firstDay.value === undefined ? {} : { firstDay: firstDay.value }),
   editable: false,
   dayMaxEvents: true,
@@ -769,11 +777,16 @@ const offRefetch = $eventBus?.on('refetch-records', refresh)
   }
 }
 
+.calendar-container[dir='rtl'] .calendar-nav .pi {
+  transform: scaleX(-1);
+}
+
 .calendar-legend-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.125rem 0.5rem 0.125rem 0.125rem;
+  padding-block: 0.125rem;
+  padding-inline: 0.125rem 0.5rem;
   font-size: 0.75rem;
   color: var(--p-text-color);
   border: 1px solid var(--p-content-border-color);

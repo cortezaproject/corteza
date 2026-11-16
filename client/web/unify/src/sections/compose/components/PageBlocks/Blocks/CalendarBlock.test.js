@@ -38,6 +38,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   usePageStore: () => ({ set: pages }),
   useRecordStore: () => ({ setNavigationIDs }),
   localeFirstDayOfWeek: () => 1,
+  localeDirection: locale => (/^(ar|he)\b/.test(locale || '') ? 'rtl' : 'ltr'),
   useIsDark: () => ({ value: false }),
   components: {
     CLoadingState: { name: 'CLoadingState', template: '<div />' },
@@ -461,5 +462,46 @@ describe('CalendarBlock legend filter', () => {
       .props('options')
       .eventClick({ event: { extendedProps: { moduleID: '301', recordID: '401' } } })
     expect(setNavigationIDs).toHaveBeenCalledWith(['401'])
+  })
+})
+
+describe('CalendarBlock language', () => {
+  let language
+  afterEach(() => language?.mockRestore())
+
+  // `system` is the system's locale, `profile` the profile language.
+  const mountIn = (system, profile = 'en') => {
+    language = vi.spyOn(globalThis.navigator, 'language', 'get').mockReturnValue(system)
+    return mount(CalendarBlock, {
+      props: { block: { options: { feeds: [], header: {} } }, namespace: { namespaceID: '201' } },
+      global: {
+        mocks: { $t: k => k },
+        provide: { $Auth: { user: { meta: { preferredLanguage: profile } } } },
+      },
+    })
+  }
+  const options = w => w.findComponent({ name: 'FullCalendar' }).props('options')
+
+  it("takes the calendar's own words from the app's translations", () => {
+    const o = options(mountIn('en'))
+    expect(o.allDayText).toBe('block.calendar.allDay')
+    expect(o.noEventsText).toBe('block.calendar.noEvents')
+    expect(o.moreLinkText(3)).toBe('block.calendar.moreEvents')
+  })
+
+  it('formats dates in the system locale, not the profile language', () => {
+    expect(options(mountIn('sl-SI', 'en')).locale).toBe('sl-SI')
+  })
+
+  it('runs the whole block right to left in a right-to-left system locale', () => {
+    const w = mountIn('ar', 'en')
+    expect(options(w).direction).toBe('rtl')
+    expect(w.find('.calendar-container').attributes('dir')).toBe('rtl')
+  })
+
+  it('runs left to right otherwise, whatever the profile language', () => {
+    const w = mountIn('sl', 'ar')
+    expect(options(w).direction).toBe('ltr')
+    expect(w.find('.calendar-container').attributes('dir')).toBe('ltr')
   })
 })
