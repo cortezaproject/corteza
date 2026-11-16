@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/filter"
@@ -49,7 +50,7 @@ func init() {
 			if name == "" {
 				name = r.Slug
 			}
-			hits = append(hits, &systemTypes.SearchHit{Name: name, Link: weburl.ComposeNamespace(r.Slug)})
+			hits = append(hits, namespaceTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeNamespace(r.Slug)}, r))
 		}
 		return hits, err
 	})
@@ -62,7 +63,7 @@ func init() {
 				if name == "" {
 					name = r.Handle
 				}
-				hits = append(hits, &systemTypes.SearchHit{Name: name, Link: weburl.ComposeModuleEdit(ns.Slug, r.ID)})
+				hits = append(hits, moduleTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeModuleEdit(ns.Slug, r.ID)}, r))
 			}
 			return hits, err
 		})
@@ -80,7 +81,7 @@ func init() {
 				if name == "" {
 					name = r.Handle
 				}
-				hits = append(hits, &systemTypes.SearchHit{Name: name, Link: weburl.ComposePage(ns.Slug, r.ID)})
+				hits = append(hits, pageTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposePage(ns.Slug, r.ID)}, r))
 			}
 			return hits, err
 		})
@@ -94,9 +95,48 @@ func init() {
 				if name == "" {
 					name = r.Handle
 				}
-				hits = append(hits, &systemTypes.SearchHit{Name: name, Link: weburl.ComposeChartEdit(ns.Slug, r.ID)})
+				var icon, color string
+				if r.Meta != nil {
+					icon, color = r.Meta.Icon, r.Meta.Color
+				}
+				hits = append(hits, systemService.SearchTile(&systemTypes.SearchHit{Name: name, Link: weburl.ComposeChartEdit(ns.Slug, r.ID)}, icon, color))
 			}
 			return hits, err
 		})
 	})
+}
+
+// A namespace's tile: its preset icon, else its logo when it shows one
+func namespaceTile(h *systemTypes.SearchHit, r *types.Namespace) *systemTypes.SearchHit {
+	var logo string
+	if r.Meta.LogoEnabled {
+		logo = r.Meta.Logo
+	}
+	return systemService.SearchTile(h, r.Meta.Icon, r.Meta.Color, logo)
+}
+
+// A module's tile, from the icon and colour in its meta
+func moduleTile(h *systemTypes.SearchHit, r *types.Module) *systemTypes.SearchHit {
+	var meta struct {
+		Icon  string `json:"icon"`
+		Color string `json:"color"`
+	}
+	_ = json.Unmarshal(r.Meta, &meta)
+	return systemService.SearchTile(h, meta.Icon, meta.Color)
+}
+
+// A page's tile, from its navigation icon: a library icon is a preset whose
+// style names its colour, a link or an attachment an image
+func pageTile(h *systemTypes.SearchHit, r *types.Page) *systemTypes.SearchHit {
+	icon := r.Config.NavItem.Icon
+	if icon == nil || icon.Src == "" {
+		return h
+	}
+	switch icon.Type {
+	case types.IconTypeLibrary:
+		return systemService.SearchTile(h, icon.Src, icon.Style["hue"])
+	case types.IconTypeLink, types.IconTypeAttachment, "":
+		return systemService.SearchTile(h, "", "", icon.Src)
+	}
+	return h
 }

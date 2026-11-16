@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -47,6 +48,24 @@ var searchKinds []searchKind
 // never has fn run for them
 func RegisterSearchKind(name, op string, res rbac.Resource, fn SearchKindFn) {
 	searchKinds = append(searchKinds, searchKind{name: name, op: op, res: res, fn: fn})
+}
+
+var searchPresetIcon = regexp.MustCompile(`^pi pi-[a-z0-9-]+$`)
+
+// SearchTile sets a hit's own tile: a preset icon with its colour, else the
+// first image given. Anything else leaves the hit without one.
+func SearchTile(h *types.SearchHit, icon, color string, images ...string) *types.SearchHit {
+	if searchPresetIcon.MatchString(icon) {
+		h.Icon, h.Color = icon, color
+		return h
+	}
+	for _, img := range images {
+		if img != "" {
+			h.Image = img
+			break
+		}
+	}
+	return h
 }
 
 // SearchLink turns a weburl link into the path the webapp's router takes
@@ -151,7 +170,14 @@ func init() {
 			if section := r.SectionURL(); section != "" {
 				link = strings.TrimRight(weburl.Base(), "/") + "/" + section
 			}
-			hits = append(hits, &types.SearchHit{Name: r.Name, Link: link})
+			var icon, color, image, logo string
+			if r.Meta != nil {
+				icon, color = r.Meta.Icon, r.Meta.Color
+			}
+			if r.Unify != nil {
+				image, logo = r.Unify.Icon, r.Unify.Logo
+			}
+			hits = append(hits, SearchTile(&types.SearchHit{Name: r.Name, Link: link}, icon, color, image, logo))
 		}
 		return hits, err
 	})
@@ -159,7 +185,7 @@ func init() {
 	RegisterSearchKind("project", "projects.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultProject.Search(ctx, types.ProjectFilter{Query: q, LiveOrHead: true, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, &types.SearchHit{Name: searchName(r.Meta.Short, r.Handle), Link: weburl.Project(r.ID)})
+			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Meta.Short, r.Handle), Link: weburl.Project(r.ID)}, r.Meta.Icon, r.Meta.Color))
 		}
 		return hits, err
 	})
@@ -171,7 +197,11 @@ func init() {
 			if r.Meta != nil {
 				name = searchName(r.Meta.Name, r.Handle)
 			}
-			hits = append(hits, &types.SearchHit{Name: name, Link: weburl.Workflow(r.ID)})
+			var icon, color string
+			if r.Meta != nil {
+				icon, color = r.Meta.Icon, r.Meta.Color
+			}
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.Workflow(r.ID)}, icon, color))
 		}
 		return hits, err
 	})
@@ -183,7 +213,14 @@ func init() {
 			if r.Meta != nil {
 				name = searchName(r.Meta.Short, r.Handle)
 			}
-			hits = append(hits, &types.SearchHit{Name: name, Link: weburl.TAQ(r.ID)})
+			var icon, color string
+			if r.Meta != nil {
+				if r.Meta.Icon != nil && r.Meta.Icon.Type == "name" {
+					icon = r.Meta.Icon.Value
+				}
+				color = r.Meta.Color
+			}
+			hits = append(hits, SearchTile(&types.SearchHit{Name: name, Link: weburl.TAQ(r.ID)}, icon, color))
 		}
 		return hits, err
 	})
@@ -191,7 +228,7 @@ func init() {
 	RegisterSearchKind("agent", "agents.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultAgent.Search(ctx, types.AgentFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, &types.SearchHit{Name: searchName(r.Meta.Short, r.Handle), Link: weburl.Agent(r.ID)})
+			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Meta.Short, r.Handle), Link: weburl.Agent(r.ID)}, r.Meta.Icon, r.Meta.Color))
 		}
 		return hits, err
 	})
@@ -199,7 +236,7 @@ func init() {
 	RegisterSearchKind("chatbot", "chatbots.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultChatbot.Search(ctx, types.ChatbotFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, &types.SearchHit{Name: searchName(r.Name, r.Handle), Link: weburl.Chatbot(r.ID)})
+			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Name, r.Handle), Link: weburl.Chatbot(r.ID)}, r.Icon, r.Color))
 		}
 		return hits, err
 	})
@@ -215,7 +252,11 @@ func init() {
 	RegisterSearchKind("role", "roles.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultRole.Find(ctx, types.RoleFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, &types.SearchHit{Name: searchName(r.Name, r.Handle), Link: weburl.Role(r.ID)})
+			var icon, color string
+			if r.Meta != nil {
+				icon, color = r.Meta.Icon, r.Meta.Color
+			}
+			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Name, r.Handle), Link: weburl.Role(r.ID)}, icon, color))
 		}
 		return hits, err
 	})
@@ -223,7 +264,7 @@ func init() {
 	RegisterSearchKind("policy", "project-policys.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultProjectPolicy.Search(ctx, types.ProjectPolicyFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, &types.SearchHit{Name: r.Title, Link: weburl.ProjectPolicy(r.ProjectID, r.ID)})
+			hits = append(hits, SearchTile(&types.SearchHit{Name: r.Title, Link: weburl.ProjectPolicy(r.ProjectID, r.ID)}, r.Meta.Icon, r.Meta.Color))
 		}
 		return hits, err
 	})
@@ -239,7 +280,7 @@ func init() {
 	RegisterSearchKind("aiSystem", "project-ai-systems.search", systemComponent, func(ctx context.Context, q string, limit uint) (hits []*types.SearchHit, err error) {
 		set, _, err := DefaultProjectAiSystem.Search(ctx, types.ProjectAiSystemFilter{Query: q, Paging: paging(limit)})
 		for _, r := range set {
-			hits = append(hits, &types.SearchHit{Name: searchName(r.Meta.Short, r.Handle), Link: weburl.ProjectAiSystem(r.ProjectID, r.ID)})
+			hits = append(hits, SearchTile(&types.SearchHit{Name: searchName(r.Meta.Short, r.Handle), Link: weburl.ProjectAiSystem(r.ProjectID, r.ID)}, r.Meta.Icon, r.Meta.Color))
 		}
 		return hits, err
 	})

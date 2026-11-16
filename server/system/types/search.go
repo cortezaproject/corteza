@@ -6,6 +6,12 @@ type (
 		Kind string `json:"kind"`
 		Name string `json:"name"`
 		Link string `json:"link"`
+
+		// the tile its resource was given: a preset icon with its colour, or
+		// an image (a URL, or a path under the resource's API); none is empty
+		Icon  string `json:"icon,omitempty"`
+		Color string `json:"color,omitempty"`
+		Image string `json:"image,omitempty"`
 	}
 
 	SearchResult struct {
