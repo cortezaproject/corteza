@@ -14,8 +14,10 @@ import {
   SystemAPIPlugin,
   ToastPlugin,
   applyPageDirection,
+  followTheme,
   getTheme,
   primeVueLocale,
+  resolveTheme,
   setThemes,
 } from '@planetcrust/human-vue'
 import { createPinia } from 'pinia'
@@ -131,10 +133,10 @@ export function setupAndAuthenticate(app) {
         translations: translations,
       })
 
-      // The page is in the language it shows and runs in the system locale's
-      // direction.
+      // The page is in the language it shows, and runs in the user's direction
+      // or else the system locale's.
       document.documentElement.lang = locale
-      applyPageDirection()
+      applyPageDirection($Auth.user.meta.textDirection)
 
       // UI setup (after settings loaded for theme)
       const $Settings = app.config.globalProperties.$Settings
@@ -147,8 +149,10 @@ export function setupAndAuthenticate(app) {
           router.beforeEach(leaveFederationRoutes)
         }
 
+        // The user's theme, or the system's colour scheme followed as it changes
         setThemes($Settings.get('ui.studio.themes'))
-        setupPrimeVue(app, $Auth.user.meta.theme)
+        setupPrimeVue(app, resolveTheme($Auth.user.meta.theme))
+        followTheme($Auth.user.meta.theme)
 
         return true
       })

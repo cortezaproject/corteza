@@ -133,6 +133,13 @@
               <a v-bind="itemProps.action" :href="item.url" :target="item.target || undefined">
                 <span v-if="item.icon" v-bind="itemProps.icon" />
                 <span v-bind="itemProps.label">{{ item.label }}</span>
+                <span
+                  v-if="item.value"
+                  class="ms-auto ps-4 text-xs text-muted-color whitespace-nowrap"
+                  data-profile-item-value
+                >
+                  {{ item.value }}
+                </span>
                 <CCount
                   v-if="item.badge"
                   :value="item.badge"
@@ -162,6 +169,8 @@ import CCount from '../chip/CCount.vue'
 import CAgentSidebarButton from '../agent/CAgentSidebarButton.vue'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
 import { openTint } from '../../utils/resourceKinds'
+import { followTheme, resolveTheme } from '../../composables/useThemeSetting'
+import { applyPageDirection, pageDirection } from '../../plugins/page-direction'
 
 const { onAnchorClick } = useInternalLink()
 
@@ -217,6 +226,7 @@ const onAppMenuClick = () => {
 }
 
 const $Auth = inject('$Auth')
+const $SystemAPI = inject('$SystemAPI')
 const $Settings = inject('$Settings')
 
 const settings = computed(() => {
@@ -328,16 +338,78 @@ const buildVersion = computed(() => {
   return VERSION
 })
 
-const themes = computed(() => [
-  {
-    id: 'light',
-    label: props.labels.lightTheme,
-  },
-  {
-    id: 'dark',
-    label: props.labels.darkTheme,
-  },
-])
+// The user's display settings, each empty while it is the system's
+const currentDirection = ref($Auth.user?.meta?.textDirection || '')
+const currentLanguage = ref($Auth.user?.meta?.languageSetting || '')
+
+const languages = ref([])
+onMounted(() => {
+  $SystemAPI
+    ?.localeList?.()
+    .then(({ set = [] } = {}) => {
+      languages.value = set
+    })
+    .catch(() => {})
+})
+
+const themeLabel = theme => (theme === 'dark' ? props.labels.darkTheme : props.labels.lightTheme)
+const directionLabel = dir => (dir === 'rtl' ? props.labels.rightToLeft : props.labels.leftToRight)
+const languageLabel = tag => {
+  const l = languages.value.find(l => l.tag === tag)
+  if (!l) return tag
+  return l.localizedName === l.name ? l.name : `${l.localizedName} (${l.name})`
+}
+
+// A setting's row shows its value; the system's names what it resolves to.
+const shown = (setting, label) => (setting ? label : `${props.labels.systemSetting} · ${label}`)
+
+// A submenu entry; the one in force carries a check.
+const choice = (label, checked, command) => ({
+  label,
+  icon: checked ? 'pi pi-check' : 'pi pi-fw',
+  command,
+})
+
+const themeItem = computed(() => ({
+  label: props.labels.userSettingsTheme,
+  icon: 'pi pi-palette',
+  value: shown(currentTheme.value, themeLabel(resolveTheme(currentTheme.value))),
+  items: [
+    choice(props.labels.systemSetting, !currentTheme.value, () => changeTheme('')),
+    choice(props.labels.lightTheme, currentTheme.value === 'light', () => changeTheme('light')),
+    choice(props.labels.darkTheme, currentTheme.value === 'dark', () => changeTheme('dark')),
+  ],
+}))
+
+const languageItem = computed(() => ({
+  label: props.labels.userSettingsLanguage,
+  icon: 'pi pi-language',
+  value: shown(
+    currentLanguage.value,
+    languageLabel(currentLanguage.value || $Auth.user?.meta?.preferredLanguage),
+  ),
+  items: [
+    choice(props.labels.systemSetting, !currentLanguage.value, () => changeLanguage('')),
+    ...languages.value.map(l =>
+      choice(languageLabel(l.tag), currentLanguage.value === l.tag, () => changeLanguage(l.tag)),
+    ),
+  ],
+}))
+
+const directionItem = computed(() => ({
+  label: props.labels.userSettingsDirection,
+  icon: 'pi pi-align-left',
+  value: shown(currentDirection.value, directionLabel(pageDirection(currentDirection.value))),
+  items: [
+    choice(props.labels.systemSetting, !currentDirection.value, () => changeDirection('')),
+    choice(props.labels.leftToRight, currentDirection.value === 'ltr', () =>
+      changeDirection('ltr'),
+    ),
+    choice(props.labels.rightToLeft, currentDirection.value === 'rtl', () =>
+      changeDirection('rtl'),
+    ),
+  ],
+}))
 
 const profileMenuItems = computed(() => {
   const items = []
@@ -394,17 +466,10 @@ const profileMenuItems = computed(() => {
   }
 
   if (!settings.value?.hideThemeSelector) {
-    items.push({
-      label: props.labels.userSettingsTheme,
-      items: themes.value.map(theme => ({
-        label: theme.label,
-        disabled: currentTheme.value === theme.id,
-        icon: `pi pi-${theme.id === 'light' ? 'sun' : 'moon'}`,
-        command: () => changeTheme(theme.id),
-      })),
-      icon: 'pi pi-palette',
-    })
+    items.push(themeItem.value)
   }
+
+  items.push(languageItem.value, directionItem.value)
 
   if (props.customProfileItems.length) {
     items.push({ separator: true })
@@ -449,15 +514,28 @@ const toggleProfileMenu = event => {
   profileMenu.value.toggle(event)
 }
 
-const $SystemAPI = inject('$SystemAPI')
-
-import { useTheme } from '../../composables/useTheme'
+// Saves only the settings named, so the rest of the meta stays as stored.
+const saveMeta = meta => $SystemAPI.userUpdate({ ...$Auth.user, meta })
 
 const changeTheme = theme => {
   $Auth.user.meta.theme = theme
   currentTheme.value = theme
-  useTheme(theme)
-  $SystemAPI.userUpdate($Auth.user)
+  followTheme(theme)
+  saveMeta({ theme })
+}
+
+const changeDirection = dir => {
+  $Auth.user.meta.textDirection = dir
+  currentDirection.value = dir
+  applyPageDirection(dir)
+  saveMeta({ textDirection: dir })
+}
+
+// The translations load at start, so a new language takes a reload.
+const changeLanguage = lang => {
+  saveMeta({ preferredLanguage: lang })
+    .then(() => window.location.reload())
+    .catch(() => {})
 }
 
 const logout = () => {

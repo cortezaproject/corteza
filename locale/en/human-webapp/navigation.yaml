@@ -106,11 +106,17 @@ themes:
   labels:
     dark: Dark
     light: Light
+textDirections:
+  leftToRight: Left to right
+  rightToLeft: Right to left
 userSettings:
   changePassword: Change password
+  language: Language
   logout: Logout
   profile: Profile
   reminders: Reminders
+  system: System
+  textDirection: Text direction
   theme: Theme
   version: 'Version:'
 viewPage: View Page

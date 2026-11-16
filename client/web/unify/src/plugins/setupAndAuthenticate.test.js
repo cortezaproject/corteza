@@ -18,6 +18,7 @@ const stubs = vi.hoisted(() => ({
   loadClientScripts: vi.fn(() => Promise.resolve([])),
   registerServerScripts: vi.fn(),
   applyPageDirection: vi.fn(),
+  followTheme: vi.fn(),
   // Reset per test; the signed-in user's language drives both the i18n bundle
   // and PrimeVue's date format.
   userMeta: {},
@@ -81,6 +82,8 @@ vi.mock('@planetcrust/human-vue', () => {
     getTheme: () => ({}),
     setThemes: () => {},
     applyPageDirection: stubs.applyPageDirection,
+    followTheme: stubs.followTheme,
+    resolveTheme: setting => (setting === 'dark' ? 'dark' : 'resolved-system'),
     // Echoes the language it was handed so the assertion below can prove the
     // user's locale actually reaches the PrimeVue config rather than a default.
     primeVueLocale: lang => ({ dateFormat: `format-for-${lang}` }),
@@ -184,15 +187,35 @@ describe('setupAndAuthenticate', () => {
     expect(stubs.localeGet).toHaveBeenCalledWith({ lang: 'sl', application: 'human-webapp' })
   })
 
-  it('sets the page language from the profile and its direction from the system', async () => {
+  it("sets the page language from the profile and its direction from the system's", async () => {
     stubs.userMeta.preferredLanguage = 'sl'
     stubs.handle.mockResolvedValue()
-    stubs.applyPageDirection.mockClear()
 
     await setupAndAuthenticate(fakeApp())
 
     expect(document.documentElement.lang).toBe('sl')
-    expect(stubs.applyPageDirection).toHaveBeenCalledWith()
+    expect(stubs.applyPageDirection).toHaveBeenCalledWith(undefined)
+  })
+
+  it("runs in the user's own direction when they picked one", async () => {
+    stubs.userMeta.textDirection = 'rtl'
+    stubs.handle.mockResolvedValue()
+
+    await setupAndAuthenticate(fakeApp())
+
+    expect(stubs.applyPageDirection).toHaveBeenCalledWith('rtl')
+  })
+
+  it("draws the user's theme, and follows the system's when they picked none", async () => {
+    stubs.handle.mockResolvedValue()
+    const app = fakeApp()
+    await setupAndAuthenticate(app)
+
+    expect(stubs.followTheme).toHaveBeenCalledWith(undefined)
+
+    stubs.userMeta.theme = 'dark'
+    await setupAndAuthenticate(fakeApp())
+    expect(stubs.followTheme).toHaveBeenLastCalledWith('dark')
   })
 
   it('falls back to English translations when the profile has no language', async () => {

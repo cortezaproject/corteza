@@ -11,13 +11,18 @@ interface PartialUser extends Partial<
 }
 
 interface UserMeta {
+  // The language in force, and the one the user picked (empty: the browser's)
   preferredLanguage?: string
+  languageSetting?: string
   securityPolicy?: SecurityPolicy
   avatarID?: string
   avatarKind?: string
   avatarColor?: string
   avatarBgColor?: string
+  // light or dark, or empty for the system's colour scheme
   theme?: string
+  // ltr or rtl, or empty for the system locale's direction
+  textDirection?: string
   homeApplicationID?: string
   onboarding?: UserOnboarding
 }

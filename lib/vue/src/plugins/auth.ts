@@ -53,7 +53,9 @@ interface ImpersonatedProfile {
   handle?: string
   avatarID?: string
   preferred_language?: string
+  language_setting?: string
   theme?: string
+  text_direction?: string
   home_application_id?: string
 }
 
@@ -82,8 +84,10 @@ interface OAuth2TokenResponse {
   handle?: string
   email?: string
   preferred_language?: string
+  language_setting?: string
   avatarID?: string
   theme?: string
+  text_direction?: string
 }
 
 interface AuthCtor {
@@ -504,8 +508,10 @@ export class Auth {
             userID: profile.sub,
             meta: {
               preferredLanguage: profile.preferred_language || 'en',
+              languageSetting: profile.language_setting || '',
               avatarID: profile.avatarID,
               theme: profile.theme,
+              textDirection: profile.text_direction || '',
               homeApplicationID: profile.home_application_id,
             },
             ...profile,
@@ -738,8 +744,10 @@ export class Auth {
       userID: oa2tkn.sub,
       meta: {
         preferredLanguage: oa2tkn.preferred_language || 'en',
+        languageSetting: oa2tkn.language_setting || '',
         avatarID: oa2tkn.avatarID,
         theme: oa2tkn.theme,
+        textDirection: oa2tkn.text_direction || '',
         homeApplicationID: oa2tkn.home_application_id,
       },
       ...oa2tkn,

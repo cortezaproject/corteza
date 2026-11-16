@@ -1,0 +1,173 @@
+import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { createRouter, createMemoryHistory } from 'vue-router'
+import PrimeVue from 'primevue/config'
+
+const theme = vi.hoisted(() => ({ followTheme: vi.fn() }))
+vi.mock('../../composables/useThemeSetting', () => ({
+  followTheme: theme.followTheme,
+  resolveTheme: (s?: string) => (s === 'dark' ? 'dark' : 'light'),
+}))
+
+const { default: CTopbar } = await import('./CTopbar.vue')
+
+// Theme, Language and Text direction each sit in a submenu of the profile
+// menu: the row shows the value in force, System names what it resolves to,
+// the choice in force carries a check, and picking one saves only that setting.
+
+beforeAll(() => {
+  window.matchMedia = (q: string) =>
+    ({
+      matches: false,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    }) as unknown as MediaQueryList
+  vi.stubGlobal('VERSION', '2026.9.0-test')
+})
+
+afterEach(() => {
+  document.body.innerHTML = ''
+  document.documentElement.removeAttribute('dir')
+})
+
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }],
+})
+
+async function mountTopbar(meta: Record<string, string>) {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const userUpdate = vi.fn(() => Promise.resolve({}))
+
+  const wrapper = mount(CTopbar, {
+    attachTo: document.body,
+    props: {
+      settings: { hideAgentSidebar: true, hideNotifications: true },
+      labels: {
+        userSettingsProfile: 'Profile',
+        userSettingsChangePassword: 'Change password',
+        userSettingsLogout: 'Logout',
+        userSettingsTheme: 'Theme',
+        userSettingsLanguage: 'Language',
+        userSettingsDirection: 'Text direction',
+        systemSetting: 'System',
+        lightTheme: 'Light',
+        darkTheme: 'Dark',
+        leftToRight: 'Left to right',
+        rightToLeft: 'Right to left',
+        version: 'Version:',
+      },
+    },
+    global: {
+      plugins: [pinia, router, PrimeVue],
+      provide: {
+        $SystemAPI: {
+          baseURL: '',
+          userUpdate,
+          localeList: () =>
+            Promise.resolve({
+              set: [
+                { tag: 'en', name: 'English', localizedName: 'English' },
+                { tag: 'sl', name: 'slovenščina', localizedName: 'Slovenian' },
+              ],
+            }),
+        },
+        $Settings: { get: (_k: string, d?: unknown) => d },
+        $Auth: {
+          user: {
+            userID: '1',
+            email: 'agent@local.dev',
+            name: 'Dev Agent',
+            meta: { preferredLanguage: 'en', ...meta },
+          },
+          authURL: 'https://auth.example',
+          logout: vi.fn(),
+        },
+      },
+    },
+  })
+  await flushPromises()
+  await wrapper.find('[data-test-id="dropdown-profile"]').trigger('click')
+  await flushPromises()
+  return { wrapper, userUpdate }
+}
+
+const row = (label: string) =>
+  Array.from(document.body.querySelectorAll('[data-pc-section="itemlink"]')).find(
+    a => a.querySelector('[data-pc-section="itemlabel"]')?.textContent?.trim() === label,
+  ) as HTMLElement
+
+const value = (label: string) =>
+  row(label)?.querySelector('[data-profile-item-value]')?.textContent?.trim()
+
+async function open(label: string) {
+  row(label).click()
+  await flushPromises()
+}
+
+const checked = (label: string) => !!row(label)?.querySelector('.pi-check')
+
+describe('CTopbar display settings', () => {
+  it("shows each setting's value on its row, System naming what it resolves to", async () => {
+    const { wrapper } = await mountTopbar({ theme: 'dark', languageSetting: '', textDirection: '' })
+    expect(value('Theme')).toBe('Dark')
+    expect(value('Language')).toBe('System · English')
+    expect(value('Text direction')).toBe('System · Left to right')
+    wrapper.unmount()
+  })
+
+  it('checks the choice in force', async () => {
+    const { wrapper } = await mountTopbar({ theme: '', textDirection: 'rtl' })
+    await open('Text direction')
+    expect(checked('Right to left')).toBe(true)
+    expect(checked('Left to right')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('applies a picked direction at once and saves only it', async () => {
+    const { wrapper, userUpdate } = await mountTopbar({ textDirection: '' })
+    await open('Text direction')
+    row('Right to left').click()
+    await flushPromises()
+
+    expect(document.documentElement.dir).toBe('rtl')
+    expect(userUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ userID: '1', meta: { textDirection: 'rtl' } }),
+    )
+    wrapper.unmount()
+  })
+
+  it("puts the theme back to the system's and saves only it", async () => {
+    const { wrapper, userUpdate } = await mountTopbar({ theme: 'dark' })
+    await open('Theme')
+    row('System').click()
+    await flushPromises()
+
+    expect(theme.followTheme).toHaveBeenLastCalledWith('')
+    expect(userUpdate).toHaveBeenCalledWith(expect.objectContaining({ meta: { theme: '' } }))
+    wrapper.unmount()
+  })
+
+  it('lists the languages on offer, and saves a picked one before reloading', async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    const { wrapper, userUpdate } = await mountTopbar({ languageSetting: 'en' })
+    await open('Language')
+    expect(checked('English')).toBe(true)
+    row('Slovenian (slovenščina)').click()
+    await flushPromises()
+
+    expect(userUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ meta: { preferredLanguage: 'sl' } }),
+    )
+    expect(reload).toHaveBeenCalled()
+    vi.unstubAllGlobals()
+    vi.stubGlobal('VERSION', '2026.9.0-test')
+    wrapper.unmount()
+  })
+})

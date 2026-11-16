@@ -104,6 +104,7 @@ export {
   useIsDark,
   useTheme,
 } from './composables/useTheme'
+export { followTheme, resolveTheme } from './composables/useThemeSetting'
 export { brandLogoUrl, useBrandLogo, useOsColorScheme } from './composables/useBrandLogo'
 export { useDeferredBusy } from './composables/useDeferredBusy'
 export { useHeldLoading } from './composables/useHeldLoading'

@@ -38,6 +38,11 @@
             userSettingsTheme: $t('navigation.userSettings.theme'),
             lightTheme: $t('navigation.themes.labels.light'),
             darkTheme: $t('navigation.themes.labels.dark'),
+            userSettingsLanguage: $t('navigation.userSettings.language'),
+            userSettingsDirection: $t('navigation.userSettings.textDirection'),
+            systemSetting: $t('navigation.userSettings.system'),
+            leftToRight: $t('navigation.textDirections.leftToRight'),
+            rightToLeft: $t('navigation.textDirections.rightToLeft'),
           }"
           :custom-profile-items="customProfileItems"
           @app-menu-click="rightSidebarStore.open('app-list')"
