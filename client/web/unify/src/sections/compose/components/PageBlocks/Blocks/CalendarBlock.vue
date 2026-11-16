@@ -62,16 +62,43 @@
 
       <div
         v-if="legend.length > 1"
-        class="flex flex-wrap gap-1.5 px-3 pb-2"
+        class="flex flex-wrap items-center gap-1.5 px-3 pb-2"
         :aria-label="$t('block.calendar.legend')"
-        role="list"
+        role="group"
         data-test-id="calendar-legend"
       >
-        <CTypeChip v-for="item in legend" :key="item.key" role="listitem">
-          <i v-if="item.icon" :class="item.icon" class="text-xs" :style="{ color: item.color }" />
-          <span v-else class="w-2 h-2 rounded-sm shrink-0" :style="{ background: item.color }" />
+        <button
+          v-for="item in legend"
+          :key="item.key"
+          type="button"
+          class="group calendar-legend-chip"
+          :class="{ 'calendar-legend-chip-on': shownFeeds.has(item.index) }"
+          :aria-pressed="shownFeeds.has(item.index)"
+          :title="$t('block.calendar.legendFilter')"
+          :data-test-id="`calendar-legend-${item.index}`"
+          @click="toggleFeed(item.index)"
+          @mouseenter="hoveredFeed = item.index"
+          @mouseleave="hoveredFeed = null"
+          @focus="hoveredFeed = item.index"
+          @blur="hoveredFeed = null"
+        >
+          <CIconTile v-if="item.icon" :icon="item.icon" :hue="item.hue" size="xs" lift />
+          <span
+            v-else
+            class="w-2 h-2 mx-1.5 rounded-sm shrink-0"
+            :style="{ background: item.color }"
+          />
           {{ item.label }}
-        </CTypeChip>
+        </button>
+        <button
+          v-if="shownFeeds.size"
+          type="button"
+          class="calendar-legend-reset"
+          data-test-id="calendar-legend-all"
+          @click="shownFeeds = new Set()"
+        >
+          {{ $t('block.calendar.showAll') }}
+        </button>
       </div>
 
       <div class="flex-1 min-h-0 overflow-hidden relative">
@@ -95,9 +122,8 @@
               <span class="calendar-event-when">
                 <i
                   v-if="arg.event.extendedProps.icon"
-                  :class="arg.event.extendedProps.icon"
+                  :class="[arg.event.extendedProps.icon, hueText(arg.event.extendedProps.hue)]"
                   class="calendar-event-icon"
-                  :style="{ color: arg.event.extendedProps.feedColor }"
                 />
                 <span
                   v-else-if="arg.event.extendedProps.point"
@@ -124,6 +150,7 @@ import { useI18n } from 'vue-i18n'
 import {
   components,
   localeFirstDayOfWeek,
+  hue as hueOf,
   useIsDark,
   useModuleStore,
   useRecordStore,
@@ -141,7 +168,7 @@ import '@fullcalendar/vue3/themes/forma/theme.css'
 import { evaluatePrefilter, usesRecordVariables } from '../../../lib/record-filter'
 import { feedIdentity } from '../../../lib/calendar-feed-identity'
 
-const { CLoadingState, CSegmented, CTypeChip } = components
+const { CIconTile, CLoadingState, CSegmented } = components
 
 // Below this width a month or week grid has no room for titles, so the block
 // shows the agenda instead.
@@ -224,12 +251,34 @@ const identities = computed(() =>
 const legend = computed(() =>
   (options.value.feeds || []).map((feed, i) => ({
     key: `${i}-${feed.options?.moduleID || feed.resource}`,
+    index: i,
     ...identities.value[i],
     label: isReminderFeed(feed)
       ? t('block.calendar.reminderFeed.optionLabel')
       : feedModule(feed)?.name || t('block.calendar.label'),
   })),
 )
+
+// The feeds the viewer picked in the legend, for this visit; none picked shows
+// every feed. The hovered (or focused) chip's feed stays bright and the rest dim.
+const shownFeeds = ref(new Set())
+const hoveredFeed = ref(null)
+
+function toggleFeed(index) {
+  const next = new Set(shownFeeds.value)
+  if (next.has(index)) next.delete(index)
+  else next.add(index)
+  shownFeeds.value = next
+}
+
+const shownEvents = computed(() =>
+  shownFeeds.value.size
+    ? events.value.filter(e => shownFeeds.value.has(e.extendedProps?.feedIndex))
+    : events.value,
+)
+
+// The glyph on an event takes its tile's hue, as the console colours an icon.
+const hueText = name => (name ? hueOf(name).text : '')
 
 // The record page an event opens, if there is one: a reminder opens nothing,
 // nor does a record of a module without a record page.
@@ -241,8 +290,10 @@ function recordPageFor({ moduleID, recordID } = {}) {
 // The theme tints each event from its colour; the content also draws the
 // feed's icon, and an event looks clickable only when a click opens something.
 const displayEvents = computed(() =>
-  events.value.map(e => {
-    const { icon, color } = identities.value[e.extendedProps?.feedIndex] || { color: e.color }
+  shownEvents.value.map(e => {
+    const { icon, hue, color } = identities.value[e.extendedProps?.feedIndex] || {
+      color: e.color,
+    }
     const clickable = !!recordPageFor(e.extendedProps)
     return {
       ...e,
@@ -252,6 +303,7 @@ const displayEvents = computed(() =>
         ...e.extendedProps,
         feedColor: color,
         icon,
+        hue,
         clickable,
         point: (e.className || []).includes('event-point'),
       },
@@ -265,6 +317,14 @@ const dateLocale = computed(
 )
 
 const firstDay = computed(() => localeFirstDayOfWeek(dateLocale.value))
+
+// A new function per hovered feed, so the calendar redraws its events when the
+// hover moves.
+const dimmedClass = computed(() => {
+  const hovered = hoveredFeed.value
+  return ({ event }) =>
+    hovered !== null && event.extendedProps?.feedIndex !== hovered ? 'calendar-event-dimmed' : ''
+})
 
 const calendarOptions = computed(() => ({
   plugins: [formaTheme, dayGridPlugin, timeGridPlugin, listPlugin],
@@ -292,12 +352,13 @@ const calendarOptions = computed(() => ({
   expandRows: true,
   datesSet: onDatesSet,
   eventClick: handleEventClick,
+  eventClass: dimmedClass.value,
 }))
 
 // The records of one module among the events on screen, earliest first and
 // each once, for the opened record's previous/next arrows.
 function navigationIDs(moduleID) {
-  const shown = events.value
+  const shown = shownEvents.value
     .filter(e => e.extendedProps?.moduleID === moduleID && e.extendedProps?.recordID)
     .sort(
       (a, b) =>
@@ -664,6 +725,43 @@ const offRefetch = $eventBus?.on('refetch-records', refresh)
 }
 
 .calendar-event-clickable {
+  cursor: pointer;
+}
+
+.calendar-container .calendar-event-dimmed {
+  opacity: 0.3;
+}
+
+.calendar-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.5rem 0.125rem 0.125rem;
+  font-size: 0.75rem;
+  color: var(--p-text-color);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.calendar-legend-chip:hover {
+  border-color: var(--p-text-muted-color);
+}
+
+.calendar-legend-chip:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 1px;
+}
+
+.calendar-legend-chip-on {
+  border-color: var(--p-text-color);
+  box-shadow: inset 0 0 0 1px var(--p-text-color);
+}
+
+.calendar-legend-reset {
+  padding: 0.125rem 0.375rem;
+  font-size: 0.75rem;
+  color: var(--p-primary-color);
   cursor: pointer;
 }
 

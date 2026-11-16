@@ -169,6 +169,7 @@ calendar:
   hideToday: Hide today button
   label: Calendar
   legend: What each colour on the calendar stands for
+  legendFilter: Show only these events; pick more to add them
   nextPeriod: Show the next period
   previousPeriod: Show the previous period
   recordFeed:
@@ -186,6 +187,7 @@ calendar:
     titlePlaceholder: Field used as event title
   reminderFeed:
     optionLabel: Reminders
+  showAll: Show all events
   source:
     label: Source
   today: Today

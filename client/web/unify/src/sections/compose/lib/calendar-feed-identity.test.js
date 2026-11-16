@@ -18,6 +18,7 @@ describe('calendar feed identity', () => {
     expect(sourceOffer(record(), m)).toBe('full')
     expect(feedIdentity(record({ colorSource: 'module' }), m)).toEqual({
       icon: 'pi pi-users',
+      hue: 'blue',
       color: 'var(--p-blue-500)',
     })
   })
@@ -27,6 +28,7 @@ describe('calendar feed identity', () => {
     expect(sourceOffer(record(), m)).toBe('icon')
     expect(feedIdentity(record({ colorSource: 'module' }), m)).toEqual({
       icon: 'pi pi-flag',
+      hue: 'indigo',
       color: custom,
     })
   })
@@ -34,7 +36,11 @@ describe('calendar feed identity', () => {
   it('offers nothing to follow for a module with neither, and draws the custom colour', () => {
     const m = module({})
     expect(sourceOffer(record(), m)).toBe('')
-    expect(feedIdentity(record({ colorSource: 'module' }), m)).toEqual({ icon: '', color: custom })
+    expect(feedIdentity(record({ colorSource: 'module' }), m)).toEqual({
+      icon: '',
+      hue: '',
+      color: custom,
+    })
   })
 
   it('ignores an icon or colour outside the console lists', () => {
@@ -45,13 +51,15 @@ describe('calendar feed identity', () => {
     expect(sourceOffer(reminder(), null)).toBe('full')
     expect(feedIdentity(reminder({ colorSource: 'module' }), null)).toEqual({
       icon: 'pi pi-clock',
+      hue: 'amber',
       color: 'var(--p-amber-500)',
     })
   })
 
   it('draws a custom-colour feed in its colour with no icon, whatever the module has', () => {
     const m = module({ icon: 'pi pi-users', color: 'blue' })
-    expect(feedIdentity(record({ colorSource: 'custom' }), m)).toEqual({ icon: '', color: custom })
-    expect(feedIdentity(record(), m)).toEqual({ icon: '', color: custom })
+    const plain = { icon: '', hue: '', color: custom }
+    expect(feedIdentity(record({ colorSource: 'custom' }), m)).toEqual(plain)
+    expect(feedIdentity(record(), m)).toEqual(plain)
   })
 })

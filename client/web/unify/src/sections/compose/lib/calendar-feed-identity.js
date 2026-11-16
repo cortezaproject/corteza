@@ -33,11 +33,17 @@ export function sourceOffer(feed, module) {
   return ''
 }
 
-// The icon and colour the calendar draws the feed's events and legend chip in.
+// What the calendar draws for a feed: its icon, the hue of that icon's tile
+// (the module's own colour, else a module's kind colour, as the console draws an
+// item tile), and the colour of its events (the module's own, else the feed's).
 export function feedIdentity(feed, module) {
   const custom = compose.PageBlockCalendar.makeColors(feed?.options?.color).color
-  if (feed?.options?.colorSource !== 'module') return { icon: '', color: custom }
+  if (feed?.options?.colorSource !== 'module') return { icon: '', hue: '', color: custom }
 
   const { icon, hue } = sourceIdentity(feed, module)
-  return { icon, color: hue ? hueColor(hue) : custom }
+  return {
+    icon,
+    hue: icon ? hue || RESOURCE_KINDS['compose:module'].hue : '',
+    color: hue ? hueColor(hue) : custom,
+  }
 }

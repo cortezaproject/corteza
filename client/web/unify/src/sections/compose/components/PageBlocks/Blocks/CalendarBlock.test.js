@@ -28,7 +28,11 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 vi.mock('@planetcrust/human-vue', () => ({
   // The icon list and kinds the feed identity reads, as far as these tests use them.
   ITEM_ICONS: ['pi pi-users', 'pi pi-flag'],
-  RESOURCE_KINDS: { 'system:reminder': { icon: 'pi pi-clock', hue: 'amber' } },
+  RESOURCE_KINDS: {
+    'system:reminder': { icon: 'pi pi-clock', hue: 'amber' },
+    'compose:module': { icon: 'pi pi-database', hue: 'indigo' },
+  },
+  hue: name => ({ text: `text-${name}-600` }),
   isHue: name => ['blue', 'amber', 'indigo'].includes(name),
   useModuleStore: () => ({ getByID: id => modules[id] || null, findByID: vi.fn() }),
   usePageStore: () => ({ set: pages }),
@@ -38,7 +42,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   components: {
     CLoadingState: { name: 'CLoadingState', template: '<div />' },
     CSegmented: { name: 'CSegmented', props: ['options', 'modelValue'], template: '<div />' },
-    CTypeChip: { name: 'CTypeChip', template: '<span><slot /></span>' },
+    CIconTile: { name: 'CIconTile', props: ['icon', 'hue', 'size', 'lift'], template: '<span />' },
   },
 }))
 
@@ -221,7 +225,7 @@ describe('CalendarBlock legend', () => {
         { resource: 'system:reminder', options: { color: '#10B981' } },
       ],
     })
-    const chips = w.findAll('[data-test-id="calendar-legend"] > span')
+    const chips = w.findAll('[data-test-id^="calendar-legend-"]:not([data-test-id$="-all"])')
     expect(chips.map(c => c.text())).toEqual([
       'Meetings',
       'Deadlines',
@@ -306,7 +310,11 @@ describe('CalendarBlock feed identity on events', () => {
       extendedProps: { icon: 'pi pi-users' },
     })
     expect(call).toMatchObject({ color: 'rgba(16,185,129,1)', extendedProps: { icon: '' } })
-    expect(w.find('[data-test-id="calendar-legend"] i.pi-users').exists()).toBe(true)
+    expect(w.findComponent({ name: 'CIconTile' }).props()).toMatchObject({
+      icon: 'pi pi-users',
+      hue: 'blue',
+    })
+    expect(sync.extendedProps.hue).toBe('blue')
   })
 })
 
@@ -335,5 +343,82 @@ describe('CalendarBlock clickable events', () => {
     push.mockClear()
     clickEvent({}, { moduleID: '399' })
     expect(push).not.toHaveBeenCalled()
+  })
+})
+
+describe('CalendarBlock legend filter', () => {
+  const feeds = [
+    { resource: 'compose:record', options: { moduleID: '301', color: '#3B82F6' } },
+    { resource: 'compose:record', options: { moduleID: '302', color: '#E56B5B' } },
+    { resource: 'system:reminder', options: { color: '#10B981' } },
+  ]
+  const ev = (id, feedIndex, extra = {}) => ({
+    id,
+    title: id,
+    start: `2026-11-1${id}`,
+    extendedProps: { feedIndex, ...extra },
+  })
+
+  async function mounted() {
+    const w = mountBlock({ feeds })
+    w.vm.events = [ev('1', 0), ev('2', 1), ev('3', 2), ev('4', 0)]
+    await nextTick()
+    return w
+  }
+  const shown = w =>
+    w
+      .findComponent({ name: 'FullCalendar' })
+      .props('options')
+      .events.map(e => e.id)
+  const chip = (w, i) => w.find(`[data-test-id="calendar-legend-${i}"]`)
+
+  it('shows only the picked feeds, adds more, and shows all again', async () => {
+    const w = await mounted()
+    expect(shown(w)).toEqual(['1', '2', '3', '4'])
+
+    await chip(w, 0).trigger('click')
+    expect(shown(w)).toEqual(['1', '4'])
+    expect(chip(w, 0).attributes('aria-pressed')).toBe('true')
+
+    await chip(w, 2).trigger('click')
+    expect(shown(w)).toEqual(['1', '3', '4'])
+
+    await chip(w, 0).trigger('click')
+    expect(shown(w)).toEqual(['3'])
+
+    await w.find('[data-test-id="calendar-legend-all"]').trigger('click')
+    expect(shown(w)).toEqual(['1', '2', '3', '4'])
+    expect(w.find('[data-test-id="calendar-legend-all"]').exists()).toBe(false)
+  })
+
+  it("dims the other feeds' events while a chip is hovered", async () => {
+    const w = await mounted()
+    const dim = id =>
+      w
+        .findComponent({ name: 'FullCalendar' })
+        .props('options')
+        .eventClass({ event: { extendedProps: { feedIndex: id } } })
+
+    expect(dim(0)).toBe('')
+    await chip(w, 1).trigger('mouseenter')
+    expect([dim(0), dim(1), dim(2)]).toEqual(['calendar-event-dimmed', '', 'calendar-event-dimmed'])
+    await chip(w, 1).trigger('mouseleave')
+    expect(dim(0)).toBe('')
+  })
+
+  it('steps the opened record through the shown events only', async () => {
+    pages.splice(0, pages.length, { pageID: '501', moduleID: '301' })
+    setNavigationIDs.mockClear()
+    const w = mountBlock({ feeds })
+    w.vm.events = [
+      ev('1', 0, { moduleID: '301', recordID: '401' }),
+      ev('2', 1, { moduleID: '301', recordID: '402' }),
+    ]
+    await nextTick()
+    await chip(w, 0).trigger('click')
+    w.findComponent({ name: 'FullCalendar' })
+      .props('options')
+      .eventClick({ event: { extendedProps: { moduleID: '301', recordID: '401' } } })
+    expect(setNavigationIDs).toHaveBeenCalledWith(['401'])
   })
 })
