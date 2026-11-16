@@ -40,7 +40,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   time, text) under day lines, and `CChatComposer` on one line (`inline`).
   Messages one person writes within five minutes of each other, on one day,
   read as a run: the first names them, the rest are text only, with their
-  time at the end of the row on hover. The person's own messages offer Edit
+  time at the end of the row on hover. A row lights up under the pointer,
+  on the drawer's surface and the page's ground alike. The person's own messages offer Edit
   and Delete in a small bar at the row's top end, on hover or keyboard
   focus: Edit turns the text into a box in place (Enter saves, Esc
   cancels), ↑ in an empty message box edits their last message, and Delete

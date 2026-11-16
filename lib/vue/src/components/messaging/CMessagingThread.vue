@@ -116,11 +116,11 @@
             <!-- A run of one person's messages names them once; the ones
                  after it show their time at the end of the row on hover -->
             <div
-              class="group relative flex items-start gap-2.5 rounded-border px-1.5 hover:bg-emphasis"
+              class="message-row group relative flex items-start gap-2.5 rounded-border px-1.5"
               :class="[
                 row.grouped ? 'py-0.5' : 'pt-1.5 pb-0.5 mt-1.5',
                 row.pending ? 'opacity-60' : '',
-                editingID === row.key ? 'bg-emphasis' : '',
+                editingID === row.key || deletingID === row.key ? 'is-active' : '',
               ]"
               :data-grouped="row.grouped || undefined"
               :data-message-id="row.key"
@@ -224,6 +224,7 @@
               <time
                 v-if="row.grouped"
                 class="shrink-0 self-center text-caption opacity-0 group-hover:opacity-100"
+                :class="row.canChange ? 'me-20' : ''"
                 :datetime="row.createdAt"
               >
                 {{ row.time }}
@@ -655,6 +656,14 @@ watch(
 }
 .message-body :deep(p + p) {
   margin-top: 0.25rem;
+}
+/* A row lights up under the pointer, while it is being edited or its delete
+   is being asked: a wash of the text colour, which reads on the drawer's
+   surface and on the page's ground alike, in either theme. */
+.message-row:hover,
+.message-row:has(:focus-visible),
+.message-row.is-active {
+  background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
 }
 /* An edited message's mark follows its last line. */
 .message-body.is-edited,
