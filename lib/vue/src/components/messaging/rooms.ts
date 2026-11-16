@@ -1,0 +1,66 @@
+import { userDisplayName } from '../../utils/avatars'
+
+type FindUser = (_userID: string) => any
+
+// The most other people a private conversation holds, beside the person
+// starting it.
+export const DIRECT_MAX_OTHERS = 7
+
+export const isDirect = (room: any): boolean => room?.kind === 'direct'
+
+// Everyone in a room but the person looking at it.
+export function otherMemberIDs(room: any, me: string): string[] {
+  return (room?.members || [])
+    .map((m: any) => String(m.userID))
+    .filter((id: string) => id && id !== String(me))
+}
+
+// What a conversation is called: a room by its name, a private conversation
+// by the people in it other than the reader.
+export function roomTitle(room: any, me: string, findUser: FindUser, alone = ''): string {
+  if (!room) return ''
+  if (!isDirect(room)) return room.name || ''
+  const names = otherMemberIDs(room, me)
+    .map(id => userDisplayName(findUser(id)))
+    .filter(Boolean)
+  return names.join(', ') || alone
+}
+
+// A message's rich text as one line of plain text, for the list.
+export function messagePreview(message: any): string {
+  const spaced = String(message?.body || '').replace(
+    /<\/(p|div|li|h\d|blockquote)>|<br\s*\/?>/gi,
+    ' ',
+  )
+  const text =
+    typeof DOMParser === 'undefined'
+      ? spaced.replace(/<[^>]*>/g, '')
+      : new DOMParser().parseFromString(spaced, 'text/html').body.textContent || ''
+  return text.replace(/\s+/g, ' ').trim()
+}
+
+const escapeHTML = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+// What was typed in the box as the rich text a message is stored as: a
+// paragraph per blank-line break, a line break per line.
+export function textToHTML(text: string): string {
+  return text
+    .trim()
+    .split(/\n{2,}/)
+    .map(p => `<p>${escapeHTML(p).replace(/\n/g, '<br>')}</p>`)
+    .join('')
+}
+
+// The day a message was written, as the calendar day of the reader.
+export function dayKey(iso?: string): string {
+  return iso ? new Date(iso).toDateString() : ''
+}
+
+// Today, yesterday, or neither.
+export function dayOf(iso?: string, now = new Date()): 'today' | 'yesterday' | 'earlier' {
+  const day = dayKey(iso)
+  if (!day || day === now.toDateString()) return 'today'
+  if (day === new Date(now.getTime() - 86400000).toDateString()) return 'yesterday'
+  return 'earlier'
+}

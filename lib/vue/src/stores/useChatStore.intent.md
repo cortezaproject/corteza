@@ -1,0 +1,66 @@
+---
+kind: file
+covers: useChatStore.ts
+owner: fe
+depends-on: []
+touched-by:
+  - client/web/unify/src/App.vue
+  - lib/vue/src/components/messaging/CMessagingThread.vue
+  - lib/vue/src/components/messaging/CMessagingRooms.vue
+tests:
+  - lib/vue/src/stores/useChatStore.test.ts
+---
+
+# useChatStore
+
+## Intention
+
+Messaging between people, as one tab holds it: the rooms and private
+conversations the person is in, the messages of the ones opened, what is
+unread, and the conversation the drawer and the Messaging page both show.
+
+## State owned
+
+`rooms` (each as the server's view of it for this person: members, `unread`,
+`lastReadSeq`, `lastMessage`, what they may do), `loaded` / `loading`,
+`threads` (per room: messages oldest first, the cursor to the page before,
+`loading` / `loaded` / `failed`), `activeRoomID`. Derived: `sortedRooms`
+(most recently written first, an unwritten one by when it was started),
+`activeRoom`, `unread` (the sum over the rooms).
+
+## API surface consumed
+
+System API: `chatRoomList`, `chatRoomRead`, `chatRoomCreate`,
+`chatRoomUpdate`, `chatMemberAdd`, `chatMemberRemove`, `chatMessageList`
+(50 a page, `pageCursor` for the page before), `chatMessageCreate`,
+`chatRead`. Realtime: `chatMessage`, `chatRoom`, `chatRead`, handed in by the
+shell through `handleRealtime`.
+
+## Consumers
+
+The shell (reads the rooms once Messaging opens, routes realtime messages,
+calls `resync` on every reconnect), `components/messaging/*`, the Messaging
+section.
+
+## Invariants
+
+- A message is held once per room, in `seq` order; one still being sent, or
+  that failed to send, stays last.
+- `post` shows the message at once as pending and replaces it with the
+  server's answer; the realtime echo of the person's own message is not added
+  while one of theirs is pending. A failure leaves it marked `failed` and
+  rethrows.
+- A room's last-message markers only move forward. The person's own message
+  reads the room to that point.
+- `watch(roomID)` says a screen shows the room, until the function it
+  returns is called: while one does and the tab is visible, an arriving
+  message is marked read (`chatRead`); otherwise it adds to `unread`.
+  `markRead` is a no-op when nothing is unread, and a failed one is put right
+  by the next room list.
+- A realtime message that skips a `seq` re-reads the room's latest page. One
+  for a room not held, and every `chatRoom`, re-reads that room; a room that
+  can no longer be read is dropped, with its messages, and stops being the
+  active one.
+- `resync` does nothing before the rooms were first read; after, it re-reads
+  the rooms and the latest page of every thread opened.
+- Nothing is persisted: a reload starts from the server.

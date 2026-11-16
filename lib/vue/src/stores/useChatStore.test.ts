@@ -1,0 +1,239 @@
+import { describe, it, expect, vi } from 'vitest'
+import { createApp } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
+import { mergeMessages, useChatStore } from './useChatStore'
+
+const ME = '1'
+const OTHER = '2'
+
+function storeWith(api: Record<string, any>) {
+  const pinia = createPinia()
+  const app = createApp({})
+  app.provide('$SystemAPI', api)
+  app.provide('$Auth', { user: { userID: ME } })
+  app.use(pinia)
+  setActivePinia(pinia)
+  return app.runWithContext(() => useChatStore())
+}
+
+const room = (over: Record<string, any> = {}) => ({
+  roomID: '10',
+  kind: 'room',
+  name: 'Launch',
+  lastSeq: 2,
+  lastReadSeq: 2,
+  lastMessageID: '102',
+  unread: 0,
+  createdAt: '2026-11-16T10:00:00Z',
+  ...over,
+})
+
+const message = (seq: number, createdBy = OTHER, over: Record<string, any> = {}) => ({
+  messageID: String(100 + seq),
+  roomID: '10',
+  seq,
+  body: `<p>message ${seq}</p>`,
+  createdBy,
+  createdAt: '2026-11-16T10:00:00Z',
+  ...over,
+})
+
+const arrived = (m: any) => ({ '@type': 'chatMessage', '@value': { roomID: m.roomID, message: m } })
+
+// A store with one room, its latest page loaded.
+async function loaded(api: Record<string, any> = {}, rooms = [room()]) {
+  const store = storeWith({
+    chatRoomList: vi.fn(async () => ({ set: rooms })),
+    chatMessageList: vi.fn(async () => ({
+      set: [message(1), message(2)],
+      filter: { nextPage: 'older' },
+    })),
+    chatRead: vi.fn(async () => ({})),
+    ...api,
+  })
+  await store.loadRooms()
+  await store.loadLatest('10')
+  return store
+}
+
+describe('mergeMessages', () => {
+  it('keeps each message once, oldest first, with one being sent last', () => {
+    const pending = { messageID: 'pending-1', pending: true, body: 'x' }
+    const merged = mergeMessages([message(2), pending], [message(1), message(2), message(3)])
+    expect(merged.map(m => m.messageID)).toEqual(['101', '102', '103', 'pending-1'])
+  })
+})
+
+describe('useChatStore', () => {
+  it('lists rooms most recently written first and adds up what is unread', async () => {
+    const store = await loaded({}, [
+      room({ unread: 2 }),
+      room({ roomID: '11', lastMessageID: '205', unread: 3 }),
+      room({ roomID: '12', lastMessageID: '', unread: 0, createdAt: '2026-11-16T11:00:00Z' }),
+    ])
+    expect(store.sortedRooms.map(r => r.roomID)).toEqual(['11', '10', '12'])
+    expect(store.unread).toBe(5)
+  })
+
+  it('pages back through older messages until there are none', async () => {
+    const chatMessageList = vi
+      .fn()
+      .mockResolvedValueOnce({ set: [message(3), message(4)], filter: { nextPage: 'older' } })
+      .mockResolvedValueOnce({ set: [message(1), message(2)], filter: {} })
+    const store = await loaded({ chatMessageList }, [room({ lastSeq: 4, lastReadSeq: 4 })])
+    expect(store.thread('10').cursor).toBe('older')
+
+    expect(await store.loadOlder('10')).toBe(true)
+    expect(chatMessageList).toHaveBeenLastCalledWith({
+      roomID: '10',
+      limit: 50,
+      pageCursor: 'older',
+    })
+    expect(store.thread('10').messages.map(m => m.seq)).toEqual([1, 2, 3, 4])
+    expect(store.thread('10').cursor).toBe('')
+    expect(await store.loadOlder('10')).toBe(false)
+  })
+
+  it('shows a posted message at once and settles it on the answer', async () => {
+    let answer: (_m: any) => void = () => {}
+    const chatMessageCreate = vi.fn(() => new Promise(resolve => (answer = resolve)))
+    const store = await loaded({ chatMessageCreate })
+
+    const posting = store.post('10', '  <p>hello</p>  ')
+    const sending = store.thread('10').messages.at(-1)
+    expect(sending).toMatchObject({ body: '<p>hello</p>', pending: true, createdBy: ME })
+
+    // The server's own echo of it arrives first and is not shown twice.
+    const sent = message(3, ME, { body: '<p>hello</p>' })
+    store.handleRealtime(arrived(sent))
+    answer(sent)
+    await posting
+
+    const shown = store.thread('10').messages
+    expect(shown.map(m => m.messageID)).toEqual(['101', '102', '103'])
+    expect(shown.some(m => m.pending)).toBe(false)
+    expect(store.findRoom('10')).toMatchObject({ lastSeq: 3, lastReadSeq: 3, unread: 0 })
+    expect(store.findRoom('10').lastMessage).toEqual(sent)
+  })
+
+  it('keeps a message that failed to send, marked, until it is discarded', async () => {
+    const store = await loaded({
+      chatMessageCreate: vi.fn(async () => {
+        throw new Error('offline')
+      }),
+    })
+    await expect(store.post('10', 'hello')).rejects.toThrow('offline')
+    const failed = store.thread('10').messages.at(-1)
+    expect(failed).toMatchObject({ failed: true, pending: false })
+
+    store.discard('10', failed.messageID)
+    expect(store.thread('10').messages).toHaveLength(2)
+  })
+
+  it('posts nothing for a blank message', async () => {
+    const chatMessageCreate = vi.fn()
+    const store = await loaded({ chatMessageCreate })
+    await store.post('10', '   ')
+    expect(chatMessageCreate).not.toHaveBeenCalled()
+  })
+
+  it("counts another person's message as unread while no screen shows the room", async () => {
+    const chatRead = vi.fn(async () => ({}))
+    const store = await loaded({ chatRead })
+    expect(store.handleRealtime({ '@type': 'other' })).toBe(false)
+
+    expect(store.handleRealtime(arrived(message(3)))).toBe(true)
+    expect(store.thread('10').messages.at(-1).messageID).toBe('103')
+    expect(store.findRoom('10')).toMatchObject({ lastSeq: 3, unread: 1 })
+    expect(store.unread).toBe(1)
+    expect(chatRead).not.toHaveBeenCalled()
+
+    // The same message told twice counts once.
+    store.handleRealtime(arrived(message(3)))
+    expect(store.unread).toBe(1)
+  })
+
+  it('reads a message as it arrives in a room a screen shows', async () => {
+    const chatRead = vi.fn(async () => ({}))
+    const store = await loaded({ chatRead })
+    const release = store.watch('10')
+
+    store.handleRealtime(arrived(message(3)))
+    expect(chatRead).toHaveBeenCalledWith({ roomID: '10', seq: 3 })
+    expect(store.unread).toBe(0)
+
+    release()
+    store.handleRealtime(arrived(message(4)))
+    expect(chatRead).toHaveBeenCalledTimes(1)
+    expect(store.unread).toBe(1)
+  })
+
+  it('reads the latest page again when a message was missed', async () => {
+    const chatMessageList = vi.fn(async () => ({
+      set: [message(1), message(2)],
+      filter: {},
+    }))
+    const store = await loaded({ chatMessageList })
+    chatMessageList.mockClear()
+
+    store.handleRealtime(arrived(message(5)))
+    expect(chatMessageList).toHaveBeenCalledWith({ roomID: '10', limit: 50 })
+  })
+
+  it('follows a read mark made on another screen', async () => {
+    const store = await loaded({}, [room({ lastSeq: 5, lastReadSeq: 2, unread: 3 })])
+    store.handleRealtime({ '@type': 'chatRead', '@value': { roomID: '10', lastReadSeq: 4 } })
+    expect(store.findRoom('10')).toMatchObject({ lastReadSeq: 4, unread: 1 })
+
+    // A mark behind the one held changes nothing.
+    store.handleRealtime({ '@type': 'chatRead', '@value': { roomID: '10', lastReadSeq: 3 } })
+    expect(store.findRoom('10').unread).toBe(1)
+  })
+
+  it('takes in a room the person was added to, and lets go of one they left', async () => {
+    const chatRoomRead = vi
+      .fn()
+      .mockResolvedValueOnce(room({ roomID: '11', name: 'Hiring' }))
+      .mockRejectedValueOnce(new Error('not a member'))
+    const store = await loaded({ chatRoomRead })
+    store.activeRoomID = '11'
+
+    store.handleRealtime({ '@type': 'chatRoom', '@value': { roomID: '11' } })
+    await vi.waitFor(() => expect(store.findRoom('11')?.name).toBe('Hiring'))
+
+    store.handleRealtime({ '@type': 'chatRoom', '@value': { roomID: '11' } })
+    await vi.waitFor(() => expect(store.findRoom('11')).toBeUndefined())
+    expect(store.activeRoomID).toBe('')
+  })
+
+  it('drops a room the person leaves', async () => {
+    const chatMemberRemove = vi.fn(async () => ({}))
+    const store = await loaded({ chatMemberRemove })
+    store.activeRoomID = '10'
+    await store.removeMember('10', ME)
+    expect(chatMemberRemove).toHaveBeenCalledWith({ roomID: '10', userID: ME })
+    expect(store.rooms).toEqual([])
+    expect(store.activeRoomID).toBe('')
+  })
+
+  it('catches up on rooms and open conversations when the connection returns', async () => {
+    const chatRoomList = vi.fn(async () => ({ set: [room()] }))
+    const chatMessageList = vi.fn(async () => ({ set: [message(1), message(2)], filter: {} }))
+    const store = await loaded({ chatRoomList, chatMessageList })
+    chatRoomList.mockResolvedValueOnce({
+      set: [room({ lastSeq: 3, lastMessageID: '103', unread: 1 })],
+    })
+    chatMessageList.mockResolvedValueOnce({ set: [message(2), message(3)], filter: {} })
+
+    await store.resync()
+    expect(store.unread).toBe(1)
+    expect(store.thread('10').messages.map(m => m.messageID)).toEqual(['101', '102', '103'])
+  })
+
+  it('does not catch up before the rooms were ever read', async () => {
+    const chatRoomList = vi.fn(async () => ({ set: [] }))
+    const store = storeWith({ chatRoomList })
+    await store.resync()
+    expect(chatRoomList).not.toHaveBeenCalled()
+  })
+})

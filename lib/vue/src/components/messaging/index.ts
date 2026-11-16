@@ -1,0 +1,6 @@
+export { default as CMessagingRooms } from './CMessagingRooms.vue'
+export { default as CMessagingThread } from './CMessagingThread.vue'
+export { default as CMessagingNewDialog } from './CMessagingNewDialog.vue'
+export { default as CMessagingRoomDialog } from './CMessagingRoomDialog.vue'
+export { default as CMessagingSidebar } from './CMessagingSidebar.vue'
+export { default as CMessagingSidebarButton } from './CMessagingSidebarButton.vue'

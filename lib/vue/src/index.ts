@@ -56,6 +56,7 @@ export { useNotificationToast } from './composables/useNotificationToast'
 export { usePresenceStore } from './stores/usePresenceStore'
 export type { PresenceSender, LiveChange, TypingPerson } from './stores/usePresenceStore'
 export { useAgentChatStore } from './stores/useAgentChatStore'
+export { useChatStore } from './stores/useChatStore'
 export { useWorkflowPromptsStore } from './stores/useWorkflowPromptsStore'
 export { useToastStackStore } from './stores/useToastStackStore'
 export type { ToastInput, ToastItem, ToastKind } from './stores/useToastStackStore'
@@ -187,6 +188,14 @@ export {
   useConversationList,
 } from './components'
 export type { AgentChatTranslations } from './components/agent/translations'
+export {
+  CMessagingNewDialog,
+  CMessagingRoomDialog,
+  CMessagingRooms,
+  CMessagingSidebar,
+  CMessagingSidebarButton,
+  CMessagingThread,
+} from './components'
 export { sidebarAgents, loadSidebarAgents } from './components/agent/sidebarAgents'
 
 // Expression inputs: scope building for CInputExpression / CExpressionHint,

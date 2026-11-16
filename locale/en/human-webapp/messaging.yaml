@@ -1,0 +1,47 @@
+details:
+  add: Add a person
+  directTitle: Conversation details
+  failed: That could not be saved. Try again.
+  leave: Leave conversation
+  leaveConfirm: Leave, and stop receiving its messages
+  name: Room name
+  open: Conversation details
+  owner: Owner
+  people: People in this conversation · {count}
+  readOnly: Your access to this room is as a member, so its name and its people are read-only.
+  remove: Remove from the conversation
+  roomTitle: Room details
+  unknown: Unknown person
+list:
+  empty: You are not in any conversation yet. Start one with New conversation.
+  hide: Hide the list of conversations
+  onlyYou: Only you
+  private: Private
+  rooms: Rooms
+  show: Show the list of conversations
+  unnamed: Unnamed room
+new:
+  action: New conversation
+  create: Start conversation
+  direct: Private conversation
+  directHelp: A private conversation is between you and up to {max} other people, and nobody can be added to it later.
+  failed: The conversation could not be started. Try again.
+  name: Room name
+  people: People
+  peoplePlaceholder: Search for a person
+  room: Room
+  roomHelp: Only the people you add can read the room. You can add or remove people later.
+  title: New conversation
+  tooMany: A private conversation holds at most {max} other people. Start a room for a larger group.
+thread:
+  discard: Discard
+  empty: No messages yet. Write the first one below.
+  none: Pick a conversation from the list, or start a new one.
+  notSent: This message was not sent.
+  people: 1 person | {count} people
+  placeholder: Message {name}
+  start: This is the start of the conversation.
+  today: Today
+  yesterday: Yesterday
+title: Messaging
+you: You

@@ -1,0 +1,78 @@
+---
+kind: folder
+covers: recursive
+owner: fe
+depends-on:
+  - lib/vue/src/stores/useChatStore.ts
+  - lib/vue/src/stores/useUserStore.js
+  - lib/vue/src/stores/useRightSidebarStore.ts
+  - lib/vue/src/components/agent/CChatComposer.vue
+touched-by:
+  - client/web/unify/src/App.vue
+  - client/web/unify/src/sections/messaging/index.js
+tests:
+  - lib/vue/src/components/messaging/rooms.test.ts
+  - lib/vue/src/stores/useChatStore.test.ts
+  - lib/vue/src/components/gallery.test.ts
+---
+
+# messaging/
+
+## Intention
+
+Messaging between people: rooms and private conversations, the same on every
+surface that shows them (the topbar drawer, the Messaging page). All state
+lives in `useChatStore`; these components are the shared view over it, and
+the conversation picked in one (`activeRoomID`) is the one every other shows.
+
+## Map
+
+- `CMessagingRooms.vue` — the person's conversations under Rooms and
+  Private, most recently written first: each row its name (a private
+  conversation is named after the other people in it), its last message as
+  one line of plain text behind its author, and its unread count. New
+  conversation opens `CMessagingNewDialog`; `collapseIcon` adds the control
+  that folds the list away. Reads the rooms when nobody has yet.
+- `CMessagingThread.vue` — one conversation: header (name, how many people,
+  ⓘ for `CMessagingRoomDialog`, ☰ when the host's list is folded,
+  `#actions`), messages oldest first as flat rows (picture, name or You,
+  time, text) under day lines, and `CChatComposer`. `headerTo` draws the
+  header elsewhere (the topbar's title).
+- `CMessagingNewDialog.vue` — a private conversation with up to 7 other
+  people, or a named room.
+- `CMessagingRoomDialog.vue` — a room's name, the people in a conversation,
+  adding and removing them, and leaving.
+- `CMessagingSidebar.vue` — the drawer (right-sidebar panel `messaging`): one
+  thread, with the list in a panel beside it over the page.
+- `CMessagingSidebarButton.vue` — the topbar button, badged with the
+  person's unread messages (99+ above 99).
+- `rooms.ts` — naming a conversation, a message as plain text, typed text as
+  the rich text a message is stored as, day grouping.
+- `galleryFixture.ts` — two conversations and their people for the gallery
+  entries; not exported.
+
+## Invariants
+
+- A message's body is rich text (HTML). What is typed in the composer is
+  escaped into paragraphs and line breaks before it is posted, so typed
+  markup arrives as text; what is shown goes through `sanitizeHtml` on top of
+  the server's own sanitising.
+- A thread opens at its newest message and holds one page (50); the page
+  before is fetched when the reader nears the top, and the reader stays on
+  the message they were looking at. A new message scrolls into view only when
+  the reader is at the end or wrote it.
+- A thread on screen counts its room as read (`useChatStore.watch`), a
+  message arriving in it included, and reads it again when the tab becomes
+  visible; a thread that is not mounted reads nothing.
+- A message that failed to send stays in place, marked, with Try again and
+  Discard.
+- What the person may do comes from the room as the server sent it
+  (`canUpdate`, `canManageMembers`, `canLeave`): the controls are left out or
+  disabled, never offered and then refused. Leaving is confirmed by a second
+  press of the same button.
+- The drawer's list opens with the drawer when the window is at least
+  1100 px wide or no conversation is picked yet, waits for the drawer to
+  slide in (320 ms) before it is placed, and on a narrower window folds once
+  a conversation is picked.
+- Every component mounts without a server (the gallery): a failed read shows
+  an error state with Try again, never an unhandled rejection.

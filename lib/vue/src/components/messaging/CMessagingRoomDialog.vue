@@ -1,0 +1,201 @@
+<template>
+  <CDialog
+    v-model:visible="visible"
+    :title="direct ? t('messaging.details.directTitle') : t('messaging.details.roomTitle')"
+    size="sm"
+  >
+    <div v-if="room" class="flex flex-col gap-4" data-testid="messaging-room-dialog">
+      <CFormGroup
+        v-if="!direct"
+        :label="t('messaging.details.name')"
+        :description="room.canUpdate ? '' : t('messaging.details.readOnly')"
+        input-id="messaging-room-name"
+      >
+        <InputText
+          id="messaging-room-name"
+          v-model="name"
+          class="w-full"
+          maxlength="200"
+          :disabled="!room.canUpdate"
+          data-testid="messaging-room-name"
+        />
+      </CFormGroup>
+
+      <div class="flex flex-col gap-2">
+        <div class="text-sm font-semibold">
+          {{ t('messaging.details.people', { count: members.length }) }}
+        </div>
+        <div
+          v-for="m in members"
+          :key="m.userID"
+          class="flex items-center gap-2 text-sm"
+          data-testid="messaging-room-member"
+        >
+          <div class="min-w-0 flex-1 whitespace-normal break-words">
+            <CUserAvatar :userID="m.userID" with-name :fallback="t('messaging.details.unknown')" />
+          </div>
+          <CPill v-if="m.role === 'owner'" class="shrink-0">
+            {{ t('messaging.details.owner') }}
+          </CPill>
+          <Button
+            v-if="room.canManageMembers && m.userID !== me"
+            icon="pi pi-times"
+            severity="secondary"
+            variant="text"
+            rounded
+            size="small"
+            class="shrink-0"
+            :aria-label="t('messaging.details.remove')"
+            v-tooltip.bottom="{ value: t('messaging.details.remove'), showDelay: 500 }"
+            :disabled="busy"
+            data-testid="messaging-room-remove"
+            @click="remove(m.userID)"
+          />
+        </div>
+      </div>
+
+      <CFormGroup v-if="room.canManageMembers" :label="t('messaging.details.add')">
+        <CInputUser
+          :model-value="null"
+          clear-on-select
+          :exclude-users="members.map(m => m.userID)"
+          :placeholder="t('messaging.new.peoplePlaceholder')"
+          :disabled="busy"
+          data-testid="messaging-room-add"
+          @select="add($event?.userID)"
+        />
+      </CFormGroup>
+
+      <p v-if="error" class="text-sm text-red-600 whitespace-normal break-words" role="alert">
+        {{ error }}
+      </p>
+    </div>
+
+    <template #footer>
+      <!-- Leaving is asked twice: nobody but an owner can bring the person back -->
+      <Button
+        v-if="room?.canLeave"
+        :label="leaving ? t('messaging.details.leaveConfirm') : t('messaging.details.leave')"
+        severity="danger"
+        :variant="leaving ? undefined : 'text'"
+        size="small"
+        class="me-auto"
+        :disabled="busy"
+        data-testid="messaging-room-leave"
+        @click="leave"
+      />
+      <Button
+        :label="t('general.label.close')"
+        severity="secondary"
+        size="small"
+        @click="visible = false"
+      />
+      <Button
+        v-if="!direct && room?.canUpdate"
+        :label="t('general.label.save')"
+        size="small"
+        :disabled="!dirty"
+        :loading="busy"
+        data-testid="messaging-room-save"
+        @click="save"
+      />
+    </template>
+  </CDialog>
+</template>
+
+<script setup lang="ts">
+import { computed, inject, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useChatStore } from '../../stores/useChatStore'
+import CUserAvatar from '../avatar/CUserAvatar.vue'
+import CPill from '../chip/CPill.vue'
+import CInputUser from '../input/CInputUser.vue'
+import { isDirect } from './rooms'
+
+// A conversation's details: a room's name, the people in it, and the way
+// out. Renaming and changing who is in it are an owner's; everyone may leave.
+defineOptions({ name: 'CMessagingRoomDialog' })
+
+const props = defineProps({
+  roomID: {
+    type: String,
+    default: '',
+  },
+})
+
+const visible = defineModel<boolean>('visible', { default: false })
+
+const { t } = useI18n()
+const chat = useChatStore()
+const $Auth = inject<any>('$Auth', null)
+const me = computed(() => String($Auth?.user?.userID || ''))
+
+const room = computed(() => (props.roomID ? chat.findRoom(props.roomID) : undefined))
+const direct = computed(() => isDirect(room.value))
+
+// Owners first, then in the order people joined.
+const members = computed(() =>
+  [...(room.value?.members || [])]
+    .map((m: any) => ({ userID: String(m.userID), role: m.role }))
+    .sort((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner')),
+)
+
+// The name as typed; the room's own until somebody types.
+const draft = ref<string | null>(null)
+const name = computed({
+  get: () => draft.value ?? room.value?.name ?? '',
+  set: v => (draft.value = v),
+})
+const dirty = computed(
+  () => draft.value !== null && !!draft.value.trim() && draft.value.trim() !== room.value?.name,
+)
+
+const busy = ref(false)
+const leaving = ref(false)
+const error = ref('')
+
+watch(visible, () => {
+  draft.value = null
+  leaving.value = false
+  error.value = ''
+})
+
+// The room went away while its details were open: the person left, or was
+// taken out.
+watch(room, r => {
+  if (!r) visible.value = false
+})
+
+async function run(work: () => Promise<unknown>) {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    await work()
+  } catch (e: any) {
+    error.value = e?.message || t('messaging.details.failed')
+  } finally {
+    busy.value = false
+  }
+}
+
+const save = () =>
+  run(async () => {
+    await chat.renameRoom(props.roomID, (draft.value || '').trim())
+    draft.value = null
+  })
+
+const add = (userID: unknown) => {
+  if (userID) run(() => chat.addMember(props.roomID, String(userID)))
+}
+
+const remove = (userID: string) => run(() => chat.removeMember(props.roomID, userID))
+
+function leave() {
+  if (!leaving.value) {
+    leaving.value = true
+    return
+  }
+  run(() => chat.removeMember(props.roomID, me.value))
+}
+</script>

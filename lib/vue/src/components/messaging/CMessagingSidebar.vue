@@ -1,0 +1,174 @@
+<template>
+  <Transition
+    enter-active-class="transition-transform duration-300 ease-in-out"
+    enter-from-class="translate-x-full"
+    enter-to-class="translate-x-0"
+    leave-active-class="transition-transform duration-300 ease-in-out"
+    leave-from-class="translate-x-0"
+    leave-to-class="translate-x-full"
+  >
+    <div
+      v-if="isVisible"
+      ref="host"
+      class="right-sidebar flex flex-row"
+      :style="{ width: `${drawerWidth}px` }"
+      data-testid="messaging-sidebar"
+    >
+      <CResizeHandle @mousedown="startDrawerResize" />
+      <div class="flex-1 flex flex-col min-w-0">
+        <CMessagingThread
+          :roomID="chat.activeRoomID"
+          :show-list-toggle="!listShown"
+          @toggle-list="toggleList"
+        >
+          <template #actions>
+            <Button
+              icon="pi pi-times"
+              severity="secondary"
+              variant="text"
+              rounded
+              size="small"
+              :aria-label="t('general.label.close')"
+              data-testid="messaging-sidebar-close"
+              @click="isVisible = false"
+            />
+          </template>
+        </CMessagingThread>
+      </div>
+
+      <!-- The person's conversations, beside the drawer and over the page -->
+      <Teleport to="body">
+        <Transition
+          enter-active-class="transition duration-150 ease-out"
+          enter-from-class="opacity-0 translate-x-2"
+          leave-active-class="transition duration-100 ease-in"
+          leave-to-class="opacity-0 translate-x-2"
+        >
+          <div
+            v-if="listShown"
+            class="fixed z-50 bg-[var(--p-content-background)] border border-surface rounded-xl shadow-[var(--p-overlay-popover-shadow)] overflow-hidden"
+            :style="besideStyle"
+            data-testid="messaging-list-panel"
+          >
+            <CMessagingRooms
+              collapse-icon="pi pi-chevron-right"
+              @select="onPick"
+              @close="listOpen = false"
+            />
+          </div>
+        </Transition>
+      </Teleport>
+    </div>
+  </Transition>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useChatStore } from '../../stores/useChatStore'
+import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
+import { useRightSidebarResize } from '../../composables/useRightSidebarResize'
+import CResizeHandle from '../CResizeHandle.vue'
+import CMessagingRooms from './CMessagingRooms.vue'
+import CMessagingThread from './CMessagingThread.vue'
+
+// The messaging drawer: one conversation in the right sidebar, with the list
+// of rooms and private conversations folding out beside it.
+defineOptions({ name: 'CMessagingSidebar' })
+
+const { t } = useI18n()
+const chat = useChatStore()
+const rightSidebarStore = useRightSidebarStore()
+const { drawerWidth, startDrawerResize } = useRightSidebarResize()
+
+const isVisible = computed({
+  get: () => rightSidebarStore.isOpen('messaging'),
+  set: value =>
+    value ? rightSidebarStore.open('messaging') : rightSidebarStore.close('messaging'),
+})
+
+// --- The list beside the drawer ---
+
+const host = ref<HTMLElement | null>(null)
+
+// Beside the drawer the list needs this much window; with less it opens over
+// the page and folds once a conversation is picked.
+const ROOM_BESIDE = 1100
+const LIST_WIDTH = 280
+const LIST_GAP = 8
+// How long the drawer takes to slide in.
+const SETTLE_MS = 320
+
+const roomBeside = () => typeof window !== 'undefined' && window.innerWidth >= ROOM_BESIDE
+
+const listOpen = ref(false)
+// The drawer slides in; the list waits for it to settle before measuring.
+const besideReady = ref(false)
+const listShown = computed(() => isVisible.value && listOpen.value && besideReady.value)
+
+const besideRect = ref({ top: 0, left: 0, height: 0 })
+const besideStyle = computed(() => ({
+  top: `${besideRect.value.top}px`,
+  left: `${Math.max(8, besideRect.value.left - LIST_WIDTH - LIST_GAP)}px`,
+  height: `${besideRect.value.height}px`,
+  width: `${LIST_WIDTH}px`,
+}))
+
+function measure() {
+  const r = host.value?.getBoundingClientRect()
+  if (r) besideRect.value = { top: r.top, left: r.left, height: r.height }
+}
+
+function toggleList() {
+  if (!listOpen.value) measure()
+  listOpen.value = !listOpen.value
+}
+
+function onPick() {
+  if (!roomBeside()) listOpen.value = false
+}
+
+function onResize() {
+  if (!isVisible.value) return
+  if (listOpen.value && !roomBeside() && chat.activeRoomID) listOpen.value = false
+  measure()
+}
+
+let hostObserver: ResizeObserver | null = null
+let settleTimer: ReturnType<typeof setTimeout> | null = null
+
+function settle() {
+  hostObserver?.disconnect()
+  hostObserver = null
+  if (settleTimer) clearTimeout(settleTimer)
+  settleTimer = null
+}
+
+// Opening shows the list when there is room for it, or nothing is picked yet.
+watch(
+  isVisible,
+  async open => {
+    settle()
+    besideReady.value = false
+    if (!open) return
+    if (!chat.loaded && !chat.loading) chat.loadRooms().catch(() => {})
+    listOpen.value = roomBeside() || !chat.activeRoomID
+    await nextTick()
+    if (typeof ResizeObserver !== 'undefined' && host.value) {
+      hostObserver = new ResizeObserver(() => measure())
+      hostObserver.observe(host.value)
+    }
+    settleTimer = setTimeout(() => {
+      measure()
+      besideReady.value = true
+    }, SETTLE_MS)
+  },
+  { immediate: true },
+)
+
+onMounted(() => window.addEventListener('resize', onResize))
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+  settle()
+})
+</script>

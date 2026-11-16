@@ -52,6 +52,7 @@ export const RESOURCE_KINDS = {
   'system:template': kind('pi-file', 'interface'),
   'system:notification': kind('pi-bell', 'interface'),
   'system:reminder': kind('pi-clock', 'interface'),
+  'system:chat-room': kind('pi-send', 'interface'),
   'system:project-external-form': kind('pi-receipt', 'interface'),
   'system:project-pwa': kind('pi-mobile', 'interface'),
 

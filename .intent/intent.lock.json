@@ -5257,9 +5257,9 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/index.ts": {
-      "h": "47d60478180f",
+      "h": "942f4ccc3cdd",
       "doc": "lib/vue/src/components/components.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-11-16"
     },
     "lib/vue/src/components/input/CCheckbox.gallery.ts": {
       "h": "0c5b3cc1c012",
@@ -5785,6 +5785,86 @@
       "h": "41c2bc63501e",
       "doc": "lib/vue/src/components/map/map.intent.md",
       "t": "2026-11-10"
+    },
+    "lib/vue/src/components/messaging/CMessagingNewDialog.gallery.ts": {
+      "h": "2828c81b0646",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/CMessagingNewDialog.vue": {
+      "h": "c3735176dc68",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/CMessagingRoomDialog.gallery.ts": {
+      "h": "188bd7e78a2b",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/CMessagingRoomDialog.vue": {
+      "h": "dbe12185f4b7",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/CMessagingRooms.gallery.ts": {
+      "h": "ae5ed195c03f",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/CMessagingRooms.vue": {
+      "h": "4bae3e6bacd0",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/CMessagingSidebar.gallery.ts": {
+      "h": "c148d0807bb6",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/CMessagingSidebar.vue": {
+      "h": "e0a395e723ee",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/CMessagingSidebarButton.gallery.ts": {
+      "h": "09852c45ee1c",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/CMessagingSidebarButton.vue": {
+      "h": "6c7c456f8daa",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/CMessagingThread.gallery.ts": {
+      "h": "4c576efdaf50",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/CMessagingThread.vue": {
+      "h": "c2d1086781a6",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/galleryFixture.ts": {
+      "h": "7860709c8a71",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/index.ts": {
+      "h": "425716198c57",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/rooms.test.ts": {
+      "h": "78f6c4b3a31f",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/components/messaging/rooms.ts": {
+      "h": "62e41e1c7076",
+      "doc": "lib/vue/src/components/messaging/messaging.intent.md",
+      "t": "2026-11-16"
     },
     "lib/vue/src/components/navigation/CAppList.vue": {
       "h": "d4114b167adb",
@@ -6527,9 +6607,9 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "0dd8bb2a0c30",
+      "h": "0952a4672012",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-11-10"
+      "t": "2026-11-16"
     },
     "lib/vue/src/libs/url.ts": {
       "h": "2ce73c48a4fa",
@@ -6631,6 +6711,16 @@
       "doc": "lib/vue/src/stores/useChatbotStore.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/stores/useChatStore.test.ts": {
+      "h": "954c6a72fc98",
+      "doc": "lib/vue/src/stores/stores.intent.md",
+      "t": "2026-11-16"
+    },
+    "lib/vue/src/stores/useChatStore.ts": {
+      "h": "d29e331bcebc",
+      "doc": "lib/vue/src/stores/useChatStore.intent.md",
+      "t": "2026-11-16"
+    },
     "lib/vue/src/stores/useModuleStore.js": {
       "h": "30b6f04de7b5",
       "doc": "lib/vue/src/stores/useModuleStore.intent.md",
@@ -6682,9 +6772,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/stores/useRightSidebarStore.ts": {
-      "h": "de0764a6c7ee",
+      "h": "ba0cefcd6f5e",
       "doc": "lib/vue/src/stores/useRightSidebarStore.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-11-16"
     },
     "lib/vue/src/stores/useToastStackStore.ts": {
       "h": "e0d08b4d3776",
@@ -6785,6 +6875,11 @@
       "h": "38cde5c817c0",
       "doc": "lib/vue/src/utils/utils.intent.md",
       "t": "2026-10-20"
+    },
+    "lib/vue/src/utils/resourceKinds.ts": {
+      "h": "7a9409153870",
+      "doc": "lib/vue/src/utils/utils.intent.md",
+      "t": "2026-11-16"
     },
     "lib/vue/src/utils/resourceSubject.ts": {
       "h": "19dc7693e12d",
