@@ -41,9 +41,6 @@
           >
             {{ room ? title : t('messaging.title') }}
           </span>
-          <span v-if="room" class="text-caption block">
-            {{ t('messaging.thread.people', { count: room.members?.length || 0 }) }}
-          </span>
         </div>
         <Button
           v-if="room && !toolsTo"

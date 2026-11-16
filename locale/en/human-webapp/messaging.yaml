@@ -48,7 +48,6 @@ thread:
   empty: No messages yet. Write the first one below.
   none: Pick a conversation from the list, or start a new one.
   notSent: This message was not sent.
-  people: 1 person | {count} people
   placeholder: Your message here…
   start: This is the start of the conversation.
   today: Today

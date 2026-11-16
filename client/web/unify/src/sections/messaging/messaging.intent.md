@@ -30,8 +30,8 @@ conversations and stands or falls with it.
 - `/messaging/:roomID?` (`messaging`): the list in the section sidebar
   (`CMessagingRooms`, open on a first visit), the conversation beside it
   (`CMessagingThread`) across the whole page on the page's own background,
-  not in a centred column and not in a panel. Its header (the conversation
-  and how many people are in it) is the topbar's title (`headerTo`), and the
+  not in a centred column and not in a panel. Its header (the conversation's
+  name, without a count of its people) is the topbar's title (`headerTo`), and the
   way to its details is a labelled button among the topbar's tools
   (`toolsTo: '#topbar-tools'`). The address names the
   conversation shown: opening one with an ID shows that conversation, and

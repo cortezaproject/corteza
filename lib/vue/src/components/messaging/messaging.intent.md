@@ -34,7 +34,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   one), and its unread count. New
   conversation opens `CMessagingNewDialog`; `collapseIcon` adds the control
   that folds the list away. Reads the rooms when nobody has yet.
-- `CMessagingThread.vue` — one conversation: header (name, how many people,
+- `CMessagingThread.vue` — one conversation: header (its name,
   ⓘ for `CMessagingRoomDialog`, ☰ when the host's list is folded,
   `#actions`), messages oldest first as flat rows (picture, name or You,
   time, text) under day lines, and `CChatComposer` on one line (`inline`).
