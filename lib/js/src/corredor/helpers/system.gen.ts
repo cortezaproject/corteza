@@ -66,6 +66,7 @@ const refs: RefSpec = {
     parents: [],
   },
   aiConversation: { idField: 'aiConversationID', list: 'aiConversationList', by: [], parents: [] },
+  chat: { idField: 'roomID', list: undefined, by: [], parents: [] },
   chatbot: { idField: 'chatbotID', list: 'chatbotList', by: ['handle'], parents: [] },
   chatbotSession: { idField: 'sessionID', list: 'chatbotSessionList', by: [], parents: [] },
   project: { idField: 'projectID', list: 'projectList', by: ['handle'], parents: [] },
@@ -1961,6 +1962,73 @@ export default class GeneratedSystemHelper {
     const args = argsOf(a, 'aiConversationID')
     args.aiConversationID = await this.resolveRef('aiConversation', args.aiConversationID, args)
     return this.SystemAPI.aiConversationStop(args, extra)
+  }
+
+  // List the rooms and private conversations the caller is in, most recently active first
+  chatRoomList(extra: AxiosRequestConfig = {}): Promise<KV> {
+    return this.SystemAPI.chatRoomList(extra)
+  }
+
+  // Start a room, or open the private conversation with these people
+  chatRoomCreate(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.chatRoomCreate(args, extra)
+  }
+
+  // Read a room the caller is in
+  async chatRoomRead(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatRoomRead(args, extra)
+  }
+
+  // Rename a room
+  async chatRoomUpdate(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatRoomUpdate(args, extra)
+  }
+
+  // Add a person to a room
+  async chatMemberAdd(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatMemberAdd(args, extra)
+  }
+
+  // Remove a person from a room, or leave it
+  async chatMemberRemove(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    args.userID = await this.resolveRef('user', args.userID, args)
+    return this.SystemAPI.chatMemberRemove(args, extra)
+  }
+
+  // List a room's messages, newest first
+  async chatMessageList(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatMessageList(args, extra)
+  }
+
+  // Post a message to a room
+  async chatMessageCreate(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatMessageCreate(args, extra)
+  }
+
+  // Mark a room read up to a message
+  // Mirrors SystemAPI.chatRead.
+  async findChatByID(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatRead(args, extra)
+  }
+
+  // Count the caller's unread messages across all rooms
+  chatUnread(extra: AxiosRequestConfig = {}): Promise<KV> {
+    return this.SystemAPI.chatUnread(extra)
   }
 
   // List chatbots

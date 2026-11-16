@@ -68,6 +68,9 @@ type (
 	ProjectRequestSet              []*ProjectRequest
 	ProjectRequestPersonSet        []*ProjectRequestPerson
 	ProjectRequestMessageSet       []*ProjectRequestMessage
+	ChatRoomSet                    []*ChatRoom
+	ChatMemberSet                  []*ChatMember
+	ChatMessageSet                 []*ChatMessage
 	ProjectSubmissionSet           []*ProjectSubmission
 	ProjectPrivacyNoticeSet        []*ProjectPrivacyNotice
 	ProjectEndUserSet              []*ProjectEndUser
@@ -2635,6 +2638,118 @@ func (set ProjectRequestMessageSet) FindByID(ID uint64) *ProjectRequestMessage {
 }
 
 func (set ProjectRequestMessageSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set ChatRoomSet) Walk(w func(*ChatRoom) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ChatRoomSet) Filter(f func(*ChatRoom) (bool, error)) (out ChatRoomSet, err error) {
+	var ok bool
+	out = ChatRoomSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set ChatRoomSet) FindByID(ID uint64) *ChatRoom {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set ChatRoomSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set ChatMemberSet) Walk(w func(*ChatMember) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ChatMemberSet) Filter(f func(*ChatMember) (bool, error)) (out ChatMemberSet, err error) {
+	var ok bool
+	out = ChatMemberSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set ChatMessageSet) Walk(w func(*ChatMessage) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ChatMessageSet) Filter(f func(*ChatMessage) (bool, error)) (out ChatMessageSet, err error) {
+	var ok bool
+	out = ChatMessageSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set ChatMessageSet) FindByID(ID uint64) *ChatMessage {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set ChatMessageSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

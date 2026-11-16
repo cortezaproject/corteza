@@ -112,6 +112,11 @@ type (
 			MentionEmailTemplateID string `kv:"mention-email-template-id" json:"mentionEmailTemplateID"`
 		} `json:"notification"`
 
+		Messaging struct {
+			// Turns messaging between people off for the whole instance
+			Disabled bool `kv:"disabled" json:"disabled"`
+		} `kv:"messaging" json:"messaging"`
+
 		SMTP struct {
 			Servers []SmtpServers `json:"-" kv:"servers,final"`
 		} `json:"-" kv:"smtp"`

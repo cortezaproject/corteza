@@ -147,6 +147,7 @@ var (
 	DefaultQueue                     *queue
 	DefaultAgent                     *agent
 	DefaultAiConversation            *aiConversation
+	DefaultChat                      *chat
 	DefaultKnowledgeBase             *knowledgeBase
 	DefaultKnowledge                 *knowledgeService
 	DefaultLabelDefinition           *labelDefinition
@@ -348,6 +349,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultQueue = Queue()
 	DefaultAgent = Agent()
 	DefaultAiConversation = AiConversation()
+	DefaultChat = Chat(ws)
 	DefaultKnowledgeBase = KnowledgeBase()
 	DefaultKnowledge = Knowledge(DefaultStore, DefaultAccessControl, DefaultAttachment)
 	DefaultLabelDefinition = LabelDefinition()

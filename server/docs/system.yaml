@@ -49,6 +49,7 @@ tags:
     - name: Knowledge Bases
     - name: Label catalogue
     - name: AI Conversations
+    - name: Messaging
     - name: Chatbots
     - name: Chatbot sessions
     - name: Projects
@@ -3130,6 +3131,285 @@ paths:
                             required:
                                 - colors
                                 - name
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat/rooms:
+        get:
+            operationId: chat.roomList
+            summary: List the rooms and private conversations the caller is in, most recently active first
+            tags:
+                - Messaging
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: chat.roomCreate
+            summary: Start a room, or open the private conversation with these people
+            tags:
+                - Messaging
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                kind:
+                                    type: string
+                                    description: room or direct
+                                name:
+                                    type: string
+                                    description: Room name; a private conversation has none
+                                userID:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: IDs of the other people
+                            required:
+                                - kind
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat/rooms/{roomID}:
+        get:
+            operationId: chat.roomRead
+            summary: Read a room the caller is in
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: chat.roomUpdate
+            summary: Rename a room
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                name:
+                                    type: string
+                                    description: Room name
+                            required:
+                                - name
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat/rooms/{roomID}/members:
+        post:
+            operationId: chat.memberAdd
+            summary: Add a person to a room
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                userID:
+                                    type: string
+                                    format: uint64
+                                    description: User ID
+                            required:
+                                - userID
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat/rooms/{roomID}/members/{userID}:
+        delete:
+            operationId: chat.memberRemove
+            summary: Remove a person from a room, or leave it
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: userID
+                  in: path
+                  required: true
+                  description: User ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat/rooms/{roomID}/messages:
+        get:
+            operationId: chat.messageList
+            summary: List a room's messages, newest first
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: chat.messageCreate
+            summary: Post a message to a room
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                body:
+                                    type: string
+                                    description: Message text
+                            required:
+                                - body
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat/rooms/{roomID}/read:
+        post:
+            operationId: chat.read
+            summary: Mark a room read up to a message
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                seq:
+                                    type: integer
+                                    description: Sequence number of the last message read
+                            required:
+                                - seq
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat/unread:
+        get:
+            operationId: chat.unread
+            summary: Count the caller's unread messages across all rooms
+            tags:
+                - Messaging
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

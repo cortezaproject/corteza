@@ -2223,6 +2223,321 @@ var (
 		}
 	}
 
+	// chatMemberTable represents chatMembers store table
+	//
+	// This value is auto-generated
+	chatMemberTable = goqu.T("chat_members")
+
+	// chatMemberSelectQuery assembles select query for fetching chatMembers
+	//
+	// This function is auto-generated
+	chatMemberSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"rel_room",
+			"rel_user",
+			"role",
+			"last_read_seq",
+			"created_at",
+		).From(chatMemberTable)
+	}
+
+	// chatMemberInsertQuery assembles query inserting chatMembers
+	//
+	// This function is auto-generated
+	chatMemberInsertQuery = func(d goqu.DialectWrapper, res *systemType.ChatMember) *goqu.InsertDataset {
+		return d.Insert(chatMemberTable).
+			Rows(goqu.Record{
+				"rel_room":      res.RoomID,
+				"rel_user":      res.UserID,
+				"role":          res.Role,
+				"last_read_seq": res.LastReadSeq,
+				"created_at":    res.CreatedAt,
+			})
+	}
+
+	// chatMemberUpsertQuery assembles (insert+on-conflict) query for replacing chatMembers
+	//
+	// This function is auto-generated
+	chatMemberUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ChatMember) *goqu.InsertDataset {
+		var target = `,rel_room,rel_user`
+
+		return chatMemberInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"role":          res.Role,
+						"last_read_seq": res.LastReadSeq,
+						"created_at":    res.CreatedAt,
+					},
+				),
+			)
+	}
+
+	// chatMemberUpdateQuery assembles query for updating chatMembers
+	//
+	// This function is auto-generated
+	chatMemberUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ChatMember) *goqu.UpdateDataset {
+		return d.Update(chatMemberTable).
+			Set(goqu.Record{
+				"role":          res.Role,
+				"last_read_seq": res.LastReadSeq,
+				"created_at":    res.CreatedAt,
+			}).
+			Where(chatMemberPrimaryKeys(res))
+	}
+
+	// chatMemberDeleteQuery assembles delete query for removing chatMembers
+	//
+	// This function is auto-generated
+	chatMemberDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(chatMemberTable).Where(ee...)
+	}
+
+	// chatMemberDeleteQuery assembles delete query for removing chatMembers
+	//
+	// This function is auto-generated
+	chatMemberTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(chatMemberTable)
+	}
+
+	// chatMemberPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	chatMemberPrimaryKeys = func(res *systemType.ChatMember) goqu.Ex {
+		return goqu.Ex{
+			"rel_room": res.RoomID,
+			"rel_user": res.UserID,
+		}
+	}
+
+	// chatMessageTable represents chatMessages store table
+	//
+	// This value is auto-generated
+	chatMessageTable = goqu.T("chat_messages")
+
+	// chatMessageSelectQuery assembles select query for fetching chatMessages
+	//
+	// This function is auto-generated
+	chatMessageSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_room",
+			"seq",
+			"body",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+		).From(chatMessageTable)
+	}
+
+	// chatMessageInsertQuery assembles query inserting chatMessages
+	//
+	// This function is auto-generated
+	chatMessageInsertQuery = func(d goqu.DialectWrapper, res *systemType.ChatMessage) *goqu.InsertDataset {
+		return d.Insert(chatMessageTable).
+			Rows(goqu.Record{
+				"id":         res.ID,
+				"rel_tenant": res.TenantID,
+				"rel_room":   res.RoomID,
+				"seq":        res.Seq,
+				"body":       res.Body,
+				"meta":       res.Meta,
+				"created_at": res.CreatedAt,
+				"updated_at": res.UpdatedAt,
+				"deleted_at": res.DeletedAt,
+				"created_by": res.CreatedBy,
+			})
+	}
+
+	// chatMessageUpsertQuery assembles (insert+on-conflict) query for replacing chatMessages
+	//
+	// This function is auto-generated
+	chatMessageUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ChatMessage) *goqu.InsertDataset {
+		var target = `,id`
+
+		return chatMessageInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant": res.TenantID,
+						"rel_room":   res.RoomID,
+						"seq":        res.Seq,
+						"body":       res.Body,
+						"meta":       res.Meta,
+						"created_at": res.CreatedAt,
+						"updated_at": res.UpdatedAt,
+						"deleted_at": res.DeletedAt,
+						"created_by": res.CreatedBy,
+					},
+				),
+			)
+	}
+
+	// chatMessageUpdateQuery assembles query for updating chatMessages
+	//
+	// This function is auto-generated
+	chatMessageUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ChatMessage) *goqu.UpdateDataset {
+		return d.Update(chatMessageTable).
+			Set(goqu.Record{
+				"rel_tenant": res.TenantID,
+				"rel_room":   res.RoomID,
+				"seq":        res.Seq,
+				"body":       res.Body,
+				"meta":       res.Meta,
+				"created_at": res.CreatedAt,
+				"updated_at": res.UpdatedAt,
+				"deleted_at": res.DeletedAt,
+				"created_by": res.CreatedBy,
+			}).
+			Where(chatMessagePrimaryKeys(res))
+	}
+
+	// chatMessageDeleteQuery assembles delete query for removing chatMessages
+	//
+	// This function is auto-generated
+	chatMessageDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(chatMessageTable).Where(ee...)
+	}
+
+	// chatMessageDeleteQuery assembles delete query for removing chatMessages
+	//
+	// This function is auto-generated
+	chatMessageTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(chatMessageTable)
+	}
+
+	// chatMessagePrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	chatMessagePrimaryKeys = func(res *systemType.ChatMessage) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// chatRoomTable represents chatRooms store table
+	//
+	// This value is auto-generated
+	chatRoomTable = goqu.T("chat_rooms")
+
+	// chatRoomSelectQuery assembles select query for fetching chatRooms
+	//
+	// This function is auto-generated
+	chatRoomSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"kind",
+			"name",
+			"direct_key",
+			"last_seq",
+			"rel_last_message",
+			"last_message_at",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+		).From(chatRoomTable)
+	}
+
+	// chatRoomInsertQuery assembles query inserting chatRooms
+	//
+	// This function is auto-generated
+	chatRoomInsertQuery = func(d goqu.DialectWrapper, res *systemType.ChatRoom) *goqu.InsertDataset {
+		return d.Insert(chatRoomTable).
+			Rows(goqu.Record{
+				"id":               res.ID,
+				"rel_tenant":       res.TenantID,
+				"kind":             res.Kind,
+				"name":             res.Name,
+				"direct_key":       res.DirectKey,
+				"last_seq":         res.LastSeq,
+				"rel_last_message": res.LastMessageID,
+				"last_message_at":  res.LastMessageAt,
+				"meta":             res.Meta,
+				"created_at":       res.CreatedAt,
+				"updated_at":       res.UpdatedAt,
+				"deleted_at":       res.DeletedAt,
+				"created_by":       res.CreatedBy,
+			})
+	}
+
+	// chatRoomUpsertQuery assembles (insert+on-conflict) query for replacing chatRooms
+	//
+	// This function is auto-generated
+	chatRoomUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ChatRoom) *goqu.InsertDataset {
+		var target = `,id`
+
+		return chatRoomInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":       res.TenantID,
+						"kind":             res.Kind,
+						"name":             res.Name,
+						"direct_key":       res.DirectKey,
+						"last_seq":         res.LastSeq,
+						"rel_last_message": res.LastMessageID,
+						"last_message_at":  res.LastMessageAt,
+						"meta":             res.Meta,
+						"created_at":       res.CreatedAt,
+						"updated_at":       res.UpdatedAt,
+						"deleted_at":       res.DeletedAt,
+						"created_by":       res.CreatedBy,
+					},
+				),
+			)
+	}
+
+	// chatRoomUpdateQuery assembles query for updating chatRooms
+	//
+	// This function is auto-generated
+	chatRoomUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ChatRoom) *goqu.UpdateDataset {
+		return d.Update(chatRoomTable).
+			Set(goqu.Record{
+				"rel_tenant":       res.TenantID,
+				"kind":             res.Kind,
+				"name":             res.Name,
+				"direct_key":       res.DirectKey,
+				"last_seq":         res.LastSeq,
+				"rel_last_message": res.LastMessageID,
+				"last_message_at":  res.LastMessageAt,
+				"meta":             res.Meta,
+				"created_at":       res.CreatedAt,
+				"updated_at":       res.UpdatedAt,
+				"deleted_at":       res.DeletedAt,
+				"created_by":       res.CreatedBy,
+			}).
+			Where(chatRoomPrimaryKeys(res))
+	}
+
+	// chatRoomDeleteQuery assembles delete query for removing chatRooms
+	//
+	// This function is auto-generated
+	chatRoomDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(chatRoomTable).Where(ee...)
+	}
+
+	// chatRoomDeleteQuery assembles delete query for removing chatRooms
+	//
+	// This function is auto-generated
+	chatRoomTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(chatRoomTable)
+	}
+
+	// chatRoomPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	chatRoomPrimaryKeys = func(res *systemType.ChatRoom) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// chatbotTable represents chatbots store table
 	//
 	// This value is auto-generated

@@ -1,0 +1,82 @@
+package system
+
+import (
+	"github.com/crusttech/human/server/codegen/schema"
+)
+
+// A person in a chat room. The row is what lets them read and post there, and
+// holds how far they have read.
+chat_member: {
+	features: {
+		labels:    false
+		paging:    false
+		sorting:   false
+		checkFn:   false
+		noIdField: true
+	}
+
+	types: {
+		gen: true
+	}
+
+	model: {
+		ident: "chat_members"
+		attributes: {
+			room_id: {
+				ident:      "roomID"
+				expIdent:   "RoomID"
+				goType:     "uint64"
+				storeIdent: "rel_room"
+				dal: {type: "ID"}
+				json: {field: "roomID", string: true}
+			}
+			user_id: {
+				ident:      "userID"
+				expIdent:   "UserID"
+				goType:     "uint64"
+				storeIdent: "rel_user"
+				dal: {type: "ID"}
+				json: {field: "userID", string: true}
+			}
+			// owner or member
+			role: {
+				goType: "string"
+				dal: {type: "Text", length: 16}
+			}
+			// The seq of the newest message this person has read.
+			last_read_seq: {
+				ident:      "lastReadSeq"
+				expIdent:   "LastReadSeq"
+				goType:     "int"
+				storeIdent: "last_read_seq"
+				dal: {type: "Number", default: 0, meta: {"rdbms:type": "integer"}}
+				json: "lastReadSeq"
+			}
+			created_at: schema.SortableTimestampNowField
+		}
+
+		indexes: {
+			"primary": {attributes: ["room_id", "user_id"]}
+			"user": {attribute: "user_id"}
+		}
+	}
+
+	filter: {
+		struct: {
+			room_id: {goType: "[]uint64", ident: "roomID", storeIdent: "rel_room"}
+			user_id: {goType: "uint64", ident: "userID", storeIdent: "rel_user"}
+		}
+
+		byValue: ["room_id", "user_id"]
+	}
+
+	envoy: {
+		omit: true
+	}
+
+	store: {
+		api: {
+			lookups: []
+		}
+	}
+}

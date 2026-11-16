@@ -1,0 +1,364 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"strconv"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/crusttech/human/server/pkg/actionlog"
+	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+)
+
+// chatHeard is one websocket event and the people it went to.
+type chatHeard struct {
+	kind    string
+	payload any
+	userIDs []uint64
+}
+
+// chatWire keeps what the service pushed instead of sending it.
+type chatWire struct{ heard []chatHeard }
+
+func (w *chatWire) Send(kind string, payload interface{}, userIDs ...uint64) error {
+	w.heard = append(w.heard, chatHeard{kind: kind, payload: payload, userIDs: slices.Clone(userIDs)})
+	return nil
+}
+
+func (w *chatWire) last(kind string) *chatHeard {
+	for i := len(w.heard) - 1; i >= 0; i-- {
+		if w.heard[i].kind == kind {
+			return &w.heard[i]
+		}
+	}
+	return nil
+}
+
+// newChatTest is a chat service over an empty store, with three people who can
+// sign in and one who is suspended.
+func newChatTest(t *testing.T) (svc *chat, log *memoryActionlog, wire *chatWire, as func(uint64) context.Context, ana, bor, cene, suspended uint64) {
+	t.Helper()
+	ctx, s := newScenarioTestStore(t)
+	log, wire = &memoryActionlog{}, &chatWire{}
+	svc = &chat{actionlog: log, store: s, ws: wire, settings: &types.AppSettings{}}
+
+	mk := func(handle string, suspend bool) uint64 {
+		id := nextID()
+		tag := strconv.FormatUint(id, 10)
+		u := &types.User{ID: id, Handle: handle + tag, Email: handle + tag + "@example.test", CreatedAt: *now()}
+		if suspend {
+			u.SuspendedAt = now()
+		}
+		require.NoError(t, store.CreateUser(ctx, s, u))
+		return u.ID
+	}
+	ana, bor, cene, suspended = mk("ana", false), mk("bor", false), mk("cene", false), mk("dora", true)
+	as = func(id uint64) context.Context { return a.SetIdentityToContext(ctx, a.Authenticated(id)) }
+	return
+}
+
+// TL;DR: a message keeps its formatting and loses anything that would run in
+// a reader's browser.
+// Example: Ana posts a bold word and a script; Bor reads the bold word only.
+func TestChat_MessageMarkupIsMadeSafe(t *testing.T) {
+	svc, _, _, as, ana, bor, _, _ := newChatTest(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor})
+	require.NoError(t, err)
+	_, err = svc.Post(as(ana), room.ID, `<p><strong>hello</strong><script>alert(1)</script><img src=x onerror="alert(2)"></p>`)
+	require.NoError(t, err)
+
+	mm, _, err := svc.Messages(as(bor), types.ChatMessageFilter{RoomID: room.ID})
+	require.NoError(t, err)
+	require.Len(t, mm, 1)
+	require.Contains(t, mm[0].Body, "<strong>hello</strong>")
+	require.NotContains(t, mm[0].Body, "script")
+	require.NotContains(t, mm[0].Body, "onerror")
+
+	// markup with nothing to read in it is no message
+	_, err = svc.Post(as(ana), room.ID, `<script>alert(1)</script>`)
+	require.Error(t, err)
+}
+
+// TL;DR: a private conversation is read and written by the people in it and
+// nobody else, and the same people have one conversation, not two.
+// Example: Ana writes to Bor; Cene, who knows the conversation's ID, gets
+// neither the conversation nor its messages, and cannot post into it.
+func TestChat_PrivateConversationIsItsPeoples(t *testing.T) {
+	svc, _, _, as, ana, bor, cene, _ := newChatTest(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor})
+	require.NoError(t, err)
+	_, err = svc.Post(as(ana), room.ID, "the offer is 90k")
+	require.NoError(t, err)
+
+	t.Run("both people read it", func(t *testing.T) {
+		for _, who := range []uint64{ana, bor} {
+			mm, _, err := svc.Messages(as(who), types.ChatMessageFilter{RoomID: room.ID})
+			require.NoError(t, err)
+			require.Len(t, mm, 1)
+			require.Equal(t, "the offer is 90k", mm[0].Body)
+		}
+	})
+
+	t.Run("someone outside it reads nothing", func(t *testing.T) {
+		_, err := svc.Room(as(cene), room.ID)
+		require.Error(t, err)
+		mm, _, err := svc.Messages(as(cene), types.ChatMessageFilter{RoomID: room.ID})
+		require.Error(t, err)
+		require.Empty(t, mm)
+		_, err = svc.Post(as(cene), room.ID, "hello")
+		require.Error(t, err)
+		_, err = svc.MarkRead(as(cene), room.ID, 1)
+		require.Error(t, err)
+
+		rooms, err := svc.Rooms(as(cene))
+		require.NoError(t, err)
+		require.Empty(t, rooms)
+		unread, err := svc.Unread(as(cene))
+		require.NoError(t, err)
+		require.Zero(t, unread)
+	})
+
+	t.Run("nobody signed in reads nothing", func(t *testing.T) {
+		_, _, err := svc.Messages(context.Background(), types.ChatMessageFilter{RoomID: room.ID})
+		require.Error(t, err)
+	})
+
+	t.Run("its people cannot be changed", func(t *testing.T) {
+		_, err := svc.AddMember(as(ana), room.ID, cene)
+		require.Error(t, err)
+		require.Error(t, svc.RemoveMember(as(ana), room.ID, bor))
+		require.Error(t, svc.RemoveMember(as(bor), room.ID, bor))
+	})
+
+	t.Run("asking for it again returns the same one, from either side", func(t *testing.T) {
+		again, err := svc.CreateRoom(as(bor), types.ChatRoomKindDirect, "", []uint64{ana})
+		require.NoError(t, err)
+		require.Equal(t, room.ID, again.ID)
+	})
+
+	t.Run("it needs two to eight people who can sign in", func(t *testing.T) {
+		_, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", nil)
+		require.Error(t, err)
+		_, err = svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{ana})
+		require.Error(t, err)
+		_, err = svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{nextID()})
+		require.Error(t, err)
+	})
+}
+
+// TL;DR: the action log says that a message was posted and where, never what
+// it said.
+// Example: Ana posts "the offer is 90k"; the log entry names the message and
+// the conversation by ID and holds no part of the sentence.
+func TestChat_LogNeverHoldsWhatWasSaid(t *testing.T) {
+	svc, log, _, as, ana, bor, _, _ := newChatTest(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor})
+	require.NoError(t, err)
+	msg, err := svc.Post(as(ana), room.ID, "the offer is 90k")
+	require.NoError(t, err)
+
+	require.NotEmpty(t, log.actions)
+	posted := false
+	for _, act := range log.actions {
+		raw, err := json.Marshal(act)
+		require.NoError(t, err)
+		require.NotContains(t, string(raw), "90k")
+		require.NotContains(t, string(raw), "offer")
+		posted = posted || act.Action == "postMessage"
+	}
+	require.True(t, posted, "the post itself is logged")
+
+	state, err := json.Marshal(actionlog.LoggedState(msg))
+	require.NoError(t, err)
+	require.NotContains(t, string(state), "90k")
+
+	t.Run("a refused post is logged without its text too", func(t *testing.T) {
+		before := len(log.actions)
+		_, err := svc.Post(as(nextID()), room.ID, "let me in, the password is hunter2")
+		require.Error(t, err)
+		for _, act := range log.actions[before:] {
+			raw, err := json.Marshal(act)
+			require.NoError(t, err)
+			require.NotContains(t, string(raw), "hunter2")
+		}
+	})
+}
+
+// TL;DR: unread is what was posted since a person last read, per person; a
+// message goes to the people in the room and to nobody else.
+// Example: Ana posts twice in a room with Bor. Bor has 2 unread and Ana 0;
+// Bor reads, has 0, and a third post makes it 1. Cene, not in the room, is
+// never among the people an event is sent to.
+func TestChat_UnreadAndWhoHears(t *testing.T) {
+	svc, _, wire, as, ana, bor, cene, _ := newChatTest(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "  Launch  ", []uint64{bor})
+	require.NoError(t, err)
+	require.Equal(t, "Launch", room.Name)
+	require.True(t, room.CanManageMembers)
+
+	_, err = svc.Post(as(ana), room.ID, "first")
+	require.NoError(t, err)
+	second, err := svc.Post(as(ana), room.ID, "second")
+	require.NoError(t, err)
+	require.Equal(t, 2, second.Seq)
+
+	unread := func(who uint64) int {
+		n, err := svc.Unread(as(who))
+		require.NoError(t, err)
+		return n
+	}
+	require.Equal(t, 0, unread(ana), "the author has read their own messages")
+	require.Equal(t, 2, unread(bor))
+
+	t.Run("a message goes to the room's people only", func(t *testing.T) {
+		h := wire.last(chatEventMessage)
+		require.NotNil(t, h)
+		require.ElementsMatch(t, []uint64{ana, bor}, h.userIDs)
+		for _, h := range wire.heard {
+			require.NotEmpty(t, h.userIDs, "an event with no recipients would reach everyone")
+			require.NotContains(t, h.userIDs, cene)
+		}
+	})
+
+	t.Run("reading clears it, never moves back, never runs ahead", func(t *testing.T) {
+		v, err := svc.MarkRead(as(bor), room.ID, 99)
+		require.NoError(t, err)
+		require.Equal(t, 2, v.LastReadSeq)
+		require.Equal(t, 0, unread(bor))
+
+		v, err = svc.MarkRead(as(bor), room.ID, 1)
+		require.NoError(t, err)
+		require.Equal(t, 2, v.LastReadSeq)
+
+		h := wire.last(chatEventRead)
+		require.NotNil(t, h)
+		require.Equal(t, []uint64{bor}, h.userIDs, "only the reader's own screens hear it")
+
+		_, err = svc.Post(as(ana), room.ID, "third")
+		require.NoError(t, err)
+		require.Equal(t, 1, unread(bor))
+	})
+
+	t.Run("newest first, a page at a time", func(t *testing.T) {
+		mm, f, err := svc.Messages(as(bor), types.ChatMessageFilter{RoomID: room.ID, Paging: filter.Paging{Limit: 2}})
+		require.NoError(t, err)
+		require.Len(t, mm, 2)
+		require.Equal(t, "third", mm[0].Body)
+		require.Equal(t, "second", mm[1].Body)
+		require.NotNil(t, f.NextPage)
+
+		f2 := types.ChatMessageFilter{RoomID: room.ID, Paging: filter.Paging{Limit: 2}}
+		f2.PageCursor = f.NextPage
+		mm, _, err = svc.Messages(as(bor), f2)
+		require.NoError(t, err)
+		require.Len(t, mm, 1)
+		require.Equal(t, "first", mm[0].Body)
+	})
+
+	t.Run("an empty message is refused", func(t *testing.T) {
+		_, err := svc.Post(as(ana), room.ID, "   ")
+		require.Error(t, err)
+	})
+}
+
+// TL;DR: a room's owner decides who is in it; anyone may leave, and a room is
+// never left without an owner.
+// Example: Bor, a member, cannot add Cene; Ana, the owner, can. Cene starts
+// with nothing unread. When Ana leaves, Bor — there longest — owns the room.
+func TestChat_RoomPeople(t *testing.T) {
+	svc, _, _, as, ana, bor, cene, suspended := newChatTest(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor})
+	require.NoError(t, err)
+	_, err = svc.Post(as(ana), room.ID, "before Cene")
+	require.NoError(t, err)
+
+	_, err = svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "  ", nil)
+	require.Error(t, err, "a room needs a name")
+	_, err = svc.CreateRoom(as(ana), "channel", "x", nil)
+	require.Error(t, err)
+
+	_, err = svc.AddMember(as(bor), room.ID, cene)
+	require.Error(t, err, "a member does not add people")
+	_, err = svc.UpdateRoom(as(bor), room.ID, "Mine")
+	require.Error(t, err, "a member does not rename")
+	_, err = svc.AddMember(as(ana), room.ID, suspended)
+	require.Error(t, err, "someone who cannot sign in is not added")
+
+	v, err := svc.AddMember(as(ana), room.ID, cene)
+	require.NoError(t, err)
+	require.Len(t, v.Members, 3)
+	v, err = svc.AddMember(as(ana), room.ID, cene)
+	require.NoError(t, err)
+	require.Len(t, v.Members, 3, "adding twice changes nothing")
+
+	n, err := svc.Unread(as(cene))
+	require.NoError(t, err)
+	require.Zero(t, n, "what was said before they came is not unread")
+	mm, _, err := svc.Messages(as(cene), types.ChatMessageFilter{RoomID: room.ID})
+	require.NoError(t, err)
+	require.Len(t, mm, 1, "but they can read it")
+
+	require.Error(t, svc.RemoveMember(as(bor), room.ID, cene), "a member removes nobody else")
+	require.NoError(t, svc.RemoveMember(as(ana), room.ID, cene))
+	_, _, err = svc.Messages(as(cene), types.ChatMessageFilter{RoomID: room.ID})
+	require.Error(t, err, "once removed, they read nothing")
+
+	require.NoError(t, svc.RemoveMember(as(ana), room.ID, ana))
+	v, err = svc.Room(as(bor), room.ID)
+	require.NoError(t, err)
+	require.True(t, v.CanManageMembers, "whoever has been there longest owns it")
+
+	require.NoError(t, svc.RemoveMember(as(bor), room.ID, bor))
+	_, err = store.LookupChatRoomByID(context.Background(), svc.store, room.ID)
+	if err == nil {
+		r, _ := store.LookupChatRoomByID(context.Background(), svc.store, room.ID)
+		require.NotNil(t, r.DeletedAt, "a room nobody is in is deleted")
+	}
+}
+
+// TL;DR: with messaging turned off, nothing is read or written.
+func TestChat_TurnedOff(t *testing.T) {
+	svc, _, _, as, ana, bor, _, _ := newChatTest(t)
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor})
+	require.NoError(t, err)
+
+	svc.settings.Messaging.Disabled = true
+	_, err = svc.Rooms(as(ana))
+	require.Error(t, err)
+	_, err = svc.Post(as(ana), room.ID, "hello")
+	require.Error(t, err)
+	_, _, err = svc.Messages(as(ana), types.ChatMessageFilter{RoomID: room.ID})
+	require.Error(t, err)
+}
+
+// TL;DR: removing someone who is not in the room does nothing and logs nothing.
+func TestChat_RemovingAStrangerIsNothing(t *testing.T) {
+	svc, log, wire, as, ana, bor, cene, _ := newChatTest(t)
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor})
+	require.NoError(t, err)
+
+	logged, heard := len(log.actions), len(wire.heard)
+	require.NoError(t, svc.RemoveMember(as(ana), room.ID, cene))
+	require.Len(t, log.actions, logged)
+	require.Len(t, wire.heard, heard)
+}
+
+// TL;DR: an event addressed to nobody is not sent, because the socket reads an
+// empty list as everyone.
+func TestChat_EventForNobodyIsNotSent(t *testing.T) {
+	svc, _, wire, _, _, _, _, _ := newChatTest(t)
+	svc.send(chatEventMessage, map[string]any{"roomID": "1"})
+	svc.tellRoom(context.Background(), nil, 1)
+	require.Empty(t, wire.heard)
+}

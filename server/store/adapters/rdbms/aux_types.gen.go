@@ -352,6 +352,46 @@ type (
 		DeletedBy    uint64                          `db:"deleted_by"`
 	}
 
+	// auxChatMember is an auxiliary structure used for transporting to/from RDBMS store
+	auxChatMember struct {
+		RoomID      uint64    `db:"room_id"`
+		UserID      uint64    `db:"user_id"`
+		Role        string    `db:"role"`
+		LastReadSeq int       `db:"last_read_seq"`
+		CreatedAt   time.Time `db:"created_at"`
+	}
+
+	// auxChatMessage is an auxiliary structure used for transporting to/from RDBMS store
+	auxChatMessage struct {
+		ID        uint64                     `db:"id"`
+		TenantID  uint64                     `db:"tenant_id"`
+		RoomID    uint64                     `db:"room_id"`
+		Seq       int                        `db:"seq"`
+		Body      string                     `db:"body"`
+		Meta      systemType.ChatMessageMeta `db:"meta"`
+		CreatedAt time.Time                  `db:"created_at"`
+		UpdatedAt *time.Time                 `db:"updated_at"`
+		DeletedAt *time.Time                 `db:"deleted_at"`
+		CreatedBy uint64                     `db:"created_by"`
+	}
+
+	// auxChatRoom is an auxiliary structure used for transporting to/from RDBMS store
+	auxChatRoom struct {
+		ID            uint64                  `db:"id"`
+		TenantID      uint64                  `db:"tenant_id"`
+		Kind          string                  `db:"kind"`
+		Name          string                  `db:"name"`
+		DirectKey     string                  `db:"direct_key"`
+		LastSeq       int                     `db:"last_seq"`
+		LastMessageID uint64                  `db:"last_message_id"`
+		LastMessageAt *time.Time              `db:"last_message_at"`
+		Meta          systemType.ChatRoomMeta `db:"meta"`
+		CreatedAt     time.Time               `db:"created_at"`
+		UpdatedAt     *time.Time              `db:"updated_at"`
+		DeletedAt     *time.Time              `db:"deleted_at"`
+		CreatedBy     uint64                  `db:"created_by"`
+	}
+
 	// auxChatbot is an auxiliary structure used for transporting to/from RDBMS store
 	auxChatbot struct {
 		ID             uint64                           `db:"id"`
@@ -2721,6 +2761,159 @@ func (aux *auxAutomationWorkflow) scan(row scanner) error {
 		&aux.CreatedBy,
 		&aux.UpdatedBy,
 		&aux.DeletedBy,
+	)
+}
+
+// encodes ChatMember to auxChatMember
+//
+// This function is auto-generated
+func (aux *auxChatMember) encode(res *systemType.ChatMember) (_ error) {
+	aux.RoomID = res.RoomID
+	aux.UserID = res.UserID
+	aux.Role = res.Role
+	aux.LastReadSeq = res.LastReadSeq
+	aux.CreatedAt = res.CreatedAt
+	return
+}
+
+// decodes ChatMember from auxChatMember
+//
+// This function is auto-generated
+func (aux auxChatMember) decode() (res *systemType.ChatMember, _ error) {
+	res = new(systemType.ChatMember)
+	res.RoomID = aux.RoomID
+	res.UserID = aux.UserID
+	res.Role = aux.Role
+	res.LastReadSeq = aux.LastReadSeq
+	res.CreatedAt = aux.CreatedAt
+	return
+}
+
+// scans row and fills auxChatMember fields
+//
+// This function is auto-generated
+func (aux *auxChatMember) scan(row scanner) error {
+	return row.Scan(
+		&aux.RoomID,
+		&aux.UserID,
+		&aux.Role,
+		&aux.LastReadSeq,
+		&aux.CreatedAt,
+	)
+}
+
+// encodes ChatMessage to auxChatMessage
+//
+// This function is auto-generated
+func (aux *auxChatMessage) encode(res *systemType.ChatMessage) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.RoomID = res.RoomID
+	aux.Seq = res.Seq
+	aux.Body = res.Body
+	aux.Meta = res.Meta
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	return
+}
+
+// decodes ChatMessage from auxChatMessage
+//
+// This function is auto-generated
+func (aux auxChatMessage) decode() (res *systemType.ChatMessage, _ error) {
+	res = new(systemType.ChatMessage)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.RoomID = aux.RoomID
+	res.Seq = aux.Seq
+	res.Body = aux.Body
+	res.Meta = aux.Meta
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	return
+}
+
+// scans row and fills auxChatMessage fields
+//
+// This function is auto-generated
+func (aux *auxChatMessage) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.RoomID,
+		&aux.Seq,
+		&aux.Body,
+		&aux.Meta,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+	)
+}
+
+// encodes ChatRoom to auxChatRoom
+//
+// This function is auto-generated
+func (aux *auxChatRoom) encode(res *systemType.ChatRoom) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.Kind = res.Kind
+	aux.Name = res.Name
+	aux.DirectKey = res.DirectKey
+	aux.LastSeq = res.LastSeq
+	aux.LastMessageID = res.LastMessageID
+	aux.LastMessageAt = res.LastMessageAt
+	aux.Meta = res.Meta
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	return
+}
+
+// decodes ChatRoom from auxChatRoom
+//
+// This function is auto-generated
+func (aux auxChatRoom) decode() (res *systemType.ChatRoom, _ error) {
+	res = new(systemType.ChatRoom)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.Kind = aux.Kind
+	res.Name = aux.Name
+	res.DirectKey = aux.DirectKey
+	res.LastSeq = aux.LastSeq
+	res.LastMessageID = aux.LastMessageID
+	res.LastMessageAt = aux.LastMessageAt
+	res.Meta = aux.Meta
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	return
+}
+
+// scans row and fills auxChatRoom fields
+//
+// This function is auto-generated
+func (aux *auxChatRoom) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.Kind,
+		&aux.Name,
+		&aux.DirectKey,
+		&aux.LastSeq,
+		&aux.LastMessageID,
+		&aux.LastMessageAt,
+		&aux.Meta,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
 	)
 }
 

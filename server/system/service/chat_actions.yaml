@@ -1,0 +1,90 @@
+# List of loggable service actions
+
+resource: system:chat-room
+service: chat
+title: "Messaging Actions"
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+# A message is named by its ID only; what it says is never a prop.
+props:
+  - name: room
+    type: "*types.ChatRoom"
+    fields: [ kind, ID ]
+  - name: messageID
+    type: uint64
+  - name: userID
+    type: uint64
+  - name: people
+    type: int
+
+actions:
+  - action: createRoom
+    title: "Start a room or a private conversation"
+    log: "started {{room}} with {{people}} people"
+
+  - action: updateRoom
+    title: "Rename a room"
+    log: "renamed {{room}}"
+
+  - action: addMember
+    title: "Add a person to a room"
+    log: "added user {{userID}} to {{room}}"
+
+  - action: removeMember
+    title: "Remove a person from a room"
+    log: "removed user {{userID}} from {{room}}"
+
+  - action: leave
+    title: "Leave a room"
+    log: "left {{room}}"
+
+  - action: postMessage
+    title: "Post a message"
+    log: "posted message {{messageID}} in {{room}}"
+
+errors:
+  - error: notFound
+    message: "conversation not found"
+    severity: warning
+
+  - error: disabled
+    message: "messaging is turned off on this instance"
+    severity: warning
+
+  - error: notAMember
+    message: "only the people in this conversation can read it or post to it"
+    severity: warning
+
+  - error: notAnOwner
+    message: "only an owner of this room can rename it or change who is in it"
+    severity: warning
+
+  - error: missingName
+    message: "a room needs a name"
+    severity: warning
+
+  - error: invalidKind
+    message: "a conversation is either a room or a private conversation"
+    severity: warning
+
+  - error: invalidPeople
+    message: "a private conversation holds between 2 and 8 people, yourself included"
+    severity: warning
+
+  - error: unknownPerson
+    message: "one of these people does not exist or cannot sign in"
+    severity: warning
+
+  - error: privateIsFixed
+    message: "the people in a private conversation cannot be changed; start a new one instead"
+    severity: warning
+
+  - error: messageEmpty
+    message: "a message needs some text"
+    severity: warning

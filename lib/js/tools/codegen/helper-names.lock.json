@@ -460,7 +460,17 @@
       "knowledgeBase sourceAddURL": "knowledgeBaseSourceAddUrl",
       "knowledgeBase sourceRefresh": "knowledgeBaseSourceRefresh",
       "knowledgeBase sourceDelete": "knowledgeBaseSourceDelete",
-      "knowledgeBase search": "knowledgeBaseSearch"
+      "knowledgeBase search": "knowledgeBaseSearch",
+      "chat roomList": "chatRoomList",
+      "chat roomCreate": "chatRoomCreate",
+      "chat roomRead": "chatRoomRead",
+      "chat roomUpdate": "chatRoomUpdate",
+      "chat memberAdd": "chatMemberAdd",
+      "chat memberRemove": "chatMemberRemove",
+      "chat messageList": "chatMessageList",
+      "chat messageCreate": "chatMessageCreate",
+      "chat read": "findChatByID",
+      "chat unread": "chatUnread"
     },
     "compose": {
       "namespace list": "findNamespaces",

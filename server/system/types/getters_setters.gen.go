@@ -3822,6 +3822,185 @@ func (r *ProjectRequestMessage) SetValue(name string, pos uint, value any) (err 
 	return nil
 }
 
+func (r ChatRoom) GetID() uint64 { return r.ID }
+
+func (r *ChatRoom) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "deletedAt", "DeletedAt":
+		return r.DeletedAt, nil
+	case "directKey", "DirectKey":
+		return r.DirectKey, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "kind", "Kind":
+		return r.Kind, nil
+	case "lastMessageAt", "LastMessageAt":
+		return r.LastMessageAt, nil
+	case "lastMessageID", "LastMessageID":
+		return r.LastMessageID, nil
+	case "lastSeq", "LastSeq":
+		return r.LastSeq, nil
+	case "name", "Name":
+		return r.Name, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "updatedAt", "UpdatedAt":
+		return r.UpdatedAt, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ChatRoom) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ChatRoom{}
+	}
+
+	switch name {
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "deletedAt", "DeletedAt":
+		return cast2.TimePtr(value, &r.DeletedAt)
+	case "directKey", "DirectKey":
+		return cast2.String(value, &r.DirectKey)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "kind", "Kind":
+		return cast2.String(value, &r.Kind)
+	case "lastMessageAt", "LastMessageAt":
+		return cast2.TimePtr(value, &r.LastMessageAt)
+	case "lastMessageID", "LastMessageID":
+		return cast2.Uint64(value, &r.LastMessageID)
+	case "lastSeq", "LastSeq":
+		return cast2.Int(value, &r.LastSeq)
+	case "name", "Name":
+		return cast2.String(value, &r.Name)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "updatedAt", "UpdatedAt":
+		return cast2.TimePtr(value, &r.UpdatedAt)
+
+	}
+	return nil
+}
+
+func (r ChatMember) GetID() uint64 {
+	// The resource does not define an ID field
+	return 0
+}
+
+func (r *ChatMember) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "lastReadSeq", "LastReadSeq":
+		return r.LastReadSeq, nil
+	case "role", "Role":
+		return r.Role, nil
+	case "roomID", "RoomID":
+		return r.RoomID, nil
+	case "userID", "UserID":
+		return r.UserID, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ChatMember) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ChatMember{}
+	}
+
+	switch name {
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "lastReadSeq", "LastReadSeq":
+		return cast2.Int(value, &r.LastReadSeq)
+	case "role", "Role":
+		return cast2.String(value, &r.Role)
+	case "roomID", "RoomID":
+		return cast2.Uint64(value, &r.RoomID)
+	case "userID", "UserID":
+		return cast2.Uint64(value, &r.UserID)
+
+	}
+	return nil
+}
+
+func (r ChatMessage) GetID() uint64 { return r.ID }
+
+func (r *ChatMessage) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "body", "Body":
+		return r.Body, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "deletedAt", "DeletedAt":
+		return r.DeletedAt, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "roomID", "RoomID":
+		return r.RoomID, nil
+	case "seq", "Seq":
+		return r.Seq, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "updatedAt", "UpdatedAt":
+		return r.UpdatedAt, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ChatMessage) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ChatMessage{}
+	}
+
+	switch name {
+	case "body", "Body":
+		return cast2.String(value, &r.Body)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "deletedAt", "DeletedAt":
+		return cast2.TimePtr(value, &r.DeletedAt)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "roomID", "RoomID":
+		return cast2.Uint64(value, &r.RoomID)
+	case "seq", "Seq":
+		return cast2.Int(value, &r.Seq)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "updatedAt", "UpdatedAt":
+		return cast2.TimePtr(value, &r.UpdatedAt)
+
+	}
+	return nil
+}
+
 func (r ProjectSubmission) GetID() uint64 { return r.ID }
 
 func (r *ProjectSubmission) GetValue(name string, pos uint) (any, error) {

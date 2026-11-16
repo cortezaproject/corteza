@@ -1,0 +1,228 @@
+package handlers
+
+// This file is auto-generated.
+//
+// Changes to this file may cause incorrect behavior and will be lost if
+// the code is regenerated.
+//
+// Definitions file that controls how this file is generated:
+//
+
+import (
+	"context"
+	"github.com/crusttech/human/server/pkg/api"
+	"github.com/crusttech/human/server/system/rest/request"
+	"github.com/go-chi/chi/v5"
+	"net/http"
+)
+
+type (
+	// Internal API interface
+	ChatAPI interface {
+		RoomList(context.Context, *request.ChatRoomList) (interface{}, error)
+		RoomCreate(context.Context, *request.ChatRoomCreate) (interface{}, error)
+		RoomRead(context.Context, *request.ChatRoomRead) (interface{}, error)
+		RoomUpdate(context.Context, *request.ChatRoomUpdate) (interface{}, error)
+		MemberAdd(context.Context, *request.ChatMemberAdd) (interface{}, error)
+		MemberRemove(context.Context, *request.ChatMemberRemove) (interface{}, error)
+		MessageList(context.Context, *request.ChatMessageList) (interface{}, error)
+		MessageCreate(context.Context, *request.ChatMessageCreate) (interface{}, error)
+		Read(context.Context, *request.ChatRead) (interface{}, error)
+		Unread(context.Context, *request.ChatUnread) (interface{}, error)
+	}
+
+	// HTTP API interface
+	Chat struct {
+		RoomList      func(http.ResponseWriter, *http.Request)
+		RoomCreate    func(http.ResponseWriter, *http.Request)
+		RoomRead      func(http.ResponseWriter, *http.Request)
+		RoomUpdate    func(http.ResponseWriter, *http.Request)
+		MemberAdd     func(http.ResponseWriter, *http.Request)
+		MemberRemove  func(http.ResponseWriter, *http.Request)
+		MessageList   func(http.ResponseWriter, *http.Request)
+		MessageCreate func(http.ResponseWriter, *http.Request)
+		Read          func(http.ResponseWriter, *http.Request)
+		Unread        func(http.ResponseWriter, *http.Request)
+	}
+)
+
+func NewChat(h ChatAPI) *Chat {
+	return &Chat{
+		RoomList: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatRoomList()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.RoomList(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		RoomCreate: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatRoomCreate()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.RoomCreate(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		RoomRead: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatRoomRead()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.RoomRead(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		RoomUpdate: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatRoomUpdate()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.RoomUpdate(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		MemberAdd: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatMemberAdd()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.MemberAdd(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		MemberRemove: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatMemberRemove()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.MemberRemove(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		MessageList: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatMessageList()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.MessageList(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		MessageCreate: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatMessageCreate()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.MessageCreate(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		Read: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatRead()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Read(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		Unread: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatUnread()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Unread(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+	}
+}
+
+func (h Chat) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.Handler) {
+	r.Group(func(r chi.Router) {
+		r.Use(middlewares...)
+		r.Get("/chat/rooms", h.RoomList)
+		r.Post("/chat/rooms", h.RoomCreate)
+		r.Get("/chat/rooms/{roomID}", h.RoomRead)
+		r.Put("/chat/rooms/{roomID}", h.RoomUpdate)
+		r.Post("/chat/rooms/{roomID}/members", h.MemberAdd)
+		r.Delete("/chat/rooms/{roomID}/members/{userID}", h.MemberRemove)
+		r.Get("/chat/rooms/{roomID}/messages", h.MessageList)
+		r.Post("/chat/rooms/{roomID}/messages", h.MessageCreate)
+		r.Post("/chat/rooms/{roomID}/read", h.Read)
+		r.Get("/chat/unread", h.Unread)
+	})
+}

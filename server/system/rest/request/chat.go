@@ -1,0 +1,752 @@
+package request
+
+// This file is auto-generated.
+//
+// Changes to this file may cause incorrect behavior and will be lost if
+// the code is regenerated.
+//
+// Definitions file that controls how this file is generated:
+//
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/crusttech/human/server/pkg/payload"
+	"github.com/go-chi/chi/v5"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"strings"
+)
+
+// dummy vars to prevent
+// unused imports complain
+var (
+	_ = chi.URLParam
+	_ = multipart.ErrMessageTooLarge
+	_ = payload.ParseUint64s
+	_ = strings.ToLower
+	_ = io.EOF
+	_ = fmt.Errorf
+	_ = json.NewEncoder
+)
+
+type (
+	// Internal API interface
+	ChatRoomList struct {
+	}
+
+	ChatRoomCreate struct {
+		// Kind POST parameter
+		//
+		// room or direct
+		Kind string
+
+		// Name POST parameter
+		//
+		// Room name; a private conversation has none
+		Name string
+
+		// UserID POST parameter
+		//
+		// IDs of the other people
+		UserID []string
+	}
+
+	ChatRoomRead struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+	}
+
+	ChatRoomUpdate struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// Name POST parameter
+		//
+		// Room name
+		Name string
+	}
+
+	ChatMemberAdd struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// UserID POST parameter
+		//
+		// User ID
+		UserID uint64 `json:",string"`
+	}
+
+	ChatMemberRemove struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// UserID PATH parameter
+		//
+		// User ID
+		UserID uint64 `json:",string"`
+	}
+
+	ChatMessageList struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// Limit GET parameter
+		//
+		// Limit
+		Limit uint
+
+		// PageCursor GET parameter
+		//
+		// Page cursor
+		PageCursor string
+	}
+
+	ChatMessageCreate struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// Body POST parameter
+		//
+		// Message text
+		Body string
+	}
+
+	ChatRead struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// Seq POST parameter
+		//
+		// Sequence number of the last message read
+		Seq int
+	}
+
+	ChatUnread struct {
+	}
+)
+
+// NewChatRoomList request
+func NewChatRoomList() *ChatRoomList {
+	return &ChatRoomList{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomList) Auditable() map[string]interface{} {
+	return map[string]interface{}{}
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatRoomList) Fill(req *http.Request) (err error) {
+
+	return err
+}
+
+// NewChatRoomCreate request
+func NewChatRoomCreate() *ChatRoomCreate {
+	return &ChatRoomCreate{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomCreate) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"kind":   r.Kind,
+		"name":   r.Name,
+		"userID": r.UserID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomCreate) GetKind() string {
+	return r.Kind
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomCreate) GetName() string {
+	return r.Name
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomCreate) GetUserID() []string {
+	return r.UserID
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatRoomCreate) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["kind"]; ok && len(val) > 0 {
+				r.Kind, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["name"]; ok && len(val) > 0 {
+				r.Name, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["kind"]; ok && len(val) > 0 {
+			r.Kind, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["name"]; ok && len(val) > 0 {
+			r.Name, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		//if val, ok := req.Form["userID[]"]; ok && len(val) > 0  {
+		//    r.UserID, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+	}
+
+	return err
+}
+
+// NewChatRoomRead request
+func NewChatRoomRead() *ChatRoomRead {
+	return &ChatRoomRead{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomRead) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomRead) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatRoomRead) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatRoomUpdate request
+func NewChatRoomUpdate() *ChatRoomUpdate {
+	return &ChatRoomUpdate{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomUpdate) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+		"name":   r.Name,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomUpdate) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomUpdate) GetName() string {
+	return r.Name
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatRoomUpdate) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["name"]; ok && len(val) > 0 {
+				r.Name, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["name"]; ok && len(val) > 0 {
+			r.Name, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatMemberAdd request
+func NewChatMemberAdd() *ChatMemberAdd {
+	return &ChatMemberAdd{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMemberAdd) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+		"userID": r.UserID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMemberAdd) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMemberAdd) GetUserID() uint64 {
+	return r.UserID
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatMemberAdd) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["userID"]; ok && len(val) > 0 {
+				r.UserID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["userID"]; ok && len(val) > 0 {
+			r.UserID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatMemberRemove request
+func NewChatMemberRemove() *ChatMemberRemove {
+	return &ChatMemberRemove{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMemberRemove) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+		"userID": r.UserID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMemberRemove) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMemberRemove) GetUserID() uint64 {
+	return r.UserID
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatMemberRemove) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "userID")
+		r.UserID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatMessageList request
+func NewChatMessageList() *ChatMessageList {
+	return &ChatMessageList{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageList) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID":     r.RoomID,
+		"limit":      r.Limit,
+		"pageCursor": r.PageCursor,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageList) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageList) GetLimit() uint {
+	return r.Limit
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageList) GetPageCursor() string {
+	return r.PageCursor
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatMessageList) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["limit"]; ok && len(val) > 0 {
+			r.Limit, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["pageCursor"]; ok && len(val) > 0 {
+			r.PageCursor, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatMessageCreate request
+func NewChatMessageCreate() *ChatMessageCreate {
+	return &ChatMessageCreate{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageCreate) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+		"body":   r.Body,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageCreate) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageCreate) GetBody() string {
+	return r.Body
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatMessageCreate) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["body"]; ok && len(val) > 0 {
+				r.Body, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["body"]; ok && len(val) > 0 {
+			r.Body, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatRead request
+func NewChatRead() *ChatRead {
+	return &ChatRead{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRead) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+		"seq":    r.Seq,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRead) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRead) GetSeq() int {
+	return r.Seq
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatRead) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["seq"]; ok && len(val) > 0 {
+				r.Seq, err = payload.ParseInt(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["seq"]; ok && len(val) > 0 {
+			r.Seq, err = payload.ParseInt(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatUnread request
+func NewChatUnread() *ChatUnread {
+	return &ChatUnread{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatUnread) Auditable() map[string]interface{} {
+	return map[string]interface{}{}
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatUnread) Fill(req *http.Request) (err error) {
+
+	return err
+}

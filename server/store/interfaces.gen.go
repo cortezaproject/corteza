@@ -61,6 +61,9 @@ type (
 		AutomationSessions
 		AutomationTriggers
 		AutomationWorkflows
+		ChatMembers
+		ChatMessages
+		ChatRooms
 		Chatbots
 		ChatbotSessions
 		ChatbotSessionHandoffs
@@ -364,6 +367,42 @@ type (
 		LookupAutomationWorkflowByID(ctx context.Context, id uint64) (*automationType.Workflow, error)
 		LookupAutomationWorkflowByHandle(ctx context.Context, handle string) (*automationType.Workflow, error)
 		LookupAutomationWorkflowByProjectIDHandle(ctx context.Context, projectID uint64, handle string) (*automationType.Workflow, error)
+	}
+
+	ChatMembers interface {
+		SearchChatMembers(ctx context.Context, f systemType.ChatMemberFilter) (systemType.ChatMemberSet, systemType.ChatMemberFilter, error)
+		CreateChatMember(ctx context.Context, rr ...*systemType.ChatMember) error
+		UpdateChatMember(ctx context.Context, rr ...*systemType.ChatMember) error
+		UpsertChatMember(ctx context.Context, rr ...*systemType.ChatMember) error
+		DeleteChatMember(ctx context.Context, rr ...*systemType.ChatMember) error
+
+		DeleteChatMemberByRoomIDUserID(ctx context.Context, roomID uint64, userID uint64) error
+		TruncateChatMembers(ctx context.Context) error
+	}
+
+	ChatMessages interface {
+		SearchChatMessages(ctx context.Context, f systemType.ChatMessageFilter) (systemType.ChatMessageSet, systemType.ChatMessageFilter, error)
+		CreateChatMessage(ctx context.Context, rr ...*systemType.ChatMessage) error
+		UpdateChatMessage(ctx context.Context, rr ...*systemType.ChatMessage) error
+		UpsertChatMessage(ctx context.Context, rr ...*systemType.ChatMessage) error
+		DeleteChatMessage(ctx context.Context, rr ...*systemType.ChatMessage) error
+
+		DeleteChatMessageByID(ctx context.Context, id uint64) error
+		TruncateChatMessages(ctx context.Context) error
+		LookupChatMessageByID(ctx context.Context, id uint64) (*systemType.ChatMessage, error)
+	}
+
+	ChatRooms interface {
+		SearchChatRooms(ctx context.Context, f systemType.ChatRoomFilter) (systemType.ChatRoomSet, systemType.ChatRoomFilter, error)
+		CreateChatRoom(ctx context.Context, rr ...*systemType.ChatRoom) error
+		UpdateChatRoom(ctx context.Context, rr ...*systemType.ChatRoom) error
+		UpsertChatRoom(ctx context.Context, rr ...*systemType.ChatRoom) error
+		DeleteChatRoom(ctx context.Context, rr ...*systemType.ChatRoom) error
+
+		DeleteChatRoomByID(ctx context.Context, id uint64) error
+		TruncateChatRooms(ctx context.Context) error
+		LookupChatRoomByID(ctx context.Context, id uint64) (*systemType.ChatRoom, error)
+		AdvanceChatRoom(ctx context.Context, roomID uint64, messageID uint64) (int, error)
 	}
 
 	Chatbots interface {
@@ -2469,6 +2508,174 @@ func LookupAutomationWorkflowByHandle(ctx context.Context, s AutomationWorkflows
 // This function is auto-generated
 func LookupAutomationWorkflowByProjectIDHandle(ctx context.Context, s AutomationWorkflows, projectID uint64, handle string) (*automationType.Workflow, error) {
 	return s.LookupAutomationWorkflowByProjectIDHandle(ctx, projectID, handle)
+}
+
+// SearchChatMembers returns all matching ChatMembers from store
+//
+// This function is auto-generated
+func SearchChatMembers(ctx context.Context, s ChatMembers, f systemType.ChatMemberFilter) (systemType.ChatMemberSet, systemType.ChatMemberFilter, error) {
+	return s.SearchChatMembers(ctx, f)
+}
+
+// CreateChatMember creates one or more ChatMembers in store
+//
+// This function is auto-generated
+func CreateChatMember(ctx context.Context, s ChatMembers, rr ...*systemType.ChatMember) error {
+	return s.CreateChatMember(ctx, rr...)
+}
+
+// UpdateChatMember updates one or more (existing) ChatMembers in store
+//
+// This function is auto-generated
+func UpdateChatMember(ctx context.Context, s ChatMembers, rr ...*systemType.ChatMember) error {
+	return s.UpdateChatMember(ctx, rr...)
+}
+
+// UpsertChatMember creates new or updates existing one or more ChatMembers in store
+//
+// This function is auto-generated
+func UpsertChatMember(ctx context.Context, s ChatMembers, rr ...*systemType.ChatMember) error {
+	return s.UpsertChatMember(ctx, rr...)
+}
+
+// DeleteChatMember deletes one or more ChatMembers from store
+//
+// This function is auto-generated
+func DeleteChatMember(ctx context.Context, s ChatMembers, rr ...*systemType.ChatMember) error {
+	return s.DeleteChatMember(ctx, rr...)
+}
+
+// DeleteChatMemberByID deletes one or more ChatMembers from store
+//
+// This function is auto-generated
+func DeleteChatMemberByRoomIDUserID(ctx context.Context, s ChatMembers, roomID uint64, userID uint64) error {
+	return s.DeleteChatMemberByRoomIDUserID(ctx, roomID, userID)
+}
+
+// TruncateChatMembers Deletes all ChatMembers from store
+//
+// This function is auto-generated
+func TruncateChatMembers(ctx context.Context, s ChatMembers) error {
+	return s.TruncateChatMembers(ctx)
+}
+
+// SearchChatMessages returns all matching ChatMessages from store
+//
+// This function is auto-generated
+func SearchChatMessages(ctx context.Context, s ChatMessages, f systemType.ChatMessageFilter) (systemType.ChatMessageSet, systemType.ChatMessageFilter, error) {
+	return s.SearchChatMessages(ctx, f)
+}
+
+// CreateChatMessage creates one or more ChatMessages in store
+//
+// This function is auto-generated
+func CreateChatMessage(ctx context.Context, s ChatMessages, rr ...*systemType.ChatMessage) error {
+	return s.CreateChatMessage(ctx, rr...)
+}
+
+// UpdateChatMessage updates one or more (existing) ChatMessages in store
+//
+// This function is auto-generated
+func UpdateChatMessage(ctx context.Context, s ChatMessages, rr ...*systemType.ChatMessage) error {
+	return s.UpdateChatMessage(ctx, rr...)
+}
+
+// UpsertChatMessage creates new or updates existing one or more ChatMessages in store
+//
+// This function is auto-generated
+func UpsertChatMessage(ctx context.Context, s ChatMessages, rr ...*systemType.ChatMessage) error {
+	return s.UpsertChatMessage(ctx, rr...)
+}
+
+// DeleteChatMessage deletes one or more ChatMessages from store
+//
+// This function is auto-generated
+func DeleteChatMessage(ctx context.Context, s ChatMessages, rr ...*systemType.ChatMessage) error {
+	return s.DeleteChatMessage(ctx, rr...)
+}
+
+// DeleteChatMessageByID deletes one or more ChatMessages from store
+//
+// This function is auto-generated
+func DeleteChatMessageByID(ctx context.Context, s ChatMessages, id uint64) error {
+	return s.DeleteChatMessageByID(ctx, id)
+}
+
+// TruncateChatMessages Deletes all ChatMessages from store
+//
+// This function is auto-generated
+func TruncateChatMessages(ctx context.Context, s ChatMessages) error {
+	return s.TruncateChatMessages(ctx)
+}
+
+// LookupChatMessageByID searches for a chat message by ID
+//
+// This function is auto-generated
+func LookupChatMessageByID(ctx context.Context, s ChatMessages, id uint64) (*systemType.ChatMessage, error) {
+	return s.LookupChatMessageByID(ctx, id)
+}
+
+// SearchChatRooms returns all matching ChatRooms from store
+//
+// This function is auto-generated
+func SearchChatRooms(ctx context.Context, s ChatRooms, f systemType.ChatRoomFilter) (systemType.ChatRoomSet, systemType.ChatRoomFilter, error) {
+	return s.SearchChatRooms(ctx, f)
+}
+
+// CreateChatRoom creates one or more ChatRooms in store
+//
+// This function is auto-generated
+func CreateChatRoom(ctx context.Context, s ChatRooms, rr ...*systemType.ChatRoom) error {
+	return s.CreateChatRoom(ctx, rr...)
+}
+
+// UpdateChatRoom updates one or more (existing) ChatRooms in store
+//
+// This function is auto-generated
+func UpdateChatRoom(ctx context.Context, s ChatRooms, rr ...*systemType.ChatRoom) error {
+	return s.UpdateChatRoom(ctx, rr...)
+}
+
+// UpsertChatRoom creates new or updates existing one or more ChatRooms in store
+//
+// This function is auto-generated
+func UpsertChatRoom(ctx context.Context, s ChatRooms, rr ...*systemType.ChatRoom) error {
+	return s.UpsertChatRoom(ctx, rr...)
+}
+
+// DeleteChatRoom deletes one or more ChatRooms from store
+//
+// This function is auto-generated
+func DeleteChatRoom(ctx context.Context, s ChatRooms, rr ...*systemType.ChatRoom) error {
+	return s.DeleteChatRoom(ctx, rr...)
+}
+
+// DeleteChatRoomByID deletes one or more ChatRooms from store
+//
+// This function is auto-generated
+func DeleteChatRoomByID(ctx context.Context, s ChatRooms, id uint64) error {
+	return s.DeleteChatRoomByID(ctx, id)
+}
+
+// TruncateChatRooms Deletes all ChatRooms from store
+//
+// This function is auto-generated
+func TruncateChatRooms(ctx context.Context, s ChatRooms) error {
+	return s.TruncateChatRooms(ctx)
+}
+
+// LookupChatRoomByID searches for a chat room by ID
+//
+// This function is auto-generated
+func LookupChatRoomByID(ctx context.Context, s ChatRooms, id uint64) (*systemType.ChatRoom, error) {
+	return s.LookupChatRoomByID(ctx, id)
+}
+
+// AdvanceChatRoom
+//
+// This function is auto-generated
+func AdvanceChatRoom(ctx context.Context, s ChatRooms, roomID uint64, messageID uint64) (int, error) {
+	return s.AdvanceChatRoom(ctx, roomID, messageID)
 }
 
 // SearchChatbots returns all matching Chatbots from store

@@ -81,6 +81,15 @@ type (
 		// optional automationWorkflow filter function called after the generated function
 		AutomationWorkflow func(*Store, automationType.WorkflowFilter) ([]goqu.Expression, automationType.WorkflowFilter, error)
 
+		// optional chatMember filter function called after the generated function
+		ChatMember func(*Store, systemType.ChatMemberFilter) ([]goqu.Expression, systemType.ChatMemberFilter, error)
+
+		// optional chatMessage filter function called after the generated function
+		ChatMessage func(*Store, systemType.ChatMessageFilter) ([]goqu.Expression, systemType.ChatMessageFilter, error)
+
+		// optional chatRoom filter function called after the generated function
+		ChatRoom func(*Store, systemType.ChatRoomFilter) ([]goqu.Expression, systemType.ChatRoomFilter, error)
+
 		// optional chatbot filter function called after the generated function
 		Chatbot func(*Store, systemType.ChatbotFilter) ([]goqu.Expression, systemType.ChatbotFilter, error)
 
@@ -890,6 +899,82 @@ func AutomationWorkflowFilter(d drivers.Dialect, f automationType.WorkflowFilter
 			qq = append(qq, expr)
 		}
 		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ChatMemberFilter returns logical expressions
+//
+// This function is called from Store.QueryChatMembers() and can be extended
+// by setting Store.Filters.ChatMember. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ChatMemberFilter(d drivers.Dialect, f systemType.ChatMemberFilter) (ee []goqu.Expression, _ systemType.ChatMemberFilter, err error) {
+
+	if len(f.RoomID) > 0 {
+		ee = append(ee, goqu.C("rel_room").In(f.RoomID))
+	}
+
+	if f.UserID > 0 {
+		ee = append(ee, goqu.C("rel_user").Eq(f.UserID))
+	}
+
+	return ee, f, err
+}
+
+// ChatMessageFilter returns logical expressions
+//
+// This function is called from Store.QueryChatMessages() and can be extended
+// by setting Store.Filters.ChatMessage. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ChatMessageFilter(d drivers.Dialect, f systemType.ChatMessageFilter) (ee []goqu.Expression, _ systemType.ChatMessageFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ChatMessageID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ChatMessageID))
+	}
+
+	if f.RoomID > 0 {
+		ee = append(ee, goqu.C("rel_room").Eq(f.RoomID))
+	}
+
+	return ee, f, err
+}
+
+// ChatRoomFilter returns logical expressions
+//
+// This function is called from Store.QueryChatRooms() and can be extended
+// by setting Store.Filters.ChatRoom. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ChatRoomFilter(d drivers.Dialect, f systemType.ChatRoomFilter) (ee []goqu.Expression, _ systemType.ChatRoomFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ChatRoomID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ChatRoomID))
+	}
+
+	if f.TenantID > 0 {
+		ee = append(ee, goqu.C("rel_tenant").Eq(f.TenantID))
+	}
+
+	if val := strings.TrimSpace(f.Kind); len(val) > 0 {
+		ee = append(ee, goqu.C("kind").Eq(f.Kind))
+	}
+
+	if val := strings.TrimSpace(f.DirectKey); len(val) > 0 {
+		ee = append(ee, goqu.C("direct_key").Eq(f.DirectKey))
 	}
 
 	return ee, f, err

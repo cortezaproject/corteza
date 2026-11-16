@@ -4617,6 +4617,90 @@ endpoints:
           path:
             - { type: uint64, name: aiConversationID, required: true, title: AI Conversation ID }
 
+  - title: Messaging
+    path: '/chat'
+    entrypoint: chat
+    authentication: []
+    apis:
+      - name: roomList
+        method: GET
+        title: List the rooms and private conversations the caller is in, most recently active first
+        path: '/rooms'
+      - name: roomCreate
+        method: POST
+        title: Start a room, or open the private conversation with these people
+        path: '/rooms'
+        parameters:
+          post:
+            - { type: string, name: kind, required: true, title: 'room or direct' }
+            - { type: string, name: name, title: 'Room name; a private conversation has none' }
+            - { type: '[]string', name: userID, title: 'IDs of the other people' }
+      - name: roomRead
+        method: GET
+        title: Read a room the caller is in
+        path: '/rooms/{roomID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+      - name: roomUpdate
+        method: PUT
+        title: Rename a room
+        path: '/rooms/{roomID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+          post:
+            - { type: string, name: name, required: true, title: Room name }
+      - name: memberAdd
+        method: POST
+        title: Add a person to a room
+        path: '/rooms/{roomID}/members'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+          post:
+            - { type: uint64, name: userID, required: true, title: User ID }
+      - name: memberRemove
+        method: DELETE
+        title: Remove a person from a room, or leave it
+        path: '/rooms/{roomID}/members/{userID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+            - { type: uint64, name: userID, required: true, title: User ID }
+      - name: messageList
+        method: GET
+        title: List a room's messages, newest first
+        path: '/rooms/{roomID}/messages'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+          get:
+            - { type: uint, name: limit, title: Limit }
+            - { type: string, name: pageCursor, title: Page cursor }
+      - name: messageCreate
+        method: POST
+        title: Post a message to a room
+        path: '/rooms/{roomID}/messages'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+          post:
+            - { type: string, name: body, required: true, title: Message text }
+      - name: read
+        method: POST
+        title: Mark a room read up to a message
+        path: '/rooms/{roomID}/read'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+          post:
+            - { type: int, name: seq, required: true, title: 'Sequence number of the last message read' }
+      - name: unread
+        method: GET
+        title: Count the caller's unread messages across all rooms
+        path: '/unread'
+
   - title: Chatbots
     path: '/chatbots'
     entrypoint: chatbot

@@ -1,0 +1,96 @@
+package system
+
+import (
+	"github.com/crusttech/human/server/codegen/schema"
+)
+
+_chat_messageDefs: {
+	// Everything on a chat message that is not a filterable column.
+	ChatMessageMeta: {name: "ChatMessageMeta", fields: [
+		// The users already told they were mentioned, as decimal IDs.
+		{name: "Mentioned", slice: true, type: "string", json: "mentioned,omitempty"},
+	]}
+}
+
+// A message in a chat room: rich text, read by the room's members only.
+chat_message: {
+	features: {
+		labels:  false
+		checkFn: false
+	}
+
+	types: {
+		gen:  true
+		defs: _chat_messageDefs
+	}
+
+	model: {
+		ident: "chat_messages"
+		attributes: {
+			id:        schema.IdField & {json: "messageID,string"}
+			tenant_id: schema.TenantRefField
+			room_id: {
+				ident:      "roomID"
+				expIdent:   "RoomID"
+				goType:     "uint64"
+				storeIdent: "rel_room"
+				dal: {type: "ID"}
+				json: {field: "roomID", string: true}
+			}
+			// The message's place in its room, counted from 1.
+			seq: {
+				sortable: true
+				goType:   "int"
+				dal: {type: "Number", default: 0, meta: {"rdbms:type": "integer"}}
+			}
+			// Rich text (HTML) with mention spans.
+			body: {
+				goType: "string"
+				dal: {type: "Text"}
+			}
+			meta: {
+				type: _chat_messageDefs.ChatMessageMeta
+				dal: {type: "JSON", defaultEmptyObject: true}
+				omitSetter: true
+				omitGetter: true
+			}
+			created_at: schema.SortableTimestampNowField
+			updated_at: schema.SortableTimestampNilField
+			deleted_at: schema.SortableTimestampNilField
+			created_by: schema.AttributeUserRef & {json: "createdBy,string"}
+		}
+
+		indexes: {
+			"primary": {attribute: "id"}
+			"room": {attributes: ["room_id", "seq"]}
+		}
+	}
+
+	filter: {
+		struct: {
+			chat_message_id: {goType: "[]uint64", ident: "chatMessageID", storeIdent: "id"}
+			room_id: {goType: "uint64", ident: "roomID", storeIdent: "rel_room"}
+			deleted: {goType: "filter.State", storeIdent: "deleted_at"}
+		}
+
+		byValue: ["chat_message_id", "room_id"]
+		byNilState: ["deleted"]
+	}
+
+	envoy: {
+		omit: true
+	}
+
+	store: {
+		api: {
+			lookups: [
+				{
+					fields: ["id"]
+					description: """
+						searches for a chat message by ID
+						"""
+				},
+			]
+		}
+	}
+}

@@ -65,6 +65,15 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("automationWorkflow", func(t *testing.T) {
 		testAutomationWorkflows(t, s)
 	})
+	t.Run("chatMember", func(t *testing.T) {
+		testChatMembers(t, s)
+	})
+	t.Run("chatMessage", func(t *testing.T) {
+		testChatMessages(t, s)
+	})
+	t.Run("chatRoom", func(t *testing.T) {
+		testChatRooms(t, s)
+	})
 	t.Run("chatbot", func(t *testing.T) {
 		testChatbots(t, s)
 	})

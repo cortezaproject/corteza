@@ -1,0 +1,685 @@
+package service
+
+import (
+	"context"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/crusttech/human/server/pkg/actionlog"
+	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/mention"
+	"github.com/crusttech/human/server/pkg/scope"
+	"github.com/crusttech/human/server/pkg/xss"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+)
+
+const (
+	// chatPageDefault and chatPageMax bound one page of a room's messages.
+	chatPageDefault = 50
+	chatPageMax     = 100
+
+	// The websocket kinds a room's people hear.
+	chatEventMessage = "chatMessage"
+	chatEventRoom    = "chatRoom"
+	chatEventRead    = "chatRead"
+)
+
+// chat is messaging between people: rooms and private conversations. Being in
+// a conversation is the one thing that lets a person read it or post to it;
+// no role does.
+type chat struct {
+	actionlog actionlog.Recorder
+	store     store.Storer
+	ws        websocketSender
+	settings  *types.AppSettings
+}
+
+func Chat(ws websocketSender) *chat {
+	return &chat{
+		actionlog: DefaultActionlog,
+		store:     DefaultStore,
+		ws:        ws,
+		settings:  CurrentSettings,
+	}
+}
+
+// Rooms are the caller's conversations, the one written to last first.
+func (svc *chat) Rooms(ctx context.Context) ([]*types.ChatRoomView, error) {
+	me, err := svc.caller(ctx, scope.CapRead)
+	if err != nil {
+		return nil, err
+	}
+
+	mine, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{UserID: me})
+	if err != nil {
+		return nil, err
+	}
+	out := []*types.ChatRoomView{}
+	if len(mine) == 0 {
+		return out, nil
+	}
+
+	ids := make([]uint64, 0, len(mine))
+	for _, m := range mine {
+		ids = append(ids, m.RoomID)
+	}
+	rooms, _, err := store.SearchChatRooms(ctx, svc.store, types.ChatRoomFilter{ChatRoomID: ids})
+	if err != nil {
+		return nil, err
+	}
+	if out, err = svc.views(ctx, me, rooms); err != nil {
+		return nil, err
+	}
+
+	sort.SliceStable(out, func(i, j int) bool { return chatLastActive(out[i].ChatRoom).After(chatLastActive(out[j].ChatRoom)) })
+	return out, nil
+}
+
+// Room is one of the caller's conversations.
+func (svc *chat) Room(ctx context.Context, roomID uint64) (*types.ChatRoomView, error) {
+	me, err := svc.caller(ctx, scope.CapRead)
+	if err != nil {
+		return nil, err
+	}
+	r, _, err := svc.memberOf(ctx, svc.store, roomID, me)
+	if err != nil {
+		return nil, err
+	}
+	return svc.view(ctx, me, r)
+}
+
+// Unread is how many messages the caller has not read, over all their
+// conversations.
+func (svc *chat) Unread(ctx context.Context) (int, error) {
+	rooms, err := svc.Rooms(ctx)
+	if err != nil {
+		return 0, err
+	}
+	total := 0
+	for _, r := range rooms {
+		total += r.Unread
+	}
+	return total, nil
+}
+
+// CreateRoom starts a room the caller owns, or a private conversation between
+// the caller and userIDs. A private conversation between the same people
+// exists once: asking for it again returns it.
+func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []uint64) (res *types.ChatRoomView, err error) {
+	var (
+		aProps  = &chatActionProps{}
+		r       *types.ChatRoom
+		me      uint64
+		created bool
+	)
+
+	err = func() error {
+		if me, err = svc.caller(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+
+		people := chatPeople(me, userIDs)
+		aProps.setPeople(len(people))
+		name = strings.TrimSpace(name)
+
+		r = &types.ChatRoom{
+			TenantID:  scope.GetScopeFromContext(ctx).TenantID,
+			Kind:      kind,
+			CreatedAt: *now(),
+			CreatedBy: me,
+		}
+
+		switch kind {
+		case types.ChatRoomKindRoom:
+			if name == "" {
+				return ChatErrMissingName()
+			}
+			r.Name = name
+		case types.ChatRoomKindDirect:
+			if len(people) < 2 || len(people) > types.ChatDirectMaxMembers {
+				return ChatErrInvalidPeople()
+			}
+			r.DirectKey = chatDirectKey(people)
+		default:
+			return ChatErrInvalidKind()
+		}
+
+		if err = svc.checkPeople(ctx, people, me); err != nil {
+			return err
+		}
+
+		return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
+			if r.DirectKey != "" {
+				found, _, err := store.SearchChatRooms(ctx, s, types.ChatRoomFilter{Kind: types.ChatRoomKindDirect, DirectKey: r.DirectKey})
+				if err != nil {
+					return err
+				}
+				if len(found) > 0 {
+					r = found[0]
+					return nil
+				}
+			}
+
+			r.ID = nextID()
+			if err := store.CreateChatRoom(ctx, s, r); err != nil {
+				return err
+			}
+			created = true
+
+			mm := make([]*types.ChatMember, 0, len(people))
+			for _, id := range people {
+				m := &types.ChatMember{RoomID: r.ID, UserID: id, Role: types.ChatMemberMember, CreatedAt: r.CreatedAt}
+				if id == me && kind == types.ChatRoomKindRoom {
+					m.Role = types.ChatMemberOwner
+				}
+				mm = append(mm, m)
+			}
+			return store.CreateChatMember(ctx, s, mm...)
+		})
+	}()
+	if !created && err == nil {
+		// an existing private conversation was returned: nothing happened
+		return svc.view(ctx, me, r)
+	}
+	aProps.setRoom(r)
+	if err = svc.recordAction(ctx, aProps, ChatActionCreateRoom, err); err != nil {
+		return nil, err
+	}
+
+	if res, err = svc.view(ctx, me, r); err != nil {
+		return nil, err
+	}
+	svc.tellRoom(ctx, res.Members, r.ID)
+	return res, nil
+}
+
+// UpdateRoom renames a room; only an owner may.
+func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name string) (*types.ChatRoomView, error) {
+	var (
+		aProps = &chatActionProps{}
+		r      *types.ChatRoom
+		me     uint64
+		err    error
+	)
+
+	err = func() error {
+		if me, err = svc.caller(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+		if r, err = svc.ownerOf(ctx, roomID, me, aProps); err != nil {
+			return err
+		}
+		if name = strings.TrimSpace(name); name == "" {
+			return ChatErrMissingName()
+		}
+		r.Name = name
+		r.UpdatedAt = now()
+		return store.UpdateChatRoom(ctx, svc.store, r)
+	}()
+	if err = svc.recordAction(ctx, aProps, ChatActionUpdateRoom, err); err != nil {
+		return nil, err
+	}
+
+	res, err := svc.view(ctx, me, r)
+	if err != nil {
+		return nil, err
+	}
+	svc.tellRoom(ctx, res.Members, r.ID)
+	return res, nil
+}
+
+// AddMember puts a person into a room; only an owner may. Adding someone
+// already there changes nothing.
+func (svc *chat) AddMember(ctx context.Context, roomID, userID uint64) (*types.ChatRoomView, error) {
+	var (
+		aProps = (&chatActionProps{}).setUserID(userID)
+		r      *types.ChatRoom
+		me     uint64
+		added  bool
+		err    error
+	)
+
+	err = func() error {
+		if me, err = svc.caller(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+		if r, err = svc.ownerOf(ctx, roomID, me, aProps); err != nil {
+			return err
+		}
+		if err = svc.checkPeople(ctx, []uint64{userID}, me); err != nil {
+			return err
+		}
+		there, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{r.ID}, UserID: userID})
+		if err != nil || len(there) > 0 {
+			return err
+		}
+		added = true
+		// what was said before they came is theirs to read, not to catch up on
+		return store.CreateChatMember(ctx, svc.store, &types.ChatMember{
+			RoomID:      r.ID,
+			UserID:      userID,
+			Role:        types.ChatMemberMember,
+			LastReadSeq: r.LastSeq,
+			CreatedAt:   *now(),
+		})
+	}()
+	if added || err != nil {
+		if err = svc.recordAction(ctx, aProps, ChatActionAddMember, err); err != nil {
+			return nil, err
+		}
+	}
+
+	res, err := svc.view(ctx, me, r)
+	if err != nil {
+		return nil, err
+	}
+	if added {
+		svc.tellRoom(ctx, res.Members, r.ID)
+	}
+	return res, nil
+}
+
+// RemoveMember takes a person out of a room: an owner removes anyone, anyone
+// removes themselves. When the last owner leaves, whoever has been there
+// longest owns the room; when the last person leaves, the room is deleted.
+func (svc *chat) RemoveMember(ctx context.Context, roomID, userID uint64) error {
+	var (
+		aProps = (&chatActionProps{}).setUserID(userID)
+		action = ChatActionRemoveMember
+		told   types.ChatMemberSet
+		r      *types.ChatRoom
+		gone   bool
+		err    error
+	)
+
+	err = func() error {
+		me, err := svc.caller(ctx, scope.CapWrite)
+		if err != nil {
+			return err
+		}
+		if userID == me {
+			action = ChatActionLeave
+		}
+
+		return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
+			var mine *types.ChatMember
+			if r, mine, err = svc.memberOf(ctx, s, roomID, me); err != nil {
+				return err
+			}
+			aProps.setRoom(r)
+			if r.Kind != types.ChatRoomKindRoom {
+				return ChatErrPrivateIsFixed()
+			}
+			if userID != me && mine.Role != types.ChatMemberOwner {
+				return ChatErrNotAnOwner()
+			}
+
+			if told, _, err = store.SearchChatMembers(ctx, s, types.ChatMemberFilter{RoomID: []uint64{r.ID}}); err != nil {
+				return err
+			}
+			if told.FindByUserID(userID) == nil {
+				return nil
+			}
+			if err = store.DeleteChatMemberByRoomIDUserID(ctx, s, r.ID, userID); err != nil {
+				return err
+			}
+			gone = true
+
+			var left types.ChatMemberSet
+			owned := false
+			for _, m := range told {
+				if m.UserID != userID {
+					left = append(left, m)
+					owned = owned || m.Role == types.ChatMemberOwner
+				}
+			}
+			switch {
+			case len(left) == 0:
+				r.DeletedAt = now()
+				return store.UpdateChatRoom(ctx, s, r)
+			case !owned:
+				sort.SliceStable(left, func(i, j int) bool { return left[i].CreatedAt.Before(left[j].CreatedAt) })
+				left[0].Role = types.ChatMemberOwner
+				return store.UpdateChatMember(ctx, s, left[0])
+			}
+			return nil
+		})
+	}()
+	if err == nil && !gone {
+		// they were not in the room: nothing happened, nothing to log
+		return nil
+	}
+	if err = svc.recordAction(ctx, aProps, action, err); err != nil {
+		return err
+	}
+
+	// the person removed hears it too: the room leaves their list
+	svc.tellRoom(ctx, told, r.ID)
+	return nil
+}
+
+// Messages is one page of a room's messages, newest first, to its people.
+func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) (types.ChatMessageSet, types.ChatMessageFilter, error) {
+	me, err := svc.caller(ctx, scope.CapRead)
+	if err != nil {
+		return nil, f, err
+	}
+	if _, _, err = svc.memberOf(ctx, svc.store, f.RoomID, me); err != nil {
+		return nil, f, err
+	}
+
+	if f.Limit == 0 {
+		f.Limit = chatPageDefault
+	}
+	f.Limit = min(f.Limit, chatPageMax)
+	if f.Sorting, err = filter.NewSorting("seq DESC"); err != nil {
+		return nil, f, err
+	}
+	f.ChatMessageID = nil
+	f.Deleted = filter.StateExcluded
+
+	set, f, err := store.SearchChatMessages(ctx, svc.store, f)
+	if err != nil {
+		return nil, f, err
+	}
+	if set == nil {
+		set = types.ChatMessageSet{}
+	}
+	return set, f, nil
+}
+
+// Post adds a message to a room; anyone in it may. The message takes the
+// room's next seq, and its author has read up to it.
+func (svc *chat) Post(ctx context.Context, roomID uint64, body string) (res *types.ChatMessage, err error) {
+	var (
+		aProps = &chatActionProps{}
+		r      *types.ChatRoom
+		people types.ChatMemberSet
+	)
+
+	err = func() error {
+		me, err := svc.caller(ctx, scope.CapWrite)
+		if err != nil {
+			return err
+		}
+		var mine *types.ChatMember
+		if r, mine, err = svc.memberOf(ctx, svc.store, roomID, me); err != nil {
+			return err
+		}
+		aProps.setRoom(r)
+		// rich text, kept to the markup a message may carry
+		if body = xss.RichText(strings.TrimSpace(body)); mention.PlainText(body) == "" {
+			return ChatErrMessageEmpty()
+		}
+
+		res = &types.ChatMessage{
+			ID:        nextID(),
+			TenantID:  r.TenantID,
+			RoomID:    r.ID,
+			Body:      body,
+			CreatedAt: *now(),
+			CreatedBy: me,
+		}
+		aProps.setMessageID(res.ID)
+
+		return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
+			// the room's row is locked from here to the commit, so two posts
+			// made at once take consecutive seqs
+			if res.Seq, err = store.AdvanceChatRoom(ctx, s, r.ID, res.ID); err != nil {
+				return err
+			}
+			if err = store.CreateChatMessage(ctx, s, res); err != nil {
+				return err
+			}
+			if people, _, err = store.SearchChatMembers(ctx, s, types.ChatMemberFilter{RoomID: []uint64{r.ID}}); err != nil {
+				return err
+			}
+			if mine = people.FindByUserID(me); mine == nil {
+				return ChatErrNotAMember()
+			}
+			if mine.LastReadSeq < res.Seq {
+				mine.LastReadSeq = res.Seq
+				return store.UpdateChatMember(ctx, s, mine)
+			}
+			return nil
+		})
+	}()
+	if err = svc.recordAction(ctx, aProps, ChatActionPostMessage, err); err != nil {
+		return nil, err
+	}
+
+	svc.send(chatEventMessage, map[string]any{
+		"roomID":  strconv.FormatUint(r.ID, 10),
+		"message": res,
+	}, chatUserIDs(people)...)
+	return res, nil
+}
+
+// MarkRead records that the caller has read a room up to seq. It never moves
+// back, and never past the room's last message.
+func (svc *chat) MarkRead(ctx context.Context, roomID uint64, seq int) (*types.ChatRoomView, error) {
+	me, err := svc.caller(ctx, scope.CapRead)
+	if err != nil {
+		return nil, err
+	}
+	r, mine, err := svc.memberOf(ctx, svc.store, roomID, me)
+	if err != nil {
+		return nil, err
+	}
+
+	if seq = min(seq, r.LastSeq); seq > mine.LastReadSeq {
+		mine.LastReadSeq = seq
+		if err = store.UpdateChatMember(ctx, svc.store, mine); err != nil {
+			return nil, err
+		}
+		// the caller's other screens drop the badge too
+		svc.send(chatEventRead, map[string]any{
+			"roomID":      strconv.FormatUint(r.ID, 10),
+			"lastReadSeq": seq,
+		}, me)
+	}
+	return svc.view(ctx, me, r)
+}
+
+// caller is the signed-in person making the call, once messaging is on and
+// their credentials carry cap.
+func (svc *chat) caller(ctx context.Context, cap scope.Capability) (uint64, error) {
+	if svc.settings != nil && svc.settings.Messaging.Disabled {
+		return 0, ChatErrDisabled()
+	}
+	if err := scope.RequireTenantMembership(ctx); err != nil {
+		return 0, err
+	}
+	if err := scope.RequireCapability(ctx, cap); err != nil {
+		return 0, err
+	}
+	i := a.GetIdentityFromContext(ctx)
+	if i == nil || !i.Valid() {
+		return 0, ChatErrNotAMember()
+	}
+	return i.Identity(), nil
+}
+
+// memberOf loads a room and userID's place in it. A room the person is not in
+// is reported the same way as one that does not exist to them: not theirs.
+func (svc *chat) memberOf(ctx context.Context, s store.Storer, roomID, userID uint64) (*types.ChatRoom, *types.ChatMember, error) {
+	if roomID == 0 {
+		return nil, nil, ChatErrNotFound()
+	}
+	r, err := store.LookupChatRoomByID(ctx, s, roomID)
+	if errors.IsNotFound(err) || (err == nil && r.DeletedAt != nil) {
+		return nil, nil, ChatErrNotFound()
+	} else if err != nil {
+		return nil, nil, err
+	}
+	if tenant := scope.GetScopeFromContext(ctx).TenantID; tenant != 0 && r.TenantID != 0 && r.TenantID != tenant {
+		return nil, nil, ChatErrNotFound()
+	}
+
+	mm, _, err := store.SearchChatMembers(ctx, s, types.ChatMemberFilter{RoomID: []uint64{r.ID}, UserID: userID})
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(mm) == 0 {
+		return nil, nil, ChatErrNotAMember()
+	}
+	return r, mm[0], nil
+}
+
+// ownerOf loads a room userID owns; a private conversation has no owner.
+func (svc *chat) ownerOf(ctx context.Context, roomID, userID uint64, aProps *chatActionProps) (*types.ChatRoom, error) {
+	r, mine, err := svc.memberOf(ctx, svc.store, roomID, userID)
+	if err != nil {
+		return nil, err
+	}
+	aProps.setRoom(r)
+	if r.Kind != types.ChatRoomKindRoom {
+		return nil, ChatErrPrivateIsFixed()
+	}
+	if mine.Role != types.ChatMemberOwner {
+		return nil, ChatErrNotAnOwner()
+	}
+	return r, nil
+}
+
+// checkPeople holds that everyone in ids but the caller is a person who can
+// sign in, in the caller's tenant.
+func (svc *chat) checkPeople(ctx context.Context, ids []uint64, me uint64) error {
+	tenant := scope.GetScopeFromContext(ctx).TenantID
+	for _, id := range ids {
+		if id == me {
+			continue
+		}
+		u, err := store.LookupUserByID(ctx, svc.store, id)
+		if errors.IsNotFound(err) {
+			return ChatErrUnknownPerson()
+		} else if err != nil {
+			return err
+		}
+		if !u.Valid() || u.Kind != types.NormalUser || (tenant != 0 && u.TenantID != 0 && u.TenantID != tenant) {
+			return ChatErrUnknownPerson()
+		}
+	}
+	return nil
+}
+
+func (svc *chat) view(ctx context.Context, me uint64, r *types.ChatRoom) (*types.ChatRoomView, error) {
+	vv, err := svc.views(ctx, me, types.ChatRoomSet{r})
+	if err != nil {
+		return nil, err
+	}
+	if len(vv) == 0 {
+		return nil, ChatErrNotAMember()
+	}
+	return vv[0], nil
+}
+
+// views are rooms as me sees them: their people, their last message and how
+// much of each me has not read. A room me is not in is left out.
+func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) ([]*types.ChatRoomView, error) {
+	out := make([]*types.ChatRoomView, 0, len(rooms))
+	if len(rooms) == 0 {
+		return out, nil
+	}
+
+	var roomIDs, lastIDs []uint64
+	for _, r := range rooms {
+		roomIDs = append(roomIDs, r.ID)
+		if r.LastMessageID != 0 {
+			lastIDs = append(lastIDs, r.LastMessageID)
+		}
+	}
+
+	people, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: roomIDs})
+	if err != nil {
+		return nil, err
+	}
+	byRoom := map[uint64][]*types.ChatMember{}
+	for _, m := range people {
+		byRoom[m.RoomID] = append(byRoom[m.RoomID], m)
+	}
+
+	last := map[uint64]*types.ChatMessage{}
+	if len(lastIDs) > 0 {
+		mm, _, err := store.SearchChatMessages(ctx, svc.store, types.ChatMessageFilter{ChatMessageID: lastIDs})
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range mm {
+			last[m.ID] = m
+		}
+	}
+
+	for _, r := range rooms {
+		v := &types.ChatRoomView{ChatRoom: r, Members: byRoom[r.ID], LastMessage: last[r.LastMessageID]}
+		mine := types.ChatMemberSet(v.Members).FindByUserID(me)
+		if mine == nil {
+			continue
+		}
+		sort.SliceStable(v.Members, func(i, j int) bool { return v.Members[i].CreatedAt.Before(v.Members[j].CreatedAt) })
+
+		owns := r.Kind == types.ChatRoomKindRoom && mine.Role == types.ChatMemberOwner
+		v.LastReadSeq = mine.LastReadSeq
+		v.Unread = max(r.LastSeq-mine.LastReadSeq, 0)
+		v.CanUpdate = owns
+		v.CanManageMembers = owns
+		v.CanLeave = r.Kind == types.ChatRoomKindRoom
+		out = append(out, v)
+	}
+	return out, nil
+}
+
+// tellRoom has people's screens load room again: its name or its people
+// changed, or it is new to them.
+func (svc *chat) tellRoom(_ context.Context, people []*types.ChatMember, roomID uint64) {
+	svc.send(chatEventRoom, map[string]any{"roomID": strconv.FormatUint(roomID, 10)}, chatUserIDs(people)...)
+}
+
+// send pushes an event to userIDs' open screens; nobody at all when the list
+// is empty, since an event with no recipients would reach everyone.
+func (svc *chat) send(kind string, payload any, userIDs ...uint64) {
+	if svc.ws == nil || len(userIDs) == 0 {
+		return
+	}
+	_ = svc.ws.Send(kind, payload, userIDs...)
+}
+
+// chatPeople is the caller and others, each once, in ID order.
+func chatPeople(me uint64, others []uint64) []uint64 {
+	out := append([]uint64{me}, others...)
+	slices.Sort(out)
+	out = slices.Compact(out)
+	return slices.DeleteFunc(out, func(id uint64) bool { return id == 0 })
+}
+
+// chatDirectKey names the private conversation between people, who are in ID
+// order.
+func chatDirectKey(people []uint64) string {
+	parts := make([]string, len(people))
+	for i, id := range people {
+		parts[i] = strconv.FormatUint(id, 10)
+	}
+	return strings.Join(parts, ":")
+}
+
+func chatUserIDs(people []*types.ChatMember) []uint64 {
+	out := make([]uint64, 0, len(people))
+	for _, m := range people {
+		out = append(out, m.UserID)
+	}
+	return out
+}
+
+// chatLastActive is when a room was last written to, or made.
+func chatLastActive(r *types.ChatRoom) time.Time {
+	if r.LastMessageAt != nil {
+		return *r.LastMessageAt
+	}
+	return r.CreatedAt
+}

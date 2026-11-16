@@ -47,6 +47,9 @@ var (
 	_ store.AutomationSessions           = &Store{}
 	_ store.AutomationTriggers           = &Store{}
 	_ store.AutomationWorkflows          = &Store{}
+	_ store.ChatMembers                  = &Store{}
+	_ store.ChatMessages                 = &Store{}
+	_ store.ChatRooms                    = &Store{}
 	_ store.Chatbots                     = &Store{}
 	_ store.ChatbotSessions              = &Store{}
 	_ store.ChatbotSessionHandoffs       = &Store{}
@@ -10972,6 +10975,1537 @@ func (s *Store) checkAutomationWorkflowConstraints(ctx context.Context, res *aut
 		return
 	}
 
+	return nil
+}
+
+// CreateChatMember creates one or more rows in chatMember collection
+//
+// This function is auto-generated
+func (s *Store) CreateChatMember(ctx context.Context, rr ...*systemType.ChatMember) (err error) {
+	for i := range rr {
+
+		if err = s.checkChatMemberConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		if err = s.Exec(ctx, chatMemberInsertQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpdateChatMember updates one or more existing entries in chatMember collection
+//
+// This function is auto-generated
+func (s *Store) UpdateChatMember(ctx context.Context, rr ...*systemType.ChatMember) (err error) {
+	for i := range rr {
+		if err = s.checkChatMemberConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+		if err = s.Exec(ctx, chatMemberUpdateQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpsertChatMember updates one or more existing entries in chatMember collection
+//
+// This function is auto-generated
+func (s *Store) UpsertChatMember(ctx context.Context, rr ...*systemType.ChatMember) (err error) {
+	for i := range rr {
+		if err = s.checkChatMemberConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		// @todo this solution is ok for now but could be problematic when we start
+		// batching together DB operations.
+		if s.Dialect.Nuances().TwoStepUpsert {
+			var rsp sql.Result
+			rsp, err = s.ExecR(ctx, chatMemberUpdateQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+			if c, err := rsp.RowsAffected(); err != nil {
+				return err
+			} else if c > 0 {
+				continue
+			}
+
+			err = s.Exec(ctx, chatMemberInsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		} else {
+			err = s.Exec(ctx, chatMemberUpsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		}
+	}
+
+	return
+}
+
+// DeleteChatMember Deletes one or more entries from chatMember collection
+//
+// This function is auto-generated
+func (s *Store) DeleteChatMember(ctx context.Context, rr ...*systemType.ChatMember) (err error) {
+	for i := range rr {
+		if err = s.Exec(ctx, chatMemberDeleteQuery(s.Dialect.GOQU(), chatMemberPrimaryKeys(rr[i]))); err != nil {
+			return
+		}
+	}
+
+	return nil
+}
+
+// DeleteChatMemberByRoomIDUserID deletes single entry from chatMember collection
+//
+// This function is auto-generated
+func (s *Store) DeleteChatMemberByRoomIDUserID(ctx context.Context, roomID uint64, userID uint64) error {
+	return s.Exec(ctx, chatMemberDeleteQuery(s.Dialect.GOQU(), goqu.Ex{
+		"rel_room": roomID,
+		"rel_user": userID,
+	}))
+}
+
+// TruncateChatMembers Deletes all rows from the chatMember collection
+func (s *Store) TruncateChatMembers(ctx context.Context) error {
+	return s.Exec(ctx, chatMemberTruncateQuery(s.Dialect.GOQU()))
+}
+
+// SearchChatMembers returns (filtered) set of ChatMembers
+//
+// This function is auto-generated
+func (s *Store) SearchChatMembers(ctx context.Context, f systemType.ChatMemberFilter) (set systemType.ChatMemberSet, _ systemType.ChatMemberFilter, err error) {
+
+	set, _, _, err = s.QueryChatMembers(ctx, f)
+	if err != nil {
+		return nil, f, err
+	}
+
+	return set, f, nil
+}
+
+// QueryChatMembers queries the database, converts and checks each row and returns collected set
+//
+// With generics, we can remove this per-resource-generated function
+// and replace it with a single utility fetcher
+//
+// This function is auto-generated
+func (s *Store) QueryChatMembers(
+	ctx context.Context,
+	f systemType.ChatMemberFilter,
+) (_ []*systemType.ChatMember, more bool, last *systemType.ChatMember, err error) {
+	var (
+		set         = make([]*systemType.ChatMember, 0, DefaultSliceCapacity)
+		res         *systemType.ChatMember
+		aux         *auxChatMember
+		rows        *sql.Rows
+		count       uint
+		expr, tExpr []goqu.Expression
+	)
+
+	if s.Filters.ChatMember != nil {
+		// extended filter set
+		tExpr, f, err = s.Filters.ChatMember(s, f)
+	} else {
+		// using generated filter
+		tExpr, f, err = ChatMemberFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		err = fmt.Errorf("could not generate filter expression for ChatMember: %w", err)
+		return
+	}
+
+	expr = append(expr, tExpr...)
+
+	query := chatMemberSelectQuery(s.Dialect.GOQU()).Where(expr...)
+
+	if f.Limit > 0 {
+		query = query.Limit(f.Limit)
+	}
+
+	rows, err = s.Query(ctx, query)
+	if err != nil {
+		err = fmt.Errorf("could not query ChatMember: %w", err)
+		return
+	}
+
+	if err = rows.Err(); err != nil {
+		err = fmt.Errorf("could not query ChatMember: %w", err)
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	for rows.Next() {
+		if err = rows.Err(); err != nil {
+			err = fmt.Errorf("could not query ChatMember: %w", err)
+			return
+		}
+
+		aux = new(auxChatMember)
+		if err = aux.scan(rows); err != nil {
+			err = fmt.Errorf("could not scan rows for ChatMember: %w", err)
+			return
+		}
+
+		count++
+		if res, err = aux.decode(); err != nil {
+			err = fmt.Errorf("could not decode ChatMember: %w", err)
+			return
+		}
+
+		// last scanned row, before the check fn gets a say;
+		// paging uses it to advance past rows the check rejects
+		last = res
+
+		set = append(set, res)
+	}
+
+	return set, false, last, err
+
+}
+
+// sortableChatMemberFields returns all ChatMember columns flagged as sortable
+//
+// # Notes
+// With optional string arg, all columns are returned aliased
+//
+// This function is auto-generated
+func (Store) sortableChatMemberFields() map[string]string {
+	return map[string]string{
+		"created_at": "created_at",
+		"createdat":  "created_at",
+		"room_id":    "rel_room",
+		"roomid":     "rel_room",
+		"user_id":    "rel_user",
+		"userid":     "rel_user",
+	}
+}
+
+// collectChatMemberCursorValues collects values from the given resource that and sets them to the cursor
+// to be used for pagination
+//
+// Values that are collected must come from sortable, unique or primary columns/fields
+// At least one of the collected columns must be flagged as unique, otherwise fn appends primary keys at the end
+//
+// # Known issues:
+//
+// When collecting cursor values for query that sorts by unique column with partial index (ie: unique handle on
+// undeleted items)
+//
+// This function is auto-generated
+func (s *Store) collectChatMemberCursorValues(res *systemType.ChatMember, cc ...*filter.SortExpr) *filter.PagingCursor {
+	var (
+		cur = &filter.PagingCursor{LThen: filter.SortExprSet(cc).Reversed()}
+
+		hasUnique bool
+
+		pkRoomID bool
+		pkUserID bool
+
+		collect = func(cc ...*filter.SortExpr) {
+			getVal := func(col string) interface{} {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
+				case "roomid", "room_id":
+					pkRoomID = true
+					return res.RoomID
+				case "userid", "user_id":
+					pkUserID = true
+					return res.UserID
+				case "createdat", "created_at":
+					return res.CreatedAt
+				}
+				return nil
+			}
+
+			for _, c := range cc {
+				switch c.Modifier() {
+				case filter.COALESCE:
+					var val interface{}
+					for _, col := range c.Columns() {
+						if reflect2.IsNil(val) {
+							val = getVal(col)
+						}
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				case filter.ISNULL:
+					val := 1
+					if reflect2.IsNil(getVal(c.Column)) {
+						val = 0
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				default:
+					cur.Set(c.Column, getVal(c.Column), c.Descending)
+				}
+			}
+		}
+	)
+
+	_ = hasUnique
+
+	collect(cc...)
+	if !hasUnique || !pkRoomID {
+		collect(&filter.SortExpr{Column: "roomID", Descending: false})
+	}
+	if !hasUnique || !pkUserID {
+		collect(&filter.SortExpr{Column: "userID", Descending: false})
+	}
+
+	return cur
+
+}
+
+// checkChatMemberConstraints performs lookups (on valid) resource to check if any of the values on unique fields
+// already exists in the store
+//
+// Using built-in constraint checking would be more performant, but unfortunately we cannot rely
+// on the full support (MySQL does not support conditional indexes)
+//
+// This function is auto-generated
+func (s *Store) checkChatMemberConstraints(ctx context.Context, res *systemType.ChatMember) (err error) {
+	return nil
+}
+
+// CreateChatMessage creates one or more rows in chatMessage collection
+//
+// This function is auto-generated
+func (s *Store) CreateChatMessage(ctx context.Context, rr ...*systemType.ChatMessage) (err error) {
+	for i := range rr {
+
+		if err = s.checkChatMessageConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		if err = s.Exec(ctx, chatMessageInsertQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpdateChatMessage updates one or more existing entries in chatMessage collection
+//
+// This function is auto-generated
+func (s *Store) UpdateChatMessage(ctx context.Context, rr ...*systemType.ChatMessage) (err error) {
+	for i := range rr {
+		if err = s.checkChatMessageConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+		if err = s.Exec(ctx, chatMessageUpdateQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpsertChatMessage updates one or more existing entries in chatMessage collection
+//
+// This function is auto-generated
+func (s *Store) UpsertChatMessage(ctx context.Context, rr ...*systemType.ChatMessage) (err error) {
+	for i := range rr {
+		if err = s.checkChatMessageConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		// @todo this solution is ok for now but could be problematic when we start
+		// batching together DB operations.
+		if s.Dialect.Nuances().TwoStepUpsert {
+			var rsp sql.Result
+			rsp, err = s.ExecR(ctx, chatMessageUpdateQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+			if c, err := rsp.RowsAffected(); err != nil {
+				return err
+			} else if c > 0 {
+				continue
+			}
+
+			err = s.Exec(ctx, chatMessageInsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		} else {
+			err = s.Exec(ctx, chatMessageUpsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		}
+	}
+
+	return
+}
+
+// DeleteChatMessage Deletes one or more entries from chatMessage collection
+//
+// This function is auto-generated
+func (s *Store) DeleteChatMessage(ctx context.Context, rr ...*systemType.ChatMessage) (err error) {
+	for i := range rr {
+		if err = s.Exec(ctx, chatMessageDeleteQuery(s.Dialect.GOQU(), chatMessagePrimaryKeys(rr[i]))); err != nil {
+			return
+		}
+	}
+
+	return nil
+}
+
+// DeleteChatMessageByID deletes single entry from chatMessage collection
+//
+// This function is auto-generated
+func (s *Store) DeleteChatMessageByID(ctx context.Context, id uint64) error {
+	return s.Exec(ctx, chatMessageDeleteQuery(s.Dialect.GOQU(), goqu.Ex{
+		"id": id,
+	}))
+}
+
+// TruncateChatMessages Deletes all rows from the chatMessage collection
+func (s *Store) TruncateChatMessages(ctx context.Context) error {
+	return s.Exec(ctx, chatMessageTruncateQuery(s.Dialect.GOQU()))
+}
+
+// SearchChatMessages returns (filtered) set of ChatMessages
+//
+// This function is auto-generated
+func (s *Store) SearchChatMessages(ctx context.Context, f systemType.ChatMessageFilter) (set systemType.ChatMessageSet, _ systemType.ChatMessageFilter, err error) {
+
+	// Cleanup unwanted cursor values (only relevant is f.PageCursor, next&prev are reset and returned)
+	f.PrevPage, f.NextPage = nil, nil
+
+	if f.PageCursor != nil {
+		if f.IncPageNavigation || f.IncTotal {
+			return nil, f, fmt.Errorf("not allowed to fetch page navigation or total item count with page cursor")
+		}
+
+		// Page cursor exists; we need to validate it against used sort
+		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
+		// from the cursor.
+		// This (extracted sorting info) is then returned as part of response
+		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+			return
+		}
+	}
+
+	// Make sure results are always sorted at least by primary keys
+	if f.Sort.Get("id") == nil {
+		f.Sort = append(f.Sort, &filter.SortExpr{
+			Column:     "id",
+			Descending: f.Sort.LastDescending(),
+		})
+	}
+
+	// Cloned sorting instructions for the actual sorting
+	// Original are passed to the etchFullPageOfChatMessages fn used for cursor creation;
+	// direction information it MUST keep the initial
+	sort := f.Sort.Clone()
+
+	// When cursor for a previous page is used it's marked as reversed
+	// This tells us to flip the descending flag on all used sort keys
+	if f.PageCursor != nil && f.PageCursor.ROrder {
+		sort.Reverse()
+	}
+
+	set, f.PrevPage, f.NextPage, err = s.fetchFullPageOfChatMessages(ctx, f, sort)
+
+	f.PageCursor = nil
+	if err != nil {
+		return nil, f, err
+	}
+
+	if f.IncTotal {
+		// Calc total from the number of items fetched
+		// even if we do build the page navigation
+		f.Total = uint(len(set))
+
+		if f.Limit > 0 && uint(len(set)) == f.Limit {
+			// page is full, so there may be more; count the rest
+			if f.Total, err = s.countOfChatMessages(ctx, f); err != nil {
+				return nil, f, err
+			}
+		}
+	}
+
+	return set, f, nil
+}
+
+// fetchFullPageOfChatMessages collects all requested results.
+//
+// Function applies:
+//   - cursor conditions (where ...)
+//   - limit
+//
+// Main responsibility of this function is to perform additional sequential queries in case when not enough results
+// are collected due to failed check on a specific row (by check fn).
+//
+// # Function then moves cursor to the last item fetched
+//
+// This function is auto-generated
+func (s *Store) fetchFullPageOfChatMessages(
+	ctx context.Context,
+	filter systemType.ChatMessageFilter,
+	sort filter.SortExprSet,
+) (set []*systemType.ChatMessage, prev, next *filter.PagingCursor, err error) {
+	var (
+		aux []*systemType.ChatMessage
+
+		// When cursor for a previous page is used it's marked as reversed
+		// This tells us to flip the descending flag on all used sort keys
+		reversedOrder = filter.PageCursor != nil && filter.PageCursor.ROrder
+
+		// Copy no. of required items to limit
+		// Limit will change when doing subsequent queries to fill
+		// the set with all required items
+		limit = filter.Limit
+
+		reqItems = filter.Limit
+
+		// cursor to prev. page is only calculated when cursor is used
+		hasPrev = filter.PageCursor != nil
+
+		// next cursor is calculated when there are more pages to come
+		hasNext bool
+
+		tryFilter systemType.ChatMessageFilter
+
+		// last row the query reached, whether or not the check fn kept it;
+		// survives the per-try filter reset so retries continue where the previous one stopped
+		lastScanned *systemType.ChatMessage
+
+		// cursor the next try starts from
+		cursor = filter.PageCursor
+	)
+
+	set = make([]*systemType.ChatMessage, 0, DefaultSliceCapacity)
+
+	for try := 0; try < MaxRefetches; try++ {
+		// Copy filter & apply custom sorting that might be affected by cursor
+		tryFilter = filter
+		tryFilter.Sort = sort
+		tryFilter.PageCursor = cursor
+
+		if limit > 0 {
+			// fetching + 1 to peak ahead if there are more items
+			// we can fetch (next-page cursor)
+			tryFilter.Limit = limit + 1
+		}
+
+		if aux, hasNext, lastScanned, err = s.QueryChatMessages(ctx, tryFilter); err != nil {
+			return nil, nil, nil, err
+		}
+
+		if lastScanned == nil {
+			// source exhausted
+			break
+		}
+
+		// advance past everything this try reached, kept or not;
+		// built from the effective sort, which is flipped when paging backwards
+		cursor = s.collectChatMessageCursorValues(lastScanned, sort...)
+		cursor.LThen = sort.Reversed()
+
+		// append fetched items
+		set = append(set, aux...)
+
+		if reqItems == 0 || !hasNext {
+			// no max requested items specified, break out
+			break
+		}
+
+		collected := uint(len(set))
+
+		if reqItems > collected {
+			if len(aux) == 0 {
+				// the check fn rejected the whole batch; widen the window so a long
+				// run of rejected rows is crossed in a few queries, not MaxRefetches
+				if limit < MaxEnsureFetchLimit {
+					limit *= 2
+				}
+			} else {
+				// not enough items fetched, try again with adjusted limit
+				limit = reqItems - collected
+
+				if limit < MinEnsureFetchLimit {
+					// In case limit is set very low and we've missed records in the first fetch,
+					// make sure next fetch limit is a bit higher
+					limit = MinEnsureFetchLimit
+				}
+			}
+
+			continue
+		}
+
+		break
+	}
+
+	// never hand back more than was asked for; anything trimmed means there is another page
+	if reqItems > 0 && uint(len(set)) > reqItems {
+		set = set[:reqItems]
+		hasNext = true
+	}
+
+	collected := len(set)
+
+	if collected == 0 {
+		return nil, nil, nil, nil
+	}
+
+	if reversedOrder {
+		// Fetched set needs to be reversed because we've forced a descending order to get the previous page
+		for i, j := 0, collected-1; i < j; i, j = i+1, j-1 {
+			set[i], set[j] = set[j], set[i]
+		}
+
+		// when in reverse-order rules on what cursor to return change
+		hasPrev, hasNext = hasNext, hasPrev
+	}
+
+	if hasPrev {
+		prev = s.collectChatMessageCursorValues(set[0], filter.Sort...)
+		prev.ROrder = true
+		prev.LThen = !filter.Sort.Reversed()
+	}
+
+	if hasNext {
+		next = s.collectChatMessageCursorValues(set[collected-1], filter.Sort...)
+		next.LThen = filter.Sort.Reversed()
+	}
+
+	return set, prev, next, nil
+}
+
+// countOfChatMessages counts all rows matching the filter
+//
+// Rows are counted, not collected, so the cost does not grow with the size of
+// the result set. When a check fn is set it has to see every row, so rows are
+// scanned and decoded one at a time; without one the database does the counting.
+//
+// This function is auto-generated
+func (s *Store) countOfChatMessages(ctx context.Context, f systemType.ChatMessageFilter) (total uint, err error) {
+	var (
+		expr []goqu.Expression
+	)
+
+	if s.Filters.ChatMessage != nil {
+		// extended filter set
+		expr, f, err = s.Filters.ChatMessage(s, f)
+	} else {
+		// using generated filter
+		expr, f, err = ChatMessageFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		return 0, fmt.Errorf("could not generate filter expression for ChatMessage: %w", err)
+	}
+
+	var (
+		counted   int64
+		countRows *sql.Rows
+	)
+
+	if countRows, err = s.Query(ctx, chatMessageSelectQuery(s.Dialect.GOQU()).Where(expr...).Select(goqu.COUNT(goqu.Star()))); err != nil {
+		return 0, fmt.Errorf("could not count ChatMessage: %w", err)
+	}
+
+	defer func() {
+		closeError := countRows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if countRows.Next() {
+		if err = countRows.Scan(&counted); err != nil {
+			return 0, fmt.Errorf("could not scan count for ChatMessage: %w", err)
+		}
+	}
+
+	return uint(counted), countRows.Err()
+}
+
+// QueryChatMessages queries the database, converts and checks each row and returns collected set
+//
+// With generics, we can remove this per-resource-generated function
+// and replace it with a single utility fetcher
+//
+// This function is auto-generated
+func (s *Store) QueryChatMessages(
+	ctx context.Context,
+	f systemType.ChatMessageFilter,
+) (_ []*systemType.ChatMessage, more bool, last *systemType.ChatMessage, err error) {
+	var (
+		set         = make([]*systemType.ChatMessage, 0, DefaultSliceCapacity)
+		res         *systemType.ChatMessage
+		aux         *auxChatMessage
+		rows        *sql.Rows
+		count       uint
+		expr, tExpr []goqu.Expression
+
+		sortExpr []exp.OrderedExpression
+	)
+
+	if s.Filters.ChatMessage != nil {
+		// extended filter set
+		tExpr, f, err = s.Filters.ChatMessage(s, f)
+	} else {
+		// using generated filter
+		tExpr, f, err = ChatMessageFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		err = fmt.Errorf("could not generate filter expression for ChatMessage: %w", err)
+		return
+	}
+
+	expr = append(expr, tExpr...)
+
+	// paging feature is enabled
+	if f.PageCursor != nil {
+		if tExpr, err = cursorWithSorting(s.Dialect, f.PageCursor, s.sortableChatMessageFields()); err != nil {
+			return
+		} else {
+			expr = append(expr, tExpr...)
+		}
+	}
+
+	query := chatMessageSelectQuery(s.Dialect.GOQU()).Where(expr...)
+
+	// sorting feature is enabled
+	if sortExpr, err = order(s.Dialect, f.Sort, s.sortableChatMessageFields()); err != nil {
+		err = fmt.Errorf("could not generate order expression for ChatMessage: %w", err)
+		return
+	}
+
+	if len(sortExpr) > 0 {
+		query = query.Order(sortExpr...)
+	}
+
+	if f.Limit > 0 {
+		query = query.Limit(f.Limit)
+	}
+
+	rows, err = s.Query(ctx, query)
+	if err != nil {
+		err = fmt.Errorf("could not query ChatMessage: %w", err)
+		return
+	}
+
+	if err = rows.Err(); err != nil {
+		err = fmt.Errorf("could not query ChatMessage: %w", err)
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	for rows.Next() {
+		if err = rows.Err(); err != nil {
+			err = fmt.Errorf("could not query ChatMessage: %w", err)
+			return
+		}
+
+		aux = new(auxChatMessage)
+		if err = aux.scan(rows); err != nil {
+			err = fmt.Errorf("could not scan rows for ChatMessage: %w", err)
+			return
+		}
+
+		count++
+		if res, err = aux.decode(); err != nil {
+			err = fmt.Errorf("could not decode ChatMessage: %w", err)
+			return
+		}
+
+		// last scanned row, before the check fn gets a say;
+		// paging uses it to advance past rows the check rejects
+		last = res
+
+		set = append(set, res)
+	}
+
+	return set, f.Limit > 0 && count >= f.Limit, last, err
+
+}
+
+// LookupChatMessageByID searches for a chat message by ID
+//
+// This function is auto-generated
+func (s *Store) LookupChatMessageByID(ctx context.Context, id uint64) (_ *systemType.ChatMessage, err error) {
+	var (
+		rows       *sql.Rows
+		aux        = new(auxChatMessage)
+		lookupExpr = []goqu.Expression{
+			goqu.I("id").Eq(id),
+		}
+	)
+
+	lookup := chatMessageSelectQuery(s.Dialect.GOQU()).Where(lookupExpr...).Limit(1)
+
+	rows, err = s.Query(ctx, lookup)
+	if err != nil {
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if err = rows.Err(); err != nil {
+		return
+	}
+
+	if !rows.Next() {
+		return nil, store.ErrNotFound.Stack(1)
+	}
+
+	if err = aux.scan(rows); err != nil {
+		return
+	}
+
+	return aux.decode()
+}
+
+// sortableChatMessageFields returns all ChatMessage columns flagged as sortable
+//
+// # Notes
+// With optional string arg, all columns are returned aliased
+//
+// This function is auto-generated
+func (Store) sortableChatMessageFields() map[string]string {
+	return map[string]string{
+		"created_at": "created_at",
+		"createdat":  "created_at",
+		"deleted_at": "deleted_at",
+		"deletedat":  "deleted_at",
+		"id":         "id",
+		"seq":        "seq",
+		"updated_at": "updated_at",
+		"updatedat":  "updated_at",
+	}
+}
+
+// collectChatMessageCursorValues collects values from the given resource that and sets them to the cursor
+// to be used for pagination
+//
+// Values that are collected must come from sortable, unique or primary columns/fields
+// At least one of the collected columns must be flagged as unique, otherwise fn appends primary keys at the end
+//
+// # Known issues:
+//
+// When collecting cursor values for query that sorts by unique column with partial index (ie: unique handle on
+// undeleted items)
+//
+// This function is auto-generated
+func (s *Store) collectChatMessageCursorValues(res *systemType.ChatMessage, cc ...*filter.SortExpr) *filter.PagingCursor {
+	var (
+		cur = &filter.PagingCursor{LThen: filter.SortExprSet(cc).Reversed()}
+
+		hasUnique bool
+
+		pkID bool
+
+		collect = func(cc ...*filter.SortExpr) {
+			getVal := func(col string) interface{} {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
+				case "id":
+					pkID = true
+					return res.ID
+				case "seq":
+					return res.Seq
+				case "createdat", "created_at":
+					return res.CreatedAt
+				case "updatedat", "updated_at":
+					return res.UpdatedAt
+				case "deletedat", "deleted_at":
+					return res.DeletedAt
+				}
+				return nil
+			}
+
+			for _, c := range cc {
+				switch c.Modifier() {
+				case filter.COALESCE:
+					var val interface{}
+					for _, col := range c.Columns() {
+						if reflect2.IsNil(val) {
+							val = getVal(col)
+						}
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				case filter.ISNULL:
+					val := 1
+					if reflect2.IsNil(getVal(c.Column)) {
+						val = 0
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				default:
+					cur.Set(c.Column, getVal(c.Column), c.Descending)
+				}
+			}
+		}
+	)
+
+	_ = hasUnique
+
+	collect(cc...)
+	if !hasUnique || !pkID {
+		collect(&filter.SortExpr{Column: "id", Descending: false})
+	}
+
+	return cur
+
+}
+
+// checkChatMessageConstraints performs lookups (on valid) resource to check if any of the values on unique fields
+// already exists in the store
+//
+// Using built-in constraint checking would be more performant, but unfortunately we cannot rely
+// on the full support (MySQL does not support conditional indexes)
+//
+// This function is auto-generated
+func (s *Store) checkChatMessageConstraints(ctx context.Context, res *systemType.ChatMessage) (err error) {
+	return nil
+}
+
+// CreateChatRoom creates one or more rows in chatRoom collection
+//
+// This function is auto-generated
+func (s *Store) CreateChatRoom(ctx context.Context, rr ...*systemType.ChatRoom) (err error) {
+	for i := range rr {
+
+		if err = s.checkChatRoomConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		if err = s.Exec(ctx, chatRoomInsertQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpdateChatRoom updates one or more existing entries in chatRoom collection
+//
+// This function is auto-generated
+func (s *Store) UpdateChatRoom(ctx context.Context, rr ...*systemType.ChatRoom) (err error) {
+	for i := range rr {
+		if err = s.checkChatRoomConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+		if err = s.Exec(ctx, chatRoomUpdateQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpsertChatRoom updates one or more existing entries in chatRoom collection
+//
+// This function is auto-generated
+func (s *Store) UpsertChatRoom(ctx context.Context, rr ...*systemType.ChatRoom) (err error) {
+	for i := range rr {
+		if err = s.checkChatRoomConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		// @todo this solution is ok for now but could be problematic when we start
+		// batching together DB operations.
+		if s.Dialect.Nuances().TwoStepUpsert {
+			var rsp sql.Result
+			rsp, err = s.ExecR(ctx, chatRoomUpdateQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+			if c, err := rsp.RowsAffected(); err != nil {
+				return err
+			} else if c > 0 {
+				continue
+			}
+
+			err = s.Exec(ctx, chatRoomInsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		} else {
+			err = s.Exec(ctx, chatRoomUpsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		}
+	}
+
+	return
+}
+
+// DeleteChatRoom Deletes one or more entries from chatRoom collection
+//
+// This function is auto-generated
+func (s *Store) DeleteChatRoom(ctx context.Context, rr ...*systemType.ChatRoom) (err error) {
+	for i := range rr {
+		if err = s.Exec(ctx, chatRoomDeleteQuery(s.Dialect.GOQU(), chatRoomPrimaryKeys(rr[i]))); err != nil {
+			return
+		}
+	}
+
+	return nil
+}
+
+// DeleteChatRoomByID deletes single entry from chatRoom collection
+//
+// This function is auto-generated
+func (s *Store) DeleteChatRoomByID(ctx context.Context, id uint64) error {
+	return s.Exec(ctx, chatRoomDeleteQuery(s.Dialect.GOQU(), goqu.Ex{
+		"id": id,
+	}))
+}
+
+// TruncateChatRooms Deletes all rows from the chatRoom collection
+func (s *Store) TruncateChatRooms(ctx context.Context) error {
+	return s.Exec(ctx, chatRoomTruncateQuery(s.Dialect.GOQU()))
+}
+
+// SearchChatRooms returns (filtered) set of ChatRooms
+//
+// This function is auto-generated
+func (s *Store) SearchChatRooms(ctx context.Context, f systemType.ChatRoomFilter) (set systemType.ChatRoomSet, _ systemType.ChatRoomFilter, err error) {
+
+	// Cleanup unwanted cursor values (only relevant is f.PageCursor, next&prev are reset and returned)
+	f.PrevPage, f.NextPage = nil, nil
+
+	if f.PageCursor != nil {
+		if f.IncPageNavigation || f.IncTotal {
+			return nil, f, fmt.Errorf("not allowed to fetch page navigation or total item count with page cursor")
+		}
+
+		// Page cursor exists; we need to validate it against used sort
+		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
+		// from the cursor.
+		// This (extracted sorting info) is then returned as part of response
+		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+			return
+		}
+	}
+
+	// Make sure results are always sorted at least by primary keys
+	if f.Sort.Get("id") == nil {
+		f.Sort = append(f.Sort, &filter.SortExpr{
+			Column:     "id",
+			Descending: f.Sort.LastDescending(),
+		})
+	}
+
+	// Cloned sorting instructions for the actual sorting
+	// Original are passed to the etchFullPageOfChatRooms fn used for cursor creation;
+	// direction information it MUST keep the initial
+	sort := f.Sort.Clone()
+
+	// When cursor for a previous page is used it's marked as reversed
+	// This tells us to flip the descending flag on all used sort keys
+	if f.PageCursor != nil && f.PageCursor.ROrder {
+		sort.Reverse()
+	}
+
+	set, f.PrevPage, f.NextPage, err = s.fetchFullPageOfChatRooms(ctx, f, sort)
+
+	f.PageCursor = nil
+	if err != nil {
+		return nil, f, err
+	}
+
+	if f.IncTotal {
+		// Calc total from the number of items fetched
+		// even if we do build the page navigation
+		f.Total = uint(len(set))
+
+		if f.Limit > 0 && uint(len(set)) == f.Limit {
+			// page is full, so there may be more; count the rest
+			if f.Total, err = s.countOfChatRooms(ctx, f); err != nil {
+				return nil, f, err
+			}
+		}
+	}
+
+	return set, f, nil
+}
+
+// fetchFullPageOfChatRooms collects all requested results.
+//
+// Function applies:
+//   - cursor conditions (where ...)
+//   - limit
+//
+// Main responsibility of this function is to perform additional sequential queries in case when not enough results
+// are collected due to failed check on a specific row (by check fn).
+//
+// # Function then moves cursor to the last item fetched
+//
+// This function is auto-generated
+func (s *Store) fetchFullPageOfChatRooms(
+	ctx context.Context,
+	filter systemType.ChatRoomFilter,
+	sort filter.SortExprSet,
+) (set []*systemType.ChatRoom, prev, next *filter.PagingCursor, err error) {
+	var (
+		aux []*systemType.ChatRoom
+
+		// When cursor for a previous page is used it's marked as reversed
+		// This tells us to flip the descending flag on all used sort keys
+		reversedOrder = filter.PageCursor != nil && filter.PageCursor.ROrder
+
+		// Copy no. of required items to limit
+		// Limit will change when doing subsequent queries to fill
+		// the set with all required items
+		limit = filter.Limit
+
+		reqItems = filter.Limit
+
+		// cursor to prev. page is only calculated when cursor is used
+		hasPrev = filter.PageCursor != nil
+
+		// next cursor is calculated when there are more pages to come
+		hasNext bool
+
+		tryFilter systemType.ChatRoomFilter
+
+		// last row the query reached, whether or not the check fn kept it;
+		// survives the per-try filter reset so retries continue where the previous one stopped
+		lastScanned *systemType.ChatRoom
+
+		// cursor the next try starts from
+		cursor = filter.PageCursor
+	)
+
+	set = make([]*systemType.ChatRoom, 0, DefaultSliceCapacity)
+
+	for try := 0; try < MaxRefetches; try++ {
+		// Copy filter & apply custom sorting that might be affected by cursor
+		tryFilter = filter
+		tryFilter.Sort = sort
+		tryFilter.PageCursor = cursor
+
+		if limit > 0 {
+			// fetching + 1 to peak ahead if there are more items
+			// we can fetch (next-page cursor)
+			tryFilter.Limit = limit + 1
+		}
+
+		if aux, hasNext, lastScanned, err = s.QueryChatRooms(ctx, tryFilter); err != nil {
+			return nil, nil, nil, err
+		}
+
+		if lastScanned == nil {
+			// source exhausted
+			break
+		}
+
+		// advance past everything this try reached, kept or not;
+		// built from the effective sort, which is flipped when paging backwards
+		cursor = s.collectChatRoomCursorValues(lastScanned, sort...)
+		cursor.LThen = sort.Reversed()
+
+		// append fetched items
+		set = append(set, aux...)
+
+		if reqItems == 0 || !hasNext {
+			// no max requested items specified, break out
+			break
+		}
+
+		collected := uint(len(set))
+
+		if reqItems > collected {
+			if len(aux) == 0 {
+				// the check fn rejected the whole batch; widen the window so a long
+				// run of rejected rows is crossed in a few queries, not MaxRefetches
+				if limit < MaxEnsureFetchLimit {
+					limit *= 2
+				}
+			} else {
+				// not enough items fetched, try again with adjusted limit
+				limit = reqItems - collected
+
+				if limit < MinEnsureFetchLimit {
+					// In case limit is set very low and we've missed records in the first fetch,
+					// make sure next fetch limit is a bit higher
+					limit = MinEnsureFetchLimit
+				}
+			}
+
+			continue
+		}
+
+		break
+	}
+
+	// never hand back more than was asked for; anything trimmed means there is another page
+	if reqItems > 0 && uint(len(set)) > reqItems {
+		set = set[:reqItems]
+		hasNext = true
+	}
+
+	collected := len(set)
+
+	if collected == 0 {
+		return nil, nil, nil, nil
+	}
+
+	if reversedOrder {
+		// Fetched set needs to be reversed because we've forced a descending order to get the previous page
+		for i, j := 0, collected-1; i < j; i, j = i+1, j-1 {
+			set[i], set[j] = set[j], set[i]
+		}
+
+		// when in reverse-order rules on what cursor to return change
+		hasPrev, hasNext = hasNext, hasPrev
+	}
+
+	if hasPrev {
+		prev = s.collectChatRoomCursorValues(set[0], filter.Sort...)
+		prev.ROrder = true
+		prev.LThen = !filter.Sort.Reversed()
+	}
+
+	if hasNext {
+		next = s.collectChatRoomCursorValues(set[collected-1], filter.Sort...)
+		next.LThen = filter.Sort.Reversed()
+	}
+
+	return set, prev, next, nil
+}
+
+// countOfChatRooms counts all rows matching the filter
+//
+// Rows are counted, not collected, so the cost does not grow with the size of
+// the result set. When a check fn is set it has to see every row, so rows are
+// scanned and decoded one at a time; without one the database does the counting.
+//
+// This function is auto-generated
+func (s *Store) countOfChatRooms(ctx context.Context, f systemType.ChatRoomFilter) (total uint, err error) {
+	var (
+		expr []goqu.Expression
+	)
+
+	if s.Filters.ChatRoom != nil {
+		// extended filter set
+		expr, f, err = s.Filters.ChatRoom(s, f)
+	} else {
+		// using generated filter
+		expr, f, err = ChatRoomFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		return 0, fmt.Errorf("could not generate filter expression for ChatRoom: %w", err)
+	}
+
+	var (
+		counted   int64
+		countRows *sql.Rows
+	)
+
+	if countRows, err = s.Query(ctx, chatRoomSelectQuery(s.Dialect.GOQU()).Where(expr...).Select(goqu.COUNT(goqu.Star()))); err != nil {
+		return 0, fmt.Errorf("could not count ChatRoom: %w", err)
+	}
+
+	defer func() {
+		closeError := countRows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if countRows.Next() {
+		if err = countRows.Scan(&counted); err != nil {
+			return 0, fmt.Errorf("could not scan count for ChatRoom: %w", err)
+		}
+	}
+
+	return uint(counted), countRows.Err()
+}
+
+// QueryChatRooms queries the database, converts and checks each row and returns collected set
+//
+// With generics, we can remove this per-resource-generated function
+// and replace it with a single utility fetcher
+//
+// This function is auto-generated
+func (s *Store) QueryChatRooms(
+	ctx context.Context,
+	f systemType.ChatRoomFilter,
+) (_ []*systemType.ChatRoom, more bool, last *systemType.ChatRoom, err error) {
+	var (
+		set         = make([]*systemType.ChatRoom, 0, DefaultSliceCapacity)
+		res         *systemType.ChatRoom
+		aux         *auxChatRoom
+		rows        *sql.Rows
+		count       uint
+		expr, tExpr []goqu.Expression
+
+		sortExpr []exp.OrderedExpression
+	)
+
+	if s.Filters.ChatRoom != nil {
+		// extended filter set
+		tExpr, f, err = s.Filters.ChatRoom(s, f)
+	} else {
+		// using generated filter
+		tExpr, f, err = ChatRoomFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		err = fmt.Errorf("could not generate filter expression for ChatRoom: %w", err)
+		return
+	}
+
+	expr = append(expr, tExpr...)
+
+	// paging feature is enabled
+	if f.PageCursor != nil {
+		if tExpr, err = cursorWithSorting(s.Dialect, f.PageCursor, s.sortableChatRoomFields()); err != nil {
+			return
+		} else {
+			expr = append(expr, tExpr...)
+		}
+	}
+
+	query := chatRoomSelectQuery(s.Dialect.GOQU()).Where(expr...)
+
+	// sorting feature is enabled
+	if sortExpr, err = order(s.Dialect, f.Sort, s.sortableChatRoomFields()); err != nil {
+		err = fmt.Errorf("could not generate order expression for ChatRoom: %w", err)
+		return
+	}
+
+	if len(sortExpr) > 0 {
+		query = query.Order(sortExpr...)
+	}
+
+	if f.Limit > 0 {
+		query = query.Limit(f.Limit)
+	}
+
+	rows, err = s.Query(ctx, query)
+	if err != nil {
+		err = fmt.Errorf("could not query ChatRoom: %w", err)
+		return
+	}
+
+	if err = rows.Err(); err != nil {
+		err = fmt.Errorf("could not query ChatRoom: %w", err)
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	for rows.Next() {
+		if err = rows.Err(); err != nil {
+			err = fmt.Errorf("could not query ChatRoom: %w", err)
+			return
+		}
+
+		aux = new(auxChatRoom)
+		if err = aux.scan(rows); err != nil {
+			err = fmt.Errorf("could not scan rows for ChatRoom: %w", err)
+			return
+		}
+
+		count++
+		if res, err = aux.decode(); err != nil {
+			err = fmt.Errorf("could not decode ChatRoom: %w", err)
+			return
+		}
+
+		// last scanned row, before the check fn gets a say;
+		// paging uses it to advance past rows the check rejects
+		last = res
+
+		set = append(set, res)
+	}
+
+	return set, f.Limit > 0 && count >= f.Limit, last, err
+
+}
+
+// LookupChatRoomByID searches for a chat room by ID
+//
+// This function is auto-generated
+func (s *Store) LookupChatRoomByID(ctx context.Context, id uint64) (_ *systemType.ChatRoom, err error) {
+	var (
+		rows       *sql.Rows
+		aux        = new(auxChatRoom)
+		lookupExpr = []goqu.Expression{
+			goqu.I("id").Eq(id),
+		}
+	)
+
+	lookup := chatRoomSelectQuery(s.Dialect.GOQU()).Where(lookupExpr...).Limit(1)
+
+	rows, err = s.Query(ctx, lookup)
+	if err != nil {
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if err = rows.Err(); err != nil {
+		return
+	}
+
+	if !rows.Next() {
+		return nil, store.ErrNotFound.Stack(1)
+	}
+
+	if err = aux.scan(rows); err != nil {
+		return
+	}
+
+	return aux.decode()
+}
+
+// sortableChatRoomFields returns all ChatRoom columns flagged as sortable
+//
+// # Notes
+// With optional string arg, all columns are returned aliased
+//
+// This function is auto-generated
+func (Store) sortableChatRoomFields() map[string]string {
+	return map[string]string{
+		"created_at":      "created_at",
+		"createdat":       "created_at",
+		"deleted_at":      "deleted_at",
+		"deletedat":       "deleted_at",
+		"id":              "id",
+		"last_message_at": "last_message_at",
+		"lastmessageat":   "last_message_at",
+		"name":            "name",
+		"updated_at":      "updated_at",
+		"updatedat":       "updated_at",
+	}
+}
+
+// collectChatRoomCursorValues collects values from the given resource that and sets them to the cursor
+// to be used for pagination
+//
+// Values that are collected must come from sortable, unique or primary columns/fields
+// At least one of the collected columns must be flagged as unique, otherwise fn appends primary keys at the end
+//
+// # Known issues:
+//
+// When collecting cursor values for query that sorts by unique column with partial index (ie: unique handle on
+// undeleted items)
+//
+// This function is auto-generated
+func (s *Store) collectChatRoomCursorValues(res *systemType.ChatRoom, cc ...*filter.SortExpr) *filter.PagingCursor {
+	var (
+		cur = &filter.PagingCursor{LThen: filter.SortExprSet(cc).Reversed()}
+
+		hasUnique bool
+
+		pkID bool
+
+		collect = func(cc ...*filter.SortExpr) {
+			getVal := func(col string) interface{} {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
+				case "id":
+					pkID = true
+					return res.ID
+				case "name":
+					return res.Name
+				case "lastmessageat", "last_message_at":
+					return res.LastMessageAt
+				case "createdat", "created_at":
+					return res.CreatedAt
+				case "updatedat", "updated_at":
+					return res.UpdatedAt
+				case "deletedat", "deleted_at":
+					return res.DeletedAt
+				}
+				return nil
+			}
+
+			for _, c := range cc {
+				switch c.Modifier() {
+				case filter.COALESCE:
+					var val interface{}
+					for _, col := range c.Columns() {
+						if reflect2.IsNil(val) {
+							val = getVal(col)
+						}
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				case filter.ISNULL:
+					val := 1
+					if reflect2.IsNil(getVal(c.Column)) {
+						val = 0
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				default:
+					cur.Set(c.Column, getVal(c.Column), c.Descending)
+				}
+			}
+		}
+	)
+
+	_ = hasUnique
+
+	collect(cc...)
+	if !hasUnique || !pkID {
+		collect(&filter.SortExpr{Column: "id", Descending: false})
+	}
+
+	return cur
+
+}
+
+// checkChatRoomConstraints performs lookups (on valid) resource to check if any of the values on unique fields
+// already exists in the store
+//
+// Using built-in constraint checking would be more performant, but unfortunately we cannot rely
+// on the full support (MySQL does not support conditional indexes)
+//
+// This function is auto-generated
+func (s *Store) checkChatRoomConstraints(ctx context.Context, res *systemType.ChatRoom) (err error) {
 	return nil
 }
 

@@ -1,0 +1,787 @@
+package service
+
+// This file is auto-generated.
+//
+// Changes to this file may cause incorrect behavior and will be lost if
+// the code is regenerated.
+//
+// Definitions file that controls how this file is generated:
+// system/service/chat_actions.yaml
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"github.com/crusttech/human/server/pkg/actionlog"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/locale"
+	"github.com/crusttech/human/server/pkg/revisions"
+	"github.com/crusttech/human/server/system/types"
+	"strings"
+	"time"
+)
+
+type (
+	chatActionProps struct {
+		room      *types.ChatRoom
+		messageID uint64
+		userID    uint64
+		people    int
+		diff      []*revisions.Change
+		old       json.RawMessage
+		before    any
+
+		// the ID reserved by begin, and when it was
+		actionID uint64
+		beganAt  time.Time
+	}
+
+	chatAction struct {
+		timestamp time.Time
+		resource  string
+		action    string
+		log       string
+		severity  actionlog.Severity
+
+		// prefix for error when action fails
+		errorMessage string
+
+		props *chatActionProps
+	}
+
+	chatLogMetaKey      struct{}
+	chatPropsMetaKey    struct{}
+	chatSeverityMetaKey struct{}
+)
+
+var (
+	// just a placeholder to cover template cases w/o fmt package use
+	_ = fmt.Println
+)
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Props methods
+// setRoom updates chatActionProps's room
+//
+// This function is auto-generated.
+func (p *chatActionProps) setRoom(room *types.ChatRoom) *chatActionProps {
+	p.room = room
+	return p
+}
+
+// setMessageID updates chatActionProps's messageID
+//
+// This function is auto-generated.
+func (p *chatActionProps) setMessageID(messageID uint64) *chatActionProps {
+	p.messageID = messageID
+	return p
+}
+
+// setUserID updates chatActionProps's userID
+//
+// This function is auto-generated.
+func (p *chatActionProps) setUserID(userID uint64) *chatActionProps {
+	p.userID = userID
+	return p
+}
+
+// setPeople updates chatActionProps's people
+//
+// This function is auto-generated.
+func (p *chatActionProps) setPeople(people int) *chatActionProps {
+	p.people = people
+	return p
+}
+
+// setDiff stores the field-level delta of the changed resource for the action log.
+//
+// This function is auto-generated.
+func (p *chatActionProps) setDiff(diff []*revisions.Change) *chatActionProps {
+	p.diff = diff
+	return p
+}
+
+// begin reserves the ID of the action these props describe, before what it
+// causes runs: the returned context runs that, with the action as its parent.
+// The action is logged at the time it began, ahead of what it caused.
+//
+// This function is auto-generated.
+func (p *chatActionProps) begin(ctx context.Context) context.Context {
+	ctx, p.actionID = actionlog.Begin(ctx)
+	p.beganAt = time.Now()
+	return ctx
+}
+
+// setOld stores the JSON snapshot of the resource before the update, in the
+// shape the action log diffs it.
+//
+// This function is auto-generated.
+func (p *chatActionProps) setOld(v any) *chatActionProps {
+	p.old, _ = json.Marshal(actionlog.LoggedState(v))
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *chatActionProps) setBefore(v any) *chatActionProps {
+	p.before = v
+	return p
+}
+
+// Serialize converts chatActionProps to actionlog.Meta
+//
+// This function is auto-generated.
+func (p chatActionProps) Serialize() actionlog.Meta {
+	var (
+		m = make(actionlog.Meta)
+	)
+
+	if p.room != nil {
+		m.Set("room.kind", p.room.Kind, true)
+		m.Set("room.ID", p.room.ID, true)
+	}
+	m.Set("messageID", p.messageID, true)
+	m.Set("userID", p.userID, true)
+	m.Set("people", p.people, true)
+
+	return m
+}
+
+// tr translates string and replaces meta value placeholder with values
+//
+// This function is auto-generated.
+func (p chatActionProps) Format(in string, err error) string {
+	var (
+		pairs = []string{"{{err}}"}
+		// first non-empty string
+		fns = func(ii ...interface{}) string {
+			for _, i := range ii {
+				if s := fmt.Sprintf("%v", i); len(s) > 0 {
+					return s
+				}
+			}
+
+			return ""
+		}
+	)
+
+	if err != nil {
+		pairs = append(pairs, err.Error())
+	} else {
+		pairs = append(pairs, "nil")
+	}
+
+	if p.room == nil {
+		pairs = append(pairs, "{{room}}", "room")
+	} else {
+		// replacement for "{{room}}": its ID first, then the fields as defined
+		pairs = append(
+			pairs,
+			"{{room}}",
+			actionlog.Subject(
+				"room",
+				p.room.ID,
+				p.room.Kind,
+			),
+		)
+		pairs = append(pairs, "{{room.kind}}", fns(p.room.Kind))
+		pairs = append(pairs, "{{room.ID}}", fns(p.room.ID))
+	}
+	pairs = append(pairs, "{{messageID}}", fns(p.messageID))
+	pairs = append(pairs, "{{userID}}", fns(p.userID))
+	pairs = append(pairs, "{{people}}", fns(p.people))
+	return strings.NewReplacer(pairs...).Replace(in)
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Action methods
+
+// String returns loggable description as string
+//
+// This function is auto-generated.
+func (a *chatAction) String() string {
+	var props = &chatActionProps{}
+
+	if a.props != nil {
+		props = a.props
+	}
+
+	return props.Format(a.log, nil)
+}
+
+func (e *chatAction) ToAction() *actionlog.Action {
+	resource := e.resource
+	var resourceProjectID uint64
+	var resourceRevisionID uint64
+
+	var (
+		actionID uint64
+		beganAt  time.Time
+	)
+	if e.props != nil {
+		actionID, beganAt = e.props.actionID, e.props.beganAt
+	}
+	return &actionlog.Action{
+		ID:                 actionID,
+		Timestamp:          beganAt,
+		Resource:           resource,
+		Event:              e.resource + "." + e.action,
+		ResourceProjectID:  resourceProjectID,
+		ResourceRevisionID: resourceRevisionID,
+		Action:             e.action,
+		Severity:           e.severity,
+		Description:        e.String(),
+		Meta:               e.props.Serialize(),
+		Delta:              actionlog.Delta(e.props.diff),
+		OldState:           actionlog.OldState(e.props.old),
+	}
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Action constructors
+
+// ChatActionCreateRoom returns "system:chat-room.createRoom" action
+//
+// This function is auto-generated.
+func ChatActionCreateRoom(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "createRoom",
+		log:       "started {{room}} with {{people}} people",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionUpdateRoom returns "system:chat-room.updateRoom" action
+//
+// This function is auto-generated.
+func ChatActionUpdateRoom(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "updateRoom",
+		log:       "renamed {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionAddMember returns "system:chat-room.addMember" action
+//
+// This function is auto-generated.
+func ChatActionAddMember(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "addMember",
+		log:       "added user {{userID}} to {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionRemoveMember returns "system:chat-room.removeMember" action
+//
+// This function is auto-generated.
+func ChatActionRemoveMember(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "removeMember",
+		log:       "removed user {{userID}} from {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionLeave returns "system:chat-room.leave" action
+//
+// This function is auto-generated.
+func ChatActionLeave(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "leave",
+		log:       "left {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionPostMessage returns "system:chat-room.postMessage" action
+//
+// This function is auto-generated.
+func ChatActionPostMessage(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "postMessage",
+		log:       "posted message {{messageID}} in {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Error constructors
+
+// ChatErrGeneric returns "system:chat-room.generic" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrGeneric(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("failed to complete request due to internal error", nil),
+
+		errors.Meta("type", "generic"),
+		errors.Meta("resource", "system:chat-room"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(chatLogMetaKey{}, "{{err}}"),
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.generic"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrNotFound returns "system:chat-room.notFound" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotFound(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("conversation not found", nil),
+
+		errors.Meta("type", "notFound"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrDisabled returns "system:chat-room.disabled" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrDisabled(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("messaging is turned off on this instance", nil),
+
+		errors.Meta("type", "disabled"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.disabled"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrNotAMember returns "system:chat-room.notAMember" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotAMember(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only the people in this conversation can read it or post to it", nil),
+
+		errors.Meta("type", "notAMember"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notAMember"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrNotAnOwner returns "system:chat-room.notAnOwner" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotAnOwner(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only an owner of this room can rename it or change who is in it", nil),
+
+		errors.Meta("type", "notAnOwner"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notAnOwner"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrMissingName returns "system:chat-room.missingName" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrMissingName(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a room needs a name", nil),
+
+		errors.Meta("type", "missingName"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.missingName"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrInvalidKind returns "system:chat-room.invalidKind" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrInvalidKind(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a conversation is either a room or a private conversation", nil),
+
+		errors.Meta("type", "invalidKind"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.invalidKind"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrInvalidPeople returns "system:chat-room.invalidPeople" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrInvalidPeople(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a private conversation holds between 2 and 8 people, yourself included", nil),
+
+		errors.Meta("type", "invalidPeople"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.invalidPeople"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrUnknownPerson returns "system:chat-room.unknownPerson" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrUnknownPerson(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("one of these people does not exist or cannot sign in", nil),
+
+		errors.Meta("type", "unknownPerson"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.unknownPerson"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrPrivateIsFixed returns "system:chat-room.privateIsFixed" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrPrivateIsFixed(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the people in a private conversation cannot be changed; start a new one instead", nil),
+
+		errors.Meta("type", "privateIsFixed"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.privateIsFixed"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrMessageEmpty returns "system:chat-room.messageEmpty" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrMessageEmpty(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a message needs some text", nil),
+
+		errors.Meta("type", "messageEmpty"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.messageEmpty"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+
+// recordAction is a service helper function wraps function that can return error
+//
+// It will wrap unrecognized/internal errors with generic errors.
+//
+// This function is auto-generated.
+func (svc chat) recordAction(ctx context.Context, props *chatActionProps, actionFn func(...*chatActionProps) *chatAction, err error, diff ...any) error {
+	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
+		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
+		props.setOld(diff[0])
+	}
+	if svc.actionlog == nil || actionFn == nil {
+		// action log disabled or no action fn passed, return error as-is
+		return err
+	} else if err == nil {
+		// action completed w/o error, record it
+		svc.actionlog.Record(ctx, actionFn(props).ToAction())
+		return nil
+	}
+
+	a := actionFn(props).ToAction()
+
+	// Extracting error information and recording it as action
+	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
+
+	switch c := err.(type) {
+	case *errors.Error:
+		m := c.Meta()
+
+		a.Error = err.Error()
+		if s, ok := m[chatSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(chatLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
+
+		if p, has := m[chatPropsMetaKey{}]; has {
+			a.Meta = p.(*chatActionProps).Serialize()
+		}
+
+		svc.actionlog.Record(ctx, a)
+	default:
+		svc.actionlog.Record(ctx, a)
+	}
+
+	// Original error is passed on
+	return err
+}

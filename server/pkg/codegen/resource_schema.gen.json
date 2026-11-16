@@ -1677,6 +1677,44 @@
   "updatedAt": "time.Time",
   "createdBy": "uint64"
 } },
+  { "chat-room": {
+  "roomID": "uint64",
+  "tenantID": "uint64",
+  "kind": "string",
+  "name": "string",
+  "directKey": "string",
+  "lastSeq": "int",
+  "lastMessageID": "uint64",
+  "lastMessageAt": "time.Time",
+  "meta": {
+  "topic": "string"
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64"
+} },
+  { "chat-member": {
+  "roomID": "uint64",
+  "userID": "uint64",
+  "role": "string",
+  "lastReadSeq": "int",
+  "createdAt": "time.Time"
+} },
+  { "chat-message": {
+  "messageID": "uint64",
+  "tenantID": "uint64",
+  "roomID": "uint64",
+  "seq": "int",
+  "body": "string",
+  "meta": {
+  "mentioned": "string"
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64"
+} },
   { "project-submission": {
   "submissionID": "uint64",
   "tenantID": "uint64",
