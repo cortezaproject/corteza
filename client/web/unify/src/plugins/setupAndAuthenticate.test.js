@@ -169,22 +169,20 @@ describe('setupAndAuthenticate', () => {
     expect(routerGuards).not.toContain(leaveFederationRoutes)
   })
 
-  it("configures PrimeVue with the user's own date format", async () => {
-    // Dates used to render US-formatted for everyone because PrimeVue's locale
-    // was never configured at all.
+  it('leaves dates to the system locale, whatever the profile language', async () => {
+    // The profile language picks translations only; undefined lets Intl use
+    // the system's locale for date order, names and week start.
     stubs.userMeta.preferredLanguage = 'sl'
     stubs.handle.mockResolvedValue()
 
     const app = fakeApp()
     await setupAndAuthenticate(app)
 
-    expect(app.optionsFor.PrimeVue.locale).toEqual({ dateFormat: 'format-for-sl' })
+    expect(app.optionsFor.PrimeVue.locale).toEqual({ dateFormat: 'format-for-undefined' })
+    expect(stubs.localeGet).toHaveBeenCalledWith({ lang: 'sl', application: 'human-webapp' })
   })
 
-  it('leaves dates to the browser when the user has no language set', async () => {
-    // The UI has to fall back to English — it is the only bundle there is — but
-    // dates must not: an English interface does not mean the reader wants
-    // American date order. Passing undefined lets Intl use the browser locale.
+  it('falls back to English translations when the profile has no language', async () => {
     stubs.handle.mockResolvedValue()
 
     const app = fakeApp()

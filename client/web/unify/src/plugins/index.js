@@ -30,7 +30,7 @@ import TrimOnBlurPlugin from './trimOnBlur'
 /**
  * Sets up PrimeVue with theming and services
  */
-function setupPrimeVue(app, theme, locale) {
+function setupPrimeVue(app, theme) {
   app.use(PrimeVue, {
     theme: {
       preset: getTheme(theme),
@@ -42,13 +42,12 @@ function setupPrimeVue(app, theme, locale) {
         },
       },
     },
-    // Date ordering, day/month names and week start come from Intl rather than
-    // PrimeVue's US default; merged over its built-in locale, so every string
-    // this does not name keeps its default. `locale` is the user's explicit
-    // preference or undefined — undefined means the browser's own, which is
-    // what someone reading an English UI still expects their dates in. Reaches
-    // every date input in the app through CInputDateTime.
-    locale: primeVueLocale(locale),
+    // Date ordering, day/month names and week start come from the system's
+    // locale through Intl rather than PrimeVue's US default; merged over its
+    // built-in locale, so every string this does not name keeps its default.
+    // The profile language picks translations only. Reaches every date input
+    // in the app through CInputDateTime.
+    locale: primeVueLocale(),
     ripple: true,
   })
 
@@ -118,9 +117,8 @@ export function setupAndAuthenticate(app) {
       })
 
       // i18n — single consolidated locale bundle for chrome + every section.
-      // The UI falls back to English because that is the only bundle there is;
-      // dates must NOT, so they take the unset value and let Intl use the
-      // browser's locale instead (see setupPrimeVue).
+      // The profile language picks the translations, falling back to English;
+      // dates follow the system's locale instead (see setupPrimeVue).
       const preferredLanguage = $Auth.user.meta.preferredLanguage
       const locale = preferredLanguage || 'en'
       const translations = await app.config.globalProperties.$SystemAPI
@@ -144,7 +142,7 @@ export function setupAndAuthenticate(app) {
         }
 
         setThemes($Settings.get('ui.studio.themes'))
-        setupPrimeVue(app, $Auth.user.meta.theme, preferredLanguage)
+        setupPrimeVue(app, $Auth.user.meta.theme)
 
         return true
       })
