@@ -126,6 +126,7 @@ search:
     admin: Admin › {name}
   recentlyOpened: Recently opened
   recordRedirectError: Error navigating to record
+  recordsUnavailable: Record search is unavailable right now
   searchRecords: Search inside records for "{query}"
 sessions: Sessions
 taqs: TAQs

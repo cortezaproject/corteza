@@ -45,6 +45,10 @@ Navigation only — it opens things, it does not act on them.
   ahead of the answer waits for it. Record
   content is not: discovery runs when the Records filter is chosen and on
   Enter there, never per keystroke.
+- Records is offered only when the discovery service answered one small
+  record query made as the dialog opened; `discovery` alone does not show
+  it. A record search that fails says record search is unavailable, never
+  that no record holds the words.
 - All labels come via the `labels` prop (with English defaults), including
   function-valued entries (`noResults`, `noRecords`, `searchRecords`) — no
   i18n inside.

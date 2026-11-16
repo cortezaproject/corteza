@@ -239,6 +239,7 @@ const props = defineProps({
       searchRecords: q => `Search inside records for "${q}"`,
       noResults: q => `Nothing you can open is named "${q}"`,
       noRecords: q => `No record holds "${q}"`,
+      recordsUnavailable: 'Record search is unavailable right now',
       noResultsHint:
         'Names of screens, projects, modules, pages, automations, agents and people are searched.',
       hints: {
@@ -275,6 +276,11 @@ const groupHits = ref([])
 const groupHitsFor = ref('')
 const recordHits = ref([])
 const recordsSearched = ref('')
+// whether the discovery service answered since the dialog opened, and
+// whether the last record search failed
+const recordsReachable = ref(false)
+const recordsFailed = ref(false)
+const recordSearch = computed(() => !!props.discovery && recordsReachable.value)
 const recent = ref([])
 
 const searchInputRef = ref(null)
@@ -306,7 +312,7 @@ const tabs = computed(() => {
       count: results.value.counts[g.id],
     })),
   ]
-  if (props.discovery) list.push({ id: 'records', label: props.labels.groups.records })
+  if (recordSearch.value) list.push({ id: 'records', label: props.labels.groups.records })
   return list
 })
 
@@ -345,7 +351,7 @@ const sections = computed(() => {
         rows: g.items.map(i => toRow(i, { chip: true })),
       })
     })
-    if (props.discovery) {
+    if (recordSearch.value) {
       list.push({
         id: 'records',
         title: props.labels.groups.records,
@@ -384,9 +390,9 @@ const activeRow = computed(() => rows.value[activeIndex.value] || null)
 const emptyMessage = computed(() => {
   if (!showing.value) return ''
   if (activeGroup.value === 'records') {
-    return !loading.value && recordsSearched.value === term.value && !recordHits.value.length
-      ? props.labels.noRecords(term.value)
-      : ''
+    if (loading.value || recordsSearched.value !== term.value) return ''
+    if (recordsFailed.value) return props.labels.recordsUnavailable
+    return recordHits.value.length ? '' : props.labels.noRecords(term.value)
   }
   const named = activeGroup.value === 'all' ? results.value.counts.all : rows.value.length
   return named === 0 ? props.labels.noResults(shownTerm.value) : ''
@@ -451,6 +457,7 @@ function openSearch() {
 }
 
 function onShown() {
+  probeRecords()
   nextTick(() => {
     searchInputRef.value?.$el?.focus?.() || searchInputRef.value?.focus?.()
   })
@@ -571,13 +578,28 @@ async function searchRecords() {
   try {
     const { hits = [] } = await response()
     recordHits.value = (hits || []).filter(h => h.type === 'compose:record').map(recordItem)
+    recordsFailed.value = false
   } catch (e) {
     if (axios.isCancel(e)) return
     recordHits.value = []
+    recordsFailed.value = true
   }
   recordsSearched.value = q
   activeIndex.value = 0
   loading.value = false
+}
+
+// One small record query: Records is offered only when the service answers it
+async function probeRecords() {
+  recordsReachable.value = false
+  recordsFailed.value = false
+  if (!props.discovery || !$DiscoveryAPI) return
+  try {
+    await $DiscoveryAPI.query({ query: 'probe', resourceTypes: ['compose:record'], size: 1 })
+    recordsReachable.value = true
+  } catch {
+    recordsReachable.value = false
+  }
 }
 
 // A discovery hit as a row: the value that matched, under its module and field

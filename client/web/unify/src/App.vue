@@ -447,6 +447,7 @@ const searchLabels = computed(() => ({
   searchRecords: query => t('navigation.search.searchRecords', { query }),
   noResults: query => t('navigation.search.noResults', { query }),
   noRecords: query => t('navigation.search.noRecords', { query }),
+  recordsUnavailable: t('navigation.search.recordsUnavailable'),
   noResultsHint: t('navigation.search.noResultsHint'),
   hints: Object.fromEntries(SEARCH_HINTS.map(k => [k, t(`navigation.search.hints.${k}`)])),
   notFoundNamespace: t('navigation.search.notFoundNamespace'),

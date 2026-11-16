@@ -60,3 +60,50 @@ test('the arrows move the row Enter opens, and Tab narrows to a kind', async ({ 
   await expect(page.getByTestId('spotlight-kind-places')).toHaveAttribute('aria-selected', 'true')
   await expect(input).toBeFocused()
 })
+
+// Settings with search and record search on, and a stand-in discovery
+// service that answers the first `answered` record queries and refuses the rest
+const withDiscovery = async (page: Page, answered: number) => {
+  await page.route(/\/api\/system\/settings\/current(\?.*)?$/, async route => {
+    const res = await route.fetch()
+    const body = await res.json()
+    const settings = body.response || {}
+    settings.discovery = { ...(settings.discovery || {}), enabled: true }
+    settings.ui = {
+      ...(settings.ui || {}),
+      topbar: { ...(settings.ui?.topbar || {}), showSearch: true },
+    }
+    await route.fulfill({ response: res, json: body })
+  })
+  let seen = 0
+  await page.route(/resourceTypes=compose(%3A|:)record/, route =>
+    seen++ < answered
+      ? route.fulfill({ json: { response: { hits: [] } } })
+      : route.abort('connectionrefused'),
+  )
+}
+
+test('record search is not offered when the discovery service does not answer', async ({
+  page,
+}) => {
+  await withDiscovery(page, 0)
+  await openShell(page, '/admin/system/users')
+  await page.keyboard.press('Control+k')
+  await page.getByTestId('spotlight-input').fill('users')
+
+  await expect(page.getByTestId('spotlight-kind-places')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('spotlight-kind-records')).toHaveCount(0)
+  await expect(page.getByText('Search inside records')).toHaveCount(0)
+})
+
+test('a record search that fails says so instead of finding nothing', async ({ page }) => {
+  await withDiscovery(page, 1)
+  await openShell(page, '/admin/system/users')
+  await page.keyboard.press('Control+k')
+  await page.getByTestId('spotlight-input').fill('weekly')
+
+  await expect(page.getByTestId('spotlight-kind-records')).toBeVisible({ timeout: 15_000 })
+  await page.getByTestId('spotlight-kind-records').click()
+  await expect(page.getByText('Record search is unavailable right now')).toBeVisible()
+  await expect(page.getByText('No record holds')).toHaveCount(0)
+})
