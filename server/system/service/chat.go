@@ -16,6 +16,7 @@ import (
 	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/pkg/xss"
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/agentic/iconargs"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -111,8 +112,9 @@ func (svc *chat) Unread(ctx context.Context) (int, error) {
 
 // CreateRoom starts a room the caller owns, or a private conversation between
 // the caller and userIDs. A private conversation between the same people
-// exists once: asking for it again returns it.
-func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []uint64) (res *types.ChatRoomView, err error) {
+// exists once: asking for it again returns it. Only a room takes an icon and
+// a colour, both optional.
+func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []uint64, icon, color string) (res *types.ChatRoomView, err error) {
 	var (
 		aProps  = &chatActionProps{}
 		r       *types.ChatRoom
@@ -142,7 +144,13 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 				return ChatErrMissingName()
 			}
 			r.Name = name
+			if err = chatTile(&r.Meta, icon, color); err != nil {
+				return err
+			}
 		case types.ChatRoomKindDirect:
+			if icon != "" || color != "" {
+				return ChatErrDirectHasNoTile()
+			}
 			if len(people) < 2 || len(people) > types.ChatDirectMaxMembers {
 				return ChatErrInvalidPeople()
 			}
@@ -200,8 +208,9 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 	return res, nil
 }
 
-// UpdateRoom renames a room; only an owner may.
-func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name string) (*types.ChatRoomView, error) {
+// UpdateRoom sets a room's name, icon and colour; only an owner may. An
+// empty icon or colour takes it away.
+func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name, icon, color string) (*types.ChatRoomView, error) {
 	var (
 		aProps = &chatActionProps{}
 		r      *types.ChatRoom
@@ -218,6 +227,9 @@ func (svc *chat) UpdateRoom(ctx context.Context, roomID uint64, name string) (*t
 		}
 		if name = strings.TrimSpace(name); name == "" {
 			return ChatErrMissingName()
+		}
+		if err = chatTile(&r.Meta, icon, color); err != nil {
+			return err
 		}
 		r.Name = name
 		r.UpdatedAt = now()
@@ -779,4 +791,14 @@ func chatLastActive(r *types.ChatRoom) time.Time {
 		return *r.LastMessageAt
 	}
 	return r.CreatedAt
+}
+
+// chatTile sets a room's icon and colour, from the console's presets only.
+func chatTile(meta *types.ChatRoomMeta, icon, color string) error {
+	icon, color = strings.TrimSpace(icon), strings.TrimSpace(color)
+	if iconargs.Check(icon, color) != nil {
+		return ChatErrInvalidTile()
+	}
+	meta.Icon, meta.Color = icon, color
+	return nil
 }

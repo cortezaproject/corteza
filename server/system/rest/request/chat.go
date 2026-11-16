@@ -51,6 +51,16 @@ type (
 		//
 		// IDs of the other people
 		UserID []string
+
+		// Icon POST parameter
+		//
+		// Icon of the room's tile, one of the preset icons; empty for none
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette hue of the room's tile; empty for none
+		Color string
 	}
 
 	ChatRoomRead struct {
@@ -70,6 +80,16 @@ type (
 		//
 		// Room name
 		Name string
+
+		// Icon POST parameter
+		//
+		// Icon of the room's tile, one of the preset icons; empty for none
+		Icon string
+
+		// Color POST parameter
+		//
+		// Palette hue of the room's tile; empty for none
+		Color string
 	}
 
 	ChatMemberAdd struct {
@@ -197,6 +217,8 @@ func (r ChatRoomCreate) Auditable() map[string]interface{} {
 		"kind":   r.Kind,
 		"name":   r.Name,
 		"userID": r.UserID,
+		"icon":   r.Icon,
+		"color":  r.Color,
 	}
 }
 
@@ -213,6 +235,16 @@ func (r ChatRoomCreate) GetName() string {
 // Auditable returns all auditable/loggable parameters
 func (r ChatRoomCreate) GetUserID() []string {
 	return r.UserID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomCreate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomCreate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -250,6 +282,19 @@ func (r *ChatRoomCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -280,6 +325,20 @@ func (r *ChatRoomCreate) Fill(req *http.Request) (err error) {
 		//        return err
 		//    }
 		//}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	return err
@@ -330,6 +389,8 @@ func (r ChatRoomUpdate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"roomID": r.RoomID,
 		"name":   r.Name,
+		"icon":   r.Icon,
+		"color":  r.Color,
 	}
 }
 
@@ -341,6 +402,16 @@ func (r ChatRoomUpdate) GetRoomID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ChatRoomUpdate) GetName() string {
 	return r.Name
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomUpdate) GetIcon() string {
+	return r.Icon
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomUpdate) GetColor() string {
+	return r.Color
 }
 
 // Fill processes request and fills internal variables
@@ -370,6 +441,20 @@ func (r *ChatRoomUpdate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["icon"]; ok && len(val) > 0 {
+				r.Icon, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["color"]; ok && len(val) > 0 {
+				r.Color, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -382,6 +467,20 @@ func (r *ChatRoomUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["name"]; ok && len(val) > 0 {
 			r.Name, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["icon"]; ok && len(val) > 0 {
+			r.Icon, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["color"]; ok && len(val) > 0 {
+			r.Color, err = val[0], nil
 			if err != nil {
 				return err
 			}

@@ -11327,7 +11327,7 @@ export default class System {
 
   // Start a room, or open the private conversation with these people
   async chatRoomCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { kind, name, userID } = (a as KV) || {}
+    const { kind, name, userID, icon, color } = (a as KV) || {}
     if (!kind) {
       throw Error('field kind is empty')
     }
@@ -11340,6 +11340,8 @@ export default class System {
       kind,
       name,
       userID,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)
@@ -11406,7 +11408,7 @@ export default class System {
 
   // Rename a room
   async chatRoomUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { roomID, name } = (a as KV) || {}
+    const { roomID, name, icon, color } = (a as KV) || {}
     if (!roomID) {
       throw Error('field roomID is empty')
     }
@@ -11422,6 +11424,8 @@ export default class System {
     }
     cfg.data = {
       name,
+      icon,
+      color,
     }
     return this.api()
       .request(cfg)

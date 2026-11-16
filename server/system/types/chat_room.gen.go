@@ -34,6 +34,8 @@ type (
 
 	ChatRoomMeta struct {
 		Topic string `json:"topic,omitempty"`
+		Icon  string `json:"icon,omitempty"`
+		Color string `json:"color,omitempty"`
 	}
 )
 
@@ -132,6 +134,14 @@ func (r ChatRoomMeta) Diff(cmp *ChatRoomMeta) []*revisions.Change {
 	}
 	if r.Topic != cmp.Topic {
 		out = append(out, &revisions.Change{Key: "topic", Old: []any{cmp.Topic}, New: []any{r.Topic}})
+	}
+
+	if r.Icon != cmp.Icon {
+		out = append(out, &revisions.Change{Key: "icon", Old: []any{cmp.Icon}, New: []any{r.Icon}})
+	}
+
+	if r.Color != cmp.Color {
+		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
 	return out

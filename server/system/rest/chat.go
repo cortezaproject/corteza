@@ -22,8 +22,8 @@ type (
 		Rooms(ctx context.Context) ([]*types.ChatRoomView, error)
 		Room(ctx context.Context, roomID uint64) (*types.ChatRoomView, error)
 		Unread(ctx context.Context) (int, error)
-		CreateRoom(ctx context.Context, kind, name string, userIDs []uint64) (*types.ChatRoomView, error)
-		UpdateRoom(ctx context.Context, roomID uint64, name string) (*types.ChatRoomView, error)
+		CreateRoom(ctx context.Context, kind, name string, userIDs []uint64, icon, color string) (*types.ChatRoomView, error)
+		UpdateRoom(ctx context.Context, roomID uint64, name, icon, color string) (*types.ChatRoomView, error)
 		AddMember(ctx context.Context, roomID, userID uint64) (*types.ChatRoomView, error)
 		RemoveMember(ctx context.Context, roomID, userID uint64) error
 		Messages(ctx context.Context, f types.ChatMessageFilter) (types.ChatMessageSet, types.ChatMessageFilter, error)
@@ -63,7 +63,7 @@ func (ctrl *Chat) RoomList(ctx context.Context, _ *request.ChatRoomList) (interf
 }
 
 func (ctrl *Chat) RoomCreate(ctx context.Context, r *request.ChatRoomCreate) (interface{}, error) {
-	return ctrl.svc.CreateRoom(ctx, r.Kind, r.Name, payload.ParseUint64s(r.UserID))
+	return ctrl.svc.CreateRoom(ctx, r.Kind, r.Name, payload.ParseUint64s(r.UserID), r.Icon, r.Color)
 }
 
 func (ctrl *Chat) RoomRead(ctx context.Context, r *request.ChatRoomRead) (interface{}, error) {
@@ -71,7 +71,7 @@ func (ctrl *Chat) RoomRead(ctx context.Context, r *request.ChatRoomRead) (interf
 }
 
 func (ctrl *Chat) RoomUpdate(ctx context.Context, r *request.ChatRoomUpdate) (interface{}, error) {
-	return ctrl.svc.UpdateRoom(ctx, r.RoomID, r.Name)
+	return ctrl.svc.UpdateRoom(ctx, r.RoomID, r.Name, r.Icon, r.Color)
 }
 
 func (ctrl *Chat) MemberAdd(ctx context.Context, r *request.ChatMemberAdd) (interface{}, error) {

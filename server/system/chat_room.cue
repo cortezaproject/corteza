@@ -9,6 +9,10 @@ _chat_roomDefs: {
 	ChatRoomMeta: {name: "ChatRoomMeta", fields: [
 		// What the room is for, shown under its name.
 		{name: "Topic", type: "string", json: "topic,omitempty"},
+		// The room's tile: one of the console's preset icons and palette hues,
+		// both optional. A private conversation has none; it shows its people.
+		{name: "Icon", type: "string", json: "icon,omitempty"},
+		{name: "Color", type: "string", json: "color,omitempty"},
 	]}
 }
 

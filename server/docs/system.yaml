@@ -3163,6 +3163,12 @@ paths:
                         schema:
                             type: object
                             properties:
+                                color:
+                                    type: string
+                                    description: Palette hue of the room's tile; empty for none
+                                icon:
+                                    type: string
+                                    description: Icon of the room's tile, one of the preset icons; empty for none
                                 kind:
                                     type: string
                                     description: room or direct
@@ -3226,6 +3232,12 @@ paths:
                         schema:
                             type: object
                             properties:
+                                color:
+                                    type: string
+                                    description: Palette hue of the room's tile; empty for none
+                                icon:
+                                    type: string
+                                    description: Icon of the room's tile, one of the preset icons; empty for none
                                 name:
                                     type: string
                                     description: Room name

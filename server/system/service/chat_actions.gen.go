@@ -766,6 +766,72 @@ func ChatErrMessageEmpty(mm ...*chatActionProps) *errors.Error {
 	return e
 }
 
+// ChatErrInvalidTile returns "system:chat-room.invalidTile" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrInvalidTile(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a room's icon and colour are one of the console's preset icons and palette hues", nil),
+
+		errors.Meta("type", "invalidTile"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.invalidTile"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrDirectHasNoTile returns "system:chat-room.directHasNoTile" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrDirectHasNoTile(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a private conversation shows its people and takes no icon", nil),
+
+		errors.Meta("type", "directHasNoTile"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.directHasNoTile"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ChatErrMessageNotFound returns "system:chat-room.messageNotFound" as *errors.Error
 //
 // This function is auto-generated.

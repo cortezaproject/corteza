@@ -69,7 +69,7 @@ func newChatTest(t *testing.T) (svc *chat, log *memoryActionlog, wire *chatWire,
 func TestChat_MessageMarkupIsMadeSafe(t *testing.T) {
 	svc, _, _, as, ana, bor, _, _ := newChatTest(t)
 
-	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor})
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
 	require.NoError(t, err)
 	_, err = svc.Post(as(ana), room.ID, `<p><strong>hello</strong><script>alert(1)</script><img src=x onerror="alert(2)"></p>`)
 	require.NoError(t, err)
@@ -93,7 +93,7 @@ func TestChat_MessageMarkupIsMadeSafe(t *testing.T) {
 func TestChat_PrivateConversationIsItsPeoples(t *testing.T) {
 	svc, _, _, as, ana, bor, cene, _ := newChatTest(t)
 
-	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor})
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
 	require.NoError(t, err)
 	_, err = svc.Post(as(ana), room.ID, "the offer is 90k")
 	require.NoError(t, err)
@@ -139,17 +139,17 @@ func TestChat_PrivateConversationIsItsPeoples(t *testing.T) {
 	})
 
 	t.Run("asking for it again returns the same one, from either side", func(t *testing.T) {
-		again, err := svc.CreateRoom(as(bor), types.ChatRoomKindDirect, "", []uint64{ana})
+		again, err := svc.CreateRoom(as(bor), types.ChatRoomKindDirect, "", []uint64{ana}, "", "")
 		require.NoError(t, err)
 		require.Equal(t, room.ID, again.ID)
 	})
 
 	t.Run("it needs two to eight people who can sign in", func(t *testing.T) {
-		_, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", nil)
+		_, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", nil, "", "")
 		require.Error(t, err)
-		_, err = svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{ana})
+		_, err = svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{ana}, "", "")
 		require.Error(t, err)
-		_, err = svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{nextID()})
+		_, err = svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{nextID()}, "", "")
 		require.Error(t, err)
 	})
 }
@@ -161,7 +161,7 @@ func TestChat_PrivateConversationIsItsPeoples(t *testing.T) {
 func TestChat_LogNeverHoldsWhatWasSaid(t *testing.T) {
 	svc, log, _, as, ana, bor, _, _ := newChatTest(t)
 
-	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor})
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
 	require.NoError(t, err)
 	msg, err := svc.Post(as(ana), room.ID, "the offer is 90k")
 	require.NoError(t, err)
@@ -201,7 +201,7 @@ func TestChat_LogNeverHoldsWhatWasSaid(t *testing.T) {
 func TestChat_UnreadAndWhoHears(t *testing.T) {
 	svc, _, wire, as, ana, bor, cene, _ := newChatTest(t)
 
-	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "  Launch  ", []uint64{bor})
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "  Launch  ", []uint64{bor}, "", "")
 	require.NoError(t, err)
 	require.Equal(t, "Launch", room.Name)
 	require.True(t, room.CanManageMembers)
@@ -278,19 +278,19 @@ func TestChat_UnreadAndWhoHears(t *testing.T) {
 func TestChat_RoomPeople(t *testing.T) {
 	svc, _, _, as, ana, bor, cene, suspended := newChatTest(t)
 
-	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor})
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
 	require.NoError(t, err)
 	_, err = svc.Post(as(ana), room.ID, "before Cene")
 	require.NoError(t, err)
 
-	_, err = svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "  ", nil)
+	_, err = svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "  ", nil, "", "")
 	require.Error(t, err, "a room needs a name")
-	_, err = svc.CreateRoom(as(ana), "channel", "x", nil)
+	_, err = svc.CreateRoom(as(ana), "channel", "x", nil, "", "")
 	require.Error(t, err)
 
 	_, err = svc.AddMember(as(bor), room.ID, cene)
 	require.Error(t, err, "a member does not add people")
-	_, err = svc.UpdateRoom(as(bor), room.ID, "Mine")
+	_, err = svc.UpdateRoom(as(bor), room.ID, "Mine", "", "")
 	require.Error(t, err, "a member does not rename")
 	_, err = svc.AddMember(as(ana), room.ID, suspended)
 	require.Error(t, err, "someone who cannot sign in is not added")
@@ -330,7 +330,7 @@ func TestChat_RoomPeople(t *testing.T) {
 // TL;DR: with messaging turned off, nothing is read or written.
 func TestChat_TurnedOff(t *testing.T) {
 	svc, _, _, as, ana, bor, _, _ := newChatTest(t)
-	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor})
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
 	require.NoError(t, err)
 
 	svc.settings.Messaging.Disabled = true
@@ -345,7 +345,7 @@ func TestChat_TurnedOff(t *testing.T) {
 // TL;DR: removing someone who is not in the room does nothing and logs nothing.
 func TestChat_RemovingAStrangerIsNothing(t *testing.T) {
 	svc, log, wire, as, ana, bor, cene, _ := newChatTest(t)
-	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor})
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
 	require.NoError(t, err)
 
 	logged, heard := len(log.actions), len(wire.heard)
@@ -372,11 +372,11 @@ func TestChat_EventForNobodyIsNotSent(t *testing.T) {
 func TestChat_EditAndDeleteOwnMessages(t *testing.T) {
 	svc, log, wire, as, ana, bor, cene, _ := newChatTest(t)
 
-	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor})
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
 	require.NoError(t, err)
 	msg, err := svc.Post(as(ana), room.ID, "the offer is 90k")
 	require.NoError(t, err)
-	other, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Other", []uint64{bor})
+	other, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Other", []uint64{bor}, "", "")
 	require.NoError(t, err)
 
 	read := func(who uint64) *types.ChatMessage {
@@ -511,5 +511,65 @@ func TestChat_EditAndDeleteOwnMessages(t *testing.T) {
 		}
 		require.True(t, seen["editMessage"])
 		require.True(t, seen["deleteMessage"])
+	})
+}
+
+// TL;DR: a room may carry an icon and a colour from the console's presets,
+// set by its owner when it is made or later; a private conversation takes
+// none, since it shows its people.
+// Example: Ana makes "Launch" with a briefcase in emerald; Bor, a member, cannot
+// change it; Ana swaps it for a bell, then takes it away. An icon the console
+// does not offer, or one on a private conversation, is refused.
+func TestChat_RoomTile(t *testing.T) {
+	svc, _, wire, as, ana, bor, _, _ := newChatTest(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "pi pi-briefcase", "emerald")
+	require.NoError(t, err)
+	require.Equal(t, "pi pi-briefcase", room.Meta.Icon)
+	require.Equal(t, "emerald", room.Meta.Color)
+
+	seen, err := svc.Room(as(bor), room.ID)
+	require.NoError(t, err)
+	require.Equal(t, "pi pi-briefcase", seen.Meta.Icon, "the room's people see its icon")
+
+	t.Run("only the owner changes it", func(t *testing.T) {
+		_, err := svc.UpdateRoom(as(bor), room.ID, "Launch", "pi pi-bell", "")
+		require.Error(t, err)
+		v, err := svc.Room(as(ana), room.ID)
+		require.NoError(t, err)
+		require.Equal(t, "pi pi-briefcase", v.Meta.Icon)
+	})
+
+	t.Run("the owner changes it, the room's people hear of it", func(t *testing.T) {
+		before := len(wire.heard)
+		v, err := svc.UpdateRoom(as(ana), room.ID, "Launch", "pi pi-bell", "amber")
+		require.NoError(t, err)
+		require.Equal(t, "pi pi-bell", v.Meta.Icon)
+		require.Equal(t, "amber", v.Meta.Color)
+		require.Greater(t, len(wire.heard), before)
+		h := wire.last(chatEventRoom)
+		require.NotNil(t, h)
+		require.ElementsMatch(t, []uint64{ana, bor}, h.userIDs)
+
+		v, err = svc.UpdateRoom(as(ana), room.ID, "Launch", "", "")
+		require.NoError(t, err)
+		require.Empty(t, v.Meta.Icon)
+		require.Empty(t, v.Meta.Color)
+	})
+
+	t.Run("only the console's icons and colours", func(t *testing.T) {
+		_, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Odd", nil, "pi pi-rocket-launcher", "")
+		require.ErrorContains(t, err, "preset icons")
+		_, err = svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Odd", nil, "pi pi-bell", "#ff0000")
+		require.ErrorContains(t, err, "preset icons")
+		_, err = svc.UpdateRoom(as(ana), room.ID, "Launch", "<script>", "")
+		require.ErrorContains(t, err, "preset icons")
+	})
+
+	t.Run("a private conversation takes none", func(t *testing.T) {
+		_, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "pi pi-bell", "")
+		require.ErrorContains(t, err, "takes no icon")
+		_, err = svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "amber")
+		require.ErrorContains(t, err, "takes no icon")
 	})
 }

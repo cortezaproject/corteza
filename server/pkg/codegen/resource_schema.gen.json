@@ -1687,7 +1687,9 @@
   "lastMessageID": "uint64",
   "lastMessageAt": "time.Time",
   "meta": {
-  "topic": "string"
+  "topic": "string",
+  "icon": "string",
+  "color": "string"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

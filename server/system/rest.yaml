@@ -4635,6 +4635,8 @@ endpoints:
             - { type: string, name: kind, required: true, title: 'room or direct' }
             - { type: string, name: name, title: 'Room name; a private conversation has none' }
             - { type: '[]string', name: userID, title: 'IDs of the other people' }
+            - { type: string, name: icon, title: 'Icon of the room''s tile, one of the preset icons; empty for none' }
+            - { type: string, name: color, title: 'Palette hue of the room''s tile; empty for none' }
       - name: roomRead
         method: GET
         title: Read a room the caller is in
@@ -4651,6 +4653,8 @@ endpoints:
             - { type: uint64, name: roomID, required: true, title: Room ID }
           post:
             - { type: string, name: name, required: true, title: Room name }
+            - { type: string, name: icon, title: 'Icon of the room''s tile, one of the preset icons; empty for none' }
+            - { type: string, name: color, title: 'Palette hue of the room''s tile; empty for none' }
       - name: memberAdd
         method: POST
         title: Add a person to a room

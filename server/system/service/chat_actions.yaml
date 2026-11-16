@@ -97,6 +97,14 @@ errors:
     message: "a message needs some text"
     severity: warning
 
+  - error: invalidTile
+    message: "a room's icon and colour are one of the console's preset icons and palette hues"
+    severity: warning
+
+  - error: directHasNoTile
+    message: "a private conversation shows its people and takes no icon"
+    severity: warning
+
   - error: messageNotFound
     message: "message not found"
     severity: warning
