@@ -34,9 +34,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   one), and its unread count. New
   conversation opens `CMessagingNewDialog`; `collapseIcon` adds the control
   that folds the list away. Reads the rooms when nobody has yet.
-- `CMessagingThread.vue` — one conversation: header (its name, Leave room
-  for a room the person may leave, ⓘ for `CMessagingRoomDialog`, ☰ when the
-  host's list is folded,
+- `CMessagingThread.vue` — one conversation: header (its name,
+  ⓘ for `CMessagingRoomDialog`, ☰ when the host's list is folded,
   `#actions`), messages oldest first as flat rows (picture, name or You,
   time, text) under day lines, and `CChatComposer` on one line (`inline`).
   Messages one person writes within five minutes of each other, on one day,
@@ -48,13 +47,14 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   cancels), ↑ in an empty message box edits their last message, and Delete
   asks in a popover first. An edited message ends with "(edited)", its time
   on hover; a deleted one keeps its row as "Message deleted". `headerTo` draws the
-  header elsewhere (the topbar's title); `toolsTo` draws Leave room and ⓘ
-  elsewhere as labelled buttons (Leave room; Room details or Conversation
-  details) and leaves them out of the header.
+  header elsewhere (the topbar's title); `toolsTo` draws ⓘ elsewhere as a
+  labelled button (Room details, Conversation details) and leaves it out of
+  the header.
 - `CMessagingNewDialog.vue` — a private conversation with up to 7 other
   people, or a named room.
 - `CMessagingRoomDialog.vue` — a room's name, the people in a conversation,
-  adding and removing them.
+  adding and removing them, and Leave room as a danger button at the end of
+  its body (not the footer).
 - `CMessagingSidebar.vue` — the drawer (right-sidebar panel `messaging`): one
   thread, with the list in a panel beside it over the page.
 - `CMessagingSidebarButton.vue` — the topbar button, badged with the

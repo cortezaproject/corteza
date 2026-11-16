@@ -69,6 +69,41 @@
       <p v-if="error" class="text-sm text-red-600 whitespace-normal break-words" role="alert">
         {{ error }}
       </p>
+
+      <!-- The way out; asked first, since only an owner can add the person back -->
+      <div v-if="room.canLeave" class="border-t border-surface pt-4">
+        <Button
+          :label="t('messaging.details.leave')"
+          icon="pi pi-sign-out"
+          severity="danger"
+          size="small"
+          :disabled="busy"
+          data-testid="messaging-leave"
+          @click="askLeave"
+        />
+      </div>
+      <Popover ref="leavePop">
+        <div class="flex max-w-64 flex-col gap-2 text-sm" data-testid="messaging-leave-confirm">
+          <span>{{ t('messaging.details.leaveAsk') }}</span>
+          <div class="flex justify-end gap-1.5">
+            <Button
+              :label="t('general.label.cancel')"
+              severity="secondary"
+              variant="text"
+              size="small"
+              @click="leavePop?.hide()"
+            />
+            <Button
+              :label="t('messaging.details.leaveAction')"
+              severity="danger"
+              size="small"
+              :loading="busy"
+              data-testid="messaging-leave-confirm-button"
+              @click="confirmLeave"
+            />
+          </div>
+        </div>
+      </Popover>
     </div>
 
     <template #footer>
@@ -100,8 +135,9 @@ import CPill from '../chip/CPill.vue'
 import CInputUser from '../input/CInputUser.vue'
 import { isDirect } from './rooms'
 
-// A conversation's details: a room's name and the people in it. Renaming
-// and changing who is in it are an owner's.
+// A conversation's details: a room's name, the people in it, and the way
+// out. Renaming and changing who is in it are an owner's; leaving is asked
+// first.
 defineOptions({ name: 'CMessagingRoomDialog' })
 
 const props = defineProps({
@@ -176,4 +212,16 @@ const add = (userID: unknown) => {
 }
 
 const remove = (userID: string) => run(() => chat.removeMember(props.roomID, userID))
+
+const leavePop = ref<any>(null)
+
+function askLeave(event: Event) {
+  leavePop.value?.show(event)
+}
+
+const confirmLeave = () =>
+  run(async () => {
+    await chat.removeMember(props.roomID, me.value)
+    leavePop.value?.hide()
+  })
 </script>

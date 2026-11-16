@@ -43,19 +43,6 @@
           </span>
         </div>
         <Button
-          v-if="room?.canLeave && !toolsTo"
-          icon="pi pi-sign-out"
-          severity="secondary"
-          variant="text"
-          rounded
-          size="small"
-          class="!w-8 !h-8 shrink-0"
-          :aria-label="t('messaging.details.leave')"
-          v-tooltip.bottom="{ value: t('messaging.details.leave'), showDelay: 500 }"
-          data-testid="messaging-leave"
-          @click="askLeave"
-        />
-        <Button
           v-if="room && !toolsTo"
           icon="pi pi-info-circle"
           severity="secondary"
@@ -72,28 +59,15 @@
       </div>
     </Teleport>
 
-    <!-- The way to the conversation's details, and out of a room, among the
-         host's tools -->
+    <!-- The way to the conversation's details, among the host's tools -->
     <Teleport v-if="toolsTo && room" :to="toolsTo" defer>
-      <div class="flex items-center gap-2">
-        <Button
-          v-if="room.canLeave"
-          :label="t('messaging.details.leave')"
-          icon="pi pi-sign-out"
-          severity="secondary"
-          outlined
-          size="small"
-          data-testid="messaging-leave"
-          @click="askLeave"
-        />
-        <Button
-          :label="t(direct ? 'messaging.details.directTitle' : 'messaging.details.roomTitle')"
-          icon="pi pi-info-circle"
-          size="small"
-          data-testid="messaging-details"
-          @click="detailsOpen = true"
-        />
-      </div>
+      <Button
+        :label="t(direct ? 'messaging.details.directTitle' : 'messaging.details.roomTitle')"
+        icon="pi pi-info-circle"
+        size="small"
+        data-testid="messaging-details"
+        @click="detailsOpen = true"
+      />
     </Teleport>
 
     <!-- Nothing picked, or the pick is not one of the person's conversations -->
@@ -295,33 +269,6 @@
         @up="editLast"
       />
     </template>
-
-    <!-- Asks before the person leaves: only an owner can add them back -->
-    <Popover ref="leavePop">
-      <div class="flex max-w-64 flex-col gap-2 text-sm" data-testid="messaging-leave-confirm">
-        <span>{{ t('messaging.details.leaveAsk') }}</span>
-        <span v-if="leaveFailed" class="text-xs text-red-600" role="alert">
-          {{ t('messaging.thread.changeFailed') }}
-        </span>
-        <div class="flex justify-end gap-1.5">
-          <Button
-            :label="t('general.label.cancel')"
-            severity="secondary"
-            variant="text"
-            size="small"
-            @click="leavePop?.hide()"
-          />
-          <Button
-            :label="t('messaging.details.leaveAction')"
-            severity="danger"
-            size="small"
-            :loading="leaveSaving"
-            data-testid="messaging-leave-confirm-button"
-            @click="confirmLeave"
-          />
-        </div>
-      </div>
-    </Popover>
 
     <!-- Asks before a message's text is taken away for good -->
     <Popover ref="deletePop" @hide="onDeleteHide">
@@ -689,38 +636,12 @@ async function confirmDelete() {
   }
 }
 
-// --- Leaving a room ---
-
-const leavePop = ref<any>(null)
-const leaveSaving = ref(false)
-const leaveFailed = ref(false)
-
-function askLeave(event: Event) {
-  leaveFailed.value = false
-  leavePop.value?.show(event)
-}
-
-async function confirmLeave() {
-  if (leaveSaving.value) return
-  leaveSaving.value = true
-  leaveFailed.value = false
-  try {
-    await chat.removeMember(props.roomID, me.value)
-    leavePop.value?.hide()
-  } catch {
-    leaveFailed.value = true
-  } finally {
-    leaveSaving.value = false
-  }
-}
-
-// Another conversation on screen leaves any edit, delete or leave behind.
+// Another conversation on screen leaves any edit or delete behind.
 watch(
   () => props.roomID,
   () => {
     cancelEdit()
     deletePop.value?.hide()
-    leavePop.value?.hide()
   },
 )
 </script>
