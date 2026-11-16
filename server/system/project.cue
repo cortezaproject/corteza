@@ -305,6 +305,14 @@ project: {
 				fields: [{attribute: "handle", modifiers: ["LOWERCASE"]}]
 				predicate: "handle != '' AND deleted_at IS NULL"
 			}
+			"root_project": {
+				fields: [{attribute: "root_project_id"}]
+				predicate: "deleted_at IS NULL"
+			}
+			"parent_revision": {
+				fields: [{attribute: "parent_revision_id"}]
+				predicate: "deleted_at IS NULL"
+			}
 		}
 	}
 

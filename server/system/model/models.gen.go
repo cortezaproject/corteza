@@ -4151,12 +4151,36 @@ var Project = &dal.Model{
 
 	Indexes: dal.IndexSet{
 		&dal.Index{
+			Ident: "projects_parentRevision",
+			Type:  "BTREE",
+
+			Predicate: "deleted_at IS NULL",
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ParentRevisionID",
+				},
+			},
+		},
+
+		&dal.Index{
 			Ident: "PRIMARY",
 			Type:  "BTREE",
 
 			Fields: []*dal.IndexField{
 				{
 					AttributeIdent: "ID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "projects_rootProject",
+			Type:  "BTREE",
+
+			Predicate: "deleted_at IS NULL",
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ProjectID",
 				},
 			},
 		},

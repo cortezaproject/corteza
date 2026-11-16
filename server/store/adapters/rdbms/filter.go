@@ -341,36 +341,33 @@ func DefaultFilters() (f *extendedFilters) {
 			// none. A chain is its root row (root_project_id 0 or NULL) and
 			// the rows naming it as their root, so a head is dropped when its
 			// root or any row naming the same root is live.
+			// Each check is a plain equality, so the partial indexes on
+			// root_project_id and parent_revision_id answer it.
 			live := goqu.C("status").Eq(string(systemType.ProjectStatusActive))
-
+			outerID := goqu.I("projects.id")
 			outerRoot := goqu.I("projects.root_project_id")
-			liveInChain := s.Dialect.GOQU().
-				From(goqu.T("projects").As("l")).
-				Select(goqu.L("1")).
-				Where(
-					goqu.I("l.status").Eq(string(systemType.ProjectStatusActive)),
-					goqu.I("l.deleted_at").IsNull(),
-					goqu.Or(
-						goqu.I("l.root_project_id").Eq(goqu.I("projects.id")),
-						goqu.And(outerRoot.Gt(0), goqu.Or(
-							goqu.I("l.id").Eq(outerRoot),
-							goqu.I("l.root_project_id").Eq(outerRoot),
-						)),
-					),
-				)
 
-			referenced := projectSelectQuery(s.Dialect.GOQU()).
-				Select("parent_revision_id").
-				Where(
-					goqu.C("parent_revision_id").Gt(0),
-					goqu.C("deleted_at").IsNull(),
-				)
+			none := func(cond exp.Expression, live bool) exp.Expression {
+				where := []exp.Expression{cond, goqu.I("o.deleted_at").IsNull()}
+				if live {
+					where = append(where, goqu.I("o.status").Eq(string(systemType.ProjectStatusActive)))
+				}
+				return goqu.L("NOT EXISTS ?", s.Dialect.GOQU().
+					From(goqu.T("projects").As("o")).
+					Select(goqu.L("1")).
+					Where(where...))
+			}
 
 			ee = append(ee, goqu.Or(
 				live,
 				goqu.And(
-					goqu.C("id").NotIn(referenced),
-					goqu.L("NOT EXISTS ?", liveInChain),
+					none(goqu.I("o.parent_revision_id").Eq(outerID), false),
+					none(goqu.I("o.root_project_id").Eq(outerID), true),
+					none(goqu.I("o.id").Eq(outerRoot), true),
+					goqu.Or(
+						goqu.COALESCE(outerRoot, 0).Eq(0),
+						none(goqu.I("o.root_project_id").Eq(outerRoot), true),
+					),
 				),
 			))
 		}
