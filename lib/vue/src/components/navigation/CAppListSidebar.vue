@@ -1,11 +1,11 @@
 <template>
   <Transition
     enter-active-class="transition-transform duration-300 ease-in-out"
-    enter-from-class="translate-x-full"
+    enter-from-class="translate-x-full rtl:-translate-x-full"
     enter-to-class="translate-x-0"
     leave-active-class="transition-transform duration-300 ease-in-out"
     leave-from-class="translate-x-0"
-    leave-to-class="translate-x-full"
+    leave-to-class="translate-x-full rtl:-translate-x-full"
   >
     <div
       v-if="rightSidebarStore.isOpen('app-list')"

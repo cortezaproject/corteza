@@ -1,7 +1,7 @@
 <template>
   <Drawer
     :visible="!!source"
-    position="right"
+    :position="direction === 'rtl' ? 'left' : 'right'"
     :style="{ width: 'min(28rem, 100vw)' }"
     :header="w(`source.title`)"
     data-test-id="comply-source"
@@ -40,6 +40,7 @@
 </template>
 
 <script setup>
+import { usePageDirection } from '@planetcrust/human-vue'
 import { useComplyWords } from '../../composables/useComplyWords'
 import Drawer from 'primevue/drawer'
 import { computed } from 'vue'
@@ -57,6 +58,7 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 
 const { w } = useComplyWords()
+const direction = usePageDirection()
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 const router = useRouter()
 

@@ -12,7 +12,7 @@
       :aria-label="t('project.console.graph.title')"
       data-test-id="dependency-graph"
     >
-      <!-- Dragged to widen or narrow the half-screen panel from its left edge -->
+      <!-- Dragged to widen or narrow the half-screen panel from its start edge -->
       <CResizeHandle
         v-if="!wide"
         class="absolute inset-y-0 start-0 z-30 max-lg:hidden"
@@ -208,15 +208,18 @@ const load = async () => {
   }
 }
 
-// Its left edge follows the pointer, between 32rem and the section's width.
+// Its start edge follows the pointer, between 32rem and the section's width.
 const MIN_WIDTH = 512
 const panel = ref(null)
 const startResize = down => {
   down.preventDefault()
-  const right = panel.value.getBoundingClientRect().right
+  const { left, right } = panel.value.getBoundingClientRect()
+  const rtl = getComputedStyle(panel.value).direction === 'rtl'
   const room = panel.value.offsetParent?.clientWidth || window.innerWidth
-  const move = e =>
-    emit('update:width', Math.round(Math.max(MIN_WIDTH, Math.min(room, right - e.clientX))))
+  const move = e => {
+    const width = rtl ? e.clientX - left : right - e.clientX
+    emit('update:width', Math.round(Math.max(MIN_WIDTH, Math.min(room, width))))
+  }
   const stop = () => {
     document.removeEventListener('mousemove', move)
     document.removeEventListener('mouseup', stop)

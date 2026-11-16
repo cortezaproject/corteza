@@ -18,7 +18,7 @@
          beside the sidebar and the margin carries the topbar off screen. -->
     <div
       class="flex-1 min-w-0 flex flex-col transition-[margin] duration-300"
-      :style="{ marginLeft: contentMargin }"
+      :style="{ marginInlineStart: contentMargin }"
     >
       <header>
         <ImpersonationBanner />

@@ -1,6 +1,7 @@
 <template>
   <Drawer
     v-model:visible="expanded"
+    :position="direction === 'rtl' ? 'right' : 'left'"
     data-testid="app-sidebar"
     :modal="isMobile"
     :dismissable="isMobile"
@@ -42,12 +43,16 @@ import { throttle } from 'lodash-es'
 import Drawer from 'primevue/drawer'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useBrandLogo } from '../../composables/useBrandLogo'
+import { usePageDirection } from '../../plugins/page-direction'
 
 const expanded = defineModel()
 
 const isMobile = ref(false)
 
 const logo = useBrandLogo('main')
+
+// The sidebar sits on the page's start side.
+const direction = usePageDirection()
 
 const checkIfMobile = throttle(() => {
   isMobile.value = window.innerWidth < 1024
