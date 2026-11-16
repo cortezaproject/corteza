@@ -17,8 +17,11 @@
 //
 // Run it: node dev/agent/drive.mjs my-checks.mjs [--only NAME] [--headed]
 //                                 [--width N] [--height N] [--theme light|dark]
-// Size and theme apply to every check; a check overrides them with
-// drive(name, body, { viewport: { width, height }, theme: 'dark' }).
+//                                 [--locale TAG]
+// Size, theme and locale apply to every check; a check overrides them with
+// drive(name, body, { viewport: { width, height }, theme: 'dark', locale: 'ar' }).
+// The locale is the browser's own (navigator.language and the Intl default),
+// which the webapp reads as the system's locale.
 // The runner calls run() once the suite is loaded; a suite never calls it.
 //
 // What a suite makes it deletes in an after() step, which runs once the
@@ -45,6 +48,7 @@ import {
   appliedDisplay,
   displayArgs,
   forceTheme,
+  locale as localeOf,
   size,
   theme as themeOf,
 } from './display.mjs'
@@ -123,6 +127,7 @@ export function drive(name, body, opts = {}) {
   // Checked at registration, so a typo fails the suite before a browser starts.
   if (opts.viewport) opts.viewport = size(opts.viewport.width, opts.viewport.height)
   if (opts.theme) opts.theme = themeOf(opts.theme)
+  if (opts.locale) opts.locale = localeOf(opts.locale)
   cases.push({ name, body, opts })
 }
 
@@ -503,6 +508,7 @@ export async function run({
   headed = false,
   viewport = DEFAULT_VIEWPORT,
   theme = null,
+  locale = null,
 } = {}) {
   hasRun = true
   const picked = only ? cases.filter(c => c.name.toLowerCase().includes(only.toLowerCase())) : cases
@@ -547,8 +553,10 @@ export async function run({
     // needs a virgin history (a deep link with nothing to go Back to) gets one
     // without saying so.
     const wantTheme = c.opts.theme || theme
+    const wantLocale = c.opts.locale || locale
     const context = await browser.newContext({
       viewport: c.opts.viewport || viewport,
+      ...(wantLocale ? { locale: wantLocale } : {}),
       ...(existsSync(STORAGE) && !c.opts.freshLogin
         ? { storageState: JSON.parse(readFileSync(STORAGE, 'utf8')) }
         : {}),
@@ -710,7 +718,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
 
   if (!file) {
     console.error(
-      'usage: drive.mjs SUITE.mjs [--only NAME] [--headed] [--width N] [--height N] [--theme light|dark]',
+      'usage: drive.mjs SUITE.mjs [--only NAME] [--headed] [--width N] [--height N] [--theme light|dark] [--locale TAG]',
     )
     process.exit(1)
   }
@@ -734,6 +742,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
           headed: args.includes('--headed'),
           viewport: display.viewport,
           theme: display.theme,
+          locale: display.locale,
         })
       }
     } catch (e) {

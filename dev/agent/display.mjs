@@ -35,18 +35,32 @@ export function theme(value) {
   return value
 }
 
-// displayArgs takes --width N, --height N and --theme light|dark out of argv
-// and returns them with the arguments that remain.
+// locale returns a browser locale such as 'ar' or 'sl-SI', or null for the
+// browser's own; a tag Intl cannot parse throws. Playwright sets it as both
+// navigator.language and the Intl default, which is what the webapp reads as
+// the system's locale.
+export function locale(value) {
+  if (value === undefined || value === null || value === '') return null
+  try {
+    return Intl.getCanonicalLocales(value)[0]
+  } catch {
+    throw new Error(`locale must be a language tag such as ar or sl-SI, got ${value}`)
+  }
+}
+
+// displayArgs takes --width N, --height N, --theme light|dark and --locale TAG
+// out of argv and returns them with the arguments that remain.
 export function displayArgs(argv) {
   const rest = []
-  let width, height, chosen
+  let width, height, chosen, tag
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--width') width = argv[++i]
     else if (argv[i] === '--height') height = argv[++i]
     else if (argv[i] === '--theme') chosen = argv[++i]
+    else if (argv[i] === '--locale') tag = argv[++i]
     else rest.push(argv[i])
   }
-  return { viewport: size(width, height), theme: theme(chosen), rest }
+  return { viewport: size(width, height), theme: theme(chosen), locale: locale(tag), rest }
 }
 
 // withTheme returns a token or info response body with the user's theme set.

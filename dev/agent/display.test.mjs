@@ -1,7 +1,15 @@
 // node --test dev/agent/display.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_VIEWPORT, displayArgs, forceTheme, size, theme, withTheme } from './display.mjs'
+import {
+  DEFAULT_VIEWPORT,
+  displayArgs,
+  forceTheme,
+  locale,
+  size,
+  theme,
+  withTheme,
+} from './display.mjs'
 
 test('size defaults each side and accepts numeric strings', () => {
   assert.deepEqual(size(), DEFAULT_VIEWPORT)
@@ -26,6 +34,21 @@ test('displayArgs takes its flags out and leaves the rest in order', () => {
   assert.deepEqual(got.viewport, { width: 700, height: 900 })
   assert.equal(got.theme, 'dark')
   assert.deepEqual(got.rest, ['--out', 'x', '/a', '/b'])
+})
+
+test('locale takes a language tag or nothing', () => {
+  assert.equal(locale(undefined), null)
+  assert.equal(locale(''), null)
+  assert.equal(locale('ar'), 'ar')
+  assert.equal(locale('sl-si'), 'sl-SI')
+  assert.throws(() => locale('not a tag!'), /language tag/)
+})
+
+test('displayArgs takes --locale out', () => {
+  const got = displayArgs(['/a', '--locale', 'ar'])
+  assert.equal(got.locale, 'ar')
+  assert.deepEqual(got.rest, ['/a'])
+  assert.equal(displayArgs([]).locale, null)
 })
 
 test('withTheme overrides the theme and keeps every other field', () => {
