@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupResults, highlightParts, matchPlaces, matchScore } from './spotlight'
+import { groupResults, highlightParts, matchPlaces, matchScore, sectionKind } from './spotlight'
 
 describe('matchScore', () => {
   it('ranks the same name over a prefix, a word start and a mention', () => {
@@ -95,5 +95,18 @@ describe('groupResults', () => {
         desk: 0,
       },
     })
+  })
+})
+
+describe('sectionKind', () => {
+  it('names the kind of a one-kind section and nothing for a mixed one', () => {
+    expect(sectionKind('modules')).toBe('module')
+    expect(sectionKind('charts')).toBe('chart')
+    expect(sectionKind('desk')).toBe('request')
+    expect(sectionKind('records')).toBe('record')
+    expect(sectionKind('places')).toBe('')
+    expect(sectionKind('apps')).toBe('')
+    expect(sectionKind('automation')).toBe('')
+    expect(sectionKind('recent')).toBe('')
   })
 })

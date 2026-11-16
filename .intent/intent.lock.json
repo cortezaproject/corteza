@@ -6117,7 +6117,7 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/search/CTopbarSearch.vue": {
-      "h": "c342c00b2410",
+      "h": "bc998fbd3d3c",
       "doc": "lib/vue/src/components/search/search.intent.md",
       "t": "2026-11-16"
     },
@@ -6127,12 +6127,12 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/search/spotlight.test.ts": {
-      "h": "f75ba69d9cbe",
+      "h": "f4c256793700",
       "doc": "lib/vue/src/components/search/search.intent.md",
       "t": "2026-11-16"
     },
     "lib/vue/src/components/search/spotlight.ts": {
-      "h": "444c541410a6",
+      "h": "4b8013cc5a48",
       "doc": "lib/vue/src/components/search/search.intent.md",
       "t": "2026-11-16"
     },

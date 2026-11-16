@@ -52,6 +52,12 @@ Navigation only — it opens things, it does not act on them.
 - All labels come via the `labels` prop (with English defaults), including
   function-valued entries (`noResults`, `noRecords`, `searchRecords`) — no
   i18n inside.
+- A row shows the tile its resource was given — a preset icon in its colour,
+  or an image (a path resolves under the kind's API) — and no tile when it
+  has none; text then starts at the row's edge. A place shows its screen's
+  icon. A section holding one kind (Modules, Charts, Service desk, Records)
+  shows that kind's glyph beside its title and no kind tag on its rows; a
+  mixed section tags each row with its kind and the kind's glyph.
 - Text wraps; nothing in the list is truncated.
 - `defineExpose({ open, visible })` is what the topbar button drives.
 

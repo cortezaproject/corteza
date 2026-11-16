@@ -74,7 +74,10 @@
             v-if="section.title"
             class="flex items-center justify-between px-2 pt-2 pb-1 text-[0.66rem] font-semibold uppercase tracking-wider text-muted-color"
           >
-            <span>{{ section.title }}</span>
+            <span class="flex items-center gap-1.5">
+              <i v-if="section.icon" :class="section.icon" class="text-xs" />
+              {{ section.title }}
+            </span>
             <button
               v-if="section.id === 'recent'"
               type="button"
@@ -99,7 +102,14 @@
             @mousemove="activeIndex = row.index"
             @click="openRow(row, $event.metaKey || $event.ctrlKey)"
           >
+            <img
+              v-if="row.image"
+              :src="row.image"
+              alt=""
+              class="flex-none w-7 h-7 rounded-[7px] object-cover"
+            />
             <span
+              v-else-if="row.icon"
               class="flex-none grid place-items-center w-7 h-7 rounded-[7px] text-sm"
               :class="row.tint"
             >
@@ -114,7 +124,12 @@
               <small v-if="row.sub" class="block text-xs text-muted-color">{{ row.sub }}</small>
             </span>
 
-            <CTypeChip v-if="row.chip" :label="row.chip" class="flex-none" />
+            <CTypeChip
+              v-if="row.chip"
+              :label="row.chip"
+              :resource="row.chipResource"
+              class="flex-none"
+            />
             <kbd
               v-if="row.index === activeIndex"
               class="flex-none text-xs text-muted-color border border-surface rounded px-1"
@@ -178,6 +193,7 @@ import {
   highlightParts,
   itemKey,
   matchPlaces,
+  sectionKind,
 } from './spotlight'
 
 const RECENT_KEY = 'spotlight-recent'
@@ -317,17 +333,33 @@ const tabs = computed(() => {
 })
 
 function toRow(item, { chip = false, plain = false } = {}) {
-  const kind =
-    RESOURCE_KINDS[SPOTLIGHT_KIND_RESOURCE[item.kind]] || RESOURCE_KINDS['console:search']
+  const image = imageURL(item)
   return {
     key: itemKey(item),
     item,
-    icon: item.icon || kind.icon,
-    tint: hue(item.hue || kind.hue).tint,
+    icon: image ? '' : item.icon || '',
+    image,
+    tint: hue(item.hue || item.color).tint,
     parts: plain ? [{ text: item.name, match: false }] : highlightParts(item.name, shownTerm.value),
     sub: item.sub,
     chip: chip && item.kind !== 'place' ? props.labels.kinds[item.kind] : '',
+    chipResource: SPOTLIGHT_KIND_RESOURCE[item.kind] || '',
   }
+}
+
+// An image icon's address: a URL as it is, a path under its resource's API
+function imageURL(item) {
+  const src = item.image
+  if (!src) return ''
+  if (/^(https?:|data:|blob:)/.test(src)) return src
+  const compose = (SPOTLIGHT_KIND_RESOURCE[item.kind] || '').startsWith('compose:')
+  return `${(compose ? $ComposeAPI : $SystemAPI)?.baseURL || ''}${src}`
+}
+
+// A section's title glyph: its kind's, when it holds one kind
+function sectionIcon(id) {
+  const kind = sectionKind(id)
+  return kind ? RESOURCE_KINDS[SPOTLIGHT_KIND_RESOURCE[kind]]?.icon || '' : ''
 }
 
 const sections = computed(() => {
@@ -348,13 +380,15 @@ const sections = computed(() => {
       list.push({
         id: g.id,
         title: props.labels.groups[g.id],
-        rows: g.items.map(i => toRow(i, { chip: true })),
+        icon: sectionIcon(g.id),
+        rows: g.items.map(i => toRow(i, { chip: !sectionKind(g.id) })),
       })
     })
     if (recordSearch.value) {
       list.push({
         id: 'records',
         title: props.labels.groups.records,
+        icon: sectionIcon('records'),
         rows: [
           {
             key: 'search-records',
@@ -375,7 +409,7 @@ const sections = computed(() => {
             ? groupHits.value
             : allHits.value
           ).filter(i => group.kinds.includes(i.kind))
-    list = [{ id: group.id, rows: items.map(i => toRow(i, { chip: true })) }]
+    list = [{ id: group.id, rows: items.map(i => toRow(i, { chip: !sectionKind(group.id) })) }]
   }
 
   let index = 0
@@ -639,7 +673,14 @@ function saveRecent(list) {
 }
 
 function remember(item, link) {
-  const entry = { kind: item.kind, name: item.name, link, icon: item.icon, hue: item.hue }
+  const entry = {
+    kind: item.kind,
+    name: item.name,
+    link,
+    icon: item.icon,
+    hue: item.hue || item.color,
+    image: item.image,
+  }
   saveRecent([entry, ...recent.value.filter(i => i.link !== link)].slice(0, RECENT_MAX))
 }
 

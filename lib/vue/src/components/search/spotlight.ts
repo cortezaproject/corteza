@@ -8,8 +8,12 @@ export interface SpotlightItem {
   // a router path, or any router location for a place
   link?: string
   to?: unknown
+  // the tile its resource was given: a preset icon in a hue (`color` from the
+  // server), or an image; without either a row shows no tile
   icon?: string
   hue?: string
+  color?: string
+  image?: string
   sub?: string
   // extra words a place answers to
   keywords?: string[]
@@ -52,6 +56,14 @@ export const SPOTLIGHT_KIND_RESOURCE: Record<string, ResourceKindType> = {
   role: 'system:role',
   request: 'system:project-request',
   record: 'compose:record',
+}
+
+// The one kind a section holds, or '' for a section of several: a one-kind
+// section shows its kind beside its title and not on its rows
+export function sectionKind(id: string): string {
+  if (id === 'records') return 'record'
+  const group = SPOTLIGHT_GROUPS.find(g => g.id === id)
+  return group && group.id !== 'places' && group.kinds.length === 1 ? group.kinds[0] : ''
 }
 
 const fold = (s: string): string => s.toLowerCase().trim()
