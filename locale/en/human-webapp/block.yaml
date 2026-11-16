@@ -173,7 +173,7 @@ calendar:
   recordFeed:
     eventAllDay: Show as all-day-events
     eventEndFieldLabel: Event end
-    eventEndFieldPlaceholder: Leave empty for a moment in time, such as a deadline
+    eventEndFieldPlaceholder: None, a moment in time
     eventStartFieldLabel: Event start
     eventStartFieldPlaceholder: Field with event start date
     moduleLabel: Module
