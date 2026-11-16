@@ -39,7 +39,10 @@ Navigation only — it opens things, it does not act on them.
 - A link is a router path. Enter opens it in place, Ctrl/⌘+Enter (or a
   modified click) in a new tab; arrows move the active row, Tab and
   Shift+Tab the kind filter; focus stays in the box.
-- Names are searched as the person types, after a short pause. Record
+- Names are searched as the person types, after a short pause. The list
+  keeps showing the last loaded query until the typed one has answered, then
+  changes once — places, hits, counts and the Records row together. Enter
+  ahead of the answer waits for it. Record
   content is not: discovery runs when the Records filter is chosen and on
   Enter there, never per keystroke.
 - All labels come via the `labels` prop (with English defaults), including

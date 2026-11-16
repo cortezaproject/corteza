@@ -5,14 +5,14 @@
     :draggable="false"
     :dismissable-mask="true"
     position="top"
-    :style="{ marginTop: 'calc(var(--topbar-height) + 1rem)', width: '640px', maxWidth: '95vw' }"
+    :style="{ marginTop: '18vh', width: '640px', maxWidth: '95vw' }"
     :pt="{
       header: { class: 'hidden' },
       content: { class: '!p-0 overflow-hidden' },
     }"
     @show="onShown"
   >
-    <div class="flex flex-col" style="max-height: 70vh" data-testid="spotlight">
+    <div class="flex flex-col" style="max-height: 64vh" data-testid="spotlight">
       <div class="flex items-center border-b border-surface">
         <i class="pi pi-search text-muted-color ms-4" />
         <InputText
@@ -36,7 +36,7 @@
       </div>
 
       <div
-        v-if="typing"
+        v-if="showing"
         class="flex flex-wrap gap-1.5 px-3 py-2 border-b border-surface"
         role="tablist"
       >
@@ -137,7 +137,7 @@
       <div
         class="flex flex-wrap gap-x-4 gap-y-1 px-4 py-2 border-t border-surface text-xs text-muted-color"
       >
-        <span v-if="typing">
+        <span v-if="showing">
           <kbd>Tab</kbd>
           {{ labels.hints.kind }}
         </span>
@@ -184,7 +184,7 @@ const RECENT_KEY = 'spotlight-recent'
 const RECENT_MAX = 6
 const PLACES_SHOWN = 8
 const MIN_QUERY = 2
-const TYPING_PAUSE = 200
+const TYPING_PAUSE = 120
 const LIMIT_ALL = 5
 const LIMIT_GROUP = 25
 
@@ -267,10 +267,13 @@ const query = ref('')
 const activeGroup = ref('all')
 const activeIndex = ref(0)
 const loading = ref(false)
-const searched = ref('')
+// the query the list on show answers; it trails what is typed until that
+// query's results arrive, so the list changes once, not piece by piece
+const shownTerm = ref('')
 // server hits of every kind, a few each, and of the chosen filter alone, more
 const allHits = ref([])
 const groupHits = ref([])
+const groupHitsFor = ref('')
 const recordHits = ref([])
 const recordsSearched = ref('')
 const recent = ref([])
@@ -284,11 +287,15 @@ let typingTimer = null
 
 const term = computed(() => query.value.trim())
 const typing = computed(() => term.value.length >= MIN_QUERY)
+const showing = computed(() => shownTerm.value.length >= MIN_QUERY)
 
 const placeItems = computed(() => props.places.map(p => ({ ...p, kind: 'place' })))
 
 const results = computed(() =>
-  groupResults([...matchPlaces(placeItems.value, term.value), ...allHits.value], term.value),
+  groupResults(
+    [...matchPlaces(placeItems.value, shownTerm.value), ...allHits.value],
+    shownTerm.value,
+  ),
 )
 
 const tabs = computed(() => {
@@ -312,7 +319,7 @@ function toRow(item, { chip = false, plain = false } = {}) {
     item,
     icon: item.icon || kind.icon,
     tint: hue(item.hue || kind.hue).tint,
-    parts: plain ? [{ text: item.name, match: false }] : highlightParts(item.name, term.value),
+    parts: plain ? [{ text: item.name, match: false }] : highlightParts(item.name, shownTerm.value),
     sub: item.sub,
     chip: chip && item.kind !== 'place' ? props.labels.kinds[item.kind] : '',
   }
@@ -321,7 +328,7 @@ function toRow(item, { chip = false, plain = false } = {}) {
 const sections = computed(() => {
   let list = []
 
-  if (!typing.value) {
+  if (!showing.value) {
     list = [
       {
         id: 'recent',
@@ -358,7 +365,7 @@ const sections = computed(() => {
             action: 'records',
             icon: RESOURCE_KINDS['console:search'].icon,
             tint: hue(RESOURCE_KINDS['console:search'].hue).tint,
-            parts: [{ text: props.labels.searchRecords(term.value), match: false }],
+            parts: [{ text: props.labels.searchRecords(shownTerm.value), match: false }],
           },
         ],
       })
@@ -367,8 +374,11 @@ const sections = computed(() => {
     const group = SPOTLIGHT_GROUPS.find(g => g.id === activeGroup.value)
     const items =
       group.id === 'places'
-        ? matchPlaces(placeItems.value, term.value)
-        : groupHits.value.filter(i => group.kinds.includes(i.kind))
+        ? matchPlaces(placeItems.value, shownTerm.value)
+        : (groupHitsFor.value === `${group.id}:${shownTerm.value}`
+            ? groupHits.value
+            : allHits.value
+          ).filter(i => group.kinds.includes(i.kind))
     list = [{ id: group.id, rows: items.map(i => toRow(i, { chip: true })) }]
   }
 
@@ -382,15 +392,14 @@ const rows = computed(() => sections.value.flatMap(s => s.rows))
 const activeRow = computed(() => rows.value[activeIndex.value] || null)
 
 const emptyMessage = computed(() => {
-  if (!typing.value || loading.value) return ''
+  if (!showing.value) return ''
   if (activeGroup.value === 'records') {
-    return recordsSearched.value === term.value && !recordHits.value.length
+    return !loading.value && recordsSearched.value === term.value && !recordHits.value.length
       ? props.labels.noRecords(term.value)
       : ''
   }
-  if (searched.value !== term.value) return ''
   const named = activeGroup.value === 'all' ? results.value.counts.all : rows.value.length
-  return named === 0 ? props.labels.noResults(term.value) : ''
+  return named === 0 ? props.labels.noResults(shownTerm.value) : ''
 })
 
 watch(showModal, val => {
@@ -398,14 +407,15 @@ watch(showModal, val => {
   query.value = ''
   activeGroup.value = 'all'
   activeIndex.value = 0
+  shownTerm.value = ''
   allHits.value = []
   groupHits.value = []
+  groupHitsFor.value = ''
   recordHits.value = []
   loadRecent()
 })
 
 watch(term, () => {
-  activeIndex.value = 0
   recordHits.value = []
   recordsSearched.value = ''
   clearTimeout(typingTimer)
@@ -413,9 +423,12 @@ watch(term, () => {
   if (!typing.value) {
     cancelRequest?.()
     loading.value = false
+    shownTerm.value = ''
     allHits.value = []
     groupHits.value = []
+    groupHitsFor.value = ''
     activeGroup.value = 'all'
+    activeIndex.value = 0
     return
   }
 
@@ -493,7 +506,14 @@ function onInputKeydown(e) {
       searchRecords()
       return
     }
-    if (activeRow.value) openRow(activeRow.value, e.metaKey || e.ctrlKey)
+    const newTab = e.metaKey || e.ctrlKey
+    // Enter ahead of the results opens what the typed query finds
+    if (typing.value && shownTerm.value !== term.value) {
+      clearTimeout(typingTimer)
+      search().then(() => activeRow.value && openRow(activeRow.value, newTab))
+      return
+    }
+    if (activeRow.value) openRow(activeRow.value, newTab)
   }
 }
 
@@ -526,20 +546,22 @@ async function search() {
   }
   cancelRequest = () => calls.forEach(c => c.cancel())
 
+  let all = null
+  let narrowed = null
   try {
-    const [all, narrowed] = await Promise.all(calls.map(c => c.response()))
-    if (q !== term.value) return
-    allHits.value = all?.set || []
-    groupHits.value = narrowed?.set || []
-    searched.value = q
-    loading.value = false
+    ;[all, narrowed] = await Promise.all(calls.map(c => c.response()))
   } catch (e) {
     if (axios.isCancel(e)) return
-    allHits.value = []
-    groupHits.value = []
-    searched.value = q
-    loading.value = false
   }
+  if (q !== term.value) return
+
+  const moved = shownTerm.value !== q
+  allHits.value = all?.set || []
+  groupHits.value = narrowed?.set || []
+  groupHitsFor.value = group ? `${group.id}:${q}` : ''
+  shownTerm.value = q
+  if (moved) activeIndex.value = 0
+  loading.value = false
 }
 
 async function searchRecords() {
