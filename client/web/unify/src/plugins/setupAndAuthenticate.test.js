@@ -17,6 +17,7 @@ const stubs = vi.hoisted(() => ({
   composeAutomationList: vi.fn(() => Promise.resolve({ set: [] })),
   loadClientScripts: vi.fn(() => Promise.resolve([])),
   registerServerScripts: vi.fn(),
+  applyPageDirection: vi.fn(),
   // Reset per test; the signed-in user's language drives both the i18n bundle
   // and PrimeVue's date format.
   userMeta: {},
@@ -79,6 +80,7 @@ vi.mock('@planetcrust/human-vue', () => {
     ToastPlugin: named('ToastPlugin'),
     getTheme: () => ({}),
     setThemes: () => {},
+    applyPageDirection: stubs.applyPageDirection,
     // Echoes the language it was handed so the assertion below can prove the
     // user's locale actually reaches the PrimeVue config rather than a default.
     primeVueLocale: lang => ({ dateFormat: `format-for-${lang}` }),
@@ -180,6 +182,17 @@ describe('setupAndAuthenticate', () => {
 
     expect(app.optionsFor.PrimeVue.locale).toEqual({ dateFormat: 'format-for-undefined' })
     expect(stubs.localeGet).toHaveBeenCalledWith({ lang: 'sl', application: 'human-webapp' })
+  })
+
+  it('sets the page language from the profile and its direction from the system', async () => {
+    stubs.userMeta.preferredLanguage = 'sl'
+    stubs.handle.mockResolvedValue()
+    stubs.applyPageDirection.mockClear()
+
+    await setupAndAuthenticate(fakeApp())
+
+    expect(document.documentElement.lang).toBe('sl')
+    expect(stubs.applyPageDirection).toHaveBeenCalledWith()
   })
 
   it('falls back to English translations when the profile has no language', async () => {

@@ -1,6 +1,6 @@
 <template>
   <PageBlock :block="block" :record="record" @refreshBlock="refresh">
-    <div ref="containerRef" :dir="direction" class="flex flex-col h-full calendar-container">
+    <div ref="containerRef" class="flex flex-col h-full calendar-container">
       <div
         v-if="showToolbar"
         class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pt-3 pb-2"
@@ -156,8 +156,9 @@ import { compose } from '@planetcrust/human-js'
 import { useI18n } from 'vue-i18n'
 import {
   components,
-  localeDirection,
   localeFirstDayOfWeek,
+  systemLocale,
+  usePageDirection,
   hue as hueOf,
   useIsDark,
   useModuleStore,
@@ -340,15 +341,14 @@ const displayEvents = computed(() =>
   }),
 )
 
-// The system's locale decides dates, the week's first day and direction; the
-// profile language picks translations only.
-const dateLocale = computed(() => globalThis.navigator?.language || undefined)
+// The system's locale decides dates and the week's first day; the profile
+// language picks translations only.
+const dateLocale = computed(() => systemLocale())
 
 const firstDay = computed(() => localeFirstDayOfWeek(dateLocale.value))
 
-// The whole block, toolbar and legend included, runs in the language's
-// direction.
-const direction = computed(() => localeDirection(dateLocale.value))
+// FullCalendar lays its grid out in the page's direction only when told it.
+const direction = usePageDirection()
 
 // A new function per hovered feed, so the calendar redraws its events when the
 // hover moves.
@@ -782,10 +782,6 @@ const offRefetch = $eventBus?.on('refetch-records', refresh)
   .calendar-container .calendar-event-fade {
     transition: none;
   }
-}
-
-.calendar-container[dir='rtl'] .calendar-nav .pi {
-  transform: scaleX(-1);
 }
 
 .calendar-legend-chip {

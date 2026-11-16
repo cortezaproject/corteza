@@ -1,5 +1,5 @@
 <template>
-  <div ref="editorContainer" class="code-editor" />
+  <div ref="editorContainer" dir="ltr" class="code-editor" />
 </template>
 
 <script setup>

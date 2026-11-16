@@ -13,8 +13,11 @@ vi.mock('@fullcalendar/vue3/skeleton.css', () => ({}))
 vi.mock('@fullcalendar/vue3/themes/forma/theme.css', () => ({}))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
+const system = vi.hoisted(() => ({ locale: 'en-US' }))
+
 vi.mock(import('@planetcrust/human-vue'), async importOriginal => ({
   ...(await importOriginal()),
+  systemLocale: () => system.locale,
   useModuleStore: () => ({ getByID: () => null }),
   usePageStore: () => ({ set: [] }),
   useRecordStore: () => ({ setNavigationIDs: () => {} }),
@@ -26,6 +29,7 @@ vi.mock('vue-router', () => ({
 }))
 
 import CalendarBlock from './CalendarBlock.vue'
+import { applyPageDirection } from '@planetcrust/human-vue'
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -35,11 +39,11 @@ vi.stubGlobal(
   },
 )
 
-// Dates, the week's first day and the direction follow the system's locale;
-// the profile language picks translations only.
+// Dates and the week's first day follow the system's locale, the direction
+// the page's; the profile language picks translations only.
 
-function calendarOptions(system, preferredLanguage = 'en') {
-  const language = vi.spyOn(globalThis.navigator, 'language', 'get').mockReturnValue(system)
+function calendarOptions(locale, preferredLanguage = 'en') {
+  system.locale = locale
   try {
     const w = mount(CalendarBlock, {
       props: { block: { options: { feeds: [], header: {} } }, namespace: { namespaceID: 'N1' } },
@@ -57,7 +61,7 @@ function calendarOptions(system, preferredLanguage = 'en') {
     })
     return w.getComponent({ name: 'FullCalendar' }).props('options')
   } finally {
-    language.mockRestore()
+    system.locale = 'en-US'
   }
 }
 
@@ -71,8 +75,12 @@ describe('CalendarBlock locale', () => {
     expect(calendarOptions('sl-SI', 'ar')).toMatchObject({ locale: 'sl-SI', direction: 'ltr' })
   })
 
-  it('runs right to left in a right-to-left system locale', () => {
-    expect(calendarOptions('ar-EG').direction).toBe('rtl')
-    expect(calendarOptions('he').direction).toBe('rtl')
+  it('runs right to left once the page does, whatever the profile language', () => {
+    applyPageDirection('rtl')
+    try {
+      expect(calendarOptions('ar-EG', 'en').direction).toBe('rtl')
+    } finally {
+      applyPageDirection('ltr')
+    }
   })
 })

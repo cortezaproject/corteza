@@ -7,6 +7,7 @@
     :data-test-id="testId"
   >
     <VueFlow
+      dir="ltr"
       :id="flowId"
       :nodes="flowNodes"
       :edges="flowEdges"

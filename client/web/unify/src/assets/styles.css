@@ -27,6 +27,41 @@ body {
   flex-wrap: wrap;
 }
 
+/* Icons that point along the reading direction, mirrored right to left.
+   `scale` composes with any rotation a `transform` gives the same icon. */
+[dir='rtl']
+  :is(
+    .pi-angle-left,
+    .pi-angle-right,
+    .pi-angle-double-left,
+    .pi-angle-double-right,
+    .pi-chevron-left,
+    .pi-chevron-right,
+    .pi-chevron-circle-left,
+    .pi-chevron-circle-right,
+    .pi-arrow-left,
+    .pi-arrow-right,
+    .pi-arrow-circle-left,
+    .pi-arrow-circle-right,
+    .pi-caret-left,
+    .pi-caret-right,
+    .pi-sign-in,
+    .pi-sign-out,
+    .pi-reply,
+    .pi-forward,
+    .pi-undo,
+    .pi-redo,
+    .pi-send
+  ) {
+  scale: -1 1;
+}
+
+/* Code, flow canvases and charts keep their own left-to-right inside a
+   right-to-left page, and so do the icons in them. */
+[dir='rtl'] [dir='ltr'] [class*='pi-'] {
+  scale: none;
+}
+
 /* ===== Section: workflow (global classes used by its nodes/editor) ===== */
 /* ===== Workflow step values table ===== */
 .step-values table,

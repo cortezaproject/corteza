@@ -13,6 +13,7 @@ import {
   SettingsPlugin,
   SystemAPIPlugin,
   ToastPlugin,
+  applyPageDirection,
   getTheme,
   primeVueLocale,
   setThemes,
@@ -129,6 +130,11 @@ export function setupAndAuthenticate(app) {
         locale: locale,
         translations: translations,
       })
+
+      // The page is in the language it shows and runs in the system locale's
+      // direction.
+      document.documentElement.lang = locale
+      applyPageDirection()
 
       // UI setup (after settings loaded for theme)
       const $Settings = app.config.globalProperties.$Settings

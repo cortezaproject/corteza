@@ -1,6 +1,7 @@
 <template>
   <div
     ref="host"
+    dir="ltr"
     class="c-expression"
     :class="{ 'c-expression--disabled': disabled, 'c-expression--invalid': invalid }"
     :data-dialect="dialect"

@@ -18,7 +18,14 @@ export {
   localeDateFormat,
   localeDirection,
   localeFirstDayOfWeek,
+  systemLocale,
 } from './plugins/primevue-locale'
+export {
+  applyPageDirection,
+  pageDirection,
+  usePageDirection,
+  type Direction,
+} from './plugins/page-direction'
 export { ToastPlugin } from './plugins/toast'
 export { EventBusPlugin } from './plugins/event-bus'
 

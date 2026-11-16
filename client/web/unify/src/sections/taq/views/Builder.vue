@@ -263,6 +263,7 @@
     <!-- VueFlow Canvas -->
     <div ref="canvasRef" class="flex-1 min-h-0" @auxclick="onMiddleMouseClick">
       <VueFlow
+        dir="ltr"
         v-model:nodes="editor.nodes.value"
         v-model:edges="editor.edges.value"
         :default-viewport="{ zoom: 1.5 }"

@@ -177,6 +177,7 @@
 
       <!-- VueFlow canvas -->
       <VueFlow
+        dir="ltr"
         :id="vfId"
         v-model:nodes="nodes"
         v-model:edges="edges"

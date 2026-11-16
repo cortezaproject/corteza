@@ -2,6 +2,7 @@
   <v-chart
     :key="generation"
     ref="chartRef"
+    dir="ltr"
     :theme="theme"
     manual-update
     autoresize

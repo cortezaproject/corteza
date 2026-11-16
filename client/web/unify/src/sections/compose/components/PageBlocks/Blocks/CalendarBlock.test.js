@@ -2,12 +2,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
-const { push, pages, setNavigationIDs, modules, observers } = vi.hoisted(() => ({
+const { push, pages, setNavigationIDs, modules, observers, page } = vi.hoisted(() => ({
   push: vi.fn(),
   pages: [],
   setNavigationIDs: vi.fn(),
   modules: {},
   observers: [],
+  // The system's locale and the direction the page was set to.
+  page: { locale: 'en-US', direction: { value: 'ltr' } },
 }))
 
 // Keeps each observer's callback so a test can resize the block.
@@ -38,7 +40,8 @@ vi.mock('@planetcrust/human-vue', () => ({
   usePageStore: () => ({ set: pages }),
   useRecordStore: () => ({ setNavigationIDs }),
   localeFirstDayOfWeek: () => 1,
-  localeDirection: locale => (/^(ar|he)\b/.test(locale || '') ? 'rtl' : 'ltr'),
+  systemLocale: () => page.locale,
+  usePageDirection: () => page.direction,
   useIsDark: () => ({ value: false }),
   components: {
     CLoadingState: { name: 'CLoadingState', template: '<div />' },
@@ -496,12 +499,16 @@ describe('CalendarBlock legend filter', () => {
 })
 
 describe('CalendarBlock language', () => {
-  let language
-  afterEach(() => language?.mockRestore())
+  afterEach(() => {
+    page.locale = 'en-US'
+    page.direction.value = 'ltr'
+  })
 
-  // `system` is the system's locale, `profile` the profile language.
-  const mountIn = (system, profile = 'en') => {
-    language = vi.spyOn(globalThis.navigator, 'language', 'get').mockReturnValue(system)
+  // `system` is the system's locale, `dir` the page's direction, `profile` the
+  // profile language.
+  const mountIn = (system, profile = 'en', dir = 'ltr') => {
+    page.locale = system
+    page.direction.value = dir
     return mount(CalendarBlock, {
       props: { block: { options: { feeds: [], header: {} } }, namespace: { namespaceID: '201' } },
       global: {
@@ -523,15 +530,12 @@ describe('CalendarBlock language', () => {
     expect(options(mountIn('sl-SI', 'en')).locale).toBe('sl-SI')
   })
 
-  it('runs the whole block right to left in a right-to-left system locale', () => {
-    const w = mountIn('ar', 'en')
-    expect(options(w).direction).toBe('rtl')
-    expect(w.find('.calendar-container').attributes('dir')).toBe('rtl')
+  it("lays the grid out in the page's direction", () => {
+    expect(options(mountIn('ar', 'en', 'rtl')).direction).toBe('rtl')
+    expect(options(mountIn('ar', 'en', 'ltr')).direction).toBe('ltr')
   })
 
-  it('runs left to right otherwise, whatever the profile language', () => {
-    const w = mountIn('sl', 'ar')
-    expect(options(w).direction).toBe('ltr')
-    expect(w.find('.calendar-container').attributes('dir')).toBe('ltr')
+  it('takes no direction of its own, so the page decides it', () => {
+    expect(mountIn('ar', 'en', 'rtl').find('.calendar-container').attributes('dir')).toBeUndefined()
   })
 })

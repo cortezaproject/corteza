@@ -13,6 +13,7 @@
     >
       <v-chart
         ref="chartRef"
+        dir="ltr"
         :option="option"
         :update-options="updateOptions"
         :theme="isDark ? 'dark' : 'light'"

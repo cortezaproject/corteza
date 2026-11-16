@@ -33,6 +33,15 @@ export function resolveLocale(locale?: string): string {
   }
 }
 
+/**
+ * The system's locale: the runtime's own Intl default, the one dates format in
+ * when no locale is named. Not `navigator.language`, which is the top of the
+ * browser's preferred-languages list and can differ from it.
+ */
+export function systemLocale(): string {
+  return resolveLocale()
+}
+
 /** PrimeVue `dateFormat`, e.g. 'mm/dd/yy' for en-US, 'dd. mm. yy' for sl-SI. */
 export function localeDateFormat(locale?: string): string {
   const parts = new Intl.DateTimeFormat(resolveLocale(locale), {

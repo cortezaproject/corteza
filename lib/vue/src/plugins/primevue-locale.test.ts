@@ -5,6 +5,7 @@ import {
   localeFirstDayOfWeek,
   primeVueLocale,
   resolveLocale,
+  systemLocale,
 } from './primevue-locale'
 
 // PrimeVue's tokens are jQuery-UI's, not moment's: dd = padded day, mm = padded
@@ -57,6 +58,12 @@ describe('resolveLocale', () => {
 // has no `getWeekInfo()` method at all — probing only for the method is what
 // made an engine that HAS the data look like one that does not, and cost a
 // hand-written CLDR table before it was noticed.
+describe('systemLocale', () => {
+  it("is the runtime's Intl default", () => {
+    expect(systemLocale()).toBe(new Intl.DateTimeFormat().resolvedOptions().locale)
+  })
+})
+
 describe('localeFirstDayOfWeek', () => {
   const proto = Intl.Locale.prototype as unknown as Record<string, unknown>
   const descriptors = {
