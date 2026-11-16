@@ -347,7 +347,7 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "bdfc5173b6e4",
+      "h": "adf3c0b5b0b3",
       "doc": "client/web/unify/src/App.intent.md",
       "t": "2026-11-16"
     },
@@ -6117,7 +6117,7 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/search/CTopbarSearch.vue": {
-      "h": "576952c2fe59",
+      "h": "ce1deebad593",
       "doc": "lib/vue/src/components/search/search.intent.md",
       "t": "2026-11-16"
     },

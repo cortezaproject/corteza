@@ -19,7 +19,7 @@ Navigation only — it opens things, it does not act on them.
 ## Map
 
 - `CTopbarSearch.vue` — the dialog: the box, a row of kind filters, the list
-  (one group per filter, each group's best match first), recently opened items and places
+  (one group per filter, each group's best match first), recently opened items
   before anything is typed. Names come from `$SystemAPI.searchList`
   (`GET /system/search`), places from the `places` prop, record content from
   `$DiscoveryAPI` when `discovery` is set. It also owns record navigation,

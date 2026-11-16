@@ -62,7 +62,13 @@
         </button>
       </div>
 
-      <div id="spotlight-list" ref="listRef" class="flex-1 overflow-auto p-2" role="listbox">
+      <div
+        v-if="rows.length || emptyMessage"
+        id="spotlight-list"
+        ref="listRef"
+        class="flex-1 overflow-auto p-2"
+        role="listbox"
+      >
         <template v-for="section in sections" :key="section.id">
           <div
             v-if="section.title"
@@ -176,7 +182,6 @@ import {
 
 const RECENT_KEY = 'spotlight-recent'
 const RECENT_MAX = 6
-const PLACES_SHOWN = 8
 const MIN_QUERY = 2
 const TYPING_PAUSE = 120
 const LIMIT_ALL = 5
@@ -200,7 +205,6 @@ const props = defineProps({
       placeholder: 'Search or jump to…',
       recentlyOpened: 'Recently opened',
       clearHistory: 'Clear',
-      goTo: 'Go to',
       all: 'All',
       groups: {
         places: 'Places',
@@ -327,11 +331,6 @@ const sections = computed(() => {
         id: 'recent',
         title: props.labels.recentlyOpened,
         rows: recent.value.map(i => toRow(i, { chip: true, plain: true })),
-      },
-      {
-        id: 'goTo',
-        title: props.labels.goTo,
-        rows: placeItems.value.slice(0, PLACES_SHOWN).map(i => toRow(i, { plain: true })),
       },
     ]
   } else if (activeGroup.value === 'records') {

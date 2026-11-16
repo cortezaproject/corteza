@@ -81,7 +81,6 @@ publicPages: Public pages
 search:
   all: All
   clearHistory: Clear
-  goTo: Go to
   groups:
     automation: Automation
     build: Build
