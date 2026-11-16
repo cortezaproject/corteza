@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { check, classToken, offences, pattern, tag, type Rule } from './ratchet'
+import { UI_RULES } from './uiRules'
 
 const rule: Rule = { id: 'tag', what: 'Tag', use: 'CPill', find: tag('Tag') }
 const src = (name: string, text: string) => ({ name, text })
@@ -42,6 +43,52 @@ describe('classToken() with several classes', () => {
     const text =
       '<template>\n  <p class="italic text-muted-color p-3" />\n  <p class="italic" />\n  <p class="text-muted-color" />\n</template>'
     expect(find(text)).toEqual([2])
+  })
+})
+
+describe('the physical-direction rule', () => {
+  const find = UI_RULES.find(r => r.id === 'physical-direction')!.find
+
+  it('finds left and right utilities in class attributes, variants included', () => {
+    const text = [
+      '<template>',
+      '  <div class="ml-2 flex" />',
+      '  <div :class="[\'md:pr-4\', x]" />',
+      '  <div class="!text-left" />',
+      '  <div class="-right-1 absolute" />',
+      '  <div :class="{ \'border-l\': on }" />',
+      '  <div class="rounded-tl-md space-x-2" />',
+      '</template>',
+    ].join('\n')
+    expect(find(text)).toEqual([2, 3, 4, 5, 6, 7])
+  })
+
+  it('leaves start/end utilities, centring and non-class attributes alone', () => {
+    const text = [
+      '<template>',
+      '  <div class="ms-2 pe-4 start-0 end-0 text-start border-s rounded-e" />',
+      '  <div class="left-1/2 -translate-x-1/2 inset-x-0" />',
+      '  <i class="pi pi-arrow-left" />',
+      '  <Popover placement="right-start" />',
+      '  <p>margin-left: 4px in prose</p>',
+      '</template>',
+    ].join('\n')
+    expect(find(text)).toEqual([])
+  })
+
+  it('finds physical properties and applied utilities in style blocks', () => {
+    const text = [
+      '<template><div /></template>',
+      '<style scoped>',
+      '.a { margin-left: 4px; }',
+      '.b { left: 0; }',
+      '.c { text-align: right; }',
+      '.d { @apply pl-2; }',
+      '.e { margin-inline-start: 4px; left: 50%; }',
+      '.f { right: 0; /* rtl:ignore */ }',
+      '</style>',
+    ].join('\n')
+    expect(find(text)).toEqual([3, 4, 5, 6])
   })
 })
 

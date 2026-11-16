@@ -65,6 +65,35 @@ export function classToken(...tokens: string[]): Rule['find'] {
   }
 }
 
+/** Offences are class attributes of the template holding a utility class this
+ *  pattern matches whole (variants such as `md:` and a leading `!` aside), and
+ *  lines of a style block matching `css` or applying such a class. A style line
+ *  marked `rtl:ignore` is exempt. */
+export function classOrStyle(cls: RegExp, css: RegExp): Rule['find'] {
+  const attr = /\s([:@#\w.-]+)="([^"]*)"/g
+  const whole = new RegExp(`^!?(?:${cls.source})$`)
+  const words = (v: string) => v.split(/[\s'`[\]{},:?()]+/)
+  return text => {
+    const { body, from } = template(text)
+    const lines = new Set<number>()
+    for (const m of body.matchAll(attr)) {
+      if (!/class|^:?pt$/i.test(m[1])) continue
+      if (words(m[2]).some(w => whole.test(w))) lines.add(lineAt(text, from + m.index!))
+    }
+    for (const block of text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
+      const start = block.index! + block[0].indexOf('>') + 1
+      let at = start
+      for (const line of block[1].split('\n')) {
+        const apply =
+          /@apply\s/.test(line) && words(line).some(w => whole.test(w.replace(/;$/, '')))
+        if (!line.includes('rtl:ignore') && (css.test(line) || apply)) lines.add(lineAt(text, at))
+        at += line.length + 1
+      }
+    }
+    return [...lines].sort((x, y) => x - y)
+  }
+}
+
 /** Offences are matches of this pattern anywhere in the file, script included. */
 export function pattern(re: RegExp): Rule['find'] {
   const global = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`)
