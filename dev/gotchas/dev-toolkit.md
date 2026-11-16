@@ -313,3 +313,7 @@ A session that declared a task on the primary and then again in a worktree has o
 ### Toasts are `[role="alert"]`, not `.p-toast-message`
 
 The webapp draws toasts with `CToastStack` (`lib/vue`), one `role="alert"` element each; PrimeVue's `.p-toast-message` never appears. A check that counts `.p-toast-message` sees zero every time: a "no toast" assertion passes whatever happens, and a "toast shown" one always fails. Find a toast by `[role="alert"]` and its text.
+
+### A browser locale for a check is `--locale`, not a CDP override
+
+`drive.mjs --locale ar` (or `drive(name, body, { locale: 'ar' })`) sets Playwright's context locale, which moves both `navigator.language` and the `Intl` default. CDP `Emulation.setLocaleOverride` sent from inside a check moves only `Intl` (a run showed `Intl` `ar` with `navigator.language` `en-US`), so code reading either source gets a mixed browser.
