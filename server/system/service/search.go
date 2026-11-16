@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"strings"
+	"sync"
 
 	automationService "github.com/crusttech/human/server/automation/service"
 	automationTypes "github.com/crusttech/human/server/automation/types"
@@ -84,6 +85,7 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 		}
 	}
 
+	var run []searchKind
 	for _, kind := range searchKinds {
 		if len(wanted) > 0 && !wanted[kind.name] {
 			continue
@@ -91,16 +93,29 @@ func (svc search) Find(ctx context.Context, query string, kinds []string, limit 
 		if !svc.ac.can(ctx, kind.op, kind.res) {
 			continue
 		}
+		run = append(run, kind)
+	}
 
-		hits, err := kind.fn(ctx, query, limit)
-		if err != nil {
-			if ctx.Err() != nil {
-				return nil, ctx.Err()
+	// Kinds are searched at once; the hits keep the registration order.
+	found := make([][]*types.SearchHit, len(run))
+	var wg sync.WaitGroup
+	for i, kind := range run {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if hits, err := kind.fn(ctx, query, limit); err == nil {
+				found[i] = hits
 			}
-			continue
-		}
+		}()
+	}
+	wg.Wait()
 
-		for _, h := range hits {
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+
+	for i, kind := range run {
+		for _, h := range found[i] {
 			if h.Name == "" || h.Link == "" {
 				continue
 			}
