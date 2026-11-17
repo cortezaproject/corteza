@@ -39,3 +39,11 @@ func IsRecoverable(err error) bool {
 	var r *RecoverableError
 	return errors.As(err, &r)
 }
+
+// RaisedError is the failure an error step raises, its message written by the
+// author of the automation
+type RaisedError struct {
+	Message string
+}
+
+func (e *RaisedError) Error() string { return e.Message }

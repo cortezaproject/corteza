@@ -14,6 +14,7 @@ import (
 
 type loopLedger struct {
 	completed, failed int
+	err               error
 	frames            []string
 	returned          map[string]expr.TypedValue
 }
@@ -31,8 +32,9 @@ func (l *loopLedger) ExecutionCompleted(context.Context, id.ID, id.ID, int) erro
 	l.completed++
 	return nil
 }
-func (l *loopLedger) ExecutionFailed(context.Context, id.ID, id.ID, int, error) error {
+func (l *loopLedger) ExecutionFailed(_ context.Context, _, _ id.ID, _ int, err error) error {
 	l.failed++
+	l.err = err
 	return nil
 }
 func (l *loopLedger) RecordFrame(_ context.Context, _, _ id.ID, _ int, f types.StackFrame) error {

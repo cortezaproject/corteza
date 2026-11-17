@@ -220,11 +220,13 @@ type (
 	}
 
 	ExecutionResult struct {
-		ExecutionID  id.ID      `json:"executionID"`
-		ExecutableID id.ID      `json:"executableID"`
-		Revision     int        `json:"revision"`
-		Status       Status     `json:"status"`
-		Error        string     `json:"error,omitempty"`
+		ExecutionID  id.ID  `json:"executionID"`
+		ExecutableID id.ID  `json:"executableID"`
+		Revision     int    `json:"revision"`
+		Status       Status `json:"status"`
+		Error        string `json:"error,omitempty"`
+		// Err is the error the run failed with, for callers in this process
+		Err          error      `json:"-"`
 		StartedAt    time.Time  `json:"startedAt"`
 		EndedAt      *time.Time `json:"endedAt,omitempty"`
 		Duration     string     `json:"duration"`

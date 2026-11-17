@@ -124,6 +124,22 @@ func TestUncaughtFailureFailsOnce(t *testing.T) {
 	require.Zero(t, l.completed)
 }
 
+// TL;DR: An uncaught failure says which step failed and keeps its cause.
+// Example: "send invoice" fails; the run fails with that step's handle and
+// "invoice not sent" underneath.
+func TestUncaughtFailureNamesTheStep(t *testing.T) {
+	s := mkStep(1, "function")
+	s.Handler = &boom{}
+
+	l := runCaught(t, s)
+
+	var se *StepFailedError
+	require.True(t, errors.As(l.err, &se))
+	require.Equal(t, "step1", se.Handle)
+	require.EqualError(t, se.Err, "invoice not sent")
+	require.ErrorIs(t, l.err, ErrStepFailed)
+}
+
 // TL;DR: A step's catch takes only that step's failure, not a sibling's.
 // Example: "if paid → archive and email": "email" fails while "archive", which
 // has a catch, still waits its turn — the archive catch does not run.

@@ -419,7 +419,7 @@ func (r *runtime) dispatchError(ctx context.Context, step *types.Step, cf *frame
 	// the run loop reports the failure of an error returned from here
 	catchID, at := r.scheduler.FindCatch(r.scheduler.topFrameIdx())
 	if catchID.IsZero() {
-		return fmt.Errorf("%w: %s: %v", ErrStepFailed, step.ID, err)
+		return &StepFailedError{StepID: step.ID, Handle: step.Handle, Err: err}
 	}
 
 	errVars, _ := buildErrVars(step.ID, err)

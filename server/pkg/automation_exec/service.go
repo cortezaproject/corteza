@@ -244,6 +244,7 @@ func (s *automationService) prepMetaResponse(exec *types.Execution) *types.Execu
 
 	if exec.Error != nil {
 		out.Error = exec.Error.Error()
+		out.Err = exec.Error
 	}
 
 	return out

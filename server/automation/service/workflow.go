@@ -929,19 +929,19 @@ func triggerFailure(wf *types.Workflow, t *types.Trigger, err error) error {
 		}
 	}
 
-	return errors.Restate(err, "workflow %q failed%s%s: %s", name, at, triggerMoment(t), reason.Error())
+	return errors.Restate(err, "workflow %q failed%s%s: %s", name, at, triggerMoment(t.EventType, t.ResourceType), reason.Error())
 }
 
 // triggerMoment describes when a before or after trigger fires, as in
 // " before a record was created"; empty for other triggers
-func triggerMoment(t *types.Trigger) string {
+func triggerMoment(eventType, resourceType string) string {
 	var when, verb string
 
 	switch {
-	case strings.HasPrefix(t.EventType, "before"):
-		when, verb = "before", t.EventType[len("before"):]
-	case strings.HasPrefix(t.EventType, "after"):
-		when, verb = "after", t.EventType[len("after"):]
+	case strings.HasPrefix(eventType, "before"):
+		when, verb = "before", eventType[len("before"):]
+	case strings.HasPrefix(eventType, "after"):
+		when, verb = "after", eventType[len("after"):]
 	default:
 		return ""
 	}
@@ -957,7 +957,7 @@ func triggerMoment(t *types.Trigger) string {
 		return ""
 	}
 
-	noun := t.ResourceType
+	noun := resourceType
 	if i := strings.LastIndex(noun, ":"); i >= 0 {
 		noun = noun[i+1:]
 	}

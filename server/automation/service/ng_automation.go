@@ -5,12 +5,14 @@ import (
 	"fmt"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"reflect"
+	"strconv"
 	"strings"
 	"sync"
 
 	"github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/auth"
 	intAuth "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/automation_exec/runtime"
 	manager "github.com/crusttech/human/server/pkg/automation_exec/runtime_manager"
 	execTypes "github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/errors"
@@ -1363,8 +1365,50 @@ func makeAutomationHandler(svc *ngAutomation, a *types.NgAutomation, t *types.Ng
 		}
 
 		// a failed run fails the event, so a before-save TAQ refuses the save
-		return NgRunError(out)
+		return taqTriggerFailure(a, t, NgRunError(out))
 	}
+}
+
+// taqTriggerFailure names the TAQ, the step and the event a triggered run
+// failed on, so the error reads on its own where the event was raised; an
+// error step's message is shown as its author wrote it
+func taqTriggerFailure(a *types.NgAutomation, t *types.NgAutomationTrigger, err error) error {
+	var raised *execTypes.RaisedError
+	if err == nil || errors.As(err, &raised) {
+		return err
+	}
+
+	name := a.Handle
+	if a.Meta != nil && a.Meta.Short != "" {
+		name = a.Meta.Short
+	}
+	if name == "" {
+		name = strconv.FormatUint(a.ID, 10)
+	}
+
+	var (
+		at     string
+		reason = err
+		se     *runtime.StepFailedError
+	)
+
+	if errors.As(err, &se) {
+		reason = se.Err
+		step := se.Handle
+		for _, st := range a.Steps {
+			if st != nil && st.Handle == se.Handle && st.Meta.Short != "" {
+				step = st.Meta.Short
+				break
+			}
+		}
+
+		at = fmt.Sprintf(" at step %q", step)
+		if step == "" {
+			at = fmt.Sprintf(" at step %s", se.StepID)
+		}
+	}
+
+	return errors.Restate(err, "TAQ %q failed%s%s: %s", name, at, triggerMoment(t.EventType, t.ResourceType), reason.Error())
 }
 
 // NgRunError is the error a TAQ run that waited for its end failed with, or
@@ -1375,11 +1419,16 @@ func NgRunError(out *execTypes.ExecutionResult) error {
 		return nil
 	}
 
+	var raised *execTypes.RaisedError
+	if errors.As(out.Err, &raised) {
+		return errors.New(errors.KindAutomation, raised.Message).Wrap(out.Err)
+	}
+
 	if out.Error == "" {
 		return fmt.Errorf("automation %s failed", out.ExecutableID.Value())
 	}
 
-	return errors.New(errors.KindAutomation, out.Error)
+	return errors.New(errors.KindAutomation, out.Error).Wrap(out.Err)
 }
 
 func validateAgenticInput(schema types.NgAutomationTriggerSchema, input *expr.Vars) error {

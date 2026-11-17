@@ -2,7 +2,6 @@ package types
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	pkgAst "github.com/crusttech/human/server/pkg/ast"
@@ -35,7 +34,7 @@ func (s *errorStep) ExecN(ctx context.Context, r *execTypes.ExecRequest) (execTy
 	}
 
 	if s.recoverable {
-		return nil, execTypes.NewRecoverableError(msg)
+		return nil, execTypes.WrapRecoverable(&execTypes.RaisedError{Message: msg})
 	}
-	return nil, errors.New(msg)
+	return nil, &execTypes.RaisedError{Message: msg}
 }
