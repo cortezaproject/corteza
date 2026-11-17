@@ -150,6 +150,12 @@ func (e StoreEncoder) prepareWorkflow(ctx context.Context, p envoyx.EncodeParams
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
 
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.CreatedBy = existing.CreatedBy
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -355,6 +361,12 @@ func (e StoreEncoder) prepareTrigger(ctx context.Context, p envoyx.EncodeParams,
 			case envoyx.OnConflictReplace:
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.CreatedBy = existing.CreatedBy
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one

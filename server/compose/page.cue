@@ -241,6 +241,7 @@ page: {
 		store: {
 			extendedFilterBuilder: true
 			extendedRefDecoder: true
+			customMatchup: true
 		}
 	}
 

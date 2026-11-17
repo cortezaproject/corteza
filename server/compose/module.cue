@@ -70,6 +70,7 @@ module: {
 				envoy: {
 					yaml: {
 						identKeyEncode: "moduleID"
+						identKeyAlias: ["moduleid"]
 					}
 				}
 			}

@@ -208,6 +208,7 @@ moduleField: {
 			customFilterBuilder: true
 			extendedRefDecoder:  true
 			sanitizeBeforeSave:  true
+			customMatchup:       true
 		}
 	}
 

@@ -169,6 +169,11 @@ func (e StoreEncoder) prepareChart(ctx context.Context, p envoyx.EncodeParams, s
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
 
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -284,7 +289,8 @@ func (e StoreEncoder) matchupCharts(ctx context.Context, s store.Storer, uu map[
 	strMap := make(map[string]*types.Chart, len(aa))
 
 	for _, a := range aa {
-		strMap[a.Handle] = a
+		// Handles are unique within a namespace only
+		strMap[fmt.Sprintf("%d/%s", a.NamespaceID, a.Handle)] = a
 		idMap[a.ID] = a
 
 	}
@@ -298,17 +304,19 @@ func (e StoreEncoder) matchupCharts(ctx context.Context, s store.Storer, uu map[
 			continue
 		}
 
+		scopeID := scope.Resource.GetID()
+
 		for _, idf := range n.Identifiers.Slice {
 			if id, err := strconv.ParseUint(idf, 10, 64); err == nil {
 				aux, ok = idMap[id]
-				if ok {
+				if ok && aux.NamespaceID == scopeID {
 					uu[i] = *aux
 					// When any identifier matches we can end it
 					break
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -379,6 +387,11 @@ func (e StoreEncoder) prepareModule(ctx context.Context, p envoyx.EncodeParams, 
 			case envoyx.OnConflictReplace:
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -512,7 +525,8 @@ func (e StoreEncoder) matchupModules(ctx context.Context, s store.Storer, uu map
 	strMap := make(map[string]*types.Module, len(aa))
 
 	for _, a := range aa {
-		strMap[a.Handle] = a
+		// Handles are unique within a namespace only
+		strMap[fmt.Sprintf("%d/%s", a.NamespaceID, a.Handle)] = a
 		idMap[a.ID] = a
 
 	}
@@ -526,17 +540,19 @@ func (e StoreEncoder) matchupModules(ctx context.Context, s store.Storer, uu map
 			continue
 		}
 
+		scopeID := scope.Resource.GetID()
+
 		for _, idf := range n.Identifiers.Slice {
 			if id, err := strconv.ParseUint(idf, 10, 64); err == nil {
 				aux, ok = idMap[id]
-				if ok {
+				if ok && aux.NamespaceID == scopeID {
 					uu[i] = *aux
 					// When any identifier matches we can end it
 					break
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -607,6 +623,11 @@ func (e StoreEncoder) prepareModuleField(ctx context.Context, p envoyx.EncodePar
 			case envoyx.OnConflictReplace:
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -716,51 +737,7 @@ func (e StoreEncoder) encodeModuleField(ctx context.Context, p envoyx.EncodePara
 
 // matchupModuleFields returns an index with indicates what resources already exist
 func (e StoreEncoder) matchupModuleFields(ctx context.Context, s store.Storer, uu map[int]types.ModuleField, scopes envoyx.NodeSet, nn envoyx.NodeSet) (err error) {
-	// @todo might need to do it smarter then this.
-	//       Most resources won't really be that vast so this should be acceptable for now.
-	aa, _, err := store.SearchComposeModuleFields(ctx, s, types.ModuleFieldFilter{})
-	if err != nil {
-		return
-	}
-
-	idMap := make(map[uint64]*types.ModuleField, len(aa))
-	strMap := make(map[string]*types.ModuleField, len(aa))
-
-	for _, a := range aa {
-		idMap[a.ID] = a
-		strMap[a.Name] = a
-
-	}
-
-	var aux *types.ModuleField
-	var ok bool
-	for i, n := range nn {
-
-		scope := scopes[i]
-		if scope == nil {
-			continue
-		}
-
-		for _, idf := range n.Identifiers.Slice {
-			if id, err := strconv.ParseUint(idf, 10, 64); err == nil {
-				aux, ok = idMap[id]
-				if ok {
-					uu[i] = *aux
-					// When any identifier matches we can end it
-					break
-				}
-			}
-
-			aux, ok = strMap[idf]
-			if ok {
-				uu[i] = *aux
-				// When any identifier matches we can end it
-				break
-			}
-		}
-	}
-
-	return
+	return e.matchupModuleFieldsCustom(ctx, s, uu, scopes, nn)
 }
 
 // // // // // // // // // // // // // // // // // // // // // // // // //
@@ -822,6 +799,12 @@ func (e StoreEncoder) prepareNamespace(ctx context.Context, p envoyx.EncodeParam
 			case envoyx.OnConflictReplace:
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.CreatedBy = existing.CreatedBy
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -957,7 +940,8 @@ func (e StoreEncoder) matchupNamespaces(ctx context.Context, s store.Storer, uu 
 
 	for _, a := range aa {
 		idMap[a.ID] = a
-		strMap[a.Slug] = a
+		// Handles are unique within a namespace only
+		strMap[fmt.Sprintf("%d/%s", a.ID, a.Slug)] = a
 
 	}
 
@@ -970,17 +954,19 @@ func (e StoreEncoder) matchupNamespaces(ctx context.Context, s store.Storer, uu 
 			continue
 		}
 
+		scopeID := scope.Resource.GetID()
+
 		for _, idf := range n.Identifiers.Slice {
 			if id, err := strconv.ParseUint(idf, 10, 64); err == nil {
 				aux, ok = idMap[id]
-				if ok {
+				if ok && aux.ID == scopeID {
 					uu[i] = *aux
 					// When any identifier matches we can end it
 					break
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -1051,6 +1037,11 @@ func (e StoreEncoder) preparePage(ctx context.Context, p envoyx.EncodeParams, s 
 			case envoyx.OnConflictReplace:
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -1162,51 +1153,7 @@ func (e StoreEncoder) encodePage(ctx context.Context, p envoyx.EncodeParams, s s
 
 // matchupPages returns an index with indicates what resources already exist
 func (e StoreEncoder) matchupPages(ctx context.Context, s store.Storer, uu map[int]types.Page, scopes envoyx.NodeSet, nn envoyx.NodeSet) (err error) {
-	// @todo might need to do it smarter then this.
-	//       Most resources won't really be that vast so this should be acceptable for now.
-	aa, _, err := store.SearchComposePages(ctx, s, types.PageFilter{})
-	if err != nil {
-		return
-	}
-
-	idMap := make(map[uint64]*types.Page, len(aa))
-	strMap := make(map[string]*types.Page, len(aa))
-
-	for _, a := range aa {
-		strMap[a.Handle] = a
-		idMap[a.ID] = a
-
-	}
-
-	var aux *types.Page
-	var ok bool
-	for i, n := range nn {
-
-		scope := scopes[i]
-		if scope == nil {
-			continue
-		}
-
-		for _, idf := range n.Identifiers.Slice {
-			if id, err := strconv.ParseUint(idf, 10, 64); err == nil {
-				aux, ok = idMap[id]
-				if ok {
-					uu[i] = *aux
-					// When any identifier matches we can end it
-					break
-				}
-			}
-
-			aux, ok = strMap[idf]
-			if ok {
-				uu[i] = *aux
-				// When any identifier matches we can end it
-				break
-			}
-		}
-	}
-
-	return
+	return e.matchupPagesCustom(ctx, s, uu, scopes, nn)
 }
 
 // // // // // // // // // // // // // // // // // // // // // // // // //
@@ -1268,6 +1215,11 @@ func (e StoreEncoder) preparePageLayout(ctx context.Context, p envoyx.EncodePara
 			case envoyx.OnConflictReplace:
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -1373,51 +1325,7 @@ func (e StoreEncoder) encodePageLayout(ctx context.Context, p envoyx.EncodeParam
 
 // matchupPageLayouts returns an index with indicates what resources already exist
 func (e StoreEncoder) matchupPageLayouts(ctx context.Context, s store.Storer, uu map[int]types.PageLayout, scopes envoyx.NodeSet, nn envoyx.NodeSet) (err error) {
-	// @todo might need to do it smarter then this.
-	//       Most resources won't really be that vast so this should be acceptable for now.
-	aa, _, err := store.SearchComposePageLayouts(ctx, s, types.PageLayoutFilter{})
-	if err != nil {
-		return
-	}
-
-	idMap := make(map[uint64]*types.PageLayout, len(aa))
-	strMap := make(map[string]*types.PageLayout, len(aa))
-
-	for _, a := range aa {
-		strMap[a.Handle] = a
-		idMap[a.ID] = a
-
-	}
-
-	var aux *types.PageLayout
-	var ok bool
-	for i, n := range nn {
-
-		scope := scopes[i]
-		if scope == nil {
-			continue
-		}
-
-		for _, idf := range n.Identifiers.Slice {
-			if id, err := strconv.ParseUint(idf, 10, 64); err == nil {
-				aux, ok = idMap[id]
-				if ok {
-					uu[i] = *aux
-					// When any identifier matches we can end it
-					break
-				}
-			}
-
-			aux, ok = strMap[idf]
-			if ok {
-				uu[i] = *aux
-				// When any identifier matches we can end it
-				break
-			}
-		}
-	}
-
-	return
+	return e.matchupPageLayoutsCustom(ctx, s, uu, scopes, nn)
 }
 
 // // // // // // // // // // // // // // // // // // // // // // // // //
@@ -1461,35 +1369,66 @@ func (e StoreEncoder) getScopeNodes(ctx context.Context, s store.Storer, nn envo
 	// Get all requested scopes
 	scopes = make(envoyx.NodeSet, len(nn))
 
+	found := make(map[string]*envoyx.Node)
 	err = func() (err error) {
 		for i, n := range nn {
 			if n.Scope.ResourceType == "" {
 				continue
 			}
 
+			key := fmt.Sprint(n.Scope.Identifiers.Slice)
+			if sn, ok := found[key]; ok {
+				scopes[i] = sn
+				continue
+			}
+
 			// For now the scope can only point to namespace so this will do
-			var nn envoyx.NodeSet
-			nn, err = e.decodeNamespace(ctx, s, e.makeNamespaceFilter(nil, nil, envoyx.ResourceFilter{Identifiers: n.Scope.Identifiers}))
+			var sn *envoyx.Node
+			sn, err = e.lookupScopeNamespace(ctx, s, n.Scope)
 			if err != nil {
 				return
 			}
-			if len(nn) > 1 {
-				err = fmt.Errorf("ambiguous scope %v: matches multiple resources", n.Scope)
-				return
-			}
 
-			// when encoding, it could be missing
-			if len(nn) == 0 {
-				return
-			}
-
-			scopes[i] = nn[0]
+			// A scope created by this import is missing until it is encoded
+			found[key] = sn
+			scopes[i] = sn
 		}
 		return
 	}()
 	if err != nil {
 		err = errors.Wrap(err, "failed to decode node scopes")
 		return
+	}
+
+	return
+}
+
+// lookupScopeNamespace finds the namespace a scope names by any one of its
+// identifiers. An exported scope carries the source instance's ID next to the
+// slug, and only the slug exists on another instance.
+func (e StoreEncoder) lookupScopeNamespace(ctx context.Context, s store.Storer, scope envoyx.Scope) (out *envoyx.Node, err error) {
+	ids, hh := scope.Identifiers.Idents()
+
+	filters := make([]types.NamespaceFilter, 0, len(ids)+len(hh))
+	for _, i := range ids {
+		filters = append(filters, types.NamespaceFilter{NamespaceID: id.Strings(i)})
+	}
+	for _, h := range hh {
+		filters = append(filters, types.NamespaceFilter{Slug: h})
+	}
+
+	for _, f := range filters {
+		var nn envoyx.NodeSet
+		nn, err = e.decodeNamespace(ctx, s, f)
+		if err != nil {
+			return
+		}
+		if len(nn) > 1 {
+			return nil, fmt.Errorf("ambiguous scope %v: matches multiple resources", scope)
+		}
+		if len(nn) == 1 {
+			return nn[0], nil
+		}
 	}
 
 	return

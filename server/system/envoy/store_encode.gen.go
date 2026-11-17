@@ -193,6 +193,11 @@ func (e StoreEncoder) prepareApplication(ctx context.Context, p envoyx.EncodePar
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
 
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -359,6 +364,12 @@ func (e StoreEncoder) prepareApigwRoute(ctx context.Context, p envoyx.EncodePara
 			case envoyx.OnConflictReplace:
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.CreatedBy = existing.CreatedBy
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -565,6 +576,12 @@ func (e StoreEncoder) prepareApigwFilter(ctx context.Context, p envoyx.EncodePar
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
 
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.CreatedBy = existing.CreatedBy
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -769,6 +786,12 @@ func (e StoreEncoder) prepareAuthClient(ctx context.Context, p envoyx.EncodePara
 			case envoyx.OnConflictReplace:
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.CreatedBy = existing.CreatedBy
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -976,6 +999,12 @@ func (e StoreEncoder) prepareQueue(ctx context.Context, p envoyx.EncodeParams, s
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
 
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.CreatedBy = existing.CreatedBy
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -1181,6 +1210,12 @@ func (e StoreEncoder) prepareReport(ctx context.Context, p envoyx.EncodeParams, 
 			case envoyx.OnConflictReplace:
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.CreatedBy = existing.CreatedBy
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -1388,6 +1423,11 @@ func (e StoreEncoder) prepareRole(ctx context.Context, p envoyx.EncodeParams, s 
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
 
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -1593,6 +1633,11 @@ func (e StoreEncoder) prepareTemplate(ctx context.Context, p envoyx.EncodeParams
 			case envoyx.OnConflictReplace:
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -1800,6 +1845,11 @@ func (e StoreEncoder) prepareUser(ctx context.Context, p envoyx.EncodeParams, s 
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
 
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.ProjectID = existing.ProjectID
+				res.TenantID = existing.TenantID
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -2005,6 +2055,10 @@ func (e StoreEncoder) prepareDalConnection(ctx context.Context, p envoyx.EncodeP
 			case envoyx.OnConflictReplace:
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
+
+				// What the instance owns stays as it is
+				res.CreatedAt = existing.CreatedAt
+				res.CreatedBy = existing.CreatedBy
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one

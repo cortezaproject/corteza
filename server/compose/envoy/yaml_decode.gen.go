@@ -319,7 +319,14 @@ func (d *auxYamlDoc) unmarshalChartNode(dctx documentContext, n *yaml.Node, meta
 
 			break
 
-		case "id":
+		case "id", "chartid":
+			// Handle field alias
+			//
+			// @todo consider adding an is empty check before overwriting
+			err = y7s.DecodeScalar(n, "id", &r.ID)
+			if err != nil {
+				return err
+			}
 			// Handle identifiers
 			err = y7s.DecodeScalar(n, "id", &auxNodeValue)
 			if err != nil {
@@ -653,7 +660,14 @@ func (d *auxYamlDoc) unmarshalModuleNode(dctx documentContext, n *yaml.Node, met
 
 			break
 
-		case "id":
+		case "id", "moduleid":
+			// Handle field alias
+			//
+			// @todo consider adding an is empty check before overwriting
+			err = y7s.DecodeScalar(n, "id", &r.ID)
+			if err != nil {
+				return err
+			}
 			// Handle identifiers
 			err = y7s.DecodeScalar(n, "id", &auxNodeValue)
 			if err != nil {

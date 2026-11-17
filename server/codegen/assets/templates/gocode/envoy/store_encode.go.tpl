@@ -159,6 +159,13 @@ func (e StoreEncoder) prepare{{.expIdent}}(ctx context.Context, p envoyx.EncodeP
 				// Replace; simple ID change should do the trick
 				res.ID = existing.ID
 
+				// What the instance owns stays as it is
+				{{- range $k, $a := .model.attributes }}
+					{{- if or (eq $k "project_id") (eq $k "tenant_id") (eq $k "created_at") (eq $k "created_by") }}
+				res.{{ $a.expIdent }} = existing.{{ $a.expIdent }}
+					{{- end }}
+				{{- end }}
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -330,6 +337,11 @@ func (e StoreEncoder) matchup{{.expIdent}}s(ctx context.Context, s store.Storer,
 		return
 	}
 
+	{{- $nsAttr := "" }}
+	{{- if eq .component "compose" }}
+		{{- if eq .ident "namespace" }}{{ $nsAttr = "ID" }}{{ else if index .model.attributes "namespace_id" }}{{ $nsAttr = "NamespaceID" }}{{ end }}
+	{{- end }}
+
 	idMap := make(map[uint64]*types.{{.expIdent}}, len(aa))
 	strMap := make(map[string]*types.{{.expIdent}}, len(aa))
 
@@ -340,6 +352,9 @@ func (e StoreEncoder) matchup{{.expIdent}}s(ctx context.Context, s store.Storer,
 		{{- end -}}
 		{{- if eq .goType "uint64" -}}
 		idMap[a.{{.expIdent}}] = a
+		{{- else if $nsAttr -}}
+		// Handles are unique within a namespace only
+		strMap[fmt.Sprintf("%d/%s", a.{{$nsAttr}}, a.{{.expIdent}})] = a
 		{{- else -}}
 		strMap[a.{{.expIdent}}] = a
 		{{- end}}
@@ -355,18 +370,25 @@ func (e StoreEncoder) matchup{{.expIdent}}s(ctx context.Context, s store.Storer,
 			continue
 		}
 		{{ end }}
+		{{- if $nsAttr }}
+		scopeID := scope.Resource.GetID()
+		{{- end }}
 
 		for _, idf := range n.Identifiers.Slice {
 			if id, err := strconv.ParseUint(idf, 10, 64); err == nil {
 				aux, ok = idMap[id]
-				if ok {
+				if ok {{ if $nsAttr }}&& aux.{{$nsAttr}} == scopeID {{ end }}{
 					uu[i] = *aux
 					// When any identifier matches we can end it
 					break
 				}
 			}
 
+			{{ if $nsAttr -}}
+			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, idf)]
+			{{- else -}}
 			aux, ok = strMap[idf]
+			{{- end }}
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -422,29 +444,29 @@ func (e StoreEncoder) getScopeNodes(ctx context.Context, s store.Storer, nn envo
 	// Get all requested scopes
 	scopes = make(envoyx.NodeSet, len(nn))
 	{{ if eq .componentIdent "compose" }}
+	found := make(map[string]*envoyx.Node)
 	err = func() (err error) {
 		for i, n := range nn {
 			if n.Scope.ResourceType == "" {
 				continue
 			}
 
+			key := fmt.Sprint(n.Scope.Identifiers.Slice)
+			if sn, ok := found[key]; ok {
+				scopes[i] = sn
+				continue
+			}
+
 			// For now the scope can only point to namespace so this will do
-			var nn envoyx.NodeSet
-			nn, err = e.decodeNamespace(ctx, s, e.makeNamespaceFilter(nil, nil, envoyx.ResourceFilter{Identifiers: n.Scope.Identifiers}))
+			var sn *envoyx.Node
+			sn, err = e.lookupScopeNamespace(ctx, s, n.Scope)
 			if err != nil {
 				return
 			}
-			if len(nn) > 1 {
-				err = fmt.Errorf("ambiguous scope %v: matches multiple resources", n.Scope)
-				return
-			}
 
-			// when encoding, it could be missing
-			if len(nn) == 0 {
-				return
-			}
-
-			scopes[i] = nn[0]
+			// A scope created by this import is missing until it is encoded
+			found[key] = sn
+			scopes[i] = sn
 		}
 		return
 	}()
@@ -460,6 +482,37 @@ func (e StoreEncoder) getScopeNodes(ctx context.Context, s store.Storer, nn envo
 }
 
 {{ if eq .componentIdent "compose" }}
+// lookupScopeNamespace finds the namespace a scope names by any one of its
+// identifiers. An exported scope carries the source instance's ID next to the
+// slug, and only the slug exists on another instance.
+func (e StoreEncoder) lookupScopeNamespace(ctx context.Context, s store.Storer, scope envoyx.Scope) (out *envoyx.Node, err error) {
+	ids, hh := scope.Identifiers.Idents()
+
+	filters := make([]types.NamespaceFilter, 0, len(ids)+len(hh))
+	for _, i := range ids {
+		filters = append(filters, types.NamespaceFilter{NamespaceID: id.Strings(i)})
+	}
+	for _, h := range hh {
+		filters = append(filters, types.NamespaceFilter{Slug: h})
+	}
+
+	for _, f := range filters {
+		var nn envoyx.NodeSet
+		nn, err = e.decodeNamespace(ctx, s, f)
+		if err != nil {
+			return
+		}
+		if len(nn) > 1 {
+			return nil, fmt.Errorf("ambiguous scope %v: matches multiple resources", scope)
+		}
+		if len(nn) == 1 {
+			return nn[0], nil
+		}
+	}
+
+	return
+}
+
 func (e StoreEncoder) decodeNamespace(ctx context.Context, s store.Storer, f types.NamespaceFilter) (out envoyx.NodeSet, err error) {
 	// @todo this might need to be improved.
 	//       Currently, no resource is vast enough to pose a problem.

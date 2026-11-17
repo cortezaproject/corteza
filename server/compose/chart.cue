@@ -64,6 +64,7 @@ chart: {
 				envoy: {
 					yaml: {
 						identKeyEncode: "chartID"
+						identKeyAlias: ["chartid"]
 					}
 				}
 			}
