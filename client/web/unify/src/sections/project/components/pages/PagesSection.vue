@@ -37,7 +37,7 @@
       <div
         v-if="editable && !loading && !failed"
         class="flex items-center gap-2"
-        :class="{ 'border-t border-surface px-3 py-3 lg:px-5': paneToolbar }"
+        :class="{ 'border-t border-surface px-4 py-3': paneToolbar }"
         data-test-id="pg-toolbar"
       >
         <Button

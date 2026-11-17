@@ -8,8 +8,7 @@ const toolbar = () =>
   h(
     'div',
     {
-      class:
-        'flex flex-wrap items-center justify-between gap-3 px-3 py-3 lg:px-5 border-t border-surface',
+      class: 'flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-surface',
     },
     [
       h(Button, { label: 'New policy', icon: 'pi pi-plus', size: 'small' }),

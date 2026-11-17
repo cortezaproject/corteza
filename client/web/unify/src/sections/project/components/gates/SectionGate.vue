@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex items-center gap-x-3 gap-y-2 flex-wrap border-t border-surface px-3 py-2.5 lg:px-5"
+    class="flex items-center gap-x-3 gap-y-2 flex-wrap border-t border-surface px-4 py-3"
     :data-test-id="`section-gate-${gate.key}`"
     :data-state="gate.state"
   >

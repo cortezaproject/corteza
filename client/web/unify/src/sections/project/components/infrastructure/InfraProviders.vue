@@ -14,7 +14,7 @@
     <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
       <div
         class="flex items-center gap-2 empty:hidden"
-        :class="{ 'border-t border-surface px-3 py-3 lg:px-5': paneToolbar }"
+        :class="{ 'border-t border-surface px-4 py-3': paneToolbar }"
         data-test-id="ip-toolbar"
       >
         <Button

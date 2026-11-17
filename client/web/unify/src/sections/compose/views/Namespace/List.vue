@@ -25,7 +25,7 @@
         </template>
         <template #toolbar>
           <div
-            class="px-3 py-3 lg:px-5 flex flex-wrap items-center justify-between gap-3 border-t border-surface"
+            class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-t border-surface"
           >
             <div class="flex-1 min-w-0 flex items-center gap-2">
               <CRouterLinkButton
