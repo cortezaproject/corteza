@@ -1,0 +1,22 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  notFound: This conversation doesn't exist, or you aren't in it.
+  disabled: Messaging is turned off on this instance.
+  notAMember: Only the people in this conversation can read it or post to it.
+  notAnOwner: Only an owner of this room can rename it or change who is in it.
+  missingName: A room needs a name.
+  invalidKind: A conversation is either a room or a private conversation.
+  invalidPeople: A private conversation holds between 2 and 8 people, yourself included.
+  unknownPerson: One of these people doesn't exist or can't sign in.
+  privateIsFixed: The people in a private conversation can't be changed. Start a new conversation instead.
+  messageEmpty: A message needs some text or a file.
+  invalidTile: A room's icon and colour must be one of the preset icons and colours.
+  directHasNoTile: A private conversation shows its people and takes no icon.
+  messageNotFound: This message doesn't exist or was deleted.
+  notYourMessage: Only the person who wrote a message can edit or delete it.
+  invalidReaction: A reaction is a single emoji.
+  tooManyReactions: A message can hold at most 20 different emoji.
+  fileNotFound: This file doesn't exist, or you can't open it.
+  fileTooLarge: A file can be at most 25 MB.
+  fileEmpty: This file is empty.
+  tooManyFiles: A message can carry at most 10 files.
