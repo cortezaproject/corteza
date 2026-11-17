@@ -3,6 +3,7 @@ package envoy
 import (
 	"context"
 	"strconv"
+	"strings"
 
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/envoyx"
@@ -11,7 +12,8 @@ import (
 
 // Matchups for compose resources whose identity is narrower than their
 // namespace: a field is named within its module, a layout within its page,
-// and a record page without a handle is the one page of its module.
+// and a record page without a handle is the one page of its module. Handles
+// and field names compare whatever their case, as the unique indexes do.
 
 // matchupIndex loads a namespace's modules, fields, pages and layouts once
 type matchupIndex struct {
@@ -76,7 +78,7 @@ func (x *matchupIndex) namespaceLayouts(nsID uint64) (types.PageLayoutSet, error
 }
 
 func isIdentifier(idf string, id uint64, handle string) bool {
-	return (handle != "" && handle == idf) || strconv.FormatUint(id, 10) == idf
+	return (handle != "" && strings.EqualFold(handle, idf)) || strconv.FormatUint(id, 10) == idf
 }
 
 func findModuleByIdentifiers(mm types.ModuleSet, ii envoyx.Identifiers) *types.Module {
@@ -131,7 +133,7 @@ func (e StoreEncoder) matchupModuleFieldsCustom(ctx context.Context, s store.Sto
 	identifiers:
 		for _, idf := range n.Identifiers.Slice {
 			for _, f := range ff {
-				if strconv.FormatUint(f.ID, 10) == idf || (mod != nil && f.ModuleID == mod.ID && f.Name == idf) {
+				if strconv.FormatUint(f.ID, 10) == idf || (mod != nil && f.ModuleID == mod.ID && strings.EqualFold(f.Name, idf)) {
 					uu[i] = *f
 					break identifiers
 				}
@@ -226,7 +228,7 @@ func (e StoreEncoder) matchupPageLayoutsCustom(ctx context.Context, s store.Stor
 					match = l
 					break identifiers
 				}
-				if l.Handle == "" || l.Handle != idf {
+				if l.Handle == "" || !strings.EqualFold(l.Handle, idf) {
 					continue
 				}
 				if page != nil && l.PageID == page.ID {

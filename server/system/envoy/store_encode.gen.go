@@ -10,6 +10,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/expr"
@@ -198,6 +199,11 @@ func (e StoreEncoder) prepareApplication(ctx context.Context, p envoyx.EncodePar
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
 
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Name, existing.Name) {
+					res.Name = existing.Name
+				}
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -371,6 +377,8 @@ func (e StoreEncoder) prepareApigwRoute(ctx context.Context, p envoyx.EncodePara
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
 
+				// An identifier matched whatever its case keeps the stored spelling
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -504,7 +512,7 @@ func (e StoreEncoder) matchupApigwRoutes(ctx context.Context, s store.Storer, uu
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -581,6 +589,8 @@ func (e StoreEncoder) prepareApigwFilter(ctx context.Context, p envoyx.EncodePar
 				res.CreatedBy = existing.CreatedBy
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -715,7 +725,7 @@ func (e StoreEncoder) matchupApigwFilters(ctx context.Context, s store.Storer, u
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -792,6 +802,11 @@ func (e StoreEncoder) prepareAuthClient(ctx context.Context, p envoyx.EncodePara
 				res.CreatedBy = existing.CreatedBy
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -908,7 +923,8 @@ func (e StoreEncoder) matchupAuthClients(ctx context.Context, s store.Storer, uu
 	strMap := make(map[string]*types.AuthClient, len(aa))
 
 	for _, a := range aa {
-		strMap[a.Handle] = a
+		// Handles are unique whatever their case
+		strMap[strings.ToLower(a.Handle)] = a
 		idMap[a.ID] = a
 
 	}
@@ -927,7 +943,7 @@ func (e StoreEncoder) matchupAuthClients(ctx context.Context, s store.Storer, uu
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -1004,6 +1020,11 @@ func (e StoreEncoder) prepareQueue(ctx context.Context, p envoyx.EncodeParams, s
 				res.CreatedBy = existing.CreatedBy
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Queue, existing.Queue) {
+					res.Queue = existing.Queue
+				}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -1121,7 +1142,8 @@ func (e StoreEncoder) matchupQueues(ctx context.Context, s store.Storer, uu map[
 
 	for _, a := range aa {
 		idMap[a.ID] = a
-		strMap[a.Queue] = a
+		// Handles are unique whatever their case
+		strMap[strings.ToLower(a.Queue)] = a
 
 	}
 
@@ -1139,7 +1161,7 @@ func (e StoreEncoder) matchupQueues(ctx context.Context, s store.Storer, uu map[
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -1216,6 +1238,11 @@ func (e StoreEncoder) prepareReport(ctx context.Context, p envoyx.EncodeParams, 
 				res.CreatedBy = existing.CreatedBy
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -1332,7 +1359,8 @@ func (e StoreEncoder) matchupReports(ctx context.Context, s store.Storer, uu map
 	strMap := make(map[string]*types.Report, len(aa))
 
 	for _, a := range aa {
-		strMap[a.Handle] = a
+		// Handles are unique whatever their case
+		strMap[strings.ToLower(a.Handle)] = a
 		idMap[a.ID] = a
 
 	}
@@ -1351,7 +1379,7 @@ func (e StoreEncoder) matchupReports(ctx context.Context, s store.Storer, uu map
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -1427,6 +1455,11 @@ func (e StoreEncoder) prepareRole(ctx context.Context, p envoyx.EncodeParams, s 
 				res.CreatedAt = existing.CreatedAt
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -1543,7 +1576,8 @@ func (e StoreEncoder) matchupRoles(ctx context.Context, s store.Storer, uu map[i
 	strMap := make(map[string]*types.Role, len(aa))
 
 	for _, a := range aa {
-		strMap[a.Handle] = a
+		// Handles are unique whatever their case
+		strMap[strings.ToLower(a.Handle)] = a
 		idMap[a.ID] = a
 
 	}
@@ -1562,7 +1596,7 @@ func (e StoreEncoder) matchupRoles(ctx context.Context, s store.Storer, uu map[i
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -1638,6 +1672,11 @@ func (e StoreEncoder) prepareTemplate(ctx context.Context, p envoyx.EncodeParams
 				res.CreatedAt = existing.CreatedAt
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -1754,7 +1793,8 @@ func (e StoreEncoder) matchupTemplates(ctx context.Context, s store.Storer, uu m
 	strMap := make(map[string]*types.Template, len(aa))
 
 	for _, a := range aa {
-		strMap[a.Handle] = a
+		// Handles are unique whatever their case
+		strMap[strings.ToLower(a.Handle)] = a
 		idMap[a.ID] = a
 
 	}
@@ -1773,7 +1813,7 @@ func (e StoreEncoder) matchupTemplates(ctx context.Context, s store.Storer, uu m
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -1849,6 +1889,11 @@ func (e StoreEncoder) prepareUser(ctx context.Context, p envoyx.EncodeParams, s 
 				res.CreatedAt = existing.CreatedAt
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -1965,7 +2010,8 @@ func (e StoreEncoder) matchupUsers(ctx context.Context, s store.Storer, uu map[i
 	strMap := make(map[string]*types.User, len(aa))
 
 	for _, a := range aa {
-		strMap[a.Handle] = a
+		// Handles are unique whatever their case
+		strMap[strings.ToLower(a.Handle)] = a
 		idMap[a.ID] = a
 
 	}
@@ -1984,7 +2030,7 @@ func (e StoreEncoder) matchupUsers(ctx context.Context, s store.Storer, uu map[i
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -2059,6 +2105,11 @@ func (e StoreEncoder) prepareDalConnection(ctx context.Context, p envoyx.EncodeP
 				// What the instance owns stays as it is
 				res.CreatedAt = existing.CreatedAt
 				res.CreatedBy = existing.CreatedBy
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -2175,7 +2226,8 @@ func (e StoreEncoder) matchupDalConnections(ctx context.Context, s store.Storer,
 	strMap := make(map[string]*types.DalConnection, len(aa))
 
 	for _, a := range aa {
-		strMap[a.Handle] = a
+		// Handles are unique whatever their case
+		strMap[strings.ToLower(a.Handle)] = a
 		idMap[a.ID] = a
 
 	}
@@ -2194,7 +2246,7 @@ func (e StoreEncoder) matchupDalConnections(ctx context.Context, s store.Storer,
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it

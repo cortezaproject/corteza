@@ -10,6 +10,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/envoyx"
@@ -174,6 +175,11 @@ func (e StoreEncoder) prepareChart(ctx context.Context, p envoyx.EncodeParams, s
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
 
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -289,8 +295,8 @@ func (e StoreEncoder) matchupCharts(ctx context.Context, s store.Storer, uu map[
 	strMap := make(map[string]*types.Chart, len(aa))
 
 	for _, a := range aa {
-		// Handles are unique within a namespace only
-		strMap[fmt.Sprintf("%d/%s", a.NamespaceID, a.Handle)] = a
+		// Handles are unique within a namespace only, whatever their case
+		strMap[fmt.Sprintf("%d/%s", a.NamespaceID, strings.ToLower(a.Handle))] = a
 		idMap[a.ID] = a
 
 	}
@@ -316,7 +322,7 @@ func (e StoreEncoder) matchupCharts(ctx context.Context, s store.Storer, uu map[
 				}
 			}
 
-			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, idf)]
+			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, strings.ToLower(idf))]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -392,6 +398,11 @@ func (e StoreEncoder) prepareModule(ctx context.Context, p envoyx.EncodeParams, 
 				res.CreatedAt = existing.CreatedAt
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -525,8 +536,8 @@ func (e StoreEncoder) matchupModules(ctx context.Context, s store.Storer, uu map
 	strMap := make(map[string]*types.Module, len(aa))
 
 	for _, a := range aa {
-		// Handles are unique within a namespace only
-		strMap[fmt.Sprintf("%d/%s", a.NamespaceID, a.Handle)] = a
+		// Handles are unique within a namespace only, whatever their case
+		strMap[fmt.Sprintf("%d/%s", a.NamespaceID, strings.ToLower(a.Handle))] = a
 		idMap[a.ID] = a
 
 	}
@@ -552,7 +563,7 @@ func (e StoreEncoder) matchupModules(ctx context.Context, s store.Storer, uu map
 				}
 			}
 
-			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, idf)]
+			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, strings.ToLower(idf))]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -628,6 +639,11 @@ func (e StoreEncoder) prepareModuleField(ctx context.Context, p envoyx.EncodePar
 				res.CreatedAt = existing.CreatedAt
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Name, existing.Name) {
+					res.Name = existing.Name
+				}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -806,6 +822,11 @@ func (e StoreEncoder) prepareNamespace(ctx context.Context, p envoyx.EncodeParam
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
 
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Slug, existing.Slug) {
+					res.Slug = existing.Slug
+				}
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -940,8 +961,8 @@ func (e StoreEncoder) matchupNamespaces(ctx context.Context, s store.Storer, uu 
 
 	for _, a := range aa {
 		idMap[a.ID] = a
-		// Handles are unique within a namespace only
-		strMap[fmt.Sprintf("%d/%s", a.ID, a.Slug)] = a
+		// Handles are unique within a namespace only, whatever their case
+		strMap[fmt.Sprintf("%d/%s", a.ID, strings.ToLower(a.Slug))] = a
 
 	}
 
@@ -966,7 +987,7 @@ func (e StoreEncoder) matchupNamespaces(ctx context.Context, s store.Storer, uu 
 				}
 			}
 
-			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, idf)]
+			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, strings.ToLower(idf))]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -1042,6 +1063,11 @@ func (e StoreEncoder) preparePage(ctx context.Context, p envoyx.EncodeParams, s 
 				res.CreatedAt = existing.CreatedAt
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -1220,6 +1246,11 @@ func (e StoreEncoder) preparePageLayout(ctx context.Context, p envoyx.EncodePara
 				res.CreatedAt = existing.CreatedAt
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -1410,25 +1441,28 @@ func (e StoreEncoder) lookupScopeNamespace(ctx context.Context, s store.Storer, 
 	ids, hh := scope.Identifiers.Idents()
 
 	// the slug first: it names the namespace on every instance, while an ID
-	// only on the one that minted it
-	filters := make([]types.NamespaceFilter, 0, len(ids)+len(hh))
+	// only on the one that minted it. Slugs are unique whatever their case,
+	// so the slug is compared the same way.
 	for _, h := range hh {
-		filters = append(filters, types.NamespaceFilter{Slug: h})
-	}
-	for _, i := range ids {
-		filters = append(filters, types.NamespaceFilter{NamespaceID: id.Strings(i)})
-	}
-
-	for _, f := range filters {
 		var nn envoyx.NodeSet
-		nn, err = e.decodeNamespace(ctx, s, f)
+		nn, err = e.decodeNamespace(ctx, s, types.NamespaceFilter{Query: h})
 		if err != nil {
 			return
 		}
-		if len(nn) > 1 {
-			return nil, fmt.Errorf("ambiguous scope %v: matches multiple resources", scope)
+		for _, n := range nn {
+			if strings.EqualFold(n.Resource.(*types.Namespace).Slug, h) {
+				return n, nil
+			}
 		}
-		if len(nn) == 1 {
+	}
+
+	for _, i := range ids {
+		var nn envoyx.NodeSet
+		nn, err = e.decodeNamespace(ctx, s, types.NamespaceFilter{NamespaceID: id.Strings(i)})
+		if err != nil {
+			return
+		}
+		if len(nn) > 0 {
 			return nn[0], nil
 		}
 	}

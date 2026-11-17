@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/expr"
@@ -163,6 +164,15 @@ func (e StoreEncoder) prepare{{.expIdent}}(ctx context.Context, p envoyx.EncodeP
 				{{- range $k, $a := .model.attributes }}
 					{{- if or (eq $k "project_id") (eq $k "tenant_id") (eq $k "created_at") (eq $k "created_by") }}
 				res.{{ $a.expIdent }} = existing.{{ $a.expIdent }}
+					{{- end }}
+				{{- end }}
+
+				// An identifier matched whatever its case keeps the stored spelling
+				{{- range $k, $a := .model.attributes }}
+					{{- if and $a.envoy.identifier (eq $a.goType "string") }}
+				if strings.EqualFold(res.{{ $a.expIdent }}, existing.{{ $a.expIdent }}) {
+					res.{{ $a.expIdent }} = existing.{{ $a.expIdent }}
+				}
 					{{- end }}
 				{{- end }}
 
@@ -361,10 +371,11 @@ func (e StoreEncoder) matchup{{.expIdent}}s(ctx context.Context, s store.Storer,
 		{{- if eq .goType "uint64" -}}
 		idMap[a.{{.expIdent}}] = a
 		{{- else if $nsAttr -}}
-		// Handles are unique within a namespace only
-		strMap[fmt.Sprintf("%d/%s", a.{{$nsAttr}}, a.{{.expIdent}})] = a
+		// Handles are unique within a namespace only, whatever their case
+		strMap[fmt.Sprintf("%d/%s", a.{{$nsAttr}}, strings.ToLower(a.{{.expIdent}}))] = a
 		{{- else -}}
-		strMap[a.{{.expIdent}}] = a
+		// Handles are unique whatever their case
+		strMap[strings.ToLower(a.{{.expIdent}})] = a
 		{{- end}}
 	{{ end }}
 	}
@@ -393,9 +404,9 @@ func (e StoreEncoder) matchup{{.expIdent}}s(ctx context.Context, s store.Storer,
 			}
 
 			{{ if $nsAttr -}}
-			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, idf)]
+			aux, ok = strMap[fmt.Sprintf("%d/%s", scopeID, strings.ToLower(idf))]
 			{{- else -}}
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			{{- end }}
 			if ok {
 				uu[i] = *aux
@@ -497,25 +508,28 @@ func (e StoreEncoder) lookupScopeNamespace(ctx context.Context, s store.Storer, 
 	ids, hh := scope.Identifiers.Idents()
 
 	// the slug first: it names the namespace on every instance, while an ID
-	// only on the one that minted it
-	filters := make([]types.NamespaceFilter, 0, len(ids)+len(hh))
+	// only on the one that minted it. Slugs are unique whatever their case,
+	// so the slug is compared the same way.
 	for _, h := range hh {
-		filters = append(filters, types.NamespaceFilter{Slug: h})
-	}
-	for _, i := range ids {
-		filters = append(filters, types.NamespaceFilter{NamespaceID: id.Strings(i)})
-	}
-
-	for _, f := range filters {
 		var nn envoyx.NodeSet
-		nn, err = e.decodeNamespace(ctx, s, f)
+		nn, err = e.decodeNamespace(ctx, s, types.NamespaceFilter{Query: h})
 		if err != nil {
 			return
 		}
-		if len(nn) > 1 {
-			return nil, fmt.Errorf("ambiguous scope %v: matches multiple resources", scope)
+		for _, n := range nn {
+			if strings.EqualFold(n.Resource.(*types.Namespace).Slug, h) {
+				return n, nil
+			}
 		}
-		if len(nn) == 1 {
+	}
+
+	for _, i := range ids {
+		var nn envoyx.NodeSet
+		nn, err = e.decodeNamespace(ctx, s, types.NamespaceFilter{NamespaceID: id.Strings(i)})
+		if err != nil {
+			return
+		}
+		if len(nn) > 0 {
 			return nn[0], nil
 		}
 	}

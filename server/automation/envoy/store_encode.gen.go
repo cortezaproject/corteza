@@ -10,6 +10,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/envoyx"
@@ -156,6 +157,11 @@ func (e StoreEncoder) prepareWorkflow(ctx context.Context, p envoyx.EncodeParams
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
 
+				// An identifier matched whatever its case keeps the stored spelling
+				if strings.EqualFold(res.Handle, existing.Handle) {
+					res.Handle = existing.Handle
+				}
+
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
 				res = &existing
@@ -277,7 +283,8 @@ func (e StoreEncoder) matchupWorkflows(ctx context.Context, s store.Storer, uu m
 	strMap := make(map[string]*types.Workflow, len(aa))
 
 	for _, a := range aa {
-		strMap[a.Handle] = a
+		// Handles are unique whatever their case
+		strMap[strings.ToLower(a.Handle)] = a
 		idMap[a.ID] = a
 
 	}
@@ -296,7 +303,7 @@ func (e StoreEncoder) matchupWorkflows(ctx context.Context, s store.Storer, uu m
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
@@ -373,6 +380,8 @@ func (e StoreEncoder) prepareTrigger(ctx context.Context, p envoyx.EncodeParams,
 				res.CreatedBy = existing.CreatedBy
 				res.ProjectID = existing.ProjectID
 				res.TenantID = existing.TenantID
+
+				// An identifier matched whatever its case keeps the stored spelling
 
 			case envoyx.OnConflictSkip:
 				// Replace the node's resource with the fetched one
@@ -513,7 +522,7 @@ func (e StoreEncoder) matchupTriggers(ctx context.Context, s store.Storer, uu ma
 				}
 			}
 
-			aux, ok = strMap[idf]
+			aux, ok = strMap[strings.ToLower(idf)]
 			if ok {
 				uu[i] = *aux
 				// When any identifier matches we can end it
