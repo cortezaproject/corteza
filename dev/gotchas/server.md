@@ -151,6 +151,14 @@ Opening `/workflow/:id/edit` needs the application's `read` and `access`, `appli
 
 Outside compose, `getScopeNodes` is a stub, so a scoped decode reads every row, and `matchup<X>` matches identifiers against every project. `schema.ProjectRefField` is a plain ID that envoy never repoints. Narrow a non-compose decode with explicit `ResourceFilter.Identifiers`. `envoyx.Identifiers` drops `""`, `0` and `"0"`, so an "only these IDs" filter with a bad ID selects everything; carry such filters as `[]uint64`. Envoy YAML cannot build working pages (block refs never resolve — use `pagebuild.py`) or configure auth clients fully (use REST). CLI `import` bypasses the running server's DAL registry until models re-register, and CSV sources import only when the fixture directory is passed.
 
+### Promoting between instances: what matches, what travels
+
+- **Matching**: a compose node finds its namespace by slug first, then by ID. Modules, charts and pages match within that namespace only, fields within their module, and layouts within their page. A matched resource keeps the target's project, tenant and creation stamp. The YAML export writes the module and chart IDs as `moduleID:`/`chartID:`, which the decoder accepts as aliases of `id:`.
+- **Workflows**: the dep graph cannot link an unscoped workflow to a scoped module, so step-argument and trigger-constraint references never resolve there. On export (`automation/envoy/portable_refs.go`) module and namespace IDs become handles. On import, `resolve<Workflow|Trigger>Refs` (the `envoy.store.refResolver` flag) looks each one up in the import, then in the store, and errors unless `allowUnresolved` is set.
+- **Transactions**: `system/commands.ImportNodes` saves in one `store.Tx`. The SQLite test store has `TxRetryLimit: -1`, so it runs without a transaction; only Postgres proves a rollback.
+- **Live checks**: a worktree's database is a copy of the primary, so importing a primary export there is a same-instance re-import. To simulate another instance, rename the slug and strip the IDs to seed a "production" copy, then import the renamed bundle with its IDs into it.
+- **Running the binary**: `go build ./cmd/human` runs only with `ENVIRONMENT=dev`; without it the locale setup fails.
+
 ### IDs past 2^53 in JSON
 
 @Human IDs exceed 2^53, so any decode into `any` or JavaScript rounds them; `rejectUnsafeNumbers` (`pkg/mcpkit/unsafe_numbers.go`) refuses such numbers in tool arguments. `,string` has no effect on a slice — use `id.Uint64s` — and cannot be added to a struct already stored as JSON (shadow `MarshalJSON`, as `pkg/wfexec/frame_json.go`). Decode untyped JSON with `UseNumber`.
