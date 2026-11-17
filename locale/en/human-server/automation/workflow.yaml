@@ -16,6 +16,7 @@ errors:
   notAllowedToSetRunAs: not allowed to run this workflow as the selected user
   notAllowedToUndelete: not allowed to undelete this workflow
   notAllowedToUpdate: not allowed to update this workflow
+  notExecutable: workflow is disabled or deleted and cannot run
   notFound: workflow not found
   staleData: workflow was modified by someone else or by a workflow after you've opened it. Please refresh to see the latest updated version
   unknownWorkflowStep: unknown workflow step
