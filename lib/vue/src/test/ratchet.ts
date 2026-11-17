@@ -17,6 +17,8 @@ export interface Rule {
   wrappers?: string[]
   /** File kinds the rule reads; templates only (`.vue`) by default. */
   exts?: string[]
+  /** Files the rule does not read, by name. */
+  skip?: RegExp
 }
 
 /** Per rule id, per file, the number of offences tolerated. */
@@ -106,6 +108,7 @@ export function offences(sources: Source[], rule: Rule): Record<string, number[]
   for (const s of sources) {
     if (!exts.some(e => s.name.endsWith(e))) continue
     if (rule.wrappers?.some(w => s.name === w || s.name.endsWith(`/${w}`))) continue
+    if (rule.skip?.test(s.name)) continue
     const lines = rule.find(s.text)
     if (lines.length) found[s.name] = lines
   }

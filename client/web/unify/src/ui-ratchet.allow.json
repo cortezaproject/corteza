@@ -69,5 +69,23 @@
     "sections/workflow/components/WorkflowEditor.vue": 1
   },
   "text-roles": {},
-  "select": {}
+  "select": {},
+  "kind-tile": {
+    "sections/admin/views/system/Application/List.vue": 1,
+    "sections/admin/views/system/Connection/ConnectorCapabilities.vue": 2,
+    "sections/admin/views/system/DataSource/List.vue": 1,
+    "sections/admin/views/system/Queue/List.vue": 1,
+    "sections/admin/views/system/User/List.vue": 1,
+    "sections/project/components/approvals/ApprovalPanel.vue": 1,
+    "sections/project/components/approvals/ApprovalsInbox.vue": 2,
+    "sections/project/components/connections/ConnectorSetup.vue": 1,
+    "sections/project/components/dataLayer/ModulePanel.vue": 2,
+    "sections/project/components/dataLayer/RelationChip.vue": 1,
+    "sections/project/config/stages.js": 5
+  },
+  "concern-hue": {
+    "sections/project/companion/flows/roles.js": 1,
+    "sections/project/config/stages.js": 2,
+    "sections/taq/config/categories.js": 2
+  }
 }

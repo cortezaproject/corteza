@@ -1,4 +1,5 @@
 import { classOrStyle, classToken, pattern, tag, type Rule } from './ratchet'
+import { RESOURCE_KINDS } from '../utils/resourceKinds'
 
 // The UI ratchet's rules, shared by the lib/vue and webapp sweeps. Each bans
 // something a lib block or a written convention already replaces.
@@ -17,6 +18,31 @@ const PHYSICAL_CLASS =
   /-?(?:m[lr]|p[lr]|scroll-[mp][lr])-.+|-?(?:left|right)-(?!1\/2$)(?:[\d[].*|auto|full|px)|border-[lr](?:-.+)?|rounded-(?:[lr]|[tb][lr])(?:-.+)?|(?:text|float|clear)-(?:left|right)|-?(?:space|divide)-x(?:-.+)?/
 const PHYSICAL_CSS =
   /(?<![\w-])(?:(?:margin|padding|border|scroll-margin|scroll-padding)-(?:left|right)(?:-[a-z]+)?|left|right|border-(?:top|bottom)-(?:left|right)-radius)\s*:(?!\s*50%)|(?<![\w-])(?:text-align|float|clear)\s*:\s*(?:left|right)\b/
+
+// Every resource kind's glyph, as `pi-<name>` not part of a longer name.
+const GLYPH = `pi-(?:${Object.values(RESOURCE_KINDS)
+  .map(k => k.icon.replace(/^pi pi-/, ''))
+  .sort((a, b) => b.length - a.length)
+  .join('|')})(?![\\w-])`
+
+// The components that draw a thing's tile: a glyph on a hue.
+const TILES = 'CIconTile|CPageHeader|CPanel|CEntityLabel|CEntityTag|CCard|CTypeChip|PaneHeader'
+
+const lineOf = (text: string, idx: number) => text.slice(0, idx).split('\n').length
+
+// A kind's glyph drawn as a tile by hand: a tile component given it as a
+// literal `icon`, or an object holding it as `icon` beside a `hue` or `tint`.
+function kindTile(text: string): number[] {
+  const lines = new Set<number>()
+  const tag = new RegExp(`<(?:${TILES})(?=[\\s/>])[^>]*?\\sicon="pi ${GLYPH}`, 'g')
+  for (const m of text.matchAll(tag)) lines.add(lineOf(text, m.index! + m[0].lastIndexOf('icon=')))
+  const icon = new RegExp(`icon: ['\`]pi ${GLYPH}`, 'g')
+  for (const m of text.matchAll(icon)) {
+    const around = text.slice(Math.max(0, m.index! - 120), m.index! + 160)
+    if (/\b(?:hue|tint):/.test(around)) lines.add(lineOf(text, m.index!))
+  }
+  return [...lines].sort((x, y) => x - y)
+}
 
 export const UI_RULES: Rule[] = [
   {
@@ -199,5 +225,23 @@ export const UI_RULES: Rule[] = [
     use: 'CDialog, with a title and a size',
     find: tag('Dialog'),
     wrappers: ['dialog/CDialog.vue'],
+  },
+  {
+    id: 'kind-tile',
+    what: "resource kind's tile drawn by hand",
+    use: 'resourceKind(type) for its icon and hue (resourceKinds.ts), or a glyph no kind owns',
+    find: kindTile,
+    exts: ['.vue', '.ts', '.js'],
+    wrappers: ['utils/resourceKinds.ts'],
+    skip: /\.gallery\.ts$/,
+  },
+  {
+    id: 'concern-hue',
+    what: 'concern hue picked by hand',
+    use: 'resourceKind(type).hue; CONCERN_HUES colours only a heading or what is no resource kind',
+    find: pattern(/CONCERN_HUES\[|CONCERN_HUES\.[a-z]/),
+    exts: ['.vue', '.ts', '.js'],
+    wrappers: ['utils/resourceKinds.ts', 'utils/hues.ts'],
+    skip: /\.gallery\.ts$/,
   },
 ]

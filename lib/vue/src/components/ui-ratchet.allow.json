@@ -50,5 +50,9 @@
     "components/prompts/kinds/CPromptComposeRecordPicker.vue": 1,
     "components/prompts/kinds/CPromptOptions.vue": 2,
     "components/resource-list/CResourceStatusFilter.vue": 1
-  }
+  },
+  "kind-tile": {
+    "components/toast/CToastStack.vue": 1
+  },
+  "concern-hue": {}
 }
