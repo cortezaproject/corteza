@@ -168,14 +168,12 @@ func (e StoreEncoder) prepare(ctx context.Context, p envoyx.EncodeParams, s stor
 
 func (e StoreEncoder) encodeModuleExtend(ctx context.Context, p envoyx.EncodeParams, s store.Storer, n *envoyx.Node, nested envoyx.NodeSet, tree envoyx.Traverser) (err error) {
 
-	// Push fields under mod
+	// The model holds every field the module has here: the imported ones,
+	// already saved, and any this instance has that the import does not carry
 	mod := n.Resource.(*types.Module)
-	for _, n := range nested {
-		if n.ResourceType != types.ModuleFieldResourceType {
-			continue
-		}
-
-		mod.Fields = append(mod.Fields, n.Resource.(*types.ModuleField))
+	mod.Fields, _, err = store.SearchComposeModuleFields(ctx, s, types.ModuleFieldFilter{ModuleID: []uint64{mod.ID}})
+	if err != nil {
+		return
 	}
 
 	// Register to DAL
