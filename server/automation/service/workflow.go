@@ -439,10 +439,10 @@ func (svc *workflow) onUpdate(ctx context.Context, s store.Storer, upd, res *typ
 
 	svc.updateCache(res, g)
 
-	if len(res.Issues) == 0 {
-		if err = svc.services.triggers.registerWorkflows(ctx, res); err != nil {
-			return err
-		}
+	// takes the old triggers off and registers them again only for an
+	// enabled, undeleted workflow without issues
+	if err = svc.services.triggers.registerWorkflows(ctx, res); err != nil {
+		return err
 	}
 
 	if changed || !reflect.DeepEqual(priorIssues, res.Issues) {
@@ -479,6 +479,10 @@ func (svc *workflow) onDelete(ctx context.Context, s store.Storer, res *types.Wo
 	}
 	svc.updateCache(res, g)
 
+	if err = svc.services.triggers.registerWorkflows(ctx, res); err != nil {
+		return err
+	}
+
 	return store.UpdateAutomationWorkflow(ctx, s, res)
 }
 
@@ -501,10 +505,10 @@ func (svc *workflow) onUndelete(ctx context.Context, s store.Storer, res *types.
 	}
 	svc.updateCache(res, g)
 
-	if len(res.Issues) == 0 {
-		if err = svc.services.triggers.registerWorkflows(ctx, res); err != nil {
-			return err
-		}
+	// takes the old triggers off and registers them again only for an
+	// enabled, undeleted workflow without issues
+	if err = svc.services.triggers.registerWorkflows(ctx, res); err != nil {
+		return err
 	}
 
 	return store.UpdateAutomationWorkflow(ctx, s, res)
