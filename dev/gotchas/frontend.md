@@ -305,3 +305,7 @@ level; set inside `views.dayGridMonth` it is ignored.
 ### A list sorted by a column the server cannot sort fails whole
 
 The REST list of a resource refuses a `sort` naming anything its model does not mark sortable (`could not generate order expression for KnowledgeBase: invalid column name: title`) and returns no rows, and a picker that swallows the error shows an empty list. `CInputKnowledgeBase` asked for `title ASC` and so never showed an agent's topics. Sort a short list in the browser, or make the column sortable in its `.cue` model; and sync a picker's selection from its `modelValue` with `immediate`, so a failed list does not hide what is already chosen.
+
+### A file fetched as a blob comes back as one even when refused
+
+The API answers a refusal with HTTP 200 and an `{"error":…}` body, so `api().get(url, { responseType: 'blob' })` resolves with a Blob holding that JSON, and an `<img>` given its object URL just shows nothing. Check the Blob's `type` for `json` before using it, as `useChatStore`'s `fetchFile` does. Give the Blob a type of your own choosing as well (`safeFileType`): an object URL of an HTML or SVG file opened in a tab runs in the webapp's origin.
