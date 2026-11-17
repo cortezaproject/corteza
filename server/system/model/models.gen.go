@@ -1517,6 +1517,77 @@ var ChatMessage = &dal.Model{
 	},
 }
 
+var ChatReaction = &dal.Model{
+	Ident:        "chat_reactions",
+	ResourceType: types.ChatReactionResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "MessageID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "rel_message"},
+		},
+
+		&dal.Attribute{
+			Ident: "RoomID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "rel_room"},
+		},
+
+		&dal.Attribute{
+			Ident: "UserID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "rel_user"},
+		},
+
+		&dal.Attribute{
+			Ident: "Emoji",
+			Type:  &dal.TypeText{Length: 32},
+			Store: &dal.CodecAlias{Ident: "emoji"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "chat_reactions_message",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "MessageID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "MessageID",
+				},
+
+				{
+					AttributeIdent: "UserID",
+				},
+
+				{
+					AttributeIdent: "Emoji",
+				},
+			},
+		},
+	},
+}
+
 var ChatRoom = &dal.Model{
 	Ident:        "chat_rooms",
 	ResourceType: types.ChatRoomResourceType,
@@ -9292,6 +9363,7 @@ func init() {
 		AuthSession,
 		ChatMember,
 		ChatMessage,
+		ChatReaction,
 		ChatRoom,
 		Chatbot,
 		ChatbotSession,

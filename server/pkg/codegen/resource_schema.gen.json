@@ -1717,6 +1717,13 @@
   "deletedAt": "time.Time",
   "createdBy": "uint64"
 } },
+  { "chat-reaction": {
+  "messageID": "uint64",
+  "roomID": "uint64",
+  "userID": "uint64",
+  "emoji": "string",
+  "createdAt": "time.Time"
+} },
   { "project-submission": {
   "submissionID": "uint64",
   "tenantID": "uint64",

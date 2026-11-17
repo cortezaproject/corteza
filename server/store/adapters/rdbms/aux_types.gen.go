@@ -375,6 +375,15 @@ type (
 		CreatedBy uint64                     `db:"created_by"`
 	}
 
+	// auxChatReaction is an auxiliary structure used for transporting to/from RDBMS store
+	auxChatReaction struct {
+		MessageID uint64    `db:"message_id"`
+		RoomID    uint64    `db:"room_id"`
+		UserID    uint64    `db:"user_id"`
+		Emoji     string    `db:"emoji"`
+		CreatedAt time.Time `db:"created_at"`
+	}
+
 	// auxChatRoom is an auxiliary structure used for transporting to/from RDBMS store
 	auxChatRoom struct {
 		ID            uint64                  `db:"id"`
@@ -2852,6 +2861,44 @@ func (aux *auxChatMessage) scan(row scanner) error {
 		&aux.UpdatedAt,
 		&aux.DeletedAt,
 		&aux.CreatedBy,
+	)
+}
+
+// encodes ChatReaction to auxChatReaction
+//
+// This function is auto-generated
+func (aux *auxChatReaction) encode(res *systemType.ChatReaction) (_ error) {
+	aux.MessageID = res.MessageID
+	aux.RoomID = res.RoomID
+	aux.UserID = res.UserID
+	aux.Emoji = res.Emoji
+	aux.CreatedAt = res.CreatedAt
+	return
+}
+
+// decodes ChatReaction from auxChatReaction
+//
+// This function is auto-generated
+func (aux auxChatReaction) decode() (res *systemType.ChatReaction, _ error) {
+	res = new(systemType.ChatReaction)
+	res.MessageID = aux.MessageID
+	res.RoomID = aux.RoomID
+	res.UserID = aux.UserID
+	res.Emoji = aux.Emoji
+	res.CreatedAt = aux.CreatedAt
+	return
+}
+
+// scans row and fills auxChatReaction fields
+//
+// This function is auto-generated
+func (aux *auxChatReaction) scan(row scanner) error {
+	return row.Scan(
+		&aux.MessageID,
+		&aux.RoomID,
+		&aux.UserID,
+		&aux.Emoji,
+		&aux.CreatedAt,
 	)
 }
 

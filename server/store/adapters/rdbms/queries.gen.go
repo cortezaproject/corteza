@@ -2418,6 +2418,92 @@ var (
 		}
 	}
 
+	// chatReactionTable represents chatReactions store table
+	//
+	// This value is auto-generated
+	chatReactionTable = goqu.T("chat_reactions")
+
+	// chatReactionSelectQuery assembles select query for fetching chatReactions
+	//
+	// This function is auto-generated
+	chatReactionSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"rel_message",
+			"rel_room",
+			"rel_user",
+			"emoji",
+			"created_at",
+		).From(chatReactionTable)
+	}
+
+	// chatReactionInsertQuery assembles query inserting chatReactions
+	//
+	// This function is auto-generated
+	chatReactionInsertQuery = func(d goqu.DialectWrapper, res *systemType.ChatReaction) *goqu.InsertDataset {
+		return d.Insert(chatReactionTable).
+			Rows(goqu.Record{
+				"rel_message": res.MessageID,
+				"rel_room":    res.RoomID,
+				"rel_user":    res.UserID,
+				"emoji":       res.Emoji,
+				"created_at":  res.CreatedAt,
+			})
+	}
+
+	// chatReactionUpsertQuery assembles (insert+on-conflict) query for replacing chatReactions
+	//
+	// This function is auto-generated
+	chatReactionUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ChatReaction) *goqu.InsertDataset {
+		var target = `,rel_message,rel_user,emoji`
+
+		return chatReactionInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_room":   res.RoomID,
+						"created_at": res.CreatedAt,
+					},
+				),
+			)
+	}
+
+	// chatReactionUpdateQuery assembles query for updating chatReactions
+	//
+	// This function is auto-generated
+	chatReactionUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ChatReaction) *goqu.UpdateDataset {
+		return d.Update(chatReactionTable).
+			Set(goqu.Record{
+				"rel_room":   res.RoomID,
+				"created_at": res.CreatedAt,
+			}).
+			Where(chatReactionPrimaryKeys(res))
+	}
+
+	// chatReactionDeleteQuery assembles delete query for removing chatReactions
+	//
+	// This function is auto-generated
+	chatReactionDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(chatReactionTable).Where(ee...)
+	}
+
+	// chatReactionDeleteQuery assembles delete query for removing chatReactions
+	//
+	// This function is auto-generated
+	chatReactionTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(chatReactionTable)
+	}
+
+	// chatReactionPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	chatReactionPrimaryKeys = func(res *systemType.ChatReaction) goqu.Ex {
+		return goqu.Ex{
+			"rel_message": res.MessageID,
+			"rel_user":    res.UserID,
+			"emoji":       res.Emoji,
+		}
+	}
+
 	// chatRoomTable represents chatRooms store table
 	//
 	// This value is auto-generated

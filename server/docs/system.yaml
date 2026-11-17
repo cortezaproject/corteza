@@ -3453,6 +3453,83 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/chat/rooms/{roomID}/messages/{messageID}/reactions:
+        delete:
+            operationId: chat.reactionRemove
+            summary: Take the caller's emoji off a message
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: messageID
+                  in: path
+                  required: true
+                  description: Message ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: emoji
+                  in: query
+                  required: true
+                  description: One emoji
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: chat.reactionAdd
+            summary: Put an emoji on a message; once per person and emoji
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: messageID
+                  in: path
+                  required: true
+                  description: Message ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                emoji:
+                                    type: string
+                                    description: One emoji
+                            required:
+                                - emoji
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/chat/rooms/{roomID}/read:
         post:
             operationId: chat.read

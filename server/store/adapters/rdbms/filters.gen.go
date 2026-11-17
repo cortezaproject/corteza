@@ -87,6 +87,9 @@ type (
 		// optional chatMessage filter function called after the generated function
 		ChatMessage func(*Store, systemType.ChatMessageFilter) ([]goqu.Expression, systemType.ChatMessageFilter, error)
 
+		// optional chatReaction filter function called after the generated function
+		ChatReaction func(*Store, systemType.ChatReactionFilter) ([]goqu.Expression, systemType.ChatReactionFilter, error)
+
 		// optional chatRoom filter function called after the generated function
 		ChatRoom func(*Store, systemType.ChatRoomFilter) ([]goqu.Expression, systemType.ChatRoomFilter, error)
 
@@ -943,6 +946,22 @@ func ChatMessageFilter(d drivers.Dialect, f systemType.ChatMessageFilter) (ee []
 
 	if f.RoomID > 0 {
 		ee = append(ee, goqu.C("rel_room").Eq(f.RoomID))
+	}
+
+	return ee, f, err
+}
+
+// ChatReactionFilter returns logical expressions
+//
+// This function is called from Store.QueryChatReactions() and can be extended
+// by setting Store.Filters.ChatReaction. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ChatReactionFilter(d drivers.Dialect, f systemType.ChatReactionFilter) (ee []goqu.Expression, _ systemType.ChatReactionFilter, err error) {
+
+	if len(f.MessageID) > 0 {
+		ee = append(ee, goqu.C("rel_message").In(f.MessageID))
 	}
 
 	return ee, f, err

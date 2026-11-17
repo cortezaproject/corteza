@@ -71,6 +71,7 @@ const (
 	ChatRoomResourceType                    = "corteza::system:chat-room"
 	ChatMemberResourceType                  = "corteza::system:chat-member"
 	ChatMessageResourceType                 = "corteza::system:chat-message"
+	ChatReactionResourceType                = "corteza::system:chat-reaction"
 	ProjectSubmissionResourceType           = "corteza::system:project-submission"
 	ProjectPrivacyNoticeResourceType        = "corteza::system:project-privacy-notice"
 	ProjectEndUserResourceType              = "corteza::system:project-end-user"

@@ -30,6 +30,8 @@ const (
 	chatEventChanged = "chatMessageChanged"
 	chatEventRoom    = "chatRoom"
 	chatEventRead    = "chatRead"
+	// A message's emoji, all of them, after one was put on or taken off.
+	chatEventReactions = "chatReactions"
 )
 
 // chat is messaging between people: rooms and private conversations. Being in
@@ -378,7 +380,7 @@ func (svc *chat) RemoveMember(ctx context.Context, roomID, userID uint64) error 
 }
 
 // Messages is one page of a room's messages, newest first, to its people.
-func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) (types.ChatMessageSet, types.ChatMessageFilter, error) {
+func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) ([]*types.ChatMessageView, types.ChatMessageFilter, error) {
 	me, err := svc.caller(ctx, scope.CapRead)
 	if err != nil {
 		return nil, f, err
@@ -402,10 +404,29 @@ func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) (types
 	if err != nil {
 		return nil, f, err
 	}
-	if set == nil {
-		set = types.ChatMessageSet{}
+
+	out := make([]*types.ChatMessageView, len(set))
+	ids := make([]uint64, len(set))
+	for i, m := range set {
+		out[i] = &types.ChatMessageView{ChatMessage: m, Reactions: []*types.ChatReactionGroup{}}
+		ids[i] = m.ID
 	}
-	return set, f, nil
+	if len(ids) == 0 {
+		return out, f, nil
+	}
+
+	rr, _, err := store.SearchChatReactions(ctx, svc.store, types.ChatReactionFilter{MessageID: ids})
+	if err != nil {
+		return nil, f, err
+	}
+	byMessage := map[uint64]types.ChatReactionSet{}
+	for _, r := range rr {
+		byMessage[r.MessageID] = append(byMessage[r.MessageID], r)
+	}
+	for _, v := range out {
+		v.Reactions = byMessage[v.ID].Groups()
+	}
+	return out, f, nil
 }
 
 // Post adds a message to a room; anyone in it may. The message takes the
@@ -520,7 +541,12 @@ func (svc *chat) Delete(ctx context.Context, roomID, messageID uint64) (res *typ
 		res.Body = ""
 		res.Meta = types.ChatMessageMeta{}
 		res.DeletedAt = now()
-		return store.UpdateChatMessage(ctx, svc.store, res)
+		return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
+			if err := store.UpdateChatMessage(ctx, s, res); err != nil {
+				return err
+			}
+			return store.DeleteChatReactionsByMessageID(ctx, s, res.ID)
+		})
 	}()
 	if err = svc.recordAction(ctx, aProps, ChatActionDeleteMessage, err); err != nil {
 		return nil, err
@@ -567,6 +593,136 @@ func (svc *chat) tellChanged(m *types.ChatMessage, people types.ChatMemberSet) {
 	svc.send(chatEventChanged, map[string]any{
 		"roomID":  strconv.FormatUint(m.RoomID, 10),
 		"message": m,
+	}, chatUserIDs(people)...)
+}
+
+// React puts one emoji on a message in a room the caller is in, once per
+// person and emoji; a message holds at most ChatMaxReactionEmoji different
+// ones. Reacting again with the same emoji changes nothing. The room's people
+// hear of it; nobody's unread count moves.
+func (svc *chat) React(ctx context.Context, roomID, messageID uint64, emoji string) (res []*types.ChatReactionGroup, err error) {
+	var (
+		aProps = &chatActionProps{}
+		people types.ChatMemberSet
+	)
+
+	err = func() error {
+		var (
+			me uint64
+			m  *types.ChatMessage
+		)
+		if me, m, people, err = svc.reactable(ctx, roomID, messageID, emoji, aProps); err != nil {
+			return err
+		}
+
+		return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
+			rr, _, err := store.SearchChatReactions(ctx, s, types.ChatReactionFilter{MessageID: []uint64{m.ID}})
+			if err != nil {
+				return err
+			}
+			emojis := map[string]bool{}
+			for _, r := range rr {
+				if r.UserID == me && r.Emoji == emoji {
+					res = rr.Groups()
+					return nil
+				}
+				emojis[r.Emoji] = true
+			}
+			if !emojis[emoji] && len(emojis) >= types.ChatMaxReactionEmoji {
+				return ChatErrTooManyReactions()
+			}
+
+			r := &types.ChatReaction{MessageID: m.ID, RoomID: m.RoomID, UserID: me, Emoji: emoji, CreatedAt: *now()}
+			if err = store.CreateChatReaction(ctx, s, r); err != nil {
+				return err
+			}
+			res = append(rr, r).Groups()
+			return nil
+		})
+	}()
+	if err = svc.recordAction(ctx, aProps, ChatActionReact, err); err != nil {
+		return nil, err
+	}
+
+	svc.tellReactions(roomID, messageID, res, people)
+	return res, nil
+}
+
+// Unreact takes the caller's emoji off a message; taking off one that is not
+// there changes nothing.
+func (svc *chat) Unreact(ctx context.Context, roomID, messageID uint64, emoji string) (res []*types.ChatReactionGroup, err error) {
+	var (
+		aProps = &chatActionProps{}
+		people types.ChatMemberSet
+	)
+
+	err = func() error {
+		var (
+			me uint64
+			m  *types.ChatMessage
+		)
+		if me, m, people, err = svc.reactable(ctx, roomID, messageID, emoji, aProps); err != nil {
+			return err
+		}
+		if err = store.DeleteChatReactionByMessageIDUserIDEmoji(ctx, svc.store, m.ID, me, emoji); err != nil {
+			return err
+		}
+		rr, _, err := store.SearchChatReactions(ctx, svc.store, types.ChatReactionFilter{MessageID: []uint64{m.ID}})
+		if err != nil {
+			return err
+		}
+		res = rr.Groups()
+		return nil
+	}()
+	if err = svc.recordAction(ctx, aProps, ChatActionUnreact, err); err != nil {
+		return nil, err
+	}
+
+	svc.tellReactions(roomID, messageID, res, people)
+	return res, nil
+}
+
+// reactable loads a message the caller may react to: one not deleted, in a
+// room they are in, with emoji being a single emoji. It returns the caller and
+// the room's people.
+func (svc *chat) reactable(ctx context.Context, roomID, messageID uint64, emoji string, aProps *chatActionProps) (uint64, *types.ChatMessage, types.ChatMemberSet, error) {
+	me, err := svc.caller(ctx, scope.CapWrite)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	r, _, err := svc.memberOf(ctx, svc.store, roomID, me)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	aProps.setRoom(r)
+	aProps.setMessageID(messageID)
+	aProps.setEmoji(emoji)
+
+	if !isOneEmoji(emoji) {
+		return 0, nil, nil, ChatErrInvalidReaction()
+	}
+
+	m, err := store.LookupChatMessageByID(ctx, svc.store, messageID)
+	if errors.IsNotFound(err) || (err == nil && (m.RoomID != r.ID || m.DeletedAt != nil)) {
+		return 0, nil, nil, ChatErrMessageNotFound()
+	} else if err != nil {
+		return 0, nil, nil, err
+	}
+
+	people, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{r.ID}})
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	return me, m, people, nil
+}
+
+// tellReactions shows a room's people all of a message's emoji as they now
+// are.
+func (svc *chat) tellReactions(roomID, messageID uint64, groups []*types.ChatReactionGroup, people types.ChatMemberSet) {
+	svc.send(chatEventReactions, map[string]any{
+		"roomID":    strconv.FormatUint(roomID, 10),
+		"messageID": strconv.FormatUint(messageID, 10),
+		"reactions": groups,
 	}, chatUserIDs(people)...)
 }
 

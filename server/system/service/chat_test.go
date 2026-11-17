@@ -384,7 +384,7 @@ func TestChat_EditAndDeleteOwnMessages(t *testing.T) {
 		require.NoError(t, err)
 		for _, m := range mm {
 			if m.ID == msg.ID {
-				return m
+				return m.ChatMessage
 			}
 		}
 		t.Fatalf("message %d not listed", msg.ID)

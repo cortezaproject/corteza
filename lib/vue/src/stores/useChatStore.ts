@@ -36,6 +36,21 @@ export function mergeMessages(have: any[], add: any[]): any[] {
   return [...sent, ...pending]
 }
 
+// A message's emoji with userID's emoji put on (on) or taken off. An emoji
+// keeps its place; a new one goes last, and one nobody holds any more goes.
+export function withReaction(groups: any[], emoji: string, userID: string, on: boolean): any[] {
+  const out = (groups || []).map(g => ({ ...g, userIDs: [...(g.userIDs || [])] }))
+  const i = out.findIndex(g => g.emoji === emoji)
+  if (on) {
+    if (i < 0) out.push({ emoji, userIDs: [userID] })
+    else if (!out[i].userIDs.includes(userID)) out[i].userIDs.push(userID)
+    return out
+  }
+  if (i < 0) return out
+  out[i].userIDs = out[i].userIDs.filter((id: string) => id !== userID)
+  return out[i].userIDs.length ? out : out.filter((_, j) => j !== i)
+}
+
 // Messaging between people: the rooms and private conversations the person is
 // in, the messages of the ones opened, and what is unread.
 export const useChatStore = defineStore('chat', () => {
@@ -202,7 +217,13 @@ export const useChatStore = defineStore('chat', () => {
     const th = threads.value[roomID]
     if (th) {
       const i = th.messages.findIndex(m => String(m.messageID) === id)
-      if (i >= 0 && fresher(th.messages[i])) th.messages.splice(i, 1, message)
+      if (i >= 0 && fresher(th.messages[i])) {
+        // an edit leaves the emoji where they are; a delete takes them away
+        const reactions = message.deletedAt
+          ? []
+          : (message.reactions ?? th.messages[i].reactions ?? [])
+        th.messages.splice(i, 1, { ...message, reactions })
+      }
     }
     const room = findRoom(roomID)
     if (room && String(room.lastMessageID) === id && fresher(room.lastMessage)) {
@@ -221,6 +242,36 @@ export const useChatStore = defineStore('chat', () => {
   async function deleteMessage(roomID: string, messageID: string) {
     putChanged(roomID, await $SystemAPI.chatMessageDelete({ roomID, messageID }))
   }
+
+  // Puts a message's emoji as they now are, if the screen holds the message.
+  function putReactions(roomID: string, messageID: string, reactions: any[]) {
+    const th = threads.value[roomID]
+    const m = th?.messages.find(m => String(m.messageID) === String(messageID))
+    if (m && !m.deletedAt) m.reactions = reactions || []
+  }
+
+  // Puts the person's emoji on a message (on) or takes it off, shown at once
+  // and undone when the server refuses.
+  async function setReaction(roomID: string, messageID: string, emoji: string, on: boolean) {
+    const th = threads.value[roomID]
+    const m = th?.messages.find(m => String(m.messageID) === String(messageID))
+    if (!m || m.deletedAt || m.pending || m.failed) return
+    const before = m.reactions || []
+    m.reactions = withReaction(before, emoji, me(), on)
+    try {
+      const call = on ? $SystemAPI.chatReactionAdd : $SystemAPI.chatReactionRemove
+      const groups = await call.call($SystemAPI, { roomID, messageID, emoji })
+      putReactions(roomID, messageID, groups)
+    } catch (e) {
+      putReactions(roomID, messageID, before)
+      throw e
+    }
+  }
+
+  const react = (roomID: string, messageID: string, emoji: string) =>
+    setReaction(roomID, messageID, emoji, true)
+  const unreact = (roomID: string, messageID: string, emoji: string) =>
+    setReaction(roomID, messageID, emoji, false)
 
   // Moves a room's last-message markers forward to a message.
   function noteMessage(roomID: string, message: any) {
@@ -319,10 +370,17 @@ export const useChatStore = defineStore('chat', () => {
     })
   }
 
-  const realtimeKinds = ['chatMessage', 'chatMessageChanged', 'chatRoom', 'chatRead']
+  const realtimeKinds = [
+    'chatMessage',
+    'chatMessageChanged',
+    'chatReactions',
+    'chatRoom',
+    'chatRead',
+  ]
 
   // handleRealtime takes the server's word on a message, an edit or delete of
-  // one, a room or a read mark; true when the message was one of them.
+  // one, its emoji, a room or a read mark; true when the message was one of
+  // them.
   function handleRealtime(msg: any): boolean {
     const kind = msg?.['@type']
     if (!realtimeKinds.includes(kind)) return false
@@ -332,6 +390,11 @@ export const useChatStore = defineStore('chat', () => {
 
     if (kind === 'chatMessageChanged') {
       putChanged(roomID, v.message)
+      return true
+    }
+
+    if (kind === 'chatReactions') {
+      putReactions(roomID, String(v.messageID || ''), v.reactions)
       return true
     }
 
@@ -402,6 +465,8 @@ export const useChatStore = defineStore('chat', () => {
     discard,
     editMessage,
     deleteMessage,
+    react,
+    unreact,
     markRead,
     watch,
     createRoom,

@@ -26,7 +26,9 @@ type (
 		UpdateRoom(ctx context.Context, roomID uint64, name, icon, color string) (*types.ChatRoomView, error)
 		AddMember(ctx context.Context, roomID, userID uint64) (*types.ChatRoomView, error)
 		RemoveMember(ctx context.Context, roomID, userID uint64) error
-		Messages(ctx context.Context, f types.ChatMessageFilter) (types.ChatMessageSet, types.ChatMessageFilter, error)
+		Messages(ctx context.Context, f types.ChatMessageFilter) ([]*types.ChatMessageView, types.ChatMessageFilter, error)
+		React(ctx context.Context, roomID, messageID uint64, emoji string) ([]*types.ChatReactionGroup, error)
+		Unreact(ctx context.Context, roomID, messageID uint64, emoji string) ([]*types.ChatReactionGroup, error)
 		Post(ctx context.Context, roomID uint64, body string) (*types.ChatMessage, error)
 		Edit(ctx context.Context, roomID, messageID uint64, body string) (*types.ChatMessage, error)
 		Delete(ctx context.Context, roomID, messageID uint64) (*types.ChatMessage, error)
@@ -38,8 +40,8 @@ type (
 	}
 
 	chatMessageSetPayload struct {
-		Filter types.ChatMessageFilter `json:"filter"`
-		Set    types.ChatMessageSet    `json:"set"`
+		Filter types.ChatMessageFilter  `json:"filter"`
+		Set    []*types.ChatMessageView `json:"set"`
 	}
 
 	chatUnreadPayload struct {
@@ -96,7 +98,7 @@ func (ctrl *Chat) MessageList(ctx context.Context, r *request.ChatMessageList) (
 		return nil, err
 	}
 	if set == nil {
-		set = types.ChatMessageSet{}
+		set = []*types.ChatMessageView{}
 	}
 	return &chatMessageSetPayload{Filter: f, Set: set}, nil
 }
@@ -111,6 +113,14 @@ func (ctrl *Chat) MessageUpdate(ctx context.Context, r *request.ChatMessageUpdat
 
 func (ctrl *Chat) MessageDelete(ctx context.Context, r *request.ChatMessageDelete) (interface{}, error) {
 	return ctrl.svc.Delete(ctx, r.RoomID, r.MessageID)
+}
+
+func (ctrl *Chat) ReactionAdd(ctx context.Context, r *request.ChatReactionAdd) (interface{}, error) {
+	return ctrl.svc.React(ctx, r.RoomID, r.MessageID, r.Emoji)
+}
+
+func (ctrl *Chat) ReactionRemove(ctx context.Context, r *request.ChatReactionRemove) (interface{}, error) {
+	return ctrl.svc.Unreact(ctx, r.RoomID, r.MessageID, r.Emoji)
 }
 
 func (ctrl *Chat) Read(ctx context.Context, r *request.ChatRead) (interface{}, error) {

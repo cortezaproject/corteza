@@ -49,6 +49,7 @@ var (
 	_ store.AutomationWorkflows          = &Store{}
 	_ store.ChatMembers                  = &Store{}
 	_ store.ChatMessages                 = &Store{}
+	_ store.ChatReactions                = &Store{}
 	_ store.ChatRooms                    = &Store{}
 	_ store.Chatbots                     = &Store{}
 	_ store.ChatbotSessions              = &Store{}
@@ -11890,6 +11891,318 @@ func (s *Store) collectChatMessageCursorValues(res *systemType.ChatMessage, cc .
 //
 // This function is auto-generated
 func (s *Store) checkChatMessageConstraints(ctx context.Context, res *systemType.ChatMessage) (err error) {
+	return nil
+}
+
+// CreateChatReaction creates one or more rows in chatReaction collection
+//
+// This function is auto-generated
+func (s *Store) CreateChatReaction(ctx context.Context, rr ...*systemType.ChatReaction) (err error) {
+	for i := range rr {
+
+		if err = s.checkChatReactionConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		if err = s.Exec(ctx, chatReactionInsertQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpdateChatReaction updates one or more existing entries in chatReaction collection
+//
+// This function is auto-generated
+func (s *Store) UpdateChatReaction(ctx context.Context, rr ...*systemType.ChatReaction) (err error) {
+	for i := range rr {
+		if err = s.checkChatReactionConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+		if err = s.Exec(ctx, chatReactionUpdateQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpsertChatReaction updates one or more existing entries in chatReaction collection
+//
+// This function is auto-generated
+func (s *Store) UpsertChatReaction(ctx context.Context, rr ...*systemType.ChatReaction) (err error) {
+	for i := range rr {
+		if err = s.checkChatReactionConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		// @todo this solution is ok for now but could be problematic when we start
+		// batching together DB operations.
+		if s.Dialect.Nuances().TwoStepUpsert {
+			var rsp sql.Result
+			rsp, err = s.ExecR(ctx, chatReactionUpdateQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+			if c, err := rsp.RowsAffected(); err != nil {
+				return err
+			} else if c > 0 {
+				continue
+			}
+
+			err = s.Exec(ctx, chatReactionInsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		} else {
+			err = s.Exec(ctx, chatReactionUpsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		}
+	}
+
+	return
+}
+
+// DeleteChatReaction Deletes one or more entries from chatReaction collection
+//
+// This function is auto-generated
+func (s *Store) DeleteChatReaction(ctx context.Context, rr ...*systemType.ChatReaction) (err error) {
+	for i := range rr {
+		if err = s.Exec(ctx, chatReactionDeleteQuery(s.Dialect.GOQU(), chatReactionPrimaryKeys(rr[i]))); err != nil {
+			return
+		}
+	}
+
+	return nil
+}
+
+// DeleteChatReactionByMessageIDUserIDEmoji deletes single entry from chatReaction collection
+//
+// This function is auto-generated
+func (s *Store) DeleteChatReactionByMessageIDUserIDEmoji(ctx context.Context, messageID uint64, userID uint64, emoji string) error {
+	return s.Exec(ctx, chatReactionDeleteQuery(s.Dialect.GOQU(), goqu.Ex{
+		"rel_message": messageID,
+		"rel_user":    userID,
+		"emoji":       emoji,
+	}))
+}
+
+// TruncateChatReactions Deletes all rows from the chatReaction collection
+func (s *Store) TruncateChatReactions(ctx context.Context) error {
+	return s.Exec(ctx, chatReactionTruncateQuery(s.Dialect.GOQU()))
+}
+
+// SearchChatReactions returns (filtered) set of ChatReactions
+//
+// This function is auto-generated
+func (s *Store) SearchChatReactions(ctx context.Context, f systemType.ChatReactionFilter) (set systemType.ChatReactionSet, _ systemType.ChatReactionFilter, err error) {
+
+	set, _, _, err = s.QueryChatReactions(ctx, f)
+	if err != nil {
+		return nil, f, err
+	}
+
+	return set, f, nil
+}
+
+// QueryChatReactions queries the database, converts and checks each row and returns collected set
+//
+// With generics, we can remove this per-resource-generated function
+// and replace it with a single utility fetcher
+//
+// This function is auto-generated
+func (s *Store) QueryChatReactions(
+	ctx context.Context,
+	f systemType.ChatReactionFilter,
+) (_ []*systemType.ChatReaction, more bool, last *systemType.ChatReaction, err error) {
+	var (
+		set         = make([]*systemType.ChatReaction, 0, DefaultSliceCapacity)
+		res         *systemType.ChatReaction
+		aux         *auxChatReaction
+		rows        *sql.Rows
+		count       uint
+		expr, tExpr []goqu.Expression
+	)
+
+	if s.Filters.ChatReaction != nil {
+		// extended filter set
+		tExpr, f, err = s.Filters.ChatReaction(s, f)
+	} else {
+		// using generated filter
+		tExpr, f, err = ChatReactionFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		err = fmt.Errorf("could not generate filter expression for ChatReaction: %w", err)
+		return
+	}
+
+	expr = append(expr, tExpr...)
+
+	query := chatReactionSelectQuery(s.Dialect.GOQU()).Where(expr...)
+
+	if f.Limit > 0 {
+		query = query.Limit(f.Limit)
+	}
+
+	rows, err = s.Query(ctx, query)
+	if err != nil {
+		err = fmt.Errorf("could not query ChatReaction: %w", err)
+		return
+	}
+
+	if err = rows.Err(); err != nil {
+		err = fmt.Errorf("could not query ChatReaction: %w", err)
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	for rows.Next() {
+		if err = rows.Err(); err != nil {
+			err = fmt.Errorf("could not query ChatReaction: %w", err)
+			return
+		}
+
+		aux = new(auxChatReaction)
+		if err = aux.scan(rows); err != nil {
+			err = fmt.Errorf("could not scan rows for ChatReaction: %w", err)
+			return
+		}
+
+		count++
+		if res, err = aux.decode(); err != nil {
+			err = fmt.Errorf("could not decode ChatReaction: %w", err)
+			return
+		}
+
+		// last scanned row, before the check fn gets a say;
+		// paging uses it to advance past rows the check rejects
+		last = res
+
+		set = append(set, res)
+	}
+
+	return set, false, last, err
+
+}
+
+// sortableChatReactionFields returns all ChatReaction columns flagged as sortable
+//
+// # Notes
+// With optional string arg, all columns are returned aliased
+//
+// This function is auto-generated
+func (Store) sortableChatReactionFields() map[string]string {
+	return map[string]string{
+		"created_at": "created_at",
+		"createdat":  "created_at",
+		"emoji":      "emoji",
+		"message_id": "rel_message",
+		"messageid":  "rel_message",
+		"user_id":    "rel_user",
+		"userid":     "rel_user",
+	}
+}
+
+// collectChatReactionCursorValues collects values from the given resource that and sets them to the cursor
+// to be used for pagination
+//
+// Values that are collected must come from sortable, unique or primary columns/fields
+// At least one of the collected columns must be flagged as unique, otherwise fn appends primary keys at the end
+//
+// # Known issues:
+//
+// When collecting cursor values for query that sorts by unique column with partial index (ie: unique handle on
+// undeleted items)
+//
+// This function is auto-generated
+func (s *Store) collectChatReactionCursorValues(res *systemType.ChatReaction, cc ...*filter.SortExpr) *filter.PagingCursor {
+	var (
+		cur = &filter.PagingCursor{LThen: filter.SortExprSet(cc).Reversed()}
+
+		hasUnique bool
+
+		pkMessageID bool
+		pkUserID    bool
+		pkEmoji     bool
+
+		collect = func(cc ...*filter.SortExpr) {
+			getVal := func(col string) interface{} {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
+				case "messageid", "message_id":
+					pkMessageID = true
+					return res.MessageID
+				case "userid", "user_id":
+					pkUserID = true
+					return res.UserID
+				case "emoji":
+					pkEmoji = true
+					return res.Emoji
+				case "createdat", "created_at":
+					return res.CreatedAt
+				}
+				return nil
+			}
+
+			for _, c := range cc {
+				switch c.Modifier() {
+				case filter.COALESCE:
+					var val interface{}
+					for _, col := range c.Columns() {
+						if reflect2.IsNil(val) {
+							val = getVal(col)
+						}
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				case filter.ISNULL:
+					val := 1
+					if reflect2.IsNil(getVal(c.Column)) {
+						val = 0
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				default:
+					cur.Set(c.Column, getVal(c.Column), c.Descending)
+				}
+			}
+		}
+	)
+
+	_ = hasUnique
+
+	collect(cc...)
+	if !hasUnique || !pkMessageID {
+		collect(&filter.SortExpr{Column: "messageID", Descending: false})
+	}
+	if !hasUnique || !pkUserID {
+		collect(&filter.SortExpr{Column: "userID", Descending: false})
+	}
+	if !hasUnique || !pkEmoji {
+		collect(&filter.SortExpr{Column: "emoji", Descending: false})
+	}
+
+	return cur
+
+}
+
+// checkChatReactionConstraints performs lookups (on valid) resource to check if any of the values on unique fields
+// already exists in the store
+//
+// Using built-in constraint checking would be more performant, but unfortunately we cannot rely
+// on the full support (MySQL does not support conditional indexes)
+//
+// This function is auto-generated
+func (s *Store) checkChatReactionConstraints(ctx context.Context, res *systemType.ChatReaction) (err error) {
 	return nil
 }
 

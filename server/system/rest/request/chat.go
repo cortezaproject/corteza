@@ -174,6 +174,40 @@ type (
 		MessageID uint64 `json:",string"`
 	}
 
+	ChatReactionAdd struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// MessageID PATH parameter
+		//
+		// Message ID
+		MessageID uint64 `json:",string"`
+
+		// Emoji POST parameter
+		//
+		// One emoji
+		Emoji string
+	}
+
+	ChatReactionRemove struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// MessageID PATH parameter
+		//
+		// Message ID
+		MessageID uint64 `json:",string"`
+
+		// Emoji GET parameter
+		//
+		// One emoji
+		Emoji string
+	}
+
 	ChatRead struct {
 		// RoomID PATH parameter
 		//
@@ -900,6 +934,166 @@ func (r ChatMessageDelete) GetMessageID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *ChatMessageDelete) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "messageID")
+		r.MessageID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatReactionAdd request
+func NewChatReactionAdd() *ChatReactionAdd {
+	return &ChatReactionAdd{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatReactionAdd) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID":    r.RoomID,
+		"messageID": r.MessageID,
+		"emoji":     r.Emoji,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatReactionAdd) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatReactionAdd) GetMessageID() uint64 {
+	return r.MessageID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatReactionAdd) GetEmoji() string {
+	return r.Emoji
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatReactionAdd) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["emoji"]; ok && len(val) > 0 {
+				r.Emoji, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["emoji"]; ok && len(val) > 0 {
+			r.Emoji, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "messageID")
+		r.MessageID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatReactionRemove request
+func NewChatReactionRemove() *ChatReactionRemove {
+	return &ChatReactionRemove{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatReactionRemove) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID":    r.RoomID,
+		"messageID": r.MessageID,
+		"emoji":     r.Emoji,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatReactionRemove) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatReactionRemove) GetMessageID() uint64 {
+	return r.MessageID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatReactionRemove) GetEmoji() string {
+	return r.Emoji
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatReactionRemove) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["emoji"]; ok && len(val) > 0 {
+			r.Emoji, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	{
 		var val string

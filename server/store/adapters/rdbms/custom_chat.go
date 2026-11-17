@@ -43,3 +43,8 @@ func (s Store) AdvanceChatRoom(ctx context.Context, roomID, messageID uint64) (s
 
 	return seq, rows.Scan(&seq)
 }
+
+// DeleteChatReactionsByMessageID takes every reaction off a message.
+func (s Store) DeleteChatReactionsByMessageID(ctx context.Context, messageID uint64) error {
+	return s.Exec(ctx, chatReactionDeleteQuery(s.Dialect.GOQU(), goqu.C("rel_message").Eq(messageID)))
+}

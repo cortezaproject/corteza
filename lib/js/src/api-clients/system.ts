@@ -11717,6 +11717,103 @@ export default class System {
     return `/chat/rooms/${roomID}/messages/${messageID}`
   }
 
+  // Put an emoji on a message; once per person and emoji
+  async chatReactionAdd(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, messageID, emoji } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!messageID) {
+      throw Error('field messageID is empty')
+    }
+    if (!emoji) {
+      throw Error('field emoji is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.chatReactionAddEndpoint({
+        roomID,
+        messageID,
+      }),
+    }
+    cfg.data = {
+      emoji,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatReactionAddCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatReactionAdd(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatReactionAddEndpoint(a: KV): string {
+    const { roomID, messageID } = a || {}
+    return `/chat/rooms/${roomID}/messages/${messageID}/reactions`
+  }
+
+  // Take the caller&#x27;s emoji off a message
+  async chatReactionRemove(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, messageID, emoji } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!messageID) {
+      throw Error('field messageID is empty')
+    }
+    if (!emoji) {
+      throw Error('field emoji is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.chatReactionRemoveEndpoint({
+        roomID,
+        messageID,
+      }),
+    }
+    cfg.params = {
+      emoji,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatReactionRemoveCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatReactionRemove(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatReactionRemoveEndpoint(a: KV): string {
+    const { roomID, messageID } = a || {}
+    return `/chat/rooms/${roomID}/messages/${messageID}/reactions`
+  }
+
   // Mark a room read up to a message
   async chatRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { roomID, seq } = (a as KV) || {}

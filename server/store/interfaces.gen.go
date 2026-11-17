@@ -63,6 +63,7 @@ type (
 		AutomationWorkflows
 		ChatMembers
 		ChatMessages
+		ChatReactions
 		ChatRooms
 		Chatbots
 		ChatbotSessions
@@ -390,6 +391,18 @@ type (
 		DeleteChatMessageByID(ctx context.Context, id uint64) error
 		TruncateChatMessages(ctx context.Context) error
 		LookupChatMessageByID(ctx context.Context, id uint64) (*systemType.ChatMessage, error)
+	}
+
+	ChatReactions interface {
+		SearchChatReactions(ctx context.Context, f systemType.ChatReactionFilter) (systemType.ChatReactionSet, systemType.ChatReactionFilter, error)
+		CreateChatReaction(ctx context.Context, rr ...*systemType.ChatReaction) error
+		UpdateChatReaction(ctx context.Context, rr ...*systemType.ChatReaction) error
+		UpsertChatReaction(ctx context.Context, rr ...*systemType.ChatReaction) error
+		DeleteChatReaction(ctx context.Context, rr ...*systemType.ChatReaction) error
+
+		DeleteChatReactionByMessageIDUserIDEmoji(ctx context.Context, messageID uint64, userID uint64, emoji string) error
+		TruncateChatReactions(ctx context.Context) error
+		DeleteChatReactionsByMessageID(ctx context.Context, messageID uint64) error
 	}
 
 	ChatRooms interface {
@@ -2613,6 +2626,62 @@ func TruncateChatMessages(ctx context.Context, s ChatMessages) error {
 // This function is auto-generated
 func LookupChatMessageByID(ctx context.Context, s ChatMessages, id uint64) (*systemType.ChatMessage, error) {
 	return s.LookupChatMessageByID(ctx, id)
+}
+
+// SearchChatReactions returns all matching ChatReactions from store
+//
+// This function is auto-generated
+func SearchChatReactions(ctx context.Context, s ChatReactions, f systemType.ChatReactionFilter) (systemType.ChatReactionSet, systemType.ChatReactionFilter, error) {
+	return s.SearchChatReactions(ctx, f)
+}
+
+// CreateChatReaction creates one or more ChatReactions in store
+//
+// This function is auto-generated
+func CreateChatReaction(ctx context.Context, s ChatReactions, rr ...*systemType.ChatReaction) error {
+	return s.CreateChatReaction(ctx, rr...)
+}
+
+// UpdateChatReaction updates one or more (existing) ChatReactions in store
+//
+// This function is auto-generated
+func UpdateChatReaction(ctx context.Context, s ChatReactions, rr ...*systemType.ChatReaction) error {
+	return s.UpdateChatReaction(ctx, rr...)
+}
+
+// UpsertChatReaction creates new or updates existing one or more ChatReactions in store
+//
+// This function is auto-generated
+func UpsertChatReaction(ctx context.Context, s ChatReactions, rr ...*systemType.ChatReaction) error {
+	return s.UpsertChatReaction(ctx, rr...)
+}
+
+// DeleteChatReaction deletes one or more ChatReactions from store
+//
+// This function is auto-generated
+func DeleteChatReaction(ctx context.Context, s ChatReactions, rr ...*systemType.ChatReaction) error {
+	return s.DeleteChatReaction(ctx, rr...)
+}
+
+// DeleteChatReactionByID deletes one or more ChatReactions from store
+//
+// This function is auto-generated
+func DeleteChatReactionByMessageIDUserIDEmoji(ctx context.Context, s ChatReactions, messageID uint64, userID uint64, emoji string) error {
+	return s.DeleteChatReactionByMessageIDUserIDEmoji(ctx, messageID, userID, emoji)
+}
+
+// TruncateChatReactions Deletes all ChatReactions from store
+//
+// This function is auto-generated
+func TruncateChatReactions(ctx context.Context, s ChatReactions) error {
+	return s.TruncateChatReactions(ctx)
+}
+
+// DeleteChatReactionsByMessageID
+//
+// This function is auto-generated
+func DeleteChatReactionsByMessageID(ctx context.Context, s ChatReactions, messageID uint64) error {
+	return s.DeleteChatReactionsByMessageID(ctx, messageID)
 }
 
 // SearchChatRooms returns all matching ChatRooms from store

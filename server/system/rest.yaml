@@ -4709,6 +4709,26 @@ endpoints:
           path:
             - { type: uint64, name: roomID, required: true, title: Room ID }
             - { type: uint64, name: messageID, required: true, title: Message ID }
+      - name: reactionAdd
+        method: POST
+        title: Put an emoji on a message; once per person and emoji
+        path: '/rooms/{roomID}/messages/{messageID}/reactions'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+            - { type: uint64, name: messageID, required: true, title: Message ID }
+          post:
+            - { type: string, name: emoji, required: true, title: One emoji }
+      - name: reactionRemove
+        method: DELETE
+        title: Take the caller's emoji off a message
+        path: '/rooms/{roomID}/messages/{messageID}/reactions'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+            - { type: uint64, name: messageID, required: true, title: Message ID }
+          get:
+            - { type: string, name: emoji, required: true, title: One emoji }
       - name: read
         method: POST
         title: Mark a room read up to a message

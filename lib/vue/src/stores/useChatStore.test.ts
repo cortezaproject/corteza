@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createApp } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { mergeMessages, useChatStore } from './useChatStore'
+import { mergeMessages, useChatStore, withReaction } from './useChatStore'
 
 const ME = '1'
 const OTHER = '2'
@@ -319,6 +319,112 @@ describe('useChatStore', () => {
       const store = await loaded()
       store.handleRealtime(changed(message(9, OTHER, { body: '<p>far back</p>', updatedAt: 'x' })))
       expect(store.thread('10').messages.map(m => m.messageID)).toEqual(['101', '102'])
+    })
+  })
+
+  describe('reactions', () => {
+    const reacted = (messageID: string, reactions: any[]) => ({
+      '@type': 'chatReactions',
+      '@value': { roomID: '10', messageID, reactions },
+    })
+    const held = (store: any, messageID: string) =>
+      store.threads['10'].messages.find((m: any) => m.messageID === messageID)
+
+    it("puts an emoji on at once and takes the server's answer", async () => {
+      let settle: (v: any) => void = () => {}
+      const chatReactionAdd = vi.fn(() => new Promise(r => (settle = r)))
+      const store = await loaded({ chatReactionAdd })
+
+      const going = store.react('10', '102', '🎉')
+      expect(held(store, '102').reactions).toEqual([{ emoji: '🎉', userIDs: [ME] }])
+      expect(chatReactionAdd).toHaveBeenCalledWith({ roomID: '10', messageID: '102', emoji: '🎉' })
+
+      settle([{ emoji: '🎉', userIDs: [OTHER, ME] }])
+      await going
+      expect(held(store, '102').reactions).toEqual([{ emoji: '🎉', userIDs: [OTHER, ME] }])
+    })
+
+    it('undoes a reaction the server refuses', async () => {
+      const store = await loaded({
+        chatReactionRemove: vi.fn(async () => {
+          throw new Error('refused')
+        }),
+      })
+      store.threads['10'].messages[1].reactions = [{ emoji: '👍', userIDs: [ME, OTHER] }]
+
+      await expect(store.unreact('10', '102', '👍')).rejects.toThrow('refused')
+      expect(held(store, '102').reactions).toEqual([{ emoji: '👍', userIDs: [ME, OTHER] }])
+    })
+
+    it("shows another person's reaction as it happens, counting nothing unread", async () => {
+      const store = await loaded()
+      const before = { ...store.findRoom('10') }
+
+      expect(store.handleRealtime(reacted('101', [{ emoji: '👀', userIDs: [OTHER] }]))).toBe(true)
+      expect(held(store, '101').reactions).toEqual([{ emoji: '👀', userIDs: [OTHER] }])
+      expect(store.findRoom('10')).toEqual(before)
+      expect(store.unread).toBe(0)
+    })
+
+    it('keeps the emoji through an edit and drops them with a delete', async () => {
+      const store = await loaded()
+      store.handleRealtime(reacted('102', [{ emoji: '👍', userIDs: [OTHER] }]))
+
+      store.handleRealtime({
+        '@type': 'chatMessageChanged',
+        '@value': {
+          roomID: '10',
+          message: message(2, OTHER, { body: '<p>new</p>', updatedAt: '2026-11-16T11:00:00Z' }),
+        },
+      })
+      expect(held(store, '102').reactions).toEqual([{ emoji: '👍', userIDs: [OTHER] }])
+
+      store.handleRealtime({
+        '@type': 'chatMessageChanged',
+        '@value': {
+          roomID: '10',
+          message: message(2, OTHER, { body: '', deletedAt: '2026-11-16T12:00:00Z' }),
+        },
+      })
+      expect(held(store, '102').reactions).toEqual([])
+      store.handleRealtime(reacted('102', [{ emoji: '👍', userIDs: [OTHER] }]))
+      expect(held(store, '102').reactions).toEqual([])
+    })
+
+    it('reacts to nothing that is pending, failed, deleted or not held', async () => {
+      const chatReactionAdd = vi.fn(async () => [])
+      const store = await loaded({ chatReactionAdd })
+      store.threads['10'].messages.push({ messageID: 'pending-1', pending: true })
+      store.threads['10'].messages[0].deletedAt = '2026-11-16T12:00:00Z'
+
+      await store.react('10', 'pending-1', '👍')
+      await store.react('10', '101', '👍')
+      await store.react('10', '999', '👍')
+      await store.react('11', '102', '👍')
+      expect(chatReactionAdd).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('withReaction', () => {
+    it('adds a person to an emoji once, and a new emoji last', () => {
+      const g = [{ emoji: '👍', userIDs: ['2'] }]
+      expect(withReaction(g, '👍', '1', true)).toEqual([{ emoji: '👍', userIDs: ['2', '1'] }])
+      expect(withReaction(g, '👍', '2', true)).toEqual(g)
+      expect(withReaction(g, '🎉', '1', true)).toEqual([...g, { emoji: '🎉', userIDs: ['1'] }])
+      expect(g).toEqual([{ emoji: '👍', userIDs: ['2'] }])
+    })
+
+    it('takes a person off, and the emoji with its last person', () => {
+      const g = [
+        { emoji: '👍', userIDs: ['1', '2'] },
+        { emoji: '🎉', userIDs: ['1'] },
+      ]
+      expect(withReaction(g, '👍', '1', false)).toEqual([
+        { emoji: '👍', userIDs: ['2'] },
+        { emoji: '🎉', userIDs: ['1'] },
+      ])
+      expect(withReaction(g, '🎉', '1', false)).toEqual([{ emoji: '👍', userIDs: ['1', '2'] }])
+      expect(withReaction(g, '👀', '1', false)).toEqual(g)
     })
   })
 

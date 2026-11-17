@@ -48,6 +48,10 @@ thread:
   none: Pick a conversation from the list, or start a new one.
   notSent: This message was not sent.
   placeholder: Your message here…
+  quickReactions: Quick reactions
+  react: Add a reaction
+  reactedBy: "{names} reacted with {emoji}"
+  reactSearch: Search emoji
   start: This is the start of the conversation.
   today: Today
   yesterday: Yesterday

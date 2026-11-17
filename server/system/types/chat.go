@@ -1,6 +1,9 @@
 package types
 
 import (
+	"slices"
+	"strconv"
+
 	"github.com/crusttech/human/server/pkg/filter"
 )
 
@@ -29,6 +32,25 @@ type (
 
 		filter.Sorting
 		filter.Paging
+	}
+
+	ChatReactionFilter struct {
+		MessageID []uint64
+		Limit     uint
+	}
+
+	// ChatReactionGroup is one emoji on a message and the people who put it
+	// there, in the order they did.
+	ChatReactionGroup struct {
+		Emoji   string   `json:"emoji"`
+		UserIDs []string `json:"userIDs"`
+	}
+
+	// ChatMessageView is a message with the emoji on it.
+	ChatMessageView struct {
+		*ChatMessage
+
+		Reactions []*ChatReactionGroup `json:"reactions"`
 	}
 
 	// ChatRoomView is a room as one of its members sees it.
@@ -61,6 +83,9 @@ const (
 
 	// The most people a private conversation holds.
 	ChatDirectMaxMembers = 8
+
+	// The most different emoji one message holds.
+	ChatMaxReactionEmoji = 20
 )
 
 // FindByUserID is userID's place among the members, nil when they are not
@@ -82,4 +107,24 @@ func (m ChatMessage) DiffState() any {
 		*plain
 		Body *struct{} `json:"body,omitempty"`
 	}{plain: (*plain)(&m)}
+}
+
+// Groups is the reactions as one entry per emoji, in the order each emoji
+// first appeared, its people in the order they reacted.
+func (set ChatReactionSet) Groups() []*ChatReactionGroup {
+	sorted := slices.Clone(set)
+	slices.SortStableFunc(sorted, func(a, b *ChatReaction) int { return a.CreatedAt.Compare(b.CreatedAt) })
+
+	out := []*ChatReactionGroup{}
+	byEmoji := map[string]*ChatReactionGroup{}
+	for _, r := range sorted {
+		g := byEmoji[r.Emoji]
+		if g == nil {
+			g = &ChatReactionGroup{Emoji: r.Emoji, UserIDs: []string{}}
+			byEmoji[r.Emoji] = g
+			out = append(out, g)
+		}
+		g.UserIDs = append(g.UserIDs, strconv.FormatUint(r.UserID, 10))
+	}
+	return out
 }

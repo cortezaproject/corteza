@@ -29,24 +29,28 @@ type (
 		MessageCreate(context.Context, *request.ChatMessageCreate) (interface{}, error)
 		MessageUpdate(context.Context, *request.ChatMessageUpdate) (interface{}, error)
 		MessageDelete(context.Context, *request.ChatMessageDelete) (interface{}, error)
+		ReactionAdd(context.Context, *request.ChatReactionAdd) (interface{}, error)
+		ReactionRemove(context.Context, *request.ChatReactionRemove) (interface{}, error)
 		Read(context.Context, *request.ChatRead) (interface{}, error)
 		Unread(context.Context, *request.ChatUnread) (interface{}, error)
 	}
 
 	// HTTP API interface
 	Chat struct {
-		RoomList      func(http.ResponseWriter, *http.Request)
-		RoomCreate    func(http.ResponseWriter, *http.Request)
-		RoomRead      func(http.ResponseWriter, *http.Request)
-		RoomUpdate    func(http.ResponseWriter, *http.Request)
-		MemberAdd     func(http.ResponseWriter, *http.Request)
-		MemberRemove  func(http.ResponseWriter, *http.Request)
-		MessageList   func(http.ResponseWriter, *http.Request)
-		MessageCreate func(http.ResponseWriter, *http.Request)
-		MessageUpdate func(http.ResponseWriter, *http.Request)
-		MessageDelete func(http.ResponseWriter, *http.Request)
-		Read          func(http.ResponseWriter, *http.Request)
-		Unread        func(http.ResponseWriter, *http.Request)
+		RoomList       func(http.ResponseWriter, *http.Request)
+		RoomCreate     func(http.ResponseWriter, *http.Request)
+		RoomRead       func(http.ResponseWriter, *http.Request)
+		RoomUpdate     func(http.ResponseWriter, *http.Request)
+		MemberAdd      func(http.ResponseWriter, *http.Request)
+		MemberRemove   func(http.ResponseWriter, *http.Request)
+		MessageList    func(http.ResponseWriter, *http.Request)
+		MessageCreate  func(http.ResponseWriter, *http.Request)
+		MessageUpdate  func(http.ResponseWriter, *http.Request)
+		MessageDelete  func(http.ResponseWriter, *http.Request)
+		ReactionAdd    func(http.ResponseWriter, *http.Request)
+		ReactionRemove func(http.ResponseWriter, *http.Request)
+		Read           func(http.ResponseWriter, *http.Request)
+		Unread         func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -212,6 +216,38 @@ func NewChat(h ChatAPI) *Chat {
 
 			api.Send(w, r, value)
 		},
+		ReactionAdd: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatReactionAdd()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ReactionAdd(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		ReactionRemove: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatReactionRemove()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ReactionRemove(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		Read: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewChatRead()
@@ -260,6 +296,8 @@ func (h Chat) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.H
 		r.Post("/chat/rooms/{roomID}/messages", h.MessageCreate)
 		r.Put("/chat/rooms/{roomID}/messages/{messageID}", h.MessageUpdate)
 		r.Delete("/chat/rooms/{roomID}/messages/{messageID}", h.MessageDelete)
+		r.Post("/chat/rooms/{roomID}/messages/{messageID}/reactions", h.ReactionAdd)
+		r.Delete("/chat/rooms/{roomID}/messages/{messageID}/reactions", h.ReactionRemove)
 		r.Post("/chat/rooms/{roomID}/read", h.Read)
 		r.Get("/chat/unread", h.Unread)
 	})

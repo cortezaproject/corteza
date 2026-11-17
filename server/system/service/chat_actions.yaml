@@ -22,6 +22,8 @@ props:
     type: uint64
   - name: people
     type: int
+  - name: emoji
+    type: string
 
 actions:
   - action: createRoom
@@ -55,6 +57,14 @@ actions:
   - action: deleteMessage
     title: "Delete a message"
     log: "deleted message {{messageID}} in {{room}}"
+
+  - action: react
+    title: "React to a message"
+    log: "reacted {{emoji}} to message {{messageID}} in {{room}}"
+
+  - action: unreact
+    title: "Take back a reaction"
+    log: "took back {{emoji}} from message {{messageID}} in {{room}}"
 
 errors:
   - error: notFound
@@ -111,4 +121,12 @@ errors:
 
   - error: notYourMessage
     message: "only the person who wrote a message can edit or delete it"
+    severity: warning
+
+  - error: invalidReaction
+    message: "a reaction is one emoji"
+    severity: warning
+
+  - error: tooManyReactions
+    message: "a message holds at most 20 different emoji"
     severity: warning

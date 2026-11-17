@@ -7,6 +7,7 @@ depends-on:
   - lib/vue/src/stores/useUserStore.js
   - lib/vue/src/stores/useRightSidebarStore.ts
   - lib/vue/src/components/agent/CChatComposer.vue
+  - lib/vue/src/components/CEmojiPicker.vue
 touched-by:
   - client/web/unify/src/App.vue
   - client/web/unify/src/sections/messaging/index.js
@@ -14,6 +15,7 @@ tests:
   - lib/vue/src/components/messaging/rooms.test.ts
   - lib/vue/src/stores/useChatStore.test.ts
   - lib/vue/src/components/gallery.test.ts
+  - client/web/unify/e2e/sections/messaging/reactions.spec.ts
 ---
 
 # messaging/
@@ -41,9 +43,13 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   Messages one person writes within five minutes of each other, on one day,
   read as a run: the first names them, the rest are text only, with their
   time at the end of the row on hover. A row lights up under the pointer,
-  on the drawer's surface and the page's ground alike. The person's own messages offer Edit
-  and Delete in a small bar at the row's top end, on hover or keyboard
-  focus: Edit turns the text into a box in place (Enter saves, Esc
+  on the drawer's surface and the page's ground alike. Every sent message
+  offers React, and the person's own also Edit and Delete, in a small bar at
+  the row's top end, on hover or keyboard focus. React opens `CEmojiPicker`
+  in a popover. Under the text, each emoji on the message is a rounded pill
+  with its count, the person's own tinted primary; clicking a pill adds or
+  takes back theirs, hovering names who reacted, and a faint add pill ends
+  the row of pills on hover. Edit turns the text into a box in place (Enter saves, Esc
   cancels), ↑ in an empty message box edits their last message, and Delete
   asks in a popover first. An edited message ends with "(edited)", its time
   on hover; a deleted one keeps its row as "Message deleted". `headerTo` draws the
@@ -88,6 +94,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   Discard.
 - Edit and Delete are offered on the person's own sent messages only, never
   on one pending, failed or deleted; the server refuses the rest anyway.
+  React is offered on every sent message, the person's own included, and on
+  none pending, failed or deleted; a deleted message shows no emoji. Picking
+  an emoji the person already put there changes nothing.
   Editing is plain text, as the composer is, so formatting the message held
   is not kept by an edit. A failed edit or delete stays open with its error.
 - What the person may do comes from the room as the server sent it

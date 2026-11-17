@@ -72,6 +72,7 @@ component: schema.#component & {
 		"chat-room":                    chat_room
 		"chat-member":                  chat_member
 		"chat-message":                 chat_message
+		"chat-reaction":                chat_reaction
 		"project-submission":           project_submission
 		"project-privacy-notice":       project_privacy_notice
 		"project-end-user":             project_end_user

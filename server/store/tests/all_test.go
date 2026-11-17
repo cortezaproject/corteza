@@ -71,6 +71,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("chatMessage", func(t *testing.T) {
 		testChatMessages(t, s)
 	})
+	t.Run("chatReaction", func(t *testing.T) {
+		testChatReactions(t, s)
+	})
 	t.Run("chatRoom", func(t *testing.T) {
 		testChatRooms(t, s)
 	})

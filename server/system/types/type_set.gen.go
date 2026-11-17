@@ -71,6 +71,7 @@ type (
 	ChatRoomSet                    []*ChatRoom
 	ChatMemberSet                  []*ChatMember
 	ChatMessageSet                 []*ChatMessage
+	ChatReactionSet                []*ChatReaction
 	ProjectSubmissionSet           []*ProjectSubmission
 	ProjectPrivacyNoticeSet        []*ProjectPrivacyNotice
 	ProjectEndUserSet              []*ProjectEndUser
@@ -2754,6 +2755,30 @@ func (set ChatMessageSet) IDs() (IDs []uint64) {
 
 	for i := range set {
 		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set ChatReactionSet) Walk(w func(*ChatReaction) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ChatReactionSet) Filter(f func(*ChatReaction) (bool, error)) (out ChatReactionSet, err error) {
+	var ok bool
+	out = ChatReactionSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
 	}
 
 	return

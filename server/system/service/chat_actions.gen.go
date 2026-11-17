@@ -27,6 +27,7 @@ type (
 		messageID uint64
 		userID    uint64
 		people    int
+		emoji     string
 		diff      []*revisions.Change
 		old       json.RawMessage
 		before    any
@@ -94,6 +95,14 @@ func (p *chatActionProps) setPeople(people int) *chatActionProps {
 	return p
 }
 
+// setEmoji updates chatActionProps's emoji
+//
+// This function is auto-generated.
+func (p *chatActionProps) setEmoji(emoji string) *chatActionProps {
+	p.emoji = emoji
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -146,6 +155,7 @@ func (p chatActionProps) Serialize() actionlog.Meta {
 	m.Set("messageID", p.messageID, true)
 	m.Set("userID", p.userID, true)
 	m.Set("people", p.people, true)
+	m.Set("emoji", p.emoji, true)
 
 	return m
 }
@@ -193,6 +203,7 @@ func (p chatActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{messageID}}", fns(p.messageID))
 	pairs = append(pairs, "{{userID}}", fns(p.userID))
 	pairs = append(pairs, "{{people}}", fns(p.people))
+	pairs = append(pairs, "{{emoji}}", fns(p.emoji))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -387,6 +398,44 @@ func ChatActionDeleteMessage(props ...*chatActionProps) *chatAction {
 		resource:  "system:chat-room",
 		action:    "deleteMessage",
 		log:       "deleted message {{messageID}} in {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionReact returns "system:chat-room.react" action
+//
+// This function is auto-generated.
+func ChatActionReact(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "react",
+		log:       "reacted {{emoji}} to message {{messageID}} in {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionUnreact returns "system:chat-room.unreact" action
+//
+// This function is auto-generated.
+func ChatActionUnreact(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "unreact",
+		log:       "took back {{emoji}} from message {{messageID}} in {{room}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -888,6 +937,72 @@ func ChatErrNotYourMessage(mm ...*chatActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notYourMessage"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrInvalidReaction returns "system:chat-room.invalidReaction" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrInvalidReaction(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a reaction is one emoji", nil),
+
+		errors.Meta("type", "invalidReaction"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.invalidReaction"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrTooManyReactions returns "system:chat-room.tooManyReactions" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrTooManyReactions(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a message holds at most 20 different emoji", nil),
+
+		errors.Meta("type", "tooManyReactions"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.tooManyReactions"),
 
 		errors.StackSkip(1),
 	)

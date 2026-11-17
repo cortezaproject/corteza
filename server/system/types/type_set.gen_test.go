@@ -4673,6 +4673,53 @@ func TestChatMessageSetIDs(t *testing.T) {
 	}
 }
 
+func TestChatReactionSetWalk(t *testing.T) {
+	var (
+		value = make(ChatReactionSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		err := value.Walk(func(*ChatReaction) error { return nil })
+		req.NoError(err)
+	}
+
+	req.Error(value.Walk(func(*ChatReaction) error { return fmt.Errorf("walk error") }))
+}
+
+func TestChatReactionSetFilter(t *testing.T) {
+	var (
+		value = make(ChatReactionSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		set, err := value.Filter(func(*ChatReaction) (bool, error) { return true, nil })
+		req.NoError(err)
+		req.Equal(len(set), len(value))
+	}
+
+	{
+		found := false
+		set, err := value.Filter(func(*ChatReaction) (bool, error) {
+			if !found {
+				found = true
+				return found, nil
+			}
+			return false, nil
+		})
+		req.NoError(err)
+		req.Len(set, 1)
+	}
+
+	{
+		_, err := value.Filter(func(*ChatReaction) (bool, error) {
+			return false, fmt.Errorf("filter error")
+		})
+		req.Error(err)
+	}
+}
+
 func TestProjectSubmissionSetWalk(t *testing.T) {
 	var (
 		value = make(ProjectSubmissionSet, 3)

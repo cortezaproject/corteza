@@ -118,7 +118,9 @@
               :class="[
                 row.grouped ? 'py-0.5' : 'pt-1.5 pb-0.5 mt-1.5',
                 row.pending ? 'opacity-60' : '',
-                editingID === row.key || deletingID === row.key ? 'is-active' : '',
+                editingID === row.key || deletingID === row.key || reactingID === row.key
+                  ? 'is-active'
+                  : '',
               ]"
               :data-grouped="row.grouped || undefined"
               :data-message-id="row.key"
@@ -197,6 +199,39 @@
                     {{ t('messaging.thread.edited') }}
                   </span>
                 </div>
+                <!-- Each emoji on the message, its count, the person's own tinted -->
+                <div
+                  v-if="row.reactions.length && editingID !== row.key"
+                  class="mt-1 flex flex-wrap items-center gap-1"
+                  data-testid="messaging-reactions"
+                >
+                  <button
+                    v-for="r in row.reactions"
+                    :key="r.emoji"
+                    type="button"
+                    class="reaction-pill"
+                    :class="{ 'is-mine': r.mine }"
+                    :aria-pressed="r.mine"
+                    :aria-label="r.label"
+                    v-tooltip.top="{ value: r.label, showDelay: 200 }"
+                    data-testid="messaging-reaction"
+                    :data-emoji="r.emoji"
+                    @click="toggleReaction(row.key, r.emoji, r.mine)"
+                  >
+                    <span class="reaction-emoji" aria-hidden="true">{{ r.emoji }}</span>
+                    <span class="reaction-count" aria-hidden="true">{{ r.count }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="reaction-pill is-add opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    :aria-label="t('messaging.thread.react')"
+                    v-tooltip.top="{ value: t('messaging.thread.react'), showDelay: 500 }"
+                    data-testid="messaging-reaction-add"
+                    @click="askReact($event, row)"
+                  >
+                    <i class="pi pi-face-smile text-xs" aria-hidden="true" />
+                  </button>
+                </div>
                 <div
                   v-if="row.failed"
                   class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-red-600"
@@ -223,19 +258,34 @@
               <time
                 v-if="row.grouped"
                 class="shrink-0 self-center text-caption opacity-0 group-hover:opacity-100"
-                :class="row.canChange ? 'me-20' : ''"
+                :class="row.canChange ? 'me-24' : row.canReact ? 'me-10' : ''"
                 :datetime="row.createdAt"
               >
                 {{ row.time }}
               </time>
-              <!-- Edit and Delete on one's own message, on hover or keyboard focus -->
+              <!-- React on every sent message, Edit and Delete on one's own, on
+                   hover or keyboard focus -->
               <div
-                v-if="row.canChange && editingID !== row.key"
+                v-if="row.canReact && editingID !== row.key"
                 class="absolute -top-3 end-2 z-[1] flex gap-0.5 rounded-border border border-surface bg-[var(--p-content-background)] p-0.5 shadow-sm transition-opacity group-hover:opacity-100 group-has-[:focus-visible]:opacity-100"
-                :class="deletingID === row.key ? 'opacity-100' : 'opacity-0'"
+                :class="
+                  deletingID === row.key || reactingID === row.key ? 'opacity-100' : 'opacity-0'
+                "
                 data-testid="messaging-message-actions"
               >
                 <Button
+                  icon="pi pi-face-smile"
+                  severity="secondary"
+                  variant="text"
+                  size="small"
+                  class="!h-7 !w-7"
+                  :aria-label="t('messaging.thread.react')"
+                  v-tooltip.top="{ value: t('messaging.thread.react'), showDelay: 500 }"
+                  data-testid="messaging-message-react"
+                  @click="askReact($event, row)"
+                />
+                <Button
+                  v-if="row.canChange"
                   icon="pi pi-pencil"
                   severity="secondary"
                   variant="text"
@@ -247,6 +297,7 @@
                   @click="startEdit(row)"
                 />
                 <Button
+                  v-if="row.canChange"
                   icon="pi pi-trash"
                   severity="secondary"
                   variant="text"
@@ -299,6 +350,21 @@
       </div>
     </Popover>
 
+    <!-- The emoji to react with -->
+    <Popover ref="reactPop" @show="onReactShow" @hide="reactingID = ''">
+      <div data-testid="messaging-react-picker">
+        <CEmojiPicker
+          ref="picker"
+          :emojis="emojiData"
+          :labels="{
+            search: t('messaging.thread.reactSearch'),
+            quickReactions: t('messaging.thread.quickReactions'),
+          }"
+          @select="pickReaction"
+        />
+      </div>
+    </Popover>
+
     <CMessagingRoomDialog v-model:visible="detailsOpen" :roomID="roomID" />
     <CMessagingNewDialog v-if="newOpen" v-model:visible="newOpen" />
   </div>
@@ -313,6 +379,7 @@ import { useUserStore } from '../../stores/useUserStore'
 import { userDisplayName } from '../../utils/avatars'
 import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import CChatComposer from '../agent/CChatComposer.vue'
+import CEmojiPicker from '../CEmojiPicker.vue'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CIconTile from '../card/CIconTile.vue'
 import CEmptyState from '../CEmptyState.vue'
@@ -321,6 +388,7 @@ import CLoadingState from '../CLoadingState.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import CMessagingRoomDialog from './CMessagingRoomDialog.vue'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
+import { emojis as emojiData } from '@tiptap/extension-emoji'
 import { dayKey, dayOf, htmlToText, isDirect, roomTitle, textToHTML } from './rooms'
 
 // One conversation: its header, its messages oldest first as flat rows, and
@@ -429,13 +497,50 @@ const rows = computed(() => {
         ? t('messaging.thread.editedAt', { time: editedFormat.value.format(new Date(m.updatedAt)) })
         : '',
       canChange: mine && !deleted && !m.pending && !m.failed,
+      canReact: !deleted && !m.pending && !m.failed,
+      reactions: deleted ? [] : reactionPills(m.reactions),
     }
   })
 })
 
-// The people who wrote here, fetched when the shell has not cached them.
+// A person's name as the thread shows it: You, or their name as the person
+// may see it.
+function personName(userID: string): string {
+  if (userID === me.value) return t('messaging.you')
+  return userDisplayName(users.findByID(userID)) || t('messaging.details.unknown')
+}
+
+// A message's emoji as pills: the count, whether the person's own is among
+// them, and who put it there.
+function reactionPills(groups: any[] | undefined) {
+  return (groups || [])
+    .filter(g => g?.emoji && g.userIDs?.length)
+    .map(g => {
+      const ids = g.userIDs.map(String)
+      return {
+        emoji: g.emoji,
+        count: ids.length,
+        mine: ids.includes(me.value),
+        label: t('messaging.thread.reactedBy', {
+          names: ids.map(personName).join(', '),
+          emoji: g.emoji,
+        }),
+      }
+    })
+}
+
+// The people who wrote here or reacted, fetched when the shell has not cached
+// them.
 watch(
-  () => [...new Set((th.value?.messages || []).map((m: any) => String(m.createdBy)))].join(),
+  () =>
+    [
+      ...new Set(
+        (th.value?.messages || []).flatMap((m: any) => [
+          String(m.createdBy),
+          ...(m.reactions || []).flatMap((g: any) => (g.userIDs || []).map(String)),
+        ]),
+      ),
+    ].join(),
   ids => {
     if (!ids) return
     Promise.resolve()
@@ -641,12 +746,43 @@ async function confirmDelete() {
   }
 }
 
-// Another conversation on screen leaves any edit or delete behind.
+// --- Reacting ---
+
+const reactPop = ref<any>(null)
+const picker = ref<any>(null)
+const reactingID = ref('')
+
+function askReact(event: Event, row: { key: string }) {
+  reactingID.value = row.key
+  reactPop.value?.show(event)
+}
+
+function onReactShow() {
+  nextTick(() => picker.value?.reset?.())
+}
+
+// A refused reaction is undone on screen by the store.
+function toggleReaction(messageID: string, emoji: string, mine: boolean) {
+  const go = mine ? chat.unreact : chat.react
+  go(props.roomID, messageID, emoji).catch(() => {})
+}
+
+function pickReaction(picked: { emoji?: string }) {
+  const messageID = reactingID.value
+  reactPop.value?.hide()
+  if (!messageID || !picked?.emoji) return
+  const row = rows.value.find(r => r.key === messageID)
+  if (row?.reactions.some(r => r.emoji === picked.emoji && r.mine)) return
+  toggleReaction(messageID, picked.emoji, false)
+}
+
+// Another conversation on screen leaves any edit, delete or reaction behind.
 watch(
   () => props.roomID,
   () => {
     cancelEdit()
     deletePop.value?.hide()
+    reactPop.value?.hide()
   },
 )
 </script>
@@ -666,6 +802,49 @@ watch(
 .message-row:has(:focus-visible),
 .message-row.is-active {
   background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
+}
+/* An emoji on a message: a rounded pill with its count, the person's own
+   tinted with the primary colour. */
+.reaction-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.5rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 999px;
+  background: var(--p-content-background);
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    opacity 0.15s;
+}
+.reaction-pill:hover {
+  background: var(--p-content-hover-background);
+  border-color: var(--p-text-muted-color);
+}
+.reaction-pill:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 1px;
+}
+.reaction-pill.is-mine {
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  border-color: var(--p-primary-color);
+  color: var(--p-primary-color);
+}
+.reaction-pill.is-add {
+  padding: 0 0.375rem;
+}
+.reaction-emoji {
+  font-size: 0.875rem;
+}
+.reaction-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 /* An edited message's mark follows its last line. */
 .message-body.is-edited,

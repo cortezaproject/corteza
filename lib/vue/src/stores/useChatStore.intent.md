@@ -33,9 +33,11 @@ unread, and the conversation the drawer and the Messaging page both show.
 System API: `chatRoomList`, `chatRoomRead`, `chatRoomCreate`,
 `chatRoomUpdate` (name, icon and colour together), `chatMemberAdd`, `chatMemberRemove`, `chatMessageList`
 (50 a page, `pageCursor` for the page before), `chatMessageCreate`,
-`chatRead`, `chatMessageUpdate`, `chatMessageDelete`. Realtime:
-`chatMessage`, `chatMessageChanged` (a message edited or deleted, as it now
-is), `chatRoom`, `chatRead`, handed in by the shell through `handleRealtime`.
+`chatRead`, `chatMessageUpdate`, `chatMessageDelete`, `chatReactionAdd`,
+`chatReactionRemove` (each answering with the message's emoji, all of
+them). Realtime: `chatMessage`, `chatMessageChanged` (a message edited or
+deleted, as it now is), `chatReactions` (a message's emoji, all of them),
+`chatRoom`, `chatRead`, handed in by the shell through `handleRealtime`.
 
 ## Consumers
 
@@ -67,6 +69,14 @@ section.
   it is that one. Neither moves `seq`, the last-message markers or `unread`.
   A deleted message keeps its place with no body; a delete is final, and an
   older edit never replaces a newer one. A blank edit is not sent.
+- A message's emoji are `reactions`, one entry per emoji with its people,
+  in the order the emoji first appeared. `react` and `unreact` show the
+  change at once and put the server's answer in place, or put back what
+  was there when the server refuses, and rethrow; they do nothing for a
+  message pending, failed, deleted or not held. A `chatReactions` replaces
+  the message's emoji. An edit keeps the emoji; a delete takes them away
+  for good. None of it moves `seq`, the last-message markers, the room's
+  place or `unread`.
 - `createRoom` sends an icon and colour for a room only, never for a
   private conversation; `updateRoom` sends a room's name, icon and colour
   together, an empty one taking it away.

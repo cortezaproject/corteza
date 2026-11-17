@@ -2032,6 +2032,20 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatMessageDelete(args, extra)
   }
 
+  // Put an emoji on a message; once per person and emoji
+  async chatReactionAdd(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatReactionAdd(args, extra)
+  }
+
+  // Take the caller's emoji off a message
+  async chatReactionRemove(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatReactionRemove(args, extra)
+  }
+
   // Mark a room read up to a message
   // Mirrors SystemAPI.chatRead.
   async findChatByID(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

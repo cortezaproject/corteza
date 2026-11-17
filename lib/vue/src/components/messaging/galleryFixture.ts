@@ -16,7 +16,13 @@ const message = (seq: number, createdBy: string, body: string, minutesAgo: numbe
 
 const MESSAGES = [
   message(1, '2', '<p>The shortlist export failed again overnight.</p>', 1500),
-  message(2, '3', '<p>Rate limit on the HR system. I can rerun at noon.</p>', 62),
+  {
+    ...message(2, '3', '<p>Rate limit on the HR system. I can rerun at noon.</p>', 62),
+    reactions: [
+      { emoji: '👍', userIDs: [ME, '2'] },
+      { emoji: '👀', userIDs: ['2'] },
+    ],
+  },
   message(3, ME, '<p>Thanks, rerun at noon then.</p>', 60),
 ]
 
