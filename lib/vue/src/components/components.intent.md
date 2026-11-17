@@ -25,6 +25,7 @@ governs only `index.ts` and the loose root components.
   become importable by apps.
 - `CEmojiPicker.vue` — virtual-scrolled emoji grid with search, quick reactions,
   and a frequently-used row persisted in localStorage (`human:emoji:frequently-used`).
+  `itemSize` sets each emoji's square (30 px unless a host asks for more).
 - `CEmptyState.vue` — the one empty state: the message, an optional `#detail`
   line and an optional `#action` (the next step). No icon, so it never repeats
   one the header beside it shows. Boxed by default; `bare` inside a card,

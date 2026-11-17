@@ -46,7 +46,7 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   on the drawer's surface and the page's ground alike. Every sent message
   offers React, and the person's own also Edit and Delete, in a small bar at
   the row's top end, on hover or keyboard focus. React opens `CEmojiPicker`
-  in a popover. Under the text, each emoji on the message is a rounded pill
+  in a popover, its emoji drawn larger (40 px squares). Under the text, each emoji on the message is a rounded pill
   with its count, the person's own tinted primary; clicking a pill adds or
   takes back theirs, hovering names who reacted, and a faint add pill ends
   the row of pills on hover. Edit turns the text into a box in place (Enter saves, Esc

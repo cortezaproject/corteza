@@ -1,5 +1,5 @@
 <template>
-  <div class="c-emoji-picker">
+  <div class="c-emoji-picker" :style="sizeStyle">
     <div class="c-emoji-picker-search-wrap">
       <input
         ref="searchInput"
@@ -50,7 +50,6 @@ const STORAGE_KEY = 'human:emoji:frequently-used'
 const MAX_FREQUENT = 18
 
 // Virtual scroll constants (px)
-const ITEM_SIZE = 30
 const LABEL_HEIGHT = 26
 const ITEMS_PER_ROW = 8
 const BUFFER_PX = 90
@@ -91,6 +90,13 @@ export default {
       default: 260,
     },
 
+    // The side of one emoji's square, in pixels; the emoji is drawn at
+    // about three fifths of it.
+    itemSize: {
+      type: Number,
+      default: 30,
+    },
+
     showFrequent: {
       type: Boolean,
       default: true,
@@ -120,6 +126,14 @@ export default {
   },
 
   computed: {
+    sizeStyle() {
+      return {
+        '--epi-size': `${this.itemSize}px`,
+        '--epi-font': `${Math.round(this.itemSize * 0.61)}px`,
+        '--epi-picker-max': `${this.viewportWidth + 20}px`,
+      }
+    },
+
     allEmojis() {
       return this.emojis || []
     },
@@ -264,8 +278,8 @@ export default {
 
         for (let i = 0; i < emojis.length; i += ITEMS_PER_ROW) {
           const chunk = emojis.slice(i, i + ITEMS_PER_ROW)
-          rows.push({ type: 'emojis', items: chunk, y, height: ITEM_SIZE })
-          y += ITEM_SIZE
+          rows.push({ type: 'emojis', items: chunk, y, height: this.itemSize })
+          y += this.itemSize
         }
       }
 
@@ -335,7 +349,7 @@ export default {
           )
         } else if (row.type === 'emojis') {
           parts.push(
-            `<div class="c-emoji-picker-vrow" style="position:absolute;top:${row.y}px;left:0;right:0;height:${ITEM_SIZE}px;">`,
+            `<div class="c-emoji-picker-vrow" style="position:absolute;top:${row.y}px;left:0;right:0;height:${this.itemSize}px;">`,
           )
           for (const e of row.items) {
             parts.push(
@@ -401,7 +415,7 @@ export default {
 
 <style>
 .c-emoji-picker {
-  max-width: min(280px, 90vw);
+  max-width: min(var(--epi-picker-max, 280px), 90vw);
   max-height: min(400px, 70vh);
   display: flex;
   flex-direction: column;
@@ -479,13 +493,13 @@ export default {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: var(--epi-size, 30px);
+  height: var(--epi-size, 30px);
   padding: 0;
   margin: 0;
   border-radius: 0.25rem;
   cursor: pointer;
-  font-size: 1.15rem;
+  font-size: var(--epi-font, 1.15rem);
   line-height: 1;
 }
 

@@ -229,7 +229,7 @@
                     data-testid="messaging-reaction-add"
                     @click="askReact($event, row)"
                   >
-                    <i class="pi pi-face-smile text-xs" aria-hidden="true" />
+                    <i class="pi pi-face-smile" aria-hidden="true" />
                   </button>
                 </div>
                 <div
@@ -356,6 +356,9 @@
         <CEmojiPicker
           ref="picker"
           :emojis="emojiData"
+          :item-size="40"
+          :viewport-width="336"
+          :viewport-height="320"
           :labels="{
             search: t('messaging.thread.reactSearch'),
             quickReactions: t('messaging.thread.quickReactions'),
@@ -809,14 +812,14 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  min-height: 1.5rem;
-  padding: 0 0.5rem;
+  min-height: 1.875rem;
+  padding: 0 0.625rem;
   border: 1px solid var(--p-content-border-color);
   border-radius: 999px;
   background: var(--p-content-background);
   color: var(--p-text-muted-color);
-  font-size: 0.75rem;
-  line-height: 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.5rem;
   cursor: pointer;
   transition:
     background-color 0.15s,
@@ -837,10 +840,13 @@ watch(
   color: var(--p-primary-color);
 }
 .reaction-pill.is-add {
-  padding: 0 0.375rem;
+  padding: 0 0.5rem;
+}
+.reaction-pill.is-add i {
+  font-size: 1rem;
 }
 .reaction-emoji {
-  font-size: 0.875rem;
+  font-size: 1.125rem;
 }
 .reaction-count {
   font-weight: 600;
