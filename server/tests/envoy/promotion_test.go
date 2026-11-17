@@ -293,3 +293,30 @@ func TestPromotionBundleLeavesTheInstanceBehind(t *testing.T) {
 	req.NotContains(bundle, "4242", "users the export does not carry are left behind")
 	cleanup(t)
 }
+
+func TestPromotionMatchesANamespaceBySlugBeforeID(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+	)
+
+	// staging's CRM holds IDs this instance gave to another namespace
+	cleanup(t)
+	req.NoError(promoImport(ctx, t, promoStagingCompose))
+	bundle := promoExport(ctx, t, promoComposeFilter)
+	crm := promoNamespace(ctx, t, "crm")
+	crm.Slug = "archive"
+	req.NoError(store.UpdateComposeNamespace(ctx, defaultStore, crm))
+	req.NoError(promoImport(ctx, t, promoProductionCompose))
+	target := promoNamespace(ctx, t, "crm")
+	deal := promoModule(ctx, t, target.ID, "deal")
+
+	req.NoError(promoImport(ctx, t, bundle))
+
+	req.Equal(target.ID, promoNamespace(ctx, t, "crm").ID)
+	req.Equal("Deal from staging", promoModule(ctx, t, target.ID, "deal").Name)
+	req.Equal(deal.ID, promoModule(ctx, t, target.ID, "deal").ID)
+	req.Equal(crm.ID, promoNamespace(ctx, t, "archive").ID, "the namespace holding the IDs keeps its slug")
+	req.Equal("Deal from staging", promoModule(ctx, t, crm.ID, "deal").Name)
+	cleanup(t)
+}

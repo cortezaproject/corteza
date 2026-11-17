@@ -496,12 +496,14 @@ func (e StoreEncoder) getScopeNodes(ctx context.Context, s store.Storer, nn envo
 func (e StoreEncoder) lookupScopeNamespace(ctx context.Context, s store.Storer, scope envoyx.Scope) (out *envoyx.Node, err error) {
 	ids, hh := scope.Identifiers.Idents()
 
+	// the slug first: it names the namespace on every instance, while an ID
+	// only on the one that minted it
 	filters := make([]types.NamespaceFilter, 0, len(ids)+len(hh))
-	for _, i := range ids {
-		filters = append(filters, types.NamespaceFilter{NamespaceID: id.Strings(i)})
-	}
 	for _, h := range hh {
 		filters = append(filters, types.NamespaceFilter{Slug: h})
+	}
+	for _, i := range ids {
+		filters = append(filters, types.NamespaceFilter{NamespaceID: id.Strings(i)})
 	}
 
 	for _, f := range filters {
