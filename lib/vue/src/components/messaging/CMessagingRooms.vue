@@ -147,7 +147,9 @@ watch(
 
 function rowOf(room: any) {
   const last = room.lastMessage
-  const text = last?.deletedAt ? t('messaging.thread.deleted') : messagePreview(last)
+  const text = last?.deletedAt
+    ? t('messaging.thread.deleted')
+    : messagePreview(last, count => t('messaging.files.count', { count }, count))
   const mine = last && String(last.createdBy) === me.value
   const author = mine
     ? t('messaging.you')

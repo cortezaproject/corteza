@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { dayOf, htmlToText, messagePreview, otherMemberIDs, roomTitle, textToHTML } from './rooms'
+import {
+  dayOf,
+  fileSize,
+  fileType,
+  htmlToText,
+  messagePreview,
+  otherMemberIDs,
+  roomTitle,
+  textToHTML,
+} from './rooms'
 
 const users: Record<string, any> = {
   '2': { userID: '2', name: 'Maja Kovač' },
@@ -61,5 +70,39 @@ describe('dayOf', () => {
     expect(dayOf('2026-11-16T08:00:00', now)).toBe('today')
     expect(dayOf('2026-11-15T23:00:00', now)).toBe('yesterday')
     expect(dayOf('2026-11-01T08:00:00', now)).toBe('earlier')
+  })
+})
+
+describe('files in the list and the thread', () => {
+  const files = (...names: string[]) =>
+    names.map((name, i) => ({ attachmentID: String(i + 1), name }))
+
+  it('reads a files-only message by its file, or by how many', () => {
+    expect(messagePreview({ body: '', meta: { attachments: files('offer.pdf') } })).toBe(
+      '📎 offer.pdf',
+    )
+    expect(
+      messagePreview(
+        { body: '', meta: { attachments: files('a.png', 'b.png', 'c.pdf') } },
+        n => `${n} files`,
+      ),
+    ).toBe('📎 3 files')
+    // text comes first when there is some
+    expect(messagePreview({ body: '<p>Notes</p>', meta: { attachments: files('a.pdf') } })).toBe(
+      'Notes',
+    )
+  })
+
+  it('tags a file by its extension, else by its type, else as File', () => {
+    expect(fileType('release-notes-v4.pdf')).toBe('PDF')
+    expect(fileType('photo.JPEG')).toBe('JPEG')
+    expect(fileType('README', 'text/plain')).toBe('PLAIN')
+    expect(fileType('blob', 'application/octet-stream')).toBe('File')
+  })
+
+  it('gives a file its size in short units', () => {
+    expect(fileSize(40)).toBe('40 B')
+    expect(fileSize(840_000)).toBe('840 kB')
+    expect(fileSize(1_234_567)).toBe('1.2 MB')
   })
 })

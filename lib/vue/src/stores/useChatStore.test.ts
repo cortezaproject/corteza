@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createApp } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { mergeMessages, useChatStore, withReaction } from './useChatStore'
+import { mergeMessages, safeFileType, useChatStore, withReaction } from './useChatStore'
 
 const ME = '1'
 const OTHER = '2'
@@ -456,5 +456,91 @@ describe('useChatStore', () => {
       color: '',
     })
     expect(store.findRoom('10').meta.icon).toBe('pi pi-bell')
+  })
+
+  describe('files', () => {
+    const pdf = { attachmentID: '501', name: 'offer.pdf', size: 20, mimetype: 'application/pdf' }
+    const png = {
+      attachmentID: '502',
+      name: 'b.png',
+      size: 20,
+      mimetype: 'image/png',
+      preview: true,
+    }
+
+    it('sends a message with its files, and a files-only message', async () => {
+      const chatMessageCreate = vi.fn(async (a: any) =>
+        message(3, ME, { body: a.body, meta: { attachments: [pdf] } }),
+      )
+      const store = await loaded({ chatMessageCreate })
+      await store.post('10', '', [pdf])
+      expect(chatMessageCreate).toHaveBeenCalledWith({
+        roomID: '10',
+        body: '',
+        attachmentID: ['501'],
+      })
+      expect(store.threads['10'].messages.at(-1).meta.attachments[0].name).toBe('offer.pdf')
+    })
+
+    it('uploads a file as multipart to the room, and hears its progress', async () => {
+      const post = vi.fn(async (_url: string, _fd: any, cfg: any) => {
+        cfg.onUploadProgress({ loaded: 5, total: 10 })
+        return { data: { response: pdf } }
+      })
+      const store = await loaded({
+        api: () => ({ post }),
+        chatAttachmentUploadEndpoint: ({ roomID }: any) => `/chat/rooms/${roomID}/attachments`,
+      })
+      const heard: number[] = []
+      const att = await store.upload('10', new File(['x'], 'offer.pdf'), s => heard.push(s))
+      expect(att.attachmentID).toBe('501')
+      expect(post.mock.calls[0][0]).toBe('/chat/rooms/10/attachments')
+      expect(post.mock.calls[0][1]).toBeInstanceOf(FormData)
+      expect(post.mock.calls[0][2].headers['Content-Type']).toBeUndefined()
+      expect(heard).toEqual([0.5])
+    })
+
+    it('fetches a file with the sign-in once and holds it as an object URL', async () => {
+      const get = vi.fn(async () => ({ data: new Blob(['png'], { type: 'image/png' }) }))
+      const createObjectURL = vi.fn(() => 'blob:local/1')
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL }))
+      const store = await loaded({
+        api: () => ({ get }),
+        chatAttachmentPreviewEndpoint: ({ roomID, attachmentID }: any) =>
+          `/chat/rooms/${roomID}/attachments/${attachmentID}/preview`,
+      })
+      expect(await store.fileURL('10', png, true)).toBe('blob:local/1')
+      expect(await store.fileURL('10', png, true)).toBe('blob:local/1')
+      expect(get).toHaveBeenCalledTimes(1)
+      expect(get.mock.calls[0][0]).toBe('/chat/rooms/10/attachments/502/preview')
+      expect((get.mock.calls[0] as any)[1].responseType).toBe('blob')
+      vi.unstubAllGlobals()
+    })
+
+    it('fetches again after a refusal, which comes back as JSON', async () => {
+      const get = vi
+        .fn()
+        .mockResolvedValueOnce({ data: new Blob(['{"error":{}}'], { type: 'application/json' }) })
+        .mockResolvedValueOnce({ data: new Blob(['png'], { type: 'image/png' }) })
+      const store = await loaded({
+        api: () => ({ get }),
+        chatAttachmentPreviewEndpoint: () => '/p',
+      })
+      await expect(store.fileURL('10', png, true)).rejects.toThrow()
+      await store.fileURL('10', png, true)
+      expect(get).toHaveBeenCalledTimes(2)
+    })
+
+    it('holds only pictures as themselves; everything else as bytes to save', () => {
+      expect(safeFileType(png)).toBe('image/png')
+      expect(safeFileType(png, true)).toBe('image/jpeg')
+      expect(safeFileType({ ...png, mimetype: 'image/gif' }, true)).toBe('image/gif')
+      expect(safeFileType({ name: 'x.html', mimetype: 'text/html' })).toBe(
+        'application/octet-stream',
+      )
+      expect(safeFileType({ name: 'x.svg', mimetype: 'image/svg+xml' })).toBe(
+        'application/octet-stream',
+      )
+    })
   })
 })

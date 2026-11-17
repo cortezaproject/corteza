@@ -35,7 +35,9 @@ System API: `chatRoomList`, `chatRoomRead`, `chatRoomCreate`,
 (50 a page, `pageCursor` for the page before), `chatMessageCreate`,
 `chatRead`, `chatMessageUpdate`, `chatMessageDelete`, `chatReactionAdd`,
 `chatReactionRemove` (each answering with the message's emoji, all of
-them). Realtime: `chatMessage`, `chatMessageChanged` (a message edited or
+them), `chatAttachmentUpload` (multipart, through the client's own `api()`),
+`chatAttachmentDiscard`, and the original and preview endpoints of
+`chatAttachmentOriginal` / `chatAttachmentPreview`, read as blobs. Realtime: `chatMessage`, `chatMessageChanged` (a message edited or
 deleted, as it now is), `chatReactions` (a message's emoji, all of them),
 `chatRoom`, `chatRead`, handed in by the shell through `handleRealtime`.
 
@@ -77,6 +79,17 @@ section.
   the message's emoji. An edit keeps the emoji; a delete takes them away
   for good. None of it moves `seq`, the last-message markers, the room's
   place or `unread`.
+- A message's files are `meta.attachments`, as the server sent them. `post`
+  takes files already uploaded to the room (`upload`, which reports its
+  progress; `discardUpload` takes one back) and sends their IDs; text or
+  files, a message needs one. A message with files may be edited down to no
+  text.
+- A room's files are fetched with the person's sign-in and held as object
+  URLs (`fileURL`, once per file and kind; a refusal, which comes back as
+  JSON, is not held), so a link copied from the page opens nothing elsewhere.
+  Only a picture is held as its own type (`safeFileType`); every other file
+  is bytes to save, so nothing sent runs on the page. `downloadFile` saves a
+  file under its own name. `reset` lets go of every object URL.
 - `createRoom` sends an icon and colour for a room only, never for a
   private conversation; `updateRoom` sends a room's name, icon and colour
   together, an empty one taking it away.

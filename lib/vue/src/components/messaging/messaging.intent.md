@@ -8,6 +8,7 @@ depends-on:
   - lib/vue/src/stores/useRightSidebarStore.ts
   - lib/vue/src/components/agent/CChatComposer.vue
   - lib/vue/src/components/CEmojiPicker.vue
+  - lib/vue/src/components/chip/CTypeChip.vue
 touched-by:
   - client/web/unify/src/App.vue
   - client/web/unify/src/sections/messaging/index.js
@@ -16,6 +17,7 @@ tests:
   - lib/vue/src/stores/useChatStore.test.ts
   - lib/vue/src/components/gallery.test.ts
   - client/web/unify/e2e/sections/messaging/reactions.spec.ts
+  - client/web/unify/e2e/sections/messaging/attachments.spec.ts
 ---
 
 # messaging/
@@ -52,10 +54,21 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   the row of pills on hover. Edit turns the text into a box in place (Enter saves, Esc
   cancels), ↑ in an empty message box edits their last message, and Delete
   asks in a popover first. An edited message ends with "(edited)", its time
-  on hover; a deleted one keeps its row as "Message deleted". `headerTo` draws the
+  on hover; a deleted one keeps its row as "Message deleted". The message box
+  takes files (`CChatComposer`'s `attachable`): picked with the paperclip,
+  pasted, or dropped anywhere on the conversation, up to 10 of at most 25 MB,
+  each uploaded at once and taken back when removed, when the conversation
+  changes or when the thread unmounts. A message's files show under its text
+  (`CMessagingAttachments`). `headerTo` draws the
   header elsewhere (the topbar's title); `toolsTo` draws ⓘ elsewhere as a
   labelled button (Room details, Conversation details) and leaves it out of
   the header.
+- `CMessagingAttachments.vue` — a message's files: pictures in their own
+  shape (one inside 320 × 240, at least 48 px a side; more as 128 px squares
+  in a grid of two), opened at full size in a dialog with Download; every
+  other file a row with its type as a square chip, its whole name, its size
+  and a download button. Each is fetched through `useChatStore.fileURL`;
+  nothing is fetched for a message still being sent.
 - `CMessagingNewDialog.vue` — a private conversation with up to 7 other
   people, or a named room, with an optional icon and colour
   (`CItemTileInput`); nothing is picked to start with.
@@ -72,8 +85,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   thread, with the list in a panel beside it over the page.
 - `CMessagingSidebarButton.vue` — the topbar button, badged with the
   person's unread messages (99+ above 99).
-- `rooms.ts` — naming a conversation, a message as plain text, typed text as
-  the rich text a message is stored as and back (for editing), day grouping.
+- `rooms.ts` — naming a conversation, a message as plain text (a files-only
+  one as "📎 name" or "📎 n files"), typed text as the rich text a message is
+  stored as and back (for editing), day grouping, a file's type tag and size.
 - `galleryFixture.ts` — two conversations and their people for the gallery
   entries; not exported.
 
@@ -107,5 +121,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   1100 px wide or no conversation is picked yet, waits for the drawer to
   slide in (320 ms) before it is placed, and on a narrower window folds once
   a conversation is picked.
+- A file sent in a room is fetched only through the room, with the
+  person's sign-in, and is held as a blob: only a picture as itself, every
+  other file as bytes to download. A deleted message shows no files.
 - Every component mounts without a server (the gallery): a failed read shows
   an error state with Try again, never an unhandled rejection.

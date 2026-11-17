@@ -1,5 +1,61 @@
 <template>
   <div class="px-3 pb-3 pt-1 shrink-0">
+    <!-- The files picked for the message, each with its progress and ✕ -->
+    <ul
+      v-if="attachable && files.length"
+      class="mb-1.5 flex list-none flex-wrap gap-1.5 p-0"
+      data-testid="chat-composer-files"
+    >
+      <li
+        v-for="f in files"
+        :key="f.key"
+        class="flex max-w-full items-center gap-1.5 rounded-border border bg-[var(--p-content-background)] py-1 ps-1 pe-0.5 text-xs"
+        :class="f.failed ? 'border-red-400' : 'border-surface'"
+        data-testid="chat-composer-file"
+      >
+        <img
+          v-if="f.previewURL"
+          :src="f.previewURL"
+          alt=""
+          class="h-8 w-8 shrink-0 rounded-border object-cover"
+        />
+        <span
+          v-else
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-border bg-emphasis text-muted-color"
+          aria-hidden="true"
+        >
+          <i class="pi pi-file" />
+        </span>
+        <span class="flex min-w-0 flex-col">
+          <span class="whitespace-normal break-words [overflow-wrap:anywhere]">{{ f.name }}</span>
+          <span v-if="f.failed" class="text-red-600" role="alert">{{ f.error }}</span>
+          <span
+            v-else-if="f.progress < 1"
+            class="mt-0.5 block h-0.5 w-16 overflow-hidden rounded-full bg-emphasis"
+            role="progressbar"
+            :aria-valuenow="Math.round(f.progress * 100)"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <span
+              class="block h-full bg-primary"
+              :style="{ width: `${Math.round(f.progress * 100)}%` }"
+            />
+          </span>
+        </span>
+        <Button
+          icon="pi pi-times"
+          severity="secondary"
+          variant="text"
+          rounded
+          size="small"
+          class="!h-6 !w-6 shrink-0"
+          :aria-label="`${removeLabel} ${f.name}`"
+          data-testid="chat-composer-file-remove"
+          @click="emit('remove', f.key)"
+        />
+      </li>
+    </ul>
     <!-- One rounded box, as on Home: the text without a border of its own,
          the send (or Stop) button in its bottom-right corner; `inline` puts
          the button beside the text, on its last line. -->
@@ -29,8 +85,35 @@
         @input="updateScrollable"
         @keydown.enter.exact.prevent="submit"
         @keydown.up.exact="onUp"
+        @paste="onPaste"
       />
-      <div class="flex justify-end">
+      <div class="flex items-center justify-end gap-0.5">
+        <!-- The device's own picker: files, and on a phone the camera and
+             photos as well -->
+        <template v-if="attachable">
+          <input
+            ref="fileInput"
+            type="file"
+            multiple
+            class="hidden"
+            tabindex="-1"
+            data-testid="chat-composer-file-input"
+            @change="onPicked"
+          />
+          <Button
+            icon="pi pi-paperclip"
+            severity="secondary"
+            variant="text"
+            rounded
+            size="small"
+            :class="inline ? '!h-8 !w-8' : ''"
+            :disabled="disabled"
+            :aria-label="attachLabel"
+            v-tooltip.top="{ value: attachLabel, showDelay: 500 }"
+            data-testid="chat-composer-attach"
+            @click="fileInput?.click()"
+          />
+        </template>
         <Button
           v-if="stoppable && loading"
           icon="pi pi-stop-circle"
@@ -46,10 +129,10 @@
           icon="pi pi-send"
           size="small"
           :rounded="inline"
-          :severity="inline && !text.trim() ? 'secondary' : undefined"
-          :variant="inline && !text.trim() ? 'text' : undefined"
+          :severity="inline && !canSend ? 'secondary' : undefined"
+          :variant="inline && !canSend ? 'text' : undefined"
           :class="inline ? '!h-8 !w-8' : ''"
-          :disabled="disabled || !text.trim()"
+          :disabled="disabled || !canSend"
           :loading="loading"
           data-testid="chat-composer-send"
           @click="submit"
@@ -60,10 +143,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick, watch } from 'vue'
+import { computed, ref, nextTick, watch, type PropType } from 'vue'
+
+// A file picked for the message: its upload's progress (0 to 1) and, for a
+// picture, a preview from the device.
+export interface ComposerFile {
+  key: string
+  name: string
+  progress: number
+  failed?: boolean
+  error?: string
+  previewURL?: string
+}
 
 // Shared chat composer, drawn as Home's Ask box. Auto-growing textarea: grows with typed lines up to
-// `maxRows`, then scrolls internally. Enter sends, Shift+Enter inserts a newline.
+// `maxRows`, then scrolls internally. Enter sends, Shift+Enter inserts a newline. `attachable` adds
+// files: the host uploads what `attach` hands it and shows them back through `files`.
 const props = defineProps({
   placeholder: {
     type: String,
@@ -99,6 +194,28 @@ const props = defineProps({
     type: String,
     default: 'Stop',
   },
+  // Offers a paperclip left of send, and takes files pasted into the box.
+  attachable: {
+    type: Boolean,
+    default: false,
+  },
+  files: {
+    type: Array as PropType<ComposerFile[]>,
+    default: () => [],
+  },
+  // The picked files have all uploaded, so the message can go.
+  filesReady: {
+    type: Boolean,
+    default: true,
+  },
+  attachLabel: {
+    type: String,
+    default: 'Attach files',
+  },
+  removeLabel: {
+    type: String,
+    default: 'Remove',
+  },
 })
 
 const emit = defineEmits<{
@@ -106,9 +223,36 @@ const emit = defineEmits<{
   (_e: 'stop'): void
   // ↑ pressed in an empty box
   (_e: 'up'): void
+  // files picked or pasted
+  (_e: 'attach', _files: File[]): void
+  (_e: 'remove', _key: string): void
 }>()
 
 const text = ref('')
+
+const hasFiles = computed(() => props.attachable && props.files.length > 0)
+// Text, or files that have all uploaded.
+const canSend = computed(() =>
+  hasFiles.value ? props.filesReady && !props.files.some(f => f.failed) : !!text.value.trim(),
+)
+
+const fileInput = ref<HTMLInputElement | null>(null)
+
+function onPicked(e: Event) {
+  const input = e.target as HTMLInputElement
+  const picked = Array.from(input.files || [])
+  // the same file can be picked again after it was removed
+  input.value = ''
+  if (picked.length) emit('attach', picked)
+}
+
+function onPaste(e: ClipboardEvent) {
+  if (!props.attachable) return
+  const pasted = Array.from(e.clipboardData?.files || [])
+  if (!pasted.length) return
+  e.preventDefault()
+  emit('attach', pasted)
+}
 
 // Show the scrollbar only when the textarea is actually capped at maxHeight and
 // has overflowing content — autoResize otherwise leaves a permanent 1px scroll.
@@ -131,8 +275,7 @@ function onUp(e: KeyboardEvent) {
 }
 
 function submit() {
-  const txt = text.value.trim()
-  if (!txt || props.disabled) return
+  if (!canSend.value || props.disabled) return
   emit('send', text.value)
   text.value = ''
 }

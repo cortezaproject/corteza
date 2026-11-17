@@ -13,6 +13,19 @@ details:
   remove: Remove from the conversation
   roomTitle: Room details
   unknown: Unknown person
+files:
+  attach: Attach files
+  count: "{count} file | {count} files"
+  download: Download {name}
+  downloadFailed: The file could not be downloaded. Try again.
+  drop: Drop files to attach them to your message in {room}
+  open: Open {name} at full size
+  remove: Remove
+  save: Download
+  tooLarge: Larger than 25 MB, so it cannot be sent.
+  tooMany: A message carries at most {max} files; the rest were left out.
+  unavailable: This file cannot be shown.
+  uploadFailed: The upload failed. Remove it and try again.
 list:
   empty: You are not in any conversation yet. Start one with New conversation.
   hide: Hide the list of conversations

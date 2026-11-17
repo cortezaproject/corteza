@@ -1,0 +1,206 @@
+<template>
+  <div
+    v-if="pictures.length || others.length"
+    class="mt-1 flex flex-col gap-1.5"
+    data-testid="messaging-attachments"
+  >
+    <!-- Pictures in their own shape: one up to 320 × 240, more in a grid -->
+    <div
+      v-if="pictures.length"
+      :class="pictures.length > 1 ? 'grid w-fit grid-cols-2 gap-1.5' : 'flex'"
+    >
+      <button
+        v-for="p in pictures"
+        :key="p.attachmentID"
+        type="button"
+        class="attachment-picture overflow-hidden rounded-border border border-surface bg-emphasis"
+        :class="pictures.length > 1 ? 'h-32 w-32' : ''"
+        :style="pictures.length > 1 ? undefined : boxOf(p)"
+        :aria-label="t('messaging.files.open', { name: p.name })"
+        data-testid="messaging-attachment-picture"
+        :data-name="p.name"
+        @click="open(p)"
+      >
+        <img
+          v-if="urls[p.attachmentID]"
+          :src="urls[p.attachmentID]"
+          :alt="p.name"
+          class="block h-full w-full"
+          :class="pictures.length > 1 ? 'object-cover' : 'object-contain'"
+        />
+        <span
+          v-else-if="failed[p.attachmentID]"
+          class="flex h-full w-full items-center justify-center p-2 text-caption"
+        >
+          {{ t('messaging.files.unavailable') }}
+        </span>
+      </button>
+    </div>
+
+    <!-- Every other file: its type, its name in full, its size, and a download -->
+    <div
+      v-for="f in others"
+      :key="f.attachmentID"
+      class="flex max-w-xs items-center gap-2 rounded-border border border-surface bg-[var(--p-content-background)] py-1.5 ps-1.5 pe-1"
+      data-testid="messaging-attachment-file"
+      :data-name="f.name"
+    >
+      <CTypeChip icon="pi pi-file" :label="typeOf(f)" />
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="text-sm font-medium whitespace-normal break-words [overflow-wrap:anywhere]">
+          {{ f.name }}
+        </span>
+        <span class="text-caption">{{ sizeOf(f.size) }}</span>
+      </span>
+      <Button
+        v-if="!pending"
+        icon="pi pi-download"
+        severity="secondary"
+        variant="text"
+        rounded
+        size="small"
+        class="!h-8 !w-8 shrink-0"
+        :aria-label="t('messaging.files.download', { name: f.name })"
+        v-tooltip.top="{ value: t('messaging.files.download', { name: f.name }), showDelay: 500 }"
+        data-testid="messaging-attachment-download"
+        @click="download(f)"
+      />
+    </div>
+    <span v-if="downloadFailed" class="text-xs text-red-600" role="alert">
+      {{ t('messaging.files.downloadFailed') }}
+    </span>
+
+    <!-- A picture at full size -->
+    <CDialog
+      :visible="!!shown"
+      :title="shown?.name"
+      size="lg"
+      @update:visible="v => (v ? null : (shown = null))"
+    >
+      <div class="flex justify-center" data-testid="messaging-attachment-full">
+        <img
+          v-if="fullURL"
+          :src="fullURL"
+          :alt="shown?.name"
+          class="max-w-full object-contain"
+          style="max-height: 70vh"
+        />
+        <CLoadingState v-else-if="!fullFailed" size="sm" />
+        <span v-else class="text-caption">{{ t('messaging.files.unavailable') }}</span>
+      </div>
+      <template #footer>
+        <Button
+          :label="t('messaging.files.save')"
+          icon="pi pi-download"
+          severity="secondary"
+          size="small"
+          @click="shown && download(shown)"
+        />
+      </template>
+    </CDialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref, watch, type PropType } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useChatStore } from '../../stores/useChatStore'
+import CTypeChip from '../chip/CTypeChip.vue'
+import CLoadingState from '../CLoadingState.vue'
+import { fileSize, fileType } from './rooms'
+
+// The files sent with one message: pictures shown, every other file offered
+// as a download. Each is fetched with the person's sign-in.
+defineOptions({ name: 'CMessagingAttachments' })
+
+const props = defineProps({
+  roomID: {
+    type: String,
+    required: true,
+  },
+  attachments: {
+    type: Array as PropType<any[]>,
+    default: () => [],
+  },
+  // Still being sent: pictures show from the device, nothing is fetched.
+  pending: {
+    type: Boolean,
+    default: false,
+  },
+})
+
+const { t, locale } = useI18n()
+const chat = useChatStore()
+
+const pictures = computed(() => props.attachments.filter(a => a?.preview))
+const others = computed(() => props.attachments.filter(a => a && !a.preview))
+
+const urls = reactive<Record<string, string>>({})
+const failed = reactive<Record<string, boolean>>({})
+
+watch(
+  () => [props.roomID, props.pending, pictures.value.map(p => p.attachmentID).join()],
+  () => {
+    for (const p of pictures.value) {
+      const id = String(p.attachmentID)
+      if (p.localURL) {
+        urls[id] = p.localURL
+        continue
+      }
+      if (props.pending || urls[id]) continue
+      chat
+        .fileURL(props.roomID, p, true)
+        .then(u => (urls[id] = u))
+        .catch(() => (failed[id] = true))
+    }
+  },
+  { immediate: true },
+)
+
+// A lone picture keeps its shape inside 320 × 240, and a tiny one still
+// gets a box to click.
+function boxOf(p: any) {
+  const w = Number(p.width) || 320
+  const h = Number(p.height) || 240
+  const scale = Math.min(1, 320 / w, 240 / h)
+  const side = (n: number) => `${Math.max(48, Math.round(n * scale))}px`
+  return { width: side(w), height: side(h) }
+}
+
+const typeOf = (f: any) => fileType(f.name, f.mimetype)
+const sizeOf = (bytes: number) => fileSize(bytes, locale.value)
+
+const shown = ref<any>(null)
+const fullURL = ref('')
+const fullFailed = ref(false)
+
+function open(p: any) {
+  if (props.pending) return
+  shown.value = p
+  fullURL.value = ''
+  fullFailed.value = false
+  chat
+    .fileURL(props.roomID, p, false)
+    .then(u => {
+      if (shown.value === p) fullURL.value = u
+    })
+    .catch(() => (fullFailed.value = true))
+}
+
+const downloadFailed = ref(false)
+
+function download(f: any) {
+  downloadFailed.value = false
+  chat.downloadFile(props.roomID, f).catch(() => (downloadFailed.value = true))
+}
+</script>
+
+<style scoped>
+.attachment-picture {
+  cursor: zoom-in;
+}
+.attachment-picture:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 1px;
+}
+</style>

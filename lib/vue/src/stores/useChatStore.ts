@@ -51,6 +51,14 @@ export function withReaction(groups: any[], emoji: string, userID: string, on: b
   return out[i].userIDs.length ? out : out.filter((_, j) => j !== i)
 }
 
+// The type a file sent in a room is held as in the browser: a picture as
+// itself, everything else as bytes to save, so nothing sent runs on the page.
+export function safeFileType(att: any, preview = false): string {
+  if (!att?.preview) return 'application/octet-stream'
+  if (preview) return att.mimetype === 'image/gif' ? 'image/gif' : 'image/jpeg'
+  return String(att.mimetype || 'application/octet-stream')
+}
+
 // Messaging between people: the rooms and private conversations the person is
 // in, the messages of the ones opened, and what is unread.
 export const useChatStore = defineStore('chat', () => {
@@ -166,10 +174,11 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  // Posts a message, shown at once and settled when the server answers.
-  async function post(roomID: string, body: string) {
+  // Posts a message, shown at once and settled when the server answers. It
+  // carries the files named, uploaded to the room beforehand (upload).
+  async function post(roomID: string, body: string, attachments: any[] = []) {
     const text = body.trim()
-    if (!text) return
+    if (!text && !attachments.length) return
     const th = thread(roomID)
     const pendingID = `pending-${++pendingSeq}`
     th.messages = [
@@ -178,13 +187,18 @@ export const useChatStore = defineStore('chat', () => {
         messageID: pendingID,
         roomID,
         body: text,
+        meta: attachments.length ? { attachments } : {},
         createdBy: me(),
         createdAt: new Date().toISOString(),
         pending: true,
       },
     ]
     try {
-      const sent = await $SystemAPI.chatMessageCreate({ roomID, body: text })
+      const sent = await $SystemAPI.chatMessageCreate({
+        roomID,
+        body: text,
+        attachmentID: attachments.map(a => String(a.attachmentID)),
+      })
       th.messages = mergeMessages(
         th.messages.filter(m => m.messageID !== pendingID),
         [sent],
@@ -231,10 +245,14 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  // Replaces what a message the person wrote says.
+  // Replaces what a message the person wrote says; a message with files may
+  // be left with no text.
   async function editMessage(roomID: string, messageID: string, body: string) {
     const text = body.trim()
-    if (!text) return
+    const held = threads.value[roomID]?.messages.find(
+      m => String(m.messageID) === String(messageID),
+    )
+    if (!text && !held?.meta?.attachments?.length) return
     putChanged(roomID, await $SystemAPI.chatMessageUpdate({ roomID, messageID, body: text }))
   }
 
@@ -272,6 +290,78 @@ export const useChatStore = defineStore('chat', () => {
     setReaction(roomID, messageID, emoji, true)
   const unreact = (roomID: string, messageID: string, emoji: string) =>
     setReaction(roomID, messageID, emoji, false)
+
+  // Uploads a file for the person's next message in a room; it is theirs
+  // alone until sent. progress hears the share sent so far, 0 to 1.
+  async function upload(roomID: string, file: File, progress?: (_share: number) => void) {
+    const fd = new FormData()
+    fd.append('upload', file)
+    // multipart, so the client's default application/json is cleared and
+    // axios sets the boundary
+    const { data } = await $SystemAPI
+      .api()
+      .post($SystemAPI.chatAttachmentUploadEndpoint({ roomID }), fd, {
+        headers: { 'Content-Type': undefined },
+        onUploadProgress: (e: any) => progress?.(e.total ? e.loaded / e.total : 0),
+      })
+    if (data?.error) throw new Error(data.error.message || String(data.error))
+    const att = data?.response || data
+    if (!att?.attachmentID) throw new Error('no attachment id')
+    return att
+  }
+
+  // Takes back a file uploaded and not sent.
+  async function discardUpload(roomID: string, attachmentID: string) {
+    await $SystemAPI.chatAttachmentDiscard({ roomID, attachmentID })
+  }
+
+  // Files fetched with the person's sign-in, held as object URLs: a link
+  // copied from the page opens nothing anywhere else.
+  const fileURLs = new Map<string, Promise<string>>()
+
+  async function fetchFile(roomID: string, att: any, preview: boolean, download = false) {
+    const endpoint = preview
+      ? $SystemAPI.chatAttachmentPreviewEndpoint({ roomID, attachmentID: att.attachmentID })
+      : $SystemAPI.chatAttachmentOriginalEndpoint({ roomID, attachmentID: att.attachmentID })
+    const { data } = await $SystemAPI.api().get(endpoint, {
+      responseType: 'blob',
+      params: download ? { download: true } : undefined,
+    })
+    // a refusal comes back as JSON, not the file
+    if (!(data instanceof Blob) || data.type.includes('json')) throw new Error('file not served')
+    return new Blob([data], { type: safeFileType(att, preview && !download) })
+  }
+
+  // An object URL for a room's file or its preview, fetched once.
+  function fileURL(roomID: string, att: any, preview = false): Promise<string> {
+    const key = `${roomID}:${att?.attachmentID}:${preview ? 'preview' : 'original'}`
+    let url = fileURLs.get(key)
+    if (!url) {
+      url = fetchFile(roomID, att, preview).then(blob => URL.createObjectURL(blob))
+      url.catch(() => fileURLs.delete(key))
+      fileURLs.set(key, url)
+    }
+    return url
+  }
+
+  // Saves a room's file on the person's device under its own name.
+  async function downloadFile(roomID: string, att: any) {
+    const href = URL.createObjectURL(await fetchFile(roomID, att, false, true))
+    const a = document.createElement('a')
+    a.href = href
+    a.download = att.name || 'file'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(href), 10000)
+  }
+
+  function dropFileURLs() {
+    for (const url of fileURLs.values()) {
+      url.then(u => URL.revokeObjectURL(u)).catch(() => {})
+    }
+    fileURLs.clear()
+  }
 
   // Moves a room's last-message markers forward to a message.
   function noteMessage(roomID: string, message: any) {
@@ -441,6 +531,7 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   function reset() {
+    dropFileURLs()
     rooms.value = []
     threads.value = {}
     loaded.value = false
@@ -463,6 +554,10 @@ export const useChatStore = defineStore('chat', () => {
     loadOlder,
     post,
     discard,
+    upload,
+    discardUpload,
+    fileURL,
+    downloadFile,
     editMessage,
     deleteMessage,
     react,

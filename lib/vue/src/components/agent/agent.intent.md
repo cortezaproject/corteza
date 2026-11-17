@@ -43,7 +43,13 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   (one line, growing to six) and the send or Stop button in its bottom-right
   corner. `inline` (messaging) puts a round send button beside the text
   instead, plain until something is typed. ↑ in an empty box emits `up`
-  (messaging edits the last message with it). Links to this app's screens open
+  (messaging edits the last message with it). `attachable` (messaging) adds a
+  paperclip left of send that opens the device's own picker, several files
+  of any type (a phone offers its camera and photos too), takes files pasted
+  into the box, and shows the host's `files` above the box, each with its
+  progress and ✕; with files the message may go without text, once they have
+  all uploaded and none failed. The host uploads what `attach` hands it.
+  Links to this app's screens open
   in place. Its markdown is styled at chat size (`chat-md`) over the shared
   rich-text styles, which are sized for documents.
   A `run` prop shows the run going on as it happens: an activity block folded

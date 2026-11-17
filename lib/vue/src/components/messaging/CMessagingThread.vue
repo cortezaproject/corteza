@@ -1,5 +1,20 @@
 <template>
-  <div class="relative flex min-h-0 flex-1 flex-col" data-testid="messaging-thread">
+  <div
+    class="relative flex min-h-0 flex-1 flex-col"
+    data-testid="messaging-thread"
+    @dragenter="onDragEnter"
+    @dragover="onDragOver"
+    @dragleave="onDragLeave"
+    @drop="onDrop"
+  >
+    <!-- Files dragged over the conversation -->
+    <div
+      v-if="dragging"
+      class="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-border border-2 border-dashed border-primary bg-[var(--p-content-background)] p-4 text-center text-sm font-medium text-primary opacity-95"
+      data-testid="messaging-drop"
+    >
+      {{ t('messaging.files.drop', { room: title }) }}
+    </div>
     <!-- Header: the conversation and who is in it; in the element `headerTo`
          names (the shell's topbar title) when given -->
     <Teleport :to="headerTo || 'body'" :disabled="!headerTo" defer>
@@ -183,7 +198,7 @@
                     </div>
                   </div>
                 </div>
-                <div v-else class="text-sm break-words [overflow-wrap:anywhere]">
+                <div v-else-if="row.html" class="text-sm break-words [overflow-wrap:anywhere]">
                   <!-- Rich text the server has made safe; sanitised here again -->
                   <div
                     class="message-body rt-content"
@@ -199,6 +214,12 @@
                     {{ t('messaging.thread.edited') }}
                   </span>
                 </div>
+                <CMessagingAttachments
+                  v-if="row.attachments.length"
+                  :roomID="roomID"
+                  :attachments="row.attachments"
+                  :pending="row.pending || row.failed"
+                />
                 <!-- Each emoji on the message, its count, the person's own tinted -->
                 <div
                   v-if="row.reactions.length && editingID !== row.key"
@@ -314,12 +335,27 @@
         </template>
       </div>
 
+      <p
+        v-if="uploadsNotice"
+        class="m-0 px-4 text-xs text-red-600"
+        role="alert"
+        data-testid="messaging-files-notice"
+      >
+        {{ uploadsNotice }}
+      </p>
       <CChatComposer
         inline
+        attachable
+        :files="uploads"
+        :filesReady="uploadsReady"
+        :attachLabel="t('messaging.files.attach')"
+        :removeLabel="t('messaging.files.remove')"
         :placeholder="t('messaging.thread.placeholder')"
         :disabled="!th?.loaded"
         @send="send"
         @up="editLast"
+        @attach="attach"
+        @remove="removeUpload"
       />
     </template>
 
@@ -374,7 +410,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sanitizeHtml } from '@planetcrust/human-js'
 import { useChatStore } from '../../stores/useChatStore'
@@ -388,6 +424,7 @@ import CIconTile from '../card/CIconTile.vue'
 import CEmptyState from '../CEmptyState.vue'
 import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
+import CMessagingAttachments from './CMessagingAttachments.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import CMessagingRoomDialog from './CMessagingRoomDialog.vue'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
@@ -502,6 +539,7 @@ const rows = computed(() => {
       canChange: mine && !deleted && !m.pending && !m.failed,
       canReact: !deleted && !m.pending && !m.failed,
       reactions: deleted ? [] : reactionPills(m.reactions),
+      attachments: deleted ? [] : m.meta?.attachments || [],
     }
   })
 })
@@ -643,21 +681,135 @@ onMounted(() => document.addEventListener('visibilitychange', onVisible))
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisible)
   release?.()
+  dropUploads(props.roomID)
 })
 
 // --- Writing ---
 
-function post(body: string) {
+function post(body: string, attachments: any[] = []) {
   // A message that fails stays on screen, marked, with Try again.
-  chat.post(props.roomID, body).catch(() => {})
+  chat.post(props.roomID, body, attachments).catch(() => {})
   toEnd()
 }
 
-const send = (text: string) => post(textToHTML(text))
+function send(text: string) {
+  const files = uploads.value.map(u => ({ ...u.attachment, localURL: u.previewURL }))
+  uploads.value = []
+  uploadsNotice.value = ''
+  post(text.trim() ? textToHTML(text) : '', files)
+}
 
-function retry(row: { key: string; body: string }) {
+function retry(row: { key: string; body: string; attachments: any[] }) {
   chat.discard(props.roomID, row.key)
-  post(row.body)
+  post(row.body, row.attachments)
+}
+
+// --- Files for the next message ---
+
+interface PickedFile {
+  key: string
+  name: string
+  progress: number
+  failed?: boolean
+  error?: string
+  previewURL?: string
+  attachment?: any
+}
+
+const MAX_FILES = 10
+const MAX_BYTES = 25 * 1024 * 1024
+
+const uploads = ref<PickedFile[]>([])
+const uploadsReady = computed(() => uploads.value.every(u => u.attachment))
+let pickedSeq = 0
+
+function attach(files: File[]) {
+  const roomID = props.roomID
+  const room = MAX_FILES - uploads.value.length
+  for (const file of files.slice(0, Math.max(0, room))) {
+    const picked = reactive<PickedFile>({
+      key: `file-${++pickedSeq}`,
+      name: file.name,
+      progress: 0,
+      previewURL: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
+    })
+    uploads.value.push(picked)
+    if (file.size > MAX_BYTES) {
+      picked.failed = true
+      picked.error = t('messaging.files.tooLarge')
+      continue
+    }
+    chat
+      .upload(roomID, file, share => (picked.progress = share))
+      .then(att => {
+        picked.progress = 1
+        if (roomID !== props.roomID || !uploads.value.includes(picked)) {
+          chat.discardUpload(roomID, att.attachmentID).catch(() => {})
+          return
+        }
+        picked.attachment = att
+      })
+      .catch(() => {
+        picked.failed = true
+        picked.error = t('messaging.files.uploadFailed')
+      })
+  }
+  if (files.length > room) {
+    uploadsNotice.value = t('messaging.files.tooMany', { max: MAX_FILES })
+  }
+}
+
+const uploadsNotice = ref('')
+
+function removeUpload(key: string) {
+  const i = uploads.value.findIndex(u => u.key === key)
+  if (i < 0) return
+  const [u] = uploads.value.splice(i, 1)
+  if (u.previewURL) URL.revokeObjectURL(u.previewURL)
+  if (u.attachment) chat.discardUpload(props.roomID, u.attachment.attachmentID).catch(() => {})
+  uploadsNotice.value = ''
+}
+
+// Files picked and not sent are taken back when the conversation changes.
+function dropUploads(roomID: string) {
+  for (const u of uploads.value) {
+    if (u.previewURL) URL.revokeObjectURL(u.previewURL)
+    if (u.attachment) chat.discardUpload(roomID, u.attachment.attachmentID).catch(() => {})
+  }
+  uploads.value = []
+  uploadsNotice.value = ''
+}
+
+// Files dragged over the conversation are dropped into the message box.
+const dragging = ref(false)
+let dragDepth = 0
+const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types?.includes('Files')
+
+function onDragEnter(e: DragEvent) {
+  if (!room.value || !carriesFiles(e)) return
+  e.preventDefault()
+  dragDepth++
+  dragging.value = true
+}
+
+function onDragOver(e: DragEvent) {
+  if (!room.value || !carriesFiles(e)) return
+  e.preventDefault()
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+}
+
+function onDragLeave() {
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (!dragDepth) dragging.value = false
+}
+
+function onDrop(e: DragEvent) {
+  dragDepth = 0
+  dragging.value = false
+  if (!room.value || !carriesFiles(e)) return
+  e.preventDefault()
+  const files = Array.from(e.dataTransfer?.files || [])
+  if (files.length) attach(files)
 }
 
 // --- Editing and deleting one's own messages ---
@@ -696,7 +848,7 @@ async function saveEdit() {
   const row = rows.value.find(r => r.key === editingID.value)
   const text = editText.value.trim()
   if (!row || editSaving.value) return
-  if (!text || text === htmlToText(row.body)) {
+  if ((!text && !row.attachments.length) || text === htmlToText(row.body)) {
     cancelEdit()
     return
   }
@@ -779,10 +931,12 @@ function pickReaction(picked: { emoji?: string }) {
   toggleReaction(messageID, picked.emoji, false)
 }
 
-// Another conversation on screen leaves any edit, delete or reaction behind.
+// Another conversation on screen leaves any edit, delete, reaction or picked
+// file behind.
 watch(
   () => props.roomID,
-  () => {
+  (_, before) => {
+    if (before) dropUploads(before)
     cancelEdit()
     deletePop.value?.hide()
     reactPop.value?.hide()

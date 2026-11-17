@@ -26,8 +26,40 @@ export function roomTitle(room: any, me: string, findUser: FindUser, alone = '')
   return names.join(', ') || alone
 }
 
-// A message's rich text as one line of plain text, for the list.
-export function messagePreview(message: any): string {
+// A message as one line of plain text, for the list: its text, or else its
+// files ("📎 offer.pdf", or the count filesLabel words).
+export function messagePreview(message: any, filesLabel?: (_count: number) => string): string {
+  const text = messageText(message)
+  const files = message?.meta?.attachments || []
+  if (text || !files.length) return text
+  if (files.length === 1) return `📎 ${files[0].name}`
+  return `📎 ${filesLabel ? filesLabel(files.length) : files.length}`
+}
+
+// What a file is, as a short tag: its extension, or File.
+export function fileType(name: string, mimetype = ''): string {
+  const ext = /\.([a-z0-9]{1,5})$/i.exec(String(name || ''))?.[1]
+  if (ext) return ext.toUpperCase()
+  const sub = String(mimetype)
+    .split('/')[1]
+    ?.split(/[;+.-]/)[0]
+  return sub && sub.length <= 5 && sub !== 'octet' ? sub.toUpperCase() : 'File'
+}
+
+// A file's size in the reader's notation: 40 B, 840 kB, 1.2 MB.
+export function fileSize(bytes: number, locale = 'en'): string {
+  const n = Math.max(0, Number(bytes) || 0)
+  if (n < 1e3) return `${new Intl.NumberFormat(locale).format(n)} B`
+  const [value, unit] = n >= 1e6 ? [n / 1e6, 'megabyte'] : [n / 1e3, 'kilobyte']
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit,
+    unitDisplay: 'short',
+    maximumFractionDigits: value < 10 ? 1 : 0,
+  }).format(value)
+}
+
+function messageText(message: any): string {
   const spaced = String(message?.body || '').replace(
     /<\/(p|div|li|h\d|blockquote)>|<br\s*\/?>/gi,
     ' ',
