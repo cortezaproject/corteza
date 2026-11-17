@@ -317,3 +317,7 @@ The webapp draws toasts with `CToastStack` (`lib/vue`), one `role="alert"` eleme
 ### A browser locale for a check is `--locale`, not a CDP override
 
 `drive.mjs --locale ar` (or `drive(name, body, { locale: 'ar' })`) sets Playwright's context locale, which moves both `navigator.language` and the `Intl` default. CDP `Emulation.setLocaleOverride` sent from inside a check moves only `Intl` (a run showed `Intl` `ar` with `navigator.language` `en-US`), so code reading either source gets a mixed browser.
+
+### `dev_server_status` can say "not answering" while the primary's server serves
+
+On the primary, `dev_server_status` reported `up: false` for minutes after a rebuild (even with `wait`) while `dev/agent/smoke.sh` and `api.sh` calls against `localhost:1043` succeeded. Its `binaryBuiltAt` against `newestSourceAt` still tells whether the server runs your code. When it says down, run `smoke.sh` before concluding the server is down.
