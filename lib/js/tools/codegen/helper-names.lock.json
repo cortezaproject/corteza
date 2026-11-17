@@ -474,7 +474,11 @@
       "chat messageUpdate": "chatMessageUpdate",
       "chat messageDelete": "chatMessageDelete",
       "chat reactionAdd": "chatReactionAdd",
-      "chat reactionRemove": "chatReactionRemove"
+      "chat reactionRemove": "chatReactionRemove",
+      "chat attachmentUpload": "chatAttachmentUpload",
+      "chat attachmentDiscard": "chatAttachmentDiscard",
+      "chat attachmentOriginal": "chatAttachmentOriginal",
+      "chat attachmentPreview": "chatAttachmentPreview"
     },
     "compose": {
       "namespace list": "findNamespaces",

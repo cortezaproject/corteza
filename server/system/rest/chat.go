@@ -2,6 +2,12 @@ package rest
 
 import (
 	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/filter"
@@ -29,7 +35,10 @@ type (
 		Messages(ctx context.Context, f types.ChatMessageFilter) ([]*types.ChatMessageView, types.ChatMessageFilter, error)
 		React(ctx context.Context, roomID, messageID uint64, emoji string) ([]*types.ChatReactionGroup, error)
 		Unreact(ctx context.Context, roomID, messageID uint64, emoji string) ([]*types.ChatReactionGroup, error)
-		Post(ctx context.Context, roomID uint64, body string) (*types.ChatMessage, error)
+		Post(ctx context.Context, roomID uint64, body string, attachmentIDs ...uint64) (*types.ChatMessage, error)
+		Upload(ctx context.Context, roomID uint64, name string, size int64, fh io.ReadSeeker) (*types.ChatAttachment, error)
+		Discard(ctx context.Context, roomID, attachmentID uint64) error
+		OpenFile(ctx context.Context, roomID, attachmentID uint64, preview bool) (*types.ChatAttachment, io.ReadSeekCloser, error)
 		Edit(ctx context.Context, roomID, messageID uint64, body string) (*types.ChatMessage, error)
 		Delete(ctx context.Context, roomID, messageID uint64) (*types.ChatMessage, error)
 		MarkRead(ctx context.Context, roomID uint64, seq int) (*types.ChatRoomView, error)
@@ -104,7 +113,66 @@ func (ctrl *Chat) MessageList(ctx context.Context, r *request.ChatMessageList) (
 }
 
 func (ctrl *Chat) MessageCreate(ctx context.Context, r *request.ChatMessageCreate) (interface{}, error) {
-	return ctrl.svc.Post(ctx, r.RoomID, r.Body)
+	return ctrl.svc.Post(ctx, r.RoomID, r.Body, payload.ParseUint64s(r.AttachmentID)...)
+}
+
+func (ctrl *Chat) AttachmentUpload(ctx context.Context, r *request.ChatAttachmentUpload) (interface{}, error) {
+	if r.Upload == nil {
+		return nil, fmt.Errorf("no file uploaded")
+	}
+	file, err := r.Upload.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return ctrl.svc.Upload(ctx, r.RoomID, r.Upload.Filename, r.Upload.Size, file)
+}
+
+func (ctrl *Chat) AttachmentDiscard(ctx context.Context, r *request.ChatAttachmentDiscard) (interface{}, error) {
+	return api.OK(), ctrl.svc.Discard(ctx, r.RoomID, r.AttachmentID)
+}
+
+func (ctrl *Chat) AttachmentOriginal(ctx context.Context, r *request.ChatAttachmentOriginal) (interface{}, error) {
+	return ctrl.serveFile(ctx, r.RoomID, r.AttachmentID, false, r.Download)
+}
+
+func (ctrl *Chat) AttachmentPreview(ctx context.Context, r *request.ChatAttachmentPreview) (interface{}, error) {
+	return ctrl.serveFile(ctx, r.RoomID, r.AttachmentID, true, false)
+}
+
+// serveFile writes a room's file to a caller in the room. Only a picture is
+// ever shown in place; everything else is a download, so nothing sent in a
+// room runs in a reader's browser.
+func (ctrl *Chat) serveFile(ctx context.Context, roomID, attachmentID uint64, preview, download bool) (interface{}, error) {
+	att, fh, err := ctrl.svc.OpenFile(ctx, roomID, attachmentID, preview)
+	if err != nil {
+		return nil, err
+	}
+
+	return func(w http.ResponseWriter, req *http.Request) {
+		defer fh.Close()
+
+		name := url.PathEscape(att.Name)
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+		h.Set("Cache-Control", "private, no-store")
+		if att.Preview && (preview || !download) {
+			if preview {
+				h.Set("Content-Type", "image/jpeg")
+				if strings.HasSuffix(att.Mimetype, "gif") {
+					h.Set("Content-Type", "image/gif")
+				}
+			} else {
+				h.Set("Content-Type", att.Mimetype)
+			}
+			h.Set("Content-Disposition", "inline; filename*=UTF-8''"+name)
+		} else {
+			h.Set("Content-Type", "application/octet-stream")
+			h.Set("Content-Disposition", "attachment; filename*=UTF-8''"+name)
+		}
+		http.ServeContent(w, req, "", time.Time{}, fh)
+	}, nil
 }
 
 func (ctrl *Chat) MessageUpdate(ctx context.Context, r *request.ChatMessageUpdate) (interface{}, error) {

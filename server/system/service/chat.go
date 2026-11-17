@@ -42,14 +42,18 @@ type chat struct {
 	store     store.Storer
 	ws        websocketSender
 	settings  *types.AppSettings
+	// keeps the files sent with messages
+	files *attachment
 }
 
 func Chat(ws websocketSender) *chat {
+	files, _ := DefaultAttachment.(*attachment)
 	return &chat{
 		actionlog: DefaultActionlog,
 		store:     DefaultStore,
 		ws:        ws,
 		settings:  CurrentSettings,
+		files:     files,
 	}
 }
 
@@ -430,8 +434,10 @@ func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) ([]*ty
 }
 
 // Post adds a message to a room; anyone in it may. The message takes the
-// room's next seq, and its author has read up to it.
-func (svc *chat) Post(ctx context.Context, roomID uint64, body string) (res *types.ChatMessage, err error) {
+// room's next seq, and its author has read up to it. It carries the files
+// named, which the author uploaded to this room and has not sent; text or
+// files, it needs one of them.
+func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmentIDs ...uint64) (res *types.ChatMessage, err error) {
 	var (
 		aProps = &chatActionProps{}
 		r      *types.ChatRoom
@@ -450,7 +456,13 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string) (res *typ
 		aProps.setRoom(r)
 		// rich text, kept to the markup a message may carry
 		if body = xss.RichText(strings.TrimSpace(body)); mention.PlainText(body) == "" {
-			return ChatErrMessageEmpty()
+			if len(attachmentIDs) == 0 {
+				return ChatErrMessageEmpty()
+			}
+			body = ""
+		}
+		if len(attachmentIDs) > types.ChatMaxAttachments {
+			return ChatErrTooManyFiles()
 		}
 
 		res = &types.ChatMessage{
@@ -467,6 +479,9 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string) (res *typ
 			// the room's row is locked from here to the commit, so two posts
 			// made at once take consecutive seqs
 			if res.Seq, err = store.AdvanceChatRoom(ctx, s, r.ID, res.ID); err != nil {
+				return err
+			}
+			if res.Meta.Attachments, err = svc.claimFiles(ctx, s, r.ID, res.ID, me, attachmentIDs); err != nil {
 				return err
 			}
 			if err = store.CreateChatMessage(ctx, s, res); err != nil {
@@ -509,7 +524,10 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 			return err
 		}
 		if body = xss.RichText(strings.TrimSpace(body)); mention.PlainText(body) == "" {
-			return ChatErrMessageEmpty()
+			if len(res.Meta.Attachments) == 0 {
+				return ChatErrMessageEmpty()
+			}
+			body = ""
 		}
 		if body == res.Body {
 			return nil
@@ -538,11 +556,15 @@ func (svc *chat) Delete(ctx context.Context, roomID, messageID uint64) (res *typ
 		if res, people, err = svc.ownMessage(ctx, scope.CapWrite, roomID, messageID, aProps); err != nil {
 			return err
 		}
+		files := res.Meta.Attachments
 		res.Body = ""
 		res.Meta = types.ChatMessageMeta{}
 		res.DeletedAt = now()
 		return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
 			if err := store.UpdateChatMessage(ctx, s, res); err != nil {
+				return err
+			}
+			if err := svc.dropFiles(ctx, s, res.RoomID, files); err != nil {
 				return err
 			}
 			return store.DeleteChatReactionsByMessageID(ctx, s, res.ID)

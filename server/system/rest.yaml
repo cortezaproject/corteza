@@ -4690,7 +4690,8 @@ endpoints:
           path:
             - { type: uint64, name: roomID, required: true, title: Room ID }
           post:
-            - { type: string, name: body, required: true, title: Message text }
+            - { type: string, name: body, title: 'Message text; may be empty when files are sent' }
+            - { type: '[]string', name: attachmentID, title: 'IDs of the caller''s files uploaded to this room, at most 10' }
       - name: messageUpdate
         method: PUT
         title: Edit a message the caller wrote
@@ -4709,6 +4710,41 @@ endpoints:
           path:
             - { type: uint64, name: roomID, required: true, title: Room ID }
             - { type: uint64, name: messageID, required: true, title: Message ID }
+      - name: attachmentUpload
+        method: POST
+        title: Upload a file to send with the caller's next message in a room
+        path: '/rooms/{roomID}/attachments'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+          post:
+            - { type: '*multipart.FileHeader', name: upload, required: true, title: 'File to upload, at most 25 MB' }
+      - name: attachmentDiscard
+        method: DELETE
+        title: Take back a file the caller uploaded and has not sent
+        path: '/rooms/{roomID}/attachments/{attachmentID}'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+            - { type: uint64, name: attachmentID, required: true, title: Attachment ID }
+      - name: attachmentOriginal
+        method: GET
+        title: Serve a file sent in a room the caller is in
+        path: '/rooms/{roomID}/attachments/{attachmentID}/original'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+            - { type: uint64, name: attachmentID, required: true, title: Attachment ID }
+          get:
+            - { type: bool, name: download, title: Force file download }
+      - name: attachmentPreview
+        method: GET
+        title: Serve the preview of a picture sent in a room the caller is in
+        path: '/rooms/{roomID}/attachments/{attachmentID}/preview'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+            - { type: uint64, name: attachmentID, required: true, title: Attachment ID }
       - name: reactionAdd
         method: POST
         title: Put an emoji on a message; once per person and emoji

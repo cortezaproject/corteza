@@ -24,6 +24,8 @@ props:
     type: int
   - name: emoji
     type: string
+  - name: attachmentID
+    type: uint64
 
 actions:
   - action: createRoom
@@ -66,6 +68,14 @@ actions:
     title: "Take back a reaction"
     log: "took back {{emoji}} from message {{messageID}} in {{room}}"
 
+  - action: uploadFile
+    title: "Upload a file to send"
+    log: "uploaded file {{attachmentID}} to {{room}}"
+
+  - action: discardFile
+    title: "Take back an unsent file"
+    log: "took back file {{attachmentID}} from {{room}}"
+
 errors:
   - error: notFound
     message: "conversation not found"
@@ -104,7 +114,7 @@ errors:
     severity: warning
 
   - error: messageEmpty
-    message: "a message needs some text"
+    message: "a message needs some text or a file"
     severity: warning
 
   - error: invalidTile
@@ -129,4 +139,20 @@ errors:
 
   - error: tooManyReactions
     message: "a message holds at most 20 different emoji"
+    severity: warning
+
+  - error: fileNotFound
+    message: "file not found"
+    severity: warning
+
+  - error: fileTooLarge
+    message: "a file is at most 25 MB"
+    severity: warning
+
+  - error: fileEmpty
+    message: "the file is empty"
+    severity: warning
+
+  - error: tooManyFiles
+    message: "a message carries at most 10 files"
     severity: warning

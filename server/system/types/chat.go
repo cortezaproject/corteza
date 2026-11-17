@@ -86,6 +86,9 @@ const (
 
 	// The most different emoji one message holds.
 	ChatMaxReactionEmoji = 20
+
+	// The most files one message carries.
+	ChatMaxAttachments = 10
 )
 
 // FindByUserID is userID's place among the members, nil when they are not
@@ -100,9 +103,16 @@ func (set ChatMemberSet) FindByUserID(userID uint64) *ChatMember {
 }
 
 // DiffState is the message as the action log keeps it: that it exists and
-// where, not what it says.
+// where, and which files it carries, not what it says or what they are called.
 func (m ChatMessage) DiffState() any {
 	type plain ChatMessage
+	if len(m.Meta.Attachments) > 0 {
+		meta := *m.Meta.Clone()
+		for i, a := range meta.Attachments {
+			meta.Attachments[i] = ChatAttachment{AttachmentID: a.AttachmentID}
+		}
+		m.Meta = meta
+	}
 	return struct {
 		*plain
 		Body *struct{} `json:"body,omitempty"`

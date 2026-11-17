@@ -11584,12 +11584,9 @@ export default class System {
 
   // Post a message to a room
   async chatMessageCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { roomID, body } = (a as KV) || {}
+    const { roomID, body, attachmentID } = (a as KV) || {}
     if (!roomID) {
       throw Error('field roomID is empty')
-    }
-    if (!body) {
-      throw Error('field body is empty')
     }
     const cfg: AxiosRequestConfig = {
       ...extra,
@@ -11600,6 +11597,7 @@ export default class System {
     }
     cfg.data = {
       body,
+      attachmentID,
     }
     return this.api()
       .request(cfg)
@@ -11715,6 +11713,182 @@ export default class System {
   chatMessageDeleteEndpoint(a: KV): string {
     const { roomID, messageID } = a || {}
     return `/chat/rooms/${roomID}/messages/${messageID}`
+  }
+
+  // Upload a file to send with the caller&#x27;s next message in a room
+  async chatAttachmentUpload(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, upload } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!upload) {
+      throw Error('field upload is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.chatAttachmentUploadEndpoint({
+        roomID,
+      }),
+    }
+    cfg.data = {
+      upload,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAttachmentUploadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAttachmentUpload(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAttachmentUploadEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat/rooms/${roomID}/attachments`
+  }
+
+  // Take back a file the caller uploaded and has not sent
+  async chatAttachmentDiscard(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, attachmentID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!attachmentID) {
+      throw Error('field attachmentID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.chatAttachmentDiscardEndpoint({
+        roomID,
+        attachmentID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAttachmentDiscardCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAttachmentDiscard(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAttachmentDiscardEndpoint(a: KV): string {
+    const { roomID, attachmentID } = a || {}
+    return `/chat/rooms/${roomID}/attachments/${attachmentID}`
+  }
+
+  // Serve a file sent in a room the caller is in
+  async chatAttachmentOriginal(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, attachmentID, download } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!attachmentID) {
+      throw Error('field attachmentID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.chatAttachmentOriginalEndpoint({
+        roomID,
+        attachmentID,
+      }),
+    }
+    cfg.params = {
+      download,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAttachmentOriginalCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAttachmentOriginal(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAttachmentOriginalEndpoint(a: KV): string {
+    const { roomID, attachmentID } = a || {}
+    return `/chat/rooms/${roomID}/attachments/${attachmentID}/original`
+  }
+
+  // Serve the preview of a picture sent in a room the caller is in
+  async chatAttachmentPreview(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, attachmentID } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    if (!attachmentID) {
+      throw Error('field attachmentID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.chatAttachmentPreviewEndpoint({
+        roomID,
+        attachmentID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatAttachmentPreviewCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatAttachmentPreview(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatAttachmentPreviewEndpoint(a: KV): string {
+    const { roomID, attachmentID } = a || {}
+    return `/chat/rooms/${roomID}/attachments/${attachmentID}/preview`
   }
 
   // Put an emoji on a message; once per person and emoji

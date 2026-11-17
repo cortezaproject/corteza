@@ -29,6 +29,10 @@ type (
 		MessageCreate(context.Context, *request.ChatMessageCreate) (interface{}, error)
 		MessageUpdate(context.Context, *request.ChatMessageUpdate) (interface{}, error)
 		MessageDelete(context.Context, *request.ChatMessageDelete) (interface{}, error)
+		AttachmentUpload(context.Context, *request.ChatAttachmentUpload) (interface{}, error)
+		AttachmentDiscard(context.Context, *request.ChatAttachmentDiscard) (interface{}, error)
+		AttachmentOriginal(context.Context, *request.ChatAttachmentOriginal) (interface{}, error)
+		AttachmentPreview(context.Context, *request.ChatAttachmentPreview) (interface{}, error)
 		ReactionAdd(context.Context, *request.ChatReactionAdd) (interface{}, error)
 		ReactionRemove(context.Context, *request.ChatReactionRemove) (interface{}, error)
 		Read(context.Context, *request.ChatRead) (interface{}, error)
@@ -37,20 +41,24 @@ type (
 
 	// HTTP API interface
 	Chat struct {
-		RoomList       func(http.ResponseWriter, *http.Request)
-		RoomCreate     func(http.ResponseWriter, *http.Request)
-		RoomRead       func(http.ResponseWriter, *http.Request)
-		RoomUpdate     func(http.ResponseWriter, *http.Request)
-		MemberAdd      func(http.ResponseWriter, *http.Request)
-		MemberRemove   func(http.ResponseWriter, *http.Request)
-		MessageList    func(http.ResponseWriter, *http.Request)
-		MessageCreate  func(http.ResponseWriter, *http.Request)
-		MessageUpdate  func(http.ResponseWriter, *http.Request)
-		MessageDelete  func(http.ResponseWriter, *http.Request)
-		ReactionAdd    func(http.ResponseWriter, *http.Request)
-		ReactionRemove func(http.ResponseWriter, *http.Request)
-		Read           func(http.ResponseWriter, *http.Request)
-		Unread         func(http.ResponseWriter, *http.Request)
+		RoomList           func(http.ResponseWriter, *http.Request)
+		RoomCreate         func(http.ResponseWriter, *http.Request)
+		RoomRead           func(http.ResponseWriter, *http.Request)
+		RoomUpdate         func(http.ResponseWriter, *http.Request)
+		MemberAdd          func(http.ResponseWriter, *http.Request)
+		MemberRemove       func(http.ResponseWriter, *http.Request)
+		MessageList        func(http.ResponseWriter, *http.Request)
+		MessageCreate      func(http.ResponseWriter, *http.Request)
+		MessageUpdate      func(http.ResponseWriter, *http.Request)
+		MessageDelete      func(http.ResponseWriter, *http.Request)
+		AttachmentUpload   func(http.ResponseWriter, *http.Request)
+		AttachmentDiscard  func(http.ResponseWriter, *http.Request)
+		AttachmentOriginal func(http.ResponseWriter, *http.Request)
+		AttachmentPreview  func(http.ResponseWriter, *http.Request)
+		ReactionAdd        func(http.ResponseWriter, *http.Request)
+		ReactionRemove     func(http.ResponseWriter, *http.Request)
+		Read               func(http.ResponseWriter, *http.Request)
+		Unread             func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -216,6 +224,70 @@ func NewChat(h ChatAPI) *Chat {
 
 			api.Send(w, r, value)
 		},
+		AttachmentUpload: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatAttachmentUpload()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.AttachmentUpload(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		AttachmentDiscard: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatAttachmentDiscard()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.AttachmentDiscard(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		AttachmentOriginal: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatAttachmentOriginal()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.AttachmentOriginal(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		AttachmentPreview: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatAttachmentPreview()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.AttachmentPreview(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		ReactionAdd: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewChatReactionAdd()
@@ -296,6 +368,10 @@ func (h Chat) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.H
 		r.Post("/chat/rooms/{roomID}/messages", h.MessageCreate)
 		r.Put("/chat/rooms/{roomID}/messages/{messageID}", h.MessageUpdate)
 		r.Delete("/chat/rooms/{roomID}/messages/{messageID}", h.MessageDelete)
+		r.Post("/chat/rooms/{roomID}/attachments", h.AttachmentUpload)
+		r.Delete("/chat/rooms/{roomID}/attachments/{attachmentID}", h.AttachmentDiscard)
+		r.Get("/chat/rooms/{roomID}/attachments/{attachmentID}/original", h.AttachmentOriginal)
+		r.Get("/chat/rooms/{roomID}/attachments/{attachmentID}/preview", h.AttachmentPreview)
 		r.Post("/chat/rooms/{roomID}/messages/{messageID}/reactions", h.ReactionAdd)
 		r.Delete("/chat/rooms/{roomID}/messages/{messageID}/reactions", h.ReactionRemove)
 		r.Post("/chat/rooms/{roomID}/read", h.Read)

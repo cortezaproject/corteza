@@ -3250,6 +3250,137 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/chat/rooms/{roomID}/attachments:
+        post:
+            operationId: chat.attachmentUpload
+            summary: Upload a file to send with the caller's next message in a room
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            properties:
+                                upload:
+                                    type: string
+                                    format: binary
+                                    description: File to upload, at most 25 MB
+                            required:
+                                - upload
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat/rooms/{roomID}/attachments/{attachmentID}:
+        delete:
+            operationId: chat.attachmentDiscard
+            summary: Take back a file the caller uploaded and has not sent
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: attachmentID
+                  in: path
+                  required: true
+                  description: Attachment ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat/rooms/{roomID}/attachments/{attachmentID}/original:
+        get:
+            operationId: chat.attachmentOriginal
+            summary: Serve a file sent in a room the caller is in
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: attachmentID
+                  in: path
+                  required: true
+                  description: Attachment ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: download
+                  in: query
+                  required: false
+                  description: Force file download
+                  schema:
+                    type: boolean
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/chat/rooms/{roomID}/attachments/{attachmentID}/preview:
+        get:
+            operationId: chat.attachmentPreview
+            summary: Serve the preview of a picture sent in a room the caller is in
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: attachmentID
+                  in: path
+                  required: true
+                  description: Attachment ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/chat/rooms/{roomID}/members:
         post:
             operationId: chat.memberAdd
@@ -3364,17 +3495,20 @@ paths:
                     format: uint64
                     description: 64-bit integer as a string
             requestBody:
-                required: true
+                required: false
                 content:
                     application/json:
                         schema:
                             type: object
                             properties:
+                                attachmentID:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: IDs of the caller's files uploaded to this room, at most 10
                                 body:
                                     type: string
-                                    description: Message text
-                            required:
-                                - body
+                                    description: Message text; may be empty when files are sent
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

@@ -9,6 +9,20 @@ _chat_messageDefs: {
 	ChatMessageMeta: {name: "ChatMessageMeta", fields: [
 		// The users already told they were mentioned, as decimal IDs.
 		{name: "Mentioned", slice: true, type: "string", json: "mentioned,omitempty"},
+		// The files sent with the message, in the order they were attached.
+		{name: "Attachments", slice: true, type: _chat_messageDefs.ChatAttachment, json: "attachments,omitempty"},
+	]}
+	// A file sent with a message, as it was when sent; served only to the
+	// room's people.
+	ChatAttachment: {name: "ChatAttachment", fields: [
+		{name: "AttachmentID", type: "string", json: "attachmentID"},
+		{name: "Name", type: "string", json: "name"},
+		{name: "Size", type: "int64", json: "size"},
+		{name: "Mimetype", type: "string", json: "mimetype"},
+		// A picture shown in the message: its size, and that it has a preview.
+		{name: "Width", type: "int", json: "width,omitempty"},
+		{name: "Height", type: "int", json: "height,omitempty"},
+		{name: "Preview", type: "bool", json: "preview,omitempty"},
 	]}
 }
 

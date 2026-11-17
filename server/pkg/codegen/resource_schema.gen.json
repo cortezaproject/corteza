@@ -1710,7 +1710,16 @@
   "seq": "int",
   "body": "string",
   "meta": {
-  "mentioned": "string"
+  "mentioned": "string",
+  "attachments": {
+  "attachmentID": "string",
+  "name": "string",
+  "size": "int64",
+  "mimetype": "string",
+  "width": "int",
+  "height": "int",
+  "preview": "bool"
+}
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

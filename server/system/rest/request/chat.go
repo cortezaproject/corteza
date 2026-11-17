@@ -141,8 +141,13 @@ type (
 
 		// Body POST parameter
 		//
-		// Message text
+		// Message text; may be empty when files are sent
 		Body string
+
+		// AttachmentID POST parameter
+		//
+		// IDs of the caller's files uploaded to this room, at most 10
+		AttachmentID []string
 	}
 
 	ChatMessageUpdate struct {
@@ -172,6 +177,59 @@ type (
 		//
 		// Message ID
 		MessageID uint64 `json:",string"`
+	}
+
+	ChatAttachmentUpload struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// Upload POST parameter
+		//
+		// File to upload, at most 25 MB
+		Upload *multipart.FileHeader
+	}
+
+	ChatAttachmentDiscard struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// AttachmentID PATH parameter
+		//
+		// Attachment ID
+		AttachmentID uint64 `json:",string"`
+	}
+
+	ChatAttachmentOriginal struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// AttachmentID PATH parameter
+		//
+		// Attachment ID
+		AttachmentID uint64 `json:",string"`
+
+		// Download GET parameter
+		//
+		// Force file download
+		Download bool
+	}
+
+	ChatAttachmentPreview struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// AttachmentID PATH parameter
+		//
+		// Attachment ID
+		AttachmentID uint64 `json:",string"`
 	}
 
 	ChatReactionAdd struct {
@@ -739,8 +797,9 @@ func NewChatMessageCreate() *ChatMessageCreate {
 // Auditable returns all auditable/loggable parameters
 func (r ChatMessageCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"roomID": r.RoomID,
-		"body":   r.Body,
+		"roomID":       r.RoomID,
+		"body":         r.Body,
+		"attachmentID": r.AttachmentID,
 	}
 }
 
@@ -752,6 +811,11 @@ func (r ChatMessageCreate) GetRoomID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ChatMessageCreate) GetBody() string {
 	return r.Body
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatMessageCreate) GetAttachmentID() []string {
+	return r.AttachmentID
 }
 
 // Fill processes request and fills internal variables
@@ -781,6 +845,7 @@ func (r *ChatMessageCreate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
 		}
 	}
 
@@ -797,6 +862,13 @@ func (r *ChatMessageCreate) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+
+		//if val, ok := req.Form["attachmentID[]"]; ok && len(val) > 0  {
+		//    r.AttachmentID, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
 	}
 
 	{
@@ -947,6 +1019,241 @@ func (r *ChatMessageDelete) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "messageID")
 		r.MessageID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatAttachmentUpload request
+func NewChatAttachmentUpload() *ChatAttachmentUpload {
+	return &ChatAttachmentUpload{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentUpload) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID": r.RoomID,
+		"upload": r.Upload,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentUpload) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentUpload) GetUpload() *multipart.FileHeader {
+	return r.Upload
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatAttachmentUpload) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			// Ignoring upload as its handled in the POST params section
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if _, r.Upload, err = req.FormFile("upload"); err != nil {
+			return fmt.Errorf("error processing uploaded file: %w", err)
+		}
+
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatAttachmentDiscard request
+func NewChatAttachmentDiscard() *ChatAttachmentDiscard {
+	return &ChatAttachmentDiscard{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentDiscard) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID":       r.RoomID,
+		"attachmentID": r.AttachmentID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentDiscard) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentDiscard) GetAttachmentID() uint64 {
+	return r.AttachmentID
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatAttachmentDiscard) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "attachmentID")
+		r.AttachmentID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatAttachmentOriginal request
+func NewChatAttachmentOriginal() *ChatAttachmentOriginal {
+	return &ChatAttachmentOriginal{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentOriginal) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID":       r.RoomID,
+		"attachmentID": r.AttachmentID,
+		"download":     r.Download,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentOriginal) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentOriginal) GetAttachmentID() uint64 {
+	return r.AttachmentID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentOriginal) GetDownload() bool {
+	return r.Download
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatAttachmentOriginal) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["download"]; ok && len(val) > 0 {
+			r.Download, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "attachmentID")
+		r.AttachmentID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatAttachmentPreview request
+func NewChatAttachmentPreview() *ChatAttachmentPreview {
+	return &ChatAttachmentPreview{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentPreview) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID":       r.RoomID,
+		"attachmentID": r.AttachmentID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentPreview) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatAttachmentPreview) GetAttachmentID() uint64 {
+	return r.AttachmentID
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatAttachmentPreview) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "attachmentID")
+		r.AttachmentID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}

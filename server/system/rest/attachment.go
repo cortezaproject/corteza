@@ -50,6 +50,9 @@ func (ctrl Attachment) Read(ctx context.Context, r *request.AttachmentRead) (int
 	}
 
 	a, err := ctrl.attachment.FindByID(ctx, r.AttachmentID)
+	if err == nil && a.Kind == types.AttachmentKindChat {
+		return nil, service.AttachmentErrNotFound()
+	}
 	return makeAttachmentPayload(ctx, a, err)
 }
 
@@ -61,7 +64,7 @@ func (ctrl Attachment) Delete(ctx context.Context, r *request.AttachmentDelete) 
 	a, err := ctrl.attachment.FindByID(ctx, r.AttachmentID)
 	if err != nil {
 		return nil, err
-	} else if a.Kind != r.Kind {
+	} else if a.Kind != r.Kind || a.Kind == types.AttachmentKindChat {
 		return nil, service.AttachmentErrNotFound()
 	}
 
@@ -122,14 +125,15 @@ var notFound = func(w http.ResponseWriter, _ *http.Request) {
 
 // findForServing loads the attachment the URL names, provided it is of the
 // kind the URL says; avatar and avatar-initials are one kind here, since an
-// initials avatar is requested under the avatar path.
+// initials avatar is requested under the avatar path. A chat file is served
+// only through its room, never here.
 func (ctrl Attachment) findForServing(ctx context.Context, kind string, attachmentID uint64) (*types.Attachment, error) {
 	att, err := ctrl.attachment.FindByID(ctx, attachmentID)
 	if err != nil {
 		return nil, err
 	}
 
-	if servingKind(att.Kind) != servingKind(kind) {
+	if att.Kind == types.AttachmentKindChat || servingKind(att.Kind) != servingKind(kind) {
 		return nil, service.AttachmentErrNotFound()
 	}
 

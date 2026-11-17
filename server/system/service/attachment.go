@@ -417,6 +417,10 @@ func (svc attachment) create(ctx context.Context, name string, size int64, fh io
 
 	// Process image: extract width, height, make preview
 	err = svc.processImage(fh, att)
+	if err != nil && att.Kind == types.AttachmentKindChat {
+		// a chat file the server cannot read as a picture is sent as a file
+		att.Meta.Original.Image, att.Meta.Preview, att.PreviewUrl, err = nil, nil, "", nil
+	}
 	if err != nil {
 		return AttachmentErrFailedToProcessImage(aaProps).Wrap(err)
 	}

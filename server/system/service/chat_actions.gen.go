@@ -23,14 +23,15 @@ import (
 
 type (
 	chatActionProps struct {
-		room      *types.ChatRoom
-		messageID uint64
-		userID    uint64
-		people    int
-		emoji     string
-		diff      []*revisions.Change
-		old       json.RawMessage
-		before    any
+		room         *types.ChatRoom
+		messageID    uint64
+		userID       uint64
+		people       int
+		emoji        string
+		attachmentID uint64
+		diff         []*revisions.Change
+		old          json.RawMessage
+		before       any
 
 		// the ID reserved by begin, and when it was
 		actionID uint64
@@ -103,6 +104,14 @@ func (p *chatActionProps) setEmoji(emoji string) *chatActionProps {
 	return p
 }
 
+// setAttachmentID updates chatActionProps's attachmentID
+//
+// This function is auto-generated.
+func (p *chatActionProps) setAttachmentID(attachmentID uint64) *chatActionProps {
+	p.attachmentID = attachmentID
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -156,6 +165,7 @@ func (p chatActionProps) Serialize() actionlog.Meta {
 	m.Set("userID", p.userID, true)
 	m.Set("people", p.people, true)
 	m.Set("emoji", p.emoji, true)
+	m.Set("attachmentID", p.attachmentID, true)
 
 	return m
 }
@@ -204,6 +214,7 @@ func (p chatActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{userID}}", fns(p.userID))
 	pairs = append(pairs, "{{people}}", fns(p.people))
 	pairs = append(pairs, "{{emoji}}", fns(p.emoji))
+	pairs = append(pairs, "{{attachmentID}}", fns(p.attachmentID))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -436,6 +447,44 @@ func ChatActionUnreact(props ...*chatActionProps) *chatAction {
 		resource:  "system:chat-room",
 		action:    "unreact",
 		log:       "took back {{emoji}} from message {{messageID}} in {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionUploadFile returns "system:chat-room.uploadFile" action
+//
+// This function is auto-generated.
+func ChatActionUploadFile(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "uploadFile",
+		log:       "uploaded file {{attachmentID}} to {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionDiscardFile returns "system:chat-room.discardFile" action
+//
+// This function is auto-generated.
+func ChatActionDiscardFile(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "discardFile",
+		log:       "took back file {{attachmentID}} from {{room}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -794,7 +843,7 @@ func ChatErrMessageEmpty(mm ...*chatActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("a message needs some text", nil),
+		p.Format("a message needs some text or a file", nil),
 
 		errors.Meta("type", "messageEmpty"),
 		errors.Meta("resource", "system:chat-room"),
@@ -1003,6 +1052,138 @@ func ChatErrTooManyReactions(mm ...*chatActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.tooManyReactions"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrFileNotFound returns "system:chat-room.fileNotFound" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrFileNotFound(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("file not found", nil),
+
+		errors.Meta("type", "fileNotFound"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.fileNotFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrFileTooLarge returns "system:chat-room.fileTooLarge" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrFileTooLarge(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a file is at most 25 MB", nil),
+
+		errors.Meta("type", "fileTooLarge"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.fileTooLarge"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrFileEmpty returns "system:chat-room.fileEmpty" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrFileEmpty(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the file is empty", nil),
+
+		errors.Meta("type", "fileEmpty"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.fileEmpty"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrTooManyFiles returns "system:chat-room.tooManyFiles" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrTooManyFiles(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a message carries at most 10 files", nil),
+
+		errors.Meta("type", "tooManyFiles"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.tooManyFiles"),
 
 		errors.StackSkip(1),
 	)

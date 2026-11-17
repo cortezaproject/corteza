@@ -34,6 +34,8 @@ const (
 	AttachmentKindAutomation     string = "automation"
 	// AttachmentKindKnowledge is a file a knowledge base searches.
 	AttachmentKindKnowledge string = "knowledge"
+	// A file sent in a chat room; served only through the room, to its people.
+	AttachmentKindChat string = "chat"
 )
 
 func (a *Attachment) SetOriginalImageMeta(width, height int, animated bool) *AttachmentFileMeta {

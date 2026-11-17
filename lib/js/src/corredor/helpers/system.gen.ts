@@ -2032,6 +2032,37 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatMessageDelete(args, extra)
   }
 
+  // Upload a file to send with the caller's next message in a room
+  async chatAttachmentUpload(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatAttachmentUpload(args, extra)
+  }
+
+  // Take back a file the caller uploaded and has not sent
+  async chatAttachmentDiscard(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    args.attachmentID = await this.resolveRef('attachment', args.attachmentID, args)
+    return this.SystemAPI.chatAttachmentDiscard(args, extra)
+  }
+
+  // Serve a file sent in a room the caller is in
+  async chatAttachmentOriginal(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    args.attachmentID = await this.resolveRef('attachment', args.attachmentID, args)
+    return this.SystemAPI.chatAttachmentOriginal(args, extra)
+  }
+
+  // Serve the preview of a picture sent in a room the caller is in
+  async chatAttachmentPreview(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    args.attachmentID = await this.resolveRef('attachment', args.attachmentID, args)
+    return this.SystemAPI.chatAttachmentPreview(args, extra)
+  }
+
   // Put an emoji on a message; once per person and emoji
   async chatReactionAdd(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)

@@ -30,7 +30,18 @@ type (
 	}
 
 	ChatMessageMeta struct {
-		Mentioned []string `json:"mentioned,omitempty"`
+		Mentioned   []string         `json:"mentioned,omitempty"`
+		Attachments []ChatAttachment `json:"attachments,omitempty"`
+	}
+
+	ChatAttachment struct {
+		AttachmentID string `json:"attachmentID"`
+		Name         string `json:"name"`
+		Size         int64  `json:"size"`
+		Mimetype     string `json:"mimetype"`
+		Width        int    `json:"width,omitempty"`
+		Height       int    `json:"height,omitempty"`
+		Preview      bool   `json:"preview,omitempty"`
 	}
 )
 
@@ -107,6 +118,13 @@ func (r ChatMessageMeta) Clone() *ChatMessageMeta {
 		copy(dup.Mentioned, r.Mentioned)
 	}
 
+	if r.Attachments != nil {
+		dup.Attachments = make([]ChatAttachment, len(r.Attachments))
+		for i := range r.Attachments {
+			dup.Attachments[i] = *r.Attachments[i].Clone()
+		}
+	}
+
 	return &dup
 }
 
@@ -119,11 +137,59 @@ func (r ChatMessageMeta) Diff(cmp *ChatMessageMeta) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "mentioned", Old: []any{cmp.Mentioned}, New: []any{r.Mentioned}})
 	}
 
+	if !reflect.DeepEqual(r.Attachments, cmp.Attachments) {
+		out = append(out, &revisions.Change{Key: "attachments", Old: []any{cmp.Attachments}, New: []any{r.Attachments}})
+	}
+
 	return out
 }
 
 func (r *ChatMessageMeta) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ChatMessageMeta) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ChatAttachment) Clone() *ChatAttachment {
+	dup := r
+	return &dup
+}
+
+func (r ChatAttachment) Diff(cmp *ChatAttachment) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ChatAttachment{}
+	}
+	if r.AttachmentID != cmp.AttachmentID {
+		out = append(out, &revisions.Change{Key: "attachmentID", Old: []any{cmp.AttachmentID}, New: []any{r.AttachmentID}})
+	}
+
+	if r.Name != cmp.Name {
+		out = append(out, &revisions.Change{Key: "name", Old: []any{cmp.Name}, New: []any{r.Name}})
+	}
+
+	if r.Size != cmp.Size {
+		out = append(out, &revisions.Change{Key: "size", Old: []any{cmp.Size}, New: []any{r.Size}})
+	}
+
+	if r.Mimetype != cmp.Mimetype {
+		out = append(out, &revisions.Change{Key: "mimetype", Old: []any{cmp.Mimetype}, New: []any{r.Mimetype}})
+	}
+
+	if r.Width != cmp.Width {
+		out = append(out, &revisions.Change{Key: "width", Old: []any{cmp.Width}, New: []any{r.Width}})
+	}
+
+	if r.Height != cmp.Height {
+		out = append(out, &revisions.Change{Key: "height", Old: []any{cmp.Height}, New: []any{r.Height}})
+	}
+
+	if r.Preview != cmp.Preview {
+		out = append(out, &revisions.Change{Key: "preview", Old: []any{cmp.Preview}, New: []any{r.Preview}})
+	}
+
+	return out
+}
+
+func (r *ChatAttachment) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ChatAttachment) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func ParseChatMessageMeta(ss []string) (p ChatMessageMeta, err error) {
 	if len(ss) == 0 {
