@@ -812,14 +812,14 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  min-height: 1.875rem;
-  padding: 0 0.625rem;
+  min-height: 1.75rem;
+  padding: 0 0.5625rem;
   border: 1px solid var(--p-content-border-color);
   border-radius: 999px;
   background: var(--p-content-background);
   color: var(--p-text-muted-color);
-  font-size: 0.8125rem;
-  line-height: 1.5rem;
+  font-size: 0.75rem;
+  line-height: 1.375rem;
   cursor: pointer;
   transition:
     background-color 0.15s,
@@ -846,7 +846,7 @@ watch(
   font-size: 1rem;
 }
 .reaction-emoji {
-  font-size: 1.125rem;
+  font-size: 1rem;
 }
 .reaction-count {
   font-weight: 600;
