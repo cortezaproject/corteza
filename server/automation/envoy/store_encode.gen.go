@@ -225,6 +225,12 @@ func (e StoreEncoder) encodeWorkflow(ctx context.Context, p envoyx.EncodeParams,
 		return
 	}
 
+	err = e.resolveWorkflowRefs(ctx, p, s, n, tree)
+	if err != nil {
+		err = errors.Wrap(err, fmt.Sprintf("failed to resolve references for %s %v", n.ResourceType, n.Identifiers.Slice))
+		return
+	}
+
 	// Flush to the DB
 	if !n.Evaluated.Skip {
 		err = store.UpsertAutomationWorkflow(ctx, s, n.Resource.(*types.Workflow))
@@ -434,6 +440,12 @@ func (e StoreEncoder) encodeTrigger(ctx context.Context, p envoyx.EncodeParams, 
 	}()
 	if err != nil {
 		err = errors.Wrap(err, fmt.Sprintf("failed to set dependency references for %s %v", n.ResourceType, n.Identifiers.Slice))
+		return
+	}
+
+	err = e.resolveTriggerRefs(ctx, p, s, n, tree)
+	if err != nil {
+		err = errors.Wrap(err, fmt.Sprintf("failed to resolve references for %s %v", n.ResourceType, n.Identifiers.Slice))
 		return
 	}
 

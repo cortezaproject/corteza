@@ -131,6 +131,7 @@ trigger: {
 		}
 		store: {
 			customFilterBuilder: true
+			refResolver:         true
 		}
 	}
 

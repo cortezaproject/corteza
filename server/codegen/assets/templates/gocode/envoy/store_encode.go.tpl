@@ -239,6 +239,14 @@ func (e StoreEncoder) encode{{.expIdent}}(ctx context.Context, p envoyx.EncodePa
 		return
 	}
 
+	{{ if .envoy.store.refResolver }}
+	err = e.resolve{{.expIdent}}Refs(ctx, p, s, n, tree)
+	if err != nil {
+		err = errors.Wrap(err, fmt.Sprintf("failed to resolve references for %s %v", n.ResourceType, n.Identifiers.Slice))
+		return
+	}
+	{{ end }}
+
 	{{ if .envoy.store.sanitizeBeforeSave }}
 	// Custom resource sanitization before saving.
 	// This can be used to cleanup arbitrary config fields.

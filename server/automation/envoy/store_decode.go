@@ -95,14 +95,30 @@ func (d StoreDecoder) extendedWorkflowDecoder(ctx context.Context, s store.Store
 	for _, b := range base {
 		wf := b.Resource.(*types.Workflow)
 
-		filters, err := d.decodeTrigger(ctx, s, dl, types.TriggerFilter{
+		rewritten, err := portableWorkflowSteps(ctx, s, wf)
+		if err != nil {
+			return nil, err
+		}
+		for path, handle := range rewritten {
+			if ref, ok := b.References[path]; ok {
+				ref.Identifiers = envoyx.MakeIdentifiers(handle)
+				b.References[path] = ref
+			}
+		}
+
+		triggers, err := d.decodeTrigger(ctx, s, dl, types.TriggerFilter{
 			WorkflowID: id.Strings(wf.ID),
 		})
 		if err != nil {
 			return nil, err
 		}
+		for _, t := range triggers {
+			if err = portableTriggerConstraints(ctx, s, t.Resource.(*types.Trigger)); err != nil {
+				return nil, err
+			}
+		}
 
-		out = append(out, filters...)
+		out = append(out, triggers...)
 	}
 
 	return

@@ -216,6 +216,7 @@ workflow: {
 			customFilterBuilder: true
 			extendedDecoder:     true
 			extendedRefDecoder:  true
+			refResolver:         true
 		}
 	}
 

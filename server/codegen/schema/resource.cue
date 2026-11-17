@@ -277,6 +277,10 @@ import (
 		// resource a node stands for by its identifiers, with a hand-written
 		// matchup<Resource>sCustom of the same signature.
 		customMatchup: bool | *false
+		// refResolver calls a hand-written resolve<Resource>Refs before the
+		// resource is saved, for references the dependency graph cannot hold
+		// (values inside nested structures that name resources by ID or handle).
+		refResolver: bool | *false
 		// temporary until I figure something better.
 		// the idea here is that after all of the modules (or resources x) are imported
 		// only then we should do something over them (like import records).
