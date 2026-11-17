@@ -373,7 +373,8 @@ func (g DepGraph) allNodes() (out []*depNode) {
 // If all resources define parents, then some home brew logic is ran
 //
 // @todo when we add more resources, we might need to expand this; for now
-//       it should work just fine.
+//
+//	it should work just fine.
 func (g depSubgraph) Roots() (out NodeSet) {
 	for _, n := range g.nodes {
 		if needyResources[n.Node.ResourceType] {
@@ -493,6 +494,20 @@ func unpackDepNodes(nn ...*depNode) (out NodeSet) {
 	out = make(NodeSet, 0, len(nn))
 	for _, n := range nn {
 		out = append(out, n.Node)
+	}
+	return out
+}
+
+// NodesMissingRefs returns the nodes holding references the graph could not
+// resolve, with those references by field
+func (g DepGraph) NodesMissingRefs() map[*Node]map[string]Ref {
+	out := make(map[*Node]map[string]Ref)
+	for _, sg := range g.graphs {
+		for _, n := range sg.nodes {
+			if len(n.missingReferences) > 0 {
+				out[n.Node] = n.missingReferences
+			}
+		}
 	}
 	return out
 }

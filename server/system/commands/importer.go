@@ -16,11 +16,15 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 		replaceOnConflict bool
 		skipOnConflict    bool
 		panicOnConflict   bool
+		allowUnresolved   bool
 	)
 
 	cmd := &cobra.Command{
 		Use:   "import",
 		Short: "Import data from yaml sources.",
+		Long: "Import data from yaml sources in one transaction. Resources the import\n" +
+			"holds are matched to this instance's by handle or ID; references to\n" +
+			"resources neither the import nor this instance holds refuse the import.",
 
 		Run: func(cmd *cobra.Command, args []string) {
 			// Init all of the sub services
@@ -73,37 +77,18 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 				// providers = append(providers, auxProviders...)
 			}
 
-			ep := envoyx.EncodeParams{
-				Type: envoyx.EncodeTypeStore,
-				Params: map[string]any{
-					"storer": s,
-					"dal":    dalSvc,
-				},
-			}
-
+			opt := ImportOptions{AllowUnresolved: allowUnresolved}
 			if replaceOnConflict {
-				ep.Envoy.MergeAlg = envoyx.OnConflictReplace
+				opt.Envoy.MergeAlg = envoyx.OnConflictReplace
 			}
 			if skipOnConflict {
-				ep.Envoy.MergeAlg = envoyx.OnConflictSkip
+				opt.Envoy.MergeAlg = envoyx.OnConflictSkip
 			}
 			if panicOnConflict {
-				ep.Envoy.MergeAlg = envoyx.OnConflictPanic
+				opt.Envoy.MergeAlg = envoyx.OnConflictPanic
 			}
 
-			gg, err := envoySvc.Bake(ctx, ep,
-				providers,
-				nodes...,
-			)
-			cli.HandleError(err)
-
-			err = envoySvc.Encode(ctx, envoyx.EncodeParams{
-				Type: envoyx.EncodeTypeStore,
-				Params: map[string]any{
-					"storer": s,
-					"dal":    dalSvc,
-				},
-			}, gg)
+			err = ImportNodes(ctx, s, dalSvc, envoySvc, providers, nodes, opt)
 			cli.HandleError(err)
 		},
 	}
@@ -112,21 +97,28 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 		&replaceOnConflict,
 		"replace-existing",
 		false,
-		"replace on conflict existing resources. Default skips",
+		"replace existing resources with the imported ones (the default)",
 	)
 
 	cmd.Flags().BoolVar(
 		&skipOnConflict,
 		"skip-existing",
 		false,
-		"skip on conflict existing resources. Default skips",
+		"keep existing resources as they are",
 	)
 
 	cmd.Flags().BoolVar(
 		&panicOnConflict,
 		"panic-existing",
 		false,
-		"panic on conflict existing resources. Default skips",
+		"fail on an existing resource",
+	)
+
+	cmd.Flags().BoolVar(
+		&allowUnresolved,
+		"allow-unresolved",
+		false,
+		"import references to resources this instance does not hold as they are",
 	)
 
 	return cmd
