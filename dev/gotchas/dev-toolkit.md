@@ -329,3 +329,15 @@ On the primary, `dev_server_status` reported `up: false` for minutes after a reb
 ### A rebased worktree keeps the dependencies of its first `up`
 
 `worktree.sh up` runs `pnpm install` only when the worktree has no `node_modules`. After a rebase onto a main that changed dependencies, vitest fails to import whole files (`Missing "./themes/forma" specifier in "@fullcalendar/vue3"`, 158 files) and vite answers `504` for optimized deps. Run `pnpm install` in the worktree, then `worktree.sh down`/`up` so vite rebuilds its dep cache.
+
+### `api.sh` cuts lists at 20, so a count off its output reads 21
+
+`api.sh` prints every list longer than 20 items as the first 20 plus a "… N more (--all)" marker, so a script that counts `response.set` gets 21 whatever the page size was. A 50-message page looks like a paging bug. Count with `api.sh --json`, which never truncates, or pass `--all`.
+
+### `uiverify.mjs` run by hand takes `steps` as an array
+
+`dev/agent/README.md` says to run `dev/mcp/uiverify.mjs` directly against a worktree. Called that way, `steps` is a JSON array, not the JSON string the `dev_ui_verify` tool takes; a string fails its first click with "a click step needs a selector". Run it from the worktree's `client/web/unify`, since playwright resolves from there.
+
+### A cloned worktree database can hold `agent-ro` with no password at all
+
+When the primary's password policy refuses `.state/ro-password`, `bootstrap.sh` still prints `read-only login ready`, and the worktree's clone has no `password` row in `credentials` for `agent-ro`; `POST /system/users/{id}/password` is refused as `passwordNotSecure`. Insert a bcrypt hash of `.state/ro-password` (`golang.org/x/crypto/bcrypt` via `go run` from `server/`) as a `kind = 'password'` row for that user, in that worktree's database only.
