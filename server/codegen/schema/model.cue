@@ -122,7 +122,7 @@ import (
 }
 
 _instanceAttributes: ["tenantID", "projectID", "createdAt", "createdByAgent", "updatedAt", "deletedAt"]
-_auditUserAttributes: ["createdBy", "updatedBy", "deletedBy"]
+_auditUserAttributes: ["createdBy", "updatedBy", "deletedBy", "ownedBy"]
 
 #attributeEnvoy: {
 	$attrIdent: string
@@ -147,8 +147,8 @@ _auditUserAttributes: ["createdBy", "updatedBy", "deletedBy"]
 		// exported
 		omitEncoder: bool | *list.Contains(_instanceAttributes, $attrIdent)
 		// bundleOnly writes a reference only when the export carries what it
-		// points to: who created or changed a resource is kept with the users
-		// it names, and left behind without them
+		// points to: who created, changed or owns a resource is kept with the
+		// users it names, and left behind without them
 		bundleOnly: bool | *list.Contains(_auditUserAttributes, $attrIdent)
 	}
 

@@ -125,7 +125,7 @@ func (e YamlEncoder) encodeWorkflow(ctx context.Context, p envoyx.EncodeParams, 
 		return
 	}
 
-	auxOwnedBy, err := e.encodeRef(p, res.OwnedBy, "OwnedBy", node, tt)
+	auxOwnedBy, err := e.encodeBundleRef(p, res.OwnedBy, "OwnedBy", node, tt)
 	if err != nil {
 		return
 	}
@@ -217,7 +217,7 @@ func (e YamlEncoder) encodeTrigger(ctx context.Context, p envoyx.EncodeParams, n
 		return
 	}
 
-	auxOwnedBy, err := e.encodeRef(p, res.OwnedBy, "OwnedBy", node, tt)
+	auxOwnedBy, err := e.encodeBundleRef(p, res.OwnedBy, "OwnedBy", node, tt)
 	if err != nil {
 		return
 	}
@@ -294,9 +294,12 @@ func (e YamlEncoder) encodeTimestampNil(p envoyx.EncodeParams, t *time.Time) (an
 func (e YamlEncoder) encodeRef(p envoyx.EncodeParams, id uint64, field string, node *envoyx.Node, tt envoyx.Traverser) (any, error) {
 	parent := tt.ParentForRef(node, node.References[field])
 
-	// @todo should we panic instead?
-	//       for now gracefully fallback to the ID
+	// Outside the export, a reference the decoder named by something other
+	// than an ID (a user's email) is written that way; otherwise by its ID
 	if parent == nil {
+		if _, hh := node.References[field].Identifiers.Idents(); len(hh) > 0 {
+			return hh[0], nil
+		}
 		return id, nil
 	}
 

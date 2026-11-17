@@ -95,8 +95,9 @@ func unresolvedRefs(ctx context.Context, s store.Storer, dl dal.FullService, svc
 			if ref.Optional || len(ref.Identifiers.Slice) == 0 {
 				continue
 			}
-			// step arguments are resolved when the workflow is saved
-			if strings.HasPrefix(field, "Steps.") {
+			// step arguments and the run-as user are resolved when the
+			// workflow is saved
+			if strings.HasPrefix(field, "Steps.") || field == "RunAs" {
 				continue
 			}
 

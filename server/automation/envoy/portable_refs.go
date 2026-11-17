@@ -11,6 +11,7 @@ import (
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/store"
+	systemTypes "github.com/crusttech/human/server/system/types"
 	"github.com/spf13/cast"
 )
 
@@ -165,6 +166,50 @@ func portableTriggerConstraints(ctx context.Context, s store.Storer, t *types.Tr
 		if len(handles) == len(c.Values) {
 			c.Name, c.Values = ic.handle, handles
 		}
+	}
+	return
+}
+
+// portableRunAs names the user a workflow runs as by email, or by handle when
+// it has no email; a user ID only means something on this instance
+func portableRunAs(ctx context.Context, s store.Storer, wf *types.Workflow, n *envoyx.Node) (err error) {
+	if wf.RunAs == 0 {
+		return
+	}
+	u, err := store.LookupUserByID(ctx, s, wf.RunAs)
+	if err == store.ErrNotFound {
+		return nil
+	}
+	if err != nil {
+		return
+	}
+
+	ident := u.Email
+	if ident == "" {
+		ident = u.Handle
+	}
+	if ident == "" {
+		return
+	}
+	n.References["RunAs"] = envoyx.Ref{
+		ResourceType: systemTypes.UserResourceType,
+		Identifiers:  envoyx.MakeIdentifiers(ident),
+	}
+	return
+}
+
+// lookupUser finds a user by email, handle or ID
+func lookupUser(ctx context.Context, s store.Storer, ident string) (u *systemTypes.User, err error) {
+	switch {
+	case isID(ident):
+		u, err = store.LookupUserByID(ctx, s, cast.ToUint64(ident))
+	case strings.Contains(ident, "@"):
+		u, err = store.LookupUserByEmail(ctx, s, ident)
+	default:
+		u, err = store.LookupUserByHandle(ctx, s, ident)
+	}
+	if err == store.ErrNotFound {
+		return nil, nil
 	}
 	return
 }
@@ -354,6 +399,23 @@ func (e StoreEncoder) resolveWorkflowRefs(ctx context.Context, p envoyx.EncodePa
 			if isID(v) && id > 0 {
 				a.Value = strconv.FormatUint(id, 10)
 			}
+		}
+	}
+
+	// the user it runs as; one this instance does not have was left at 0
+	if ref, ok := n.References["RunAs"]; ok && len(ref.Identifiers.Slice) > 0 {
+		var u *systemTypes.User
+		for _, ident := range ref.Identifiers.Slice {
+			if u, err = lookupUser(ctx, s, ident); err != nil {
+				return
+			}
+			if u != nil {
+				wf.RunAs = u.ID
+				break
+			}
+		}
+		if u == nil {
+			missing = append(missing, fmt.Sprintf("run as: user %q", ref.Identifiers.FriendlyIdentifier()))
 		}
 	}
 

@@ -106,6 +106,10 @@ func (d StoreDecoder) extendedWorkflowDecoder(ctx context.Context, s store.Store
 			}
 		}
 
+		if err = portableRunAs(ctx, s, wf, b); err != nil {
+			return nil, err
+		}
+
 		triggers, err := d.decodeTrigger(ctx, s, dl, types.TriggerFilter{
 			WorkflowID: id.Strings(wf.ID),
 		})
