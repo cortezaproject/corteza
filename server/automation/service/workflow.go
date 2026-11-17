@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/crusttech/human/server/automation/types"
@@ -890,7 +892,83 @@ func (svc *workflow) execTriggered(ctx context.Context, wf *types.Workflow, t *t
 		return err
 	}()
 
-	return out, svc.recordAction(ctx, aProps, WorkflowActionExecute, err)
+	return out, triggerFailure(wf, t, svc.recordAction(ctx, aProps, WorkflowActionExecute, err))
+}
+
+// triggerFailure names the workflow, the step and the event a triggered run
+// failed on, so the error reads on its own where the event was raised; an
+// error step's message is shown as its author wrote it
+func triggerFailure(wf *types.Workflow, t *types.Trigger, err error) error {
+	if err == nil || errors.IsAutomation(err) {
+		return err
+	}
+
+	name := wf.Handle
+	if wf.Meta != nil && wf.Meta.Name != "" {
+		name = wf.Meta.Name
+	}
+	if name == "" {
+		name = strconv.FormatUint(wf.ID, 10)
+	}
+
+	var (
+		at     string
+		reason = err
+		se     *wfexec.StepError
+	)
+
+	if errors.As(err, &se) {
+		reason = se.Err
+		at = fmt.Sprintf(" at step %d", se.StepID)
+		if st := wf.Steps.FindByID(se.StepID); st != nil {
+			if st.Meta.Name != "" {
+				at = fmt.Sprintf(" at step %q", st.Meta.Name)
+			} else {
+				at = fmt.Sprintf(" at step %d (%s)", st.ID, st.Kind)
+			}
+		}
+	}
+
+	return errors.Restate(err, "workflow %q failed%s%s: %s", name, at, triggerMoment(t), reason.Error())
+}
+
+// triggerMoment describes when a before or after trigger fires, as in
+// " before a record was created"; empty for other triggers
+func triggerMoment(t *types.Trigger) string {
+	var when, verb string
+
+	switch {
+	case strings.HasPrefix(t.EventType, "before"):
+		when, verb = "before", t.EventType[len("before"):]
+	case strings.HasPrefix(t.EventType, "after"):
+		when, verb = "after", t.EventType[len("after"):]
+	default:
+		return ""
+	}
+
+	done, ok := map[string]string{
+		"Create":   "created",
+		"Update":   "updated",
+		"Delete":   "deleted",
+		"Undelete": "restored",
+		"Organize": "reordered",
+	}[verb]
+	if !ok {
+		return ""
+	}
+
+	noun := t.ResourceType
+	if i := strings.LastIndex(noun, ":"); i >= 0 {
+		noun = noun[i+1:]
+	}
+	noun = strings.ReplaceAll(noun, "-", " ")
+
+	article := "a"
+	if noun != "" && strings.ContainsRune("aeiou", rune(noun[0])) {
+		article = "an"
+	}
+
+	return fmt.Sprintf(" %s %s %s was %s", when, article, noun, done)
 }
 
 // handleToID resolves a handle to a workflow of the given project, or to one

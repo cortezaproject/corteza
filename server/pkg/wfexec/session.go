@@ -600,12 +600,7 @@ func (s *Session) worker(ctx context.Context) {
 				status := s.Status()
 				failed := false
 				if st.err != nil {
-					st.err = fmt.Errorf(
-						"workflow %d step %d execution failed: %w",
-						s.workflowID,
-						st.step.ID(),
-						st.err,
-					)
+					st.err = &StepError{WorkflowID: s.workflowID, StepID: st.step.ID(), Err: st.err}
 
 					// when the err handler is defined, the error was handled and should not kill the workflow
 					if !st.errHandled {

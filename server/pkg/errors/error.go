@@ -133,3 +133,19 @@ func Is(err, target error) bool {
 func As(err error, target interface{}) bool {
 	return errors.As(err, target)
 }
+
+// Restate returns err under a new message, keeping the kind and type of the
+// first *Error in its chain and wrapping it
+func Restate(err error, m string, a ...interface{}) *Error {
+	out := Plain(KindInternal, m, a...).Wrap(err)
+
+	var e *Error
+	if As(err, &e) {
+		out.kind = e.kind
+		if t := e.meta.AsString("type"); t != "" {
+			out = out.Apply(Meta("type", t))
+		}
+	}
+
+	return out
+}
