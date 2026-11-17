@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"list"
 	"strings"
 )
 
@@ -120,6 +121,9 @@ import (
 	json?: string | bool | {field?: string, omitEmpty?: bool, "string"?: bool}
 }
 
+_instanceAttributes: ["tenantID", "projectID", "createdAt", "createdByAgent", "updatedAt", "deletedAt"]
+_auditUserAttributes: ["createdBy", "updatedBy", "deletedBy"]
+
 #attributeEnvoy: {
 	$attrIdent: string
 
@@ -139,7 +143,13 @@ import (
 
 		identKeyEncode: string | *$attrIdent
 
-		omitEncoder: bool | *false
+		// what the instance owns (its tenant, project and audit trail) is not
+		// exported
+		omitEncoder: bool | *list.Contains(_instanceAttributes, $attrIdent)
+		// bundleOnly writes a reference only when the export carries what it
+		// points to: who created or changed a resource is kept with the users
+		// it names, and left behind without them
+		bundleOnly: bool | *list.Contains(_auditUserAttributes, $attrIdent)
 	}
 
 	// store decode/encode configs

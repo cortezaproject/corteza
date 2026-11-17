@@ -116,19 +116,11 @@ func (e YamlEncoder) encodeWorkflow(ctx context.Context, p envoyx.EncodeParams, 
 	res := node.Resource.(*types.Workflow)
 
 	// Pre-compute some map values so we can omit error checking when encoding yaml nodes
-	auxCreatedAt, err := e.encodeTimestamp(p, res.CreatedAt)
+	auxCreatedBy, err := e.encodeBundleRef(p, res.CreatedBy, "CreatedBy", node, tt)
 	if err != nil {
 		return
 	}
-	auxCreatedBy, err := e.encodeRef(p, res.CreatedBy, "CreatedBy", node, tt)
-	if err != nil {
-		return
-	}
-	auxDeletedAt, err := e.encodeTimestampNil(p, res.DeletedAt)
-	if err != nil {
-		return
-	}
-	auxDeletedBy, err := e.encodeRef(p, res.DeletedBy, "DeletedBy", node, tt)
+	auxDeletedBy, err := e.encodeBundleRef(p, res.DeletedBy, "DeletedBy", node, tt)
 	if err != nil {
 		return
 	}
@@ -147,20 +139,13 @@ func (e YamlEncoder) encodeWorkflow(ctx context.Context, p envoyx.EncodeParams, 
 	if err != nil {
 		return
 	}
-
-	auxUpdatedAt, err := e.encodeTimestampNil(p, res.UpdatedAt)
-	if err != nil {
-		return
-	}
-	auxUpdatedBy, err := e.encodeRef(p, res.UpdatedBy, "UpdatedBy", node, tt)
+	auxUpdatedBy, err := e.encodeBundleRef(p, res.UpdatedBy, "UpdatedBy", node, tt)
 	if err != nil {
 		return
 	}
 
 	out, err = y7s.AddMap(out,
-		"createdAt", auxCreatedAt,
 		"createdBy", auxCreatedBy,
-		"deletedAt", auxDeletedAt,
 		"deletedBy", auxDeletedBy,
 		"enabled", res.Enabled,
 		"handle", res.Handle,
@@ -169,12 +154,9 @@ func (e YamlEncoder) encodeWorkflow(ctx context.Context, p envoyx.EncodeParams, 
 		"meta", res.Meta,
 		"ownedBy", auxOwnedBy,
 		"paths", res.Paths,
-		"projectID", res.ProjectID,
 		"runAs", auxRunAs,
 		"scope", res.Scope,
 		"steps", auxSteps,
-		"tenantID", res.TenantID,
-		"updatedAt", auxUpdatedAt,
 		"updatedBy", auxUpdatedBy,
 	)
 	if err != nil {
@@ -226,19 +208,11 @@ func (e YamlEncoder) encodeTrigger(ctx context.Context, p envoyx.EncodeParams, n
 
 	// Pre-compute some map values so we can omit error checking when encoding yaml nodes
 
-	auxCreatedAt, err := e.encodeTimestamp(p, res.CreatedAt)
+	auxCreatedBy, err := e.encodeBundleRef(p, res.CreatedBy, "CreatedBy", node, tt)
 	if err != nil {
 		return
 	}
-	auxCreatedBy, err := e.encodeRef(p, res.CreatedBy, "CreatedBy", node, tt)
-	if err != nil {
-		return
-	}
-	auxDeletedAt, err := e.encodeTimestampNil(p, res.DeletedAt)
-	if err != nil {
-		return
-	}
-	auxDeletedBy, err := e.encodeRef(p, res.DeletedBy, "DeletedBy", node, tt)
+	auxDeletedBy, err := e.encodeBundleRef(p, res.DeletedBy, "DeletedBy", node, tt)
 	if err != nil {
 		return
 	}
@@ -248,11 +222,7 @@ func (e YamlEncoder) encodeTrigger(ctx context.Context, p envoyx.EncodeParams, n
 		return
 	}
 
-	auxUpdatedAt, err := e.encodeTimestampNil(p, res.UpdatedAt)
-	if err != nil {
-		return
-	}
-	auxUpdatedBy, err := e.encodeRef(p, res.UpdatedBy, "UpdatedBy", node, tt)
+	auxUpdatedBy, err := e.encodeBundleRef(p, res.UpdatedBy, "UpdatedBy", node, tt)
 	if err != nil {
 		return
 	}
@@ -263,9 +233,7 @@ func (e YamlEncoder) encodeTrigger(ctx context.Context, p envoyx.EncodeParams, n
 
 	out, err = y7s.AddMap(out,
 		"constraints", res.Constraints,
-		"createdAt", auxCreatedAt,
 		"createdBy", auxCreatedBy,
-		"deletedAt", auxDeletedAt,
 		"deletedBy", auxDeletedBy,
 		"enabled", res.Enabled,
 		"eventType", res.EventType,
@@ -273,11 +241,8 @@ func (e YamlEncoder) encodeTrigger(ctx context.Context, p envoyx.EncodeParams, n
 		"input", res.Input,
 		"meta", res.Meta,
 		"ownedBy", auxOwnedBy,
-		"projectID", res.ProjectID,
 		"resourceType", res.ResourceType,
 		"stepID", res.StepID,
-		"tenantID", res.TenantID,
-		"updatedAt", auxUpdatedAt,
 		"updatedBy", auxUpdatedBy,
 		"workflowID", auxWorkflowID,
 	)
@@ -333,6 +298,17 @@ func (e YamlEncoder) encodeRef(p envoyx.EncodeParams, id uint64, field string, n
 	//       for now gracefully fallback to the ID
 	if parent == nil {
 		return id, nil
+	}
+
+	return parent.Identifiers.FriendlyIdentifier(), nil
+}
+
+// encodeBundleRef writes a reference only when the export carries what it
+// points to
+func (e YamlEncoder) encodeBundleRef(p envoyx.EncodeParams, id uint64, field string, node *envoyx.Node, tt envoyx.Traverser) (any, error) {
+	parent := tt.ParentForRef(node, node.References[field])
+	if parent == nil {
+		return 0, nil
 	}
 
 	return parent.Identifiers.FriendlyIdentifier(), nil

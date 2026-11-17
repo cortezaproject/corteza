@@ -119,6 +119,7 @@ func (e YamlEncoder) encode{{.expIdent}}(ctx context.Context, p envoyx.EncodePar
 
 	// Pre-compute some map values so we can omit error checking when encoding yaml nodes
 	{{ range .model.attributes -}}
+		{{- if .envoy.yaml.omitEncoder }}{{continue}}{{ end -}}
 		{{- if eq .dal.type "Timestamp" -}}
 			{{- if .dal.nullable -}}
 		aux{{.expIdent}}, err := e.encodeTimestampNil(p, res.{{.expIdent}})
@@ -132,7 +133,7 @@ func (e YamlEncoder) encode{{.expIdent}}(ctx context.Context, p envoyx.EncodePar
 		}
 			{{- end -}}
 		{{- else if eq .dal.type "Ref" -}}
-		aux{{.expIdent}}, err := e.encodeRef(p, res.{{.expIdent}}, "{{.expIdent}}", node, tt)
+		aux{{.expIdent}}, err := e.{{ if .envoy.yaml.bundleOnly }}encodeBundleRef{{ else }}encodeRef{{ end }}(p, res.{{.expIdent}}, "{{.expIdent}}", node, tt)
 		if err != nil {
 			return
 		}
@@ -271,6 +272,17 @@ func (e YamlEncoder) encodeRef(p envoyx.EncodeParams, id uint64, field string, n
 	//       for now gracefully fallback to the ID
 	if parent == nil {
 		return id, nil
+	}
+
+	return parent.Identifiers.FriendlyIdentifier(), nil
+}
+
+// encodeBundleRef writes a reference only when the export carries what it
+// points to
+func (e YamlEncoder) encodeBundleRef(p envoyx.EncodeParams, id uint64, field string, node *envoyx.Node, tt envoyx.Traverser) (any, error) {
+	parent := tt.ParentForRef(node, node.References[field])
+	if parent == nil {
+		return 0, nil
 	}
 
 	return parent.Identifiers.FriendlyIdentifier(), nil

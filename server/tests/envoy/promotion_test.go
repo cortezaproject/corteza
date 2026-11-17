@@ -267,3 +267,29 @@ func TestPromotionReimportAfterAModuleHandleChanged(t *testing.T) {
 	}
 	cleanup(t)
 }
+
+func TestPromotionBundleLeavesTheInstanceBehind(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+	)
+
+	cleanup(t)
+	req.NoError(promoImport(ctx, t, promoStagingCompose))
+	crm := promoNamespace(ctx, t, "crm")
+	crm.ProjectID, crm.TenantID, crm.CreatedBy = 777, 888, 4242
+	req.NoError(store.UpdateComposeNamespace(ctx, defaultStore, crm))
+	deal := promoModule(ctx, t, crm.ID, "deal")
+	deal.Config.DAL.ConnectionID = 999
+	deal.ProjectID = 777
+	req.NoError(store.UpdateComposeModule(ctx, defaultStore, deal))
+
+	bundle := promoExport(ctx, t, promoComposeFilter)
+	for _, key := range []string{"projectID", "tenantID", "createdAt", "updatedAt", "deletedAt"} {
+		req.NotContains(bundle, key+":", key)
+	}
+	req.NotContains(bundle, "connectionid: 999", "the DAL connection stays with the instance")
+	req.Contains(bundle, "connectionid: 0")
+	req.NotContains(bundle, "4242", "users the export does not carry are left behind")
+	cleanup(t)
+}

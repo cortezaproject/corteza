@@ -54,6 +54,13 @@ func (e YamlEncoder) encodeChartConfigC(ctx context.Context, p envoyx.EncodePara
 	)
 }
 
+// encodeModuleConfigC writes the module's config without the DAL connection,
+// which names a connection of this instance
+func (e YamlEncoder) encodeModuleConfigC(ctx context.Context, p envoyx.EncodeParams, tt envoyx.Traverser, n *envoyx.Node, mod *types.Module, cfg types.ModuleConfig) (_ any, err error) {
+	cfg.DAL.ConnectionID = 0
+	return cfg, nil
+}
+
 func (e YamlEncoder) encodeModuleFieldsC(ctx context.Context, p envoyx.EncodeParams, tt envoyx.Traverser, n *envoyx.Node, mod *types.Module, fields types.ModuleFieldSet) (_ any, err error) {
 
 	fn := tt.ChildrenForResourceType(n, types.ModuleFieldResourceType)

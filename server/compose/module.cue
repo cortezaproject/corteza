@@ -104,6 +104,7 @@ module: {
 				dal: { type: "JSON", defaultEmptyObject: true }
 				omitSetter: true
 				omitGetter: true
+				envoy: { yaml: { customEncoder: true } }
 			}
 			fields: {
 				goType: "types.ModuleFieldSet",

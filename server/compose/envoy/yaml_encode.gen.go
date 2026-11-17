@@ -161,37 +161,19 @@ func (e YamlEncoder) encodeChart(ctx context.Context, p envoyx.EncodeParams, nod
 	if err != nil {
 		return
 	}
-	auxCreatedAt, err := e.encodeTimestamp(p, res.CreatedAt)
-	if err != nil {
-		return
-	}
-	auxDeletedAt, err := e.encodeTimestampNil(p, res.DeletedAt)
-	if err != nil {
-		return
-	}
 
 	auxNamespaceID, err := e.encodeRef(p, res.NamespaceID, "NamespaceID", node, tt)
 	if err != nil {
 		return
 	}
 
-	auxUpdatedAt, err := e.encodeTimestampNil(p, res.UpdatedAt)
-	if err != nil {
-		return
-	}
-
 	out, err = y7s.AddMap(out,
 		"config", auxConfig,
-		"createdAt", auxCreatedAt,
-		"deletedAt", auxDeletedAt,
 		"handle", res.Handle,
 		"chartID", res.ID,
 		"meta", res.Meta,
 		"name", res.Name,
 		"namespaceID", auxNamespaceID,
-		"projectID", res.ProjectID,
-		"tenantID", res.TenantID,
-		"updatedAt", auxUpdatedAt,
 	)
 	if err != nil {
 		return
@@ -230,16 +212,7 @@ func (e YamlEncoder) encodeModule(ctx context.Context, p envoyx.EncodeParams, no
 	res := node.Resource.(*types.Module)
 
 	// Pre-compute some map values so we can omit error checking when encoding yaml nodes
-
-	auxCreatedAt, err := e.encodeTimestamp(p, res.CreatedAt)
-	if err != nil {
-		return
-	}
-	auxCreatedByAgent, err := e.encodeRef(p, res.CreatedByAgent, "CreatedByAgent", node, tt)
-	if err != nil {
-		return
-	}
-	auxDeletedAt, err := e.encodeTimestampNil(p, res.DeletedAt)
+	auxConfig, err := e.encodeModuleConfigC(ctx, p, tt, node, res, res.Config)
 	if err != nil {
 		return
 	}
@@ -249,24 +222,13 @@ func (e YamlEncoder) encodeModule(ctx context.Context, p envoyx.EncodeParams, no
 		return
 	}
 
-	auxUpdatedAt, err := e.encodeTimestampNil(p, res.UpdatedAt)
-	if err != nil {
-		return
-	}
-
 	out, err = y7s.AddMap(out,
-		"config", res.Config,
-		"createdAt", auxCreatedAt,
-		"createdByAgent", auxCreatedByAgent,
-		"deletedAt", auxDeletedAt,
+		"config", auxConfig,
 		"handle", res.Handle,
 		"moduleID", res.ID,
 		"meta", res.Meta,
 		"name", res.Name,
 		"namespaceID", auxNamespaceID,
-		"projectID", res.ProjectID,
-		"tenantID", res.TenantID,
-		"updatedAt", auxUpdatedAt,
 	)
 	if err != nil {
 		return
@@ -331,20 +293,6 @@ func (e YamlEncoder) encodeModuleField(ctx context.Context, p envoyx.EncodeParam
 
 	// Pre-compute some map values so we can omit error checking when encoding yaml nodes
 
-	auxCreatedAt, err := e.encodeTimestamp(p, res.CreatedAt)
-	if err != nil {
-		return
-	}
-	auxCreatedByAgent, err := e.encodeRef(p, res.CreatedByAgent, "CreatedByAgent", node, tt)
-	if err != nil {
-		return
-	}
-
-	auxDeletedAt, err := e.encodeTimestampNil(p, res.DeletedAt)
-	if err != nil {
-		return
-	}
-
 	auxModuleID, err := e.encodeRef(p, res.ModuleID, "ModuleID", node, tt)
 	if err != nil {
 		return
@@ -355,17 +303,9 @@ func (e YamlEncoder) encodeModuleField(ctx context.Context, p envoyx.EncodeParam
 		return
 	}
 
-	auxUpdatedAt, err := e.encodeTimestampNil(p, res.UpdatedAt)
-	if err != nil {
-		return
-	}
-
 	out, err = y7s.AddMap(out,
 		"config", res.Config,
-		"createdAt", auxCreatedAt,
-		"createdByAgent", auxCreatedByAgent,
 		"defaultValue", res.DefaultValue,
-		"deletedAt", auxDeletedAt,
 		"expressions", res.Expressions,
 		"id", res.ID,
 		"kind", res.Kind,
@@ -375,10 +315,7 @@ func (e YamlEncoder) encodeModuleField(ctx context.Context, p envoyx.EncodeParam
 		"name", res.Name,
 		"options", auxOptions,
 		"place", res.Place,
-		"projectID", res.ProjectID,
 		"required", res.Required,
-		"tenantID", res.TenantID,
-		"updatedAt", auxUpdatedAt,
 	)
 	if err != nil {
 		return
@@ -417,41 +354,18 @@ func (e YamlEncoder) encodeNamespace(ctx context.Context, p envoyx.EncodeParams,
 	res := node.Resource.(*types.Namespace)
 
 	// Pre-compute some map values so we can omit error checking when encoding yaml nodes
-	auxCreatedAt, err := e.encodeTimestamp(p, res.CreatedAt)
-	if err != nil {
-		return
-	}
-	auxCreatedBy, err := e.encodeRef(p, res.CreatedBy, "CreatedBy", node, tt)
-	if err != nil {
-		return
-	}
-	auxCreatedByAgent, err := e.encodeRef(p, res.CreatedByAgent, "CreatedByAgent", node, tt)
-	if err != nil {
-		return
-	}
-	auxDeletedAt, err := e.encodeTimestampNil(p, res.DeletedAt)
-	if err != nil {
-		return
-	}
-
-	auxUpdatedAt, err := e.encodeTimestampNil(p, res.UpdatedAt)
+	auxCreatedBy, err := e.encodeBundleRef(p, res.CreatedBy, "CreatedBy", node, tt)
 	if err != nil {
 		return
 	}
 
 	out, err = y7s.AddMap(out,
-		"createdAt", auxCreatedAt,
 		"createdBy", auxCreatedBy,
-		"createdByAgent", auxCreatedByAgent,
-		"deletedAt", auxDeletedAt,
 		"enabled", res.Enabled,
 		"id", res.ID,
 		"meta", res.Meta,
 		"name", res.Name,
-		"projectID", res.ProjectID,
 		"slug", res.Slug,
-		"tenantID", res.TenantID,
-		"updatedAt", auxUpdatedAt,
 	)
 	if err != nil {
 		return
@@ -528,19 +442,6 @@ func (e YamlEncoder) encodePage(ctx context.Context, p envoyx.EncodeParams, node
 		return
 	}
 
-	auxCreatedAt, err := e.encodeTimestamp(p, res.CreatedAt)
-	if err != nil {
-		return
-	}
-	auxCreatedByAgent, err := e.encodeRef(p, res.CreatedByAgent, "CreatedByAgent", node, tt)
-	if err != nil {
-		return
-	}
-	auxDeletedAt, err := e.encodeTimestampNil(p, res.DeletedAt)
-	if err != nil {
-		return
-	}
-
 	auxModuleID, err := e.encodeRef(p, res.ModuleID, "ModuleID", node, tt)
 	if err != nil {
 		return
@@ -549,13 +450,7 @@ func (e YamlEncoder) encodePage(ctx context.Context, p envoyx.EncodeParams, node
 	if err != nil {
 		return
 	}
-
 	auxSelfID, err := e.encodeRef(p, res.SelfID, "SelfID", node, tt)
-	if err != nil {
-		return
-	}
-
-	auxUpdatedAt, err := e.encodeTimestampNil(p, res.UpdatedAt)
 	if err != nil {
 		return
 	}
@@ -564,20 +459,14 @@ func (e YamlEncoder) encodePage(ctx context.Context, p envoyx.EncodeParams, node
 		"blocks", auxBlocks,
 		"children", res.Children,
 		"config", res.Config,
-		"createdAt", auxCreatedAt,
-		"createdByAgent", auxCreatedByAgent,
-		"deletedAt", auxDeletedAt,
 		"description", res.Description,
 		"handle", res.Handle,
 		"id", res.ID,
 		"meta", res.Meta,
 		"moduleID", auxModuleID,
 		"namespaceID", auxNamespaceID,
-		"projectID", res.ProjectID,
 		"selfID", auxSelfID,
-		"tenantID", res.TenantID,
 		"title", res.Title,
-		"updatedAt", auxUpdatedAt,
 		"visible", res.Visible,
 		"weight", res.Weight,
 	)
@@ -630,19 +519,6 @@ func (e YamlEncoder) encodePageLayout(ctx context.Context, p envoyx.EncodeParams
 
 	// Pre-compute some map values so we can omit error checking when encoding yaml nodes
 
-	auxCreatedAt, err := e.encodeTimestamp(p, res.CreatedAt)
-	if err != nil {
-		return
-	}
-	auxCreatedByAgent, err := e.encodeRef(p, res.CreatedByAgent, "CreatedByAgent", node, tt)
-	if err != nil {
-		return
-	}
-	auxDeletedAt, err := e.encodeTimestampNil(p, res.DeletedAt)
-	if err != nil {
-		return
-	}
-
 	auxNamespaceID, err := e.encodeRef(p, res.NamespaceID, "NamespaceID", node, tt)
 	if err != nil {
 		return
@@ -660,17 +536,9 @@ func (e YamlEncoder) encodePageLayout(ctx context.Context, p envoyx.EncodeParams
 		return
 	}
 
-	auxUpdatedAt, err := e.encodeTimestampNil(p, res.UpdatedAt)
-	if err != nil {
-		return
-	}
-
 	out, err = y7s.AddMap(out,
 		"blocks", res.Blocks,
 		"config", res.Config,
-		"createdAt", auxCreatedAt,
-		"createdByAgent", auxCreatedByAgent,
-		"deletedAt", auxDeletedAt,
 		"handle", res.Handle,
 		"id", res.ID,
 		"meta", res.Meta,
@@ -679,9 +547,6 @@ func (e YamlEncoder) encodePageLayout(ctx context.Context, p envoyx.EncodeParams
 		"pageID", auxPageID,
 		"parentID", auxParentID,
 		"primary", res.Primary,
-		"projectID", res.ProjectID,
-		"tenantID", res.TenantID,
-		"updatedAt", auxUpdatedAt,
 		"weight", res.Weight,
 	)
 	if err != nil {
@@ -736,6 +601,17 @@ func (e YamlEncoder) encodeRef(p envoyx.EncodeParams, id uint64, field string, n
 	//       for now gracefully fallback to the ID
 	if parent == nil {
 		return id, nil
+	}
+
+	return parent.Identifiers.FriendlyIdentifier(), nil
+}
+
+// encodeBundleRef writes a reference only when the export carries what it
+// points to
+func (e YamlEncoder) encodeBundleRef(p envoyx.EncodeParams, id uint64, field string, node *envoyx.Node, tt envoyx.Traverser) (any, error) {
+	parent := tt.ParentForRef(node, node.References[field])
+	if parent == nil {
+		return 0, nil
 	}
 
 	return parent.Identifiers.FriendlyIdentifier(), nil
