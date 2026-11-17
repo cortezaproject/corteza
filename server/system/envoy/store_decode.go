@@ -3,6 +3,7 @@ package envoy
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
@@ -27,6 +28,10 @@ func (d StoreDecoder) decodeSettingValue(ctx context.Context, s store.Storer, dl
 	}
 
 	for _, r := range rr {
+		if !ExportableSetting(r) {
+			continue
+		}
+
 		var n *envoyx.Node
 		n, err = SettingValueToEnvoyNode(r)
 		if err != nil {
@@ -36,6 +41,35 @@ func (d StoreDecoder) decodeSettingValue(ctx context.Context, s store.Storer, dl
 	}
 
 	return
+}
+
+var (
+	// exportableSettingPrefixes name the settings that configure what an
+	// instance shows and does, as opposed to how it connects, signs in and
+	// keeps secrets, which stay with the instance
+	exportableSettingPrefixes = []string{"ui.", "compose.", "privacy.mask."}
+
+	secretSettingParts = []string{"secret", "password", "token", "key", "credential"}
+)
+
+// ExportableSetting tells whether a setting leaves the instance on export: an
+// instance-wide setting of an allowed group whose name does not hold a secret
+func ExportableSetting(r *types.SettingValue) bool {
+	if r.OwnedBy > 0 {
+		return false
+	}
+	name := strings.ToLower(r.Name)
+	for _, part := range secretSettingParts {
+		if strings.Contains(name, part) {
+			return false
+		}
+	}
+	for _, prefix := range exportableSettingPrefixes {
+		if strings.HasPrefix(name, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func SettingValueToEnvoyNode(r *types.SettingValue) (node *envoyx.Node, err error) {

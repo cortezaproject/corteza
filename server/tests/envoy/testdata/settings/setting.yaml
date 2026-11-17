@@ -2,3 +2,6 @@ settings:
   auth.external.enabled: true
   auth.mail.from-address: info@example.tld
   auth.internal.enabled: true
+  ui.topbar.hide-app-selector: true
+  compose.record.default-page-size: 25
+  compose.integration.api-key: staging-key

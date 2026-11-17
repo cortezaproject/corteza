@@ -73,7 +73,7 @@ func TestSettingImportExport(t *testing.T) {
 			req.NoError(err)
 		})
 
-		assertSettingState(ctx, t, defaultStore, req)
+		assertSettingState(ctx, t, defaultStore, req, true)
 	})
 
 	// Prepare a temp file where we'll dump the YAML into
@@ -135,6 +135,7 @@ func TestSettingImportExport(t *testing.T) {
 	})
 
 	cleanup(t)
+	req.NoError(store.TruncateSettingValues(ctx, defaultStore))
 
 	t.Run("second import", func(t *testing.T) {
 		t.Run("yaml parse", func(t *testing.T) {
@@ -169,24 +170,26 @@ func TestSettingImportExport(t *testing.T) {
 			req.NoError(err)
 		})
 
-		assertSettingState(ctx, t, defaultStore, req)
+		// only what configures the instance's behaviour travels
+		assertSettingState(ctx, t, defaultStore, req, false)
 	})
 }
 
-func assertSettingState(ctx context.Context, t *testing.T, s store.Storer, req *require.Assertions) {
+func assertSettingState(ctx context.Context, t *testing.T, s store.Storer, req *require.Assertions, withInstanceSettings bool) {
 	t.Run("check state", func(t *testing.T) {
 		ss, _, err := store.SearchSettingValues(ctx, s, types.SettingsFilter{})
 		req.NoError(err)
 
-		var st *types.SettingValue
-		st = ss.FindByName("auth.external.enabled")
-		req.NotNil(st)
+		for _, name := range []string{"ui.topbar.hide-app-selector", "compose.record.default-page-size"} {
+			req.NotNil(ss.FindByName(name), name)
+		}
 
-		st = ss.FindByName("auth.mail.from-address")
-		req.NotNil(st)
-
-		st = ss.FindByName("auth.internal.enabled")
-		req.NotNil(st)
-
+		for _, name := range []string{"auth.external.enabled", "auth.mail.from-address", "auth.internal.enabled", "compose.integration.api-key"} {
+			if withInstanceSettings {
+				req.NotNil(ss.FindByName(name), name)
+			} else {
+				req.Nil(ss.FindByName(name), name)
+			}
+		}
 	})
 }
