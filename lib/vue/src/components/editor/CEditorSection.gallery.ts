@@ -23,7 +23,7 @@ export default {
               id: 'gallery-basic',
               title: 'Basic information',
               description: 'The name, handle and group this resource belongs to.',
-              icon: 'pi pi-id-card',
+              icon: 'pi pi-info-circle',
             },
             () => h('p', { class: 'text-sm text-muted-color' }, 'Section body'),
           ),

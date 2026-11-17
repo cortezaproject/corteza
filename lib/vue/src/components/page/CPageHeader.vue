@@ -68,9 +68,9 @@ import { usePageHue } from '../../composables/usePageHue'
 // description, `#actions` at its right (a count, a view switch, buttons), and
 // under them the `#toolbar` bands, each drawing its own top hairline. A list
 // puts its content below it, a table as a flush CPanel or cards on the page.
-// The tile is muted, or filled in `hue`, else in the screen's hue (usePageHue)
-// the way its navigation draws the current entry; a `resource` (RBAC type) gives it its
-// kind's glyph and `icon` overrides that. When the title would get narrower
+// The tile is filled in `hue`, else in the hue of the `resource` (RBAC type)
+// kind, else in the screen's hue (usePageHue), else muted; the kind also gives
+// its glyph and `icon` overrides that. When the title would get narrower
 // than its basis the actions wrap below it. The title centres on the tile's
 // height, not the row's, so actions wrapping onto several rows leave it beside
 // the tile. Without a title it holds the toolbar alone. A `back` label puts an
@@ -104,6 +104,6 @@ const slots = useSlots()
 const kind = computed(() => resourceKind(props.resource))
 const glyph = computed(() => props.icon || kind.value?.icon || '')
 const pageHue = usePageHue()
-const tint = computed(() => props.hue || pageHue.value)
+const tint = computed(() => props.hue || kind.value?.hue || pageHue.value)
 const hasHead = computed(() => !!(props.title || slots.title))
 </script>

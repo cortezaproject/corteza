@@ -1,92 +1,109 @@
-import { hue } from './hues'
-import type { HueName } from './hues'
+import { CONCERN_HUES, hue } from './hues'
+import type { Concern, HueName } from './hues'
 
-// The icon and hue of each kind of resource, wherever the console shows one —
-// a nav entry, a list heading, a register card, a type chip, an event log
-// group. Keyed by RBAC type without its "corteza::" prefix; a console
-// destination that lists no resource (settings, permissions, a component's
-// group) is keyed "console:<name>". One glyph names one thing; hues repeat.
-// An instance's own icon or colour (a module's, a project's, an
-// application's logo) takes precedence over these.
+// The icon, concern and hue of each kind of resource, wherever the console
+// shows one — a nav entry, a page header, a register card, a type chip, a
+// spotlight row, an event log group. The one place a kind's look is set:
+// nothing else picks a glyph or hue for a kind. Keyed by RBAC type without
+// its "corteza::" prefix; a console destination that lists no resource
+// (settings, permissions, a component's group) is keyed "console:<name>".
+// A kind's hue is its concern's (CONCERN_HUES) unless the entry names one.
+// One glyph names one thing; hues repeat. An instance's own icon or colour
+// (a module's, a project's, an application's logo) takes precedence.
 
 export interface ResourceKind {
   icon: string
+  concern: Concern
   hue: HueName
 }
 
-const kind = (icon: string, hue: HueName): ResourceKind => ({ icon: `pi ${icon}`, hue })
+const kind = (icon: string, concern: Concern, own?: HueName): ResourceKind => ({
+  icon: `pi ${icon}`,
+  concern,
+  hue: own ?? CONCERN_HUES[concern],
+})
 
 export const RESOURCE_KINDS = {
-  'compose:namespace': kind('pi-box', 'indigo'),
-  'compose:module': kind('pi-database', 'indigo'),
-  'compose:record': kind('pi-table', 'indigo'),
-  'compose:page': kind('pi-th-large', 'blue'),
-  'compose:page-layout': kind('pi-objects-column', 'blue'),
-  'compose:chart': kind('pi-chart-bar', 'teal'),
-  'system:report': kind('pi-chart-line', 'teal'),
+  'compose:namespace': kind('pi-box', 'interface'),
+  'compose:module': kind('pi-database', 'data'),
+  'compose:record': kind('pi-table', 'data'),
+  'compose:page': kind('pi-th-large', 'interface'),
+  'compose:page-layout': kind('pi-objects-column', 'interface'),
+  'compose:chart': kind('pi-chart-bar', 'interface', 'teal'),
+  'system:report': kind('pi-chart-line', 'interface', 'teal'),
 
-  'automation:ng-automation': kind('pi-bolt', 'orange'),
-  'automation:workflow': kind('pi-sitemap', 'teal'),
-  'automation:session': kind('pi-play', 'orange'),
-  'automation:trigger': kind('pi-flag', 'orange'),
-  'corredor:script': kind('pi-file-edit', 'amber'),
+  'automation:ng-automation': kind('pi-bolt', 'automation'),
+  'automation:workflow': kind('pi-sitemap', 'automation'),
+  'automation:session': kind('pi-play', 'automation'),
+  'automation:trigger': kind('pi-flag', 'automation'),
+  'corredor:script': kind('pi-file-edit', 'automation'),
+  'system:queue': kind('pi-inbox', 'automation'),
 
-  'system:agent': kind('pi-sparkles', 'violet'),
-  'system:llm-provider': kind('pi-microchip-ai', 'violet'),
-  'system:project-ai-system': kind('pi-microchip', 'violet'),
-  'system:knowledge-base': kind('pi-book', 'violet'),
-  'system:project-knowledge-register': kind('pi-bookmark', 'violet'),
-  'system:ai-conversation': kind('pi-comment', 'violet'),
-  'system:chatbot': kind('pi-comments', 'red'),
-  'system:chatbot-session': kind('pi-history', 'red'),
-  'system:application': kind('pi-window-maximize', 'teal'),
+  'system:agent': kind('pi-sparkles', 'ai'),
+  'system:llm-provider': kind('pi-microchip-ai', 'ai'),
+  'system:project-ai-system': kind('pi-microchip', 'ai'),
+  'system:knowledge-base': kind('pi-book', 'ai'),
+  'system:project-knowledge-register': kind('pi-bookmark', 'ai'),
+  'system:ai-conversation': kind('pi-comment', 'ai'),
+  'system:chatbot': kind('pi-comments', 'ai'),
+  'system:chatbot-session': kind('pi-history', 'ai'),
 
-  'system:user': kind('pi-user', 'emerald'),
-  'system:auth': kind('pi-sign-in', 'emerald'),
-  'system:user-group': kind('pi-users', 'emerald'),
-  'system:role': kind('pi-id-card', 'purple'),
-  'system:auth-client': kind('pi-key', 'blue'),
-  'system:connection': kind('pi-link', 'emerald'),
-  'system:dal-connection': kind('pi-server', 'indigo'),
-  'system:template': kind('pi-file', 'amber'),
+  'system:application': kind('pi-window-maximize', 'interface'),
+  'system:template': kind('pi-file', 'interface'),
+  'system:notification': kind('pi-bell', 'interface'),
+  'system:reminder': kind('pi-clock', 'interface'),
+  'system:project-external-form': kind('pi-receipt', 'interface'),
+  'system:project-pwa': kind('pi-mobile', 'interface'),
 
-  'system:project': kind('pi-folder', 'blue'),
-  'system:project-policy': kind('pi-file-check', 'blue'),
-  'system:project-sensitive-data': kind('pi-eye-slash', 'teal'),
-  'system:project-dpia': kind('pi-clipboard', 'teal'),
-  'system:project-fria-scenario': kind('pi-exclamation-triangle', 'red'),
-  'system:project-risk-framework': kind('pi-list-check', 'rose'),
-  'system:project-runtime-enforcement': kind('pi-ban', 'rose'),
-  'system:project-monitoring-rule': kind('pi-wave-pulse', 'blue'),
-  'system:project-request': kind('pi-ticket', 'amber'),
-  'system:project-privacy-notice': kind('pi-megaphone', 'teal'),
+  'system:user': kind('pi-user', 'access'),
+  'system:auth': kind('pi-sign-in', 'access'),
+  'system:user-group': kind('pi-users', 'access'),
+  'system:role': kind('pi-id-card', 'access'),
+  'system:auth-client': kind('pi-key', 'access'),
 
-  'system:queue': kind('pi-inbox', 'orange'),
-  'system:notification': kind('pi-bell', 'amber'),
-  'system:reminder': kind('pi-clock', 'amber'),
-  'system:attachment': kind('pi-paperclip', 'gray'),
-  'system:resource-translation': kind('pi-language', 'gray'),
-  'system:apigw-route': kind('pi-directions', 'indigo'),
-  'federation:node': kind('pi-share-alt', 'teal'),
+  'system:connection': kind('pi-link', 'data'),
+  'system:dal-connection': kind('pi-server', 'data'),
+  'system:attachment': kind('pi-paperclip', 'housekeeping'),
+  'system:resource-translation': kind('pi-language', 'housekeeping'),
 
-  'console:dashboard': kind('pi-home', 'blue'),
-  'console:system': kind('pi-cog', 'rose'),
-  'console:compose': kind('pi-pen-to-square', 'indigo'),
-  'console:automation': kind('pi-sync', 'orange'),
-  'console:federation': kind('pi-globe', 'teal'),
-  'console:ui': kind('pi-desktop', 'green'),
-  'console:theming': kind('pi-palette', 'green'),
-  'console:navigation': kind('pi-bars', 'green'),
-  'console:location': kind('pi-map-marker', 'green'),
-  'console:settings': kind('pi-wrench', 'rose'),
-  'console:permissions': kind('pi-lock', 'purple'),
-  'console:action-log': kind('pi-list', 'blue'),
-  'console:mcp-history': kind('pi-arrow-right-arrow-left', 'violet'),
-  'console:email': kind('pi-envelope', 'amber'),
-  'console:labels': kind('pi-tags', 'blue'),
-  'console:code-snippets': kind('pi-code', 'teal'),
-  'console:profiler': kind('pi-gauge', 'indigo'),
-  'console:search': kind('pi-search', 'slate'),
+  'system:project': kind('pi-folder', 'rules'),
+  'system:project-policy': kind('pi-file-check', 'rules'),
+  'system:project-sensitive-data': kind('pi-eye-slash', 'privacy'),
+  'system:project-dpia': kind('pi-clipboard', 'privacy'),
+  'system:project-privacy-notice': kind('pi-megaphone', 'privacy'),
+  'system:project-fria-scenario': kind('pi-exclamation-triangle', 'risk'),
+  'system:project-risk-framework': kind('pi-sliders-h', 'risk'),
+  'system:project-runtime-enforcement': kind('pi-ban', 'risk'),
+  'system:project-monitoring-rule': kind('pi-wave-pulse', 'risk'),
+  'system:project-request': kind('pi-ticket', 'housekeeping'),
+  'system:project-cdn': kind('pi-cloud-download', 'providers'),
+  'system:label-definition': kind('pi-tag', 'housekeeping'),
+
+  'system:apigw-route': kind('pi-directions', 'providers'),
+  'federation:node': kind('pi-share-alt', 'providers'),
+
+  'console:gate': kind('pi-check-circle', 'rules'),
+  'console:compliance': kind('pi-list-check', 'rules'),
+  'console:infra-provider': kind('pi-cloud', 'providers'),
+
+  'console:dashboard': kind('pi-home', 'housekeeping'),
+  'console:system': kind('pi-cog', 'housekeeping'),
+  'console:compose': kind('pi-pen-to-square', 'data'),
+  'console:automation': kind('pi-sync', 'automation'),
+  'console:federation': kind('pi-globe', 'providers'),
+  'console:ui': kind('pi-desktop', 'interface'),
+  'console:theming': kind('pi-palette', 'interface'),
+  'console:navigation': kind('pi-bars', 'interface'),
+  'console:location': kind('pi-map-marker', 'interface'),
+  'console:settings': kind('pi-wrench', 'housekeeping'),
+  'console:permissions': kind('pi-lock', 'access'),
+  'console:action-log': kind('pi-list', 'housekeeping'),
+  'console:mcp-history': kind('pi-arrow-right-arrow-left', 'ai'),
+  'console:email': kind('pi-envelope', 'interface'),
+  'console:labels': kind('pi-tags', 'housekeeping'),
+  'console:code-snippets': kind('pi-code', 'interface'),
+  'console:profiler': kind('pi-gauge', 'providers'),
+  'console:search': kind('pi-search', 'housekeeping'),
 } satisfies Record<string, ResourceKind>
 
 export type ResourceKindType = keyof typeof RESOURCE_KINDS

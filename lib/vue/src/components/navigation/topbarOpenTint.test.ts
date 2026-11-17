@@ -31,10 +31,10 @@ const tooltip = { mounted: () => {}, updated: () => {} }
 
 describe('openTint', () => {
   it('is the soft tile of the kind the button opens', () => {
-    expect(openTint('system:notification')).toBe(HUES.amber.tint)
+    expect(openTint('system:notification')).toBe(HUES.blue.tint)
     expect(openTint('system:agent')).toBe(HUES.violet.tint)
-    expect(openTint('system:application')).toBe(HUES.teal.tint)
-    expect(openTint('console:search')).toBe(HUES.slate.tint)
+    expect(openTint('system:application')).toBe(HUES.blue.tint)
+    expect(openTint('console:search')).toBe(HUES.gray.tint)
   })
 })
 
@@ -53,7 +53,7 @@ async function toggle(panel: string, check: () => boolean) {
 }
 
 describe('topbar buttons while their panel is open', () => {
-  it('tints the bell amber while Notifications is open', async () => {
+  it('tints the bell blue while Notifications is open', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const wrapper = mount(CNotificationButton, {
@@ -64,7 +64,7 @@ describe('topbar buttons while their panel is open', () => {
       },
     })
     const bell = () => wrapper.find('[data-testid="notification-bell"]')
-    await toggle('notifications', () => tinted(bell(), 'amber'))
+    await toggle('notifications', () => tinted(bell(), 'blue'))
     wrapper.unmount()
   })
 
@@ -84,7 +84,7 @@ describe('topbar buttons while their panel is open', () => {
     wrapper.unmount()
   })
 
-  it('tints the app menu button teal while the Menu is open', async () => {
+  it('tints the app menu button blue while the Menu is open', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const router = createRouter({
@@ -112,7 +112,7 @@ describe('topbar buttons while their panel is open', () => {
     })
     await flushPromises()
     const menu = () => wrapper.find('[data-test-id="app-selector"]')
-    await toggle('app-list', () => tinted(menu(), 'teal'))
+    await toggle('app-list', () => tinted(menu(), 'blue'))
     wrapper.unmount()
   })
 })

@@ -51,8 +51,8 @@ describe('calendar feed identity', () => {
     expect(sourceOffer(reminder(), null)).toBe('full')
     expect(feedIdentity(reminder({ colorSource: 'module' }), null)).toEqual({
       icon: 'pi pi-clock',
-      hue: 'amber',
-      color: 'var(--p-amber-500)',
+      hue: 'blue',
+      color: 'var(--p-blue-500)',
     })
   })
 

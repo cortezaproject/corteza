@@ -28,9 +28,9 @@ describe('CPageHeader', () => {
     expect(w.find('[data-page-part="actions"] button').text()).toBe('New')
   })
 
-  it("draws a resource's kind glyph on a neutral tile, or none without one", () => {
+  it("draws a resource's kind glyph in its kind's hue, a bare icon neutral, or none", () => {
     const t = tileOf({ resource: 'corteza::automation:workflow' })
-    expect(t.classes()).toEqual(expect.arrayContaining(['bg-emphasis', 'text-muted-color']))
+    expect(t.classes()).toContain(HUES.orange.solid.split(' ')[0])
     expect(t.find('i').classes()).toContain('pi-sitemap')
     expect(tileOf({ icon: 'pi pi-envelope' }).classes()).toContain('bg-emphasis')
     expect(tileOf({}).exists()).toBe(false)
@@ -41,15 +41,17 @@ describe('CPageHeader', () => {
     expect(tileOf({ icon: 'pi pi-file', hue: 'blue' }).attributes('data-icon-tile')).toBeDefined()
   })
 
-  it("fills the tile in the screen's hue, the way the navigation draws the current entry", () => {
+  it("fills a tile with no kind in the screen's hue; its own hue and its kind's win", () => {
     const withScreenHue = (props: Record<string, string>) =>
       mount(CPageHeader, {
-        props: { title: 'Users', resource: 'corteza::system:user', ...props },
+        props: { title: 'Overview', icon: 'pi pi-chart-pie', ...props },
         global: { provide: { [PAGE_HUE as symbol]: 'fuchsia' } },
       }).find('[data-page-part="icon"]')
     expect(withScreenHue({}).classes()).toContain(HUES.fuchsia.solid.split(' ')[0])
-    // Its own hue wins over the screen's.
     expect(withScreenHue({ hue: 'teal' }).classes()).toContain(HUES.teal.solid.split(' ')[0])
+    expect(withScreenHue({ resource: 'compose:module' }).classes()).toContain(
+      HUES.indigo.solid.split(' ')[0],
+    )
   })
 
   it('pads its head as a section card does, 16px across and 12px down', () => {

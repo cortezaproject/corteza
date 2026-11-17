@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { RESOURCE_KINDS, resourceKind } from './resourceKinds'
-import { isHue } from './hues'
+import { CONCERN_HUES, isHue } from './hues'
 
 describe('resourceKind', () => {
   it('reads a kind from any form of its RBAC type', () => {
-    const module = { icon: 'pi pi-database', hue: 'indigo' }
+    const module = { icon: 'pi pi-database', concern: 'data', hue: 'indigo' }
     expect(resourceKind('compose:module')).toEqual(module)
     expect(resourceKind('corteza::compose:module')).toEqual(module)
     expect(resourceKind('corteza::compose:module/1/2')).toEqual(module)
@@ -24,7 +24,7 @@ describe('resourceKind', () => {
   })
 
   it('shows sign-ins, sessions, tokens and credentials as authentication', () => {
-    const auth = { icon: 'pi pi-sign-in', hue: 'emerald' }
+    const auth = { icon: 'pi pi-sign-in', concern: 'access', hue: 'fuchsia' }
     expect(resourceKind('corteza::system:auth')).toEqual(auth)
     for (const type of ['auth-session', 'auth-oa2token', 'auth-confirmed-client', 'credential']) {
       expect(resourceKind(`corteza::system:${type}/1`), type).toEqual(auth)
@@ -44,7 +44,11 @@ describe('resourceKind', () => {
   })
 
   it('holds console destinations that list no resource', () => {
-    expect(resourceKind('console:permissions')).toEqual({ icon: 'pi pi-lock', hue: 'purple' })
+    expect(resourceKind('console:permissions')).toEqual({
+      icon: 'pi pi-lock',
+      concern: 'access',
+      hue: 'fuchsia',
+    })
   })
 
   it('knows nothing of an unknown, empty or inherited type', () => {
@@ -61,6 +65,15 @@ describe('resourceKind', () => {
     for (const [type, k] of Object.entries(RESOURCE_KINDS)) {
       expect(k.icon, type).toMatch(/^pi pi-[a-z-]+$/)
       expect(isHue(k.hue), type).toBe(true)
+    }
+  })
+
+  it('draws a kind in the hue of its concern unless it names its own', () => {
+    const own = ['compose:chart', 'system:report']
+    for (const [type, k] of Object.entries(RESOURCE_KINDS)) {
+      expect(Object.keys(CONCERN_HUES), type).toContain(k.concern)
+      if (own.includes(type)) expect(k.hue, type).toBe('teal')
+      else expect(k.hue, type).toBe(CONCERN_HUES[k.concern])
     }
   })
 })

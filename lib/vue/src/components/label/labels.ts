@@ -1,12 +1,14 @@
 import { HUE_NAMES, type HueName } from '../../utils/hues'
+import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 
 // The hues a label can be drawn in: the palette page and project icons are
 // drawn in, in the order the colour picker shows them. The server holds the
 // same list (system/types/label_definition.go).
 export const LABEL_HUES: HueName[] = HUE_NAMES
 
-export const LABEL_HUE_DEFAULT: HueName = 'gray'
-export const LABEL_ICON_DEFAULT = 'pi pi-tag'
+// A label that picked no colour or icon wears the label kind's.
+export const LABEL_HUE_DEFAULT: HueName = RESOURCE_KINDS['system:label-definition'].hue
+export const LABEL_ICON_DEFAULT = RESOURCE_KINDS['system:label-definition'].icon
 
 // The PrimeIcons a label can wear.
 export const LABEL_ICONS = [

@@ -88,6 +88,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } fro
 import { useToastStackStore, type ToastItem, type ToastKind } from '../../stores/useToastStackStore'
 import CCard from '../card/CCard.vue'
 import { hue as hueOf } from '../../utils/hues'
+import { resourceKind } from '../../utils/resourceKinds'
 import { fromPrimeMessage } from './primeMessage'
 
 // The app's toasts as one deck of cards at the top centre, over the top bar's
@@ -110,8 +111,8 @@ const KIND: Record<ToastKind, { icon: string; hue: string }> = {
   error: { icon: 'pi pi-exclamation-circle', hue: 'red' },
   warn: { icon: 'pi pi-exclamation-triangle', hue: 'amber' },
   info: { icon: 'pi pi-info-circle', hue: 'blue' },
-  notification: { icon: 'pi pi-bell', hue: 'indigo' },
-  reminder: { icon: 'pi pi-clock', hue: 'amber' },
+  notification: resourceKind('system:notification')!,
+  reminder: resourceKind('system:reminder')!,
 }
 
 const stack = useToastStackStore()

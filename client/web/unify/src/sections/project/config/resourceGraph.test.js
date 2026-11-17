@@ -26,7 +26,7 @@ describe('dependencyGraph', () => {
     })
     expect(g.nodes.map(n => [n.id, n.kind, n.hue, n.tier])).toEqual([
       ['1', 'module', 'indigo', 'data'],
-      ['2', 'user', 'emerald', 'access'],
+      ['2', 'user', 'fuchsia', 'access'],
     ])
     expect(g.edges).toEqual([{ source: '2', target: '1', reasons: ['role-rbac'], wildcard: false }])
   })

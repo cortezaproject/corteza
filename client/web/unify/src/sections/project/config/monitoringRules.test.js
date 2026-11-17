@@ -261,7 +261,7 @@ describe('event catalogue', () => {
     expect(resourceIcon('system:agent')).toBe('pi pi-sparkles')
     expect(resourceIcon('compose:ng-automation')).toBe('pi pi-bolt')
     expect(resourceHue('compose:record')).toBe('indigo')
-    expect(resourceHue('compose:access_control')).toBe('purple')
+    expect(resourceHue('compose:access_control')).toBe('fuchsia')
   })
 
   it('sorts actions into kinds', () => {
