@@ -1,3 +1,4 @@
+import { resourceKind } from '@planetcrust/human-vue'
 import { STAGES } from './stages'
 
 // Project roles, in the order they are listed. Organisation Owner is held by
@@ -19,10 +20,12 @@ const ROLE_LOOK = {
   builder: { icon: 'pi pi-hammer', hue: 'blue' },
   'governance-owner': { icon: 'pi pi-eye', hue: 'teal' },
   'executive-authority': { icon: 'pi pi-briefcase', hue: 'indigo' },
-  'data-protection-officer': { icon: 'pi pi-lock', hue: 'rose' },
+  'data-protection-officer': { icon: 'pi pi-shield', hue: 'rose' },
 }
 
-export const roleLook = role => ROLE_LOOK[role] || { icon: 'pi pi-id-card', hue: 'purple' }
+const ROLE = resourceKind('system:role')
+
+export const roleLook = role => ROLE_LOOK[role] || { icon: ROLE.icon, hue: ROLE.hue }
 
 export const roleLabelKey = role => `project.roles.${role}.label`
 export const roleBlurbKey = role => `project.roles.${role}.blurb`

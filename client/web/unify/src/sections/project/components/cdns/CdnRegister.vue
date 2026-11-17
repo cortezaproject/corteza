@@ -91,8 +91,8 @@
       >
         <CCard
           v-if="cdnjsHere"
-          icon="pi pi-globe"
-          :hue="cdnjs.on ? 'teal' : 'gray'"
+          :icon="CDN.icon"
+          :hue="cdnjs.on ? CDN.hue : 'gray'"
           :meta="cdnjs.usedBy.length ? '' : $t(`${BASE}.notInUse`)"
           data-test-id="cdn-card-cdnjs"
         >
@@ -121,7 +121,7 @@
             {{ $t(`${BASE}.cdnjs.offNote`) }}
           </CNotice>
           <template #chips>
-            <CTypeChip icon="pi pi-box" :label="$t(`${BASE}.cdnjs.chip`)" />
+            <CTypeChip icon="pi pi-verified" :label="$t(`${BASE}.cdnjs.chip`)" />
             <CTypeChip
               v-for="u in usesOf(cdnjs.usedBy)"
               :key="u.key"
@@ -145,8 +145,8 @@
         <CCard
           v-for="c in paged"
           :key="c.id"
-          :icon="c.ai ? 'pi pi-microchip-ai' : 'pi pi-globe'"
-          :hue="c.ai ? 'purple' : 'teal'"
+          :icon="CDN.icon"
+          :hue="CDN.hue"
           clickable
           :data-test-id="`cdn-card-${c.id}`"
           @click="open(c.id)"
@@ -218,13 +218,14 @@
 <script setup>
 import {
   components,
+  resourceKind,
   useClientPages,
   useConfirmDelete,
   useHeldLoading,
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CDNJS, cdnPayload, STATUSES } from '../../config/cdns'
+import { CDNJS, cdnPayload, STATUSES, cdnUseIcon } from '../../config/cdns'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { textMatches } from '../../config/registerFilters'
 import { formatDay } from '../../utils/time'
@@ -256,7 +257,7 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.cdns'
 const TONES = { approved: 'positive', awaiting: 'attention', declined: 'negative' }
-const USE_ICONS = { application: 'pi pi-th-large', page: 'pi pi-file', template: 'pi pi-file-edit' }
+const CDN = resourceKind('system:project-cdn')
 
 const { CCard, CCardGrid, CEmptyState, CNotice, CPanel, CPill, CTableSkeleton, CTypeChip } =
   components
@@ -322,7 +323,7 @@ const nameOfMember = id =>
 const usesOf = uses =>
   uses.map(u => ({
     key: `${u.kind}-${u.id}`,
-    icon: USE_ICONS[u.kind] || 'pi pi-code',
+    icon: cdnUseIcon(u.kind),
     label: t(`${BASE}.uses.${u.kind}`, { name: u.name }),
   }))
 

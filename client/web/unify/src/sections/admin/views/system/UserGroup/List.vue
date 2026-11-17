@@ -60,7 +60,7 @@
             <CTypeChip
               v-if="data.isRoot"
               v-tooltip.bottom="$t('system.user-groups.list.rootHint')"
-              icon="pi pi-sitemap"
+              icon="pi pi-crown"
               :label="$t('system.user-groups.list.root')"
             />
             <CLabelList :labels="data.labels" :projectID="data.projectID" />

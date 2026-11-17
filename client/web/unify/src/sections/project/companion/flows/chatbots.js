@@ -1,4 +1,4 @@
-import { HUES, isHue } from '@planetcrust/human-vue'
+import { HUES, isHue, resourceKind } from '@planetcrust/human-vue'
 import { NoID } from '@planetcrust/human-js'
 import { handleTaken, isValidHandle, uniqueHandle } from '../../config/agents'
 import { chatbotName, chatbotNameTaken, chatbotSlug } from '../../config/chatbots'
@@ -1261,7 +1261,8 @@ export default {
   key: '3.5',
   stage: 'build',
   section: 'chatbots',
-  icon: 'pi pi-sparkles',
+  icon: resourceKind('system:chatbot').icon,
+  hue: resourceKind('system:chatbot').hue,
   steps: STEPS.map(key => ({
     label: `${BASE}.steps.${key}.label`,
     subtitle: `${BASE}.steps.${key}.subtitle`,

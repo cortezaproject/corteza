@@ -100,7 +100,7 @@
         <Column :header="$t(`${T}.columns.pattern`)">
           <template #body="{ data: r }">
             <div class="flex flex-col items-start gap-1">
-              <CTypeChip icon="pi pi-sitemap">
+              <CTypeChip icon="pi pi-angle-double-right">
                 {{ $t(`${T}.patterns.${r.pattern}.label`) }}
               </CTypeChip>
               <span class="text-xs text-muted-color">
@@ -174,7 +174,7 @@
         </div>
 
         <template #chips>
-          <CTypeChip icon="pi pi-sitemap" :data-test-id="`mr-pattern-${r.id}`">
+          <CTypeChip icon="pi pi-angle-double-right" :data-test-id="`mr-pattern-${r.id}`">
             {{ $t(`${T}.patterns.${r.pattern}.label`) }}
           </CTypeChip>
           <span class="text-xs text-muted-color">

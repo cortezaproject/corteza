@@ -31,7 +31,7 @@
         </template>
         <CEditorSection
           id="info"
-          icon="pi pi-id-card"
+          icon="pi pi-info-circle"
           :title="$t('system.applications.editor.info.title')"
           :description="$t('system.applications.editor.info.sectionDescription')"
         >

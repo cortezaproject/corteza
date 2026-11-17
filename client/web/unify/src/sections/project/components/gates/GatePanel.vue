@@ -4,8 +4,8 @@
       v-if="!embedded"
       :title="gateTitle(gate.key)"
       :subtitle="signedLine(gate)"
-      :icon="stage?.icon"
-      :tint="stage?.hue || 'gray'"
+      :icon="GATE.icon"
+      :tint="GATE.hue"
       :back-label="$t(`${BASE}.panel.back`)"
       back-test-id="gate-panel-back"
       :editable="editable"
@@ -39,8 +39,8 @@
     <CPanel
       v-else
       class="mb-4"
-      :icon="stage?.icon"
-      :hue="stage?.hue || 'gray'"
+      :icon="GATE.icon"
+      :hue="GATE.hue"
       :title="gateTitle(gate.key)"
       :description="signedLine(gate)"
       :data-test-id="`gate-head-${gate.key}`"
@@ -169,14 +169,13 @@
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components, hue, resourceKind } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGates } from '../../composables/useGates'
 import { useRoleText } from '../../composables/useRoleText'
-import { GATE_STATE_ICON, GATE_STATE_TONE, sectionOfGate, stageOfGate } from '../../config/gates'
+import { GATE_STATE_ICON, GATE_STATE_TONE } from '../../config/gates'
 import { roleLook } from '../../config/projectRoles'
-import { stageByKey } from '../../config/stages'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import StatusPill from '../StatusPill.vue'
@@ -229,11 +228,7 @@ const {
   () => props.editable,
 )
 
-// The stage the gate is on, or its section; its icon and hue head the gate.
-const stage = computed(() => {
-  const st = stageByKey(stageOfGate(props.gate.key))
-  return st?.sections.find(s => s.key === sectionOfGate(props.gate.key)) || st
-})
+const GATE = resourceKind('console:gate')
 
 const blurb = computed(() => gateText(props.gate.key, 'blurb'))
 const basis = computed(() => gateText(props.gate.key, 'basis'))

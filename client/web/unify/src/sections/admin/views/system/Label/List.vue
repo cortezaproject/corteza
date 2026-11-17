@@ -111,9 +111,12 @@ import { useRouter } from 'vue-router'
 import {
   components,
   invalidateLabelCatalogue,
+  resourceKind,
   useConfirmDelete,
   useResourceList,
 } from '@planetcrust/human-vue'
+
+const LABEL = resourceKind('system:label-definition')
 
 const { CLabel, CLabelForm, CResourceList, CViewContainer } = components
 
@@ -223,7 +226,7 @@ function actionItems(d) {
 // Create and edit
 const formVisible = ref(false)
 const editing = ref(null)
-const draft = ref({ name: '', color: 'gray', icon: 'pi pi-tag' })
+const draft = ref({ name: '', color: LABEL.hue, icon: LABEL.icon })
 const formError = ref('')
 const saving = ref(false)
 
@@ -231,7 +234,7 @@ function openForm(d = null) {
   editing.value = d
   draft.value = d
     ? { name: d.name, color: d.color, icon: d.icon }
-    : { name: '', color: 'gray', icon: 'pi pi-tag' }
+    : { name: '', color: LABEL.hue, icon: LABEL.icon }
   formError.value = ''
   formVisible.value = true
 }

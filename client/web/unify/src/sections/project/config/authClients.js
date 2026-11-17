@@ -1,20 +1,26 @@
+import { isHue, resourceKind } from '@planetcrust/human-vue'
+
 // Build › Auth clients: a project's OAuth2 clients, the way the register and
 // its pane read and write them.
 
 export const GRANTS = ['authorization_code', 'client_credentials']
 
-// A client's tile when it picked none: its grant's icon, in indigo.
+// A grant's type chip: a redirect back to the app, or server to server.
 export const GRANT_ICONS = {
-  authorization_code: 'pi pi-sign-in',
-  client_credentials: 'pi pi-server',
+  authorization_code: 'pi pi-external-link',
+  client_credentials: 'pi pi-arrows-h',
 }
-export const CLIENT_HUE = 'indigo'
-export const grantIcon = grant => GRANT_ICONS[grant] || 'pi pi-key'
+export const grantIcon = grant => GRANT_ICONS[grant] || 'pi pi-question-circle'
 
-// The icon a new client's form holds once its grant moves `from` → `to`: the
-// new grant's while it still shows the old grant's, else the one picked.
-export const iconOnGrantChange = (icon, from, to) =>
-  icon === GRANT_ICONS[from] ? grantIcon(to) : icon
+// A client's tile: its own icon and colour, else the auth client kind's; gray
+// while it is switched off.
+export const clientTile = c => {
+  const kind = resourceKind('system:auth-client')
+  return {
+    icon: c.icon || kind.icon,
+    hue: !c.enabled ? 'gray' : isHue(c.color) ? c.color : kind.hue,
+  }
+}
 
 export const DEFAULT_SCOPE = 'profile api'
 
@@ -67,13 +73,13 @@ export const clientStatus = (c, now = new Date()) => {
 }
 
 // The form a client opens with in the pane; a new one signs people in and
-// starts with the tile its card draws.
+// picks no tile of its own.
 export const toForm = c => ({
   name: c?.name || '',
   handle: c?.handle || '',
   description: c?.description || '',
-  icon: c ? c.icon || '' : grantIcon('authorization_code'),
-  color: c ? c.color || '' : CLIENT_HUE,
+  icon: c?.icon || '',
+  color: c?.color || '',
   grant: c?.grant || 'authorization_code',
   redirectURIs: (c?.redirectURIs || []).join('\n'),
   scope: c ? c.scope : DEFAULT_SCOPE,

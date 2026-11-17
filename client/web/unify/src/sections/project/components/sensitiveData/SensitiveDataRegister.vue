@@ -385,8 +385,8 @@
             <CEntityLabel
               size="sm"
               tile="soft"
-              hue="blue"
-              :icon="kindIcon(loc.kind)"
+              :hue="kindLook(loc.kind).hue"
+              :icon="kindLook(loc.kind).icon"
               class="flex-1"
             >
               <template #title>
@@ -595,7 +595,7 @@ import {
   DELETION,
   LEVEL_TONE,
   LOCATION_KINDS,
-  locationKindIcon,
+  locationKindLook,
   PERSISTENCE,
   REGIONS,
   SD_CATEGORIES,
@@ -698,7 +698,8 @@ const label = (group, key) => {
 const choices = (group, keys, value, iconOf) =>
   withValue(keys, value).map(k => ({ value: k, label: label(group, k), icon: iconOf?.(k) }))
 
-const kindIcon = kind => locationKindIcon(kind, k => label('locationKinds', k))
+const kindLook = kind => locationKindLook(kind, k => label('locationKinds', k))
+const kindIcon = kind => kindLook(kind).icon
 
 // A database-field location picks its module and field from the project's
 // own; the component keeps the module's name for display. One written as

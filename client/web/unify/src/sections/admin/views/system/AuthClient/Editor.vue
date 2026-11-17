@@ -33,7 +33,7 @@
         <!-- Info -->
         <CEditorSection
           id="info"
-          icon="pi pi-id-card"
+          icon="pi pi-info-circle"
           :title="$t('system.authclients.editor.info.title')"
           :description="$t('system.authclients.editor.info.description')"
         >

@@ -989,6 +989,7 @@ export default {
   stage: 'build',
   section: 'agents',
   icon: resourceKind('system:agent').icon,
+  hue: resourceKind('system:agent').hue,
   steps: STEPS.map(key => ({
     label: `${BASE}.steps.${key}.label`,
     subtitle: `${BASE}.steps.${key}.subtitle`,

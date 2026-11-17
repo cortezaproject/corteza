@@ -55,8 +55,8 @@
         <div class="flex-1 min-h-0 overflow-auto [--c-card-gap:16px]" data-test-id="pane-body">
           <SectionPlaceholder
             v-if="!projectFilter"
-            icon="pi pi-folder-open"
-            tint="blue"
+            :icon="PROJECT.icon"
+            :tint="PROJECT.hue"
             :title="$t(`${C}.pick.title`)"
             :text="$t(`${C}.pick.text`)"
             data-test-id="compliance-pick"
@@ -101,7 +101,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { components } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import DeskProjectPicker from '../../desk/components/DeskProjectPicker.vue'
@@ -127,6 +127,7 @@ const { CEmptyState, CNotice } = components
 // from its Comply records under every regime the viewer reads. With no
 // project picked it asks for one. A record opens in Comply.
 const C = 'project.console.compliance'
+const PROJECT = resourceKind('system:project')
 
 const route = useRoute()
 const router = useRouter()

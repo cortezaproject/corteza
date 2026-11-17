@@ -22,7 +22,7 @@ describe('the summary form', () => {
       name: 'Onboarding',
       domain: '',
       icon: 'pi pi-folder',
-      color: 'blue',
+      color: 'emerald',
       gdprRole: '',
       dpoUserID: '',
       qms: TEMPLATE,

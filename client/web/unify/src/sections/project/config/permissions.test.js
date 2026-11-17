@@ -97,7 +97,7 @@ describe('what each row shows besides its cells', () => {
     expect(find(rows, 'agent:40')).toMatchObject({ icon: 'pi pi-bolt', hue: 'rose' })
     expect(find(rows, 'chatbot:50')).toMatchObject({ icon: 'pi pi-inbox', hue: 'teal' })
     expect(find(rows, 'taq:60')).toMatchObject({ icon: 'pi pi-bell', hue: 'orange' })
-    expect(find(rows, 'workflow:70')).toMatchObject({ icon: 'pi pi-truck', hue: 'teal' })
+    expect(find(rows, 'workflow:70')).toMatchObject({ icon: 'pi pi-truck', hue: 'orange' })
   })
 
   it('gives every other resource its register icon and hue', () => {
@@ -115,7 +115,7 @@ describe('what each row shows besides its cells', () => {
     })
     expect(find(rows, 'chatbot:50')).toMatchObject({
       icon: 'pi pi-comments',
-      hue: 'red',
+      hue: 'violet',
       state: '',
     })
     expect(find(rows, 'taq:60')).toMatchObject({
@@ -125,12 +125,12 @@ describe('what each row shows besides its cells', () => {
     })
     expect(find(rows, 'workflow:70')).toMatchObject({
       icon: 'pi pi-sitemap',
-      hue: 'teal',
+      hue: 'orange',
       state: '',
     })
     expect(find(rows, 'customApp:80')).toMatchObject({
       icon: 'pi pi-window-maximize',
-      hue: 'teal',
+      hue: 'blue',
       state: '',
     })
   })

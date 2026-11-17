@@ -50,7 +50,7 @@
             >
               <ItemTile
                 v-if="!c.shared"
-                :icon="c.icon"
+                :icon="c.tile.icon"
                 :color="c.color"
                 kind="system:auth-client"
                 kind-fallback
@@ -188,7 +188,6 @@
 <script setup>
 import {
   components,
-  isHue,
   useConfirmDelete,
   useHeldLoading,
   useRBACStore,
@@ -201,7 +200,7 @@ import {
   actingUsers,
   authClientPayload,
   clientStatus,
-  CLIENT_HUE,
+  clientTile,
   grantIcon,
 } from '../../config/authClients'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
@@ -285,21 +284,14 @@ const whereOf = c => {
   return t(`${BASE}.redirectsTo`, { uri: c.redirectURIs[0] }, c.redirectURIs.length)
 }
 
-// A client's tile: its own icon and colour, else its grant's icon in indigo;
-// gray while it is switched off.
-const clientTile = c => ({
-  icon: c.icon || grantIcon(c.grant),
-  hue: !c.enabled ? 'gray' : isHue(c.color) ? c.color : CLIENT_HUE,
-})
-
 const SHARED = computed(() => ({
   id: 'shared',
   shared: true,
   name: t(`${BASE}.shared.name`),
   subtitle: t(`${BASE}.shared.subtitle`),
   description: t(`${BASE}.shared.description`),
-  grantIcon: 'pi pi-globe',
-  tile: { icon: 'pi pi-globe', hue: 'slate' },
+  grantIcon: grantIcon('authorization_code'),
+  tile: clientTile({ enabled: true }),
   grantLabel: grantLabel('authorization_code'),
   status: 'shared',
   statusLabel: t(`${BASE}.shared.status`),

@@ -49,8 +49,8 @@
               <CEntityLabel
                 lift
                 size="sm"
-                icon="pi pi-link"
-                hue="slate"
+                :icon="SESSION.icon"
+                :hue="SESSION.hue"
                 :title="s.who"
                 :subtitle="s.roles"
                 :data-test-id="`mcp-row-${s.sessionID}`"
@@ -95,8 +95,8 @@
         <CCard
           v-for="s in cards"
           :key="s.sessionID"
-          icon="pi pi-link"
-          hue="slate"
+          :icon="SESSION.icon"
+          :hue="SESSION.hue"
           clickable
           :data-test-id="`mcp-session-${s.sessionID}`"
           @click="open(s.sessionID)"
@@ -153,7 +153,7 @@
 </template>
 
 <script setup>
-import { components, useCursorPages, useHeldLoading } from '@planetcrust/human-vue'
+import { components, resourceKind, useCursorPages, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -190,6 +190,7 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.mcpHistory'
+const SESSION = resourceKind('console:mcp-history')
 const CARD_MIN_WIDTH = 300
 const CARD_COLUMNS = 3
 

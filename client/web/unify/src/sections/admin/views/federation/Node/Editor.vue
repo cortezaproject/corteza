@@ -37,7 +37,7 @@
 
         <CEditorSection
           id="info"
-          icon="pi pi-id-card"
+          icon="pi pi-info-circle"
           :title="$t('federation.nodes.editor.info.title')"
           :description="$t('federation.nodes.editor.info.description')"
         >

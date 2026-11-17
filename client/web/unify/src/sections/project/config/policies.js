@@ -11,10 +11,8 @@ export const POLICY_CATEGORIES = [
   'procurement',
 ]
 
-// Icon of each policy format, for its tile.
-export const POLICY_KIND_ICON = { text: 'pi pi-file', pdf: 'pi pi-file-pdf' }
-
-export const policyKindIcon = kind => POLICY_KIND_ICON[kind] || POLICY_KIND_ICON.text
+// The glyph of a policy kept as a signed PDF, on its format chip and file.
+export const PDF_ICON = 'pi pi-file-pdf'
 
 const id = v => (v && v !== '0' ? String(v) : '')
 

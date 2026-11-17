@@ -170,7 +170,7 @@ export const workflowVerbs = id => ({
 // The groups, in the order they are listed, with the icon and hue each
 // carries in the Build menu: its resource kind's.
 export const PERMISSION_GROUPS = [
-  { key: 'app', icon: 'pi pi-sign-in', hue: 'emerald' },
+  { key: 'app', ...resourceKind('system:auth') },
   { key: 'records', ...resourceKind('compose:module') },
   { key: 'pages', ...resourceKind('compose:page') },
   { key: 'agents', ...resourceKind('system:agent') },

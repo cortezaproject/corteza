@@ -9,8 +9,8 @@
     <PanelHeader
       :title="session ? who : $t(`${BASE}.back`)"
       :subtitle="session ? `${started} · ${client}` : ''"
-      icon="pi pi-link"
-      tint="slate"
+      :icon="SESSION.icon"
+      :tint="SESSION.hue"
       :back-label="$t(`${BASE}.back`)"
       back-test-id="mcp-session-back"
       @back="$emit('back')"
@@ -178,7 +178,7 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEventWords } from '../../composables/useEventWords'
@@ -206,6 +206,7 @@ const props = defineProps({
 defineEmits(['back'])
 
 const BASE = 'project.console.mcpHistory'
+const SESSION = resourceKind('console:mcp-history')
 const LABEL = 'text-sm font-semibold uppercase tracking-wide text-muted-color'
 // Facts as rows, each label beside its value.
 const FACTS = 'grid grid-cols-[10.5rem_minmax(0,1fr)] gap-x-4 gap-y-2.5 items-baseline m-0'

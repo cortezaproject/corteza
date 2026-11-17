@@ -3,8 +3,8 @@
     <PanelHeader
       :title="$t(`${BASE}.editor.title`, { number: nextNumber })"
       :subtitle="$t(`${BASE}.editor.subtitle`, { number: nextNumber })"
-      icon="pi pi-shield"
-      tint="green"
+      :icon="NOTICE.icon"
+      :tint="NOTICE.hue"
       :back-label="$t('project.console.endUsers.back')"
       back-test-id="pn-back"
       :editable="canManage"
@@ -88,8 +88,8 @@
     <PanelHeader
       :title="$t(`${BASE}.historyTitle`)"
       :subtitle="$t(`${BASE}.versionCount`, { count: notice.versions.length })"
-      icon="pi pi-history"
-      tint="green"
+      :icon="NOTICE.icon"
+      :tint="NOTICE.hue"
       :back-label="$t('project.console.endUsers.back')"
       back-test-id="pn-back"
       @back="$emit('close')"
@@ -136,8 +136,8 @@
     <PanelHeader
       :title="version.title"
       :subtitle="versionMeta(version)"
-      icon="pi pi-shield"
-      tint="green"
+      :icon="NOTICE.icon"
+      :tint="NOTICE.hue"
       :back-label="$t('project.console.endUsers.back')"
       back-test-id="pn-back"
       @back="$emit('close')"
@@ -171,7 +171,7 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -199,6 +199,7 @@ const props = defineProps({
 defineEmits(['close', 'open'])
 
 const BASE = 'project.console.endUsers.notice'
+const NOTICE = resourceKind('system:project-privacy-notice')
 
 const { CNotice, CPanel, CPill, CSaveConflictDialog } = components
 const { t, locale } = useI18n()

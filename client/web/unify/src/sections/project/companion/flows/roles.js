@@ -1,3 +1,4 @@
+import { CONCERN_HUES } from '@planetcrust/human-vue'
 import {
   areaCaps,
   CAPS,
@@ -383,7 +384,8 @@ export default {
   key: '1.1',
   stage: 'setup',
   section: 'members',
-  icon: 'pi pi-id-card',
+  icon: 'pi pi-address-book',
+  hue: CONCERN_HUES.access,
   steps: STEPS.map(key => ({
     label: `${BASE}.steps.${key}.label`,
     subtitle: `${BASE}.steps.${key}.subtitle`,

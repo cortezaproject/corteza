@@ -69,7 +69,7 @@
 
           <CEditorSection
             id="general"
-            icon="pi pi-id-card"
+            icon="pi pi-info-circle"
             :group="$t('agent.editor.groups.build')"
             :title="$t('agent.editor.panels.general')"
             :description="$t('agent.editor.panels.generalDescription')"

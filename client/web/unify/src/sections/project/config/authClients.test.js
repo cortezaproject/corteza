@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { resourceKind } from '@planetcrust/human-vue'
 import {
   actingUsers,
   authClientPayload,
   clientStatus,
   authClientSnapshot,
   formProblems,
-  iconOnGrantChange,
+  clientTile,
   toAuthClient,
   toForm,
 } from './authClients'
@@ -69,19 +70,19 @@ describe('the form', () => {
     expect(formChanged({ ...saved, labels: { 'human/connection-id': '42' } }, saved)).toBe(true)
   })
 
-  it('starts a new client with the tile its card draws, and an existing one with its own', () => {
-    expect([toForm(null).icon, toForm(null).color]).toEqual(['pi pi-sign-in', 'indigo'])
+  it('starts a new client with no tile of its own, and an existing one with its own', () => {
+    expect([toForm(null).icon, toForm(null).color]).toEqual(['', ''])
     expect([toForm({ grant: 'client_credentials' }).icon, toForm({}).color]).toEqual(['', ''])
   })
 
-  it("moves a new client's icon with its grant until another is picked", () => {
-    expect(iconOnGrantChange('pi pi-sign-in', 'authorization_code', 'client_credentials')).toBe(
-      'pi pi-server',
-    )
-    expect(iconOnGrantChange('pi pi-globe', 'authorization_code', 'client_credentials')).toBe(
-      'pi pi-globe',
-    )
-    expect(iconOnGrantChange('', 'authorization_code', 'client_credentials')).toBe('')
+  it("draws a client without a tile of its own in the auth client kind's look", () => {
+    const kind = resourceKind('system:auth-client')
+    expect(clientTile({ enabled: true })).toEqual({ icon: kind.icon, hue: kind.hue })
+    expect(clientTile({ enabled: true, icon: 'pi pi-globe', color: 'teal' })).toEqual({
+      icon: 'pi pi-globe',
+      hue: 'teal',
+    })
+    expect(clientTile({ enabled: false }).hue).toBe('gray')
   })
 
   it('asks for what the grant signs in with', () => {

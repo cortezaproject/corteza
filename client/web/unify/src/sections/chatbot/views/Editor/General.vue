@@ -1,7 +1,7 @@
 <template>
   <CEditorSection
     id="general"
-    icon="pi pi-id-card"
+    icon="pi pi-info-circle"
     :title="$t('chatbot.editor.panels.general')"
     :description="$t('chatbot.editor.panels.generalDescription')"
   >

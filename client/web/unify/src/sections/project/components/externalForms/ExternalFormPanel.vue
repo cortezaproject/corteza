@@ -3,8 +3,8 @@
     <PanelHeader
       :title="externalForm ? externalForm.name : $t(`${F}.newTitle`)"
       :subtitle="externalForm?.url || ''"
-      icon="pi pi-list"
-      tint="orange"
+      :icon="KIND.icon"
+      :tint="KIND.hue"
       :back-label="$t(`${BASE}.back`)"
       back-test-id="ef-back"
       :delete-label="$t(`${BASE}.delete`)"
@@ -159,7 +159,7 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sharedGateText } from '../../config/external'
@@ -204,6 +204,7 @@ const props = defineProps({
 const emit = defineEmits(['back', 'created', 'delete'])
 
 const BASE = 'project.console.externalForms'
+const KIND = resourceKind('system:project-external-form')
 const F = `${BASE}.form`
 
 const { t } = useI18n()

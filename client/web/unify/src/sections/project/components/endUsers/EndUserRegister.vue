@@ -161,8 +161,8 @@
       <CCard
         v-for="u in paged"
         :key="u.id"
-        icon="pi pi-user"
-        hue="emerald"
+        :icon="userKind.icon"
+        :hue="userKind.hue"
         :clickable="canManage"
         :data-test-id="`eu-card-${u.id}`"
         @click="canManage && openEdit(u)"
@@ -291,6 +291,7 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import {
   components,
   hue,
+  resourceKind,
   useConfirmDelete,
   useRBACStore,
   useHeldLoading,
@@ -310,6 +311,8 @@ import RegisterPager from '../shared/RegisterPager.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserPanel from './EndUserPanel.vue'
+
+const userKind = resourceKind('system:user')
 
 // Build › End-users: the people added to the project, holding one of the
 // version's end-user roles or in one of its user groups, each with their

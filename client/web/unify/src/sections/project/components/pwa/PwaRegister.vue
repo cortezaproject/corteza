@@ -126,8 +126,8 @@
         <CCard
           v-for="f in paged"
           :key="f.id"
-          icon="pi pi-mobile"
-          hue="blue"
+          :icon="KIND.icon"
+          :hue="KIND.hue"
           clickable
           :data-test-id="`pwa-card-${f.id}`"
           @click="open(f.id)"
@@ -215,6 +215,7 @@
 import {
   components,
   hue,
+  resourceKind,
   useConfirmDelete,
   useHeldLoading,
   useClientPages,
@@ -258,6 +259,7 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.pwa'
+const KIND = resourceKind('system:project-pwa')
 const ACCESS_ICONS = { public: 'pi pi-globe', signin: 'pi pi-lock' }
 const RULE_ICONS = {
   auth: 'pi-key',

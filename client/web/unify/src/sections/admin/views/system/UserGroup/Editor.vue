@@ -32,7 +32,7 @@
         </template>
         <CEditorSection
           id="info"
-          icon="pi pi-id-card"
+          icon="pi pi-info-circle"
           :title="$t('system.user-groups.editor.info.title')"
           :description="$t('system.user-groups.editor.info.description')"
         >

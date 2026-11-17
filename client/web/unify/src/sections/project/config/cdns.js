@@ -3,7 +3,18 @@
 // and write them. Only an approved one's hosts may be loaded from; cdnjs is
 // the platform's default, switched rather than listed.
 
+import { resourceKind } from '@planetcrust/human-vue'
+
 export const STATUSES = ['awaiting', 'approved', 'declined']
+
+// What a CDN is used by, as the kind it is.
+const USE_KINDS = {
+  application: 'system:application',
+  page: 'compose:page',
+  template: 'system:template',
+}
+
+export const cdnUseIcon = kind => resourceKind(USE_KINDS[kind])?.icon || 'pi pi-question-circle'
 
 export const CDNJS = 'https://cdnjs.cloudflare.com'
 

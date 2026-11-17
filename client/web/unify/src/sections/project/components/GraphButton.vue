@@ -10,7 +10,7 @@
     @click="$emit('toggle')"
   >
     <CIconTile
-      icon="pi pi-sitemap"
+      icon="pi pi-chart-scatter"
       hue="violet"
       :tile="open ? 'solid' : 'soft'"
       size="xs"

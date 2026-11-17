@@ -10,7 +10,7 @@
   >
     <template v-if="flow && built">
       <header class="shrink-0 flex items-center gap-3 px-4 py-3 border-b border-surface">
-        <CEntityLabel :icon="flow.icon" hue="purple" size="sm" class="flex-1">
+        <CEntityLabel :icon="flow.icon" :hue="flow.hue || 'purple'" size="sm" class="flex-1">
           <template #title>
             <span data-test-id="companion-heading">
               {{ $t('project.console.companion.heading', { name: stageLabel }) }}

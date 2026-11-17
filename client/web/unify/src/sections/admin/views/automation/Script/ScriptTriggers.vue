@@ -5,7 +5,7 @@
       :key="`trigger-${i}`"
       class="flex items-center gap-1 flex-wrap"
     >
-      <CTypeChip icon="pi pi-bolt" :label="trigger.label" />
+      <CTypeChip resource="automation:trigger" :label="trigger.label" />
       <CPill
         v-for="(constraint, j) in trigger.constraints"
         :key="`constraint-${j}`"

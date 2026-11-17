@@ -1,3 +1,4 @@
+import { resourceKind } from '@planetcrust/human-vue'
 import { INFRA_SUGGESTIONS, normalizeInfrastructure } from '../../config/infrastructure'
 
 // Flow 1.6, Infrastructure Providers: the environments this project runs on
@@ -273,7 +274,8 @@ export default {
   key: '1.6',
   stage: 'setup',
   section: 'infraProviders',
-  icon: 'pi pi-server',
+  icon: resourceKind('console:infra-provider').icon,
+  hue: resourceKind('console:infra-provider').hue,
   steps: STEPS.map(key => ({
     label: `${BASE}.steps.${key}.label`,
     subtitle: `${BASE}.steps.${key}.subtitle`,

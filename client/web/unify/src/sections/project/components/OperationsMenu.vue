@@ -32,7 +32,7 @@
 </template>
 
 <script setup>
-import { components, ownTile, useApplicationsStore } from '@planetcrust/human-vue'
+import { components, ownTile, resourceKind, useApplicationsStore } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { builtinKey } from '../../home/builtinApps'
@@ -42,10 +42,10 @@ const { CIconTile } = components
 // The topbar's Operations menu, each item opened in a new tab: the project in
 // the Service Desk, at its live requests, or in Compliance, at what it owes its
 // regulators. Each item wears
-// its application's tile, the shipped one until the applications load.
+// its application's own tile, else the kind it opens on.
 const SHIPPED = {
-  desk: { icon: 'pi pi-ticket', hue: 'amber' },
-  compliance: { icon: 'pi pi-list-check', hue: 'rose' },
+  desk: resourceKind('system:project-request'),
+  compliance: resourceKind('console:compliance'),
 }
 const props = defineProps({
   deskRoute: { type: [Object, String], required: true },

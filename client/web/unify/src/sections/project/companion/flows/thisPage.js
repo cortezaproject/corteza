@@ -1,3 +1,4 @@
+import { resourceKind } from '@planetcrust/human-vue'
 import { sortModules } from '../../config/dataLayer'
 import {
   BLOCKS,
@@ -408,7 +409,8 @@ export default {
   stage: 'build',
   section: 'pages',
   labelKey: `${BASE}.label`,
-  icon: 'pi pi-objects-column',
+  icon: resourceKind('compose:page-layout').icon,
+  hue: resourceKind('compose:page-layout').hue,
   steps: STEPS.map(key => ({
     label: `${BASE}.steps.${key}.label`,
     subtitle: `${BASE}.steps.${key}.subtitle`,

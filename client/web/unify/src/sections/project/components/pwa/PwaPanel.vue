@@ -3,8 +3,8 @@
     <PanelHeader
       :title="pwa ? pwa.name : $t(`${F}.newTitle`)"
       :subtitle="pwa?.url || ''"
-      icon="pi pi-mobile"
-      tint="blue"
+      :icon="KIND.icon"
+      :tint="KIND.hue"
       :back-label="$t(`${BASE}.back`)"
       back-test-id="pwa-back"
       :delete-label="$t(`${BASE}.delete`)"
@@ -249,7 +249,7 @@
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components, hue, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sharedGateText } from '../../config/external'
@@ -299,6 +299,7 @@ const props = defineProps({
 const emit = defineEmits(['back', 'created', 'delete'])
 
 const BASE = 'project.console.pwa'
+const KIND = resourceKind('system:project-pwa')
 const MISSING = hue('red').text
 const F = `${BASE}.form`
 

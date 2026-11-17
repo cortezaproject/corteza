@@ -1,5 +1,5 @@
 import { compose, NoID } from '@planetcrust/human-js'
-import { moduleTile } from '@planetcrust/human-vue'
+import { moduleTile, resourceKind } from '@planetcrust/human-vue'
 import {
   allowsMulti,
   FIELD_KINDS,
@@ -755,7 +755,8 @@ export default {
   key: '3.1',
   stage: 'build',
   section: 'dataLayer',
-  icon: 'pi pi-database',
+  icon: resourceKind('compose:module').icon,
+  hue: resourceKind('compose:module').hue,
   steps: STEPS.map(key => ({
     label: `${BASE}.steps.${key}.label`,
     subtitle: `${BASE}.steps.${key}.subtitle`,

@@ -3,8 +3,8 @@
     <PanelHeader
       :title="cdn ? cdn.name : $t(`${F}.newTitle`)"
       :subtitle="cdn ? cdn.hosts.join(' · ') : ''"
-      :icon="form.ai ? 'pi pi-microchip-ai' : 'pi pi-globe'"
-      :tint="form.ai ? 'purple' : 'teal'"
+      :icon="CDN.icon"
+      :tint="CDN.hue"
       :back-label="$t(`${BASE}.back`)"
       back-test-id="cdn-back"
       :delete-label="$t(`${BASE}.delete`)"
@@ -350,7 +350,7 @@
           <CTypeChip
             v-for="u in cdn.usedBy"
             :key="`${u.kind}-${u.id}`"
-            :icon="USE_ICONS[u.kind] || 'pi pi-code'"
+            :icon="cdnUseIcon(u.kind)"
             :label="$t(`${BASE}.uses.${u.kind}`, { name: u.name })"
             :data-test-id="`cdn-used-by-${u.kind}-${u.id}`"
           />
@@ -374,7 +374,7 @@
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components, hue, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -385,6 +385,7 @@ import {
   isPinned,
   STATUSES,
   toForm,
+  cdnUseIcon,
 } from '../../config/cdns'
 import { usePaneForm } from '../../composables/usePaneForm'
 import { formatDay } from '../../utils/time'
@@ -422,7 +423,7 @@ const BASE = 'project.console.cdns'
 const F = `${BASE}.form`
 const MISSING = hue('red').text
 const TONES = { approved: 'positive', awaiting: 'attention', declined: 'negative' }
-const USE_ICONS = { application: 'pi pi-th-large', page: 'pi pi-file', template: 'pi pi-file-edit' }
+const CDN = resourceKind('system:project-cdn')
 
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)

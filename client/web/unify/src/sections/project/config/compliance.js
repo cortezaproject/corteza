@@ -1,7 +1,7 @@
 // The Compliance dashboard: one project's Comply records under every regime
 // the viewer reads, read the way the Compliance application shows them.
 // Everything here is a pure function of the records already listed.
-import { HUES } from '@planetcrust/human-vue'
+import { HUES, resourceKind } from '@planetcrust/human-vue'
 import { ATTENTION, REGIMES } from './comply'
 
 // Each regime the dashboard shows, in its order, in its own hue.
@@ -124,8 +124,8 @@ export const COMPLIANCE_GROUPS = [
 export const COMPLIANCE = {
   key: 'compliance',
   labelKey: 'project.console.compliance.title',
-  icon: 'pi pi-list-check',
-  hue: 'blue',
+  icon: resourceKind('console:compliance').icon,
+  hue: resourceKind('console:compliance').hue,
   nav: 'groups',
   groups: COMPLIANCE_GROUPS,
   sections: [
@@ -134,7 +134,7 @@ export const COMPLIANCE = {
       group: 'compliance',
       labelKey: 'project.console.compliance.sections.overview',
       paneKey: 'project.console.compliance.sections.overviewPane',
-      icon: 'pi pi-objects-column',
+      icon: 'pi pi-chart-pie',
       hue: 'blue',
     },
     ...DASHBOARD_REGIMES.map(r => ({
@@ -156,7 +156,7 @@ export const COMPLIANCE = {
       key: 'gaps',
       group: 'insights',
       labelKey: 'project.console.compliance.sections.gaps',
-      icon: 'pi pi-file-edit',
+      icon: 'pi pi-exclamation-circle',
       hue: 'amber',
     },
   ],

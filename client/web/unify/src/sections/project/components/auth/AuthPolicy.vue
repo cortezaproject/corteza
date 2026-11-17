@@ -8,8 +8,8 @@
 
     <PanelBody v-else class="flex flex-col gap-3 lg:gap-4">
       <CPanel
-        icon="pi pi-key"
-        hue="blue"
+        :icon="AUTH.icon"
+        :hue="AUTH.hue"
         :title="$t(`${BASE}.signIn.title`)"
         :description="$t(`${BASE}.signIn.lead`)"
         flush
@@ -34,7 +34,7 @@
       </CPanel>
 
       <CPanel
-        icon="pi pi-lock"
+        icon="pi pi-asterisk"
         hue="purple"
         :title="$t(`${BASE}.passwords.title`)"
         :description="$t(`${BASE}.passwords.lead`)"
@@ -69,8 +69,8 @@
       </CPanel>
 
       <CPanel
-        icon="pi pi-users"
-        hue="teal"
+        :icon="USER.icon"
+        :hue="USER.hue"
         :title="$t(`${BASE}.accounts.title`)"
         :description="$t(`${BASE}.accounts.lead`)"
         flush
@@ -88,8 +88,8 @@
       </CPanel>
 
       <CPanel
-        icon="pi pi-clock"
-        hue="amber"
+        :icon="AUTH.icon"
+        :hue="AUTH.hue"
         :title="$t(`${BASE}.session.title`)"
         :description="$t(`${BASE}.session.lead`)"
         flush
@@ -135,7 +135,7 @@
 </template>
 
 <script setup>
-import { components, useRBACStore } from '@planetcrust/human-vue'
+import { components, resourceKind, useRBACStore } from '@planetcrust/human-vue'
 import { computed, h, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { authPolicy, CLASSES, idlePeriod, meetsBaseline, methodsOn } from '../../config/authPolicy'
@@ -155,6 +155,8 @@ defineOptions({ inheritAttrs: false })
 const { CCardGrid, CEmptyState, CPanel, CPill } = components
 
 const BASE = 'project.console.auth'
+const AUTH = resourceKind('system:auth')
+const USER = resourceKind('system:user')
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 
 const $SystemAPI = inject('$SystemAPI')

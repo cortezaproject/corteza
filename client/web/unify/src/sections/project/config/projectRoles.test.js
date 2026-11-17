@@ -192,7 +192,7 @@ describe('roleLook', () => {
   })
 
   it('falls back to the generic look for a role it does not know', () => {
-    expect(roleLook('someone-new')).toEqual({ icon: 'pi pi-id-card', hue: 'purple' })
+    expect(roleLook('someone-new')).toEqual({ icon: 'pi pi-id-card', hue: 'fuchsia' })
   })
 })
 

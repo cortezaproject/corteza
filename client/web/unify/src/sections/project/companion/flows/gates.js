@@ -1,3 +1,4 @@
+import { resourceKind } from '@planetcrust/human-vue'
 import { sectionsOf, STAGE_KEYS } from '../../config/projectRoles'
 import {
   DEFAULT_REGIME,
@@ -310,7 +311,8 @@ export default {
   key: '1.2',
   stage: 'setup',
   section: 'gates',
-  icon: 'pi pi-check-circle',
+  icon: resourceKind('console:gate').icon,
+  hue: resourceKind('console:gate').hue,
   steps: STEPS.map(key => ({
     label: `${BASE}.steps.${key}.label`,
     subtitle: `${BASE}.steps.${key}.subtitle`,

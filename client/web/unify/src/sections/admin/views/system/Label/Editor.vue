@@ -362,11 +362,14 @@ import { useRoute } from 'vue-router'
 import {
   components,
   invalidateLabelCatalogue,
+  resourceKind,
   useConfirmDelete,
   usePermissions,
   useRBACStore,
 } from '@planetcrust/human-vue'
 import { usageRows } from './labelKinds'
+
+const LABEL = resourceKind('system:label-definition')
 
 const {
   CEditorSection,
@@ -730,7 +733,7 @@ async function fetchDefinition() {
 }
 
 const formVisible = ref(false)
-const draft = ref({ name: '', color: 'gray', icon: 'pi pi-tag' })
+const draft = ref({ name: '', color: LABEL.hue, icon: LABEL.icon })
 const formError = ref('')
 const saving = ref(false)
 

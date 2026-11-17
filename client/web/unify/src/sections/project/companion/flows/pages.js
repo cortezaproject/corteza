@@ -1,3 +1,4 @@
+import { resourceKind } from '@planetcrust/human-vue'
 import { sortModules } from '../../config/dataLayer'
 import { isID, isRecordPage, leadingListModuleID, sortPages } from '../../config/pages'
 
@@ -746,7 +747,8 @@ export default {
   key: '6.1',
   stage: 'build',
   section: 'pages',
-  icon: 'pi pi-sitemap',
+  icon: resourceKind('compose:page').icon,
+  hue: resourceKind('compose:page').hue,
   steps: STEPS.map(key => ({
     label: `${BASE}.steps.${key}.label`,
     subtitle: `${BASE}.steps.${key}.subtitle`,

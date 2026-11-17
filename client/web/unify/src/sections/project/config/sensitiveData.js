@@ -46,21 +46,32 @@ const SD_TRANSITIONS = {
 // The status changes offered on an entry; an unknown status starts as a draft.
 export const sdTransitions = status => SD_TRANSITIONS[status] || SD_TRANSITIONS.draft
 
+const ofKind = (key, type) => {
+  const { icon, hue } = resourceKind(type)
+  return { key, icon, hue }
+}
+
+// Where sensitive data sits: a resource kind's look where the place is one,
+// else its own glyph in blue.
 export const LOCATION_KINDS = [
-  { key: 'database-field', icon: 'pi pi-database' },
-  { key: 'uploaded-file', icon: 'pi pi-file' },
-  { key: 'form', icon: 'pi pi-list' },
-  { key: 'log', icon: 'pi pi-book' },
-  { key: 'agent-memory', icon: resourceKind('system:agent').icon },
-  { key: 'prompt', icon: 'pi pi-comment' },
-  { key: 'output', icon: 'pi pi-reply' },
-  { key: 'external-connection', icon: resourceKind('system:connection').icon },
+  ofKind('database-field', 'compose:module'),
+  ofKind('uploaded-file', 'system:attachment'),
+  { key: 'form', icon: 'pi pi-check-square', hue: 'blue' },
+  { key: 'log', icon: 'pi pi-align-left', hue: 'blue' },
+  ofKind('agent-memory', 'system:agent'),
+  { key: 'prompt', icon: 'pi pi-pencil', hue: 'blue' },
+  { key: 'output', icon: 'pi pi-reply', hue: 'blue' },
+  ofKind('external-connection', 'system:connection'),
 ]
 
-// A location kind's icon, matched by key or, for a kind stored as written,
-// by its label through `labelOf`.
-export const locationKindIcon = (kind, labelOf = () => '') =>
-  LOCATION_KINDS.find(k => k.key === kind || labelOf(k.key) === kind)?.icon || 'pi pi-map-marker'
+const UNKNOWN_LOCATION = { icon: 'pi pi-question-circle', hue: 'blue' }
+
+// A location kind's icon and hue, matched by key or, for a kind stored as
+// written, by its label through `labelOf`.
+export const locationKindLook = (kind, labelOf = () => '') =>
+  LOCATION_KINDS.find(k => k.key === kind || labelOf(k.key) === kind) || UNKNOWN_LOCATION
+
+export const locationKindIcon = (kind, labelOf) => locationKindLook(kind, labelOf).icon
 
 export const REGIONS = ['eu-central-1', 'eu-west-1', 'eu-north-1', 'us-east-1', 'On premises']
 

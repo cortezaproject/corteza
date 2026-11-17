@@ -103,8 +103,8 @@
                 lift
                 class="min-w-48"
                 size="sm"
-                :icon="lookOf(g)?.icon"
-                :hue="lookOf(g)?.hue || 'gray'"
+                :icon="GATE.icon"
+                :hue="GATE.hue"
                 :title="gateTitle(g.key)"
                 :subtitle="kindOf(g)"
                 :data-test-id="`gate-row-${g.key}`"
@@ -154,8 +154,8 @@
             :key="g.key"
             :title="gateTitle(g.key)"
             :subtitle="kindOf(g)"
-            :icon="lookOf(g)?.icon"
-            :hue="lookOf(g)?.hue || 'gray'"
+            :icon="GATE.icon"
+            :hue="GATE.hue"
             clickable
             :data-test-id="`gate-card-${g.key}`"
             @click="open(g.key)"
@@ -191,7 +191,7 @@
 </template>
 
 <script setup>
-import { components, hue, useHeldLoading } from '@planetcrust/human-vue'
+import { components, hue, resourceKind, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
@@ -292,11 +292,7 @@ const blurbOf = key => gateText(key, 'blurb')
 const kindOf = g =>
   g.section ? t(`${BASE}.kind.section`, { stage: stageName(g.stage) }) : t(`${BASE}.kind.stage`)
 
-// A gate's icon and hue: its section's, or its stage's.
-const lookOf = g => {
-  const stage = stageByKey(g.stage)
-  return stage?.sections.find(s => s.key === g.section) || stage
-}
+const GATE = resourceKind('console:gate')
 
 // A card's footer: how far its signatures have come, and who brought it there.
 const footOf = g => [signedLine(g), metaOf(g, { beside: true })].filter(Boolean).join(' · ')

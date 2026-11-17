@@ -32,7 +32,7 @@
         </template>
         <CEditorSection
           id="info"
-          icon="pi pi-id-card"
+          icon="pi pi-info-circle"
           :title="$t('automation.workflows.editor.info.title')"
           :description="$t('automation.workflows.editor.info.sectionDescription')"
         >

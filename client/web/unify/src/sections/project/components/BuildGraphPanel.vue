@@ -20,7 +20,7 @@
         @mousedown="startResize"
       />
       <div class="shrink-0 flex items-center gap-3 px-4 py-3 border-b border-surface">
-        <CIconTile icon="pi pi-sitemap" hue="violet" size="sm" />
+        <CIconTile icon="pi pi-chart-scatter" hue="violet" size="sm" />
         <span class="flex-1 min-w-0 text-sm font-semibold text-color">
           {{ t('project.console.graph.title') }}
         </span>
@@ -164,7 +164,7 @@ const query = ref('')
 const access = ref(sectionShowsAccess(props.section))
 // End-user roles and end-users, left off or drawn.
 const accessViews = computed(() => [
-  { value: 'off', icon: 'pi pi-sitemap', label: t('project.console.graph.accessOff') },
+  { value: 'off', icon: 'pi pi-chart-scatter', label: t('project.console.graph.accessOff') },
   { value: 'on', icon: 'pi pi-users', label: t('project.console.graph.accessOn') },
 ])
 const accessView = computed({

@@ -71,7 +71,7 @@
 
         <CEditorSection
           id="run"
-          icon="pi pi-play"
+          icon="pi pi-caret-right"
           :title="$t('automation.scripts.view.panel.title')"
           :description="$t('automation.scripts.view.panel.description')"
         >
@@ -80,7 +80,7 @@
 
         <CEditorSection
           id="runs"
-          icon="pi pi-history"
+          resource="automation:session"
           :title="$t('automation.scripts.view.runs.title')"
           :description="$t('automation.scripts.view.runs.description')"
         >

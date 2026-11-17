@@ -114,10 +114,10 @@ describe('icons', () => {
     expect(categoryIcon('')).toBe('pi pi-eye-slash')
   })
 
-  it('finds a location kind by key or by its label, else the marker', () => {
-    expect(locationKindIcon('prompt')).toBe('pi pi-comment')
-    expect(locationKindIcon('Prompt', k => (k === 'prompt' ? 'Prompt' : ''))).toBe('pi pi-comment')
-    expect(locationKindIcon('Spreadsheet')).toBe('pi pi-map-marker')
+  it('finds a location kind by key or by its label, else the unknown glyph', () => {
+    expect(locationKindIcon('prompt')).toBe('pi pi-pencil')
+    expect(locationKindIcon('Prompt', k => (k === 'prompt' ? 'Prompt' : ''))).toBe('pi pi-pencil')
+    expect(locationKindIcon('Spreadsheet')).toBe('pi pi-question-circle')
   })
 })
 

@@ -61,7 +61,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { components } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { projectColor, projectIcon, projectName } from '../../project/config/projects'
 import { useConsoleStore } from '../../project/stores/console'
@@ -104,8 +104,8 @@ const projectOptions = computed(() => [
   {
     value: EVERY,
     label: t(`${D}.filters.allProjects`),
-    icon: 'pi pi-folder',
-    hue: 'gray',
+    icon: resourceKind('system:project').icon,
+    hue: resourceKind('system:project').hue,
     tile: 'soft',
   },
   ...chains.value.map(c => ({ value: c.root, label: c.name, icon: c.icon, hue: c.hue })),

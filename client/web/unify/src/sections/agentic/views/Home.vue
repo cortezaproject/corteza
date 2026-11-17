@@ -61,7 +61,7 @@
               {{ data.meta?.short || '-' }}
               <CTypeChip
                 v-if="data.meta?.system"
-                icon="pi pi-box"
+                icon="pi pi-verified"
                 :label="$t('agent.list.builtIn')"
               />
               <CLabelList :labels="data.labels" :projectID="data.projectID" />

@@ -98,7 +98,7 @@ describe('EndUserRoleRegister', () => {
     await flushPromises()
     expect(api.roleCreate.mock.calls[0][0].meta).toMatchObject({
       icon: 'pi pi-id-card',
-      color: 'purple',
+      color: 'fuchsia',
     })
     expect(router.currentRoute.value.query.panel).toBe('9')
     expect(w.find('[data-test-id="panel-title"]').text()).toBe('Parent')

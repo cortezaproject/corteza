@@ -33,7 +33,7 @@
 
         <CEditorSection
           id="info"
-          icon="pi pi-id-card"
+          icon="pi pi-info-circle"
           :title="$t('automation.taq.editor.info.title')"
           :description="$t('automation.taq.editor.info.sectionDescription')"
         >

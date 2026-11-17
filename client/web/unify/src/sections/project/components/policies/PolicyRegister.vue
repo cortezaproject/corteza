@@ -100,6 +100,13 @@
           :data-test-id="`policy-excerpt-${p.id}`"
         />
         <template v-else>{{ excerpt(p) }}</template>
+        <template v-if="p.kind === 'pdf'" #chips>
+          <CTypeChip
+            :icon="PDF_ICON"
+            :label="$t('project.console.policies.formats.pdf')"
+            :data-test-id="`policy-format-${p.id}`"
+          />
+        </template>
       </CCard>
     </CCardGrid>
 
@@ -250,7 +257,7 @@
               class="flex items-center gap-3 p-3 rounded-lg bg-emphasis"
               data-test-id="policy-file"
             >
-              <i :class="policyKindIcon('pdf')" class="text-xl text-red-600 dark:text-red-400" />
+              <i :class="PDF_ICON" class="text-xl text-red-600 dark:text-red-400" />
               <div class="min-w-0">
                 <div class="text-body font-medium">
                   {{ draft.fileName || '—' }}
@@ -321,6 +328,7 @@ import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import {
   components,
+  resourceKind,
   useConfirmDelete,
   usePresence,
   useHeldLoading,
@@ -335,8 +343,8 @@ import { useRecords } from '../../composables/useRecords'
 import {
   blankPolicy,
   bumpVersion,
+  PDF_ICON,
   POLICY_CATEGORIES,
-  policyKindIcon,
   policyContent,
   policyFromApi,
   policyMatches,
@@ -381,6 +389,7 @@ const {
   CPanel,
   CSaveConflictDialog,
   CTableSkeleton,
+  CTypeChip,
 } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
@@ -447,10 +456,9 @@ const versionName = label => {
   return state ? `${label} · ${versionState(state)}` : label
 }
 
-const kindHue = p => (p.kind === 'pdf' ? 'red' : 'blue')
-
-// A policy's tile: its own icon and colour over its kind's.
-const policyTile = p => ownOver(p, { icon: policyKindIcon(p.kind), hue: kindHue(p) })
+// A policy's tile: its own icon and colour over the policy kind's.
+const POLICY = resourceKind('system:project-policy')
+const policyTile = p => ownOver(p, { icon: POLICY.icon, hue: POLICY.hue })
 
 const categoryLine = p =>
   [

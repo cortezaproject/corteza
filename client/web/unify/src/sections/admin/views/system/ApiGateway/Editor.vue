@@ -31,7 +31,7 @@
         <!-- Route info panel -->
         <CEditorSection
           id="info"
-          icon="pi pi-id-card"
+          icon="pi pi-info-circle"
           :title="$t('system.apigw.editor.info.title')"
           :description="$t('system.apigw.editor.info.sectionDescription')"
         >

@@ -182,6 +182,7 @@ export default {
   stage: 'setup',
   section: 'aiProviders',
   icon: resourceKind('system:llm-provider').icon,
+  hue: resourceKind('system:llm-provider').hue,
   steps: STEPS.map(key => ({
     label: `${BASE}.steps.${key}.label`,
     subtitle: `${BASE}.steps.${key}.subtitle`,

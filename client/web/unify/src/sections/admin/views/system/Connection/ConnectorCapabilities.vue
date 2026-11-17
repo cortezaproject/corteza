@@ -49,7 +49,7 @@
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components, hue, resourceKind } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -103,7 +103,12 @@ const groups = computed(() => {
 
   return [
     { key: 'functions', icon: 'pi pi-bolt', hue: 'amber', items: functions },
-    { key: 'triggers', icon: 'pi pi-bell', hue: 'violet', items: triggers },
+    {
+      key: 'triggers',
+      icon: resourceKind('automation:trigger').icon,
+      hue: resourceKind('automation:trigger').hue,
+      items: triggers,
+    },
     { key: 'resources', icon: 'pi pi-database', hue: 'blue', items: data },
   ].filter(g => g.items.length)
 })

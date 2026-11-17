@@ -3,8 +3,8 @@
     <PanelHeader
       :title="client ? client.name : $t(`${F}.newTitle`)"
       :subtitle="client?.handle || ''"
-      :icon="form.icon || 'pi pi-key'"
-      :tint="isHue(form.color) ? form.color : 'indigo'"
+      :icon="tile.icon"
+      :tint="tile.hue"
       :back-label="$t(`${BASE}.back`)"
       back-test-id="ac-back"
       :delete-label="$t(`${BASE}.delete`)"
@@ -270,15 +270,15 @@
 </template>
 
 <script setup>
-import { components, isHue } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import ItemTileInput from '@/components/ItemTileInput.vue'
-import { computed, inject, watch } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   authClientSnapshot,
   formProblems,
+  clientTile,
   GRANTS,
-  iconOnGrantChange,
   toForm,
 } from '../../config/authClients'
 import { usePaneForm } from '../../composables/usePaneForm'
@@ -340,14 +340,8 @@ const { form, saving, save, dirty } = usePaneForm({
 
 const grants = computed(() => GRANTS.map(key => ({ key, label: t(`${BASE}.grants.${key}`) })))
 
-// A new client's icon follows its grant until another one is picked.
-watch(
-  () => form.grant,
-  (to, from) => {
-    if (props.client || !from) return
-    form.icon = iconOnGrantChange(form.icon, from, to)
-  },
-)
+// The header's tile: the one picked, else the auth client kind's.
+const tile = computed(() => clientTile({ icon: form.icon, color: form.color, enabled: true }))
 
 // A role or person the client names that is no longer on offer still shows,
 // by its ID, so it can be taken off.

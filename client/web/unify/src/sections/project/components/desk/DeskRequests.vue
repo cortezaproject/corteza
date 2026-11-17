@@ -562,10 +562,7 @@ const queue = computed(() => {
 const kindLabel = type => t(`${T}.kinds.${type}`)
 const MANAGE = stageByKey('manage').sections
 const categoryOf = r =>
-  MANAGE.find(s => s.key === typeSection(r.type)) || {
-    icon: resourceKind('system:project-request').icon,
-    hue: 'gray',
-  }
+  MANAGE.find(s => s.key === typeSection(r.type)) || resourceKind('system:project-request')
 
 const items = ref([])
 const loading = ref(false)

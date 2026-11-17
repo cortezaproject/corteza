@@ -39,7 +39,7 @@
 
         <CEditorSection
           id="basic"
-          icon="pi pi-id-card"
+          icon="pi pi-info-circle"
           :title="$t('system.templates.editor.tabs.basic')"
           :description="$t('system.templates.editor.tabs.basicDescription')"
         >
