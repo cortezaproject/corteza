@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { CONCERN_HUES } from '@planetcrust/human-vue/src/utils/hues'
+import { RESOURCE_KINDS } from '@planetcrust/human-vue/src/utils/resourceKinds'
 import {
   CATEGORY_ICONS,
+  CATEGORY_KINDS,
   HEADINGS,
   byUsage,
   categoryKey,
@@ -38,10 +40,13 @@ const SERVER_GROUPS = [
 ]
 
 describe('TAQ categories', () => {
-  it('draws every heading in its concern hue', () => {
+  it("draws a kind's category in its kind's glyph and hue, any other in its heading's hue", () => {
     for (const h of HEADINGS) {
       for (const c of h.categories) {
-        expect(categoryTile(c).hue, c).toBe(CONCERN_HUES[h.concern])
+        const type = CATEGORY_KINDS[c]
+        const want = type ? RESOURCE_KINDS[type].hue : CONCERN_HUES[h.concern]
+        expect(categoryTile(c).hue, c).toBe(want)
+        if (type) expect(`pi pi-${CATEGORY_ICONS[c]}`, c).toBe(RESOURCE_KINDS[type].icon)
       }
     }
   })

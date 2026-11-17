@@ -1,9 +1,9 @@
-import { CONCERN_HUES } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 
 // The admin drawer: entries grouped by the concern they are about, each
-// group drawn in that concern's hue (CONCERN_HUES). The group without a
-// concern opens the drawer, headless and gray: the entries that look across
-// every concern.
+// entry drawn in its kind's icon and hue (resourceKinds). The group without a
+// concern opens the drawer, headless: the entries that look across every
+// concern.
 //
 // An entry names its label key (navigation.admin.items.<key>), the resource
 // kind its icon comes from, its route, the routes it stays current on (its
@@ -52,7 +52,7 @@ export const adminNav = [
         ...entry('permissions', 'console:permissions', 'admin.permissions', () => false),
         permissions: true,
       },
-      entry('signIn', 'console:settings', 'system.settings', SETTINGS),
+      entry('signIn', 'system:auth', 'system.settings', SETTINGS),
       entry('authClients', 'system:auth-client', 'system.authClients', [
         'system/',
         'auth-clients.search',
@@ -179,11 +179,9 @@ export function currentEntry(groups, routeName) {
   return null
 }
 
-// The hue a route's screen is drawn in: its drawer entry's group's, gray for
-// the group without a concern; none for a route under no entry.
+// The hue a route's screen is drawn in: its drawer entry's kind's; none for a
+// route under no entry.
 export function routeHue(nav, routeName) {
-  for (const g of nav) {
-    if (currentEntry([g], routeName)) return g.concern ? CONCERN_HUES[g.concern] : 'gray'
-  }
-  return ''
+  const e = currentEntry(nav, routeName)
+  return e ? resourceKind(e.kind)?.hue || '' : ''
 }

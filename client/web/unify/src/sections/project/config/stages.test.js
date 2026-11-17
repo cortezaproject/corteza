@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONCERN_HUES, HUES } from '@planetcrust/human-vue'
+import { CONCERN_HUES, HUES, resourceKind } from '@planetcrust/human-vue'
 import {
   CHANGELOG,
   landingSection,
@@ -130,15 +130,18 @@ describe('STAGES', () => {
     ['build', ['data', 'automation', 'ai', 'access', 'interface', 'guides']],
     ['govern', ['privacy', 'ai', 'riskControls']],
     ['comply', ['frameworks']],
-  ])('heads %s steps by concern, one hue per heading', (key, headings) => {
+  ])("heads %s steps by concern, a kind's section in its kind's look", (key, headings) => {
     const stage = stageByKey(key)
     expect(stage.groups.map(g => g.key)).toEqual(headings)
     expect([...new Set(stage.sections.map(s => s.group))]).toEqual(headings)
     for (const g of stage.groups) {
       expect(g.labelKey).toBe(`project.console.groups.${g.key}`)
       expect(CONCERN_HUES, g.key).toHaveProperty(g.concern)
-      for (const s of stage.sections.filter(s => s.group === g.key))
-        expect(s.hue, `${key}.${s.key}`).toBe(CONCERN_HUES[g.concern])
+      for (const s of stage.sections.filter(s => s.group === g.key)) {
+        const kind = s.kind && resourceKind(s.kind)
+        expect(s.hue, `${key}.${s.key}`).toBe(kind ? kind.hue : CONCERN_HUES[g.concern])
+        if (kind) expect(s.icon, `${key}.${s.key}`).toBe(kind.icon)
+      }
     }
   })
 
@@ -194,7 +197,11 @@ describe('STAGES', () => {
   it('ends the Manage sidebar with the event log', () => {
     const manage = stageByKey('manage')
     const last = manage.sections[manage.sections.length - 1]
-    expect(last).toMatchObject({ key: 'eventLog', group: 'log', icon: 'pi pi-history' })
+    expect(last).toMatchObject({
+      key: 'eventLog',
+      group: 'log',
+      icon: resourceKind('console:action-log').icon,
+    })
     expect(last.view).toBeUndefined()
     expect(last.deskOnly).toBeUndefined()
     const reads = area => area !== 'manage.eventLog'

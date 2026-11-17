@@ -94,8 +94,8 @@ describe('composeNavGroups', () => {
     expect(admin.label).toBe('Admin panel')
     expect(admin.items.map(i => [i.key, i.hue])).toEqual([
       ['modules', 'indigo'],
-      ['admin-pages', undefined],
-      ['charts', undefined],
+      ['admin-pages', 'blue'],
+      ['charts', 'teal'],
     ])
     expect(admin.items[0].children[0]).toMatchObject({ key: 'module-7', search: 'account' })
     expect(admin.items[0].children[0].icon).toBeUndefined()

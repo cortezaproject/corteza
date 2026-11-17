@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import yaml from 'js-yaml'
-import { CONCERN_HUES, RESOURCE_KINDS, resourceKind } from '@planetcrust/human-vue'
+import { RESOURCE_KINDS, resourceKind } from '@planetcrust/human-vue'
 import { ASK_PRESETS, askPresets, liveSuggestions, pickSuggestions, presetHue } from './askPresets'
 
 const keys = list => list.map(p => p.key)
@@ -50,19 +50,9 @@ describe('ASK_PRESETS', () => {
     for (const p of ASK_PRESETS) expect(RESOURCE_KINDS[p.kind]?.icon, p.key).toBeTruthy()
   })
 
-  it("paints a preset in its concern's hue, else its kind's own", () => {
-    const hueOf = key =>
-      presetHue(
-        ASK_PRESETS.find(p => p.key === key),
-        {
-          concernHues: CONCERN_HUES,
-          kindOf: resourceKind,
-        },
-      )
-    expect(hueOf('automationFailed')).toBe(CONCERN_HUES.automation)
-    expect(RESOURCE_KINDS['automation:ng-automation'].icon).toBe('pi pi-bolt')
-    expect(hueOf('signupWho')).toBe(CONCERN_HUES.access)
-    expect(hueOf('newProject')).toBe(RESOURCE_KINDS['system:project'].hue)
+  it("paints a preset in its kind's hue", () => {
+    for (const p of ASK_PRESETS)
+      expect(presetHue(p, { kindOf: resourceKind }), p.key).toBe(RESOURCE_KINDS[p.kind].hue)
   })
 })
 

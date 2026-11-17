@@ -11,7 +11,7 @@
 </template>
 
 <script setup>
-import { CONCERN_HUES, components, useWorkflowStore } from '@planetcrust/human-vue'
+import { components, resourceKind, useWorkflowStore } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -31,18 +31,21 @@ onMounted(() => {
   }
 })
 
+const kind = resourceKind('automation:workflow')
+
 const groups = computed(() =>
   itemNavGroups({
     screens: [
       {
         key: 'all',
         label: t('navigation.all.workflows'),
-        icon: 'pi pi-list',
+        icon: kind.icon,
+        hue: kind.hue,
         to: { name: 'workflow.list' },
       },
     ],
     heading: t('navigation.workflows'),
-    hue: CONCERN_HUES.automation,
+    hue: kind.hue,
     items: workflowStore.list.map(w =>
       itemRow({
         key: w.workflowID,

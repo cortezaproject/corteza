@@ -12,7 +12,7 @@
   <CPermissionGrid v-else :api="apis[part.key]" :component="part.key">
     <template #header>
       <CPageHeader
-        icon="pi pi-lock"
+        resource="console:permissions"
         :title="$t('permissions.ui.title.all')"
         :description="$t('permissions.ui.description')"
         data-test-id="permissions-header"

@@ -42,7 +42,8 @@ const groups = computed(() =>
       {
         key: 'all',
         label: t('navigation.all.projects'),
-        icon: 'pi pi-list',
+        icon: kind.icon,
+        hue: kind.hue,
         to: { name: 'project.list' },
       },
     ],

@@ -11,7 +11,7 @@
 </template>
 
 <script setup>
-import { CONCERN_HUES, components, resourceKind, useChatbotStore } from '@planetcrust/human-vue'
+import { components, resourceKind, useChatbotStore } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -22,6 +22,7 @@ const { t } = useI18n()
 const route = useRoute()
 
 const sessionKind = resourceKind('system:chatbot-session')
+const chatbotKind = resourceKind('system:chatbot')
 const chatbotStore = useChatbotStore()
 
 // The shell does global setup only; the section loads the list its nav renders.
@@ -37,18 +38,20 @@ const groups = computed(() =>
       {
         key: 'all',
         label: t('navigation.all.chatbots'),
-        icon: 'pi pi-list',
+        icon: chatbotKind.icon,
+        hue: chatbotKind.hue,
         to: { name: 'chatbot' },
       },
       {
         key: 'sessions',
         label: t('navigation.sessions'),
         icon: sessionKind.icon,
+        hue: sessionKind.hue,
         to: { name: 'chatbot.sessions' },
       },
     ],
     heading: t('navigation.chatbots'),
-    hue: CONCERN_HUES.ai,
+    hue: chatbotKind.hue,
     items: chatbotStore.list.map(c =>
       itemRow({
         key: c.chatbotID,

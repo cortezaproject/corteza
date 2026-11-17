@@ -219,7 +219,6 @@
 
 <script setup>
 import {
-  CONCERN_HUES,
   components,
   loadSidebarAgents,
   resolveAppUrl,
@@ -324,7 +323,7 @@ const live = computed(() =>
 )
 const presetText = p => t(`home.ask.suggestions.${p.key}`, p.params || {})
 const presetIcon = p => resourceKind(p.kind)?.icon
-const presetHues = p => hue(presetHue(p, { concernHues: CONCERN_HUES, kindOf: resourceKind }))
+const presetHues = p => hue(presetHue(p, { kindOf: resourceKind }))
 
 const shownSuggestions = computed(() =>
   [...live.value, ...pickSuggestions(presets.value, rank, 2)].slice(0, 2).map(p => ({

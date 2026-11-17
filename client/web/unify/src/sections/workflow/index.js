@@ -2,15 +2,15 @@
 // (prefixed). Route names were already namespaced (`workflow.*`); the legacy
 // `root` redirect becomes the section index `workflow`.
 import WorkflowSidebar from './sidebar/WorkflowSidebar.vue'
-import { CONCERN_HUES } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 
 export default {
   id: 'workflow',
   // Registry application gating entry to this section: the user must hold
   // `access` on it. See sections.intent.md.
   app: 'workflow/',
-  // The colour key's hue for automation: its drawer's rows and its screens' header tiles.
-  hue: CONCERN_HUES.automation,
+  // The hue of the kind it holds: its drawer's rows and its screens' header tiles.
+  hue: resourceKind('automation:workflow').hue,
   routes: [
     {
       path: '/workflow',

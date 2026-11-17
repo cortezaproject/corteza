@@ -4,15 +4,33 @@ import { RESOURCE_KINDS } from '@planetcrust/human-vue/src/utils/resourceKinds'
 // The step and trigger categories of the TAQ builder under the console's
 // concern headings. Headings, and the categories under each, are listed by
 // how often a TAQ reaches for them, most used first; a category not listed
-// here follows the listed ones, alphabetically. Every category under
-// a heading is drawn in that concern's hue; its glyph is its resource kind's
-// where it has one, so a category looks as it does in the admin drawer. A
-// category the server adds later sits under Automation. A connector's steps
+// here follows the listed ones, alphabetically. A category that is a resource
+// kind is drawn in that kind's glyph and hue, as everywhere else; any other in
+// its heading's concern hue. A category the server adds later sits under
+// Automation. A connector's steps
 // and triggers (a construct the server sends with a group icon) sit under
 // Connectors, one category per connector, apart from any built-in category
 // of the same name.
 
 const kindIcon = type => RESOURCE_KINDS[type].icon.replace(/^pi pi-/, '')
+
+// The resource kind a category is, where it is one.
+export const CATEGORY_KINDS = {
+  records: 'compose:record',
+  attachments: 'system:attachment',
+  workflows: 'automation:workflow',
+  script: 'corredor:script',
+  system: 'console:system',
+  general: 'automation:ng-automation',
+  agents: 'system:agent',
+  chatbot: 'system:chatbot',
+  users: 'system:user',
+  roles: 'system:role',
+  email: 'console:email',
+  notifications: 'system:notification',
+  reminders: 'system:reminder',
+  templates: 'system:template',
+}
 
 export const HEADINGS = [
   { key: 'data', concern: 'data', categories: ['records', 'attachments'] },
@@ -35,24 +53,11 @@ export const HEADINGS = [
 
 // Each category's glyph, a PrimeIcons name.
 export const CATEGORY_ICONS = {
-  records: kindIcon('compose:record'),
-  attachments: kindIcon('system:attachment'),
+  ...Object.fromEntries(Object.entries(CATEGORY_KINDS).map(([c, type]) => [c, kindIcon(type)])),
   branches: 'directions-alt',
   loops: 'refresh',
-  workflows: kindIcon('automation:workflow'),
-  script: 'code',
-  system: 'cog',
-  general: 'bolt',
-  agents: kindIcon('system:agent'),
-  chatbot: kindIcon('system:chatbot'),
-  users: kindIcon('system:user'),
-  roles: kindIcon('system:role'),
-  email: kindIcon('console:email'),
-  notifications: kindIcon('system:notification'),
-  reminders: kindIcon('system:reminder'),
-  templates: kindIcon('system:template'),
-  http: 'globe',
-  logging: 'list',
+  http: 'arrow-up-right',
+  logging: 'align-left',
 }
 
 export const FALLBACK_HEADING = 'automation'
@@ -87,6 +92,12 @@ export function headingOf(label, { connector = false } = {}) {
   return HEADING_OF[categoryId(label)] || FALLBACK_HEADING
 }
 
+// The hue a category is drawn in: its kind's, else its heading's.
+export function hueOfCategory(label, { connector = false } = {}) {
+  const type = connector ? undefined : CATEGORY_KINDS[categoryId(label)]
+  return type ? RESOURCE_KINDS[type].hue : hueOfHeading(headingOf(label, { connector }))
+}
+
 export function hueOfHeading(key) {
   const heading = HEADINGS.find(h => h.key === key)
   return CONCERN_HUES[heading?.concern] || CONCERN_HUES[FALLBACK_HEADING]
@@ -100,7 +111,7 @@ export function categoryTile(label, groupIcon) {
   const name = CATEGORY_ICONS[categoryId(label)]
   return {
     heading,
-    hue: hueOfHeading(heading),
+    hue: hueOfCategory(label, { connector: !!connector }),
     icon: connector ? undefined : { type: 'name', value: name || 'folder' },
     connector,
   }
@@ -108,7 +119,7 @@ export function categoryTile(label, groupIcon) {
 
 // The hue of a catalog step or trigger, by its first group.
 export function hueOfGroup(groups, { connector = false } = {}) {
-  return hueOfHeading(headingOf(groups?.[0], { connector }))
+  return hueOfCategory(groups?.[0], { connector })
 }
 
 // How a catalog step or trigger is tiled: its category's hue and, for a

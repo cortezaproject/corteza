@@ -69,7 +69,7 @@ import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
 import PageTranslator from '@/sections/compose/components/Admin/Page/PageTranslator.vue'
 import TopbarTile from '@/components/TopbarTile.vue'
 import { pageTile } from '@/sections/compose/sidebar/composeNav'
-import { CONCERN_HUES } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 import { components, usePageLayoutStore, usePresence } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
@@ -151,7 +151,7 @@ const $ComposeAPI = inject('$ComposeAPI', null)
 // it; a page without one shows none.
 const topbarTile = computed(() => {
   const own = pageTile(page.value, $ComposeAPI?.baseURL || '')
-  return { icon: '', image: '', ...own, hue: own.hue || CONCERN_HUES.interface }
+  return { icon: '', image: '', ...own, hue: own.hue || resourceKind('compose:page').hue }
 })
 
 const pageTitle = computed(() => {

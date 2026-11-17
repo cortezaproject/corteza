@@ -6,7 +6,12 @@
 import ComposeHost from './ComposeHost.vue'
 import { composeRoutes } from './routes'
 import ComposeSidebar from './sidebar/ComposeSidebar.vue'
-import { useModuleStore, useNamespaceStore, useRecordStore } from '@planetcrust/human-vue'
+import {
+  resourceKind,
+  useModuleStore,
+  useNamespaceStore,
+  useRecordStore,
+} from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { namespaceHidesSidebar } from './utils/sidebarHidden'
 
@@ -89,6 +94,8 @@ export default {
   // Registry application gating entry to this section: the user must hold
   // `access` on it. See sections.intent.md.
   app: 'compose/',
+  // The hue of the kind it holds: its screens' header tiles.
+  hue: resourceKind('compose:namespace').hue,
   routes: [
     {
       // Layout route is intentionally unnamed; the index child carries the

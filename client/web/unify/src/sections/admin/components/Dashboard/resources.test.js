@@ -8,7 +8,7 @@ import {
   orderedStatuses,
   tileHue,
 } from './resources'
-import { CONCERN_HUES } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 import { adminNav, routeHue } from '../../sidebar/adminNav'
 
 describe('dashboard resources', () => {
@@ -18,24 +18,13 @@ describe('dashboard resources', () => {
     for (const r of RESOURCES) expect(r.icon, r.key).toMatch(/^pi pi-/)
   })
 
-  it('colours each icon by its concern, the way the admin drawer draws it', () => {
-    const hue = key => tileHue(RESOURCES.find(r => r.key === key))
+  it("colours each icon in its kind's hue, the way the admin drawer draws it", () => {
     for (const r of RESOURCES) {
+      expect(tileHue(r), r.key).toBe(resourceKind(r.kind).hue)
+      expect(r.icon, r.key).toBe(resourceKind(r.kind).icon)
       const drawn = routeHue(adminNav, r.route.name)
       if (drawn) expect(tileHue(r), r.key).toBe(drawn)
     }
-    expect([hue('users'), hue('roles'), hue('userGroups'), hue('authClients')]).toEqual(
-      Array(4).fill(CONCERN_HUES.access),
-    )
-    expect([hue('namespaces'), hue('modules'), hue('dataSources')]).toEqual(
-      Array(3).fill(CONCERN_HUES.data),
-    )
-    expect([hue('agents'), hue('chatbots'), hue('llmProviders')]).toEqual(
-      Array(3).fill(CONCERN_HUES.ai),
-    )
-    expect([hue('workflows'), hue('taqs')]).toEqual(Array(2).fill(CONCERN_HUES.automation))
-    expect(hue('templates')).toBe(CONCERN_HUES.interface)
-    expect(hue('projects')).toBe('gray')
   })
 
   it('orders listed statuses first and appends unknown ones sorted', () => {

@@ -1,9 +1,10 @@
-import { CONCERN_HUES, isHue, pageIconImage, pagePreset } from '@planetcrust/human-vue'
+import { isHue, pageIconImage, pagePreset, resourceKind } from '@planetcrust/human-vue'
 
 // A namespace's navigation: its visible pages as a tree with no heading over
 // it, then, for whoever may manage the namespace, the admin panel with
-// Modules, Pages and Charts at the nav's foot. Pages are interfaces (blue) and
-// modules data (indigo), as the colour key has them.
+// Modules, Pages and Charts at the nav's foot, each in its kind's hue.
+
+const hueOf = type => resourceKind(type).hue
 
 // Pages nested under their parent (`selfID`), each level by weight. A page
 // whose parent is not in the set is left out with it, as the tree always has.
@@ -44,7 +45,7 @@ export function composeNavGroups({ slug, pages, modules, canManage, icons, label
   const groups = [
     {
       key: 'pages',
-      hue: CONCERN_HUES.interface,
+      hue: hueOf('compose:page'),
       items: pageTree(visible, p => ({
         key: p.pageID,
         label: pageLabel(p),
@@ -61,14 +62,14 @@ export function composeNavGroups({ slug, pages, modules, canManage, icons, label
   groups.push({
     key: 'admin',
     label: labels.adminPanel,
-    hue: CONCERN_HUES.interface,
+    hue: hueOf('compose:page'),
     foot: true,
     items: [
       {
         key: 'modules',
         label: labels.modules,
         icon: icons.module,
-        hue: CONCERN_HUES.data,
+        hue: hueOf('compose:module'),
         to: { name: 'admin.modules', params: { slug } },
         children: modules.map(m => ({
           key: `module-${m.moduleID}`,
@@ -82,6 +83,7 @@ export function composeNavGroups({ slug, pages, modules, canManage, icons, label
         key: 'admin-pages',
         label: labels.pages,
         icon: icons.page,
+        hue: hueOf('compose:page'),
         to: { name: 'admin.pages', params: { slug } },
         children: pageTree(pages, p => ({
           key: `admin-page-${p.pageID}`,
@@ -95,6 +97,7 @@ export function composeNavGroups({ slug, pages, modules, canManage, icons, label
         key: 'charts',
         label: labels.charts,
         icon: icons.chart,
+        hue: hueOf('compose:chart'),
         to: { name: 'admin.charts', params: { slug } },
       },
     ],

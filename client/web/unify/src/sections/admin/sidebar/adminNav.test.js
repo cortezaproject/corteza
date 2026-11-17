@@ -91,15 +91,16 @@ describe('admin drawer', () => {
 describe('admin screen hues', () => {
   const hueOf = name => admin.routes.find(r => r.name === name)?.meta.hue
 
-  it('gives each screen the hue the drawer draws its entry in', () => {
-    expect(hueOf('system.users')).toBe(CONCERN_HUES.access)
-    expect(hueOf('system.users.edit')).toBe(CONCERN_HUES.access)
-    expect(hueOf('admin.permissions')).toBe(CONCERN_HUES.access)
-    expect(hueOf('system.dataSources.edit')).toBe(CONCERN_HUES.data)
-    expect(hueOf('automation.taq')).toBe(CONCERN_HUES.automation)
-    expect(hueOf('system.apiGateway.profiler')).toBe(CONCERN_HUES.interface)
-    expect(hueOf('dashboard')).toBe('gray')
-    expect(hueOf('system.actionLog')).toBe('gray')
+  it("gives each screen its drawer entry's kind's hue", () => {
+    const kindHue = type => RESOURCE_KINDS[type].hue
+    expect(hueOf('system.users')).toBe(kindHue('system:user'))
+    expect(hueOf('system.users.edit')).toBe(kindHue('system:user'))
+    expect(hueOf('admin.permissions')).toBe(kindHue('console:permissions'))
+    expect(hueOf('system.dataSources.edit')).toBe(kindHue('system:dal-connection'))
+    expect(hueOf('automation.workflows')).toBe(kindHue('automation:workflow'))
+    expect(hueOf('system.apiGateway.profiler')).toBe(kindHue('system:apigw-route'))
+    expect(hueOf('dashboard')).toBe(kindHue('console:dashboard'))
+    expect(hueOf('system.settings')).toBe(kindHue('system:auth'))
   })
 
   it('gives a hue to every screen the drawer leads to', () => {

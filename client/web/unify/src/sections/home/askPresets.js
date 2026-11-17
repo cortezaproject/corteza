@@ -4,9 +4,8 @@ import { isUrgent } from './yourWork'
 // only to someone who can act on it, three of them on the box at random and
 // every one in the menu beside them.
 //
-// kind is the resource kind a preset is about (resourceKind), for its icon;
-// concern is the admin sidebar group that kind sits under, for its tile's
-// hue (CONCERN_HUES), and a kind outside that sidebar takes its own hue.
+// kind is the resource kind a preset is about (resourceKind), for its icon
+// and its tile's hue.
 // can: (resource, operation) => bool; openSteps: keys of the setup steps
 // (band.js) still open for this person; canOpenApp: (url) => bool.
 
@@ -24,7 +23,6 @@ export const ASK_PRESETS = [
   {
     key: 'whatCanIDo',
     kind: 'system:agent',
-    concern: 'ai',
     group: 'around',
     tools: ['system_skill_lookup'],
   },
@@ -83,7 +81,6 @@ export const ASK_PRESETS = [
   {
     key: 'chatbot',
     kind: 'system:chatbot',
-    concern: 'ai',
     group: 'build',
     can: [['system/', 'chatbot.create']],
     tools: ['system_agent_create', 'system_chatbot_create'],
@@ -91,7 +88,6 @@ export const ASK_PRESETS = [
   {
     key: 'automationFailed',
     kind: 'automation:session',
-    concern: 'automation',
     group: 'automate',
     can: AUTOMATE,
     tools: ['automation_taq_executions', 'automation_taq_execution_trace'],
@@ -99,7 +95,6 @@ export const ASK_PRESETS = [
   {
     key: 'setupEmail',
     kind: 'console:email',
-    concern: 'interface',
     group: 'setup',
     step: 'email',
     tools: ['system_email_server_lookup', 'system_skill_lookup'],
@@ -107,7 +102,6 @@ export const ASK_PRESETS = [
   {
     key: 'signupWho',
     kind: 'system:user',
-    concern: 'access',
     group: 'setup',
     step: 'signup',
     tools: ['system_signup_lookup', 'system_signup_update'],
@@ -115,7 +109,6 @@ export const ASK_PRESETS = [
   {
     key: 'addColleague',
     kind: 'system:user',
-    concern: 'access',
     group: 'setup',
     can: [['system/', 'user.create']],
     tools: ['system_user_create', 'system_role_member_add'],
@@ -136,9 +129,8 @@ export function pickSuggestions(presets, rank, count = 3) {
   return [...presets].sort((a, b) => rank(a.key) - rank(b.key)).slice(0, count)
 }
 
-// The tile hue of a preset: its concern's, else its kind's own.
-export const presetHue = (p, { concernHues, kindOf }) =>
-  p.concern ? concernHues[p.concern] : kindOf(p.kind)?.hue
+// The tile hue of a preset: its kind's.
+export const presetHue = (p, { kindOf }) => kindOf(p.kind)?.hue
 
 // Suggestions from what waits on the person, most pressing first: the most
 // urgent request by its reference, what waits for their approval, and what is

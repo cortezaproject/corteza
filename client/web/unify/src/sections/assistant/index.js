@@ -1,7 +1,7 @@
 // Assistant section — the person's conversations with the assistant at
 // /assistant: the list in the sidebar, the chat beside it. The same
 // conversations as the drawer's.
-import { CONCERN_HUES } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 import AssistantSidebar from './sidebar/AssistantSidebar.vue'
 
 export default {
@@ -9,7 +9,7 @@ export default {
   // Registry application gating entry; it also decides whether the drawer and
   // Home's Ask exist (access.js). See sections.intent.md.
   app: 'assistant/',
-  hue: CONCERN_HUES.ai,
+  hue: resourceKind('system:ai-conversation').hue,
   routes: [
     {
       path: '/assistant',

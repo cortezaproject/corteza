@@ -2,15 +2,15 @@
 // app 1:1 (just prefixed), and route names are namespaced under `agentic.*`
 // to avoid collisions with other sections.
 import AgenticSidebar from './sidebar/AgenticSidebar.vue'
-import { CONCERN_HUES } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 
 export default {
   id: 'agentic',
   // Registry application gating entry to this section: the user must hold
   // `access` on it. See sections.intent.md.
   app: 'agentic/',
-  // The colour key's hue for AI: its drawer's rows and its screens' header tiles.
-  hue: CONCERN_HUES.ai,
+  // The hue of the kind it holds: its drawer's rows and its screens' header tiles.
+  hue: resourceKind('system:agent').hue,
   routes: [
     {
       path: '/agentic',

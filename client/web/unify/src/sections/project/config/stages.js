@@ -19,11 +19,11 @@ const section = (key, icon, hue, group) => ({
 // placeholder. Set by hand.
 const unbuilt = s => ({ ...s, unbuilt: true })
 
-// A section holding one kind of resource, in that kind's icon and hue; a
-// heading over it gives it the heading's hue instead.
+// A section holding one kind of resource, in that kind's icon and hue
+// (resourceKinds), under any heading.
 const kindSection = (key, type, group) => {
   const { icon, hue } = resourceKind(type)
-  return section(key, icon.replace(/^pi /, ''), hue, group)
+  return { ...section(key, icon.replace(/^pi /, ''), hue, group), kind: type }
 }
 
 const sub = (section, key, icon) => ({
@@ -47,15 +47,15 @@ const navLabel = (s, type) => ({
   ...(type ? { navIcon: resourceKind(type).icon } : {}),
 })
 
-// A stage heading and the concern it is about; every section under it is
-// drawn in that concern's hue, the colour key's (CONCERN_HUES).
+// A stage heading and the concern it is about; a section under it that holds
+// no kind of resource is drawn in that concern's hue (CONCERN_HUES).
 const heading = (key, concern) => ({ key, labelKey: `project.console.groups.${key}`, concern })
 
 // A stage's steps under its headings, from [heading key, sections] pairs.
 const headed = (groups, lists) =>
   lists.flatMap(([key, sections]) => {
     const hue = CONCERN_HUES[groups.find(g => g.key === key).concern]
-    return sections.map(s => ({ ...s, group: key, hue }))
+    return sections.map(s => ({ ...s, group: key, hue: s.kind ? s.hue : hue }))
   })
 
 const SETUP_GROUPS = [
@@ -138,15 +138,15 @@ export const QUEUES = {
 const category = (key, icon, hue) => withSubs(section(key, icon, hue, 'categories'), QUEUES[key])
 
 const MANAGE_SECTIONS = [
-  deskView('my', 'pi-inbox', 'slate'),
+  deskView('my', 'pi-star', 'slate'),
   deskView('watching', 'pi-eye', 'teal'),
   // What awaits triage is a state, so its count is in the view's hue.
   { ...deskView('triage', 'pi-sparkles', 'purple'), countTone: 'purple' },
   deskView('nearBreach', 'pi-stopwatch', 'amber'),
   deskView('major', 'pi-megaphone', 'red'),
-  deskView('board', 'pi-objects-column', 'blue'),
+  deskView('board', 'pi-clone', 'blue'),
   // Shown to whoever may change the desk settings.
-  { ...deskView('overview', 'pi-gauge', 'teal'), deskOnly: true, settingsOnly: true },
+  { ...deskView('overview', 'pi-chart-pie', 'teal'), deskOnly: true, settingsOnly: true },
   // Gate requests are signed, not tested, so they are worked only in the
   // Service Desk; the project's roles still say who reads them.
   { ...category('approvals', 'pi-check-circle', 'green'), deskOnly: true },
@@ -157,7 +157,7 @@ const MANAGE_SECTIONS = [
   category('reviews', 'pi-refresh', 'orange'),
   category('backlog', 'pi-list', 'amber'),
   { ...deskView('deskSettings', 'pi-cog', 'slate', 'settings'), deskOnly: true },
-  section('eventLog', 'pi-history', 'slate', 'log'),
+  kindSection('eventLog', 'console:action-log', 'log'),
 ]
 
 // A queue's key as a request stores it: 'firstLine' is 'first_line'.
@@ -180,13 +180,13 @@ export const STAGES = [
     nav: 'steps',
     groups: SETUP_GROUPS,
     sections: headed(SETUP_GROUPS, [
-      ['overview', [section('summary', 'pi-clipboard')]],
+      ['overview', [kindSection('summary', 'system:project')]],
       [
         'access',
         [
-          section('members', 'pi-id-card'),
-          section('gates', 'pi-check-circle'),
-          section('auth', 'pi-key'),
+          section('members', 'pi-address-book'),
+          kindSection('gates', 'console:gate'),
+          kindSection('auth', 'system:auth'),
           section('encryption', 'pi-lock'),
         ],
       ],
@@ -194,12 +194,18 @@ export const STAGES = [
       [
         'providers',
         [
-          section('infraProviders', 'pi-server'),
-          section('cdn', 'pi-globe'),
+          kindSection('infraProviders', 'console:infra-provider'),
+          kindSection('cdn', 'system:project-cdn'),
           kindSection('connections', 'system:connection'),
         ],
       ],
-      ['housekeeping', [section('labels', 'pi-tag'), section('history', 'pi-history')]],
+      [
+        'housekeeping',
+        [
+          kindSection('labels', 'system:label-definition'),
+          kindSection('history', 'console:mcp-history'),
+        ],
+      ],
     ]),
   },
   {
@@ -242,7 +248,7 @@ export const STAGES = [
         'access',
         [
           kindSection('roles', 'system:role'),
-          section('permissions', 'pi-lock'),
+          kindSection('permissions', 'console:permissions'),
           kindSection('users', 'system:user'),
           kindSection('userGroups', 'system:user-group'),
           kindSection('clients', 'system:auth-client'),
@@ -254,11 +260,11 @@ export const STAGES = [
           navLabel(kindSection('pages', 'compose:page'), 'compose:namespace'),
           kindSection('customApp', 'system:application'),
           kindSection('chatbots', 'system:chatbot'),
-          section('externalForms', 'pi-list'),
-          section('pwa', 'pi-mobile'),
+          kindSection('externalForms', 'system:project-external-form'),
+          kindSection('pwa', 'system:project-pwa'),
         ],
       ],
-      ['guides', [unbuilt(section('guide', 'pi-book'))]],
+      ['guides', [unbuilt(section('guide', 'pi-question-circle'))]],
     ]),
   },
   {
@@ -338,10 +344,10 @@ export const PUBLISH = {
 export const CHANGELOG = {
   key: 'changelog',
   labelKey: 'project.console.changelog',
-  icon: 'pi pi-history',
+  icon: 'pi pi-calendar-clock',
   hue: 'slate',
   nav: 'steps',
-  sections: [section('changelog', 'pi-history', 'slate')],
+  sections: [section('changelog', 'pi-calendar-clock', 'slate')],
 }
 
 // The Service Desk: Manage's sidebar over the live requests of every project

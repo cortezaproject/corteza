@@ -11,7 +11,7 @@
 </template>
 
 <script setup>
-import { CONCERN_HUES, components, resourceKind, useAutomationStore } from '@planetcrust/human-vue'
+import { components, resourceKind, useAutomationStore } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -38,12 +38,12 @@ const groups = computed(() =>
         key: 'all',
         label: t('navigation.all.taqs'),
         icon: kind.icon,
-        hue: CONCERN_HUES.automation,
+        hue: kind.hue,
         to: { name: 'taq' },
       },
     ],
     heading: t('navigation.taqs'),
-    hue: CONCERN_HUES.automation,
+    hue: kind.hue,
     items: automationStore.list.map(a =>
       itemRow({
         key: a.automationID,

@@ -1,116 +1,125 @@
-import { CONCERN_HUES, resourceKind } from '@planetcrust/human-vue'
-import { adminNav, routeHue } from '../../sidebar/adminNav'
+import { resourceKind } from '@planetcrust/human-vue'
 
 // The inventory the dashboard shows: one row per resource the stats endpoint
-// counts, in display order, with its kind's icon, where a click
-// lands and how its statuses stack. A resource the admin drawer does not list
-// names the concern its icon is coloured by. Status keys not listed here are still shown, after the listed ones.
+// counts, in display order, with its kind (icon and hue), where a click
+// lands and how its statuses stack. Status keys not listed here are still shown, after the listed ones.
 export const RESOURCES = [
   {
     key: 'users',
+    kind: 'system:user',
     icon: resourceKind('system:user').icon,
     route: { name: 'system.users' },
     statuses: ['active', 'suspended', 'deleted'],
   },
   {
     key: 'roles',
+    kind: 'system:role',
     icon: resourceKind('system:role').icon,
     route: { name: 'system.roles' },
     statuses: ['active', 'archived', 'deleted'],
   },
   {
     key: 'userGroups',
+    kind: 'system:user-group',
     icon: resourceKind('system:user-group').icon,
     route: { name: 'system.userGroups' },
     statuses: ['active', 'archived', 'deleted'],
   },
   {
     key: 'projects',
+    kind: 'system:project',
     icon: resourceKind('system:project').icon,
     route: { name: 'project.list' },
     statuses: ['active', 'published', 'draft', 'suspended', 'archived', 'deprecated', 'deleted'],
   },
   {
     key: 'namespaces',
-    concern: 'data',
+    kind: 'compose:namespace',
     icon: resourceKind('compose:namespace').icon,
     route: { name: 'namespace.list' },
     statuses: ['active', 'disabled', 'deleted'],
   },
   {
     key: 'modules',
-    concern: 'data',
+    kind: 'compose:module',
     icon: resourceKind('compose:module').icon,
     route: { name: 'namespace.list' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'workflows',
+    kind: 'automation:workflow',
     icon: resourceKind('automation:workflow').icon,
     route: { name: 'automation.workflows' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'taqs',
+    kind: 'automation:ng-automation',
     icon: resourceKind('automation:ng-automation').icon,
     route: { name: 'automation.taq' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'agents',
-    concern: 'ai',
+    kind: 'system:agent',
     icon: resourceKind('system:agent').icon,
     route: { name: 'agentic' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'chatbots',
-    concern: 'ai',
+    kind: 'system:chatbot',
     icon: resourceKind('system:chatbot').icon,
     route: { name: 'chatbot' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'llmProviders',
+    kind: 'system:llm-provider',
     icon: resourceKind('system:llm-provider').icon,
     route: { name: 'system.llmProviders' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'connections',
+    kind: 'system:connection',
     icon: resourceKind('system:connection').icon,
     route: { name: 'system.connections' },
     statuses: ['active', 'draft', 'deleted'],
   },
   {
     key: 'dataSources',
+    kind: 'system:dal-connection',
     icon: resourceKind('system:dal-connection').icon,
     route: { name: 'system.dataSources' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'templates',
+    kind: 'system:template',
     icon: resourceKind('system:template').icon,
     route: { name: 'system.templates' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'applications',
+    kind: 'system:application',
     icon: resourceKind('system:application').icon,
     route: { name: 'system.applications' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'authClients',
+    kind: 'system:auth-client',
     icon: resourceKind('system:auth-client').icon,
     route: { name: 'system.authClients' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
 ]
 
-// The hue a tile's icon is drawn in: its drawer entry's, else its concern's;
-// gray for one with neither, the way the drawer draws what spans every concern.
-export const tileHue = r => routeHue(adminNav, r.route.name) || CONCERN_HUES[r.concern] || 'gray'
+// The hue a tile's icon is drawn in: its kind's, as everywhere else.
+export const tileHue = r => resourceKind(r.kind)?.hue || 'gray'
 
 // Statuses that mean "in use": the number a tile leads with.
 export const LIVE_STATUSES = ['active', 'enabled', 'published']

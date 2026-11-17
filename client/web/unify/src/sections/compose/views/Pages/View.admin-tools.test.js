@@ -27,7 +27,8 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
 vi.mock('@planetcrust/human-vue', async () => ({
   ...(await vi.importActual('@planetcrust/human-vue/src/utils/pageIcons')),
-  CONCERN_HUES: (await vi.importActual('@planetcrust/human-vue/src/utils/hues')).CONCERN_HUES,
+  resourceKind: (await vi.importActual('@planetcrust/human-vue/src/utils/resourceKinds'))
+    .resourceKind,
   usePageStore: () => pageStore,
   usePageLayoutStore: () => pageLayoutStore,
   usePresence: () => {},

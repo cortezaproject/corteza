@@ -11,7 +11,7 @@
 </template>
 
 <script setup>
-import { CONCERN_HUES, components, useAgentStore } from '@planetcrust/human-vue'
+import { components, resourceKind, useAgentStore } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -30,18 +30,21 @@ onMounted(() => {
   }
 })
 
+const kind = resourceKind('system:agent')
+
 const groups = computed(() =>
   itemNavGroups({
     screens: [
       {
         key: 'all',
         label: t('navigation.all.agents'),
-        icon: 'pi pi-list',
+        icon: kind.icon,
+        hue: kind.hue,
         to: { name: 'agentic' },
       },
     ],
     heading: t('navigation.agents'),
-    hue: CONCERN_HUES.ai,
+    hue: kind.hue,
     items: agentStore.list.map(a =>
       itemRow({
         key: a.agentID,
