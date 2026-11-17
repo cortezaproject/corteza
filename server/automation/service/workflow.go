@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"reflect"
 	"strconv"
-	"strings"
 	"sync"
 
 	"github.com/crusttech/human/server/automation/types"
@@ -929,46 +928,7 @@ func triggerFailure(wf *types.Workflow, t *types.Trigger, err error) error {
 		}
 	}
 
-	return errors.Restate(err, "workflow %q failed%s%s: %s", name, at, triggerMoment(t.EventType, t.ResourceType), reason.Error())
-}
-
-// triggerMoment describes when a before or after trigger fires, as in
-// " before a record was created"; empty for other triggers
-func triggerMoment(eventType, resourceType string) string {
-	var when, verb string
-
-	switch {
-	case strings.HasPrefix(eventType, "before"):
-		when, verb = "before", eventType[len("before"):]
-	case strings.HasPrefix(eventType, "after"):
-		when, verb = "after", eventType[len("after"):]
-	default:
-		return ""
-	}
-
-	done, ok := map[string]string{
-		"Create":   "created",
-		"Update":   "updated",
-		"Delete":   "deleted",
-		"Undelete": "restored",
-		"Organize": "reordered",
-	}[verb]
-	if !ok {
-		return ""
-	}
-
-	noun := resourceType
-	if i := strings.LastIndex(noun, ":"); i >= 0 {
-		noun = noun[i+1:]
-	}
-	noun = strings.ReplaceAll(noun, "-", " ")
-
-	article := "a"
-	if noun != "" && strings.ContainsRune("aeiou", rune(noun[0])) {
-		article = "an"
-	}
-
-	return fmt.Sprintf(" %s %s %s was %s", when, article, noun, done)
+	return errors.Restate(err, "workflow %q failed%s%s: %s", name, at, eventbus.Moment(t.EventType, t.ResourceType), reason.Error())
 }
 
 // handleToID resolves a handle to a workflow of the given project, or to one

@@ -1408,7 +1408,7 @@ func taqTriggerFailure(a *types.NgAutomation, t *types.NgAutomationTrigger, err 
 		}
 	}
 
-	return errors.Restate(err, "TAQ %q failed%s%s: %s", name, at, triggerMoment(t.EventType, t.ResourceType), reason.Error())
+	return errors.Restate(err, "TAQ %q failed%s%s: %s", name, at, eventbus.Moment(t.EventType, t.ResourceType), reason.Error())
 }
 
 // NgRunError is the error a TAQ run that waited for its end failed with, or
