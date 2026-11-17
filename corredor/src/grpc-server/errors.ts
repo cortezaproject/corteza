@@ -62,6 +62,12 @@ export function HandleException(
   // does with a result
   logs.forEach(l => grpcErr.metadata.add('log', l))
 
+  // the class of what was thrown (Error, TypeError, ...); absent for a thrown
+  // string or a rejected API error
+  if (typeof name === 'string' && name !== '') {
+    grpcErr.metadata.set('error-name', name)
+  }
+
   if (code !== grpc.status.ABORTED) {
     // Capture exception with sentry
     // but only for non-aborted codes

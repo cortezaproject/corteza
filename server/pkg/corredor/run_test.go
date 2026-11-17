@@ -27,6 +27,7 @@ type fakeScripts struct {
 	err    error
 	logs   []string
 	stack  []string
+	class  string
 }
 
 func (f fakeScripts) Exec(_ context.Context, _ *ExecRequest, opts ...grpc.CallOption) (*ExecResponse, error) {
@@ -35,6 +36,9 @@ func (f fakeScripts) Exec(_ context.Context, _ *ExecRequest, opts ...grpc.CallOp
 			md := metadata.MD{}
 			md.Append("log", f.logs...)
 			md.Append("stack", f.stack...)
+			if f.class != "" {
+				md.Append("error-name", f.class)
+			}
 			*t.TrailerAddr = md
 		}
 	}

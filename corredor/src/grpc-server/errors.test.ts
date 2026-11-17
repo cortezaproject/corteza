@@ -80,6 +80,21 @@ describe('grpc exception handling', () => {
     expect(err.metadata.get('stack')).to.not.be.empty
   })
 
+  it('sends the class of a thrown error', async () => {
+    expect(
+      (await statusOf(new Error('Name is required'))).metadata.get('error-name'),
+    ).to.deep.equal(['Error'])
+    expect(
+      (await statusOf(new TypeError('x is undefined'))).metadata.get('error-name'),
+    ).to.deep.equal(['TypeError'])
+  })
+
+  it('sends no class for a thrown string or a rejected API error', async () => {
+    expect((await statusOf('bad input')).metadata.get('error-name')).to.be.empty
+    expect((await statusOf({ message: 'invalid ID', meta: {} })).metadata.get('error-name')).to.be
+      .empty
+  })
+
   it('sends what an aborting script logged', async () => {
     const err = await statusOf(new Error('Aborted'), grpc.status.ABORTED, ['INFO refusing'])
     expect(err.code).to.equal(grpc.status.ABORTED)

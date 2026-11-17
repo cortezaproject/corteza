@@ -156,6 +156,33 @@ var (
 	ScriptExecAborted = errors.Plain(errors.KindAutomation, "aborted")
 )
 
+// thrownClassMetaKey holds the class of what a failed script threw, as
+// Corredor reports it: "Error", "TypeError", ... or empty
+type thrownClassMetaKey struct{}
+
+// scriptTriggerFailure names the script and the event a triggered run failed
+// on, so the error reads on its own where the event was raised; an abort and
+// a plain Error the script threw are shown as the script wrote them
+func scriptTriggerFailure(script *ServerScript, ev ScriptArgs, err error) error {
+	if err == nil || errors.Is(err, ScriptExecAborted) {
+		return err
+	}
+
+	var e *errors.Error
+	if errors.As(err, &e) {
+		if class, _ := e.MetaValue(thrownClassMetaKey{}); class == "Error" {
+			return err
+		}
+	}
+
+	name := script.Label
+	if name == "" {
+		name = script.Name
+	}
+
+	return errors.Restate(err, "script %q failed%s: %s", name, eventbus.Moment(ev.EventType(), ev.ResourceType()), err.Error())
+}
+
 const (
 	permOpExec string = "exec"
 )
@@ -736,7 +763,7 @@ func (svc *service) registerTriggers(script *ServerScript) []uintptr {
 			// Is this compatible event?
 			if ce, ok := ev.(ScriptArgs); ok {
 				// Can only work with human compatible events
-				return svc.exec(ctx, script.Name, runAs, ce)
+				return scriptTriggerFailure(script, ce, svc.exec(ctx, script.Name, runAs, ce))
 			}
 
 			return nil
@@ -976,6 +1003,7 @@ func (svc service) exec(ctx context.Context, script string, runAs string, args S
 				// This is always a hard error
 				return errors.Automation("%s", msg).Apply(
 					errors.Meta("script", script),
+					errors.Meta(thrownClassMetaKey{}, strings.Join(trailer.Get("error-name"), "")),
 					errors.AddNodeStack(trailer.Get("stack")),
 				)
 
