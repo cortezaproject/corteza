@@ -1,0 +1,147 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strconv"
+
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/mention"
+	"github.com/crusttech/human/server/pkg/weburl"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+	"go.uber.org/zap"
+)
+
+// chatEveryoneTold in a message's Meta.Mentioned: its @room has told
+// everyone in the room.
+const chatEveryoneTold = "0"
+
+// chatMentions are the people a message's body newly mentions: the room's
+// people it names, or all of them for @room while room mentions are on, less
+// its author and whoever it has told already.
+func (svc *chat) chatMentions(m *types.ChatMessage, people types.ChatMemberSet) (fresh []uint64, everyone bool) {
+	told := m.Meta.Mentioned
+	if slices.Contains(told, chatEveryoneTold) {
+		return nil, false
+	}
+
+	named := mention.UserIDs(m.Body)
+	if mention.Everyone(m.Body) && (svc.settings == nil || !svc.settings.Messaging.RoomMentionsDisabled) {
+		everyone = true
+		named = chatUserIDs(people)
+	}
+	for _, id := range named {
+		key := strconv.FormatUint(id, 10)
+		if id == m.CreatedBy || people.FindByUserID(id) == nil || slices.Contains(told, key) || slices.Contains(fresh, id) {
+			continue
+		}
+		fresh = append(fresh, id)
+	}
+	return
+}
+
+// noteMentioned records in m who it has told: everyone at once for @room.
+func noteMentioned(m *types.ChatMessage, fresh []uint64, everyone bool) {
+	if everyone {
+		m.Meta.Mentioned = []string{chatEveryoneTold}
+		return
+	}
+	for _, id := range fresh {
+		m.Meta.Mentioned = append(m.Meta.Mentioned, strconv.FormatUint(id, 10))
+	}
+}
+
+// tellMentioned rings the bell of each person m newly mentions, and queues
+// the mention email while mention emails are on. The bell is the room's to
+// give, so it is written here rather than through the notification service,
+// which lets people notify only those they may assign.
+func (svc *chat) tellMentioned(ctx context.Context, r *types.ChatRoom, m *types.ChatMessage, to []uint64, everyone bool) {
+	if len(to) == 0 || r == nil || m == nil {
+		return
+	}
+
+	names, err := monitoringActorNames(ctx, svc.store, map[uint64]bool{m.CreatedBy: true})
+	if err != nil {
+		svc.logMentionNotice(m, err)
+		return
+	}
+	author := names[strconv.FormatUint(m.CreatedBy, 10)]
+	if author == "" {
+		author = "Someone"
+	}
+
+	place := "a private conversation"
+	if r.Kind != types.ChatRoomKindDirect {
+		place = r.Name
+	}
+	title := fmt.Sprintf("%s mentioned you in %s", author, place)
+	if everyone {
+		title = fmt.Sprintf("%s mentioned everyone in %s", author, place)
+	}
+	excerpt := excerptOf(mention.PlainText(m.Body))
+	emailed := svc.settings == nil || !svc.settings.Notification.MentionEmailsDisabled
+
+	for _, id := range to {
+		n := &types.Notification{
+			ID:        nextID(),
+			TenantID:  r.TenantID,
+			Kind:      types.NotificationKindSimple,
+			Recipient: id,
+			CreatedBy: m.CreatedBy,
+			CreatedAt: *now(),
+			Config: types.NotificationConfig{
+				Simple: types.SimpleNotificationConfig{
+					Title:       title,
+					Description: excerpt,
+					Link:        weburl.MessagingRoom(r.ID),
+				},
+				Chat: types.ChatNotificationConfig{RoomID: r.ID, MessageID: m.ID, Seq: m.Seq},
+			},
+		}
+		if emailed {
+			due := MentionEmailDue(n.CreatedAt)
+			n.EmailDueAt = &due
+		}
+		if err := store.CreateNotification(ctx, svc.store, n); err != nil {
+			svc.logMentionNotice(m, err)
+			continue
+		}
+		svc.send("notification", n, id)
+	}
+}
+
+// clearMentions marks me's unread bells for messages in a room up to seq as
+// read, on all of their screens.
+func (svc *chat) clearMentions(ctx context.Context, me, roomID uint64, seq int) error {
+	set, _, err := store.SearchNotifications(ctx, svc.store, types.NotificationFilter{
+		Recipient: me,
+		Kind:      []types.NotificationKind{types.NotificationKindSimple},
+		Read:      filter.StateExcluded,
+		Check: func(n *types.Notification) (bool, error) {
+			return n.Config.Chat.RoomID == roomID && n.Config.Chat.Seq <= seq, nil
+		},
+	})
+	if err != nil {
+		return err
+	}
+	for _, n := range set {
+		at := *now()
+		n.ReadAt, n.UpdatedAt = &at, &at
+		if err = store.UpdateNotification(ctx, svc.store, n); err != nil {
+			return err
+		}
+		svc.send("notification.read", n, me)
+	}
+	return nil
+}
+
+// logMentionNotice notes a bell that could not be rung; the message itself
+// stands.
+func (svc *chat) logMentionNotice(m *types.ChatMessage, err error) {
+	if DefaultLogger != nil {
+		DefaultLogger.Named("chat").Warn("could not tell a mention",
+			zap.Uint64("roomID", m.RoomID), zap.Uint64("messageID", m.ID), zap.Error(err))
+	}
+}

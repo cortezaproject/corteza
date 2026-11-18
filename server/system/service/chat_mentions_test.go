@@ -1,0 +1,235 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/weburl"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+)
+
+const roomMention = `<span data-type="mention" data-id="0" data-label="room">@room</span>`
+
+// chatBells are the chat bells a person has for a room, oldest first.
+func chatBells(t *testing.T, svc *chat, who, roomID uint64) types.NotificationSet {
+	t.Helper()
+	set, _, err := store.SearchNotifications(context.Background(), svc.store, types.NotificationFilter{
+		Recipient: who,
+		Deleted:   filter.StateInclusive,
+		Read:      filter.StateInclusive,
+		Check: func(n *types.Notification) (bool, error) {
+			return n.Config.Chat.RoomID == roomID, nil
+		},
+	})
+	require.NoError(t, err)
+	slices.SortFunc(set, func(a, b *types.Notification) int { return a.CreatedAt.Compare(b.CreatedAt) })
+	return set
+}
+
+// dropChatBells removes every chat bell once a test is done: the in-memory
+// store is shared, and the mention email tests count what is pending.
+func dropChatBells(t *testing.T, svc *chat) {
+	t.Cleanup(func() {
+		set, _, err := store.SearchNotifications(context.Background(), svc.store, types.NotificationFilter{
+			Deleted: filter.StateInclusive,
+			Read:    filter.StateInclusive,
+			Check:   func(n *types.Notification) (bool, error) { return n.Config.Chat.RoomID != 0, nil },
+		})
+		require.NoError(t, err)
+		for _, n := range set {
+			require.NoError(t, store.DeleteNotification(context.Background(), svc.store, n))
+		}
+	})
+}
+
+// heardBy is whether a websocket event of kind went to who.
+func (w *chatWire) heardBy(kind string, who uint64) bool {
+	for _, h := range w.heard {
+		if h.kind == kind && slices.Contains(h.userIDs, who) {
+			return true
+		}
+	}
+	return false
+}
+
+// TL;DR: a mention tells the room's people it names, once, and nobody else.
+// Example: Ana mentions Bor, herself and Cene, who is not in the room; Bor's
+// bell rings, Ana's and Cene's do not, and nothing reaches Cene's screen.
+func TestChat_AMentionOfSomeoneOutsideTheRoomTellsNobody(t *testing.T) {
+	svc, _, wire, as, ana, bor, cene, _ := newChatTest(t)
+	dropChatBells(t, svc)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	require.NoError(t, err)
+	msg, err := svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" "+mentionOf(ana)+" "+mentionOf(cene)+" have a look</p>")
+	require.NoError(t, err)
+
+	require.Empty(t, chatBells(t, svc, cene, room.ID))
+	require.False(t, wire.heardBy("notification", cene))
+	require.Empty(t, chatBells(t, svc, ana, room.ID))
+
+	bells := chatBells(t, svc, bor, room.ID)
+	require.Len(t, bells, 1)
+	b := bells[0]
+	require.Equal(t, msg.ID, b.Config.Chat.MessageID)
+	require.Equal(t, msg.Seq, b.Config.Chat.Seq)
+	require.Contains(t, b.Config.Simple.Title, "mentioned you in Launch")
+	require.Contains(t, b.Config.Simple.Description, "have a look")
+	require.Equal(t, weburl.MessagingRoom(room.ID), b.Config.Simple.Link)
+	require.True(t, strings.HasSuffix(b.Config.Simple.Link, fmt.Sprintf("/messaging/%d", room.ID)))
+	require.Nil(t, b.ReadAt)
+	require.True(t, wire.heardBy("notification", bor))
+
+	require.Equal(t, []string{fmt.Sprint(bor)}, msg.Meta.Mentioned)
+
+	t.Run("in a private conversation the bell names no room", func(t *testing.T) {
+		dm, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
+		require.NoError(t, err)
+		_, err = svc.Post(as(ana), dm.ID, "<p>"+mentionOf(bor)+" quick one</p>")
+		require.NoError(t, err)
+		bells := chatBells(t, svc, bor, dm.ID)
+		require.Len(t, bells, 1)
+		require.Contains(t, bells[0].Config.Simple.Title, "mentioned you in a private conversation")
+	})
+}
+
+// TL;DR: an edit tells the people it newly mentions and nobody twice; a
+// delete leaves the bells it rang.
+// Example: Ana mentions Bor, then edits in Cene; Cene is told, Bor is not
+// told again. Ana deletes the message; both bells are still there.
+func TestChat_AnEditTellsOnlyTheNewlyMentioned(t *testing.T) {
+	svc, _, _, as, ana, bor, cene, _ := newChatTest(t)
+	dropChatBells(t, svc)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor, cene}, "", "")
+	require.NoError(t, err)
+	msg, err := svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" look</p>")
+	require.NoError(t, err)
+	require.Len(t, chatBells(t, svc, bor, room.ID), 1)
+	require.Empty(t, chatBells(t, svc, cene, room.ID))
+
+	edited, err := svc.Edit(as(ana), room.ID, msg.ID, "<p>"+mentionOf(bor)+" and "+mentionOf(cene)+" look</p>")
+	require.NoError(t, err)
+	require.Len(t, chatBells(t, svc, bor, room.ID), 1)
+	require.Len(t, chatBells(t, svc, cene, room.ID), 1)
+	require.ElementsMatch(t, []string{fmt.Sprint(bor), fmt.Sprint(cene)}, edited.Meta.Mentioned)
+
+	// taking a mention out and putting it back tells nobody again
+	_, err = svc.Edit(as(ana), room.ID, msg.ID, "<p>look</p>")
+	require.NoError(t, err)
+	_, err = svc.Edit(as(ana), room.ID, msg.ID, "<p>"+mentionOf(cene)+" look again</p>")
+	require.NoError(t, err)
+	require.Len(t, chatBells(t, svc, cene, room.ID), 1)
+
+	_, err = svc.Delete(as(ana), room.ID, msg.ID)
+	require.NoError(t, err)
+	for _, who := range []uint64{bor, cene} {
+		bells := chatBells(t, svc, who, room.ID)
+		require.Len(t, bells, 1)
+		require.Nil(t, bells[0].DeletedAt)
+	}
+}
+
+// TL;DR: reading a room past a message clears the bells it rang for the
+// reader, on every screen, and only those.
+// Example: Bor is mentioned in two messages in Launch and one elsewhere;
+// reading up to the first clears one bell; reading the rest clears the
+// second; the other room's bell stays.
+func TestChat_ReadingTheRoomClearsItsBells(t *testing.T) {
+	svc, _, wire, as, ana, bor, cene, _ := newChatTest(t)
+	dropChatBells(t, svc)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	require.NoError(t, err)
+	other, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Other", []uint64{bor}, "", "")
+	require.NoError(t, err)
+
+	first, err := svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" one</p>")
+	require.NoError(t, err)
+	_, err = svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" two</p>")
+	require.NoError(t, err)
+	_, err = svc.Post(as(ana), other.ID, "<p>"+mentionOf(bor)+" elsewhere</p>")
+	require.NoError(t, err)
+
+	_, err = svc.MarkRead(as(bor), room.ID, first.Seq)
+	require.NoError(t, err)
+	bells := chatBells(t, svc, bor, room.ID)
+	require.Len(t, bells, 2)
+	require.NotNil(t, bells[0].ReadAt)
+	require.Nil(t, bells[1].ReadAt)
+	require.True(t, wire.heardBy("notification.read", bor))
+
+	_, err = svc.MarkRead(as(bor), room.ID, 1<<30)
+	require.NoError(t, err)
+	for _, b := range chatBells(t, svc, bor, room.ID) {
+		require.NotNil(t, b.ReadAt)
+	}
+	require.Nil(t, chatBells(t, svc, bor, other.ID)[0].ReadAt)
+
+	// someone outside the room cannot read it, so clears nothing
+	_, err = svc.MarkRead(as(cene), other.ID, 1<<30)
+	require.Error(t, err)
+	require.Nil(t, chatBells(t, svc, bor, other.ID)[0].ReadAt)
+}
+
+// TL;DR: @room tells everyone in the room but its author while the setting
+// allows it, and nobody once it is switched off.
+// Example: Ana writes "@room go/no-go at 3"; Bor and Cene are told. With
+// room mentions off, the same message tells nobody.
+func TestChat_RoomMentionTellsEveryoneWhileAllowed(t *testing.T) {
+	svc, _, _, as, ana, bor, cene, _ := newChatTest(t)
+	dropChatBells(t, svc)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor, cene}, "", "")
+	require.NoError(t, err)
+	_, err = svc.Post(as(ana), room.ID, "<p>"+roomMention+" "+mentionOf(bor)+" go/no-go at 3</p>")
+	require.NoError(t, err)
+	for _, who := range []uint64{bor, cene} {
+		bells := chatBells(t, svc, who, room.ID)
+		require.Len(t, bells, 1, "told once, however often named")
+		require.Contains(t, bells[0].Config.Simple.Title, "mentioned everyone in Launch")
+	}
+	require.Empty(t, chatBells(t, svc, ana, room.ID))
+
+	svc.settings.Messaging.RoomMentionsDisabled = true
+	quiet, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Quiet", []uint64{bor, cene}, "", "")
+	require.NoError(t, err)
+	_, err = svc.Post(as(ana), quiet.ID, "<p>"+roomMention+" anyone?</p>")
+	require.NoError(t, err)
+	require.Empty(t, chatBells(t, svc, bor, quiet.ID))
+	require.Empty(t, chatBells(t, svc, cene, quiet.ID))
+}
+
+// TL;DR: a mention's email is queued only while mention emails are on, and
+// the log of what happened never holds what was said.
+// Example: with emails on, Bor's bell has an email due; with them off, it
+// has none. "salary" never appears in the action log.
+func TestChat_MentionEmailFollowsTheSetting(t *testing.T) {
+	svc, log, _, as, ana, bor, _, _ := newChatTest(t)
+	dropChatBells(t, svc)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	require.NoError(t, err)
+	_, err = svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" salary review</p>")
+	require.NoError(t, err)
+	require.NotNil(t, chatBells(t, svc, bor, room.ID)[0].EmailDueAt)
+
+	svc.settings.Notification.MentionEmailsDisabled = true
+	_, err = svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" salary again</p>")
+	require.NoError(t, err)
+	require.Nil(t, chatBells(t, svc, bor, room.ID)[1].EmailDueAt)
+
+	for _, act := range log.actions {
+		raw, err := json.Marshal(act)
+		require.NoError(t, err)
+		require.NotContains(t, string(raw), "salary")
+	}
+}

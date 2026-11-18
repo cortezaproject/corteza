@@ -34,6 +34,13 @@ type (
 	NotificationConfig struct {
 		Simple SimpleNotificationConfig `json:"simple"`
 		Record RecordNotificationConfig `json:"record"`
+		Chat   ChatNotificationConfig   `json:"chat"`
+	}
+
+	ChatNotificationConfig struct {
+		RoomID    uint64 `json:"roomID,string,omitempty"`
+		MessageID uint64 `json:"messageID,string,omitempty"`
+		Seq       int    `json:"seq,omitempty"`
 	}
 
 	SimpleNotificationConfig struct {
@@ -149,6 +156,8 @@ func (r NotificationConfig) Clone() *NotificationConfig {
 
 	dup.Record = *r.Record.Clone()
 
+	dup.Chat = *r.Chat.Clone()
+
 	return &dup
 }
 
@@ -167,8 +176,41 @@ func (r NotificationConfig) Diff(cmp *NotificationConfig) []*revisions.Change {
 		out = append(out, c)
 	}
 
+	for _, c := range r.Chat.Diff(&cmp.Chat) {
+		c.Key = "chat." + c.Key
+		out = append(out, c)
+	}
+
 	return out
 }
+
+func (r ChatNotificationConfig) Clone() *ChatNotificationConfig {
+	dup := r
+	return &dup
+}
+
+func (r ChatNotificationConfig) Diff(cmp *ChatNotificationConfig) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ChatNotificationConfig{}
+	}
+	if r.RoomID != cmp.RoomID {
+		out = append(out, &revisions.Change{Key: "roomID", Old: []any{cmp.RoomID}, New: []any{r.RoomID}})
+	}
+
+	if r.MessageID != cmp.MessageID {
+		out = append(out, &revisions.Change{Key: "messageID", Old: []any{cmp.MessageID}, New: []any{r.MessageID}})
+	}
+
+	if r.Seq != cmp.Seq {
+		out = append(out, &revisions.Change{Key: "seq", Old: []any{cmp.Seq}, New: []any{r.Seq}})
+	}
+
+	return out
+}
+
+func (r *ChatNotificationConfig) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ChatNotificationConfig) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r SimpleNotificationConfig) Clone() *SimpleNotificationConfig {
 	dup := r

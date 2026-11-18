@@ -21,3 +21,10 @@ func TestPlainText(t *testing.T) {
 		PlainText(`<p>Hey <span data-type="mention">@Ana</span>, <b>look</b> &amp; see</p><p>second<br>line</p>`),
 	)
 }
+
+func TestEveryone(t *testing.T) {
+	require.True(t, Everyone(`<p><span data-type="mention" data-id="0">@room</span> hi</p>`))
+	require.False(t, Everyone(`<p><span data-type="mention" data-id="10">@ana</span> hi</p>`))
+	require.False(t, Everyone(`<p>data-id="0" is not a mention</p>`))
+	require.False(t, Everyone(`<span data-id="0">@room</span>`))
+}

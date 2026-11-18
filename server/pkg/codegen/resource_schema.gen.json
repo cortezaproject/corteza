@@ -276,6 +276,11 @@
   "edit": "bool",
   "pageID": "uint64",
   "commentID": "uint64"
+},
+  "chat": {
+  "roomID": "uint64",
+  "messageID": "uint64",
+  "seq": "int"
 }
 },
   "recipient": "uint64",

@@ -8,6 +8,14 @@ _notificationDefs: {
 			NotificationConfig: { name: "NotificationConfig", fields: [
 				{ name: "Simple", type: _notificationDefs.SimpleNotificationConfig, json: "simple" },
 				{ name: "Record", type: _notificationDefs.RecordNotificationConfig, json: "record" },
+				// The chat message a mention notification is about, or zero.
+				{ name: "Chat", type: _notificationDefs.ChatNotificationConfig, json: "chat" },
+			]}
+			ChatNotificationConfig: { name: "ChatNotificationConfig", fields: [
+				{ name: "RoomID", type: "uint64", json: "roomID,string,omitempty" },
+				{ name: "MessageID", type: "uint64", json: "messageID,string,omitempty" },
+				// The message's place in its room; reading up to it clears the bell.
+				{ name: "Seq", type: "int", json: "seq,omitempty" },
 			]}
 			SimpleNotificationConfig: { name: "SimpleNotificationConfig", fields: [
 				{ name: "Title", type: "string", json: "title" },

@@ -35,6 +35,17 @@ func UserIDs(content string) (ids []uint64) {
 	return
 }
 
+// Everyone is whether a rich-text value mentions everyone it reaches: the
+// mention of user 0, written @room.
+func Everyone(content string) bool {
+	for _, s := range span.FindAllString(content, -1) {
+		if m := spanID.FindStringSubmatch(s); m != nil && strings.TrimLeft(m[1], "0") == "" {
+			return true
+		}
+	}
+	return false
+}
+
 // PlainText is a rich-text value as one line of text.
 func PlainText(content string) string {
 	text := htmlTag.ReplaceAllString(blockTag.ReplaceAllString(content, " "), "")

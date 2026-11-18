@@ -39,6 +39,7 @@ var table = []struct {
 	{"role", Role(12), "/admin/system/roles/:roleID"},
 	{"application", Application(12), "/admin/system/applications/:applicationID"},
 	{"desk approval", DeskApproval(12, "a1"), "/desk/:section?"},
+	{"messaging room", MessagingRoom(12), "/messaging/:roomID?"},
 	{"admin email", AdminEmail(), "/admin/system/email"},
 	{"admin settings", AdminSettings(), "/admin/system/settings"},
 	{"custom application", CustomApplication(12), "/app/:applicationID"},
@@ -200,6 +201,7 @@ func TestBuildersReturnNothingWithoutAnIdentifier(t *testing.T) {
 		"stage without a stage":    ProjectStage(12, ""),
 		"approval without version": DeskApproval(0, "a1"),
 		"approval without an id":   DeskApproval(12, ""),
+		"room without an id":       MessagingRoom(0),
 	} {
 		if got != "" {
 			t.Errorf("%s built %q, want no link", name, got)

@@ -115,6 +115,9 @@ type (
 		Messaging struct {
 			// Turns messaging between people off for the whole instance
 			Disabled bool `kv:"disabled" json:"disabled"`
+
+			// Turns @room off: a mention of a whole room tells nobody
+			RoomMentionsDisabled bool `kv:"room-mentions-disabled" json:"roomMentionsDisabled"`
 		} `kv:"messaging" json:"messaging"`
 
 		SMTP struct {

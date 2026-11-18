@@ -40,7 +40,7 @@ var (
 			`<h2 style="color: {{ .System.PrimaryColor }}; text-align: center;">You were mentioned</h2>` +
 			`<p>{{ .Headline }}:</p>` +
 			`{{ if .Excerpt }}<blockquote style="margin: 16px 0; padding: 12px 16px; border-left: 3px solid {{ .System.PrimaryColor }}; background: #F7F8FA;">{{ .Excerpt }}</blockquote>{{ end }}` +
-			`{{ if .URL }}<p style="text-align: center; margin: 28px 0;"><a href="{{ .URL }}" style="background: {{ .System.PrimaryColor }}; color: #FFFFFF; padding: 10px 22px; border-radius: 6px; text-decoration: none; display: inline-block;">Open the comment</a></p>{{ end }}` +
+			`{{ if .URL }}<p style="text-align: center; margin: 28px 0;"><a href="{{ .URL }}" style="background: {{ .System.PrimaryColor }}; color: #FFFFFF; padding: 10px 22px; border-radius: 6px; text-decoration: none; display: inline-block;">{{ or .Action "Open the comment" }}</a></p>{{ end }}` +
 			`<p style="font-size: 12px; color: #71717a;">You get this email because the notification was still unread. You can turn these emails off in your profile.</p>` +
 			`</div>`))
 )
@@ -165,6 +165,9 @@ func (svc *notification) sendMentionEmail(ctx context.Context, n *types.Notifica
 		payload["Headline"] = n.Config.Simple.Title
 		payload["Excerpt"] = n.Config.Simple.Description
 		payload["URL"] = n.Config.Simple.Link
+	}
+	if n.Config.Chat.RoomID != 0 {
+		payload["Action"] = "Open the message"
 	}
 	if by, err := store.LookupUserByID(ctx, svc.store, n.CreatedBy); err == nil {
 		payload["MentionedBy"] = firstNonEmpty(by.Name, by.Handle, by.Email)

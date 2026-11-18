@@ -439,9 +439,11 @@ func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) ([]*ty
 // files, it needs one of them.
 func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmentIDs ...uint64) (res *types.ChatMessage, err error) {
 	var (
-		aProps = &chatActionProps{}
-		r      *types.ChatRoom
-		people types.ChatMemberSet
+		aProps   = &chatActionProps{}
+		r        *types.ChatRoom
+		people   types.ChatMemberSet
+		fresh    []uint64
+		everyone bool
 	)
 
 	err = func() error {
@@ -484,14 +486,16 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 			if res.Meta.Attachments, err = svc.claimFiles(ctx, s, r.ID, res.ID, me, attachmentIDs); err != nil {
 				return err
 			}
-			if err = store.CreateChatMessage(ctx, s, res); err != nil {
-				return err
-			}
 			if people, _, err = store.SearchChatMembers(ctx, s, types.ChatMemberFilter{RoomID: []uint64{r.ID}}); err != nil {
 				return err
 			}
 			if mine = people.FindByUserID(me); mine == nil {
 				return ChatErrNotAMember()
+			}
+			fresh, everyone = svc.chatMentions(res, people)
+			noteMentioned(res, fresh, everyone)
+			if err = store.CreateChatMessage(ctx, s, res); err != nil {
+				return err
 			}
 			if mine.LastReadSeq < res.Seq {
 				mine.LastReadSeq = res.Seq
@@ -508,6 +512,7 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 		"roomID":  strconv.FormatUint(r.ID, 10),
 		"message": res,
 	}, chatUserIDs(people)...)
+	svc.tellMentioned(ctx, r, res, fresh, everyone)
 	return res, nil
 }
 
@@ -515,8 +520,10 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 // they are in the room. The room's people see it change and that it did.
 func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string) (res *types.ChatMessage, err error) {
 	var (
-		aProps = &chatActionProps{}
-		people types.ChatMemberSet
+		aProps   = &chatActionProps{}
+		people   types.ChatMemberSet
+		fresh    []uint64
+		everyone bool
 	)
 
 	err = func() error {
@@ -534,6 +541,8 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 		}
 		res.Body = body
 		res.UpdatedAt = now()
+		fresh, everyone = svc.chatMentions(res, people)
+		noteMentioned(res, fresh, everyone)
 		return store.UpdateChatMessage(ctx, svc.store, res)
 	}()
 	if err = svc.recordAction(ctx, aProps, ChatActionEditMessage, err); err != nil {
@@ -541,6 +550,14 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 	}
 
 	svc.tellChanged(res, people)
+	if len(fresh) > 0 {
+		r, err := store.LookupChatRoomByID(ctx, svc.store, res.RoomID)
+		if err != nil {
+			svc.logMentionNotice(res, err)
+		} else {
+			svc.tellMentioned(ctx, r, res, fresh, everyone)
+		}
+	}
 	return res, nil
 }
 
@@ -770,6 +787,10 @@ func (svc *chat) MarkRead(ctx context.Context, roomID uint64, seq int) (*types.C
 			"roomID":      strconv.FormatUint(r.ID, 10),
 			"lastReadSeq": seq,
 		}, me)
+	}
+	// a mention edited into a message already read is cleared by the next read
+	if err = svc.clearMentions(ctx, me, r.ID, mine.LastReadSeq); err != nil {
+		return nil, err
 	}
 	return svc.view(ctx, me, r)
 }
