@@ -3,7 +3,7 @@ import { appReady, byTestId, contextAs, expect, test } from '../../fixtures'
 import { publishThroughOneGate, removeProject } from './_members'
 
 // Starting the next version (VersionLockNotice, VersionPicker): a live project
-// with no draft offers "Start draft vN" on its lock band and in the version
+// with no draft offers "New draft" on its lock band and in the version
 // picker to whoever may revise it. Starting opens the draft on the section
 // shown, and from then on the band opens that draft instead.
 //
@@ -69,11 +69,11 @@ test.describe.serial('Starting a new version', () => {
 
   test('the lock band and the version picker both offer the next draft', async ({ page }) => {
     await open(page, liveID)
-    await expect(byTestId(page, 'read-only-start-draft')).toHaveText('Start draft v2')
+    await expect(byTestId(page, 'read-only-start-draft')).toHaveText('New draft')
     await expect(byTestId(page, 'read-only-open-draft')).toHaveCount(0)
 
     await byTestId(page, 'version-picker').click()
-    await expect(byTestId(page, 'version-start')).toHaveText('Start draft v2')
+    await expect(byTestId(page, 'version-start')).toHaveText('New draft')
   })
 
   test('a refused start says so and stays on the live version', async ({ page, api }) => {

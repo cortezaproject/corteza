@@ -102,7 +102,7 @@ test.describe.serial('Project packages', () => {
 
     await byTestId(page, 'version-picker').click()
     const row = byTestId(page, 'version-export')
-    await expect(row).toHaveText('Export v1 as a package')
+    await expect(row).toHaveText('Export v1')
     const [download] = await Promise.all([
       page.waitForEvent('download', { timeout: 30000 }),
       row.click(),

@@ -15,7 +15,7 @@
         data-title-exclude
         :versions="versions"
         :current="version"
-        :start="startLabel"
+        :start="!!startFrom"
         @versions="goVersions"
         @select-version="selectVersion"
         @export-version="exportVersion"
@@ -54,7 +54,7 @@
         :label="version.label"
         :state="version.state"
         :draft="draftVersion?.label || ''"
-        :start="startLabel"
+        :start="!!startFrom"
         :starting="starting"
         @open-draft="selectVersion(draftVersion)"
         @start-draft="startVersion"
@@ -442,9 +442,6 @@ const draftVersion = computed(() => versions.value.find(v => v.state === 'draft'
 // The live version the chain's next draft starts from: there while the chain
 // has no draft and the viewer may revise it.
 const startFrom = computed(() => draftSource(versions.value, store.projectById))
-const startLabel = computed(() =>
-  startFrom.value ? versionLabel({ revision: (Number(startFrom.value.revision) || 0) + 1 }) : '',
-)
 
 // Below sm a register always shows cards; the remembered mode is kept for wider screens.
 const PHONE = '(max-width: 639.98px)'

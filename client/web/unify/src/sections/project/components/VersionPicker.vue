@@ -46,7 +46,7 @@
       <div v-if="start || (exportable && current)" class="mt-1 pt-1 border-t border-surface">
         <Button
           v-if="start"
-          :label="$t('project.console.version.start', { version: start })"
+          :label="$t('project.console.version.start')"
           icon="pi pi-plus"
           severity="secondary"
           text
@@ -81,14 +81,14 @@ import StatusPill from './StatusPill.vue'
 // Outside versions mode a click enters it; inside, it opens the list of every
 // version with its state, the live one reading "Current". Picking one emits it.
 // `exportable` adds a row under the list that asks to export the open version
-// as a project package. `start` is the label the chain's next draft would
-// take: a row that asks to start it, absent when empty.
+// as a project package. `start` adds a row that asks to start the chain's
+// next draft.
 const props = defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
   active: { type: Boolean, default: false },
   exportable: { type: Boolean, default: false },
-  start: { type: String, default: '' },
+  start: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['select', 'enter', 'export', 'start'])

@@ -8,17 +8,15 @@
         icon="pi pi-pencil"
         size="small"
         severity="secondary"
-        variant="outlined"
         data-test-id="read-only-open-draft"
         @click="$emit('open-draft')"
       />
       <Button
         v-else
-        :label="$t('project.console.version.start', { version: start })"
+        :label="$t('project.console.version.start')"
         icon="pi pi-pencil"
         size="small"
         severity="secondary"
-        variant="outlined"
         :loading="starting"
         data-test-id="read-only-start-draft"
         @click="$emit('start-draft')"
@@ -36,15 +34,15 @@ const { CNotice } = components
 
 // The band over a version that cannot be edited: which version, that it is
 // live or archived, and the draft its changes go into, opened from the button.
-// A chain without a draft offers to start one instead, when `start` names it.
+// A chain without a draft offers to start one instead, when `start` is set.
 const props = defineProps({
   label: { type: String, required: true },
   // active or archive
   state: { type: String, required: true },
   // The draft version's label; empty when the chain has none.
   draft: { type: String, default: '' },
-  // The label the next draft would take; empty when the viewer cannot start it.
-  start: { type: String, default: '' },
+  // Whether the viewer may start the chain's next draft.
+  start: { type: Boolean, default: false },
   starting: { type: Boolean, default: false },
 })
 

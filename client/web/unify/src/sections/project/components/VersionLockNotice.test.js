@@ -43,16 +43,16 @@ describe('VersionLockNotice', () => {
   })
 
   it('offers to start the next draft when the chain has none', async () => {
-    const wrapper = mountNotice({ label: 'v1', state: 'active', start: 'v2' })
+    const wrapper = mountNotice({ label: 'v1', state: 'active', start: true })
     expect(wrapper.find(open).exists()).toBe(false)
-    expect(wrapper.get(start).text()).toBe('project.console.version.start {"version":"v2"}')
+    expect(wrapper.get(start).text()).toBe('project.console.version.start')
 
     await wrapper.get(start).trigger('click')
     expect(wrapper.emitted('start-draft')).toHaveLength(1)
   })
 
   it('opens the draft there is rather than starting another', () => {
-    const wrapper = mountNotice({ label: 'v1', state: 'active', draft: 'v2', start: 'v2' })
+    const wrapper = mountNotice({ label: 'v1', state: 'active', draft: 'v2', start: true })
     expect(wrapper.find(open).exists()).toBe(true)
     expect(wrapper.find(start).exists()).toBe(false)
   })

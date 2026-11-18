@@ -18,12 +18,12 @@
 import VersionPicker from './VersionPicker.vue'
 
 // Versions, the stage bar over the draft with the version list and the open
-// version's export, beside the project's name. `start` is the label of the
-// draft the chain could start.
+// version's export, beside the project's name. `start` offers to start
+// the chain's next draft.
 defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
-  start: { type: String, default: '' },
+  start: { type: Boolean, default: false },
 })
 
 defineEmits(['versions', 'select-version', 'export-version', 'start-version'])
