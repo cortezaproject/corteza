@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, inject, ref } from 'vue'
+import type { LinkPreview } from '../utils/links'
 
 // A room's messages as a screen holds them: oldest first, with the cursor to
 // the page before them.
@@ -12,6 +13,9 @@ interface Thread {
 }
 
 const PAGE = 50
+
+// The most links the server names in one call.
+const LINK_BATCH = 50
 
 // Message and room IDs are 64-bit numbers sent as strings.
 function compareIDs(a: any, b: any): number {
@@ -530,8 +534,47 @@ export const useChatStore = defineStore('chat', () => {
     return true
   }
 
+  // --- Links ---
+  // Each link into @Human a message holds, as the server named it for this
+  // reader, asked once a session and in batches.
+  const links = ref<Record<string, LinkPreview>>({})
+  const linksAsked = new Set<string>()
+  const linksQueued = new Set<string>()
+  let linksTimer: ReturnType<typeof setTimeout> | null = null
+
+  function nameLinks(hrefs: string[]) {
+    for (const href of hrefs) {
+      if (!href || linksAsked.has(href)) continue
+      linksAsked.add(href)
+      linksQueued.add(href)
+    }
+    if (linksQueued.size && !linksTimer) linksTimer = setTimeout(askLinks, 0)
+  }
+
+  async function askLinks() {
+    linksTimer = null
+    const batch = [...linksQueued].slice(0, LINK_BATCH)
+    batch.forEach(href => linksQueued.delete(href))
+    if (linksQueued.size) linksTimer = setTimeout(askLinks, 0)
+    try {
+      const { set = [] } = await $SystemAPI.chatLinks({ links: batch })
+      const named = { ...links.value }
+      for (const p of set) if (p?.url) named[p.url] = p
+      links.value = named
+    } catch {
+      batch.forEach(href => linksAsked.delete(href))
+    }
+  }
+
+  function linkPreview(href: string): LinkPreview | undefined {
+    return links.value[href]
+  }
+
   function reset() {
     dropFileURLs()
+    links.value = {}
+    linksAsked.clear()
+    linksQueued.clear()
     rooms.value = []
     threads.value = {}
     loaded.value = false
@@ -570,6 +613,9 @@ export const useChatStore = defineStore('chat', () => {
     removeMember,
     resync,
     handleRealtime,
+    links,
+    nameLinks,
+    linkPreview,
     reset,
   }
 })

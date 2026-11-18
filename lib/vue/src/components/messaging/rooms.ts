@@ -1,5 +1,6 @@
 import { EVERYONE, linkMentions, mentionIDs, type MentionPick } from '../../utils/mentions'
 import { userDisplayName } from '../../utils/avatars'
+import { linkifyEscaped } from '../../utils/links'
 
 type FindUser = (_userID: string) => any
 
@@ -76,13 +77,15 @@ const escapeHTML = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 // What was typed in the box as the rich text a message is stored as: a
-// paragraph per blank-line break, a line break per line, and each picked
-// "@Name" still in the text a mention.
+// paragraph per blank-line break, a line break per line, each web address a
+// link, and each picked "@Name" still in the text a mention.
 export function textToHTML(text: string, mentions: MentionPick[] = []): string {
   return text
     .trim()
     .split(/\n{2,}/)
-    .map(p => `<p>${linkMentions(escapeHTML(p), mentions).replace(/\n/g, '<br>')}</p>`)
+    .map(
+      p => `<p>${linkMentions(linkifyEscaped(escapeHTML(p)), mentions).replace(/\n/g, '<br>')}</p>`,
+    )
     .join('')
 }
 

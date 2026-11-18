@@ -12,6 +12,8 @@ depends-on:
   - lib/vue/src/composables/useMentionPicker.ts
   - lib/vue/src/stores/useNotificationsStore.ts
   - lib/vue/src/utils/mentions.ts
+  - lib/vue/src/utils/links.ts
+  - lib/vue/src/utils/internalNav.ts
 touched-by:
   - client/web/unify/src/App.vue
   - client/web/unify/src/sections/messaging/index.js
@@ -22,6 +24,8 @@ tests:
   - client/web/unify/e2e/sections/messaging/reactions.spec.ts
   - client/web/unify/e2e/sections/messaging/attachments.spec.ts
   - client/web/unify/e2e/sections/messaging/mentions.spec.ts
+  - client/web/unify/e2e/sections/messaging/links.spec.ts
+  - lib/vue/src/utils/links.test.ts
 ---
 
 # messaging/
@@ -40,7 +44,9 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   conversation is named after the other people in it), its tile, its last message as
   one line of plain text behind its author ("Message deleted" for a deleted
   one), and its unread count, after an outlined @ while the person has an
-  unread mention bell for it (`useNotificationsStore`). New
+  unread mention bell for it (`useNotificationsStore`). A link into @Human
+  in that line reads as its chip's name, or its kind for something the
+  person may not read. New
   conversation opens `CMessagingNewDialog`; `collapseIcon` adds the control
   that folds the list away. Reads the rooms when nobody has yet.
 - `CMessagingThread.vue` — one conversation: header (its name,
@@ -70,7 +76,14 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   picked "@Name" still in the text is sent as a mention chip. A chip shows
   its person's picture or initials, the reader's own in the primary colour,
   and a message that names the reader or everyone, written by someone else,
-  has a warm wash and a bar on its left. `headerTo` draws the
+  has a warm wash and a bar on its left. Every web address in a message is
+  a link; a link into @Human (one on the webapp's origin) is a chip named by
+  the server for the reader (`useChatStore.nameLinks`): the kind's tile, the
+  thing's name and where it lives (a record's module, a page's namespace),
+  or, for something the reader may not read or that is not there, only its
+  kind, muted and dashed. It opens in the same tab through the router; a
+  modified click, or a path the router does not host, is the browser's. A
+  link to another site opens in a new tab. `headerTo` draws the
   header elsewhere (the topbar's title); `toolsTo` draws ⓘ elsewhere as a
   labelled button (Room details, Conversation details) and leaves it out of
   the header.
@@ -98,7 +111,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   person's unread messages (99+ above 99).
 - `rooms.ts` — naming a conversation, a message as plain text (a files-only
   one as "📎 name" or "📎 n files"), typed text as the rich text a message is
-  stored as (its picked mentions as chips) and back (for editing), whether a
+  stored as (its web addresses as links, its picked mentions as chips) and
+  back (for editing), whether a
   message calls on the reader, day grouping, a file's type tag and size.
 - `galleryFixture.ts` — two conversations and their people for the gallery
   entries; not exported.
@@ -137,6 +151,10 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   and the server tells only them, once each, an edit telling only those it
   newly names. Reading the room clears the person's bells for what they
   have read, and with them the list's @.
+- A link's chip shows only what the server named for the reader; the
+  message stores the link alone, so nothing of what it points at travels in
+  the message, and a reader who may not read it sees its kind and nothing
+  more.
 - A file sent in a room is fetched only through the room, with the
   person's sign-in, and is held as a blob: only a picture as itself, every
   other file as bytes to download. A deleted message shows no files.

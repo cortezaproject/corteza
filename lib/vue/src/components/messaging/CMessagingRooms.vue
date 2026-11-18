@@ -102,6 +102,7 @@ import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import { isDirect, messagePreview, roomTitle } from './rooms'
+import { internalLinks, linkKindKey, previewLinks } from '../../utils/links'
 
 // The rooms and private conversations the person is in, most recently written
 // first, each with its last message and what is unread. A pick becomes the
@@ -122,7 +123,7 @@ const emit = defineEmits<{
   (_e: 'close'): void
 }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const chat = useChatStore()
 const users = useUserStore()
 const notifications = useNotificationsStore()
@@ -167,11 +168,37 @@ watch(
   { immediate: true },
 )
 
+// --- Links ---
+const origin = typeof window === 'undefined' ? '' : window.location.origin
+
+function kindWord(kind: string): string {
+  const key = linkKindKey(kind)
+  return te(key) ? t(key) : t('messaging.links.kinds.other')
+}
+
+// The links into @Human the rooms' last messages hold, named for the list.
+watch(
+  () =>
+    chat.rooms
+      .filter(r => r.lastMessage && !r.lastMessage.deletedAt)
+      .flatMap(r => internalLinks(String(r.lastMessage.body || ''), origin))
+      .join('\n'),
+  hrefs => {
+    if (hrefs) chat.nameLinks(hrefs.split('\n'))
+  },
+  { immediate: true },
+)
+
 function rowOf(room: any) {
   const last = room.lastMessage
   const text = last?.deletedAt
     ? t('messaging.thread.deleted')
-    : messagePreview(last, count => t('messaging.files.count', { count }, count))
+    : previewLinks(
+        messagePreview(last, count => t('messaging.files.count', { count }, count)),
+        origin,
+        href => chat.linkPreview(href),
+        kindWord,
+      )
   const mine = last && String(last.createdBy) === me.value
   const author = mine
     ? t('messaging.you')

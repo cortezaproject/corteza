@@ -304,6 +304,63 @@
   color: var(--p-text-color);
 }
 
+/* ---- Link chip ---- */
+
+/* A link into @Human, drawn as its kind's tile, its name and where it lives. */
+.rt-content a.link-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  max-width: 100%;
+  vertical-align: baseline;
+  padding: 0 0.4rem 0 0.15rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.375rem;
+  background-color: var(--p-content-background);
+  color: var(--p-text-color);
+  text-decoration: none;
+  box-decoration-break: clone;
+}
+
+.rt-content a.link-chip:hover {
+  background-color: var(--p-content-hover-background);
+  color: var(--p-text-color);
+}
+
+.rt-content .link-chip-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  flex-shrink: 0;
+  border-radius: 0.3rem;
+}
+
+.rt-content .link-chip-tile i {
+  font-size: 0.7em;
+}
+
+.rt-content .link-chip-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rt-content .link-chip-context {
+  color: var(--p-text-muted-color);
+  overflow-wrap: anywhere;
+}
+
+/* Something the reader may not read: only its kind, muted. */
+.rt-content a.link-chip-muted {
+  border-style: dashed;
+  background-color: transparent;
+  color: var(--p-text-muted-color);
+}
+
+.rt-content a.link-chip-muted .link-chip-tile {
+  background-color: var(--p-content-hover-background);
+}
+
 /* ---- Resize cursor (table column) ---- */
 
 .rt-content .resize-cursor {

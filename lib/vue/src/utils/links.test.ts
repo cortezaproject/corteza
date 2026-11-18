@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest'
+import { decorateLinks, internalLinks, internalPath, linkifyEscaped, previewLinks } from './links'
+
+const ORIGIN = 'https://human.example'
+const REC = `${ORIGIN}/compose/namespace/crm/pages/12/records/34`
+const word = (kind: string) =>
+  ({ 'compose:record': 'Record', 'compose:page': 'Page' })[kind] || 'Link'
+
+describe('linkifyEscaped', () => {
+  it('makes each web address a link and leaves the punctuation after it', () => {
+    expect(linkifyEscaped('see https://a.example/x?y=1&amp;z=2, then')).toBe(
+      'see <a href="https://a.example/x?y=1&amp;z=2">https://a.example/x?y=1&amp;z=2</a>, then',
+    )
+  })
+
+  it('leaves text without one as it is', () => {
+    expect(linkifyEscaped('no &lt;b&gt;links&lt;/b&gt; here')).toBe(
+      'no &lt;b&gt;links&lt;/b&gt; here',
+    )
+  })
+})
+
+describe('internalPath', () => {
+  it('is the path of a link on the webapp origin, null elsewhere', () => {
+    expect(internalPath(REC, ORIGIN)).toBe('/compose/namespace/crm/pages/12/records/34')
+    expect(internalPath('/projects/1', ORIGIN)).toBe('/projects/1')
+    expect(internalPath('https://other.example/projects/1', ORIGIN)).toBeNull()
+    expect(internalPath('javascript:alert(1)', ORIGIN)).toBeNull()
+  })
+})
+
+describe('internalLinks', () => {
+  it('finds links and written addresses into @Human, each once', () => {
+    const html = `<p><a href="${REC}">x</a> and ${REC} and https://other.example/a</p>`
+    expect(internalLinks(html, ORIGIN)).toEqual([REC])
+  })
+})
+
+describe('decorateLinks', () => {
+  it('draws a link the reader may read as its kind, name and place', () => {
+    const out = decorateLinks(
+      `<p>see ${REC}.</p>`,
+      ORIGIN,
+      () => ({
+        url: REC,
+        kind: 'compose:record',
+        readable: true,
+        label: 'Broken <b>export</b>',
+        context: 'Case',
+      }),
+      word,
+    )
+    const a = new DOMParser().parseFromString(out, 'text/html').querySelector('a')!
+    expect(a.getAttribute('href')).toBe(REC)
+    expect(a.className).toBe('link-chip')
+    expect(a.querySelector('.link-chip-label')!.textContent).toBe('Broken <b>export</b>')
+    expect(a.querySelector('b')).toBeNull()
+    expect(a.querySelector('.link-chip-context')!.textContent).toBe('· Case')
+    expect(a.querySelector('i')!.className).toBe('pi pi-table')
+    expect(out.endsWith('</a>.</p>')).toBe(true)
+  })
+
+  it('draws one the reader may not read as its kind alone, muted', () => {
+    const out = decorateLinks(
+      `<p>${REC}</p>`,
+      ORIGIN,
+      () => ({ url: REC, kind: 'compose:record', readable: false }),
+      word,
+    )
+    const a = new DOMParser().parseFromString(out, 'text/html').querySelector('a')!
+    expect(a.className).toBe('link-chip link-chip-muted')
+    expect(a.textContent).toBe('Record')
+    expect(a.querySelector('.link-chip-context')).toBeNull()
+  })
+
+  it('shows only the kind of something not readable, whatever else the preview holds', () => {
+    const out = decorateLinks(
+      `<p>${REC}</p>`,
+      ORIGIN,
+      () => ({ url: REC, kind: 'compose:record', label: 'Secret', context: 'Case' }),
+      word,
+    )
+    const a = new DOMParser().parseFromString(out, 'text/html').querySelector('a')!
+    expect(a.textContent).toBe('Record')
+  })
+
+  it('names a readable record without a text value by its module', () => {
+    const out = decorateLinks(
+      `<p>${REC}</p>`,
+      ORIGIN,
+      () => ({ url: REC, kind: 'compose:record', readable: true, context: 'Case' }),
+      word,
+    )
+    expect(new DOMParser().parseFromString(out, 'text/html').querySelector('a')!.textContent).toBe(
+      'Case',
+    )
+  })
+
+  it('keeps a link not yet named plain, and opens other sites in a new tab', () => {
+    const out = decorateLinks(
+      `<p>${REC} https://other.example/a</p>`,
+      ORIGIN,
+      () => undefined,
+      word,
+    )
+    const [inside, outside] = new DOMParser()
+      .parseFromString(out, 'text/html')
+      .querySelectorAll('a')
+    expect(inside.className).toBe('')
+    expect(inside.hasAttribute('target')).toBe(false)
+    expect(outside.getAttribute('target')).toBe('_blank')
+    expect(outside.getAttribute('rel')).toContain('noopener')
+  })
+})
+
+describe('previewLinks', () => {
+  it('gives a link into @Human as its name, or its kind for one the reader may not read', () => {
+    const named = { url: REC, kind: 'compose:record', readable: true, label: 'Acme' }
+    expect(previewLinks(`see ${REC} now`, ORIGIN, () => named, word)).toBe('see Acme now')
+    expect(
+      previewLinks(`see ${REC}`, ORIGIN, () => ({ url: REC, kind: 'compose:record' }), word),
+    ).toBe('see Record')
+    expect(previewLinks(`see ${REC}`, ORIGIN, () => undefined, word)).toBe(`see ${REC}`)
+  })
+})

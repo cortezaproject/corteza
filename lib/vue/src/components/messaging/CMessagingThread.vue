@@ -221,6 +221,7 @@
                     class="message-body rt-content"
                     :class="{ 'is-edited': row.edited }"
                     v-html="row.html"
+                    @click="openLink"
                   />
                   <span
                     v-if="row.edited"
@@ -431,11 +432,14 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { routerKey } from 'vue-router'
 import { sanitizeHtml } from '@planetcrust/human-js'
 import { useChatStore } from '../../stores/useChatStore'
 import { useUserStore } from '../../stores/useUserStore'
 import { userDisplayName } from '../../utils/avatars'
 import { RESOURCE_KINDS } from '../../utils/resourceKinds'
+import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
+import { handleInternalAnchorClick } from '../../utils/internalNav'
 import {
   EVERYONE,
   decorateMentions,
@@ -490,7 +494,7 @@ const props = defineProps({
 
 const emit = defineEmits<{ (_e: 'toggle-list'): void }>()
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const chat = useChatStore()
 const users = useUserStore()
 const $Auth = inject<any>('$Auth', null)
@@ -559,7 +563,7 @@ const rows = computed(() => {
         : userDisplayName(users.findByID(String(m.createdBy))) || t('messaging.details.unknown'),
       time: m.createdAt ? timeFormat.value.format(new Date(m.createdAt)) : '',
       body: m.body,
-      html: withFaces(sanitizeHtml(String(m.body || ''))),
+      html: withLinks(withFaces(sanitizeHtml(String(m.body || '')))),
       mentionsMe: mentionsReader(m, me.value),
       pending: !!m.pending,
       failed: !!m.failed,
@@ -621,6 +625,45 @@ const mentionable = computed<Mentionable[]>(() => {
   }
   return people
 })
+
+// --- Links ---
+// The webapp's own origin: a link on it is one into @Human.
+const origin = typeof window === 'undefined' ? '' : window.location.origin
+// absent in the gallery, where a link is left to the browser
+const router = inject(routerKey, null)
+
+// What a link to something of kind is called when it is all the reader may
+// know of it.
+function kindWord(kind: string): string {
+  const key = linkKindKey(kind)
+  return te(key) ? t(key) : t('messaging.links.kinds.other')
+}
+
+// Each link into @Human as the chip the server named it, for this reader.
+function withLinks(html: string): string {
+  return decorateLinks(html, origin, href => chat.linkPreview(href), kindWord)
+}
+
+// A link into @Human opens in this tab, through the router; a modified
+// click, or a path the router does not host, is left to the browser.
+function openLink(e: MouseEvent) {
+  const a = (e.target as HTMLElement | null)?.closest?.('a[href]')
+  const href = a?.getAttribute('href')
+  if (href && !e.defaultPrevented) handleInternalAnchorClick(router || undefined, e, href)
+}
+
+// The links into @Human the loaded messages hold, named in one batch.
+watch(
+  () =>
+    (th.value?.messages || [])
+      .filter((m: any) => !m.deletedAt)
+      .flatMap((m: any) => internalLinks(String(m.body || ''), origin))
+      .join('\n'),
+  hrefs => {
+    if (hrefs) chat.nameLinks(hrefs.split('\n'))
+  },
+  { immediate: true },
+)
 
 // A mention chip with its person's picture or initials, and the reader's
 // own marked.

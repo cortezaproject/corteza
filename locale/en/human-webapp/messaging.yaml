@@ -26,6 +26,24 @@ files:
   tooMany: A message carries at most {max} files; the rest were left out.
   unavailable: This file cannot be shown.
   uploadFailed: The upload failed. Remove it and try again.
+links:
+  kinds:
+    automationWorkflow: Workflow
+    composeChart: Chart
+    composeModule: Module
+    composeNamespace: Namespace
+    composePage: Page
+    composeRecord: Record
+    other: Link
+    systemAgent: Agent
+    systemApplication: Application
+    systemChatRoom: Conversation
+    systemChatbot: Chatbot
+    systemProject: Project
+    systemProjectRequest: Request
+    systemRole: Role
+    systemUser: Person
+    systemUserGroup: Group
 list:
   empty: You are not in any conversation yet. Start one with New conversation.
   hide: Hide the list of conversations

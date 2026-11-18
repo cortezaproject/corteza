@@ -544,3 +544,55 @@ describe('useChatStore', () => {
     })
   })
 })
+
+describe('naming links', () => {
+  const settle = () =>
+    new Promise(resolve => setTimeout(resolve, 0)).then(() => new Promise(r => setTimeout(r, 0)))
+
+  it('asks once per link, 50 at a time, and keeps what the server named', async () => {
+    const chatLinks = vi.fn(async ({ links }: any) => ({
+      set: links.map((url: string) => ({
+        url,
+        kind: 'compose:record',
+        readable: true,
+        label: `name of ${url}`,
+      })),
+    }))
+    const store = storeWith({ chatLinks })
+    const hrefs = Array.from(
+      { length: 60 },
+      (_, i) => `https://h.example/compose/namespace/crm/pages/1/records/${i + 1}`,
+    )
+
+    store.nameLinks(hrefs)
+    store.nameLinks(hrefs.slice(0, 5))
+    await settle()
+
+    expect(chatLinks).toHaveBeenCalledTimes(2)
+    expect(chatLinks.mock.calls[0][0].links).toHaveLength(50)
+    expect(chatLinks.mock.calls[1][0].links).toHaveLength(10)
+    expect(store.linkPreview(hrefs[59])?.label).toBe(`name of ${hrefs[59]}`)
+
+    store.nameLinks(hrefs)
+    await settle()
+    expect(chatLinks).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks again for links a failed call left unnamed', async () => {
+    const chatLinks = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValue({
+        set: [{ url: 'https://h.example/projects/1', kind: 'system:project', readable: false }],
+      })
+    const store = storeWith({ chatLinks })
+
+    store.nameLinks(['https://h.example/projects/1'])
+    await settle()
+    expect(store.linkPreview('https://h.example/projects/1')).toBeUndefined()
+
+    store.nameLinks(['https://h.example/projects/1'])
+    await settle()
+    expect(store.linkPreview('https://h.example/projects/1')?.kind).toBe('system:project')
+  })
+})

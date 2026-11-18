@@ -24,7 +24,8 @@ unread, and the conversation the drawer and the Messaging page both show.
 `rooms` (each as the server's view of it for this person: members, `unread`,
 `lastReadSeq`, `lastMessage`, what they may do), `loaded` / `loading`,
 `threads` (per room: messages oldest first, the cursor to the page before,
-`loading` / `loaded` / `failed`), `activeRoomID`. Derived: `sortedRooms`
+`loading` / `loaded` / `failed`), `activeRoomID`, `links` (each link into
+@Human a message holds, as the server named it for this person). Derived: `sortedRooms`
 (most recently written first, an unwritten one by when it was started),
 `activeRoom`, `unread` (the sum over the rooms).
 
@@ -36,7 +37,7 @@ System API: `chatRoomList`, `chatRoomRead`, `chatRoomCreate`,
 `chatRead`, `chatMessageUpdate`, `chatMessageDelete`, `chatReactionAdd`,
 `chatReactionRemove` (each answering with the message's emoji, all of
 them), `chatAttachmentUpload` (multipart, through the client's own `api()`),
-`chatAttachmentDiscard`, and the original and preview endpoints of
+`chatAttachmentDiscard`, `chatLinks` (at most 50 links a call), and the original and preview endpoints of
 `chatAttachmentOriginal` / `chatAttachmentPreview`, read as blobs. Realtime: `chatMessage`, `chatMessageChanged` (a message edited or
 deleted, as it now is), `chatReactions` (a message's emoji, all of them),
 `chatRoom`, `chatRead`, handed in by the shell through `handleRealtime`.
@@ -90,6 +91,10 @@ section.
   Only a picture is held as its own type (`safeFileType`); every other file
   is bytes to save, so nothing sent runs on the page. `downloadFile` saves a
   file under its own name. `reset` lets go of every object URL.
+- `nameLinks` asks the server to name links, each once a session, batched
+  50 to a call; a failed call leaves its links free to be asked again.
+  `linkPreview` is a link as it was named: a link to something the person may
+  not read carries its kind and nothing else. `reset` forgets them all.
 - `createRoom` sends an icon and colour for a room only, never for a
   private conversation; `updateRoom` sends a room's name, icon and colour
   together, an empty one taking it away.
