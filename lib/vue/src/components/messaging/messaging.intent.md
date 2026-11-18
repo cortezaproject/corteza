@@ -14,6 +14,7 @@ depends-on:
   - lib/vue/src/utils/mentions.ts
   - lib/vue/src/utils/links.ts
   - lib/vue/src/utils/internalNav.ts
+  - lib/vue/src/composables/useRBAC.ts
 touched-by:
   - client/web/unify/src/App.vue
   - client/web/unify/src/sections/messaging/index.js
@@ -26,6 +27,8 @@ tests:
   - client/web/unify/e2e/sections/messaging/mentions.spec.ts
   - client/web/unify/e2e/sections/messaging/links.spec.ts
   - lib/vue/src/utils/links.test.ts
+  - lib/vue/src/components/messaging/starts.test.ts
+  - client/web/unify/e2e/sections/messaging/configuration.spec.ts
 ---
 
 # messaging/
@@ -47,7 +50,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   unread mention bell for it (`useNotificationsStore`). A link into @Human
   in that line reads as its chip's name, or its kind for something the
   person may not read. New
-  conversation opens `CMessagingNewDialog`; `collapseIcon` adds the control
+  conversation opens `CMessagingNewDialog`, and shows only to whoever may
+  start a room or a private conversation; `collapseIcon` adds the control
   that folds the list away. Reads the rooms when nobody has yet.
 - `CMessagingThread.vue` — one conversation: header (its name,
   ⓘ for `CMessagingRoomDialog`, ☰ when the host's list is folded,
@@ -95,7 +99,8 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   nothing is fetched for a message still being sent.
 - `CMessagingNewDialog.vue` — a private conversation with up to 7 other
   people, or a named room, with an optional icon and colour
-  (`CItemTileInput`); nothing is picked to start with.
+  (`CItemTileInput`); nothing is picked to start with. Each kind is offered
+  only to whoever may start it, and the kind switch shows only when both are.
 - `CMessagingRoomTile.vue` — what stands for a conversation in the list
   and in the header (page and drawer): a room's own icon in its colour (bare
   without one), else its name's initials (the avatars' rule) on a square in
@@ -114,6 +119,10 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   stored as (its web addresses as links, its picked mentions as chips) and
   back (for editing), whether a
   message calls on the reader, day grouping, a file's type tag and size.
+- `starts.ts` — `useMessagingStarts`: whether the person may start a room
+  (`chat-room.create`), a private conversation (`chat-direct.create`), or
+  either, from their effective permissions; both until those are read, the
+  server refusing what they may not.
 - `galleryFixture.ts` — two conversations and their people for the gallery
   entries; not exported.
 

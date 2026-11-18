@@ -925,6 +925,25 @@ email:
         description: Optional, authentication credentials for your email server.
         label: User
     title: Email
+messaging:
+  editor:
+    mentions:
+      description: What a mention of a whole room does.
+      room:
+        description: Off, {'@'}room is plain text and tells nobody.
+        label: "{'@'}room calls on everyone in the room"
+      title: Mentions
+    messaging:
+      description: Talking between people, in rooms and private conversations.
+      enabled:
+        description: Off hides Messaging for everyone and keeps every conversation as it is.
+        label: Messaging is on
+      title: Messaging
+    starting:
+      description: Set per role in Permissions. Everyone signed in may do both until you deny it to a role there.
+      open: Open in Permissions
+      title: Who may start conversations
+    title: Messaging
 labels:
   editor:
     agents:

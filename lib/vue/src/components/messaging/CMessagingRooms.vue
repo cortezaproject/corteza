@@ -7,6 +7,7 @@
         severity="secondary"
         outlined
         size="small"
+        v-if="mayStart"
         class="flex-1"
         data-testid="messaging-new"
         @click="newOpen = true"
@@ -30,7 +31,7 @@
       <CLoadingState v-if="!chat.loaded && !failed" size="sm" />
       <CErrorState v-else-if="failed" bare retry @retry="load" />
       <div v-else-if="chat.rooms.length === 0" class="p-4 text-sm text-muted-color text-center">
-        {{ t('messaging.list.empty') }}
+        {{ t(mayStart ? 'messaging.list.empty' : 'messaging.list.emptyNoStart') }}
       </div>
 
       <template v-for="group in groups" :key="group.key">
@@ -102,6 +103,7 @@ import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import { isDirect, messagePreview, roomTitle } from './rooms'
+import { useMessagingStarts } from './starts'
 import { internalLinks, linkKindKey, previewLinks } from '../../utils/links'
 
 // The rooms and private conversations the person is in, most recently written
@@ -125,6 +127,7 @@ const emit = defineEmits<{
 
 const { t, te } = useI18n()
 const chat = useChatStore()
+const { any: mayStart } = useMessagingStarts()
 const users = useUserStore()
 const notifications = useNotificationsStore()
 

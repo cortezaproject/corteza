@@ -567,6 +567,12 @@ resources:
         auth-clients:
           search:
             title: List and search auth clients
+        chat-direct:
+          create:
+            title: Start private conversations in Messaging
+        chat-room:
+          create:
+            title: Create rooms in Messaging
         chatbot:
           create:
             title: Create new chatbot

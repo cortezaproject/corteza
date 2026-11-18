@@ -90,7 +90,7 @@
     <div v-if="!room" class="flex flex-1 flex-col items-center justify-center p-6">
       <CLoadingState v-if="roomID && !chat.loaded" size="sm" />
       <CEmptyState v-else bare>
-        {{ t('messaging.thread.none') }}
+        {{ t(mayStart ? 'messaging.thread.none' : 'messaging.thread.noneNoStart') }}
         <template #action>
           <Button
             :label="t('messaging.new.action')"
@@ -98,6 +98,7 @@
             severity="secondary"
             outlined
             size="small"
+            v-if="mayStart"
             data-testid="messaging-thread-new"
             @click="newOpen = true"
           />
@@ -463,6 +464,7 @@ import CMessagingRoomDialog from './CMessagingRoomDialog.vue'
 import CMessagingRoomTile from './CMessagingRoomTile.vue'
 import { emojis as emojiData } from '@tiptap/extension-emoji'
 import { dayKey, dayOf, htmlToText, isDirect, mentionsReader, roomTitle, textToHTML } from './rooms'
+import { useMessagingStarts } from './starts'
 
 // One conversation: its header, its messages oldest first as flat rows, and
 // the box to write in. It opens at the newest message, fetches older ones as
@@ -496,6 +498,7 @@ const emit = defineEmits<{ (_e: 'toggle-list'): void }>()
 
 const { t, te, locale } = useI18n()
 const chat = useChatStore()
+const { any: mayStart } = useMessagingStarts()
 const users = useUserStore()
 const $Auth = inject<any>('$Auth', null)
 const $Settings = inject<any>('$Settings', null)

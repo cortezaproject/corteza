@@ -20,6 +20,7 @@ admin:
     labels: Labels
     llmProviders: LLM providers
     mcpHistory: MCP History
+    messaging: Messaging
     messagingQueues: Messaging queues
     permissions: Permissions
     recordsAndFiles: Records & files

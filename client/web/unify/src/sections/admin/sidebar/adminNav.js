@@ -138,6 +138,7 @@ export const adminNav = [
       ]),
       entry('appearance', 'console:theming', 'ui.appearance', SETTINGS),
       entry('email', 'console:email', 'system.email', SETTINGS),
+      entry('messaging', 'system:chat-room', 'system.messaging', SETTINGS),
       entry('templates', 'system:template', 'system.templates', ['system/', 'templates.search']),
       entry('codeSnippets', 'console:code-snippets', 'system.codeSnippets', SETTINGS),
     ],

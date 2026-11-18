@@ -1,7 +1,13 @@
 <template>
   <CDialog v-model:visible="visible" :title="t('messaging.new.title')" size="sm">
     <div class="flex flex-col gap-4" data-testid="messaging-new-dialog">
-      <CSegmented v-model="kind" :options="kinds" fluid test-id="messaging-new-kind" />
+      <CSegmented
+        v-if="kinds.length > 1"
+        v-model="kind"
+        :options="kinds"
+        fluid
+        test-id="messaging-new-kind"
+      />
 
       <CFormGroup
         v-if="kind === 'room'"
@@ -81,9 +87,11 @@ import { useChatStore } from '../../stores/useChatStore'
 import CInputUser from '../input/CInputUser.vue'
 import CItemTileInput from '../input/CItemTileInput.vue'
 import { DIRECT_MAX_OTHERS } from './rooms'
+import { useMessagingStarts } from './starts'
 
 // Starts a conversation: a private one with the people picked, or a named
-// room they are added to. The new conversation becomes the one shown.
+// room they are added to, each offered only to who may start it. The new
+// conversation becomes the one shown.
 defineOptions({ name: 'CMessagingNewDialog' })
 
 const visible = defineModel<boolean>('visible', { default: false })
@@ -95,10 +103,11 @@ const chat = useChatStore()
 const $Auth = inject<any>('$Auth', null)
 const me = computed(() => String($Auth?.user?.userID || ''))
 
-const kind = ref<'direct' | 'room'>('direct')
+const starts = useMessagingStarts()
+const kind = ref<'direct' | 'room'>(starts.direct.value ? 'direct' : 'room')
 const kinds = computed(() => [
-  { label: t('messaging.new.direct'), value: 'direct' },
-  { label: t('messaging.new.room'), value: 'room' },
+  ...(starts.direct.value ? [{ label: t('messaging.new.direct'), value: 'direct' }] : []),
+  ...(starts.room.value ? [{ label: t('messaging.new.room'), value: 'room' }] : []),
 ])
 
 const name = ref('')

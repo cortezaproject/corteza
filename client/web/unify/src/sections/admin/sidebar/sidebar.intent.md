@@ -23,7 +23,7 @@ grouped into a mental model.
 
 - `AdminSidebar.vue` builds a flat item list that `CSidebarNav` renders as a tree via `_id`/`_parentId` (root parent `'0'`), with `_label`/`_icon`/`_route`; all groups render expanded (`expand-all`).
 - Top-level entries: Dashboard (leaf), then groups System, Compose, Automation, Federation, UI. Group nodes carry no route; leaves navigate by route _name_ only — names must match routes.js.
-- The System group is ordered by concern: identity & access (users, roles, user groups, labels, LLM providers), infrastructure (connections, data sources), resources (applications, auth clients, templates, code snippets, queues, API gateway, email), monitoring (action log), configuration (settings, permissions).
+- The System group is ordered by concern: identity & access (users, roles, user groups, labels, LLM providers), infrastructure (connections, data sources), resources (applications, auth clients, templates, code snippets, queues, API gateway, email, messaging), monitoring (action log), configuration (settings, permissions).
 - Labels come from i18n `navigation.*` keys.
 - Conditional visibility: the Federation group appears only when the `federation.enabled` setting is on (via injected `$Settings`). There is no per-item permission/RBAC filtering — every other item shows to anyone who can open /admin; the views enforce access themselves.
 

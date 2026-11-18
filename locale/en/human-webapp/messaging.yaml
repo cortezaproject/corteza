@@ -46,6 +46,7 @@ links:
     systemUserGroup: Group
 list:
   empty: You are not in any conversation yet. Start one with New conversation.
+  emptyNoStart: You are not in any conversation yet. When someone adds you to one, it shows here.
   hide: Hide the list of conversations
   onlyYou: Only you
   private: Private
@@ -81,6 +82,7 @@ thread:
   editHint: Enter to save · Esc to cancel
   empty: No messages yet. Write the first one below.
   none: Pick a conversation from the list, or start a new one.
+  noneNoStart: Pick a conversation from the list.
   notSent: This message was not sent.
   placeholder: Your message here…
   quickReactions: Quick reactions
