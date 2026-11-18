@@ -25,7 +25,7 @@
     <div v-if="isSwimlane" class="visual-node__swimlane-label">
       {{ data?.label || '' }}
     </div>
-    <div v-else-if="data?.label" class="visual-node__content" v-html="data.label" />
+    <div v-else-if="data?.label" class="visual-node__content" v-html="label" />
     <div v-else class="visual-node__content visual-node__content--placeholder">
       {{ t('steps.content.placeholder') }}
     </div>
@@ -36,6 +36,7 @@
 import { NodeResizer } from '@vue-flow/node-resizer'
 import '@vue-flow/node-resizer/dist/style.css'
 import { useVueFlow } from '@vue-flow/core'
+import { sanitizeHtml } from '@planetcrust/human-js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import eventBus from '../../lib/eventBus'
@@ -54,6 +55,7 @@ const { findNode } = useVueFlow()
 
 const isSwimlane = computed(() => props.data?.ref === 'swimlane')
 const isContent = computed(() => props.data?.ref === 'content')
+const label = computed(() => sanitizeHtml(props.data?.label || ''))
 
 function onResize({ params }) {
   const { width, height } = params || {}
