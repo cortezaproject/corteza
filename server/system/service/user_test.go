@@ -30,7 +30,7 @@ func TestUser_ProtectedSearch(t *testing.T) {
 		req = require.New(t)
 		ctx = context.Background()
 
-		masked   = &types.User{Email: "email.masked@us.er", Name: "Name MSKD", ID: nextID(), CreatedAt: *now()}
+		masked   = &types.User{Email: "email.masked@us.er", Name: "Name MSKD", Handle: "quietone", ID: nextID(), CreatedAt: *now()}
 		unmasked = &types.User{Email: "email.unmasked@us.er", Name: "Name UNMSKD", ID: nextID(), CreatedAt: *now()}
 
 		set types.UserSet
@@ -102,6 +102,47 @@ func TestUser_ProtectedSearch(t *testing.T) {
 		set, _, err = svc.Find(ctx, types.UserFilter{Email: "email.masked@us.er"})
 		req.NoError(err)
 		req.Len(set, 0)
+	})
+
+	t.Run("a masked name or email is not found by any spelling of it", func(t *testing.T) {
+		svc.services.settings.Privacy.Mask.Email = true
+		svc.services.settings.Privacy.Mask.Name = true
+
+		for _, q := range []string{
+			"email.masked", "EMAIL.MASKED", ".masked@us", "ail.masked@us.er", "%email.masked@us.er", "e_ail.masked",
+			"Name MSKD", "name mskd", "e MSKD", "ame MSK", "%e MSKD", "N_me MSKD",
+		} {
+			set, _, err = svc.Find(ctx, types.UserFilter{Query: q})
+			req.NoError(err)
+			req.Len(set, 0, "query %q", q)
+		}
+
+		set, _, err = svc.Find(ctx, types.UserFilter{Email: "EMAIL.MASKED@us.er"})
+		req.NoError(err)
+		req.Len(set, 0)
+	})
+
+	t.Run("a masked user is still found by their handle, masked", func(t *testing.T) {
+		svc.services.settings.Privacy.Mask.Email = true
+		svc.services.settings.Privacy.Mask.Name = true
+
+		set, _, err = svc.Find(ctx, types.UserFilter{Query: "QUIETone"})
+		req.NoError(err)
+		req.Len(set, 1)
+		req.Equal(MaskedName, set[0].Name)
+		req.Equal(MaskedEmail, set[0].Email)
+	})
+
+	t.Run("an unmasked user is found by name and email as before", func(t *testing.T) {
+		svc.services.settings.Privacy.Mask.Email = true
+		svc.services.settings.Privacy.Mask.Name = true
+
+		for _, q := range []string{"unmasked@us", "UNMSKD", "name unm"} {
+			set, _, err = svc.Find(ctx, types.UserFilter{Query: q})
+			req.NoError(err)
+			req.Len(set, 1, "query %q", q)
+			req.Equal(unmasked.ID, set[0].ID)
+		}
 	})
 }
 

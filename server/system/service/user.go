@@ -464,20 +464,54 @@ func (svc *user) onLookup(ctx context.Context, ID uint64, aProps *userActionProp
 	return u, nil
 }
 
+// searchMatcher reports whether a value matches query the way the store's
+// search does: anywhere in it, in any case, with % for any run of characters
+// and _ for any one
+func searchMatcher(query string) func(string) bool {
+	var expr strings.Builder
+	expr.WriteString("(?is)^.*")
+	for _, r := range query {
+		switch r {
+		case '%':
+			expr.WriteString(".*")
+		case '_':
+			expr.WriteString(".")
+		default:
+			expr.WriteString(regexp.QuoteMeta(string(r)))
+		}
+	}
+	expr.WriteString(".*$")
+
+	re, err := regexp.Compile(expr.String())
+	if err != nil {
+		return func(string) bool { return false }
+	}
+	return re.MatchString
+}
+
 func (svc *user) onSearch(ctx context.Context, f types.UserFilter, aProps *userActionProps) (types.UserSet, types.UserFilter, error) {
 	f.MaskedEmailsEnabled = svc.services.settings.Privacy.Mask.Email
 	f.MaskedNamesEnabled = svc.services.settings.Privacy.Mask.Name
+	matches := searchMatcher(f.Query)
 	f.Check = func(res *types.User) (bool, error) {
 		if !svc.canReadUser(ctx, res) {
 			return false, nil
 		}
 
-		if svc.maskEmail(ctx, res) && ((len(f.Query) > 0 && strings.HasPrefix(res.Email, f.Query)) || res.Email == f.Email) {
+		maskedEmail, maskedName := svc.maskEmail(ctx, res), svc.maskName(ctx, res)
+
+		if maskedEmail && f.Email != "" && strings.EqualFold(res.Email, f.Email) {
 			return false, nil
 		}
 
-		if svc.maskName(ctx, res) && (len(f.Query) > 0 && strings.HasPrefix(res.Name, f.Query)) {
-			return false, nil
+		// A query finds a masked user only through what the caller can see of them
+		if f.Query != "" && (maskedEmail || maskedName) {
+			seen := matches(res.Handle) || matches(res.Username) ||
+				(!maskedEmail && matches(res.Email)) ||
+				(!maskedName && matches(res.Name))
+			if !seen {
+				return false, nil
+			}
 		}
 
 		return true, nil
