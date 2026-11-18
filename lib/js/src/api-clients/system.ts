@@ -12064,6 +12064,44 @@ export default class System {
     return '/chat/unread'
   }
 
+  // Name the @Human links a message holds, as the caller may see them
+  async chatLinks(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { links } = (a as KV) || {}
+    if (!links) {
+      throw Error('field links is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.chatLinksEndpoint(),
+    }
+    cfg.data = {
+      links,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatLinksCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatLinks(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatLinksEndpoint(): string {
+    return '/chat/links'
+  }
+
   // List chatbots
   async chatbotList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { query, projectID, handle, deleted, labels, limit, incTotal, pageCursor, sort } =

@@ -2090,6 +2090,12 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatUnread(extra)
   }
 
+  // Name the @Human links a message holds, as the caller may see them
+  chatLinks(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.chatLinks(args, extra)
+  }
+
   // List chatbots
   // Mirrors SystemAPI.chatbotList.
   findChatbots(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<ListResponse<Chatbot[], KV>> {

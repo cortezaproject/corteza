@@ -3138,6 +3138,33 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/chat/links:
+        post:
+            operationId: chat.links
+            summary: Name the @Human links a message holds, as the caller may see them
+            tags:
+                - Messaging
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                links:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Links to name, at most 50
+                            required:
+                                - links
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/chat/rooms:
         get:
             operationId: chat.roomList

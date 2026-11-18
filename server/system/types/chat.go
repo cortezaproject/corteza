@@ -89,6 +89,9 @@ const (
 
 	// The most files one message carries.
 	ChatMaxAttachments = 10
+
+	// The most links named in one call.
+	ChatMaxLinks = 50
 )
 
 // FindByUserID is userID's place among the members, nil when they are not

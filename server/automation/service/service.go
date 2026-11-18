@@ -108,6 +108,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultTrigger = Trigger(DefaultLogger.Named("trigger"), c.Workflow)
 
 	DefaultWorkflow.services.triggers = DefaultTrigger
+	registerWeblinks()
 
 	execLog := DefaultLogger.Named("automation-execution")
 	failInterruptedNgExecutions(ctx, s, execLog)

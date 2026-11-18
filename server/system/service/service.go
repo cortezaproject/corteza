@@ -380,6 +380,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectRuntimeEnforcement = ProjectRuntimeEnforcement()
 	DefaultProjectMonitoringRule = ProjectMonitoringRule()
 	DefaultProjectRequest = ProjectRequest()
+	registerWeblinks()
 	DefaultProjectSubmission = ProjectSubmission(renderer.Renderer(c.Template))
 	DefaultDeskSettings = DeskSettings()
 	DefaultMonitoringEvaluator = MonitoringEvaluator(DefaultStore, log, DefaultProjectMonitoringRule)

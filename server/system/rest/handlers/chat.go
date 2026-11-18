@@ -37,6 +37,7 @@ type (
 		ReactionRemove(context.Context, *request.ChatReactionRemove) (interface{}, error)
 		Read(context.Context, *request.ChatRead) (interface{}, error)
 		Unread(context.Context, *request.ChatUnread) (interface{}, error)
+		Links(context.Context, *request.ChatLinks) (interface{}, error)
 	}
 
 	// HTTP API interface
@@ -59,6 +60,7 @@ type (
 		ReactionRemove     func(http.ResponseWriter, *http.Request)
 		Read               func(http.ResponseWriter, *http.Request)
 		Unread             func(http.ResponseWriter, *http.Request)
+		Links              func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -352,6 +354,22 @@ func NewChat(h ChatAPI) *Chat {
 
 			api.Send(w, r, value)
 		},
+		Links: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatLinks()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Links(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 	}
 }
 
@@ -376,5 +394,6 @@ func (h Chat) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.H
 		r.Delete("/chat/rooms/{roomID}/messages/{messageID}/reactions", h.ReactionRemove)
 		r.Post("/chat/rooms/{roomID}/read", h.Read)
 		r.Get("/chat/unread", h.Unread)
+		r.Post("/chat/links", h.Links)
 	})
 }

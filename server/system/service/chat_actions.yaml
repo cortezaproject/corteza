@@ -156,3 +156,7 @@ errors:
   - error: tooManyFiles
     message: "a message carries at most 10 files"
     severity: warning
+
+  - error: tooManyLinks
+    message: "at most 50 links are named at once"
+    severity: warning

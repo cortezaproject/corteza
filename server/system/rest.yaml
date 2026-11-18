@@ -4778,6 +4778,13 @@ endpoints:
         method: GET
         title: Count the caller's unread messages across all rooms
         path: '/unread'
+      - name: links
+        method: POST
+        title: Name the @Human links a message holds, as the caller may see them
+        path: '/links'
+        parameters:
+          post:
+            - { type: '[]string', name: links, required: true, title: 'Links to name, at most 50' }
 
   - title: Chatbots
     path: '/chatbots'

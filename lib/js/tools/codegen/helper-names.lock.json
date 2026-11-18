@@ -478,7 +478,8 @@
       "chat attachmentUpload": "chatAttachmentUpload",
       "chat attachmentDiscard": "chatAttachmentDiscard",
       "chat attachmentOriginal": "chatAttachmentOriginal",
-      "chat attachmentPreview": "chatAttachmentPreview"
+      "chat attachmentPreview": "chatAttachmentPreview",
+      "chat links": "chatLinks"
     },
     "compose": {
       "namespace list": "findNamespaces",

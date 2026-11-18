@@ -1194,6 +1194,39 @@ func ChatErrTooManyFiles(mm ...*chatActionProps) *errors.Error {
 	return e
 }
 
+// ChatErrTooManyLinks returns "system:chat-room.tooManyLinks" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrTooManyLinks(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("at most 50 links are named at once", nil),
+
+		errors.Meta("type", "tooManyLinks"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.tooManyLinks"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 

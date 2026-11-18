@@ -20,3 +20,4 @@ errors:
   fileTooLarge: A file can be at most 25 MB.
   fileEmpty: This file is empty.
   tooManyFiles: A message can carry at most 10 files.
+  tooManyLinks: At most 50 links can be named at once.

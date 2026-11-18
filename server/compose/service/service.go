@@ -205,6 +205,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, c Config) 
 	DefaultAttachment = Attachment(DefaultObjectStore, dal.Service())
 
 	RegisterIteratorProviders()
+	registerWeblinks()
 
 	automationService.Registry().AddTypes(
 		automation.ComposeNamespace{},

@@ -12,6 +12,7 @@ import (
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/payload"
+	"github.com/crusttech/human/server/pkg/weblink"
 	"github.com/crusttech/human/server/system/rest/request"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
@@ -42,6 +43,7 @@ type (
 		Edit(ctx context.Context, roomID, messageID uint64, body string) (*types.ChatMessage, error)
 		Delete(ctx context.Context, roomID, messageID uint64) (*types.ChatMessage, error)
 		MarkRead(ctx context.Context, roomID uint64, seq int) (*types.ChatRoomView, error)
+		Links(ctx context.Context, links []string) ([]weblink.Preview, error)
 	}
 
 	chatRoomSetPayload struct {
@@ -55,6 +57,10 @@ type (
 
 	chatUnreadPayload struct {
 		Unread int `json:"unread"`
+	}
+
+	chatLinkSetPayload struct {
+		Set []weblink.Preview `json:"set"`
 	}
 )
 
@@ -201,4 +207,12 @@ func (ctrl *Chat) Unread(ctx context.Context, _ *request.ChatUnread) (interface{
 		return nil, err
 	}
 	return &chatUnreadPayload{Unread: n}, nil
+}
+
+func (ctrl *Chat) Links(ctx context.Context, r *request.ChatLinks) (interface{}, error) {
+	set, err := ctrl.svc.Links(ctx, r.Links)
+	if err != nil {
+		return nil, err
+	}
+	return &chatLinkSetPayload{Set: set}, nil
 }
