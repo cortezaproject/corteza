@@ -1,5 +1,30 @@
+assistant:
+  askedBy: asked by {name}
+  hint: Ask the assistant
+  loadingTools: Getting its tools ready
+  preview:
+    failed: Could not answer
+    working: Working…
+  reasons:
+    denied: This could not be answered, because the access it was asked with does not include running this assistant. An administrator grants Run on the assistant.
+    failed: This could not be answered. Ask again in a moment.
+    interrupted: The answer was cut off when the server restarted. Ask again.
+    unavailable: No assistant is set up to answer here. An administrator chooses one in Admin, under Messaging.
+  stepFailed: did not work
+  steps: "{count} step | {count} steps"
+  workedFor: Worked for {time}
+  working: Working… {time}
 details:
   add: Add a person
+  assistant:
+    agent: Assistant that answers here
+    agentHelp: Who answers when someone tags {'@'}Human in this room. You can pick among the assistants you may run.
+    context: Earlier messages it is given
+    contextHelp: Between 0 and 100. With 0 it reads only the message that tags it.
+    default: Default, as set in Admin under Messaging
+    other: An assistant you may not run
+    ownContext: This room sets how much it reads
+    ownContextHelp: Off, it is given as many earlier messages as the instance sets.
   directTitle: Conversation details
   failed: That could not be saved. Try again.
   leave: Leave room
@@ -12,6 +37,16 @@ details:
   readOnly: Your access to this room is as a member, so its name and its people are read-only.
   remove: Remove from the conversation
   roomTitle: Room details
+  sections:
+    assistant:
+      description: What tagging {'@'}Human does in this room.
+      title: "{'@'}Human in this room"
+    people:
+      description: Owners add and remove people.
+      directDescription: The people in a private conversation cannot be changed.
+    room:
+      description: Its name and the tile that stands for it.
+      title: Room
   unknown: Unknown person
 files:
   attach: Attach files

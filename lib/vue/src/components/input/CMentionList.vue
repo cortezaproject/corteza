@@ -26,9 +26,17 @@
       >
         @
       </span>
+      <CIconTile
+        v-else-if="item.userID === ASSISTANT"
+        icon="pi pi-sparkles"
+        hue="violet"
+        tile="soft"
+        size="xs"
+        class="!h-6 !w-6"
+      />
       <CUserAvatar v-else :userID="item.userID" size="sm" tooltip="" :lift="false" />
       <span class="min-w-0 flex-1 whitespace-normal break-words">
-        {{ item.userID === EVERYONE ? `@${item.label}` : item.label }}
+        {{ item.userID === EVERYONE || item.userID === ASSISTANT ? `@${item.label}` : item.label }}
       </span>
       <span v-if="item.hint" class="shrink-0 text-caption">{{ item.hint }}</span>
     </li>
@@ -38,8 +46,9 @@
 <script setup lang="ts">
 import { type PropType } from 'vue'
 import CUserAvatar from '../avatar/CUserAvatar.vue'
+import CIconTile from '../card/CIconTile.vue'
 import type { Mentionable } from '../../composables/useMentionPicker'
-import { EVERYONE } from '../../utils/mentions'
+import { ASSISTANT, EVERYONE } from '../../utils/mentions'
 
 // The @ list over a plain-text box: who can be mentioned, the active one
 // highlighted. A click picks without taking focus from the box.

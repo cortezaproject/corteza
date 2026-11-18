@@ -927,6 +927,23 @@ email:
     title: Email
 messaging:
   editor:
+    assistant:
+      agent:
+        description: Answers wherever a room has not chosen its own. Its prompt, tools and model are the assistant's own, set under Agents.
+        label: Default assistant
+        shipped: "{'@'}Human Assistant, as shipped"
+      context:
+        description: Between 0 and 100. With 0 it reads only the message that tags it. A room can set its own.
+        label: Earlier messages it is given
+      description: Tagging {'@'}Human in a room or a private conversation asks an assistant, which answers there for everyone in it. It never changes data there, since nobody can approve it.
+      enabled:
+        description: Off, {'@'}Human is not offered and tags nobody.
+        label: "{'@'}Human answers in conversations"
+      runAs:
+        asker: Whoever asks
+        description: Every answer is read with this person's access, and shown to the whole conversation. Left empty, each answer is read with the access of whoever asked. Picking someone other than yourself takes the right to impersonate them.
+        label: Answers with the access of
+      title: "{'@'}Human in conversations"
     mentions:
       description: What a mention of a whole room does.
       room:
@@ -940,9 +957,9 @@ messaging:
         label: Messaging is on
       title: Messaging
     starting:
-      description: Set per role in Permissions. Everyone signed in may do both until you deny it to a role there.
+      description: Set per role in Permissions. Everyone signed in may start rooms and private conversations until you deny it to a role there; nobody chooses a room's assistant until you allow it.
       open: Open in Permissions
-      title: Who may start conversations
+      title: Who may start conversations and choose assistants
     title: Messaging
 labels:
   editor:

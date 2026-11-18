@@ -31,7 +31,7 @@ export function roomTitle(room: any, me: string, findUser: FindUser, alone = '')
 // A message as one line of plain text, for the list: its text, or else its
 // files ("📎 offer.pdf", or the count filesLabel words).
 export function messagePreview(message: any, filesLabel?: (_count: number) => string): string {
-  const text = messageText(message)
+  const text = messageText(message).replace(/\s+/g, ' ')
   const files = message?.meta?.attachments || []
   if (text || !files.length) return text
   if (files.length === 1) return `📎 ${files[0].name}`

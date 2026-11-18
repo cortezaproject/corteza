@@ -32,7 +32,7 @@ unread, and the conversation the drawer and the Messaging page both show.
 ## API surface consumed
 
 System API: `chatRoomList`, `chatRoomRead`, `chatRoomCreate`,
-`chatRoomUpdate` (name, icon and colour together), `chatMemberAdd`, `chatMemberRemove`, `chatMessageList`
+`chatRoomUpdate` (name, icon and colour together), `chatRoomAssistant`, `chatMemberAdd`, `chatMemberRemove`, `chatMessageList`
 (50 a page, `pageCursor` for the page before), `chatMessageCreate`,
 `chatRead`, `chatMessageUpdate`, `chatMessageDelete`, `chatReactionAdd`,
 `chatReactionRemove` (each answering with the message's emoji, all of
@@ -98,6 +98,13 @@ section.
 - `createRoom` sends an icon and colour for a room only, never for a
   private conversation; `updateRoom` sends a room's name, icon and colour
   together, an empty one taking it away.
+- `setRoomAssistant` sends the room's own assistant (none for the
+  instance's) and its own count of earlier messages (null for the
+  instance's), and puts the server's answer in place.
+- An assistant's answer is a message like any other: it arrives as a
+  `chatMessage` while still working and each step, and the answer, as a
+  `chatMessageChanged` that replaces it in the thread and as the room's
+  `lastMessage`.
 - `resync` does nothing before the rooms were first read; after, it re-reads
   the rooms and the latest page of every thread opened.
 - Nothing is persisted: a reload starts from the server.

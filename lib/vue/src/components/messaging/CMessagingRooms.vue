@@ -102,7 +102,8 @@ import CCount from '../chip/CCount.vue'
 import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
-import { isDirect, messagePreview, roomTitle } from './rooms'
+import { renderMarkdown } from '@planetcrust/human-js'
+import { htmlToText, isDirect, messagePreview, roomTitle } from './rooms'
 import { useMessagingStarts } from './starts'
 import { internalLinks, linkKindKey, previewLinks } from '../../utils/links'
 
@@ -192,20 +193,32 @@ watch(
   { immediate: true },
 )
 
+// An assistant's answer as one line: its Markdown read as the text it draws.
+function answerPreview(message: any): string {
+  return htmlToText(renderMarkdown(htmlToText(String(message?.body || '')))).replace(/\s+/g, ' ')
+}
+
 function rowOf(room: any) {
   const last = room.lastMessage
+  const reply = last?.deletedAt ? null : last?.meta?.assistant
   const text = last?.deletedAt
     ? t('messaging.thread.deleted')
-    : previewLinks(
-        messagePreview(last, count => t('messaging.files.count', { count }, count)),
-        origin,
-        href => chat.linkPreview(href),
-        kindWord,
-      )
+    : reply && reply.status !== 'done'
+      ? t(`messaging.assistant.preview.${reply.status === 'working' ? 'working' : 'failed'}`)
+      : previewLinks(
+          reply
+            ? answerPreview(last)
+            : messagePreview(last, count => t('messaging.files.count', { count }, count)),
+          origin,
+          href => chat.linkPreview(href),
+          kindWord,
+        )
   const mine = last && String(last.createdBy) === me.value
-  const author = mine
-    ? t('messaging.you')
-    : userDisplayName(users.findByID(String(last?.createdBy)))
+  const author = reply
+    ? reply.name
+    : mine
+      ? t('messaging.you')
+      : userDisplayName(users.findByID(String(last?.createdBy)))
   return {
     roomID: String(room.roomID),
     // drawn by its tile: a room's icon or initials, a conversation's people

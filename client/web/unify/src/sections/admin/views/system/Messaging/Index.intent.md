@@ -9,6 +9,7 @@ touched-by:
   - client/web/unify/src/sections/admin/sidebar/adminNav.js
 tests:
   - client/web/unify/e2e/sections/messaging/configuration.spec.ts
+  - client/web/unify/e2e/sections/messaging/assistant.spec.ts
 ---
 
 # Messaging settings view
@@ -16,8 +17,8 @@ tests:
 ## Intention
 
 Messaging for the whole instance, on one page: whether it is on, whether
-@room calls on a room's people, and where who may start a room or a private
-conversation is decided.
+@room calls on a room's people, what answers @Human, and where who may start
+a room or a private conversation, or choose a room's assistant, is decided.
 
 ## UX capabilities
 
@@ -27,11 +28,19 @@ conversation is decided.
 - A Mentions section: a switch for @room (`messaging.room-mentions-disabled`,
   shown on when the setting is not true). Off, @room is plain text and tells
   nobody.
-- A Who may start conversations section naming the two system-component
-  operations, `chat-room.create` and `chat-direct.create`, by their
+- An @Human in conversations section, one setting `messaging.assistant`
+  (an object): a switch (`disabled`, shown on when not true); Default
+  assistant, the instance's active agents with the shipped assistant as the
+  empty choice (`agentID`); Earlier messages it is given, 0 to 100, 20 when
+  unset (`contextMessages`); and Answers with the access of, a person or
+  nobody for whoever asks (`runAs`). The server refuses a run-as person the
+  saver is not and may not impersonate.
+- A Who may start conversations and choose assistants section naming the
+  three system-component operations, `chat-room.create`, `chat-direct.create`
+  and `chat-room-assistant.manage`, by their
   Permissions titles, each with a link to Admin › Permissions › System for
   whoever may grant. The page itself writes no permission.
-- Save writes both settings by their kebab `kv` names; it is off for whoever
+- Save writes the settings by their kebab `kv` names; it is off for whoever
   may not manage settings.
 
 ## Routes
@@ -44,6 +53,7 @@ conversation is decided.
 - Writes use the kebab names, reads elsewhere (`$Settings.get`) the camel
   ones (`messaging.roomMentionsDisabled`); a write under the camel name stores
   a row nothing decodes.
-- Everyone signed in holds both operations from the base provisioning, so a
-  deny on a role is what narrows them; a page that wrote rules here would
+- Everyone signed in holds the two start operations from the base
+  provisioning, so a deny on a role is what narrows them, and nobody holds
+  `chat-room-assistant.manage` until it is granted; a page that wrote rules here would
   have to keep that reading.

@@ -573,6 +573,9 @@ resources:
         chat-room:
           create:
             title: Create rooms in Messaging
+        chat-room-assistant:
+          manage:
+            title: Choose a room's assistant in Messaging
         chatbot:
           create:
             title: Create new chatbot

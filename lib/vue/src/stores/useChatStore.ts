@@ -426,6 +426,19 @@ export const useChatStore = defineStore('chat', () => {
     putRoom(await $SystemAPI.chatRoomUpdate({ roomID, name, icon, color }))
   }
 
+  // Sets which assistant answers @Human in a room ('' for the instance's)
+  // and how many earlier messages it is given (null for the instance's).
+  async function setRoomAssistant(roomID: string, agentID: string, contextMessages: number | null) {
+    putRoom(
+      await $SystemAPI.chatRoomAssistant({
+        roomID,
+        agentID: agentID || '0',
+        ownContext: contextMessages !== null,
+        contextMessages: contextMessages ?? 0,
+      }),
+    )
+  }
+
   async function addMember(roomID: string, userID: string) {
     putRoom(await $SystemAPI.chatMemberAdd({ roomID, userID }))
   }
@@ -609,6 +622,7 @@ export const useChatStore = defineStore('chat', () => {
     watch,
     createRoom,
     updateRoom,
+    setRoomAssistant,
     addMember,
     removeMember,
     resync,

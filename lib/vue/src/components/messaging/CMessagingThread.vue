@@ -145,9 +145,30 @@
               data-testid="messaging-message"
             >
               <span v-if="row.grouped" class="w-[34px] shrink-0" aria-hidden="true" />
+              <CIconTile
+                v-else-if="row.assistant"
+                icon="pi pi-sparkles"
+                hue="violet"
+                tile="soft"
+                size="sm"
+                class="!h-[34px] !w-[34px] shrink-0"
+              />
               <CUserAvatar v-else :userID="row.createdBy" size="md" tooltip="" :lift="false" />
               <div class="min-w-0 flex-1">
-                <div v-if="!row.grouped" class="flex flex-wrap items-baseline gap-x-2">
+                <!-- An assistant's answer: a tinted card with its steps -->
+                <CMessagingAssistantCard
+                  v-if="row.assistant"
+                  :reply="row.assistant"
+                  :body="row.body"
+                  :askedBy="row.askedBy"
+                  :createdAt="row.createdAt"
+                  :time="row.time"
+                  @link="openLink"
+                />
+                <div
+                  v-if="!row.grouped && !row.assistant"
+                  class="flex flex-wrap items-baseline gap-x-2"
+                >
                   <span class="text-sm font-semibold" :class="row.mine ? 'text-primary' : ''">
                     {{ row.author }}
                   </span>
@@ -216,7 +237,10 @@
                     </div>
                   </div>
                 </div>
-                <div v-else-if="row.html" class="text-sm break-words [overflow-wrap:anywhere]">
+                <div
+                  v-else-if="row.html && !row.assistant"
+                  class="text-sm break-words [overflow-wrap:anywhere]"
+                >
                   <!-- Rich text the server has made safe; sanitised here again -->
                   <div
                     class="message-body rt-content"
@@ -442,6 +466,8 @@ import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import { decorateLinks, internalLinks, linkKindKey } from '../../utils/links'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
 import {
+  ASSISTANT,
+  ASSISTANT_PICK,
   EVERYONE,
   decorateMentions,
   mentionAvatarOf,
@@ -458,6 +484,7 @@ import CIconTile from '../card/CIconTile.vue'
 import CEmptyState from '../CEmptyState.vue'
 import CErrorState from '../CErrorState.vue'
 import CLoadingState from '../CLoadingState.vue'
+import CMessagingAssistantCard from './CMessagingAssistantCard.vue'
 import CMessagingAttachments from './CMessagingAttachments.vue'
 import CMessagingNewDialog from './CMessagingNewDialog.vue'
 import CMessagingRoomDialog from './CMessagingRoomDialog.vue'
@@ -547,15 +574,21 @@ const rows = computed(() => {
     const newDay = day !== lastDay
     lastDay = day
     const mine = String(m.createdBy) === me.value
+    const deleted = !!m.deletedAt
+    // an answer nobody wrote: always a row of its own
+    const assistant = !deleted && m.meta?.assistant ? m.meta.assistant : null
     const grouped =
+      !assistant &&
       !newDay &&
       !!before &&
+      !before.meta?.assistant &&
       String(before.createdBy) === String(m.createdBy) &&
       Math.abs(new Date(m.createdAt).getTime() - new Date(before.createdAt).getTime()) < RUN_MS
     before = m
-    const deleted = !!m.deletedAt
     return {
       grouped,
+      assistant,
+      askedBy: assistant?.askedBy ? personName(String(assistant.askedBy)) : '',
       key: String(m.messageID),
       day: newDay && m.createdAt ? dayLabel(m.createdAt) : '',
       createdBy: String(m.createdBy),
@@ -566,12 +599,12 @@ const rows = computed(() => {
         : userDisplayName(users.findByID(String(m.createdBy))) || t('messaging.details.unknown'),
       time: m.createdAt ? timeFormat.value.format(new Date(m.createdAt)) : '',
       body: m.body,
-      html: withLinks(withFaces(sanitizeHtml(String(m.body || '')))),
+      html: assistant ? '' : withLinks(withFaces(sanitizeHtml(String(m.body || '')))),
       mentionsMe: mentionsReader(m, me.value),
       pending: !!m.pending,
       failed: !!m.failed,
       deleted,
-      edited: !deleted && !!m.updatedAt,
+      edited: !deleted && !assistant && !!m.updatedAt,
       editedAt: m.updatedAt
         ? t('messaging.thread.editedAt', { time: editedFormat.value.format(new Date(m.updatedAt)) })
         : '',
@@ -611,8 +644,9 @@ function reactionPills(groups: any[] | undefined) {
 
 // --- Mentions ---
 
-// Who the @ list offers: the room's other people, and everyone while room
-// mentions are on (not in a private conversation, where everyone is one).
+// Who the @ list offers: @Human while an assistant answers here, the room's
+// other people, and everyone while room mentions are on (not in a private
+// conversation, where everyone is one).
 const mentionable = computed<Mentionable[]>(() => {
   const people = (room.value?.members || [])
     .map((m: any) => String(m.userID))
@@ -625,6 +659,9 @@ const mentionable = computed<Mentionable[]>(() => {
     .sort((a: Mentionable, b: Mentionable) => a.label.localeCompare(b.label))
   if (!direct.value && !$Settings?.get?.('messaging.roomMentionsDisabled', false)) {
     people.push({ userID: EVERYONE, label: 'room', hint: t('messaging.mentions.everyone') })
+  }
+  if (!$Settings?.get?.('messaging.assistant.disabled', false)) {
+    people.unshift({ ...ASSISTANT_PICK, hint: t('messaging.assistant.hint') })
   }
   return people
 })
@@ -673,14 +710,18 @@ watch(
 function withFaces(html: string): string {
   if (!html.includes('data-type="mention"')) return html
   const faced = decorateMentions(html, id => {
-    const user = id === EVERYONE ? null : users.findByID(id)
+    const user = id === EVERYONE || id === ASSISTANT ? null : users.findByID(id)
     return user ? mentionAvatarOf($SystemAPI?.baseURL || '', user) : null
   })
-  if (!me.value) return faced
   const doc = new DOMParser().parseFromString(faced, 'text/html')
   doc
-    .querySelectorAll(`span[data-type="mention"][data-id="${CSS.escape(me.value)}"]`)
-    .forEach(el => el.classList.add('mention-me'))
+    .querySelectorAll(`span[data-type="mention"][data-id="${ASSISTANT}"]`)
+    .forEach(el => el.classList.add('mention-assistant'))
+  if (me.value) {
+    doc
+      .querySelectorAll(`span[data-type="mention"][data-id="${CSS.escape(me.value)}"]`)
+      .forEach(el => el.classList.add('mention-me'))
+  }
   return doc.body.innerHTML
 }
 
@@ -691,13 +732,15 @@ watch(
     [
       ...new Set([
         ...(th.value?.messages || []).flatMap((m: any) => [
-          String(m.createdBy),
+          String(m.meta?.assistant ? m.meta.assistant.askedBy || '' : m.createdBy),
           ...(m.reactions || []).flatMap((g: any) => (g.userIDs || []).map(String)),
-          ...mentionIDs(String(m.body || '')).filter(id => id !== EVERYONE),
+          ...mentionIDs(String(m.body || '')).filter(id => id !== EVERYONE && id !== ASSISTANT),
         ]),
         ...(room.value?.members || []).map((m: any) => String(m.userID)),
       ]),
-    ].join(),
+    ]
+      .filter(id => id && id !== '0')
+      .join(),
   ids => {
     if (!ids) return
     Promise.resolve()
@@ -1115,6 +1158,12 @@ watch(
 .message-body :deep(.mention.mention-me) {
   background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
   border-color: color-mix(in srgb, var(--p-primary-color) 40%, transparent);
+}
+/* @Human in the assistant's violet. */
+.message-body :deep(.mention.mention-assistant) {
+  background: color-mix(in srgb, var(--p-violet-500, #8b5cf6) 14%, transparent);
+  border-color: color-mix(in srgb, var(--p-violet-500, #8b5cf6) 40%, transparent);
+  color: var(--p-violet-600, #7c3aed);
 }
 /* An emoji on a message: a rounded pill with its count, the person's own
    tinted with the primary colour. */

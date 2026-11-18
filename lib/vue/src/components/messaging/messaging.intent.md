@@ -15,6 +15,9 @@ depends-on:
   - lib/vue/src/utils/links.ts
   - lib/vue/src/utils/internalNav.ts
   - lib/vue/src/composables/useRBAC.ts
+  - lib/vue/src/components/agent/CChatTrail.vue
+  - lib/vue/src/components/agent/chatRun.ts
+  - lib/vue/src/components/editor/CEditorSection.vue
 touched-by:
   - client/web/unify/src/App.vue
   - client/web/unify/src/sections/messaging/index.js
@@ -29,6 +32,8 @@ tests:
   - lib/vue/src/utils/links.test.ts
   - lib/vue/src/components/messaging/starts.test.ts
   - client/web/unify/e2e/sections/messaging/configuration.spec.ts
+  - lib/vue/src/components/messaging/CMessagingAssistantCard.test.ts
+  - client/web/unify/e2e/sections/messaging/assistant.spec.ts
 ---
 
 # messaging/
@@ -91,6 +96,17 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   header elsewhere (the topbar's title); `toolsTo` draws ⓘ elsewhere as a
   labelled button (Room details, Conversation details) and leaves it out of
   the header.
+- `CMessagingAssistantCard.vue` — an assistant's answer to a message that
+  tagged @Human (`meta.assistant` on a message nobody wrote): a violet
+  tinted card naming the assistant, the time and who asked. While it works,
+  each tool step as it happens (`CChatTrail`) over "Working…" and the time
+  so far; once done, the answer, drawn from Markdown, under "Worked for 9s ·
+  4 steps", which opens the steps; a failed run says why instead (it broke,
+  whoever it ran as may not run the assistant, none is set up, or the server
+  restarted under it). The thread draws it in a row of its own, never in a
+  run, with a sparkle tile for a face; it takes reactions and no Edit or
+  Delete. The list's last line reads "Assistant: answer", "Working…" or
+  "Could not answer".
 - `CMessagingAttachments.vue` — a message's files: pictures in their own
   shape (one inside 320 × 240, at least 48 px a side; more as 128 px squares
   in a grid of two), opened at full size in a dialog with Download; every
@@ -106,10 +122,15 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   without one), else its name's initials (the avatars' rule) on a square in
   the avatars' look; a private conversation's other person, or its people
   stacked. Square for a room, round for people.
-- `CMessagingRoomDialog.vue` — a room's name and tile (`CItemTileInput`,
-  the owner's to change, saved with the name), the people in a
-  conversation, adding and removing them, and Leave room as a danger button
-  at the end of its body (not the footer).
+- `CMessagingRoomDialog.vue` — a conversation's details in sections
+  (`CEditorSection`): Room, its name and tile (`CItemTileInput`, the owner's
+  to change, saved with the name); @Human in this room, the assistant that
+  answers here among those the person may run, or the instance's default,
+  and whether the room counts its own earlier messages (0 to 100), shown
+  only to an owner the server says may set it (`canSetAssistant`) while
+  @Human is on; the people in the conversation, adding and removing them;
+  and Leave room as a danger button at the end of its body (not the footer).
+  One Save writes what changed. A private conversation has the people only.
 - `CMessagingSidebar.vue` — the drawer (right-sidebar panel `messaging`): one
   thread, with the list in a panel beside it over the page.
 - `CMessagingSidebarButton.vue` — the topbar button, badged with the
@@ -156,6 +177,13 @@ the conversation picked in one (`activeRoomID`) is the one every other shows.
   1100 px wide or no conversation is picked yet, waits for the drawer to
   slide in (320 ms) before it is placed, and on a narrower window folds once
   a conversation is picked.
+- @Human is offered first in the @ list of every room and private
+  conversation while `messaging.assistant.disabled` is off, and is sent as
+  the chip `data-id="human"`, drawn violet. The server answers it once per
+  message; typed without picking, it is text. The card's answer is the
+  message's body read back as text and rendered as Markdown, sanitised; the
+  card shows only the steps the server put in the message, and never the
+  model's reasoning.
 - A mention is a chip the server reads: only the room's people are offered,
   and the server tells only them, once each, an edit telling only those it
   newly names. Reading the room clears the person's bells for what they

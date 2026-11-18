@@ -74,6 +74,12 @@ export interface MentionPick {
 
 export const EVERYONE = '0'
 
+// The assistant, written @Human: a chip the server answers with an agent.
+export const ASSISTANT = 'human'
+
+// The pick that writes @Human: a chip puts the @ before its label.
+export const ASSISTANT_PICK: MentionPick = { userID: ASSISTANT, label: '@Human'.slice(1) }
+
 // The "@word" typed up to the caret, if the caret ends one: where its "@"
 // is and the letters after it.
 export function mentionQueryAt(text: string, caret: number) {
@@ -122,7 +128,11 @@ export function mentionChip(pick: MentionPick): string {
 // word's end. A pick whose text was changed is plain text again.
 export function linkMentions(escaped: string, picks: MentionPick[]): string {
   const byLabel = new Map<string, MentionPick>()
-  for (const p of picks) if (p.label && /^\d+$/.test(p.userID)) byLabel.set(escapeText(p.label), p)
+  for (const p of picks) {
+    if (p.label && (/^\d+$/.test(p.userID) || p.userID === ASSISTANT)) {
+      byLabel.set(escapeText(p.label), p)
+    }
+  }
   if (!byLabel.size) return escaped
   const labels = [...byLabel.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp)
   const re = new RegExp(`@(${labels.join('|')})(?![\\p{L}\\p{N}_])`, 'gu')
