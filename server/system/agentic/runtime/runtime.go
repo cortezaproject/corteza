@@ -33,6 +33,7 @@ type (
 		enforcements      Enforcements
 		runAccess         RunAccess
 		classifier        Classifier
+		knowledgeSearch   KnowledgeSearcher
 	}
 
 	// RunAccess says whether the caller may run an agent

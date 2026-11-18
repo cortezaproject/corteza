@@ -19,6 +19,26 @@ _ai_conversationDefs: {
 		// A notice's kind ("timeout", "stopped", ...) and what its wording needs.
 		{ name: "Code", type: "string", json: "code,omitempty" },
 		{ name: "Detail", goType: "map[string]string", json: "detail,omitempty" },
+		// The knowledge an assistant reply drew on, numbered as its [n] markers.
+		{ name: "Sources", slice: true, type: _ai_conversationDefs.AiConversationSource, json: "sources,omitempty" },
+	]}
+	// A file passage, web page passage or record given to the model. Cited:
+	// the reply marks it; a reply that cites nothing lists what was searched.
+	AiConversationSource: { name: "AiConversationSource", fields: [
+		{ name: "N", type: "int", json: "n" },
+		{ name: "Kind", type: "string", json: "kind" },
+		{ name: "Title", type: "string", json: "title" },
+		{ name: "Ref", type: "string", json: "ref,omitempty" },
+		{ name: "Heading", type: "string", json: "heading,omitempty" },
+		{ name: "Text", type: "string", json: "text" },
+		{ name: "URL", type: "string", json: "url,omitempty" },
+		{ name: "KnowledgeBaseID", type: "uint64", json: "knowledgeBaseID,string" },
+		{ name: "SourceID", type: "uint64", json: "sourceID,string,omitempty" },
+		{ name: "AttachmentID", type: "uint64", json: "attachmentID,string,omitempty" },
+		{ name: "NamespaceID", type: "uint64", json: "namespaceID,string,omitempty" },
+		{ name: "ModuleID", type: "uint64", json: "moduleID,string,omitempty" },
+		{ name: "RecordID", type: "uint64", json: "recordID,string,omitempty" },
+		{ name: "Cited", type: "bool", json: "cited,omitempty" },
 	]}
 	AiConversationNative: { name: "AiConversationNative", fields: [
 		{ name: "API", type: "string", json: "api" },

@@ -31,6 +31,7 @@ const loadToolsLimit = 5
 // questions begin with, so a first question does not cost a load_tools call.
 // Order is the order they are sent in; the record pair follows them.
 var starterTools = []string{
+	knowledgeToolName,
 	"discovery_search",
 	"compose_namespace_lookup",
 	"compose_module_lookup",

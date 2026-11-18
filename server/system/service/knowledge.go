@@ -23,6 +23,7 @@ import (
 	httpRestricted "github.com/crusttech/human/server/pkg/http"
 	"github.com/crusttech/human/server/pkg/knowledge"
 	"github.com/crusttech/human/server/store"
+	agenticRuntime "github.com/crusttech/human/server/system/agentic/runtime"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -49,6 +50,9 @@ const (
 	KnowledgeHitRecord = "record"
 )
 
+// KnowledgeHit is one passage or record a knowledge search found.
+type KnowledgeHit = agenticRuntime.KnowledgeHit
+
 type (
 	// KnowledgeRecord is one record a knowledge search matched, with the
 	// values of the fields it searched rendered as text.
@@ -68,23 +72,6 @@ type (
 	// searched nor returned.
 	KnowledgeRecordSearcher interface {
 		SearchKnowledgeRecords(ctx context.Context, namespaceID, moduleID uint64, fields, words []string, limit uint) ([]KnowledgeRecord, error)
-	}
-
-	// KnowledgeHit is one passage or record a knowledge search found.
-	KnowledgeHit struct {
-		Kind            string  `json:"kind"`
-		KnowledgeBaseID uint64  `json:"knowledgeBaseID,string"`
-		SourceID        uint64  `json:"sourceID,string,omitempty"`
-		AttachmentID    uint64  `json:"attachmentID,string,omitempty"`
-		URL             string  `json:"url,omitempty"`
-		NamespaceID     uint64  `json:"namespaceID,string,omitempty"`
-		ModuleID        uint64  `json:"moduleID,string,omitempty"`
-		RecordID        uint64  `json:"recordID,string,omitempty"`
-		Title           string  `json:"title"`
-		Ref             string  `json:"ref,omitempty"`
-		Heading         string  `json:"heading,omitempty"`
-		Text            string  `json:"text"`
-		Score           float64 `json:"score"`
 	}
 
 	knowledgeAccessController interface {

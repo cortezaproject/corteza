@@ -94,6 +94,7 @@ type (
 		SetEnforcements(e agenticRuntime.Enforcements)
 		SetRunAccess(a agenticRuntime.RunAccess)
 		SetClassifier(c agenticRuntime.Classifier)
+		SetKnowledgeSearcher(s agenticRuntime.KnowledgeSearcher)
 	}
 )
 
@@ -409,6 +410,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 		c.ModuleLookup,
 		c.ObsBus,
 	)
+	DefaultAgenticRuntime.SetKnowledgeSearcher(DefaultKnowledge)
 
 	if skillReg, err := agenticSkills.LoadLibrary(); err != nil {
 		log.Error("failed to load skill library", zap.Error(err))

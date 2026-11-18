@@ -26,7 +26,7 @@ func TestBuildSystemPrompt_RulesAndPlatformBlocks(t *testing.T) {
 
 	prompt := func(pr types.AgentPlatformRules, rules []string, unattended bool) string {
 		a := &types.Agent{Behavior: types.AgentBehavior{Rules: rules, PlatformRules: pr}}
-		out, _ := (&runtime{}).buildSystemPrompt(context.Background(), a, nil, unattended, "CT-test")
+		out, _ := (&runtime{}).buildSystemPrompt(context.Background(), a, nil, unattended, false, "CT-test")
 		return out
 	}
 

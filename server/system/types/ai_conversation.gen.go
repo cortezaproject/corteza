@@ -44,6 +44,24 @@ type (
 		CreatedAt   *time.Time                 `json:"createdAt,omitempty"`
 		Code        string                     `json:"code,omitempty"`
 		Detail      map[string]string          `json:"detail,omitempty"`
+		Sources     []AiConversationSource     `json:"sources,omitempty"`
+	}
+
+	AiConversationSource struct {
+		N               int    `json:"n"`
+		Kind            string `json:"kind"`
+		Title           string `json:"title"`
+		Ref             string `json:"ref,omitempty"`
+		Heading         string `json:"heading,omitempty"`
+		Text            string `json:"text"`
+		URL             string `json:"url,omitempty"`
+		KnowledgeBaseID uint64 `json:"knowledgeBaseID,string"`
+		SourceID        uint64 `json:"sourceID,string,omitempty"`
+		AttachmentID    uint64 `json:"attachmentID,string,omitempty"`
+		NamespaceID     uint64 `json:"namespaceID,string,omitempty"`
+		ModuleID        uint64 `json:"moduleID,string,omitempty"`
+		RecordID        uint64 `json:"recordID,string,omitempty"`
+		Cited           bool   `json:"cited,omitempty"`
 	}
 
 	AiConversationNative struct {
@@ -176,6 +194,13 @@ func (r AiConversationMessage) Clone() *AiConversationMessage {
 		}
 	}
 
+	if r.Sources != nil {
+		dup.Sources = make([]AiConversationSource, len(r.Sources))
+		for i := range r.Sources {
+			dup.Sources[i] = *r.Sources[i].Clone()
+		}
+	}
+
 	return &dup
 }
 
@@ -229,11 +254,87 @@ func (r AiConversationMessage) Diff(cmp *AiConversationMessage) []*revisions.Cha
 		out = append(out, &revisions.Change{Key: "detail", Old: []any{cmp.Detail}, New: []any{r.Detail}})
 	}
 
+	if !reflect.DeepEqual(r.Sources, cmp.Sources) {
+		out = append(out, &revisions.Change{Key: "sources", Old: []any{cmp.Sources}, New: []any{r.Sources}})
+	}
+
 	return out
 }
 
 func (r *AiConversationMessage) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r AiConversationMessage) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r AiConversationSource) Clone() *AiConversationSource {
+	dup := r
+	return &dup
+}
+
+func (r AiConversationSource) Diff(cmp *AiConversationSource) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &AiConversationSource{}
+	}
+	if r.N != cmp.N {
+		out = append(out, &revisions.Change{Key: "n", Old: []any{cmp.N}, New: []any{r.N}})
+	}
+
+	if r.Kind != cmp.Kind {
+		out = append(out, &revisions.Change{Key: "kind", Old: []any{cmp.Kind}, New: []any{r.Kind}})
+	}
+
+	if r.Title != cmp.Title {
+		out = append(out, &revisions.Change{Key: "title", Old: []any{cmp.Title}, New: []any{r.Title}})
+	}
+
+	if r.Ref != cmp.Ref {
+		out = append(out, &revisions.Change{Key: "ref", Old: []any{cmp.Ref}, New: []any{r.Ref}})
+	}
+
+	if r.Heading != cmp.Heading {
+		out = append(out, &revisions.Change{Key: "heading", Old: []any{cmp.Heading}, New: []any{r.Heading}})
+	}
+
+	if r.Text != cmp.Text {
+		out = append(out, &revisions.Change{Key: "text", Old: []any{cmp.Text}, New: []any{r.Text}})
+	}
+
+	if r.URL != cmp.URL {
+		out = append(out, &revisions.Change{Key: "url", Old: []any{cmp.URL}, New: []any{r.URL}})
+	}
+
+	if r.KnowledgeBaseID != cmp.KnowledgeBaseID {
+		out = append(out, &revisions.Change{Key: "knowledgeBaseID", Old: []any{cmp.KnowledgeBaseID}, New: []any{r.KnowledgeBaseID}})
+	}
+
+	if r.SourceID != cmp.SourceID {
+		out = append(out, &revisions.Change{Key: "sourceID", Old: []any{cmp.SourceID}, New: []any{r.SourceID}})
+	}
+
+	if r.AttachmentID != cmp.AttachmentID {
+		out = append(out, &revisions.Change{Key: "attachmentID", Old: []any{cmp.AttachmentID}, New: []any{r.AttachmentID}})
+	}
+
+	if r.NamespaceID != cmp.NamespaceID {
+		out = append(out, &revisions.Change{Key: "namespaceID", Old: []any{cmp.NamespaceID}, New: []any{r.NamespaceID}})
+	}
+
+	if r.ModuleID != cmp.ModuleID {
+		out = append(out, &revisions.Change{Key: "moduleID", Old: []any{cmp.ModuleID}, New: []any{r.ModuleID}})
+	}
+
+	if r.RecordID != cmp.RecordID {
+		out = append(out, &revisions.Change{Key: "recordID", Old: []any{cmp.RecordID}, New: []any{r.RecordID}})
+	}
+
+	if r.Cited != cmp.Cited {
+		out = append(out, &revisions.Change{Key: "cited", Old: []any{cmp.Cited}, New: []any{r.Cited}})
+	}
+
+	return out
+}
+
+func (r *AiConversationSource) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r AiConversationSource) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r AiConversationNative) Clone() *AiConversationNative {
 	dup := r

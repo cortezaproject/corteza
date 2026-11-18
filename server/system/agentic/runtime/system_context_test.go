@@ -90,7 +90,7 @@ func TestBuildSystemPrompt(t *testing.T) {
 	)
 
 	prompt := func(a *types.Agent, unattended bool) string {
-		out, _ := (&runtime{}).buildSystemPrompt(context.Background(), a, nil, unattended, "CT-test")
+		out, _ := (&runtime{}).buildSystemPrompt(context.Background(), a, nil, unattended, false, "CT-test")
 		return out
 	}
 
@@ -128,7 +128,7 @@ func TestBuildSystemPrompt_ReadOnlyAgent(t *testing.T) {
 		"usage/read": {"compose_record_lookup"},
 	}}}
 	prompt := func(a *types.Agent) string {
-		out, _ := rt.buildSystemPrompt(context.Background(), a, nil, false, "CT-test")
+		out, _ := rt.buildSystemPrompt(context.Background(), a, nil, false, false, "CT-test")
 		return out
 	}
 

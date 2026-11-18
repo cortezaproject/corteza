@@ -17,7 +17,6 @@ import (
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/system/agentic/guard"
-	"github.com/crusttech/human/server/system/agentic/knowledge"
 	"github.com/crusttech/human/server/system/agentic/observability"
 	"github.com/crusttech/human/server/system/agentic/policy"
 	"github.com/crusttech/human/server/system/agentic/projectlink"
@@ -154,12 +153,25 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		req.Input = r.pass(ctx, enforce, types.RuntimeEnforcementStageInput, req.Input, hits, tc)
 	}
 
+	kbs := r.agentKnowledgeBases(ctx, agent)
+	citing := citesKnowledge(agent, req)
+	cite := newCitations(citing)
+
 	if req.Input != "" {
 		// The turn's context is stored ahead of the question it qualifies, and
 		// replayed as it was on every later turn: a conversation only ever
 		// grows at the end, which is what lets a provider serve everything
 		// before the newest turn from its prompt cache.
 		conversation.Messages = append(conversation.Messages, turnContextMessage(ctx, agent, req.ExecContext, time.Now()))
+		if msg, ok := r.knowledgeContextMessage(ctx, agent, kbs, req.Input, cite); ok {
+			// Passages are what a tool would have returned, and pass the same
+			// enforcements a tool result does.
+			hits := enforce.check(ctx, types.RuntimeEnforcementStageToolResult, msg.Content)
+			if len(byAction(hits, types.RuntimeEnforcementBlock)) == 0 {
+				msg.Content = r.pass(ctx, enforce, types.RuntimeEnforcementStageToolResult, msg.Content, hits, tc)
+				conversation.Messages = append(conversation.Messages, msg)
+			}
+		}
 		conversation.Messages = append(conversation.Messages, types.AiConversationMessage{
 			Role:    "user",
 			Content: req.Input,
@@ -190,7 +202,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 
 	// 4. prompt.build span — system prompt preparation
 	promptBuildStart := time.Now()
-	systemPrompt, canaryToken := r.buildSystemPrompt(ctx, agent, mintedTitles(tools), req.Unattended, canaryFor(conversation))
+	systemPrompt, canaryToken := r.buildSystemPrompt(ctx, agent, mintedTitles(tools), req.Unattended, citing, canaryFor(conversation))
 	// The prompt as a reader may see it: everything but the canary.
 	compiledPrompt := strings.TrimSuffix(systemPrompt, canarySection(canaryToken))
 	r.emitSpan(observability.AgentSpan{
@@ -219,6 +231,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 			onDelta: onDelta,
 			onTool:  req.OnTool,
 			enforce: enforce,
+			cite:    cite,
 			onAnswer: func(providerID uint64, model string) {
 				run.ProviderID, run.Model = providerID, model
 			},
@@ -269,6 +282,10 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	// Saved whether or not the run finished: the tool calls that ran did
 	// what they did, and the next turn has to know. A stopped run's request
 	// context is already cancelled, so the save does not use it.
+	if execResult != nil {
+		execResult.FinalResponse = settleCitations(conversation.Messages[fresh:], execResult.FinalResponse, cite)
+	}
+
 	conversation.TokenCount = usage.ContextWindow
 	conversation.SystemPrompt = compiledPrompt
 	if req.Webapp && runErr == nil && execResult != nil && execResult.Pending == nil {
@@ -322,6 +339,9 @@ func (r *runtime) getAvailableTools(ctx context.Context, agent *types.Agent) ([]
 	}
 	tools = append(tools, baseTools...)
 	tools = append(tools, r.mintedTools(ctx, agent)...)
+	if kbs := r.agentKnowledgeBases(ctx, agent); len(kbs) > 0 && r.knowledgeSearch != nil {
+		tools = append(tools, knowledgeTool(kbs))
+	}
 
 	if agentHasPageTools(agent) {
 		if bsTools, bsErr := r.mcp.GetTools(ctx, []string{"compose_page_block_schema"}); bsErr == nil {
@@ -396,7 +416,7 @@ func toolUses(tools []types.AgentAccessTool, titles map[string]string) string {
 }
 
 // titles names the agent's TAQ and workflow tools.
-func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, titles map[string]string, unattended bool, canaryToken string) (string, string) {
+func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, titles map[string]string, unattended, citing bool, canaryToken string) (string, string) {
 	systemPrompt := agent.Behavior.SystemPrompt
 	if len(agent.Access.Tools) > 0 {
 		systemPrompt = systemContextFor(agent) + "\n\n" + systemPrompt
@@ -405,10 +425,8 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, tit
 		systemPrompt += "\n\nYou can only read: you cannot create, change or delete anything, so do not offer to."
 	}
 	systemPrompt += toolUses(agent.Access.Tools, titles)
-	if len(agent.Behavior.KnowledgeBases) > 0 {
-		if kbContext := knowledge.BuildContext(ctx, r.knowledgeBase, r.namespaceLookup, r.moduleLookup, agent.Behavior.KnowledgeBases); kbContext != "" {
-			systemPrompt += "\n\n" + kbContext
-		}
+	if kbs := r.agentKnowledgeBases(ctx, agent); len(kbs) > 0 {
+		systemPrompt += knowledgePrompt(kbs, r.knowledgeSearch != nil, citing)
 	}
 	if len(agent.Behavior.Rules) > 0 {
 		lines := make([]string, 0, len(agent.Behavior.Rules))
@@ -1199,6 +1217,11 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			policyArgs["workflow"] = r.resolveWorkflowRef(ctx, fmt.Sprintf("%v", call.Args["workflow"]))
 		}
 		decision := policy.Evaluate(ctx, agent, call.Name, policyArgs, r.agentOwnsComposeTarget)
+		// The search tool reads the knowledge bases the agent is configured
+		// with; holding them is its grant.
+		if call.Name == knowledgeToolName && toolset.grants(knowledgeToolName) {
+			decision = policy.Decision{Allowed: true, Permission: policy.PermissionAlways, SanitizedArgs: call.Args}
+		}
 
 		// With nobody to put the question to, "ask" is a refusal rather than a
 		// pause: a chatbot widget or an automation-triggered run has no way to
@@ -1357,7 +1380,15 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 
 		hooks.tool(ToolEvent{Phase: "start", Tool: call.Name, Title: toolset.title(call.Name)})
 		toolCtx, finishTool := r.record().ToolCalled(ctx, agent, call.Name, r.toolRisk(call.Name))
-		result, execErr := r.mcp.ExecuteTool(toolCtx, executeToolName, executeArgs)
+		var (
+			result  any
+			execErr error
+		)
+		if call.Name == knowledgeToolName && toolset.grants(knowledgeToolName) {
+			result, execErr = r.searchKnowledge(toolCtx, agent, executeArgs, hooks.cite)
+		} else {
+			result, execErr = r.mcp.ExecuteTool(toolCtx, executeToolName, executeArgs)
+		}
 		finishTool(execErr)
 		duration := int(time.Since(start).Milliseconds())
 
@@ -1469,6 +1500,8 @@ type runHooks struct {
 	enforce *enforcer
 	// onAnswer is told which provider and model answered each turn.
 	onAnswer func(providerID uint64, model string)
+	// cite numbers the knowledge the run gives the model; nil: none
+	cite *citations
 }
 
 // flush lets through streamed text held back while it could have been the
