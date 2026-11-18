@@ -33,9 +33,15 @@ function splitURLs(text: string): Array<{ text: string; url?: boolean }> {
 
 // Escaped text with each web address in it made a link. The text is already
 // HTML-escaped, so the address is too, and goes into href as it stands.
+// An address ends where an escaped angle bracket or quote starts.
 export function linkifyEscaped(escaped: string): string {
   return splitURLs(escaped)
-    .map(p => (p.url ? `<a href="${p.text.replace(/"/g, '&quot;')}">${p.text}</a>` : p.text))
+    .map(p => {
+      if (!p.url) return p.text
+      const end = p.text.search(/&(lt|gt|quot|#39);?/)
+      const url = end < 0 ? p.text : p.text.slice(0, end)
+      return `<a href="${url.replace(/"/g, '&quot;')}">${url}</a>${p.text.slice(url.length)}`
+    })
     .join('')
 }
 

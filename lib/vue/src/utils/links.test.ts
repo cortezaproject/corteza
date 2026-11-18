@@ -13,6 +13,12 @@ describe('linkifyEscaped', () => {
     )
   })
 
+  it('ends an address at an escaped angle bracket or quote', () => {
+    expect(linkifyEscaped('see &lt;http://a.example/x&gt; and &quot;http://b.example&quot;')).toBe(
+      'see &lt;<a href="http://a.example/x">http://a.example/x</a>&gt; and &quot;<a href="http://b.example">http://b.example</a>&quot;',
+    )
+  })
+
   it('leaves text without one as it is', () => {
     expect(linkifyEscaped('no &lt;b&gt;links&lt;/b&gt; here')).toBe(
       'no &lt;b&gt;links&lt;/b&gt; here',

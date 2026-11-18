@@ -6847,12 +6847,12 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/stores/useChatStore.test.ts": {
-      "h": "060799b102f9",
+      "h": "e8642ba6d73b",
       "doc": "lib/vue/src/stores/stores.intent.md",
       "t": "2026-11-18"
     },
     "lib/vue/src/stores/useChatStore.ts": {
-      "h": "753e7c1f29c1",
+      "h": "c5390fec17e3",
       "doc": "lib/vue/src/stores/useChatStore.intent.md",
       "t": "2026-11-18"
     },
@@ -7007,12 +7007,12 @@
       "t": "2026-11-18"
     },
     "lib/vue/src/utils/links.test.ts": {
-      "h": "6f61cad67b39",
+      "h": "528934f862c8",
       "doc": "lib/vue/src/utils/utils.intent.md",
       "t": "2026-11-18"
     },
     "lib/vue/src/utils/links.ts": {
-      "h": "72d9b118d736",
+      "h": "3f3211225cbe",
       "doc": "lib/vue/src/utils/utils.intent.md",
       "t": "2026-11-18"
     },
