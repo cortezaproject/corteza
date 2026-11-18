@@ -97,6 +97,14 @@ errors:
     message: "a room needs a name"
     severity: warning
 
+  - error: notAllowedToCreateRoom
+    message: "your access does not include creating rooms"
+    severity: warning
+
+  - error: notAllowedToStartDirect
+    message: "your access does not include starting private conversations"
+    severity: warning
+
   - error: invalidKind
     message: "a conversation is either a room or a private conversation"
     severity: warning

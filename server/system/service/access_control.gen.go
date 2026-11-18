@@ -1150,6 +1150,16 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
+			"op":   "chat-room.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "chat-direct.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
 			"op":   "chatbot-session.create",
 		},
 		{
@@ -2826,6 +2836,22 @@ func (svc accessControl) CanSearchChatbots(ctx context.Context) bool {
 	return svc.can(ctx, "chatbots.search", r)
 }
 
+// CanCreateChatRoom checks if current user can create rooms in messaging
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateChatRoom(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "chat-room.create", r)
+}
+
+// CanCreateChatDirect checks if current user can start private conversations in messaging
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateChatDirect(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "chat-direct.create", r)
+}
+
 // CanCreateChatbotSession checks if current user can create chatbot sessions
 //
 // This function is auto-generated
@@ -3745,6 +3771,8 @@ func rbacResourceOperations(r string) map[string]bool {
 			"knowledge-bases.search":              true,
 			"chatbot.create":                      true,
 			"chatbots.search":                     true,
+			"chat-room.create":                    true,
+			"chat-direct.create":                  true,
 			"chatbot-session.create":              true,
 			"chatbot-sessions.search":             true,
 			"chatbot-session-step.create":         true,

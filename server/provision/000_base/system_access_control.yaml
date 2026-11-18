@@ -46,6 +46,12 @@ allow:
       # resource is shown.
       - label-definitions.search
 
+      # Starting a Messaging room or private conversation: Messaging is for
+      # whoever may open its application, so everyone signed in may start
+      # either until an admin denies it to a role.
+      - chat-room.create
+      - chat-direct.create
+
     # A label's name, colour and icon are how every resource carrying it is
     # drawn, so anyone signed in reads them.
     corteza::system:label-definition/*:

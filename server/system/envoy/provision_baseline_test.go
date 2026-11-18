@@ -97,6 +97,8 @@ func TestProvisionBaseAccessControl(t *testing.T) {
 		"project-requests.search", "project-submissions.search", "project-external-forms.search", "project-pwas.search", "project-cdns.search",
 		"agents.search", "chatbots.search", "knowledge-bases.search", "configured-connections.search",
 		"label-definitions.search",
+		// Messaging's application is the gate; these let an admin narrow it.
+		"chat-room.create", "chat-direct.create",
 	} {
 		baseline = append(baseline, ruleKey{"authenticated", "corteza::system/", op})
 	}

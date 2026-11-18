@@ -699,6 +699,72 @@ func ChatErrMissingName(mm ...*chatActionProps) *errors.Error {
 	return e
 }
 
+// ChatErrNotAllowedToCreateRoom returns "system:chat-room.notAllowedToCreateRoom" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotAllowedToCreateRoom(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("your access does not include creating rooms", nil),
+
+		errors.Meta("type", "notAllowedToCreateRoom"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notAllowedToCreateRoom"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrNotAllowedToStartDirect returns "system:chat-room.notAllowedToStartDirect" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotAllowedToStartDirect(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("your access does not include starting private conversations", nil),
+
+		errors.Meta("type", "notAllowedToStartDirect"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notAllowedToStartDirect"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ChatErrInvalidKind returns "system:chat-room.invalidKind" as *errors.Error
 //
 // This function is auto-generated.

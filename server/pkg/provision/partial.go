@@ -131,6 +131,9 @@ var baseMarkers = []baseMarker{
 	{"content delivery network section editor", "project-context-editor", "corteza::system:project-cdn/*", "update"},
 	// Comply submissions shipped after the grants above were marked.
 	{"Comply submission section editor", "project-context-editor", "corteza::system:project-submission/*", "update"},
+	// Starting a Messaging room or private conversation became a permission
+	// after the grants above were marked.
+	{"Messaging start permissions", "authenticated", "corteza::system/", "chat-room.create"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

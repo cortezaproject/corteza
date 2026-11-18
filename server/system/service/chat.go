@@ -38,6 +38,7 @@ const (
 // a conversation is the one thing that lets a person read it or post to it;
 // no role does.
 type chat struct {
+	ac        chatAccessController
 	actionlog actionlog.Recorder
 	store     store.Storer
 	ws        websocketSender
@@ -46,9 +47,17 @@ type chat struct {
 	files *attachment
 }
 
+// chatAccessController answers whether the caller may start a room or a
+// private conversation.
+type chatAccessController interface {
+	CanCreateChatRoom(context.Context) bool
+	CanCreateChatDirect(context.Context) bool
+}
+
 func Chat(ws websocketSender) *chat {
 	files, _ := DefaultAttachment.(*attachment)
 	return &chat{
+		ac:        DefaultAccessControl,
 		actionlog: DefaultActionlog,
 		store:     DefaultStore,
 		ws:        ws,
@@ -146,6 +155,9 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 
 		switch kind {
 		case types.ChatRoomKindRoom:
+			if !svc.ac.CanCreateChatRoom(ctx) {
+				return ChatErrNotAllowedToCreateRoom()
+			}
 			if name == "" {
 				return ChatErrMissingName()
 			}
@@ -178,6 +190,9 @@ func (svc *chat) CreateRoom(ctx context.Context, kind, name string, userIDs []ui
 				if len(found) > 0 {
 					r = found[0]
 					return nil
+				}
+				if !svc.ac.CanCreateChatDirect(ctx) {
+					return ChatErrNotAllowedToStartDirect()
 				}
 			}
 

@@ -46,7 +46,7 @@ func newChatTest(t *testing.T) (svc *chat, log *memoryActionlog, wire *chatWire,
 	t.Helper()
 	ctx, s := newScenarioTestStore(t)
 	log, wire = &memoryActionlog{}, &chatWire{}
-	svc = &chat{actionlog: log, store: s, ws: wire, settings: &types.AppSettings{}}
+	svc = &chat{actionlog: log, store: s, ws: wire, settings: &types.AppSettings{}, ac: chatMay{rooms: true, direct: true}}
 
 	mk := func(handle string, suspend bool) uint64 {
 		id := nextID()
@@ -572,4 +572,40 @@ func TestChat_RoomTile(t *testing.T) {
 		_, err = svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "amber")
 		require.ErrorContains(t, err, "takes no icon")
 	})
+}
+
+// chatMay answers whether the caller may start a room or a private conversation.
+type chatMay struct{ rooms, direct bool }
+
+func (m chatMay) CanCreateChatRoom(context.Context) bool   { return m.rooms }
+func (m chatMay) CanCreateChatDirect(context.Context) bool { return m.direct }
+
+// TL;DR: starting a room and starting a private conversation are each
+// permitted on their own; reopening a private conversation that exists is not
+// starting one.
+// Example: Ana may not create rooms but starts a private conversation with
+// Bor; later she may not start private conversations, yet the one with Bor
+// still opens and one with Cene is refused.
+func TestChat_WhoMayStartConversations(t *testing.T) {
+	svc, _, _, as, ana, bor, cene, _ := newChatTest(t)
+	r := require.New(t)
+
+	svc.ac = chatMay{rooms: false, direct: true}
+	_, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	r.ErrorContains(err, "creating rooms")
+	withBor, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
+	r.NoError(err)
+
+	svc.ac = chatMay{rooms: true, direct: false}
+	again, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
+	r.NoError(err)
+	r.Equal(withBor.ID, again.ID)
+	_, err = svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{cene}, "", "")
+	r.ErrorContains(err, "starting private conversations")
+	_, err = svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	r.NoError(err)
+
+	rooms, err := svc.Rooms(as(ana))
+	r.NoError(err)
+	r.Len(rooms, 2, "a refused start leaves nothing behind")
 }
