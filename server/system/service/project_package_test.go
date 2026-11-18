@@ -385,6 +385,43 @@ func TestProjectPackage_OwnerNamedByTheInstall(t *testing.T) {
 	require.Equal(t, owner, policies[0].OwnerID, "the owner stands in for a user this instance does not have")
 }
 
+func TestProjectPackage_NextVersionPlansOnlyWhatChanged(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	fx, doc := seedPackageSource(t, s)
+
+	target, ts := newPackageTargetService(t)
+	seedPackageTarget(t, ts, doc)
+	tctx := a.SetIdentityToContext(ctx, a.Authenticated(nextID()))
+
+	pkg := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, pkg))
+	first, err := target.InstallPackage(tctx, ProjectPackageInstall{Package: pkg})
+	require.NoError(t, err)
+	live := first.Project
+	live.Status = types.ProjectStatusActive
+	require.NoError(t, store.UpdateProject(ctx, ts, live))
+
+	// The source gains an automation, and is exported again
+	seedCloneTAQ(t, s, fx.parent.ID, "added-later")
+	again, err := exportProjectPackage(ctx, s, fx.parent)
+	require.NoError(t, err)
+	doc2, err := json.Marshal(again)
+	require.NoError(t, err)
+	next := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc2, next))
+
+	res, err := target.InstallPackage(tctx, ProjectPackageInstall{Package: next, ProjectID: live.ID})
+	require.NoError(t, err)
+
+	plan, err := target.DeploymentPlan(tctx, res.Project.ID)
+	require.NoError(t, err)
+	require.Len(t, plan.Changes, 1, "%+v", plan.Changes)
+	require.Equal(t, "automation", plan.Changes[0].Kind)
+	require.Equal(t, "added-later", plan.Changes[0].Name)
+	require.Equal(t, types.ProjectChangeOp("added"), plan.Changes[0].Op)
+}
+
 func TestProjectPackage_RefusesWhatIsNotAPackage(t *testing.T) {
 	target, _ := newPackageTargetService(t)
 	ctx := context.Background()
