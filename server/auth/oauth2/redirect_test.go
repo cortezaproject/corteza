@@ -33,6 +33,54 @@ func TestValidateRedirectURI(t *testing.T) {
 				valid:    true,
 			},
 			{
+				name:     "a loopback redirect may take any port",
+				allowed:  []string{"http://localhost/callback"},
+				redirect: "http://localhost:53712/callback",
+				valid:    true,
+			},
+			{
+				name:     "a loopback redirect may take another port than the registered one",
+				allowed:  []string{"http://127.0.0.1:8080/callback"},
+				redirect: "http://127.0.0.1:53712/callback",
+				valid:    true,
+			},
+			{
+				name:     "an IPv6 loopback redirect may take any port",
+				allowed:  []string{"http://[::1]/callback"},
+				redirect: "http://[::1]:53712/callback",
+				valid:    true,
+			},
+			{
+				name:     "a loopback redirect keeps the path rule",
+				allowed:  []string{"http://localhost/callback"},
+				redirect: "http://localhost:53712/elsewhere",
+				valid:    false,
+			},
+			{
+				name:     "a loopback redirect keeps its host",
+				allowed:  []string{"http://localhost/callback"},
+				redirect: "http://127.0.0.1:53712/callback",
+				valid:    false,
+			},
+			{
+				name:     "https on localhost still matches the port",
+				allowed:  []string{"https://localhost/callback"},
+				redirect: "https://localhost:53712/callback",
+				valid:    false,
+			},
+			{
+				name:     "another host still matches the port",
+				allowed:  []string{"http://app.example.com/callback"},
+				redirect: "http://app.example.com:53712/callback",
+				valid:    false,
+			},
+			{
+				name:     "a host only named like localhost is not loopback",
+				allowed:  []string{"http://localhost/callback"},
+				redirect: "http://localhost.example.com:53712/callback",
+				valid:    false,
+			},
+			{
 				name:     "sub path",
 				allowed:  []string{"https://app.example.com/callback"},
 				redirect: "https://app.example.com/callback/deep",
@@ -105,8 +153,8 @@ func TestValidateRedirectURI(t *testing.T) {
 			},
 			{
 				name:     "different port",
-				allowed:  []string{"http://localhost:8090"},
-				redirect: "http://localhost:9999/callback",
+				allowed:  []string{"http://app.example.com:8090"},
+				redirect: "http://app.example.com:9999/callback",
 			},
 			{
 				name:     "scheme relative",

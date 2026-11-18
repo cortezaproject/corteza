@@ -52,7 +52,16 @@ func matchRedirectURI(base, redirect *url.URL) bool {
 		return false
 	}
 
-	if !strings.EqualFold(base.Scheme, redirect.Scheme) || !strings.EqualFold(base.Host, redirect.Host) {
+	if !strings.EqualFold(base.Scheme, redirect.Scheme) {
+		return false
+	}
+
+	if isLoopback(base) && isLoopback(redirect) {
+		// a native app listens on whatever port it was given (RFC 8252 §7.3)
+		if !strings.EqualFold(base.Hostname(), redirect.Hostname()) {
+			return false
+		}
+	} else if !strings.EqualFold(base.Host, redirect.Host) {
 		return false
 	}
 
@@ -65,4 +74,17 @@ func matchRedirectURI(base, redirect *url.URL) bool {
 	redirectPath := path.Clean("/" + redirect.Path)
 
 	return redirectPath == basePath || strings.HasPrefix(redirectPath, basePath+"/")
+}
+
+// isLoopback reports an http URL on localhost or a loopback address, whose
+// port a redirect may choose freely.
+func isLoopback(u *url.URL) bool {
+	if !strings.EqualFold(u.Scheme, "http") {
+		return false
+	}
+	switch strings.ToLower(u.Hostname()) {
+	case "localhost", "127.0.0.1", "::1":
+		return true
+	}
+	return false
 }
