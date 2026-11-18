@@ -45,7 +45,7 @@
       data-testid="messaging-attachment-file"
       :data-name="f.name"
     >
-      <CTypeChip icon="pi pi-file" :label="typeOf(f)" />
+      <CTypeChip :icon="fileKind.icon" :label="typeOf(f)" />
       <span class="flex min-w-0 flex-1 flex-col">
         <span class="text-sm font-medium whitespace-normal break-words [overflow-wrap:anywhere]">
           {{ f.name }}
@@ -102,6 +102,7 @@
 </template>
 
 <script setup lang="ts">
+import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 import { computed, reactive, ref, watch, type PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChatStore } from '../../stores/useChatStore'
@@ -112,6 +113,9 @@ import { fileSize, fileType } from './rooms'
 // The files sent with one message: pictures shown, every other file offered
 // as a download. Each is fetched with the person's sign-in.
 defineOptions({ name: 'CMessagingAttachments' })
+
+// A file's chip wears the attachment kind's glyph.
+const fileKind = RESOURCE_KINDS['system:attachment']
 
 const props = defineProps({
   roomID: {

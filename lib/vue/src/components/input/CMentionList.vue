@@ -3,7 +3,7 @@
     :id="id"
     role="listbox"
     :aria-label="label"
-    class="absolute bottom-full left-0 z-10 mb-1.5 flex w-72 max-w-full list-none flex-col gap-0.5 rounded-border border border-surface bg-[var(--p-content-background)] p-1 shadow-md"
+    class="absolute bottom-full start-0 z-10 mb-1.5 flex w-72 max-w-full list-none flex-col gap-0.5 rounded-border border border-surface bg-[var(--p-content-background)] p-1 shadow-md"
     data-testid="chat-mention-list"
   >
     <li
@@ -28,8 +28,8 @@
       </span>
       <CIconTile
         v-else-if="item.userID === ASSISTANT"
-        icon="pi pi-sparkles"
-        hue="violet"
+        :icon="agentKind.icon"
+        :hue="agentKind.hue"
         tile="soft"
         size="xs"
         class="!h-6 !w-6"
@@ -49,10 +49,14 @@ import CUserAvatar from '../avatar/CUserAvatar.vue'
 import CIconTile from '../card/CIconTile.vue'
 import type { Mentionable } from '../../composables/useMentionPicker'
 import { ASSISTANT, EVERYONE } from '../../utils/mentions'
+import { RESOURCE_KINDS } from '../../utils/resourceKinds'
 
 // The @ list over a plain-text box: who can be mentioned, the active one
 // highlighted. A click picks without taking focus from the box.
 defineOptions({ name: 'CMentionList' })
+
+// The assistant wears an agent's tile.
+const agentKind = RESOURCE_KINDS['system:agent']
 
 defineProps({
   id: {

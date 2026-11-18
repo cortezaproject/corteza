@@ -147,8 +147,8 @@
               <span v-if="row.grouped" class="w-[34px] shrink-0" aria-hidden="true" />
               <CIconTile
                 v-else-if="row.assistant"
-                icon="pi pi-sparkles"
-                hue="violet"
+                :icon="agentKind.icon"
+                :hue="agentKind.hue"
                 tile="soft"
                 size="sm"
                 class="!h-[34px] !w-[34px] shrink-0"
@@ -540,6 +540,9 @@ const title = computed(
     roomTitle(room.value, me.value, users.findByID, t('messaging.list.onlyYou')) ||
     t('messaging.list.unnamed'),
 )
+
+// An assistant's answer wears an agent's tile.
+const agentKind = RESOURCE_KINDS['system:agent']
 
 const detailsOpen = ref(false)
 const newOpen = ref(false)
