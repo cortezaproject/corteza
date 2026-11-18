@@ -59,7 +59,7 @@ var literalID = regexp.MustCompile(`^\s*"?(\d+)"?\s*$`)
 // the draft. Handles and step IDs are kept, so the publish diff matches the
 // copies and every trigger still starts at its step.
 func (svc *project) cloneProjectWorkflows(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	ww, _, err := store.SearchAutomationWorkflows(ctx, s, automationTypes.WorkflowFilter{
+	ww, _, err := store.SearchAutomationWorkflows(ctx, c.src, automationTypes.WorkflowFilter{
 		ProjectID:   c.parent.ID,
 		Deleted:     filter.StateExcluded,
 		Disabled:    filter.StateInclusive,
@@ -73,7 +73,7 @@ func (svc *project) cloneProjectWorkflows(ctx context.Context, s store.Storer, c
 	for i := range ww {
 		ll[i] = ww[i]
 	}
-	if err = label.Load(ctx, s, ll...); err != nil {
+	if err = label.Load(ctx, c.src, ll...); err != nil {
 		return err
 	}
 
@@ -113,7 +113,7 @@ func (svc *project) cloneProjectWorkflows(ctx context.Context, s store.Storer, c
 // cloneProjectWorkflowTriggers copies the triggers of the parent's workflows
 // onto the copies, constraints repointed at the draft.
 func (svc *project) cloneProjectWorkflowTriggers(ctx context.Context, s store.Storer, c *projectClone, ww automationTypes.WorkflowSet) (err error) {
-	tt, _, err := store.SearchAutomationTriggers(ctx, s, automationTypes.TriggerFilter{
+	tt, _, err := store.SearchAutomationTriggers(ctx, c.src, automationTypes.TriggerFilter{
 		WorkflowID: id.Strings(ww.IDs()...),
 		Deleted:    filter.StateExcluded,
 		Disabled:   filter.StateInclusive,
@@ -126,7 +126,7 @@ func (svc *project) cloneProjectWorkflowTriggers(ctx context.Context, s store.St
 	for i := range tt {
 		ll[i] = tt[i]
 	}
-	if err = label.Load(ctx, s, ll...); err != nil {
+	if err = label.Load(ctx, c.src, ll...); err != nil {
 		return err
 	}
 

@@ -139,6 +139,11 @@ type (
 	projectClone struct {
 		parent, draft *types.Project
 
+		// Where the parent revision is read from. A branch reads it from the
+		// store it writes the draft to; an installed package reads it from
+		// the store the package was loaded into.
+		src store.Storer
+
 		ids projectCloneIDs
 
 		// The parent namespace's slug and the clone's; the clone renames it.
@@ -173,15 +178,16 @@ type (
 // side is already cloned by the time this runs, so its ID mapping (cloned, as
 // the namespace clone reported it) is seeded up front and every kind copied
 // afterwards remaps against it.
-func newProjectClone(ctx context.Context, s store.Storer, parent, draft *types.Project, cloned composeTypes.NamespaceCloneIDs) (*projectClone, error) {
+func newProjectClone(ctx context.Context, src, s store.Storer, parent, draft *types.Project, cloned composeTypes.NamespaceCloneIDs) (*projectClone, error) {
 	c := &projectClone{
 		parent: parent,
 		draft:  draft,
+		src:    src,
 		ids:    make(projectCloneIDs),
 		owned:  make(map[string]map[uint64]bool),
 	}
 
-	parentNs, err := store.LookupComposeNamespaceByID(ctx, s, parent.Config.NamespaceID)
+	parentNs, err := store.LookupComposeNamespaceByID(ctx, c.src, parent.Config.NamespaceID)
 	if err != nil {
 		return nil, fmt.Errorf("load parent revision namespace: %w", err)
 	}
@@ -198,7 +204,7 @@ func newProjectClone(ctx context.Context, s store.Storer, parent, draft *types.P
 	// unchanged (the identity the publish diff uses across revisions; see
 	// diffModules). The clone's own ID map, applied after, wins where both
 	// answer.
-	parentMods, _, err := store.SearchComposeModules(ctx, s, composeTypes.ModuleFilter{NamespaceID: parentNs.ID})
+	parentMods, _, err := store.SearchComposeModules(ctx, c.src, composeTypes.ModuleFilter{NamespaceID: parentNs.ID})
 	if err != nil {
 		return nil, fmt.Errorf("load parent revision modules: %w", err)
 	}
@@ -274,13 +280,13 @@ func (c *projectClone) ownedByParent(ctx context.Context, s store.Storer, kind s
 	switch kind {
 	case resourceref.KindNgAutomation:
 		var au *automationTypes.NgAutomation
-		if au, err = store.LookupAutomationNgAutomationByID(ctx, s, id); err == nil {
+		if au, err = store.LookupAutomationNgAutomationByID(ctx, c.src, id); err == nil {
 			owned = au.ProjectID == c.parent.ID
 		}
 
 	case resourceref.KindAutomationWorkflow:
 		var wf *automationTypes.Workflow
-		if wf, err = store.LookupAutomationWorkflowByID(ctx, s, id); err == nil {
+		if wf, err = store.LookupAutomationWorkflowByID(ctx, c.src, id); err == nil {
 			owned = wf.ProjectID == c.parent.ID
 		}
 
@@ -332,10 +338,17 @@ func (c *projectClone) carryRef(ctx context.Context, s store.Storer, kind string
 // Runs inside CreateRevision's flow AFTER the namespace clone, so the compose
 // side already has its new IDs.
 func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, parent, draft *types.Project, cloned composeTypes.NamespaceCloneIDs) (err error) {
-	c, err := newProjectClone(ctx, s, parent, draft, cloned)
+	c, err := newProjectClone(ctx, s, s, parent, draft, cloned)
 	if err != nil {
 		return err
 	}
+
+	return svc.runProjectClone(ctx, s, c)
+}
+
+// runProjectClone copies the parent's resources, read from c.src, into the
+// draft in s.
+func (svc *project) runProjectClone(ctx context.Context, s store.Storer, c *projectClone) (err error) {
 
 	// Dependency order: a resource may only reference kinds copied before it.
 	// Connections are named by TAQ and workflow steps; workflows are named by
@@ -457,7 +470,7 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 // parent's configuration IDs would call the LIVE connection -- with the live
 // credentials, against the live system.
 func (svc *project) cloneProjectConnections(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	cc, _, err := store.SearchConfiguredConnections(ctx, s, types.ConfiguredConnectionFilter{
+	cc, _, err := store.SearchConfiguredConnections(ctx, c.src, types.ConfiguredConnectionFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -470,7 +483,7 @@ func (svc *project) cloneProjectConnections(ctx context.Context, s store.Storer,
 	// the store search does not join in. Without loading them the copies would
 	// carry an empty label set and lose the link back to the connection
 	// definition they were configured from.
-	if err = label.Load(ctx, s, toLabeledConfiguredConnections(cc)...); err != nil {
+	if err = label.Load(ctx, c.src, toLabeledConfiguredConnections(cc)...); err != nil {
 		return err
 	}
 
@@ -509,7 +522,7 @@ func (svc *project) cloneProjectConnections(ctx context.Context, s store.Storer,
 // it) -- the default excludes them, which would silently drop every TAQ a
 // revision has not switched on yet.
 func (svc *project) cloneProjectTAQs(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	aa, _, err := store.SearchAutomationNgAutomations(ctx, s, automationTypes.NgAutomationFilter{
+	aa, _, err := store.SearchAutomationNgAutomations(ctx, c.src, automationTypes.NgAutomationFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 		Disabled:  filter.StateInclusive,
@@ -519,7 +532,7 @@ func (svc *project) cloneProjectTAQs(ctx context.Context, s store.Storer, c *pro
 	}
 
 	// labels live in their own table, which the store search does not join in
-	if err = label.Load(ctx, s, toLabeledNgAutomations(aa)...); err != nil {
+	if err = label.Load(ctx, c.src, toLabeledNgAutomations(aa)...); err != nil {
 		return err
 	}
 
@@ -705,7 +718,7 @@ func (svc *project) repointTAQAgentRefs(ctx context.Context, s store.Storer, c *
 // draft, handles unchanged (unique per project), with their compose context
 // repointed at the cloned namespace and modules.
 func (svc *project) cloneProjectKnowledgeBases(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	kk, _, err := store.SearchKnowledgeBases(ctx, s, types.KnowledgeBaseFilter{
+	kk, _, err := store.SearchKnowledgeBases(ctx, c.src, types.KnowledgeBaseFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -714,7 +727,7 @@ func (svc *project) cloneProjectKnowledgeBases(ctx context.Context, s store.Stor
 	}
 
 	// Labels live in their own table, which the store search does not join in.
-	if err = label.Load(ctx, s, toLabeledKnowledgeBases(kk)...); err != nil {
+	if err = label.Load(ctx, c.src, toLabeledKnowledgeBases(kk)...); err != nil {
 		return err
 	}
 
@@ -793,7 +806,7 @@ func (c *projectClone) remapKnowledgeBaseContext(ctx context.Context, s store.St
 // unique_handle_per_project); a global index would make a same-handle copy
 // impossible to store at all.
 func (svc *project) cloneProjectAgents(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	aa, _, err := store.SearchAgents(ctx, s, types.AgentFilter{
+	aa, _, err := store.SearchAgents(ctx, c.src, types.AgentFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -804,7 +817,7 @@ func (svc *project) cloneProjectAgents(ctx context.Context, s store.Storer, c *p
 	// Labels are a separate table and the store search does not join them in
 	// (the agent service loads them explicitly too, in onLookup). Without this
 	// the copies below would faithfully carry an empty label set.
-	if err = label.Load(ctx, s, toLabeledAgents(aa)...); err != nil {
+	if err = label.Load(ctx, c.src, toLabeledAgents(aa)...); err != nil {
 		return err
 	}
 
@@ -866,7 +879,7 @@ func (svc *project) cloneProjectAgents(ctx context.Context, s store.Storer, c *p
 // copy inherits it -- see swapChatbotWidgetKeys. That is what keeps an embed
 // working across a publish without ever having two chatbots claim one key.
 func (svc *project) cloneProjectChatbots(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	cc, _, err := store.SearchChatbots(ctx, s, types.ChatbotFilter{
+	cc, _, err := store.SearchChatbots(ctx, c.src, types.ChatbotFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -874,7 +887,7 @@ func (svc *project) cloneProjectChatbots(ctx context.Context, s store.Storer, c 
 		return err
 	}
 
-	if err = label.Load(ctx, s, toLabeledChatbots(cc)...); err != nil {
+	if err = label.Load(ctx, c.src, toLabeledChatbots(cc)...); err != nil {
 		return err
 	}
 
@@ -1006,7 +1019,7 @@ func (c *projectClone) remapChatbotHook(
 // did not copy them produced a draft whose whole Govern step was empty, and
 // whose deployment plan the reviewer had nothing to read against.
 func (svc *project) cloneProjectAiSystems(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	ss, _, err := store.SearchProjectAiSystems(ctx, s, types.ProjectAiSystemFilter{
+	ss, _, err := store.SearchProjectAiSystems(ctx, c.src, types.ProjectAiSystemFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1051,7 +1064,7 @@ func (svc *project) cloneProjectAiSystemEntries(
 	c *projectClone,
 	srcSystemID, newSystemID uint64,
 ) (err error) {
-	ee, _, err := store.SearchProjectAiSystemEntrys(ctx, s, types.ProjectAiSystemEntryFilter{
+	ee, _, err := store.SearchProjectAiSystemEntrys(ctx, c.src, types.ProjectAiSystemEntryFilter{
 		ProjectAiSystemID: srcSystemID,
 	})
 	if err != nil {
@@ -1089,7 +1102,7 @@ func (svc *project) cloneProjectAiSystemEntries(
 // cloneProjectFriaScenarios copies the FRIA scenarios, rebinding each to the
 // copied AI system it assesses.
 func (svc *project) cloneProjectFriaScenarios(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	ff, _, err := store.SearchProjectFriaScenarios(ctx, s, types.ProjectFriaScenarioFilter{
+	ff, _, err := store.SearchProjectFriaScenarios(ctx, c.src, types.ProjectFriaScenarioFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1126,7 +1139,7 @@ func (svc *project) cloneProjectFriaScenarios(ctx context.Context, s store.Store
 // cloneProjectRiskFrameworks copies the custom risk frameworks. Scenarios
 // name a framework by handle, which the copy keeps, so nothing is remapped.
 func (svc *project) cloneProjectRiskFrameworks(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	ff, _, err := store.SearchProjectRiskFrameworks(ctx, s, types.ProjectRiskFrameworkFilter{
+	ff, _, err := store.SearchProjectRiskFrameworks(ctx, c.src, types.ProjectRiskFrameworkFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1157,7 +1170,7 @@ func (svc *project) cloneProjectRiskFrameworks(ctx context.Context, s store.Stor
 // cloneProjectPolicies copies the policies; they are per revision like the
 // FRIA scenarios.
 func (svc *project) cloneProjectPolicies(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	pp, _, err := store.SearchProjectPolicys(ctx, s, types.ProjectPolicyFilter{
+	pp, _, err := store.SearchProjectPolicys(ctx, c.src, types.ProjectPolicyFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1208,7 +1221,7 @@ func cloneComposeResourceLabels(ctx context.Context, s store.Storer, c *projectC
 			src = append(src, old)
 		}
 
-		ll, _, err := store.SearchLabels(ctx, s, labelTypes.LabelFilter{Kind: labelKind, ResourceID: src})
+		ll, _, err := store.SearchLabels(ctx, c.src, labelTypes.LabelFilter{Kind: labelKind, ResourceID: src})
 		if err != nil {
 			return err
 		}
@@ -1228,7 +1241,7 @@ func cloneComposeResourceLabels(ctx context.Context, s store.Storer, c *projectC
 // cloneProjectLabels copies the project's own label catalogue. The copied
 // resources keep their label keys, so the same keys resolve to the copies.
 func (svc *project) cloneProjectLabels(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	dd, _, err := store.SearchLabelDefinitions(ctx, s, types.LabelDefinitionFilter{
+	dd, _, err := store.SearchLabelDefinitions(ctx, c.src, types.LabelDefinitionFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1261,7 +1274,7 @@ func (svc *project) cloneProjectLabels(ctx context.Context, s store.Storer, c *p
 // knowledge base an entry is bound to follows the id map, so the copy governs
 // the draft's own copy of it.
 func (svc *project) cloneProjectKnowledgeRegister(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	kk, _, err := store.SearchProjectKnowledgeRegisters(ctx, s, types.ProjectKnowledgeRegisterFilter{
+	kk, _, err := store.SearchProjectKnowledgeRegisters(ctx, c.src, types.ProjectKnowledgeRegisterFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1305,7 +1318,7 @@ func (svc *project) cloneProjectKnowledgeRegister(ctx context.Context, s store.S
 // chatbot. A reference with no copy is cleared: left as it was, the draft's
 // enforcement would claim to check the live version's agent.
 func (svc *project) cloneProjectRuntimeEnforcements(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	rr, _, err := store.SearchProjectRuntimeEnforcements(ctx, s, types.ProjectRuntimeEnforcementFilter{
+	rr, _, err := store.SearchProjectRuntimeEnforcements(ctx, c.src, types.ProjectRuntimeEnforcementFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1354,7 +1367,7 @@ func (svc *project) cloneProjectRuntimeEnforcements(ctx context.Context, s store
 // target with no copy is cleared, so the step watches the event on any of the
 // draft's resources rather than on one of the live version's.
 func (svc *project) cloneProjectMonitoringRules(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	rr, _, err := store.SearchProjectMonitoringRules(ctx, s, types.ProjectMonitoringRuleFilter{
+	rr, _, err := store.SearchProjectMonitoringRules(ctx, c.src, types.ProjectMonitoringRuleFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1402,7 +1415,7 @@ func (svc *project) cloneProjectMonitoringRules(ctx context.Context, s store.Sto
 // are per revision like the FRIA scenarios. The module a database-field
 // location names follows the id map.
 func (svc *project) cloneProjectSensitiveData(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	dd, _, err := store.SearchProjectSensitiveDatas(ctx, s, types.ProjectSensitiveDataFilter{
+	dd, _, err := store.SearchProjectSensitiveDatas(ctx, c.src, types.ProjectSensitiveDataFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1441,7 +1454,7 @@ func (svc *project) cloneProjectSensitiveData(ctx context.Context, s store.Store
 // something of the parent the copy does not own is dropped, as an AI system
 // entry is.
 func (svc *project) cloneProjectDpias(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	dd, _, err := store.SearchProjectDpias(ctx, s, types.ProjectDpiaFilter{
+	dd, _, err := store.SearchProjectDpias(ctx, c.src, types.ProjectDpiaFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1489,7 +1502,7 @@ func (svc *project) cloneProjectDpias(ctx context.Context, s store.Storer, c *pr
 // links and the member maintaining it belong to the whole chain, so they are
 // kept as they are.
 func (svc *project) cloneProjectExternalForms(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	ff, _, err := store.SearchProjectExternalForms(ctx, s, types.ProjectExternalFormFilter{
+	ff, _, err := store.SearchProjectExternalForms(ctx, c.src, types.ProjectExternalFormFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1521,7 +1534,7 @@ func (svc *project) cloneProjectExternalForms(ctx context.Context, s store.Store
 // links and the member maintaining it belong to the whole chain, so they are
 // kept as they are.
 func (svc *project) cloneProjectPwas(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	ww, _, err := store.SearchProjectPwas(ctx, s, types.ProjectPwaFilter{
+	ww, _, err := store.SearchProjectPwas(ctx, c.src, types.ProjectPwaFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1553,7 +1566,7 @@ func (svc *project) cloneProjectPwas(ctx context.Context, s store.Storer, c *pro
 // names is repointed at its copy; the member who decided it belongs to the
 // whole chain, so it is kept as it is.
 func (svc *project) cloneProjectCdns(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	cc, _, err := store.SearchProjectCdns(ctx, s, types.ProjectCdnFilter{
+	cc, _, err := store.SearchProjectCdns(ctx, c.src, types.ProjectCdnFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -1596,7 +1609,7 @@ func (svc *project) cloneProjectCdns(ctx context.Context, s store.Storer, c *pro
 // so the copy re-mints its own with the draft's id. That is why the publish diff
 // compares project roles on the SUFFIX -- see diffSources.
 func (svc *project) cloneProjectRoles(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	rr, _, err := store.SearchRoles(ctx, s, types.RoleFilter{
+	rr, _, err := store.SearchRoles(ctx, c.src, types.RoleFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 		Archived:  filter.StateInclusive,
@@ -1608,14 +1621,14 @@ func (svc *project) cloneProjectRoles(ctx context.Context, s store.Storer, c *pr
 		return nil
 	}
 
-	if err = label.Load(ctx, s, toLabeledRoles(rr)...); err != nil {
+	if err = label.Load(ctx, c.src, toLabeledRoles(rr)...); err != nil {
 		return err
 	}
 
 	// Rules carry no project scope and the store filter cannot narrow by role,
 	// so they are loaded once and grouped in memory -- the same shape the
 	// project graph uses.
-	rules, _, err := store.SearchRbacRules(ctx, s, rbac.RuleFilter{})
+	rules, _, err := store.SearchRbacRules(ctx, c.src, rbac.RuleFilter{})
 	if err != nil {
 		return err
 	}
@@ -1643,7 +1656,7 @@ func (svc *project) cloneProjectRoles(ctx context.Context, s store.Storer, c *pr
 
 		c.ids.set(resourceref.KindRole, src.ID, cp.ID)
 
-		if err = svc.cloneRoleMembers(ctx, s, src.ID, cp.ID); err != nil {
+		if err = svc.cloneRoleMembers(ctx, c.src, s, src.ID, cp.ID); err != nil {
 			return err
 		}
 		if err = svc.cloneRoleRules(ctx, s, c, byRole[src.ID], cp.ID); err != nil {
@@ -1695,8 +1708,8 @@ func announceCopiedRoles(ctx context.Context, rr types.RoleSet) {
 // shell that grants nothing -- and the draft would report every project user as
 // gone. Membership is a user reference, which is shared infrastructure, so the
 // user ids are carried across untouched.
-func (svc *project) cloneRoleMembers(ctx context.Context, s store.Storer, srcRoleID, newRoleID uint64) (err error) {
-	mm, _, err := store.SearchRoleMembers(ctx, s, types.RoleMemberFilter{RoleID: srcRoleID})
+func (svc *project) cloneRoleMembers(ctx context.Context, src, s store.Storer, srcRoleID, newRoleID uint64) (err error) {
+	mm, _, err := store.SearchRoleMembers(ctx, src, types.RoleMemberFilter{RoleID: srcRoleID})
 	if err != nil {
 		return err
 	}
@@ -1880,7 +1893,7 @@ func (c *projectClone) olderVersionNamespace(ctx context.Context, s store.Storer
 		return false, nil
 	}
 	if c.chainNs == nil {
-		vv, err := chainVersions(ctx, s, c.parent.RootProjectID())
+		vv, err := chainVersions(ctx, c.src, c.parent.RootProjectID())
 		if err != nil {
 			return false, err
 		}
@@ -1897,7 +1910,7 @@ func (c *projectClone) olderVersionNamespace(ctx context.Context, s store.Storer
 // moduleByHandle finds the draft namespace's module of the same handle as
 // module id; keep is false when there is none.
 func (c *projectClone) moduleByHandle(ctx context.Context, s store.Storer, id, draftNs uint64) (uint64, bool, error) {
-	mod, err := store.LookupComposeModuleByID(ctx, s, id)
+	mod, err := store.LookupComposeModuleByID(ctx, c.src, id)
 	if errors.IsNotFound(err) {
 		return id, false, nil
 	}
