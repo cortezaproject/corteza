@@ -160,8 +160,50 @@ rest @Human writes the summary.
 
 ### Safety
 
-Where the runtime checks that apply to the agent will be listed. They are set
-up in Govern › Runtime enforcement.
+What checks the agent's turns, outside its prompt, read only:
+
+- **Prompt-injection screen** — built in and always on. Every message the agent
+  receives is screened for attempts to override its instructions.
+- **Llama Guard input screen** — on when an LLM provider is set up as a Llama
+  Guard; every message is then also judged by it.
+- **Runtime enforcements in its project** — each with its state, the stage it
+  checks, the kind of check and what happens on a hit, linked to its panel in
+  Govern › Runtime Enforcement. A global agent belongs to no project, so only
+  the two screens above apply.
+
+#### Runtime enforcement
+
+A runtime enforcement is set up in a project's Govern › Runtime Enforcement and
+checks one agent or chatbot of an AI system, at one **stage** of its turns:
+
+| Stage               | What is checked                                          |
+| ------------------- | -------------------------------------------------------- |
+| What the user sends | each message, before the agent or anything else keeps it |
+| Tool calls          | the tool's name and every argument, before the call runs |
+| What tools return   | each result, before the agent reads it                   |
+| The agent's reply   | the finished reply, before it reaches the screen         |
+
+It recognises what it is looking for with one **check**: terms (keywords and
+phrases, on whole words, with or without their variants), patterns (RE2 regular
+expressions), personal data (email addresses, phone numbers, IBANs and card
+numbers, the last two checksum-validated) or a safety classifier (a Llama Guard
+provider, counting the categories you tick, or any unsafe verdict).
+
+On a hit it does one of four things:
+
+- **Block** — what was checked goes no further and the user sees a notice.
+- **Rephrase** — the agent gets one more attempt without what tripped; replies
+  only.
+- **Mask** — each match is replaced by a placeholder and the turn goes on. A
+  masked message is what the model and the conversation keep. Not possible on
+  a tool call or with a classifier.
+- **Flag** — nothing is changed; the hit is logged for a monitoring rule to
+  watch.
+
+A classifier that cannot be reached blocks the turn when its enforcement
+blocks, and lets it through otherwise. Every hit is logged under the
+enforcement's title with what tripped, the stage and the action taken, never
+the text itself.
 
 ### Deployment
 
