@@ -70,6 +70,12 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		nodes = append(nodes, r)
 	}
 
+	// agents and chatbots the page blocks name by handle take their IDs here
+	missingBlockRefs, err := composeEnvoy.ResolvePageBlockRefs(ctx, s, nodes)
+	if err != nil {
+		return
+	}
+
 	ep := envoyx.EncodeParams{Type: envoyx.EncodeTypeStore, Params: params}
 	ep.Envoy = opt.Envoy
 
@@ -83,6 +89,7 @@ func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, 
 		if err != nil {
 			return report, err
 		}
+		missing = append(missing, missingBlockRefs...)
 		if len(missing) > 0 {
 			return report, fmt.Errorf("references not found in the import or on this instance (import with --allow-unresolved to keep them as they are):\n  %s", strings.Join(missing, "\n  "))
 		}
@@ -135,6 +142,11 @@ func unresolvedRefs(ctx context.Context, s store.Storer, dl dal.FullService, svc
 			// step arguments and the run-as user are resolved when the
 			// workflow is saved
 			if strings.HasPrefix(field, "Steps.") || field == "RunAs" {
+				continue
+			}
+			// agents and chatbots do not travel in an import; the ones page
+			// blocks name are looked up by ResolvePageBlockRefs
+			if ref.ResourceType == types.AgentResourceType || ref.ResourceType == types.ChatbotResourceType {
 				continue
 			}
 

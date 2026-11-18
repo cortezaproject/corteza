@@ -3,6 +3,7 @@ package commands
 import (
 	"context"
 
+	composeEnvoy "github.com/crusttech/human/server/compose/envoy"
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/dal"
@@ -116,6 +117,7 @@ func Export(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 				Filter: f,
 			})
 			cli.HandleError(err)
+			cli.HandleError(composeEnvoy.PortablePageBlockRefs(ctx, s, nodes))
 
 			if inclRbac {
 				var aux envoyx.NodeSet

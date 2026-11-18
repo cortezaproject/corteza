@@ -412,6 +412,11 @@ func (ctrl Namespace) gatherNodes(ctx context.Context, namespaceID uint64) (reso
 	// Tweak exported resources
 	resources = ctrl.tweakExport(ctx, resources, nsII)
 
+	// Agents and chatbots the page blocks name travel by handle
+	if err = composeEnvoy.PortablePageBlockRefs(ctx, systemService.DefaultStore, resources); err != nil {
+		return
+	}
+
 	// Role placeholders and RBAC rules, only for a caller who may read rules
 	if ctrl.ac.CanGrant(ctx) {
 		aux, err = ctrl.preparePlaceholders(ctx)
