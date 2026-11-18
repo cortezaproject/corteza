@@ -128,6 +128,7 @@ var (
 		fix_2026_11_06_classifyProjectRequests,
 		fix_2026_11_09_restateStatutoryClocksOnProjectRequests,
 		fix_2026_11_09_addMetaOnProjectPrivacyNoticeVersions,
+		fix_2026_10_27_addStageAndKindOnProjectRuntimeEnforcements,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -724,6 +725,20 @@ func fix_2026_11_06_addTitleOnAiConversations(ctx context.Context, s *Store) err
 			Ident: "title",
 			Type:  &dal.TypeText{Length: 200, HasDefault: true, DefaultValue: ""},
 		},
+	)
+}
+
+// A runtime enforcement checks one stage of a turn with one kind of check.
+// Existing rows are term lists on the reply.
+func fix_2026_10_27_addStageAndKindOnProjectRuntimeEnforcements(ctx context.Context, s *Store) error {
+	err := addColumn(ctx, s, systemModel.ProjectRuntimeEnforcement.Ident,
+		&dal.Attribute{Ident: "stage", Type: &dal.TypeText{Length: 32, HasDefault: true, DefaultValue: "output"}},
+	)
+	if err != nil {
+		return err
+	}
+	return addColumn(ctx, s, systemModel.ProjectRuntimeEnforcement.Ident,
+		&dal.Attribute{Ident: "kind", Type: &dal.TypeText{Length: 32, HasDefault: true, DefaultValue: "terms"}},
 	)
 }
 

@@ -24,6 +24,7 @@ type (
 		Read(context.Context, *request.AgentRead) (interface{}, error)
 		Usage(context.Context, *request.AgentUsage) (interface{}, error)
 		TokenUsage(context.Context, *request.AgentTokenUsage) (interface{}, error)
+		Safety(context.Context, *request.AgentSafety) (interface{}, error)
 		Update(context.Context, *request.AgentUpdate) (interface{}, error)
 		Delete(context.Context, *request.AgentDelete) (interface{}, error)
 		Undelete(context.Context, *request.AgentUndelete) (interface{}, error)
@@ -38,6 +39,7 @@ type (
 		Read       func(http.ResponseWriter, *http.Request)
 		Usage      func(http.ResponseWriter, *http.Request)
 		TokenUsage func(http.ResponseWriter, *http.Request)
+		Safety     func(http.ResponseWriter, *http.Request)
 		Update     func(http.ResponseWriter, *http.Request)
 		Delete     func(http.ResponseWriter, *http.Request)
 		Undelete   func(http.ResponseWriter, *http.Request)
@@ -128,6 +130,22 @@ func NewAgent(h AgentAPI) *Agent {
 
 			api.Send(w, r, value)
 		},
+		Safety: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewAgentSafety()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Safety(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		Update: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewAgentUpdate()
@@ -204,6 +222,7 @@ func (h Agent) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.
 		r.Get("/agents/{agentID}", h.Read)
 		r.Get("/agents/{agentID}/usage", h.Usage)
 		r.Get("/agents/{agentID}/token-usage", h.TokenUsage)
+		r.Get("/agents/{agentID}/safety", h.Safety)
 		r.Put("/agents/{agentID}", h.Update)
 		r.Delete("/agents/{agentID}", h.Delete)
 		r.Post("/agents/{agentID}/undelete", h.Undelete)

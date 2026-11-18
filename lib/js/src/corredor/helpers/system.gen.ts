@@ -1665,6 +1665,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.agentTokenUsage(args, extra)
   }
 
+  // List what checks the agent's turns, the platform's input screening and its project's runtime enforcements
+  async agentSafety(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'agentID')
+    args.agentID = await this.resolveRef('agent', args.agentID, args)
+    return this.SystemAPI.agentSafety(args, extra)
+  }
+
   // Update agent details
   // Mirrors SystemAPI.agentUpdate.
   async updateAgent(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<Agent> {

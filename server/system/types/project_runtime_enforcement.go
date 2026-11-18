@@ -34,8 +34,25 @@ const (
 	RuntimeEnforcementDraft  = "draft"
 	RuntimeEnforcementPaused = "paused"
 
+	RuntimeEnforcementStageInput      = "input"
+	RuntimeEnforcementStageToolCall   = "toolCall"
+	RuntimeEnforcementStageToolResult = "toolResult"
+	RuntimeEnforcementStageOutput     = "output"
+
+	RuntimeEnforcementKindTerms      = "terms"
+	RuntimeEnforcementKindRegex      = "regex"
+	RuntimeEnforcementKindPII        = "pii"
+	RuntimeEnforcementKindClassifier = "classifier"
+
 	RuntimeEnforcementBlock    = "block"
 	RuntimeEnforcementRephrase = "rephrase"
+	RuntimeEnforcementRedact   = "redact"
+	RuntimeEnforcementFlag     = "flag"
+
+	RuntimeEnforcementDetectorEmail = "email"
+	RuntimeEnforcementDetectorPhone = "phone"
+	RuntimeEnforcementDetectorIBAN  = "iban"
+	RuntimeEnforcementDetectorCard  = "card"
 
 	RuntimeEnforcementStem  = "stem"
 	RuntimeEnforcementExact = "exact"

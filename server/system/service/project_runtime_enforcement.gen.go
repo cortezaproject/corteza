@@ -160,6 +160,8 @@ func (svc *projectRuntimeEnforcement) Update(ctx context.Context, upd *types.Pro
 		}
 		res.Title = upd.Title
 		res.Status = upd.Status
+		res.Stage = upd.Stage
+		res.Kind = upd.Kind
 		res.Action = upd.Action
 		res.Matching = upd.Matching
 		res.AiSystemID = upd.AiSystemID

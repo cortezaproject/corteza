@@ -7,8 +7,16 @@ import (
 _project_runtime_enforcementDefs: {
 	// Everything on an enforcement that is not a filterable column.
 	ProjectRuntimeEnforcementMeta: {name: "ProjectRuntimeEnforcementMeta", fields: [
-		// The blacklist: one keyword or key term each.
+		// kind terms: one keyword or key term each.
 		{name: "Terms", slice: true, type: "string", json: "terms,omitempty"},
+		// kind regex: RE2 patterns, any of which matching is a hit.
+		{name: "Patterns", slice: true, type: "string", json: "patterns,omitempty"},
+		// kind pii: the built-in detectors run (email, phone, iban, card).
+		{name: "Detectors", slice: true, type: "string", json: "detectors,omitempty"},
+		// kind classifier: the Llama Guard provider asked, and the categories
+		// that count as a hit; none listed counts any unsafe verdict.
+		{name: "ClassifierProviderID", type: "uint64", json: "classifierProviderID,string,omitempty"},
+		{name: "ClassifierCategories", slice: true, type: "string", json: "classifierCategories,omitempty"},
 		// Shown in place of the withheld turn; empty uses the built-in notice.
 		{name: "Message", type: "string", json: "message,omitempty"},
 		// Whether the notice names the term that tripped.
@@ -24,8 +32,9 @@ _project_runtime_enforcementDefs: {
 	]}
 }
 
-// Govern › Runtime Enforcement: a blacklist checked against every reply of one
-// agent or chatbot of an AI system before it reaches the screen.
+// Govern › Runtime Enforcement: a check run on one agent or chatbot of an AI
+// system, at one stage of its turns: what the user sends, the tool calls it
+// makes, what the tools return, or its reply.
 project_runtime_enforcement: {
 	features: {
 		labels: false
@@ -55,12 +64,22 @@ project_runtime_enforcement: {
 				sortable: true
 				dal: {type: "Text", length: 32}
 			}
-			// block | rephrase
+			// input | toolCall | toolResult | output
+			stage: {
+				goType: "string"
+				dal: {type: "Text", length: 32}
+			}
+			// terms | regex | pii | classifier
+			kind: {
+				goType: "string"
+				dal: {type: "Text", length: 32}
+			}
+			// block | rephrase | redact | flag
 			action: {
 				goType: "string"
 				dal: {type: "Text", length: 32}
 			}
-			// stem | exact
+			// stem | exact; kind terms only
 			matching: {
 				goType: "string"
 				dal: {type: "Text", length: 32}
@@ -83,7 +102,7 @@ project_runtime_enforcement: {
 				json: {field: "riskScenarioID", string: true}
 				sortable: true
 			}
-			// The agent or chatbot whose replies are checked, as "<kind>/<id>"
+			// The agent or chatbot whose turns are checked, as "<kind>/<id>"
 			// like an AI system entry; empty while none is chosen.
 			resource_ref: {
 				ident:    "resourceRef"
@@ -161,7 +180,7 @@ project_runtime_enforcement: {
 
 		undelete: false
 
-		updateFields: ["Title", "Status", "Action", "Matching", "AiSystemID", "RiskScenarioID", "ResourceRef", "OwnerID", "UpdatedBy"]
+		updateFields: ["Title", "Status", "Stage", "Kind", "Action", "Matching", "AiSystemID", "RiskScenarioID", "ResourceRef", "OwnerID", "UpdatedBy"]
 
 		hooks: {
 			beforeCreate: true

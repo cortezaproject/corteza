@@ -1244,6 +1244,8 @@ type (
 		ProjectID      uint64                                   `db:"project_id"`
 		Title          string                                   `db:"title"`
 		Status         string                                   `db:"status"`
+		Stage          string                                   `db:"stage"`
+		Kind           string                                   `db:"kind"`
 		Action         string                                   `db:"action"`
 		Matching       string                                   `db:"matching"`
 		AiSystemID     uint64                                   `db:"ai_system_id"`
@@ -5946,6 +5948,8 @@ func (aux *auxProjectRuntimeEnforcement) encode(res *systemType.ProjectRuntimeEn
 	aux.ProjectID = res.ProjectID
 	aux.Title = res.Title
 	aux.Status = res.Status
+	aux.Stage = res.Stage
+	aux.Kind = res.Kind
 	aux.Action = res.Action
 	aux.Matching = res.Matching
 	aux.AiSystemID = res.AiSystemID
@@ -5972,6 +5976,8 @@ func (aux auxProjectRuntimeEnforcement) decode() (res *systemType.ProjectRuntime
 	res.ProjectID = aux.ProjectID
 	res.Title = aux.Title
 	res.Status = aux.Status
+	res.Stage = aux.Stage
+	res.Kind = aux.Kind
 	res.Action = aux.Action
 	res.Matching = aux.Matching
 	res.AiSystemID = aux.AiSystemID
@@ -5998,6 +6004,8 @@ func (aux *auxProjectRuntimeEnforcement) scan(row scanner) error {
 		&aux.ProjectID,
 		&aux.Title,
 		&aux.Status,
+		&aux.Stage,
+		&aux.Kind,
 		&aux.Action,
 		&aux.Matching,
 		&aux.AiSystemID,

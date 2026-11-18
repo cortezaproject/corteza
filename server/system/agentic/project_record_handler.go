@@ -91,7 +91,9 @@ var (
 	knowledgeRegisterAnswers    = []string{"yes", "no"}
 	knowledgeRegisterCategories = []string{"high", "limited", "prohibited", "minimal", "not-applicable"}
 	runtimeEnforcementStatuses  = []string{"active", "draft", "paused"}
-	runtimeEnforcementActions   = []string{"block", "rephrase"}
+	runtimeEnforcementStages    = []string{"input", "toolCall", "toolResult", "output"}
+	runtimeEnforcementKinds     = []string{"terms", "regex", "pii", "classifier"}
+	runtimeEnforcementActions   = []string{"block", "rephrase", "redact", "flag"}
 	runtimeEnforcementMatchings = []string{"stem", "exact"}
 	monitoringRuleStatuses      = []string{"active", "draft", "paused"}
 	monitoringRulePatterns      = []string{"single", "single-window", "count", "any-seq", "strict-seq"}
@@ -1259,6 +1261,8 @@ type runtimeEnforcementDetail struct {
 	ProjectID            string     `json:"projectID"`
 	Title                string     `json:"title"`
 	Status               string     `json:"status"`
+	Stage                string     `json:"stage"`
+	Kind                 string     `json:"kind"`
 	Action               string     `json:"action"`
 	Matching             string     `json:"matching"`
 	AiSystemID           string     `json:"aiSystemID,omitempty"`
@@ -1267,6 +1271,10 @@ type runtimeEnforcementDetail struct {
 	RiskScenarioID       string     `json:"riskScenarioID,omitempty"`
 	OwnerID              string     `json:"ownerID,omitempty"`
 	Terms                []string   `json:"terms"`
+	Patterns             []string   `json:"patterns"`
+	Detectors            []string   `json:"detectors"`
+	ClassifierProviderID string     `json:"classifierProviderID,omitempty"`
+	ClassifierCategories []string   `json:"classifierCategories"`
 	Message              string     `json:"message,omitempty"`
 	RevealTerm           bool       `json:"revealTerm"`
 	Notes                string     `json:"notes,omitempty"`
@@ -1280,6 +1288,8 @@ type runtimeEnforcementItem struct {
 	RuntimeEnforcementID string `json:"runtimeEnforcementID"`
 	Title                string `json:"title"`
 	Status               string `json:"status"`
+	Stage                string `json:"stage"`
+	Kind                 string `json:"kind"`
 	Action               string `json:"action"`
 	AiSystemID           string `json:"aiSystemID,omitempty"`
 	AgentID              string `json:"agentID,omitempty"`
@@ -1309,6 +1319,8 @@ func newRuntimeEnforcementDetail(r *sysTypes.ProjectRuntimeEnforcement, fires in
 		ProjectID:            idStr(r.ProjectID),
 		Title:                r.Title,
 		Status:               r.Status,
+		Stage:                r.Stage,
+		Kind:                 r.Kind,
 		Action:               r.Action,
 		Matching:             r.Matching,
 		AiSystemID:           optIDStr(r.AiSystemID),
@@ -1317,6 +1329,10 @@ func newRuntimeEnforcementDetail(r *sysTypes.ProjectRuntimeEnforcement, fires in
 		RiskScenarioID:       optIDStr(r.RiskScenarioID),
 		OwnerID:              optIDStr(r.OwnerID),
 		Terms:                nonNil(r.Meta.Terms),
+		Patterns:             nonNil(r.Meta.Patterns),
+		Detectors:            nonNil(r.Meta.Detectors),
+		ClassifierProviderID: optIDStr(r.Meta.ClassifierProviderID),
+		ClassifierCategories: nonNil(r.Meta.ClassifierCategories),
 		Message:              r.Meta.Message,
 		RevealTerm:           r.Meta.RevealTerm,
 		Notes:                r.Meta.Notes,
@@ -1327,17 +1343,32 @@ func newRuntimeEnforcementDetail(r *sysTypes.ProjectRuntimeEnforcement, fires in
 	}
 }
 
-// runtimeEnforcementAttention is what keeps an enforcement from checking any
-// reply.
+// runtimeEnforcementAttention is what keeps an enforcement from checking
+// anything.
 func runtimeEnforcementAttention(r *sysTypes.ProjectRuntimeEnforcement) (out []string) {
 	if r.ResourceRef == "" {
-		out = append(out, "It names no agent or chatbot, so it checks no reply: send agentID or chatbotID, one of its AI system's entries.")
+		out = append(out, "It names no agent or chatbot, so it checks nothing: send agentID or chatbotID, one of its AI system's entries.")
 	}
-	if len(r.Meta.Terms) == 0 {
-		out = append(out, "Its terms are empty, so no reply matches: send the keywords or phrases it blocks.")
+	switch r.Kind {
+	case sysTypes.RuntimeEnforcementKindRegex:
+		if len(r.Meta.Patterns) == 0 {
+			out = append(out, "Its patterns are empty, so nothing matches: send the regular expressions it checks for.")
+		}
+	case sysTypes.RuntimeEnforcementKindPII:
+		if len(r.Meta.Detectors) == 0 {
+			out = append(out, "It runs no detector, so nothing matches: send detectors (email, phone, iban, card).")
+		}
+	case sysTypes.RuntimeEnforcementKindClassifier:
+		if r.Meta.ClassifierProviderID == 0 {
+			out = append(out, "It names no classifier: send classifierProviderID, an LLM provider set up as a Llama Guard.")
+		}
+	default:
+		if len(r.Meta.Terms) == 0 {
+			out = append(out, "Its terms are empty, so nothing matches: send the keywords or phrases it checks for.")
+		}
 	}
 	if r.Status != sysTypes.RuntimeEnforcementActive {
-		out = append(out, fmt.Sprintf("It is %s: it checks replies only once it is active.", r.Status))
+		out = append(out, fmt.Sprintf("It is %s: it checks only once it is active.", r.Status))
 	}
 	return
 }
@@ -1393,6 +1424,8 @@ func (h *projectHandler) runtimeEnforcementLookup(ctx context.Context, req mcp.C
 			RuntimeEnforcementID: idStr(r.ID),
 			Title:                r.Title,
 			Status:               r.Status,
+			Stage:                r.Stage,
+			Kind:                 r.Kind,
 			Action:               r.Action,
 			AiSystemID:           optIDStr(r.AiSystemID),
 			AgentID:              agentID,
@@ -1421,7 +1454,7 @@ func (h *projectHandler) runtimeEnforcementCreate(ctx context.Context, req mcp.C
 		return nil, err
 	}
 
-	r := &sysTypes.ProjectRuntimeEnforcement{ProjectID: projectID, Status: "draft", Action: "block", Matching: "stem"}
+	r := &sysTypes.ProjectRuntimeEnforcement{ProjectID: projectID, Status: "draft", Stage: "output", Kind: "terms", Action: "block", Matching: "stem"}
 	if err = applyRuntimeEnforcementArgs(r, args); err != nil {
 		return nil, err
 	}
@@ -1505,6 +1538,12 @@ func applyRuntimeEnforcementArgs(r *sysTypes.ProjectRuntimeEnforcement, args map
 	if err = setEnum(args, "status", runtimeEnforcementStatuses, false, &r.Status); err != nil {
 		return
 	}
+	if err = setEnum(args, "stage", runtimeEnforcementStages, false, &r.Stage); err != nil {
+		return
+	}
+	if err = setEnum(args, "kind", runtimeEnforcementKinds, false, &r.Kind); err != nil {
+		return
+	}
 	if err = setEnum(args, "action", runtimeEnforcementActions, false, &r.Action); err != nil {
 		return
 	}
@@ -1541,6 +1580,18 @@ func applyRuntimeEnforcementArgs(r *sysTypes.ProjectRuntimeEnforcement, args map
 	}
 
 	if err = setNameList(args, "terms", &r.Meta.Terms); err != nil {
+		return
+	}
+	if err = setList(args, "patterns", &r.Meta.Patterns); err != nil {
+		return
+	}
+	if err = setList(args, "detectors", &r.Meta.Detectors); err != nil {
+		return
+	}
+	if err = setID(args, "classifierProviderID", &r.Meta.ClassifierProviderID); err != nil {
+		return
+	}
+	if err = setList(args, "classifierCategories", &r.Meta.ClassifierCategories); err != nil {
 		return
 	}
 	setText(args, "message", &r.Meta.Message)

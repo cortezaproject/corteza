@@ -32,6 +32,7 @@ type (
 		conversationID            uint64
 		terms                     string
 		outcome                   string
+		stage                     string
 		diff                      []*revisions.Change
 		old                       json.RawMessage
 		before                    any
@@ -139,6 +140,14 @@ func (p *projectRuntimeEnforcementActionProps) setOutcome(outcome string) *proje
 	return p
 }
 
+// setStage updates projectRuntimeEnforcementActionProps's stage
+//
+// This function is auto-generated.
+func (p *projectRuntimeEnforcementActionProps) setStage(stage string) *projectRuntimeEnforcementActionProps {
+	p.stage = stage
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -206,6 +215,7 @@ func (p projectRuntimeEnforcementActionProps) Serialize() actionlog.Meta {
 	m.Set("conversationID", p.conversationID, true)
 	m.Set("terms", p.terms, true)
 	m.Set("outcome", p.outcome, true)
+	m.Set("stage", p.stage, true)
 
 	return m
 }
@@ -318,6 +328,7 @@ func (p projectRuntimeEnforcementActionProps) Format(in string, err error) strin
 	pairs = append(pairs, "{{conversationID}}", fns(p.conversationID))
 	pairs = append(pairs, "{{terms}}", fns(p.terms))
 	pairs = append(pairs, "{{outcome}}", fns(p.outcome))
+	pairs = append(pairs, "{{stage}}", fns(p.stage))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -496,7 +507,7 @@ func ProjectRuntimeEnforcementActionTrigger(props ...*projectRuntimeEnforcementA
 		timestamp: time.Now(),
 		resource:  "system:project-runtime-enforcement",
 		action:    "trigger",
-		log:       "{{outcome}} a reply of {{agent}}: flagged {{terms}}",
+		log:       "{{outcome}} the {{stage}} of {{agent}}: matched {{terms}}",
 		severity:  actionlog.Warning,
 	}
 
@@ -657,7 +668,7 @@ func ProjectRuntimeEnforcementErrInvalidValue(mm ...*projectRuntimeEnforcementAc
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("a runtime enforcement's state, action or matching is not one of the allowed values", nil),
+		p.Format("a runtime enforcement's state, stage, kind, action, matching or detector is not one of the allowed values", nil),
 
 		errors.Meta("type", "invalidValue"),
 		errors.Meta("resource", "system:project-runtime-enforcement"),
@@ -668,6 +679,105 @@ func ProjectRuntimeEnforcementErrInvalidValue(mm ...*projectRuntimeEnforcementAc
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "project-runtime-enforcement.errors.invalidValue"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRuntimeEnforcementErrActionNotForStage returns "system:project-runtime-enforcement.actionNotForStage" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRuntimeEnforcementErrActionNotForStage(mm ...*projectRuntimeEnforcementActionProps) *errors.Error {
+	var p = &projectRuntimeEnforcementActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("rephrase applies to replies only; redact is not possible on a tool call or with a classifier", nil),
+
+		errors.Meta("type", "actionNotForStage"),
+		errors.Meta("resource", "system:project-runtime-enforcement"),
+
+		errors.Meta(projectRuntimeEnforcementPropsMetaKey{}, p),
+		errors.Meta(projectRuntimeEnforcementSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-runtime-enforcement.errors.actionNotForStage"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRuntimeEnforcementErrInvalidPattern returns "system:project-runtime-enforcement.invalidPattern" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRuntimeEnforcementErrInvalidPattern(mm ...*projectRuntimeEnforcementActionProps) *errors.Error {
+	var p = &projectRuntimeEnforcementActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a pattern is not a valid regular expression", nil),
+
+		errors.Meta("type", "invalidPattern"),
+		errors.Meta("resource", "system:project-runtime-enforcement"),
+
+		errors.Meta(projectRuntimeEnforcementPropsMetaKey{}, p),
+		errors.Meta(projectRuntimeEnforcementSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-runtime-enforcement.errors.invalidPattern"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRuntimeEnforcementErrInvalidClassifier returns "system:project-runtime-enforcement.invalidClassifier" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRuntimeEnforcementErrInvalidClassifier(mm ...*projectRuntimeEnforcementActionProps) *errors.Error {
+	var p = &projectRuntimeEnforcementActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the classifier must be an LLM provider set up as a Llama Guard", nil),
+
+		errors.Meta("type", "invalidClassifier"),
+		errors.Meta("resource", "system:project-runtime-enforcement"),
+
+		errors.Meta(projectRuntimeEnforcementPropsMetaKey{}, p),
+		errors.Meta(projectRuntimeEnforcementSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-runtime-enforcement.errors.invalidClassifier"),
 
 		errors.StackSkip(1),
 	)
@@ -855,7 +965,7 @@ func ProjectRuntimeEnforcementErrMissingTerms(mm ...*projectRuntimeEnforcementAc
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("an active runtime enforcement needs at least one term on its blacklist", nil),
+		p.Format("an active runtime enforcement needs something to check: a term, a pattern, a detector or a classifier", nil),
 
 		errors.Meta("type", "missingTerms"),
 		errors.Meta("resource", "system:project-runtime-enforcement"),

@@ -9612,6 +9612,45 @@ export default class System {
     return `/agents/${agentID}/token-usage`
   }
 
+  // List what checks the agent&#x27;s turns, the platform&#x27;s input screening and its project&#x27;s runtime enforcements
+  async agentSafety(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { agentID } = (a as KV) || {}
+    if (!agentID) {
+      throw Error('field agentID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.agentSafetyEndpoint({
+        agentID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  agentSafetyCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.agentSafety(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  agentSafetyEndpoint(a: KV): string {
+    const { agentID } = a || {}
+    return `/agents/${agentID}/safety`
+  }
+
   // Update agent details
   async agentUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { agentID, handle, status, meta, behavior, execution, access, labels, updatedAt } =

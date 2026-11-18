@@ -167,6 +167,13 @@ type (
 		Bucket string
 	}
 
+	AgentSafety struct {
+		// AgentID PATH parameter
+		//
+		// Agent ID
+		AgentID uint64 `json:",string"`
+	}
+
 	AgentUpdate struct {
 		// AgentID PATH parameter
 		//
@@ -817,6 +824,41 @@ func (r *AgentTokenUsage) Fill(req *http.Request) (err error) {
 			}
 		}
 	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "agentID")
+		r.AgentID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewAgentSafety request
+func NewAgentSafety() *AgentSafety {
+	return &AgentSafety{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentSafety) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"agentID": r.AgentID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentSafety) GetAgentID() uint64 {
+	return r.AgentID
+}
+
+// Fill processes request and fills internal variables
+func (r *AgentSafety) Fill(req *http.Request) (err error) {
 
 	{
 		var val string

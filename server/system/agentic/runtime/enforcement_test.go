@@ -148,7 +148,7 @@ func TestEnforcerScreen(t *testing.T) {
 			e, err := rt.loadEnforcer(context.Background(), activeAgent(), 0, 9)
 			require.NoError(t, err)
 			require.NotNil(t, e)
-			hits := e.screen(c.text)
+			hits := e.check(context.Background(), types.RuntimeEnforcementStageOutput, c.text)
 			if c.hit {
 				require.Len(t, hits, 1)
 				assert.Equal(t, []string{c.term}, hits[0].terms)

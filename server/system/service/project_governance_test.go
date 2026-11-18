@@ -166,15 +166,15 @@ func TestProjectRuntimeEnforcement_ReferencesAreTheVersionsOwn(t *testing.T) {
 		"an active runtime enforcement needs the agent or chatbot it checks")
 	requireErrMessage(t,
 		svc.beforeCreate(ctx, &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, Status: "active", AiSystemID: sys.ID, ResourceRef: agentRef}),
-		"an active runtime enforcement needs at least one term on its blacklist")
+		"an active runtime enforcement needs something to check: a term, a pattern, a detector or a classifier")
 	require.NoError(t, svc.beforeCreate(ctx, &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, Status: "paused"}), "only active needs both")
 
 	for msg, bad := range map[string]*types.ProjectRuntimeEnforcement{
-		"a runtime enforcement's state, action or matching is not one of the allowed values": {ProjectID: rev.ID, Status: "on"},
-		"owner must be a member of this project":                                             {ProjectID: rev.ID, OwnerID: nextID()},
-		"the AI system must be one of this project's own":                                    {ProjectID: rev.ID, AiSystemID: elsewhere.ID},
-		"the risk scenario must be one of this project's own":                                {ProjectID: rev.ID, RiskScenarioID: nextID()},
-		"the checked agent or chatbot must be part of the chosen AI system":                  {ProjectID: rev.ID, ResourceRef: agentRef},
+		"a runtime enforcement's state, stage, kind, action, matching or detector is not one of the allowed values": {ProjectID: rev.ID, Status: "on"},
+		"owner must be a member of this project":                            {ProjectID: rev.ID, OwnerID: nextID()},
+		"the AI system must be one of this project's own":                   {ProjectID: rev.ID, AiSystemID: elsewhere.ID},
+		"the risk scenario must be one of this project's own":               {ProjectID: rev.ID, RiskScenarioID: nextID()},
+		"the checked agent or chatbot must be part of the chosen AI system": {ProjectID: rev.ID, ResourceRef: agentRef},
 	} {
 		requireErrMessage(t, svc.beforeCreate(ctx, bad), msg)
 	}
@@ -184,6 +184,29 @@ func TestProjectRuntimeEnforcement_ReferencesAreTheVersionsOwn(t *testing.T) {
 	requireErrMessage(t,
 		svc.beforeCreate(ctx, &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, AiSystemID: sys.ID, ResourceRef: resourceref.KindComposeModule + "/1"}),
 		"the checked agent or chatbot must be part of the chosen AI system")
+
+	// What each stage and kind can do, and what each kind is given.
+	for msg, bad := range map[string]*types.ProjectRuntimeEnforcement{
+		"rephrase applies to replies only; redact is not possible on a tool call or with a classifier":              {ProjectID: rev.ID, Stage: "input", Action: "rephrase"},
+		"a runtime enforcement's state, stage, kind, action, matching or detector is not one of the allowed values": {ProjectID: rev.ID, Kind: "pii", Meta: types.ProjectRuntimeEnforcementMeta{Detectors: []string{"passport"}}},
+		"a pattern is not a valid regular expression":                                                               {ProjectID: rev.ID, Kind: "regex", Meta: types.ProjectRuntimeEnforcementMeta{Patterns: []string{"(unclosed"}}},
+		"the classifier must be an LLM provider set up as a Llama Guard":                                            {ProjectID: rev.ID, Kind: "classifier", Meta: types.ProjectRuntimeEnforcementMeta{ClassifierProviderID: nextID()}},
+	} {
+		requireErrMessage(t, svc.beforeCreate(ctx, bad), msg)
+	}
+	for _, bad := range []*types.ProjectRuntimeEnforcement{
+		{ProjectID: rev.ID, Stage: "toolCall", Action: "redact"},
+		{ProjectID: rev.ID, Kind: "classifier", Action: "redact"},
+	} {
+		requireErrMessage(t, svc.beforeCreate(ctx, bad), "rephrase applies to replies only; redact is not possible on a tool call or with a classifier")
+	}
+	pii := &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, Status: "active", Stage: "toolResult", Kind: "pii", Action: "redact",
+		AiSystemID: sys.ID, ResourceRef: agentRef, Meta: types.ProjectRuntimeEnforcementMeta{Detectors: []string{"card", "email"}}}
+	require.NoError(t, svc.beforeCreate(ctx, pii), "an active pii check needs only its detectors")
+	plain := &types.ProjectRuntimeEnforcement{ProjectID: rev.ID}
+	require.NoError(t, svc.beforeCreate(ctx, plain))
+	require.Equal(t, types.RuntimeEnforcementStageOutput, plain.Stage, "a stage left out is the reply")
+	require.Equal(t, types.RuntimeEnforcementKindTerms, plain.Kind, "a kind left out is a term list")
 
 	existing := &types.ProjectRuntimeEnforcement{ProjectID: rev.ID}
 	upd := &types.ProjectRuntimeEnforcement{Status: "paused", Meta: types.ProjectRuntimeEnforcementMeta{Terms: []string{"sort code"}}}

@@ -32,6 +32,7 @@ type (
 		usageRecorder     UsageRecorder
 		enforcements      Enforcements
 		runAccess         RunAccess
+		classifier        Classifier
 	}
 
 	// RunAccess says whether the caller may run an agent

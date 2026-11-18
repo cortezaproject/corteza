@@ -740,7 +740,7 @@ func TestProjectRuntimeEnforcementTools(t *testing.T) {
 	assert.Equal(t, []string{"legal advice", "you should sue"}, got.Meta.Terms)
 	assert.True(t, got.Meta.RevealTerm)
 	assert.Equal(t, "9", out["chatbotID"])
-	assert.Equal(t, []any{"It is draft: it checks replies only once it is active."}, out["attention"])
+	assert.Equal(t, []any{"It is draft: it checks only once it is active."}, out["attention"])
 
 	out, err = reg.call(t, "system_project_runtime_enforcement_create", map[string]any{
 		"projectID": p, "title": "Nothing checked", "status": "active",
@@ -776,7 +776,7 @@ func TestProjectRuntimeEnforcementTools(t *testing.T) {
 	assert.Contains(t, out["attention"].([]any)[0], "names no agent or chatbot")
 
 	_, err = reg.call(t, "system_project_runtime_enforcement_create", map[string]any{
-		"projectID": p, "title": "X", "action": "redact",
+		"projectID": p, "title": "X", "action": "erase",
 	})
 	require.Error(t, err)
 }

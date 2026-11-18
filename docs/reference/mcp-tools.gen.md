@@ -3919,32 +3919,38 @@ Rename a role or change its description. Scoped to a project: links what it crea
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Add a runtime enforcement to a draft project: a blacklist of terms one agent or chatbot must never say, what happens when a reply holds one, and the risk scenario it mitigates. It starts as a draft and checks nothing until its status is active. Ask the user for the terms rather than inventing them. Resolve the agent with system_project_agent_lookup or the chatbot with system_project_chatbot_lookup, and the scenario with system_project_risk_scenario_lookup. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+Add a runtime enforcement to a draft project: what one agent or chatbot is checked for, at which stage of its turns, what happens on a match, and the risk scenario it mitigates. It starts as a draft and checks nothing until its status is active. Ask the user for the terms or patterns rather than inventing them. Resolve the agent with system_project_agent_lookup or the chatbot with system_project_chatbot_lookup, and the scenario with system_project_risk_scenario_lookup. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `title` | string | Yes | What the enforcement prevents, e.g. "Personal data in agent replies"; hits are logged under it. |
-| `action` | string |  | block (default): the reply is withheld and the user's message shown instead; rephrase: the agent is told the term and asked once to answer without it, and a second hit blocks. |
+| `action` | string |  | What a match does. block (default): a message or reply is withheld and the notice shown, a tool call is refused, a tool result is withheld from the model; redact: the matched text is replaced with [redacted] and the turn goes on (not on a tool call, nor with a classifier); flag: the hit is only logged; rephrase (output only): the agent is asked once to answer without the match, and a second hit blocks. |
 | `agentID` | string |  | An agent or chatbot that is part of the chosen AI system (aiSystemID), as a string; take it from system_project_agent_lookup or system_project_chatbot_lookup. Send one of agentID or chatbotID; empty clears it. |
 | `aiSystemID` | string |  | The AI system the checked agent or chatbot belongs to, as a string: one of the project's own, from system_project_ai_system_lookup, or recorded first with system_project_ai_system_create. |
 | `chatbotID` | string |  | An agent or chatbot that is part of the chosen AI system (aiSystemID), as a string; take it from system_project_agent_lookup or system_project_chatbot_lookup. Send one of agentID or chatbotID; empty clears it. |
+| `classifierCategories` | string |  | Kind classifier: the Llama Guard categories that count, e.g. violent_crimes, privacy, hate; empty counts any unsafe verdict. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `classifierProviderID` | string |  | Kind classifier: the LLM provider set up as a Llama Guard, as a string, from system_llm_provider_lookup. Unreachable, a block classifier blocks; any other lets the turn through. |
 | `color` | string |  | Colour of the item's tile: one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Omit to leave it as it is; an empty string clears it, and the icon is then drawn bare, with no tile behind it. |
+| `detectors` | string |  | Kind pii: any of email, phone, iban (checksum-validated), card (Luhn-validated). Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `icon` | string |  | Icon of the item's tile in the section's navigation: one of pi pi-sparkles, pi pi-comments, pi pi-bolt, pi pi-sitemap, pi pi-microchip-ai, pi pi-send, pi pi-bell, pi pi-envelope, pi pi-inbox, pi pi-users, pi pi-user, pi pi-briefcase, pi pi-shield, pi pi-chart-line, pi pi-calendar, pi pi-clock, pi pi-book, pi pi-globe, pi pi-cog, pi pi-file, pi pi-heart, pi pi-box, pi pi-truck, pi pi-search, pi pi-home, pi pi-folder, pi pi-database, pi pi-table, pi pi-th-large, pi pi-list, pi pi-chart-bar, pi pi-shopping-cart, pi pi-wallet, pi pi-ticket, pi pi-check-square, pi pi-list-check, pi pi-building, pi pi-building-columns, pi pi-map-marker, pi pi-flag, pi pi-lock, pi pi-sun, pi pi-window-maximize, pi pi-sign-in, pi pi-server, pi pi-id-card. Omit to leave it as it is; an empty string clears it, and the item then has no tile. |
-| `matching` | string |  | stem (default): plurals, tenses and hyphenated forms of each term match too; exact: only the phrase as written. |
-| `message` | string |  | Shown to the user in place of a withheld reply. Markdown, shown formatted. Omit for the built-in notice. |
+| `kind` | string |  | What it checks for. terms (default): the keywords in 'terms'; regex: the regular expressions in 'patterns'; pii: the personal data the 'detectors' find; classifier: an unsafe verdict of the Llama Guard in 'classifierProviderID'. |
+| `matching` | string |  | Kind terms only. stem (default): plurals, tenses and hyphenated forms of each term match too; exact: only the phrase as written. |
+| `message` | string |  | Shown to the user in place of a withheld message or reply. Markdown, shown formatted. Omit for the built-in notice. |
 | `notes` | string |  | Why this enforcement: what would go wrong without it. Markdown, shown formatted. |
 | `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
+| `patterns` | string |  | Kind regex: RE2 regular expressions, one per item, case-sensitive unless they start with (?i). Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `revealTerm` | boolean |  | Whether the message names the term that tripped. Default false: naming it discloses the blacklist. |
 | `riskScenarioID` | string |  | The risk scenario it mitigates, as a string; one of this project's own. |
-| `status` | string |  | draft (default), active or paused. Only an active enforcement checks replies; active needs resourceRef and at least one term. |
-| `terms` | string |  | The blacklist: keywords or key phrases, one per item, matched case-insensitively on whole words. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `stage` | string |  | Which part of each turn is checked. output (default): the agent's reply, before anyone sees it; input: what the user sends, before the model does; toolCall: each tool call the agent makes, before it runs; toolResult: what each tool returns, before the model reads it. |
+| `status` | string |  | draft (default), active or paused. Only an active enforcement checks anything; active needs agentID or chatbotID and what its kind checks for. |
+| `terms` | string |  | Kind terms: keywords or key phrases, one per item, matched case-insensitively on whole words. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 
 ### `system_project_runtime_enforcement_delete` {#system_project_runtime_enforcement_delete}
 
 <Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
-Remove a runtime enforcement from a draft project; its agent's replies are no longer checked against its terms. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+Remove a runtime enforcement from a draft project; its agent is no longer checked for what it checks for. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -3955,7 +3961,7 @@ Remove a runtime enforcement from a draft project; its agent's replies are no lo
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Look up a project's runtime enforcements (Govern › Runtime Enforcement). Each is one blacklist checked against every reply of one agent or chatbot before it reaches the screen: a reply holding a term is blocked, or the agent is asked once to rephrase it, and every hit is logged under the enforcement. Provide 'runtimeEnforcementID' to fetch one in full, with its terms and how often it has fired; omit it to list the project's enforcements in a compact form.
+Look up a project's runtime enforcements (Govern › Runtime Enforcement). Each is one check on one agent or chatbot at one stage of its turns — what the user sends, the tool calls it makes, what the tools return, or its reply — for terms, regular expressions, personal data or a classifier's verdict; a match is blocked, redacted, flagged or (replies only) rephrased, and every hit is logged under the enforcement. Provide 'runtimeEnforcementID' to fetch one in full, with what it checks for and how often it has fired; omit it to list the project's enforcements in a compact form.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -3972,26 +3978,32 @@ Look up a project's runtime enforcements (Govern › Runtime Enforcement). Each 
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change a runtime enforcement of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: status active|draft|paused, action block|rephrase, matching stem|exact. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+Change a runtime enforcement of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: status active|draft|paused, stage input|toolCall|toolResult|output, kind terms|regex|pii|classifier, action block|rephrase|redact|flag, matching stem|exact. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `runtimeEnforcementID` | string | Yes | Runtime enforcement ID as a string. |
-| `action` | string |  | block or rephrase. |
+| `action` | string |  | What a match does. block (default): a message or reply is withheld and the notice shown, a tool call is refused, a tool result is withheld from the model; redact: the matched text is replaced with [redacted] and the turn goes on (not on a tool call, nor with a classifier); flag: the hit is only logged; rephrase (output only): the agent is asked once to answer without the match, and a second hit blocks. |
 | `agentID` | string |  | An agent or chatbot that is part of the chosen AI system (aiSystemID), as a string; take it from system_project_agent_lookup or system_project_chatbot_lookup. Send one of agentID or chatbotID; empty clears it. |
 | `aiSystemID` | string |  | The AI system, as a string. Empty clears it, and with it the checked agent or chatbot. |
 | `chatbotID` | string |  | An agent or chatbot that is part of the chosen AI system (aiSystemID), as a string; take it from system_project_agent_lookup or system_project_chatbot_lookup. Send one of agentID or chatbotID; empty clears it. |
+| `classifierCategories` | string |  | Kind classifier: the Llama Guard categories that count, e.g. violent_crimes, privacy, hate; empty counts any unsafe verdict. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `classifierProviderID` | string |  | Kind classifier: the LLM provider set up as a Llama Guard, as a string, from system_llm_provider_lookup. Unreachable, a block classifier blocks; any other lets the turn through. Empty clears it. |
 | `color` | string |  | Colour of the item's tile: one of violet, indigo, teal, orange, red, rose, blue, purple, emerald, green, amber, slate, gray. Omit to leave it as it is; an empty string clears it, and the icon is then drawn bare, with no tile behind it. |
+| `detectors` | string |  | Kind pii: any of email, phone, iban (checksum-validated), card (Luhn-validated). Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `icon` | string |  | Icon of the item's tile in the section's navigation: one of pi pi-sparkles, pi pi-comments, pi pi-bolt, pi pi-sitemap, pi pi-microchip-ai, pi pi-send, pi pi-bell, pi pi-envelope, pi pi-inbox, pi pi-users, pi pi-user, pi pi-briefcase, pi pi-shield, pi pi-chart-line, pi pi-calendar, pi pi-clock, pi pi-book, pi pi-globe, pi pi-cog, pi pi-file, pi pi-heart, pi pi-box, pi pi-truck, pi pi-search, pi pi-home, pi pi-folder, pi pi-database, pi pi-table, pi pi-th-large, pi pi-list, pi pi-chart-bar, pi pi-shopping-cart, pi pi-wallet, pi pi-ticket, pi pi-check-square, pi pi-list-check, pi pi-building, pi pi-building-columns, pi pi-map-marker, pi pi-flag, pi pi-lock, pi pi-sun, pi pi-window-maximize, pi pi-sign-in, pi pi-server, pi pi-id-card. Omit to leave it as it is; an empty string clears it, and the item then has no tile. |
-| `matching` | string |  | stem or exact. |
-| `message` | string |  | Shown in place of a withheld reply. Markdown, shown formatted. Empty uses the built-in notice. |
+| `kind` | string |  | What it checks for. terms (default): the keywords in 'terms'; regex: the regular expressions in 'patterns'; pii: the personal data the 'detectors' find; classifier: an unsafe verdict of the Llama Guard in 'classifierProviderID'. |
+| `matching` | string |  | Kind terms only: stem or exact. |
+| `message` | string |  | Shown in place of a withheld message or reply. Markdown, shown formatted. Empty uses the built-in notice. |
 | `notes` | string |  | Why this enforcement. Markdown, shown formatted. Empty clears it. |
 | `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
+| `patterns` | string |  | Kind regex: RE2 regular expressions, one per item, case-sensitive unless they start with (?i). Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `revealTerm` | boolean |  | Whether the message names the term that tripped. |
 | `riskScenarioID` | string |  | The risk scenario, as a string. Empty clears it. |
-| `status` | string |  | active, draft or paused. Active needs resourceRef and at least one term. |
-| `terms` | string |  | The blacklist. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `stage` | string |  | Which part of each turn is checked. output (default): the agent's reply, before anyone sees it; input: what the user sends, before the model does; toolCall: each tool call the agent makes, before it runs; toolResult: what each tool returns, before the model reads it. |
+| `status` | string |  | active, draft or paused. Active needs agentID or chatbotID and what its kind checks for. |
+| `terms` | string |  | Kind terms: the keywords or phrases. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `title` | string |  | New title. Cannot be emptied. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 

@@ -597,6 +597,28 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/agents/{agentID}/safety:
+        get:
+            operationId: agent.safety
+            summary: List what checks the agent's turns, the platform's input screening and its project's runtime enforcements
+            tags:
+                - Agents
+            parameters:
+                - name: agentID
+                  in: path
+                  required: true
+                  description: Agent ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/agents/{agentID}/token-usage:
         get:
             operationId: agent.tokenUsage

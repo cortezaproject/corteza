@@ -22,6 +22,8 @@ type (
 		ProjectID      uint64                        `json:"projectID,string"`
 		Title          string                        `json:"title"`
 		Status         string                        `json:"status"`
+		Stage          string                        `json:"stage"`
+		Kind           string                        `json:"kind"`
 		Action         string                        `json:"action"`
 		Matching       string                        `json:"matching"`
 		AiSystemID     uint64                        `json:"aiSystemID,string"`
@@ -38,14 +40,18 @@ type (
 	}
 
 	ProjectRuntimeEnforcementMeta struct {
-		Terms      []string `json:"terms,omitempty"`
-		Message    string   `json:"message,omitempty"`
-		RevealTerm bool     `json:"revealTerm,omitempty"`
-		Source     string   `json:"source,omitempty"`
-		FileName   string   `json:"fileName,omitempty"`
-		Notes      string   `json:"notes,omitempty"`
-		Icon       string   `json:"icon,omitempty"`
-		Color      string   `json:"color,omitempty"`
+		Terms                []string `json:"terms,omitempty"`
+		Patterns             []string `json:"patterns,omitempty"`
+		Detectors            []string `json:"detectors,omitempty"`
+		ClassifierProviderID uint64   `json:"classifierProviderID,string,omitempty"`
+		ClassifierCategories []string `json:"classifierCategories,omitempty"`
+		Message              string   `json:"message,omitempty"`
+		RevealTerm           bool     `json:"revealTerm,omitempty"`
+		Source               string   `json:"source,omitempty"`
+		FileName             string   `json:"fileName,omitempty"`
+		Notes                string   `json:"notes,omitempty"`
+		Icon                 string   `json:"icon,omitempty"`
+		Color                string   `json:"color,omitempty"`
 	}
 )
 
@@ -89,6 +95,14 @@ func (r ProjectRuntimeEnforcement) Diff(cmp *ProjectRuntimeEnforcement) []*revis
 
 	if r.Status != cmp.Status {
 		out = append(out, &revisions.Change{Key: "status", Old: []any{cmp.Status}, New: []any{r.Status}})
+	}
+
+	if r.Stage != cmp.Stage {
+		out = append(out, &revisions.Change{Key: "stage", Old: []any{cmp.Stage}, New: []any{r.Stage}})
+	}
+
+	if r.Kind != cmp.Kind {
+		out = append(out, &revisions.Change{Key: "kind", Old: []any{cmp.Kind}, New: []any{r.Kind}})
 	}
 
 	if r.Action != cmp.Action {
@@ -154,6 +168,21 @@ func (r ProjectRuntimeEnforcementMeta) Clone() *ProjectRuntimeEnforcementMeta {
 		copy(dup.Terms, r.Terms)
 	}
 
+	if r.Patterns != nil {
+		dup.Patterns = make([]string, len(r.Patterns))
+		copy(dup.Patterns, r.Patterns)
+	}
+
+	if r.Detectors != nil {
+		dup.Detectors = make([]string, len(r.Detectors))
+		copy(dup.Detectors, r.Detectors)
+	}
+
+	if r.ClassifierCategories != nil {
+		dup.ClassifierCategories = make([]string, len(r.ClassifierCategories))
+		copy(dup.ClassifierCategories, r.ClassifierCategories)
+	}
+
 	return &dup
 }
 
@@ -164,6 +193,22 @@ func (r ProjectRuntimeEnforcementMeta) Diff(cmp *ProjectRuntimeEnforcementMeta) 
 	}
 	if !reflect.DeepEqual(r.Terms, cmp.Terms) {
 		out = append(out, &revisions.Change{Key: "terms", Old: []any{cmp.Terms}, New: []any{r.Terms}})
+	}
+
+	if !reflect.DeepEqual(r.Patterns, cmp.Patterns) {
+		out = append(out, &revisions.Change{Key: "patterns", Old: []any{cmp.Patterns}, New: []any{r.Patterns}})
+	}
+
+	if !reflect.DeepEqual(r.Detectors, cmp.Detectors) {
+		out = append(out, &revisions.Change{Key: "detectors", Old: []any{cmp.Detectors}, New: []any{r.Detectors}})
+	}
+
+	if r.ClassifierProviderID != cmp.ClassifierProviderID {
+		out = append(out, &revisions.Change{Key: "classifierProviderID", Old: []any{cmp.ClassifierProviderID}, New: []any{r.ClassifierProviderID}})
+	}
+
+	if !reflect.DeepEqual(r.ClassifierCategories, cmp.ClassifierCategories) {
+		out = append(out, &revisions.Change{Key: "classifierCategories", Old: []any{cmp.ClassifierCategories}, New: []any{r.ClassifierCategories}})
 	}
 
 	if r.Message != cmp.Message {

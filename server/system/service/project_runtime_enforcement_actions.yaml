@@ -35,6 +35,8 @@ props:
     type: string
   - name: outcome
     type: string
+  - name: stage
+    type: string
 
 actions:
   - action: search
@@ -59,11 +61,12 @@ actions:
     title: "Delete Runtime Enforcement"
     log: "deleted {{projectRuntimeEnforcement}}"
 
-  # One reply of a checked agent held a blacklisted term. Outcome is
-  # "blocked" or "rephrased"; the withheld text is never logged.
+  # One stage of a checked agent's turn matched. Outcome is "blocked",
+  # "rephrased", "redacted" or "flagged"; terms are the matched terms,
+  # patterns, detectors or categories, never the matched text.
   - action: trigger
-    title: "Reply Withheld by Runtime Enforcement"
-    log: "{{outcome}} a reply of {{agent}}: flagged {{terms}}"
+    title: "Runtime Enforcement Triggered"
+    log: "{{outcome}} the {{stage}} of {{agent}}: matched {{terms}}"
     severity: warning
 
 errors:
@@ -80,7 +83,19 @@ errors:
     severity: warning
 
   - error: invalidValue
-    message: "a runtime enforcement's state, action or matching is not one of the allowed values"
+    message: "a runtime enforcement's state, stage, kind, action, matching or detector is not one of the allowed values"
+    severity: warning
+
+  - error: actionNotForStage
+    message: "rephrase applies to replies only; redact is not possible on a tool call or with a classifier"
+    severity: warning
+
+  - error: invalidPattern
+    message: "a pattern is not a valid regular expression"
+    severity: warning
+
+  - error: invalidClassifier
+    message: "the classifier must be an LLM provider set up as a Llama Guard"
     severity: warning
 
   - error: ownerNotMember
@@ -104,7 +119,7 @@ errors:
     severity: warning
 
   - error: missingTerms
-    message: "an active runtime enforcement needs at least one term on its blacklist"
+    message: "an active runtime enforcement needs something to check: a term, a pattern, a detector or a classifier"
     severity: warning
 
   - error: staleData

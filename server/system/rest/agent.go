@@ -58,6 +58,7 @@ type (
 		UndeleteByID(ctx context.Context, ID uint64) (err error)
 		Search(ctx context.Context, filter types.AgentFilter) (set types.AgentSet, f types.AgentFilter, err error)
 		Usage(ctx context.Context, agentID uint64) (*service.AgentUsage, error)
+		Safety(ctx context.Context, agentID uint64) (*service.AgentSafety, error)
 	}
 
 	agentAccessController interface {
@@ -144,6 +145,10 @@ func (ctrl *Agent) Usage(ctx context.Context, r *request.AgentUsage) (interface{
 
 func (ctrl *Agent) TokenUsage(ctx context.Context, r *request.AgentTokenUsage) (interface{}, error) {
 	return ctrl.tokenUsage.ForAgent(ctx, r.AgentID, service.StatisticsRequest{From: r.From, To: r.To, Bucket: r.Bucket})
+}
+
+func (ctrl *Agent) Safety(ctx context.Context, r *request.AgentSafety) (interface{}, error) {
+	return ctrl.agent.Safety(ctx, r.AgentID)
 }
 
 func (ctrl *Agent) Exec(ctx context.Context, r *request.AgentExec) (interface{}, error) {

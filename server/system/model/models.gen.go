@@ -6733,6 +6733,18 @@ var ProjectRuntimeEnforcement = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Stage",
+			Type:  &dal.TypeText{Length: 32},
+			Store: &dal.CodecAlias{Ident: "stage"},
+		},
+
+		&dal.Attribute{
+			Ident: "Kind",
+			Type:  &dal.TypeText{Length: 32},
+			Store: &dal.CodecAlias{Ident: "kind"},
+		},
+
+		&dal.Attribute{
 			Ident: "Action",
 			Type:  &dal.TypeText{Length: 32},
 			Store: &dal.CodecAlias{Ident: "action"},

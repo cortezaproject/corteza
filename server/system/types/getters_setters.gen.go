@@ -3089,6 +3089,8 @@ func (r *ProjectRuntimeEnforcement) GetValue(name string, pos uint) (any, error)
 		return r.DeletedBy, nil
 	case "id", "ID":
 		return r.ID, nil
+	case "kind", "Kind":
+		return r.Kind, nil
 	case "matching", "Matching":
 		return r.Matching, nil
 	case "ownerID", "OwnerID":
@@ -3099,6 +3101,8 @@ func (r *ProjectRuntimeEnforcement) GetValue(name string, pos uint) (any, error)
 		return r.ResourceRef, nil
 	case "riskScenarioID", "RiskScenarioID":
 		return r.RiskScenarioID, nil
+	case "stage", "Stage":
+		return r.Stage, nil
 	case "status", "Status":
 		return r.Status, nil
 	case "tenantID", "TenantID":
@@ -3134,6 +3138,8 @@ func (r *ProjectRuntimeEnforcement) SetValue(name string, pos uint, value any) (
 		return cast2.Uint64(value, &r.DeletedBy)
 	case "id", "ID":
 		return cast2.Uint64(value, &r.ID)
+	case "kind", "Kind":
+		return cast2.String(value, &r.Kind)
 	case "matching", "Matching":
 		return cast2.String(value, &r.Matching)
 	case "ownerID", "OwnerID":
@@ -3144,6 +3150,8 @@ func (r *ProjectRuntimeEnforcement) SetValue(name string, pos uint, value any) (
 		return cast2.String(value, &r.ResourceRef)
 	case "riskScenarioID", "RiskScenarioID":
 		return cast2.Uint64(value, &r.RiskScenarioID)
+	case "stage", "Stage":
+		return cast2.String(value, &r.Stage)
 	case "status", "Status":
 		return cast2.String(value, &r.Status)
 	case "tenantID", "TenantID":

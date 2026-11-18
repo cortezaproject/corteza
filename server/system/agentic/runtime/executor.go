@@ -135,6 +135,25 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		req.Input = "I approved " + strings.Join(req.ApprovedTools, ", ") + ". Go ahead."
 	}
 
+	tc := newTraceCtx(ctx, agent.ID, conversation.ID)
+	run.TraceID = tc.TraceID
+
+	enforce, err := r.loadEnforcer(ctx, agent, req.ChatbotID, conversation.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	// What the user sends goes through the input enforcements before
+	// anything keeps it: a block ends the turn with the notice, and a
+	// redaction is what both the model and the conversation get.
+	if req.Input != "" {
+		hits := enforce.check(ctx, types.RuntimeEnforcementStageInput, req.Input)
+		if held := byAction(hits, types.RuntimeEnforcementBlock); len(held) > 0 {
+			return r.withholdInput(ctx, enforce, conversation, agent, req, held, hits, tc)
+		}
+		req.Input = r.pass(ctx, enforce, types.RuntimeEnforcementStageInput, req.Input, hits, tc)
+	}
+
 	if req.Input != "" {
 		// The turn's context is stored ahead of the question it qualifies, and
 		// replayed as it was on every later turn: a conversation only ever
@@ -155,8 +174,6 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		}
 	}
 
-	tc := newTraceCtx(ctx, agent.ID, conversation.ID)
-	run.TraceID = tc.TraceID
 	rootStartedAt := time.Now()
 
 	r.emitEvent(observability.AgentEvent{
@@ -190,12 +207,8 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		Attributes:     map[string]any{"promptLength": len(systemPrompt)},
 	})
 
-	enforce, err := r.loadEnforcer(ctx, agent, req.ChatbotID, conversation.ID)
-	if err != nil {
-		return nil, err
-	}
 	onDelta := screenDeltas(req.OnDelta, canaryToken)
-	if enforce != nil {
+	if enforce.has(types.RuntimeEnforcementStageOutput) {
 		onDelta = nil
 	}
 
@@ -702,17 +715,22 @@ func (r *runtime) runExecutionLoop(
 			finalResponse, native = r.screenCanary(llmResp.Text, llmResp.Native, canaryToken, tc)
 			reasoning := llmResp.Reasoning
 
-			// A reply holding a blacklisted term is never kept: it goes back
-			// for one more attempt, or the user's notice takes its place.
-			if hits := hooks.enforce.screen(finalResponse); len(hits) > 0 {
-				if hooks.enforce.rephrase(hits) && i+1 < maxIterations {
-					hooks.enforce.askRephrase(conversation, hits)
+			// A withheld reply is never kept: it goes back for one more
+			// attempt, or the user's notice takes its place. A redacted one
+			// is kept without the provider's record of what it was.
+			screened, held, changed := r.screenReply(ctx, hooks.enforce, finalResponse, tc)
+			if len(held) > 0 {
+				if hooks.enforce.rephrase(held) && i+1 < maxIterations {
+					hooks.enforce.askRephrase(conversation, held)
 					finalResponse = ""
 					continue
 				}
-				finalResponse, native, reasoning = hooks.enforce.notice(ctx, hits), nil, ""
-				r.settleEnforcement(ctx, hooks.enforce, hits, tc)
+				finalResponse, native, reasoning = hooks.enforce.notice(ctx, held), nil, ""
+				r.settleEnforcement(ctx, hooks.enforce, held, tc)
 			} else {
+				if changed {
+					finalResponse, native, reasoning = screened, nil, ""
+				}
 				r.settleEnforcement(ctx, hooks.enforce, nil, tc)
 			}
 
@@ -803,11 +821,13 @@ func (r *runtime) runExecutionLoop(
 			}
 			finalResponse, native = r.screenCanary(llmResp.Text, native, canaryToken, tc)
 			reasoning := llmResp.Reasoning
-			hits := hooks.enforce.screen(finalResponse)
-			if len(hits) > 0 {
-				finalResponse, native, reasoning = hooks.enforce.notice(ctx, hits), nil, ""
+			screened, held, changed := r.screenReply(ctx, hooks.enforce, finalResponse, tc)
+			if len(held) > 0 {
+				finalResponse, native, reasoning = hooks.enforce.notice(ctx, held), nil, ""
+			} else if changed {
+				finalResponse, native, reasoning = screened, nil, ""
 			}
-			r.settleEnforcement(ctx, hooks.enforce, hits, tc)
+			r.settleEnforcement(ctx, hooks.enforce, held, tc)
 			if strings.TrimSpace(finalResponse) == "" {
 				finalResponse = "I ran out of steps before I could finish. Ask me to continue."
 			}
@@ -1009,6 +1029,28 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 				ToolResults: []types.AiConversationToolResult{{CallID: call.ID, Data: string(data)}},
 			})
 			continue
+		}
+
+		// A call a tool-call enforcement blocks is refused before the policy
+		// sees it.
+		if hits := hooks.enforce.check(ctx, types.RuntimeEnforcementStageToolCall, call.Name+"\n"+argText(call.Args)); len(hits) > 0 {
+			held := byAction(hits, types.RuntimeEnforcementBlock)
+			for _, m := range byAction(hits, types.RuntimeEnforcementFlag) {
+				r.recordHit(ctx, hooks.enforce, m, types.RuntimeEnforcementStageToolCall, enforcementFlagged, tc)
+			}
+			if len(held) > 0 {
+				for _, m := range held {
+					r.recordHit(ctx, hooks.enforce, m, types.RuntimeEnforcementStageToolCall, enforcementBlocked, tc)
+				}
+				errMsg := "Refused by runtime enforcement (" + held[0].enf.src.Title + "): do not retry this call."
+				r.record().ToolRefused(ctx, agent, call.Name, errMsg)
+				infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: errMsg})
+				messages = append(messages, types.AiConversationMessage{
+					Role:        "tool",
+					ToolResults: []types.AiConversationToolResult{{CallID: call.ID, Data: errMsg, Error: errMsg}},
+				})
+				continue
+			}
 		}
 
 		// What the model sent, before the policy check adds the IDs it resolves
@@ -1376,6 +1418,23 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			Args:       call.Args,
 			Result:     result,
 			DurationMs: duration,
+		}
+
+		// What the tool returned goes through the tool-result enforcements
+		// before the model reads it.
+		if execErr == nil {
+			hits := hooks.enforce.check(ctx, types.RuntimeEnforcementStageToolResult, toolResult.Data)
+			if held := byAction(hits, types.RuntimeEnforcementBlock); len(held) > 0 {
+				for _, m := range held {
+					r.recordHit(ctx, hooks.enforce, m, types.RuntimeEnforcementStageToolResult, enforcementBlocked, tc)
+				}
+				for _, m := range byAction(hits, types.RuntimeEnforcementFlag) {
+					r.recordHit(ctx, hooks.enforce, m, types.RuntimeEnforcementStageToolResult, enforcementFlagged, tc)
+				}
+				toolResult.Data, info.Result = withheldResult, withheldResult
+			} else if masked := r.pass(ctx, hooks.enforce, types.RuntimeEnforcementStageToolResult, toolResult.Data, hits, tc); masked != toolResult.Data {
+				toolResult.Data, info.Result = masked, masked
+			}
 		}
 
 		if execErr != nil {

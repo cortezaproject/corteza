@@ -4032,6 +4032,13 @@ endpoints:
             - { name: from, type: '*time.Time', required: false, title: Start of the range (inclusive); defaults to 30 days before `to` }
             - { name: to, type: '*time.Time', required: false, title: End of the range (exclusive); defaults to now }
             - { name: bucket, type: string, required: false, title: Series granularity (day, week, month); defaults by range length }
+      - name: safety
+        method: GET
+        title: List what checks the agent's turns, the platform's input screening and its project's runtime enforcements
+        path: '/{agentID}/safety'
+        parameters:
+          path:
+            - { type: uint64, name: agentID, required: true, title: Agent ID }
       - name: update
         method: PUT
         title: Update agent details

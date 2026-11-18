@@ -29,3 +29,11 @@ func (p *LlmProvider) IsDedicatedGuard() bool {
 	return g != nil && g.Enabled && g.Provider == "llama-guard" &&
 		p.Config.Model != "" && p.Config.Model == g.Model
 }
+
+// IsClassifier reports whether a Runtime Enforcement classifier may ask the
+// provider: it carries a llama-guard config, enabled as the input guard or
+// not.
+func (p *LlmProvider) IsClassifier() bool {
+	g := p.Config.Guard
+	return g != nil && g.Provider == "llama-guard"
+}

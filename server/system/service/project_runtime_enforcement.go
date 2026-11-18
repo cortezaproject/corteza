@@ -2,6 +2,9 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -9,6 +12,7 @@ import (
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/store"
+	agenticGuard "github.com/crusttech/human/server/system/agentic/guard"
 	agenticRuntime "github.com/crusttech/human/server/system/agentic/runtime"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -105,6 +109,12 @@ func normalizeRuntimeEnforcement(r *types.ProjectRuntimeEnforcement) {
 	if r.Status == "" {
 		r.Status = types.RuntimeEnforcementDraft
 	}
+	if r.Stage == "" {
+		r.Stage = types.RuntimeEnforcementStageOutput
+	}
+	if r.Kind == "" {
+		r.Kind = types.RuntimeEnforcementKindTerms
+	}
 	if r.Action == "" {
 		r.Action = types.RuntimeEnforcementBlock
 	}
@@ -112,16 +122,28 @@ func normalizeRuntimeEnforcement(r *types.ProjectRuntimeEnforcement) {
 		r.Matching = types.RuntimeEnforcementStem
 	}
 
+	r.Meta.Terms = distinct(r.Meta.Terms, strings.ToLower)
+	r.Meta.Patterns = distinct(r.Meta.Patterns, nil)
+	r.Meta.Detectors = distinct(r.Meta.Detectors, nil)
+	r.Meta.ClassifierCategories = distinct(r.Meta.ClassifierCategories, nil)
+}
+
+// distinct drops blank entries and those whose key repeats an earlier one.
+func distinct(in []string, key func(string) string) []string {
 	seen := map[string]bool{}
-	terms := make([]string, 0, len(r.Meta.Terms))
-	for _, t := range r.Meta.Terms {
-		t = strings.TrimSpace(t)
-		if k := strings.ToLower(t); t != "" && !seen[k] {
+	out := make([]string, 0, len(in))
+	for _, v := range in {
+		v = strings.TrimSpace(v)
+		k := v
+		if key != nil {
+			k = key(v)
+		}
+		if v != "" && !seen[k] {
 			seen[k] = true
-			terms = append(terms, t)
+			out = append(out, v)
 		}
 	}
-	r.Meta.Terms = terms
+	return out
 }
 
 // check requires each reference, when set, to be one of the version's own,
@@ -132,8 +154,21 @@ func (svc *projectRuntimeEnforcement) check(ctx context.Context, p *types.Projec
 	default:
 		return ProjectRuntimeEnforcementErrInvalidValue()
 	}
+	switch r.Stage {
+	case types.RuntimeEnforcementStageInput, types.RuntimeEnforcementStageToolCall,
+		types.RuntimeEnforcementStageToolResult, types.RuntimeEnforcementStageOutput:
+	default:
+		return ProjectRuntimeEnforcementErrInvalidValue()
+	}
+	switch r.Kind {
+	case types.RuntimeEnforcementKindTerms, types.RuntimeEnforcementKindRegex,
+		types.RuntimeEnforcementKindPII, types.RuntimeEnforcementKindClassifier:
+	default:
+		return ProjectRuntimeEnforcementErrInvalidValue()
+	}
 	switch r.Action {
-	case types.RuntimeEnforcementBlock, types.RuntimeEnforcementRephrase:
+	case types.RuntimeEnforcementBlock, types.RuntimeEnforcementRephrase,
+		types.RuntimeEnforcementRedact, types.RuntimeEnforcementFlag:
 	default:
 		return ProjectRuntimeEnforcementErrInvalidValue()
 	}
@@ -141,6 +176,24 @@ func (svc *projectRuntimeEnforcement) check(ctx context.Context, p *types.Projec
 	case types.RuntimeEnforcementStem, types.RuntimeEnforcementExact:
 	default:
 		return ProjectRuntimeEnforcementErrInvalidValue()
+	}
+	if !runtimeEnforcementActionFits(r) {
+		return ProjectRuntimeEnforcementErrActionNotForStage()
+	}
+	for _, d := range r.Meta.Detectors {
+		if !agenticRuntime.KnownDetector(d) {
+			return ProjectRuntimeEnforcementErrInvalidValue()
+		}
+	}
+	for _, p := range r.Meta.Patterns {
+		if _, err := regexp.Compile(p); err != nil {
+			return ProjectRuntimeEnforcementErrInvalidPattern()
+		}
+	}
+	if r.Meta.ClassifierProviderID != 0 {
+		if err := svc.checkClassifier(ctx, r.Meta.ClassifierProviderID); err != nil {
+			return err
+		}
 	}
 
 	if r.OwnerID != 0 {
@@ -193,16 +246,56 @@ func (svc *projectRuntimeEnforcement) check(ctx context.Context, p *types.Projec
 	return nil
 }
 
+// runtimeEnforcementActionFits holds the action to what the stage and kind
+// can do: only a reply can be rephrased, and a tool call or a classifier's
+// verdict has nothing to redact.
+func runtimeEnforcementActionFits(r *types.ProjectRuntimeEnforcement) bool {
+	switch r.Action {
+	case types.RuntimeEnforcementRephrase:
+		return r.Stage == types.RuntimeEnforcementStageOutput
+	case types.RuntimeEnforcementRedact:
+		return r.Stage != types.RuntimeEnforcementStageToolCall && r.Kind != types.RuntimeEnforcementKindClassifier
+	}
+	return true
+}
+
+// checkClassifier requires the classifier to be an LLM provider set up as a
+// Llama Guard.
+func (svc *projectRuntimeEnforcement) checkClassifier(ctx context.Context, providerID uint64) error {
+	p, err := store.LookupLlmProviderByID(ctx, svc.store, providerID)
+	if err != nil && !errors.IsNotFound(err) {
+		return err
+	}
+	if p == nil || p.DeletedAt != nil || !p.IsClassifier() {
+		return ProjectRuntimeEnforcementErrInvalidClassifier()
+	}
+	return nil
+}
+
 // checkRuntimeEnforcementActive holds an active enforcement to what checking
-// needs: the agent or chatbot it checks and at least one term.
+// needs: the agent or chatbot it checks and something to check it for.
 func checkRuntimeEnforcementActive(r *types.ProjectRuntimeEnforcement) error {
 	if r.ResourceRef == "" {
 		return ProjectRuntimeEnforcementErrMissingResource()
 	}
-	if len(r.Meta.Terms) == 0 {
+	if !runtimeEnforcementChecks(r) {
 		return ProjectRuntimeEnforcementErrMissingTerms()
 	}
 	return nil
+}
+
+// runtimeEnforcementChecks says whether the enforcement has what its kind
+// checks for.
+func runtimeEnforcementChecks(r *types.ProjectRuntimeEnforcement) bool {
+	switch r.Kind {
+	case types.RuntimeEnforcementKindRegex:
+		return len(r.Meta.Patterns) > 0
+	case types.RuntimeEnforcementKindPII:
+		return len(r.Meta.Detectors) > 0
+	case types.RuntimeEnforcementKindClassifier:
+		return r.Meta.ClassifierProviderID != 0
+	}
+	return len(r.Meta.Terms) > 0
 }
 
 // detachRuntimeEnforcements clears a reference that is going away from every
@@ -258,7 +351,7 @@ func (svc *projectRuntimeEnforcement) Active(ctx context.Context, agent *types.A
 
 	var out types.ProjectRuntimeEnforcementSet
 	for _, r := range set {
-		if refs[r.ResourceRef] && len(r.Meta.Terms) > 0 {
+		if refs[r.ResourceRef] && runtimeEnforcementChecks(r) {
 			out = append(out, r)
 		}
 	}
@@ -274,5 +367,43 @@ func (svc *projectRuntimeEnforcement) Triggered(ctx context.Context, hit agentic
 		conversationID:            hit.ConversationID,
 		terms:                     strings.Join(hit.Terms, ", "),
 		outcome:                   hit.Outcome,
+		stage:                     hit.Stage,
 	}, ProjectRuntimeEnforcementActionTrigger, nil)
+}
+
+// runtimeEnforcementClassifier asks a Llama Guard provider on behalf of a
+// classifier enforcement.
+type runtimeEnforcementClassifier struct {
+	store store.Storer
+}
+
+func (c runtimeEnforcementClassifier) Classify(ctx context.Context, providerID uint64, text string) (bool, []string, error) {
+	p, err := store.LookupLlmProviderByID(ctx, c.store, providerID)
+	if err != nil {
+		return false, nil, err
+	}
+	if p.DeletedAt != nil || !p.IsClassifier() {
+		return false, nil, fmt.Errorf("LLM provider %d is not a Llama Guard", providerID)
+	}
+
+	key := ""
+	if p.CredentialID != 0 {
+		if cred, err := store.LookupCredentialByID(ctx, c.store, p.CredentialID); err == nil && cred != nil {
+			key = string(cred.Credentials)
+		}
+	}
+
+	res, err := agenticGuard.NewLlamaGuard(p, key).CheckInput(ctx, text, nil)
+	if err != nil {
+		return false, nil, err
+	}
+	if res.Safe {
+		return false, nil, nil
+	}
+	cats := make([]string, 0, len(res.Categories))
+	for c := range res.Categories {
+		cats = append(cats, c)
+	}
+	sort.Strings(cats)
+	return true, cats, nil
 }

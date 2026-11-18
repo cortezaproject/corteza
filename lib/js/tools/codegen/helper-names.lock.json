@@ -450,7 +450,8 @@
       "project listEndUsers": "projectListEndUsers",
       "project addEndUser": "projectAddEndUser",
       "project removeEndUser": "projectRemoveEndUser",
-      "search list": "findSearches"
+      "search list": "findSearches",
+      "agent safety": "agentSafety"
     },
     "compose": {
       "namespace list": "findNamespaces",
