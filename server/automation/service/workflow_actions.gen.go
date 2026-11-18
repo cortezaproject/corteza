@@ -28,6 +28,8 @@ type (
 		update   *types.Workflow
 		trigger  *types.Trigger
 		filter   *types.WorkflowFilter
+		names    string
+		reason   string
 		diff     []*revisions.Change
 		old      json.RawMessage
 		before   any
@@ -103,6 +105,22 @@ func (p *workflowActionProps) setFilter(filter *types.WorkflowFilter) *workflowA
 	return p
 }
 
+// setNames updates workflowActionProps's names
+//
+// This function is auto-generated.
+func (p *workflowActionProps) setNames(names string) *workflowActionProps {
+	p.names = names
+	return p
+}
+
+// setReason updates workflowActionProps's reason
+//
+// This function is auto-generated.
+func (p *workflowActionProps) setReason(reason string) *workflowActionProps {
+	p.reason = reason
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -168,6 +186,8 @@ func (p workflowActionProps) Serialize() actionlog.Meta {
 	}
 	if p.filter != nil {
 	}
+	m.Set("names", p.names, true)
+	m.Set("reason", p.reason, true)
 
 	return m
 }
@@ -280,6 +300,8 @@ func (p workflowActionProps) Format(in string, err error) string {
 			),
 		)
 	}
+	pairs = append(pairs, "{{names}}", fns(p.names))
+	pairs = append(pairs, "{{reason}}", fns(p.reason))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -1203,6 +1225,270 @@ func WorkflowErrMaximumCallStackSizeExceeded(mm ...*workflowActionProps) *errors
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
 		errors.Meta(locale.ErrorMetaKey{}, "workflow.errors.maximumCallStackSizeExceeded"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// WorkflowErrExportNothingSelected returns "automation:workflow.exportNothingSelected" as *errors.Error
+//
+// This function is auto-generated.
+func WorkflowErrExportNothingSelected(mm ...*workflowActionProps) *errors.Error {
+	var p = &workflowActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("select at least one workflow to export", nil),
+
+		errors.Meta("type", "exportNothingSelected"),
+		errors.Meta("resource", "automation:workflow"),
+
+		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "workflow.errors.exportNothingSelected"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// WorkflowErrExportDeleted returns "automation:workflow.exportDeleted" as *errors.Error
+//
+// This function is auto-generated.
+func WorkflowErrExportDeleted(mm ...*workflowActionProps) *errors.Error {
+	var p = &workflowActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("workflow {{names}} is deleted and cannot be exported", nil),
+
+		errors.Meta("type", "exportDeleted"),
+		errors.Meta("resource", "automation:workflow"),
+
+		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "workflow.errors.exportDeleted"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// WorkflowErrExportProjectWorkflows returns "automation:workflow.exportProjectWorkflows" as *errors.Error
+//
+// This function is auto-generated.
+func WorkflowErrExportProjectWorkflows(mm ...*workflowActionProps) *errors.Error {
+	var p = &workflowActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("workflows that belong to a project travel in the project package, not a workflow export: {{names}}", nil),
+
+		errors.Meta("type", "exportProjectWorkflows"),
+		errors.Meta("resource", "automation:workflow"),
+
+		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "workflow.errors.exportProjectWorkflows"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// WorkflowErrImportInvalidFile returns "automation:workflow.importInvalidFile" as *errors.Error
+//
+// This function is auto-generated.
+func WorkflowErrImportInvalidFile(mm ...*workflowActionProps) *errors.Error {
+	var p = &workflowActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not a workflow file: {{reason}}", nil),
+
+		errors.Meta("type", "importInvalidFile"),
+		errors.Meta("resource", "automation:workflow"),
+
+		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "workflow.errors.importInvalidFile"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// WorkflowErrImportNotAllowedToCreate returns "automation:workflow.importNotAllowedToCreate" as *errors.Error
+//
+// This function is auto-generated.
+func WorkflowErrImportNotAllowedToCreate(mm ...*workflowActionProps) *errors.Error {
+	var p = &workflowActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to create workflows: {{names}}", nil),
+
+		errors.Meta("type", "importNotAllowedToCreate"),
+		errors.Meta("resource", "automation:workflow"),
+
+		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "workflow.errors.importNotAllowedToCreate"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// WorkflowErrImportNotAllowedToUpdate returns "automation:workflow.importNotAllowedToUpdate" as *errors.Error
+//
+// This function is auto-generated.
+func WorkflowErrImportNotAllowedToUpdate(mm ...*workflowActionProps) *errors.Error {
+	var p = &workflowActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to update these workflows and their triggers: {{names}}", nil),
+
+		errors.Meta("type", "importNotAllowedToUpdate"),
+		errors.Meta("resource", "automation:workflow"),
+
+		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "workflow.errors.importNotAllowedToUpdate"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// WorkflowErrImportNotAllowedToSetRunAs returns "automation:workflow.importNotAllowedToSetRunAs" as *errors.Error
+//
+// This function is auto-generated.
+func WorkflowErrImportNotAllowedToSetRunAs(mm ...*workflowActionProps) *errors.Error {
+	var p = &workflowActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to make these workflows run as their user: {{names}}", nil),
+
+		errors.Meta("type", "importNotAllowedToSetRunAs"),
+		errors.Meta("resource", "automation:workflow"),
+
+		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "workflow.errors.importNotAllowedToSetRunAs"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// WorkflowErrImportUnresolved returns "automation:workflow.importUnresolved" as *errors.Error
+//
+// This function is auto-generated.
+func WorkflowErrImportUnresolved(mm ...*workflowActionProps) *errors.Error {
+	var p = &workflowActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the file names resources this instance does not hold: {{reason}}", nil),
+
+		errors.Meta("type", "importUnresolved"),
+		errors.Meta("resource", "automation:workflow"),
+
+		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "workflow.errors.importUnresolved"),
 
 		errors.StackSkip(1),
 	)

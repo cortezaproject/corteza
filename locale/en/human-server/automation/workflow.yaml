@@ -1,7 +1,15 @@
 errors:
   disabled: disabled workflow or trigger
+  exportDeleted: Workflow {{names}} is deleted, so it cannot be exported. Restore it first.
+  exportNothingSelected: Select at least one workflow to export.
+  exportProjectWorkflows: 'These workflows belong to a project and travel in its project package, not in a workflow export: {{names}}'
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   handleNotUnique: workflow handle not unique
+  importInvalidFile: 'This is not a workflow file: {{reason}}'
+  importNotAllowedToCreate: 'You are not allowed to create workflows, so these cannot be imported: {{names}}'
+  importNotAllowedToSetRunAs: 'You are not allowed to make these workflows run as the user their file names: {{names}}'
+  importNotAllowedToUpdate: 'You are not allowed to update these workflows and their triggers: {{names}}'
+  importUnresolved: 'The file names modules, namespaces or users this instance does not hold: {{reason}}'
   invalidHandle: invalid handle
   invalidID: invalid ID
   maximumCallStackSizeExceeded: This workflow called itself too many times and was stopped. Check for workflows that call each other in a loop.

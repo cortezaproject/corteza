@@ -297,7 +297,8 @@ func (r refResolver) resolve(kind, v string, nsID uint64) (id uint64, found, che
 		if numeric {
 			_, err = store.LookupAutomationWorkflowByID(r.ctx, r.s, nid)
 		} else {
-			_, err = store.LookupAutomationWorkflowByHandle(r.ctx, r.s, v)
+			// a handle names a workflow of no project, as it does at run time
+			_, err = store.LookupAutomationWorkflowByProjectIDHandle(r.ctx, r.s, 0, v)
 		}
 		id = nid
 

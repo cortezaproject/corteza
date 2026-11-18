@@ -504,3 +504,75 @@ workflow:
 		require.Equal(t, before, runs("wf_caller"))
 	})
 }
+
+func TestWorkflowTransferWholeStoreExport(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+	)
+
+	const src = `
+workflow:
+  - { handle: wf_on, enabled: true, steps: [{ id: 1, kind: termination }] }
+  - { handle: wf_off, enabled: false, steps: [{ id: 1, kind: termination }] }
+  - { handle: wf_sub, enabled: true, meta: { subworkflow: true }, steps: [{ id: 1, kind: termination }] }
+`
+	cleanup(t)
+	_, err := wfImport(ctx, t, src, automationEnvoy.WorkflowImportOptions{})
+	req.NoError(err)
+	req.NoError(store.CreateAutomationWorkflow(ctx, defaultStore, &automationTypes.Workflow{
+		ID: id.Next(), ProjectID: id.Next(), Handle: "wf_of_project", Enabled: true, CreatedAt: time.Now(),
+	}))
+
+	file := promoExport(ctx, t, map[string]envoyx.ResourceFilter{automationTypes.WorkflowResourceType: {}})
+	req.Contains(file, "handle: wf_on")
+	req.Contains(file, "handle: wf_off", "a disabled workflow travels")
+	req.Contains(file, "handle: wf_sub", "a sub-workflow travels")
+	req.NotContains(file, "wf_of_project", "a project's workflow travels in its package")
+}
+
+func TestWorkflowTransferSubWorkflowHandleIsNotAProjects(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+	)
+
+	const src = `
+workflow:
+  - handle: wf_caller
+    enabled: true
+    steps:
+      - { id: 1, kind: exec-workflow, arguments: [{ target: workflow, type: Handle, value: wf_elsewhere }] }
+`
+	cleanup(t)
+	req.NoError(store.CreateAutomationWorkflow(ctx, defaultStore, &automationTypes.Workflow{
+		ID: id.Next(), ProjectID: id.Next(), Handle: "wf_elsewhere", Enabled: true, CreatedAt: time.Now(),
+	}))
+
+	rv := wfReview(ctx, t, src)
+	req.Len(rv.Unresolved, 1, "only a project holds the handle")
+	req.Equal("wf_elsewhere", rv.Unresolved[0].Value)
+}
+
+func TestWorkflowTransferCLIPanicIgnoresAProjectsHandle(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+	)
+
+	cleanup(t)
+	req.NoError(store.CreateAutomationWorkflow(ctx, defaultStore, &automationTypes.Workflow{
+		ID: id.Next(), ProjectID: id.Next(), Handle: "wf_shared", Enabled: true, CreatedAt: time.Now(),
+	}))
+
+	const src = "workflow:\n  - { handle: wf_shared, enabled: true, steps: [{ id: 1, kind: termination }] }\n"
+	req.NoError(promoCLIImport(ctx, t, src, commands.ImportOptions{Envoy: envoyx.EnvoyConfig{MergeAlg: envoyx.OnConflictPanic}}), "only a project holds the handle")
+	req.Error(promoCLIImport(ctx, t, src, commands.ImportOptions{Envoy: envoyx.EnvoyConfig{MergeAlg: envoyx.OnConflictPanic}}), "the instance holds it by now")
+
+	cleanup(t)
+	req.NoError(store.CreateAutomationWorkflow(ctx, defaultStore, &automationTypes.Workflow{
+		ID: id.Next(), ProjectID: id.Next(), Handle: "wf_shared", Enabled: true, CreatedAt: time.Now(),
+	}))
+	req.NoError(promoCLIImport(ctx, t, src, commands.ImportOptions{Envoy: envoyx.EnvoyConfig{MergeAlg: envoyx.OnConflictSkip}}))
+	req.NotNil(wfOne(ctx, t, "wf_shared"), "skipping what exists still creates what only a project holds")
+}

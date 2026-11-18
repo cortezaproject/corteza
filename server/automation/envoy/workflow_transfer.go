@@ -453,6 +453,11 @@ func PlanWorkflowImport(ctx context.Context, s store.Storer, nodes envoyx.NodeSe
 		if e.existing, err = instanceWorkflow(ctx, s, e.node); err != nil {
 			return
 		}
+		if e.existing == nil {
+			// nothing to conflict with: a project's workflow the generic
+			// matching finds by this handle is not this one
+			e.node.Config.MergeAlg = envoyx.OnConflictReplace
+		}
 
 		mode, named := byKey[strings.ToLower(e.key)]
 		if !named {
@@ -855,12 +860,17 @@ type UnresolvedWorkflowsError struct {
 	Missing []UnresolvedRef
 }
 
-func (e UnresolvedWorkflowsError) Error() string {
+// List names each missing reference with the workflow that holds it
+func (e UnresolvedWorkflowsError) List() string {
 	ss := make([]string, len(e.Missing))
 	for i, m := range e.Missing {
 		ss[i] = m.Workflow + ", " + m.String()
 	}
-	return "references not found in the file or on this instance (import with allowUnresolved to keep them as they are): " + strings.Join(ss, "; ")
+	return strings.Join(ss, "; ")
+}
+
+func (e UnresolvedWorkflowsError) Error() string {
+	return "references not found in the file or on this instance (import with allowUnresolved to keep them as they are): " + e.List()
 }
 
 // ImportWorkflows imports a workflow file in one transaction: the modes are

@@ -35,10 +35,15 @@ func (d StoreDecoder) makeWorkflowFilter(scope *envoyx.Node, refs map[string]*en
 		out.Handle = hh[0]
 	}
 
-	// a workflow asked for by ID or handle is found whatever its state
-	if len(ids) > 0 || len(hh) > 0 {
-		out.Disabled = filter.StateInclusive
-		out.SubWorkflow = filter.StateInclusive
+	// disabled workflows and sub-workflows travel too
+	out.Disabled = filter.StateInclusive
+	out.SubWorkflow = filter.StateInclusive
+
+	// an export of everything leaves a project's workflows to its package
+	if len(ids) == 0 && len(hh) == 0 {
+		out.Check = func(wf *types.Workflow) (bool, error) {
+			return wf.ProjectID == 0, nil
+		}
 	}
 
 	return

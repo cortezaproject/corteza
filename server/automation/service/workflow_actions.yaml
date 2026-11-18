@@ -29,6 +29,8 @@ props:
     fields: [ eventType, resourceType, ID, stepID,  ]
   - name: filter
     type: "*types.WorkflowFilter"
+  - name: names
+  - name: reason
 
 
 actions:
@@ -136,3 +138,27 @@ errors:
   - error: maximumCallStackSizeExceeded
     message: "maximum call stack size exceeded"
     log: "maximum call stack size exceeded"
+
+  - error: exportNothingSelected
+    message: "select at least one workflow to export"
+
+  - error: exportDeleted
+    message: "workflow {{names}} is deleted and cannot be exported"
+
+  - error: exportProjectWorkflows
+    message: "workflows that belong to a project travel in the project package, not a workflow export: {{names}}"
+
+  - error: importInvalidFile
+    message: "not a workflow file: {{reason}}"
+
+  - error: importNotAllowedToCreate
+    message: "not allowed to create workflows: {{names}}"
+
+  - error: importNotAllowedToUpdate
+    message: "not allowed to update these workflows and their triggers: {{names}}"
+
+  - error: importNotAllowedToSetRunAs
+    message: "not allowed to make these workflows run as their user: {{names}}"
+
+  - error: importUnresolved
+    message: "the file names resources this instance does not hold: {{reason}}"

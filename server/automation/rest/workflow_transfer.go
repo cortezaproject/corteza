@@ -51,7 +51,7 @@ func (ctrl Workflow) Export(ctx context.Context, r *request.WorkflowExport) (int
 		}
 	}
 	if len(ids) == 0 {
-		return nil, errors.InvalidData("select at least one workflow to export")
+		return nil, service.WorkflowErrExportOfNothing()
 	}
 
 	for _, wID := range ids {
@@ -60,14 +60,14 @@ func (ctrl Workflow) Export(ctx context.Context, r *request.WorkflowExport) (int
 			return nil, err
 		}
 		if wf.DeletedAt != nil {
-			return nil, errors.InvalidData("workflow %s is deleted", workflowLabel(wf))
+			return nil, service.WorkflowErrExportOfDeleted(workflowLabel(wf))
 		}
 		if wf.ProjectID != 0 {
 			owned = append(owned, workflowLabel(wf))
 		}
 	}
 	if len(owned) > 0 {
-		return nil, errors.InvalidData("workflows that belong to a project travel in the project package, not a workflow export: %s", strings.Join(owned, ", "))
+		return nil, service.WorkflowErrExportOfProjectWorkflows(owned)
 	}
 
 	out, err := automationEnvoy.ExportWorkflows(ctx, service.DefaultStore, dal.Service(), envoyx.Global(), ids)
@@ -96,7 +96,7 @@ func (ctrl Workflow) ImportCheck(ctx context.Context, r *request.WorkflowImportC
 
 	rv, err := automationEnvoy.ReviewWorkflowImport(ctx, service.DefaultStore, nodes)
 	if err != nil {
-		return nil, errors.InvalidData("%s", err.Error())
+		return nil, service.WorkflowErrImportOfInvalidFile(err.Error())
 	}
 
 	rv.CanCreate = ctrl.ac.CanCreateWorkflow(ctx)
@@ -135,6 +135,9 @@ func (ctrl Workflow) ImportRun(ctx context.Context, r *request.WorkflowImportRun
 	if err != nil {
 		if _, is := err.(*errors.Error); is {
 			return nil, err
+		}
+		if un, is := err.(automationEnvoy.UnresolvedWorkflowsError); is {
+			return nil, service.WorkflowErrImportOfUnresolved(un.List())
 		}
 		return nil, errors.InvalidData("%s", err.Error())
 	}
@@ -188,18 +191,13 @@ func (ctrl Workflow) authorizeWorkflowImport(ctx context.Context, plan []automat
 		}
 	}
 
-	var msg []string
-	if len(create) > 0 {
-		msg = append(msg, "not allowed to create workflows: "+strings.Join(create, ", "))
-	}
-	if len(update) > 0 {
-		msg = append(msg, "not allowed to update these workflows and their triggers: "+strings.Join(update, ", "))
-	}
-	if len(runAs) > 0 {
-		msg = append(msg, "not allowed to make these workflows run as their user: "+strings.Join(runAs, ", "))
-	}
-	if len(msg) > 0 {
-		return errors.Unauthorized("%s", strings.Join(msg, "; "))
+	switch {
+	case len(create) > 0:
+		return service.WorkflowErrImportMayNotCreate(create)
+	case len(update) > 0:
+		return service.WorkflowErrImportMayNotUpdate(update)
+	case len(runAs) > 0:
+		return service.WorkflowErrImportMayNotSetRunAs(runAs)
 	}
 	return nil
 }
@@ -213,7 +211,7 @@ func (ctrl Workflow) canReplaceWorkflow(ctx context.Context, wf *types.Workflow)
 // that is not one
 func decodeWorkflowFile(ctx context.Context, upload *multipart.FileHeader) (nodes envoyx.NodeSet, err error) {
 	if upload == nil {
-		return nil, errors.InvalidData("upload a workflow file")
+		return nil, service.WorkflowErrImportOfInvalidFile("no file was uploaded")
 	}
 
 	f, err := upload.Open()
@@ -227,13 +225,13 @@ func decodeWorkflowFile(ctx context.Context, upload *multipart.FileHeader) (node
 		Params: map[string]any{"reader": f, "mime": "text/yaml"},
 	})
 	if err != nil {
-		return nil, errors.InvalidData("the file is not a workflow file (YAML): %s", err.Error())
+		return nil, service.WorkflowErrImportOfInvalidFile(err.Error())
 	}
 	if len(providers) > 0 {
-		return nil, errors.InvalidData("a workflow file carries workflows and their triggers only")
+		return nil, service.WorkflowErrImportOfInvalidFile("a workflow file carries workflows and their triggers only")
 	}
 	if err = automationEnvoy.CheckWorkflowNodes(nodes); err != nil {
-		return nil, errors.InvalidData("%s", err.Error())
+		return nil, service.WorkflowErrImportOfInvalidFile(err.Error())
 	}
 	return nodes, nil
 }

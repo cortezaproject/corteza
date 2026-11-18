@@ -112,7 +112,7 @@ func TestWorkflowExportRefusesProjectWorkflows(t *testing.T) {
 		Query("workflowID", fmt.Sprint(project.ID)).
 		Header("Accept", "application/json").
 		Expect(t).
-		Assert(helpers.AssertError("workflows that belong to a project travel in the project package, not a workflow export: wf_project")).
+		Assert(helpers.AssertError("workflow.errors.exportProjectWorkflows")).
 		End()
 
 	rsp := h.apiInit().
@@ -131,7 +131,7 @@ func TestWorkflowExportRefusesProjectWorkflows(t *testing.T) {
 		Get("/workflows/export/out.yaml").
 		Header("Accept", "application/json").
 		Expect(t).
-		Assert(helpers.AssertError("select at least one workflow to export")).
+		Assert(helpers.AssertError("workflow.errors.exportNothingSelected")).
 		End()
 }
 
@@ -148,7 +148,7 @@ func TestWorkflowImportNeedsPermissions(t *testing.T) {
 	h.a.Empty(rv.Unresolved)
 
 	msg := h.wfTransferPost("/workflows/import/run", wfTransferFile, nil, nil)
-	h.a.Equal("not allowed to create workflows: wf_transfer", msg)
+	h.a.Equal("workflow.errors.importNotAllowedToCreate", msg)
 	h.a.Empty(h.transferWorkflows(), "nothing is written")
 
 	helpers.AllowMe(h, types.ComponentRbacResource(), "workflow.create")
@@ -164,7 +164,7 @@ func TestWorkflowImportNeedsPermissions(t *testing.T) {
 
 	before := h.transferWorkflows()[0].UpdatedAt
 	msg = h.wfTransferPost("/workflows/import/run", wfTransferFile, nil, nil)
-	h.a.Equal("not allowed to update these workflows and their triggers: wf_transfer", msg)
+	h.a.Equal("workflow.errors.importNotAllowedToUpdate", msg)
 	h.a.Equal(before, h.transferWorkflows()[0].UpdatedAt)
 
 	// a copy only creates
@@ -180,5 +180,5 @@ func TestWorkflowImportNeedsPermissions(t *testing.T) {
 	h.a.Contains(msg, `unknown import mode "move"`)
 
 	msg = h.wfTransferPost("/workflows/import/check", "namespace:\n  crm: { name: CRM }\n", nil, nil)
-	h.a.Contains(msg, "workflows and their triggers only")
+	h.a.Equal("workflow.errors.importInvalidFile", msg)
 }
