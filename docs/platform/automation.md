@@ -166,6 +166,33 @@ them.
 @Human also contains a separate designer, **Workflows**. It is switched off on
 new instances, and these docs cover TAQs.
 
+### Moving workflows to another instance
+
+Workflows that live outside a project can be carried from one instance to
+another as a file. A project's workflows travel with it, as a
+[project package](./projects.md#packages), and the export refuses them.
+
+1. On the source instance, open **Workflows** and choose **Export**, or
+   **Export** on one workflow. You get a `.yaml` file with the workflows and
+   their triggers. Modules and namespaces are written by handle, so the file
+   means the same on another instance.
+2. On the target instance, open **Workflows**, choose **Import** and pick the
+   file. Nothing is written yet: the importer lists the workflows in the file.
+3. For each workflow that is already here, choose **Update**, **Import as
+   copy** or **Skip**. An update replaces the workflow's steps and its
+   triggers with the file's. A copy gets a handle ending in `_copy`.
+4. When a step or trigger names a module, namespace or user that is **not
+   found on this instance**, create it on the target and pick the file again,
+   or tick **Import anyway and keep these references as they are**.
+5. Choose **Import**.
+
+Importing needs permission to create workflows; updating one needs permission
+to update it and to manage its triggers. A JSON file exported by an earlier
+version still imports, as new workflows only.
+
+On the server, `human import` reads the same file. It updates workflows that
+are already there; `--copy-existing-workflows` imports them as copies instead.
+
 ## Where to go next
 
 - [Agents](./agents): let an agent start TAQs, or prompt one from a TAQ.

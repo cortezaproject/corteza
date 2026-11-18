@@ -165,7 +165,8 @@ projects has no namespace import; move the project as a package there.
 
 On the server, `human export compose-namespace` and `human import` do the same
 from the command line. `human import` lists what the file left out and removes
-it only with `--prune`.
+it only with `--prune`. Workflows have their own file; see
+[Moving workflows to another instance](./automation.md#moving-workflows-to-another-instance).
 
 ## How people use an app
 
