@@ -141,7 +141,7 @@ func (app *HumanApp) InitCLI() {
 		systemCommands.Sink(ctx, app),
 		systemCommands.Settings(ctx, app),
 		systemCommands.Import(ctx, storeInit, dalInit, envoyInit),
-		systemCommands.Export(ctx, storeInit, dalInit, envoyInit),
+		systemCommands.Export(ctx, app, storeInit, dalInit, envoyInit),
 		serveCmd,
 		upgradeCmd,
 		provisionCmd,

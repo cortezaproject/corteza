@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"regexp"
+	"sort"
 	"strconv"
 	"testing"
 
@@ -450,4 +451,33 @@ func TestProjectPackage_StoreIsGoneOnceClosed(t *testing.T) {
 	_, err = store.LookupUserByEmail(ctx, again, "kept@package.tld")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "no such table")
+}
+
+func TestProjectPackage_EveryLiveVersion(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+
+	live := seedEveryProjectKind(t, s, "all-live-"+strconv.FormatUint(nextID(), 10))
+	require.Equal(t, types.ProjectStatusActive, live.parent.Status)
+
+	draft := seedRevisionProject(t, s, "all-draft-"+strconv.FormatUint(nextID(), 10))
+	draft.Status = types.ProjectStatusDraft
+	require.NoError(t, store.UpdateProject(ctx, s, draft))
+
+	pkgs, skipped, err := svc.ExportLivePackages(ctx)
+	require.NoError(t, err)
+
+	var packaged, left []string
+	for _, p := range pkgs {
+		packaged = append(packaged, p.Handle)
+		require.NotNil(t, p.Package)
+	}
+	for _, sk := range skipped {
+		left = append(left, sk.Handle)
+		require.NotEmpty(t, sk.Reason)
+	}
+	require.Contains(t, packaged, live.parent.Handle)
+	require.NotContains(t, packaged, draft.Handle, "a project that was never published is not promoted")
+	require.Contains(t, left, draft.Handle)
+	require.True(t, sort.StringsAreSorted(packaged))
 }
