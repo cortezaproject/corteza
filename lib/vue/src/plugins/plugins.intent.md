@@ -43,3 +43,6 @@ registry. Together they define the injection surface (`$Auth`, `$SystemAPI`,
   key breaks every `inject` in stores/components.
 - auth.ts persists flow state in sessionStorage/localStorage keys (`auth.*`);
   changing them invalidates in-progress logins.
+- auth.ts `onLogout(fn)` runs fn as the user signs out, before the page
+  leaves, so a screen can drop what it kept in the browser for them; it
+  returns what unregisters fn. Ending an impersonation does not run it.

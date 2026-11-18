@@ -147,3 +147,52 @@ export function groupResults(items: SpotlightItem[], query: string): SpotlightRe
 
   return { sections, counts }
 }
+
+// What the spotlight keeps of the things a person opened: a short list in the
+// browser, under that person's own key
+export const RECENT_MAX = 6
+const RECENT_KEY = 'spotlight-recent'
+
+export const recentKey = (userID: string): string => `${RECENT_KEY}:${userID}`
+
+export type RecentStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+// The list userID left in store; the key every user once shared is removed
+export function loadRecent(store: RecentStore | null, userID: string): SpotlightItem[] {
+  if (!store) return []
+  try {
+    store.removeItem(RECENT_KEY)
+    if (!userID) return []
+    const saved = JSON.parse(store.getItem(recentKey(userID)) || '[]')
+    return Array.isArray(saved) ? saved.filter(i => i?.name && i?.link) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveRecent(store: RecentStore | null, userID: string, list: SpotlightItem[]): void {
+  if (!store || !userID) return
+  try {
+    if (list.length) store.setItem(recentKey(userID), JSON.stringify(list))
+    else store.removeItem(recentKey(userID))
+  } catch {
+    // the list still holds for this visit
+  }
+}
+
+// The list with item, opened at link, put first
+export function withRecent(
+  list: SpotlightItem[],
+  item: SpotlightItem,
+  link: string,
+): SpotlightItem[] {
+  const entry: SpotlightItem = {
+    kind: item.kind,
+    name: item.name,
+    link,
+    icon: item.icon,
+    hue: item.hue || item.color,
+    image: item.image,
+  }
+  return [entry, ...list.filter(i => i.link !== link)].slice(0, RECENT_MAX)
+}

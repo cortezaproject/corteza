@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { groupResults, highlightParts, matchPlaces, matchScore } from './spotlight'
+import {
+  RECENT_MAX,
+  groupResults,
+  highlightParts,
+  loadRecent,
+  matchPlaces,
+  matchScore,
+  recentKey,
+  saveRecent,
+  withRecent,
+} from './spotlight'
 
 describe('matchScore', () => {
   it('ranks the same name over a prefix, a word start and a mention', () => {
@@ -95,5 +105,64 @@ describe('groupResults', () => {
         desk: 0,
       },
     })
+  })
+})
+
+describe('recently opened', () => {
+  const memory = (seed: Record<string, string> = {}) => {
+    const data = new Map(Object.entries(seed))
+    return {
+      data,
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    }
+  }
+  const role = { kind: 'role', name: 'Auditors', link: '/admin/system/roles/1' }
+
+  it("gives a user their own list and never another user's", () => {
+    const store = memory()
+    saveRecent(store, '11', [role])
+    expect(loadRecent(store, '11')).toEqual([role])
+    expect(loadRecent(store, '22')).toEqual([])
+    expect(loadRecent(store, '')).toEqual([])
+  })
+
+  it('removes the key every user once shared, unread', () => {
+    const store = memory({ 'spotlight-recent': JSON.stringify([role]) })
+    expect(loadRecent(store, '11')).toEqual([])
+    expect(store.data.has('spotlight-recent')).toBe(false)
+  })
+
+  it('leaves nothing behind when the list is emptied', () => {
+    const store = memory()
+    saveRecent(store, '11', [role])
+    saveRecent(store, '11', [])
+    expect(store.data.has(recentKey('11'))).toBe(false)
+  })
+
+  it('stores nothing without a store or a user', () => {
+    const store = memory()
+    saveRecent(store, '', [role])
+    saveRecent(null, '11', [role])
+    expect(store.data.size).toBe(0)
+    expect(loadRecent(null, '11')).toEqual([])
+  })
+
+  it('survives a list that is not one', () => {
+    expect(loadRecent(memory({ [recentKey('11')]: '{broken' }), '11')).toEqual([])
+    expect(loadRecent(memory({ [recentKey('11')]: '{"a":1}' }), '11')).toEqual([])
+  })
+
+  it('puts what was opened first, once, and keeps the list short', () => {
+    const many = Array.from({ length: 8 }, (_, n) => ({
+      kind: 'role',
+      name: `R${n}`,
+      link: `/r/${n}`,
+    }))
+    const list = withRecent(many, { kind: 'role', name: 'R3', color: 'teal' }, '/r/3')
+    expect(list).toHaveLength(RECENT_MAX)
+    expect(list[0]).toMatchObject({ name: 'R3', link: '/r/3', hue: 'teal' })
+    expect(list.filter(i => i.link === '/r/3')).toHaveLength(1)
   })
 })

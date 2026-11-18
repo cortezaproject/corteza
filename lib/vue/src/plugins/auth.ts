@@ -191,6 +191,12 @@ export class Auth {
   private impersonationRevoker?: () => Promise<unknown>
 
   /**
+   * What runs as the user signs out, before the page leaves: screens drop
+   * what they kept in the browser for this user
+   */
+  private logoutListeners: Array<() => void> = []
+
+  /**
    * The refresh exchange in flight, shared by every caller of refresh()
    */
   private refreshing?: Promise<boolean>
@@ -562,6 +568,13 @@ export class Auth {
       return
     }
 
+    this.logoutListeners.forEach(fn => {
+      try {
+        fn()
+      } catch {
+        // one screen's cleanup must not keep the user signed in
+      }
+    })
     this.pruneStore()
 
     this.location.assign(
@@ -807,6 +820,16 @@ export class Auth {
 
   setImpersonationRevoker(fn: () => Promise<unknown>): void {
     this.impersonationRevoker = fn
+  }
+
+  /**
+   * Registers fn to run when the user signs out; returns what unregisters it
+   */
+  onLogout(fn: () => void): () => void {
+    this.logoutListeners.push(fn)
+    return () => {
+      this.logoutListeners = this.logoutListeners.filter(l => l !== fn)
+    }
   }
 
   /**

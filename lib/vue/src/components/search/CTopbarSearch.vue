@@ -184,11 +184,12 @@ import {
   groupResults,
   highlightParts,
   itemKey,
+  loadRecent,
   matchPlaces,
+  saveRecent,
+  withRecent,
 } from './spotlight'
 
-const RECENT_KEY = 'spotlight-recent'
-const RECENT_MAX = 6
 const MIN_QUERY = 2
 const TYPING_PAUSE = 120
 const LIMIT_ALL = 5
@@ -267,6 +268,7 @@ const $SystemAPI = inject('$SystemAPI')
 const $DiscoveryAPI = inject('$DiscoveryAPI', null)
 const $ComposeAPI = inject('$ComposeAPI', null)
 const $toast = inject('$toast', null)
+const $Auth = inject('$Auth', null)
 const router = useRouter()
 
 const showModal = ref(false)
@@ -296,6 +298,19 @@ const listRef = ref(null)
 let cancelRequest = null
 let cancelRecords = null
 let typingTimer = null
+let offLogout = null
+
+// Recents are kept in the browser for the signed-in user alone; a tab acting
+// as someone else keeps them for the visit only
+const recentUser = () => String($Auth?.user?.userID || '')
+const recentStore = () => {
+  if ($Auth?.impersonation) return null
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
 
 const term = computed(() => query.value.trim())
 const typing = computed(() => term.value.length >= MIN_QUERY)
@@ -427,7 +442,7 @@ watch(showModal, val => {
   groupHits.value = []
   groupHitsFor.value = ''
   recordHits.value = []
-  loadRecent()
+  if (recentStore()) recent.value = loadRecent(recentStore(), recentUser())
 })
 
 watch(term, () => {
@@ -462,10 +477,12 @@ watch(activeIndex, () => {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
+  offLogout = $Auth?.onLogout?.(() => saveRecent(recentStore(), recentUser(), []))
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
+  offLogout?.()
   clearTimeout(typingTimer)
   cancelRequest?.()
   cancelRecords?.()
@@ -639,38 +656,13 @@ function recordItem(hit) {
   }
 }
 
-function loadRecent() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')
-    recent.value = Array.isArray(saved) ? saved.filter(i => i?.name && i?.link) : []
-  } catch {
-    recent.value = []
-  }
-}
-
-function saveRecent(list) {
+function keepRecent(list) {
   recent.value = list
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(list))
-  } catch {
-    // the list still holds for this visit
-  }
-}
-
-function remember(item, link) {
-  const entry = {
-    kind: item.kind,
-    name: item.name,
-    link,
-    icon: item.icon,
-    hue: item.hue || item.color,
-    image: item.image,
-  }
-  saveRecent([entry, ...recent.value.filter(i => i.link !== link)].slice(0, RECENT_MAX))
+  saveRecent(recentStore(), recentUser(), list)
 }
 
 function clearRecent() {
-  saveRecent([])
+  keepRecent([])
 }
 
 async function resolveRecordNav(hit) {
@@ -715,7 +707,7 @@ async function openRow(row, newTab = false) {
   }
 
   const resolved = router.resolve(target)
-  remember(item, resolved.fullPath)
+  keepRecent(withRecent(recent.value, item, resolved.fullPath))
 
   if (newTab) {
     window.open(resolved.href, '_blank', 'noopener')

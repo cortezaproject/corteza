@@ -25,7 +25,9 @@ Navigation only — it opens things, it does not act on them.
   `$DiscoveryAPI` when `discovery` is set. It also owns record navigation,
   resolving a hit's namespace and record page via `$ComposeAPI`.
 - `spotlight.ts` — the pure half: which kinds sit under which filter, how
-  well a name answers a query, the order within a group, the highlighted parts of a name.
+  well a name answers a query, the order within a group, the highlighted parts
+  of a name, and the recently opened list as it is read from and written to
+  the browser.
 
 ## Contracts consumers rely on
 
@@ -55,6 +57,10 @@ Navigation only — it opens things, it does not act on them.
 - A row's tile is the one its resource was given — a preset icon in its
   colour, or an image (a path resolves under the kind's API) — else its
   kind's glyph in the kind's hue. A place shows its screen's icon.
+- Recently opened is one person's: it is kept in the browser under the
+  signed-in user's own key, read for that user alone, and removed when they
+  sign out (`$Auth.onLogout`). A tab acting as someone else keeps it for the
+  visit only and stores nothing.
 - Text wraps; nothing in the list is truncated.
 - `defineExpose({ open, visible })` is what the topbar button drives.
 

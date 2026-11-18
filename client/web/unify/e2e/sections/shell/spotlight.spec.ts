@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from '../../fixtures'
+import { appReady, byTestId, contextAs, expect, test } from '../../fixtures'
 
 // The spotlight: Ctrl+K anywhere, type a name, arrow to it, Enter opens it.
 //
@@ -106,4 +106,55 @@ test('a record search that fails says so instead of finding nothing', async ({ p
   await page.getByTestId('spotlight-kind-records').click()
   await expect(page.getByText('Record search is unavailable right now')).toBeVisible()
   await expect(page.getByText('No record holds')).toHaveCount(0)
+})
+
+// Recently opened is kept in the browser for one user: what somebody else
+// left there is not shown, and signing out takes this user's list with it.
+test("recently opened is the signed-in user's own and goes at sign-out", async ({ browser }) => {
+  const context = await contextAs(browser, process.env.E2E_USER!, process.env.E2E_PASS!)
+  const page = await context.newPage()
+  const stored = () =>
+    page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('spotlight-recent')))
+
+  try {
+    await page.goto('/admin/system/users')
+    await appReady(page)
+    const left = JSON.stringify([
+      { kind: 'user', name: 'Left by someone else', link: '/admin/system/users/1' },
+    ])
+    await page.evaluate(list => {
+      localStorage.setItem('spotlight-recent', list)
+      localStorage.setItem('spotlight-recent:1', list)
+    }, left)
+
+    await page.keyboard.press('Control+k')
+    const input = page.getByTestId('spotlight-input')
+    await expect(input).toBeFocused()
+    await expect(page.getByTestId('spotlight-row')).toHaveCount(0)
+    expect(await stored()).toEqual(['spotlight-recent:1'])
+
+    await input.fill('Admin › Rol')
+    await expect(
+      page.getByTestId('spotlight-row').filter({ hasText: 'Admin › Roles' }),
+    ).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/admin\/system\/roles/)
+
+    await page.keyboard.press('Control+k')
+    await expect(page.getByTestId('spotlight-row')).toHaveCount(1)
+    await expect(page.getByTestId('spotlight-row')).toContainText('Admin › Roles')
+    await expect(page.getByTestId('spotlight-row')).not.toContainText('Left by someone else')
+    expect(await stored()).toHaveLength(2)
+    await page.keyboard.press('Escape')
+
+    await byTestId(page, 'dropdown-profile').click()
+    await page.getByRole('menuitem', { name: 'Logout' }).click()
+    await page.waitForURL(/\/auth\/logout/)
+
+    // Storage is the webapp's, so read it from a page of the webapp's origin.
+    await page.goto('/favicon.ico')
+    expect(await stored()).toEqual(['spotlight-recent:1'])
+  } finally {
+    await context.close()
+  }
 })

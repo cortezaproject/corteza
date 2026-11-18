@@ -322,9 +322,9 @@
       "t": "2026-11-11"
     },
     "client/web/unify/e2e/sections/shell/spotlight.spec.ts": {
-      "h": "1d48ca16f2d1",
+      "h": "d27e5778592b",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-11-16"
+      "t": "2026-11-18"
     },
     "client/web/unify/e2e/sections/shell/toast-stack.spec.ts": {
       "h": "2602860f252c",
@@ -6337,9 +6337,9 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/search/CTopbarSearch.vue": {
-      "h": "f771597b953d",
+      "h": "1a1744a48186",
       "doc": "lib/vue/src/components/search/search.intent.md",
-      "t": "2026-11-16"
+      "t": "2026-11-18"
     },
     "lib/vue/src/components/search/index.ts": {
       "h": "3675e24b74a8",
@@ -6347,14 +6347,14 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/search/spotlight.test.ts": {
-      "h": "f75ba69d9cbe",
+      "h": "9d0d0d15fed1",
       "doc": "lib/vue/src/components/search/search.intent.md",
-      "t": "2026-11-16"
+      "t": "2026-11-18"
     },
     "lib/vue/src/components/search/spotlight.ts": {
-      "h": "4298a7444f8e",
+      "h": "0a349447e7a3",
       "doc": "lib/vue/src/components/search/search.intent.md",
-      "t": "2026-11-16"
+      "t": "2026-11-18"
     },
     "lib/vue/src/components/states.test.ts": {
       "h": "51a2451ada05",
@@ -6757,9 +6757,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/plugins/auth.ts": {
-      "h": "9635571fd760",
+      "h": "15f81e9e82e3",
       "doc": "lib/vue/src/plugins/plugins.intent.md",
-      "t": "2026-11-09"
+      "t": "2026-11-18"
     },
     "lib/vue/src/plugins/event-bus.ts": {
       "h": "4bef04a29b54",
