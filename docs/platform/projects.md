@@ -83,6 +83,22 @@ signed **Build** gate standing, and a change in **Build › Data Layer** lapses
 both the Build gate and the Data Layer gate. The other settings lapse a
 sign-off after 90 days, or never.
 
+## Versions
+
+A published version of a project is **live** and cannot be edited. Changes go
+into a **draft**, which becomes the next version when it is published; the
+version it replaces is archived. A project has at most one draft at a time.
+
+To start the next version, open the live project and choose **Start draft
+v…**, either on the band that says the version is live or in the version
+picker in the top bar. The draft opens on the section you were on. It starts
+as a copy of the live version without its records; publishing carries the
+live data over.
+
+The action is offered to people who may create a revision of the project, and
+only while the project has no draft. Once a draft exists, the band offers
+**Open draft v…** instead.
+
 ## Packages
 
 A **package** is one version of a project as a single file. It lets you move a
