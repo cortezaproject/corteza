@@ -773,7 +773,8 @@ or the sum of a field. Clicking a data point can open the records behind it.
 A namespace that lives outside a project can be carried from one instance to
 another as a file, for example from staging to production. A namespace that
 belongs to a project travels with it, as a
-[project package](./projects.md#packages).
+[project package](./projects.md#packages); an import that would update one is
+refused, in the console and on the server.
 
 1. On the source instance, open the namespace's settings and choose
    **Export**. You get a `.zip` file with its modules, pages, charts and their
