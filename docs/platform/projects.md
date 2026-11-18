@@ -82,3 +82,78 @@ the Comply gate covers the whole version. A change to **Govern** leaves a
 signed **Build** gate standing, and a change in **Build › Data Layer** lapses
 both the Build gate and the Data Layer gate. The other settings lapse a
 sign-off after 90 days, or never.
+
+## Packages
+
+A **package** is one version of a project as a single file. It lets you move a
+project from a staging instance to production, hand it to another
+organisation, or keep it as a starting point for new projects.
+
+### What a package holds
+
+- **The build**: the data model, pages, charts, workflows, automations,
+  agents, chatbots, knowledge bases, applications, roles and their
+  permissions, and labels.
+- **The governance registers**: policies, risk frameworks and scenarios,
+  sensitive data, DPIA processes, AI systems, monitoring rules and runtime
+  enforcement.
+- **The project's configuration**: its approval gates, role capabilities and
+  permitted AI providers.
+- **The privacy notice** as it last stood.
+
+A package never holds members, end users, requests, sign-offs or records, and
+it never holds a credential: connection secrets, keys and chatbot widget keys
+stay on the instance they were issued on.
+
+### Exporting
+
+Open the project, open the version picker and choose **Export … as a
+package**. The file holds the version you are viewing. Exporting needs
+permission to update the project.
+
+From the command line:
+
+```sh
+human projects export supplier_onboarding -o supplier-onboarding.package.json
+```
+
+### Installing
+
+On **Projects**, choose **Install a package** and pick the file. Before
+anything is created, @Human shows what the package holds and what it needs
+from this instance:
+
+| The package refers to       | What happens on install                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| An LLM provider             | Matched to a provider with the same handle. With no match, you choose one.                                                      |
+| A connector                 | Matched by handle. A connector this instance does not have stops the install; add it under **Global Admin › Connectors** first. |
+| A connection                | Installed without its credentials. Enter them after the install.                                                                |
+| A user (an owner, the DPO)  | Matched by email. With no account under that email, you stand in.                                                               |
+| The user a workflow runs as | Matched by email. With no match it is left empty for you to set.                                                                |
+| An auth client              | Left empty. Choose one on the external form or progressive web app.                                                             |
+
+A package always installs as a **draft**, so nothing goes live until you
+publish it through the project's gates:
+
+- **A project of its own** gives you a new draft project that you own. Its
+  privacy notice arrives as a draft for you to review and publish.
+- **Next version of** an existing project makes the package that project's
+  next draft version. The project keeps its name, members and privacy
+  notice, and the deployment plan shows what the package changes. The
+  project must be live and have no draft open.
+
+From the command line:
+
+```sh
+# Report what the package needs, and install nothing
+human projects install supplier-onboarding.package.json --check
+
+# Install as a project of its own
+human projects install supplier-onboarding.package.json --owner ana@example.com
+
+# Install as the next draft version of a live project
+human projects install supplier-onboarding.package.json --into supplier_onboarding
+```
+
+`--llm-provider ref=handle` chooses a provider for one the package names;
+`--check` lists each with its `ref`.
