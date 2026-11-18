@@ -26,6 +26,7 @@ var mcpToolFamilies = map[string]string{
 	"system_project_external_form":       types.ExternalFormSections[0],
 	"system_project_gate":                "setup.gates",
 	"system_project_knowledge_base":      types.AgentSections[0],
+	"system_project_knowledge_source":    types.AgentSections[0],
 	"system_project_knowledge_register":  types.ProjectKnowledgeRegisterSections[0],
 	"system_project_label":               "setup.labels",
 	"system_project_member":              "setup.members",

@@ -7,27 +7,36 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
-// Project knowledge bases: what a project's agents are told about its data.
-// Each one belongs to one project version and names modules of that version's
-// namespace; an agent of the project lists it in behavior.knowledgeBases.
+// Project knowledge bases: what a project's agents answer from. Each one
+// belongs to one project version and holds files and web pages (its sources,
+// project_knowledge_source_tools.go) and names modules of that version's
+// namespace whose records it searches; an agent of the project lists it in
+// behavior.knowledgeBases.
 // There is no global knowledge base tool family: a knowledge base outside a
 // project is managed in the admin.
 //
 // This file holds declarations only. Implementations are in
 // project_knowledge_base_handler.go, in the same order.
 
-const kbModulesDoc = `JSON array of the modules the knowledge base describes — their names and fields are what an agent using it is told. ` +
-	`Each is a module ID (as a string) or handle in the project's namespace: ["ticket","customer"]. ` +
-	`A module of another namespace cannot be named. On update, omit to keep the list; a list sent replaces it whole and [] clears it.`
+const kbModulesDoc = `JSON array of the project modules whose records the knowledge base searches. ` +
+	`Each entry is a module ID (as a string) or handle, or {"module": "ticket", "fields": ["subject","body"]} naming the text fields ` +
+	`(String, Email, Url or Select) a search matches and shows: ["customer", {"module":"ticket","fields":["subject","body"]}]. ` +
+	`A module listed without fields is recorded but not searched. Records are searched as the person asking, so a record or field ` +
+	`they cannot read is never found. A module of another namespace cannot be named. ` +
+	`On update, omit to keep the list; a list sent replaces it whole, fields included, and [] clears it.`
+
+const kbAutoRetrieveDoc = `When true, the passages that best match each message are given to an agent using the knowledge base ` +
+	`before it answers, as well as through its search tool. Default false.`
 
 func (h *projectHandler) registerKnowledgeBases() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_knowledge_base_lookup",
 			mcp.WithDescription(
-				"Look up one of a project's knowledge bases, or list them. A knowledge base is the description "+
-					"of a set of the project's modules — their names and fields, plus a free-text description — that "+
-					"an agent naming it in behavior.knowledgeBases is given as context. Provide 'knowledgeBase' (an ID "+
-					"or handle) to fetch one with its modules; omit it to list, one compact row each. Deleted ones are "+
+				"Look up one of a project's knowledge bases, or list them. A knowledge base is what an agent naming "+
+					"it in behavior.knowledgeBases answers from: files and web pages (system_project_knowledge_source_lookup "+
+					"lists them), the records of project modules it searches, and a free-text description. Provide "+
+					"'knowledgeBase' (an ID or handle) to fetch one with its modules and their searched fields; omit it "+
+					"to list, one compact row each. Deleted ones are "+
 					"hidden unless 'includeDeleted' is set, which is how to find the ID for "+
 					"system_project_knowledge_base_undelete. Reads work on any version; each version has its own copies.",
 			),
@@ -48,18 +57,19 @@ func (h *projectHandler) registerKnowledgeBases() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_knowledge_base_create",
 			mcp.WithDescription(
-				"Create a knowledge base in a draft project: a title, a description and the project's modules it "+
-					"describes. It does nothing on its own — an agent uses it once its ID is in the agent's "+
-					"behavior.knowledgeBases (system_project_agent_create or system_project_agent_update), and a "+
-					"project agent may name only its own project's knowledge bases or global ones. Module refs come "+
-					"from system_project_module_lookup. The text is context, not data: an agent that must read records "+
-					"still needs record tools in its access. Refused unless the project is a draft.",
+				"Create a knowledge base in a draft project: a title, a description and the project modules whose "+
+					"records it searches. Add files and web pages with system_project_knowledge_source_create. It does "+
+					"nothing on its own — an agent uses it once its ID is in the agent's behavior.knowledgeBases "+
+					"(system_project_agent_create or system_project_agent_update), and a project agent may name only its "+
+					"own project's knowledge bases or global ones. Module refs and field names come from "+
+					"system_project_module_lookup. Refused unless the project is a draft.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDParam)),
 			mcp.WithString("title", mcp.Required(), mcp.Description("Title, shown to people and given to the agent as the heading of this context.")),
 			mcp.WithString("handle", mcp.Description("Optional handle, unique in the project: lower-case letters, digits, '-' and '_'.")),
 			mcp.WithString("description", mcp.Description("Free text the agent is given verbatim: what the data means, how it is used, terms of art.")),
 			mcp.WithString("modules", mcp.Description(kbModulesDoc)),
+			mcp.WithBoolean("autoRetrieve", mcp.Description(kbAutoRetrieveDoc)),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -72,8 +82,8 @@ func (h *projectHandler) registerKnowledgeBases() {
 		mcp.NewTool("system_project_knowledge_base_update",
 			mcp.WithDescription(
 				"Change a knowledge base of a draft project. Only the arguments sent change: omit a field to keep "+
-					"it, send an empty description to clear it; 'modules' replaces the whole list. Every agent naming "+
-					"the knowledge base is given the new text on its next run. Refused unless the project is a draft. "+
+					"it, send an empty description to clear it; 'modules' replaces the whole list, fields included. "+
+					"Every agent naming the knowledge base uses the change on its next run. Refused unless the project is a draft. "+
 					"Read it first with system_project_knowledge_base_lookup.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDParam)),
@@ -82,6 +92,7 @@ func (h *projectHandler) registerKnowledgeBases() {
 			mcp.WithString("handle", mcp.Description("New handle. Empty clears it.")),
 			mcp.WithString("description", mcp.Description("New description. Empty clears it.")),
 			mcp.WithString("modules", mcp.Description(kbModulesDoc)),
+			mcp.WithBoolean("autoRetrieve", mcp.Description(kbAutoRetrieveDoc+" Omit to keep it.")),
 			mcp.WithString(labelargs.Arg, mcp.Description(labelargs.Doc)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -95,7 +106,7 @@ func (h *projectHandler) registerKnowledgeBases() {
 		mcp.NewTool("system_project_knowledge_base_delete",
 			mcp.WithDescription(
 				"Delete a knowledge base of a draft project. Agents naming it keep the ID in behavior.knowledgeBases "+
-					"but are no longer given its text, so remove it from them too (system_project_agent_update). The "+
+					"but no longer search it, so remove it from them too (system_project_agent_update). The "+
 					"delete is soft: system_project_knowledge_base_undelete brings it back. Refused unless the project "+
 					"is a draft.",
 			),
@@ -112,8 +123,8 @@ func (h *projectHandler) registerKnowledgeBases() {
 		mcp.NewTool("system_project_knowledge_base_undelete",
 			mcp.WithDescription(
 				"Restore a deleted knowledge base of a draft project. Find its ID with "+
-					"system_project_knowledge_base_lookup and 'includeDeleted'. Agents that still name it are given "+
-					"its text again. Refused unless the project is a draft.",
+					"system_project_knowledge_base_lookup and 'includeDeleted'. Agents that still name it search it "+
+					"again. Refused unless the project is a draft.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDParam)),
 			mcp.WithString("knowledgeBase", mcp.Required(), mcp.Description("ID of the deleted knowledge base, as a string.")),
@@ -123,4 +134,6 @@ func (h *projectHandler) registerKnowledgeBases() {
 		"Undelete project knowledge base",
 		h.knowledgeBaseUndelete,
 	)
+
+	h.registerKnowledgeSources()
 }

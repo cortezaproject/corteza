@@ -371,7 +371,7 @@ func projectCreateNext(projectID uint64) string {
 			"system_project_request_* (a request's team discussion through system_project_request_message_*), Comply's "+
 			"regulatory submissions (the EU AI Act's Annex IV documentation, serious incident reports and the like) through "+
 			"system_project_submission_*, and the build through "+
-			"system_project_<kind>_* (module, page, chart, record, knowledge_base, agent, chatbot, taq, workflow, "+
+			"system_project_<kind>_* (module, page, chart, record, knowledge_base, knowledge_source, agent, chatbot, taq, workflow, "+
 			"trigger, application, role, end_user, auth_client, external_form, pwa, permission) — never the generic compose, agent, chatbot, role "+
 			"or automation tools; system_project_status says what is missing",
 		projectID,

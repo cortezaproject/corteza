@@ -2500,22 +2500,23 @@ Turn 'only allow governed projects' on or off for the whole instance (Global Adm
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a knowledge base in a draft project: a title, a description and the project's modules it describes. It does nothing on its own — an agent uses it once its ID is in the agent's behavior.knowledgeBases (system_project_agent_create or system_project_agent_update), and a project agent may name only its own project's knowledge bases or global ones. Module refs come from system_project_module_lookup. The text is context, not data: an agent that must read records still needs record tools in its access. Refused unless the project is a draft.
+Create a knowledge base in a draft project: a title, a description and the project modules whose records it searches. Add files and web pages with system_project_knowledge_source_create. It does nothing on its own — an agent uses it once its ID is in the agent's behavior.knowledgeBases (system_project_agent_create or system_project_agent_update), and a project agent may name only its own project's knowledge bases or global ones. Module refs and field names come from system_project_module_lookup. Refused unless the project is a draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `title` | string | Yes | Title, shown to people and given to the agent as the heading of this context. |
+| `autoRetrieve` | boolean |  | When true, the passages that best match each message are given to an agent using the knowledge base before it answers, as well as through its search tool. Default false. |
 | `description` | string |  | Free text the agent is given verbatim: what the data means, how it is used, terms of art. |
 | `handle` | string |  | Optional handle, unique in the project: lower-case letters, digits, '-' and '_'. |
 | `labels` | string |  | JSON array of label keys from the label catalogue, e.g. ["gdpr","high-priority"]: the labels the resource carries afterwards, replacing the ones it had. Omit to leave them as they are; [] removes them all. Only catalogue keys are accepted: system_label_lookup lists them (the global labels, and inside a project its own as well), system_label_create adds one. Bookkeeping keys the platform keeps on a resource are never changed. |
-| `modules` | string |  | JSON array of the modules the knowledge base describes — their names and fields are what an agent using it is told. Each is a module ID (as a string) or handle in the project's namespace: ["ticket","customer"]. A module of another namespace cannot be named. On update, omit to keep the list; a list sent replaces it whole and [] clears it. |
+| `modules` | string |  | JSON array of the project modules whose records the knowledge base searches. Each entry is a module ID (as a string) or handle, or {"module": "ticket", "fields": ["subject","body"]} naming the text fields (String, Email, Url or Select) a search matches and shows: ["customer", {"module":"ticket","fields":["subject","body"]}]. A module listed without fields is recorded but not searched. Records are searched as the person asking, so a record or field they cannot read is never found. A module of another namespace cannot be named. On update, omit to keep the list; a list sent replaces it whole, fields included, and [] clears it. |
 
 ### `system_project_knowledge_base_delete` {#system_project_knowledge_base_delete}
 
 <Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
-Delete a knowledge base of a draft project. Agents naming it keep the ID in behavior.knowledgeBases but are no longer given its text, so remove it from them too (system_project_agent_update). The delete is soft: system_project_knowledge_base_undelete brings it back. Refused unless the project is a draft.
+Delete a knowledge base of a draft project. Agents naming it keep the ID in behavior.knowledgeBases but no longer search it, so remove it from them too (system_project_agent_update). The delete is soft: system_project_knowledge_base_undelete brings it back. Refused unless the project is a draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2526,7 +2527,7 @@ Delete a knowledge base of a draft project. Agents naming it keep the ID in beha
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Look up one of a project's knowledge bases, or list them. A knowledge base is the description of a set of the project's modules — their names and fields, plus a free-text description — that an agent naming it in behavior.knowledgeBases is given as context. Provide 'knowledgeBase' (an ID or handle) to fetch one with its modules; omit it to list, one compact row each. Deleted ones are hidden unless 'includeDeleted' is set, which is how to find the ID for system_project_knowledge_base_undelete. Reads work on any version; each version has its own copies.
+Look up one of a project's knowledge bases, or list them. A knowledge base is what an agent naming it in behavior.knowledgeBases answers from: files and web pages (system_project_knowledge_source_lookup lists them), the records of project modules it searches, and a free-text description. Provide 'knowledgeBase' (an ID or handle) to fetch one with its modules and their searched fields; omit it to list, one compact row each. Deleted ones are hidden unless 'includeDeleted' is set, which is how to find the ID for system_project_knowledge_base_undelete. Reads work on any version; each version has its own copies.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2538,11 +2539,24 @@ Look up one of a project's knowledge bases, or list them. A knowledge base is th
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `query` | string |  | List filter: matches the title or handle. |
 
+### `system_project_knowledge_base_search` {#system_project_knowledge_base_search}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Search a project knowledge base the way an agent using it does: its files, web pages and the records of its modules, ranked by keyword match (BM25). Each hit carries its kind (file, url or record), its title, where it sits (a page, a heading or the module), the passage text and its score. Records are searched as you, so it finds only records you may read. Use it to check what an agent will find before relying on it.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `knowledgeBase` | string | Yes | Knowledge base ID as a string, or handle. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `query` | string | Yes | Words to search for, as a person would ask them. |
+| `limit` | string |  | Most hits returned, default 5, capped at 20. |
+
 ### `system_project_knowledge_base_undelete` {#system_project_knowledge_base_undelete}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Restore a deleted knowledge base of a draft project. Find its ID with system_project_knowledge_base_lookup and 'includeDeleted'. Agents that still name it are given its text again. Refused unless the project is a draft.
+Restore a deleted knowledge base of a draft project. Find its ID with system_project_knowledge_base_lookup and 'includeDeleted'. Agents that still name it search it again. Refused unless the project is a draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2553,16 +2567,17 @@ Restore a deleted knowledge base of a draft project. Find its ID with system_pro
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change a knowledge base of a draft project. Only the arguments sent change: omit a field to keep it, send an empty description to clear it; 'modules' replaces the whole list. Every agent naming the knowledge base is given the new text on its next run. Refused unless the project is a draft. Read it first with system_project_knowledge_base_lookup.
+Change a knowledge base of a draft project. Only the arguments sent change: omit a field to keep it, send an empty description to clear it; 'modules' replaces the whole list, fields included. Every agent naming the knowledge base uses the change on its next run. Refused unless the project is a draft. Read it first with system_project_knowledge_base_lookup.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `knowledgeBase` | string | Yes | Knowledge base ID as a string, or handle. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `autoRetrieve` | boolean |  | When true, the passages that best match each message are given to an agent using the knowledge base before it answers, as well as through its search tool. Default false. Omit to keep it. |
 | `description` | string |  | New description. Empty clears it. |
 | `handle` | string |  | New handle. Empty clears it. |
 | `labels` | string |  | JSON array of label keys from the label catalogue, e.g. ["gdpr","high-priority"]: the labels the resource carries afterwards, replacing the ones it had. Omit to leave them as they are; [] removes them all. Only catalogue keys are accepted: system_label_lookup lists them (the global labels, and inside a project its own as well), system_label_create adds one. Bookkeeping keys the platform keeps on a resource are never changed. |
-| `modules` | string |  | JSON array of the modules the knowledge base describes — their names and fields are what an agent using it is told. Each is a module ID (as a string) or handle in the project's namespace: ["ticket","customer"]. A module of another namespace cannot be named. On update, omit to keep the list; a list sent replaces it whole and [] clears it. |
+| `modules` | string |  | JSON array of the project modules whose records the knowledge base searches. Each entry is a module ID (as a string) or handle, or {"module": "ticket", "fields": ["subject","body"]} naming the text fields (String, Email, Url or Select) a search matches and shows: ["customer", {"module":"ticket","fields":["subject","body"]}]. A module listed without fields is recorded but not searched. Records are searched as the person asking, so a record or field they cannot read is never found. A module of another namespace cannot be named. On update, omit to keep the list; a list sent replaces it whole, fields included, and [] clears it. |
 | `title` | string |  | New title. Cannot be emptied. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
@@ -2658,6 +2673,58 @@ Change an entry of a draft project's knowledge register. Only the arguments you 
 | `thirdPartyCategory` | string |  | high, limited, prohibited, minimal or not-applicable. Empty clears it. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `updatedOn` | string |  | Last update of the material, RFC3339. Empty clears it. |
+
+### `system_project_knowledge_source_create` {#system_project_knowledge_source_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Add a web page or a text to a knowledge base of a draft project; its text is split into passages a search matches. Send 'url' to fetch a public page (HTML, plain text, Markdown or PDF), or 'text' to store the text itself as a file. A source whose text cannot be read is still added, with status failed and the reason, so remove it or fix it and refresh. PDF and Word files are uploaded in the console. Refused unless the project is a draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `knowledgeBase` | string | Yes | Knowledge base ID as a string, or handle. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `name` | string |  | File name for 'text', ending .md, .txt, .csv or .html; default the title with .md. |
+| `text` | string |  | Text to store, plain or Markdown; '#' headings name the passages under them. Give this or 'url'. At most 20 MB. |
+| `title` | string |  | Title shown with the passages found in it. Default the page's own title, or the file name. |
+| `url` | string |  | Address of a public web page, http or https. Give this or 'text'. |
+
+### `system_project_knowledge_source_delete` {#system_project_knowledge_source_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Remove a file or web page from a knowledge base of a draft project, with its passages, so agents using the knowledge base no longer find it. There is no undelete: add it again to bring it back. Other versions of the project keep their own copies. Refused unless the project is a draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `knowledgeBase` | string | Yes | Knowledge base ID as a string, or handle. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `source` | string | Yes | Source ID as a string, from system_project_knowledge_source_lookup. |
+
+### `system_project_knowledge_source_lookup` {#system_project_knowledge_source_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List the files and web pages of a project knowledge base: each with its kind (file or url), title, status (ready, failed or pending), the reason a failed one failed, and how many passages its text was split into. Reads work on any version; each version has its own copies.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `knowledgeBase` | string | Yes | Knowledge base ID as a string, or handle. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+
+### `system_project_knowledge_source_refresh` {#system_project_knowledge_source_refresh}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Read a source of a knowledge base again: a web page is fetched anew, a stored file re-read, and its passages replaced. Text that has not changed keeps its passages. Use it after a page changed, or to retry a source whose status is failed. Refused unless the project is a draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `knowledgeBase` | string | Yes | Knowledge base ID as a string, or handle. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `source` | string | Yes | Source ID as a string, from system_project_knowledge_source_lookup. |
 
 ### `system_project_label_create` {#system_project_label_create}
 

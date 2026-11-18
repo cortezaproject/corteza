@@ -5,6 +5,7 @@ import (
 	"io"
 
 	"github.com/crusttech/human/server/pkg/api"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/system/rest/request"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
@@ -12,7 +13,7 @@ import (
 
 type (
 	knowledgeSourceService interface {
-		Sources(ctx context.Context, knowledgeBaseID uint64) (types.KnowledgeSourceSet, error)
+		Sources(ctx context.Context, knowledgeBaseID uint64, paging filter.Paging) (types.KnowledgeSourceSet, types.KnowledgeSourceFilter, error)
 		AddFile(ctx context.Context, knowledgeBaseID uint64, name, title string, size int64, fh io.ReadSeeker) (*types.KnowledgeSource, error)
 		AddURL(ctx context.Context, knowledgeBaseID uint64, address, title string) (*types.KnowledgeSource, error)
 		Refresh(ctx context.Context, knowledgeBaseID, sourceID uint64) (*types.KnowledgeSource, error)
@@ -30,7 +31,7 @@ type (
 )
 
 func (ctrl *KnowledgeBase) Sources(ctx context.Context, r *request.KnowledgeBaseSources) (interface{}, error) {
-	set, err := ctrl.knowledge.Sources(ctx, r.KnowledgeBaseID)
+	set, _, err := ctrl.knowledge.Sources(ctx, r.KnowledgeBaseID, filter.Paging{})
 	if err != nil {
 		return nil, err
 	}

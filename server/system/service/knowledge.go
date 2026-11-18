@@ -19,6 +19,7 @@ import (
 	"time"
 
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/filter"
 	httpRestricted "github.com/crusttech/human/server/pkg/http"
 	"github.com/crusttech/human/server/pkg/knowledge"
 	"github.com/crusttech/human/server/store"
@@ -138,18 +139,17 @@ func (svc *knowledgeService) SetRecordSearcher(r KnowledgeRecordSearcher) {
 	svc.records = r
 }
 
-// Sources lists the files and web pages of a knowledge base.
-func (svc *knowledgeService) Sources(ctx context.Context, knowledgeBaseID uint64) (types.KnowledgeSourceSet, error) {
+// Sources lists the files and web pages of a knowledge base, oldest first,
+// a page at a time when paging has a limit.
+func (svc *knowledgeService) Sources(ctx context.Context, knowledgeBaseID uint64, paging filter.Paging) (types.KnowledgeSourceSet, types.KnowledgeSourceFilter, error) {
+	f := types.KnowledgeSourceFilter{KnowledgeBaseID: []uint64{knowledgeBaseID}, Paging: paging}
 	if _, err := svc.readable(ctx, knowledgeBaseID); err != nil {
-		return nil, err
+		return nil, f, err
 	}
-
-	set, _, err := store.SearchKnowledgeSources(ctx, svc.store, types.KnowledgeSourceFilter{KnowledgeBaseID: []uint64{knowledgeBaseID}})
-	if err != nil {
-		return nil, err
+	if err := f.Sort.Set("id"); err != nil {
+		return nil, f, err
 	}
-	sort.SliceStable(set, func(i, j int) bool { return set[i].CreatedAt.Before(set[j].CreatedAt) })
-	return set, nil
+	return store.SearchKnowledgeSources(ctx, svc.store, f)
 }
 
 // AddFile stores a file in a knowledge base and indexes its text. A file

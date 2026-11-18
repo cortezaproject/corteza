@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -173,6 +174,19 @@ func TestKnowledge_AddFileAndSearch(t *testing.T) {
 		require.NotEmpty(t, hits)
 		require.Equal(t, "shipping.txt", hits[0].Title)
 	})
+
+	t.Run("sources list oldest first, a page at a time", func(t *testing.T) {
+		first, out, err := f.svc.Sources(f.ctx, kb.ID, filter.Paging{Limit: 1})
+		require.NoError(t, err)
+		require.Len(t, first, 1)
+		require.Equal(t, "refunds.md", first[0].Title)
+		require.NotNil(t, out.NextPage)
+
+		rest, _, err := f.svc.Sources(f.ctx, kb.ID, filter.Paging{Limit: 1, PageCursor: out.NextPage})
+		require.NoError(t, err)
+		require.Len(t, rest, 1)
+		require.Equal(t, "shipping.txt", rest[0].Title)
+	})
 }
 
 // TL;DR: a file that cannot be read is either refused before it is stored
@@ -193,7 +207,7 @@ func TestKnowledge_FilesThatCannotBeRead(t *testing.T) {
 	require.Equal(t, types.KnowledgeSourceStatusFailed, src.Status)
 	require.Equal(t, "no text was found", src.Error)
 
-	set, err := f.svc.Sources(f.ctx, kb.ID)
+	set, _, err := f.svc.Sources(f.ctx, kb.ID, filter.Paging{})
 	require.NoError(t, err)
 	require.Len(t, set, 1, "only the failed file is kept; refused ones are not stored")
 	require.Len(t, f.att.files, 1, "a refused file is not stored either")
@@ -306,7 +320,7 @@ func TestKnowledge_Access(t *testing.T) {
 	f.access.read[draft.ID] = false
 	_, err = f.svc.Search(f.ctx, []uint64{draft.ID}, "warranty", 5)
 	require.ErrorContains(t, err, "not allowed to read")
-	_, err = f.svc.Sources(f.ctx, draft.ID)
+	_, _, err = f.svc.Sources(f.ctx, draft.ID, filter.Paging{})
 	require.ErrorContains(t, err, "not allowed to read")
 
 	hits, err := f.svc.SearchForAgent(f.ctx, []uint64{draft.ID, nextID()}, "warranty", 5)

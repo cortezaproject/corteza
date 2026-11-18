@@ -11,15 +11,6 @@ import (
 	sysService "github.com/crusttech/human/server/system/service"
 )
 
-// knowledgeTextKinds are the field kinds whose values a knowledge search
-// matches as text.
-var knowledgeTextKinds = map[string]bool{
-	"String": true,
-	"Email":  true,
-	"Url":    true,
-	"Select": true,
-}
-
 type knowledgeRecords struct {
 	ac interface {
 		CanReadRecordValueOnModuleField(context.Context, *cmpTypes.ModuleField) bool
@@ -87,7 +78,7 @@ func knowledgeFields(mod *cmpTypes.Module, names []string, readable func(*cmpTyp
 
 	var out []*cmpTypes.ModuleField
 	for _, f := range mod.Fields {
-		if want[f.Name] && knowledgeTextKinds[f.Kind] && readable(f) {
+		if want[f.Name] && f.IsKnowledgeText() && readable(f) {
 			out = append(out, f)
 		}
 	}

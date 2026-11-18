@@ -668,6 +668,16 @@ func (set ModuleFieldSet) Swap(i, j int) {
 	set[i], set[j] = set[j], set[i]
 }
 
+// IsKnowledgeText reports whether a knowledge base matches this field's values
+// as text.
+func (f ModuleField) IsKnowledgeText() bool {
+	switch f.Kind {
+	case "String", "Email", "Url", "Select":
+		return true
+	}
+	return false
+}
+
 func (f ModuleField) IsBoolean() bool {
 	return f.Kind == "Bool"
 }

@@ -2,6 +2,7 @@ package agentic
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"github.com/crusttech/human/server/system/agentic/labelargs"
 	"strings"
@@ -65,9 +66,10 @@ var projectKnowledgeBases = struct {
 
 type (
 	kbModuleItem struct {
-		ModuleID string `json:"moduleID"`
-		Handle   string `json:"handle,omitempty"`
-		Name     string `json:"name,omitempty"`
+		ModuleID string   `json:"moduleID"`
+		Handle   string   `json:"handle,omitempty"`
+		Name     string   `json:"name,omitempty"`
+		Fields   []string `json:"fields"`
 	}
 
 	kbDetail struct {
@@ -76,6 +78,7 @@ type (
 		Handle          string         `json:"handle,omitempty"`
 		Title           string         `json:"title"`
 		Description     string         `json:"description,omitempty"`
+		AutoRetrieve    bool           `json:"autoRetrieve"`
 		Modules         []kbModuleItem `json:"modules"`
 		Labels          []string       `json:"labels,omitempty"`
 		CreatedAt       time.Time      `json:"createdAt"`
@@ -181,8 +184,9 @@ func (h *projectHandler) knowledgeBaseCreate(ctx context.Context, req mcp.CallTo
 		Handle:      strings.TrimSpace(toolkit.Str(args, "handle")),
 		Title:       strings.TrimSpace(title),
 		Description: strings.TrimSpace(toolkit.Str(args, "description")),
-		Context:     kbContext(p.Config.NamespaceID, nil),
+		Context:     kbContext(p.Config.NamespaceID, nil, nil),
 	}
+	kb.AutoRetrieve, _ = toolkit.OptBool(args, "autoRetrieve")
 	if err = kbModulesArg(ctx, args, p, kb); err != nil {
 		return nil, err
 	}
@@ -221,6 +225,9 @@ func (h *projectHandler) knowledgeBaseUpdate(ctx context.Context, req mcp.CallTo
 	}
 	setText(args, "handle", &kb.Handle)
 	setText(args, "description", &kb.Description)
+	if v, ok := toolkit.OptBool(args, "autoRetrieve"); ok {
+		kb.AutoRetrieve = v
+	}
 	if err = kbModulesArg(ctx, args, p, kb); err != nil {
 		return nil, err
 	}
@@ -310,19 +317,41 @@ func knowledgeBaseOf(ctx context.Context, p *sysTypes.Project, ref string, delet
 	return kb, nil
 }
 
+// kbModuleArg is one entry of 'modules': a module ref alone, or the module
+// with the fields its records are searched by.
+type kbModuleArg struct {
+	Module string   `json:"module"`
+	Fields []string `json:"fields"`
+}
+
+func (m *kbModuleArg) UnmarshalJSON(b []byte) error {
+	var ref string
+	if err := json.Unmarshal(b, &ref); err == nil {
+		m.Module = ref
+		return nil
+	}
+	type plain kbModuleArg
+	return json.Unmarshal(b, (*plain)(m))
+}
+
 // kbModulesArg resolves 'modules' inside the project's namespace onto the
-// knowledge base's context, which then names that namespace only.
+// knowledge base's context, which then names that namespace only. A field
+// named for a module must be one of its text fields.
 func kbModulesArg(ctx context.Context, args map[string]any, p *sysTypes.Project, kb *sysTypes.KnowledgeBase) error {
-	var refs []string
-	present, err := decodeJSONArg(args, "modules", "a JSON array of module IDs or handles", &refs)
+	var refs []kbModuleArg
+	present, err := decodeJSONArg(args, "modules", `a JSON array of module IDs or handles, or of {"module": ..., "fields": [...]}`, &refs)
 	if err != nil || !present {
 		return err
 	}
 
-	ns := p.Config.NamespaceID
-	ids := make([]uint64, 0, len(refs))
-	for _, ref := range refs {
-		if ref = strings.TrimSpace(ref); ref == "" {
+	var (
+		ns     = p.Config.NamespaceID
+		ids    = make([]uint64, 0, len(refs))
+		fields []sysTypes.KnowledgeBaseModuleFields
+	)
+	for _, arg := range refs {
+		ref := strings.TrimSpace(arg.Module)
+		if ref == "" {
 			continue
 		}
 		m, err := projectKnowledgeBases.module(ctx, ns, ref)
@@ -333,16 +362,49 @@ func kbModulesArg(ctx context.Context, args map[string]any, p *sysTypes.Project,
 			return fmt.Errorf("modules: module %q is not in project %s's namespace", ref, projectName(p))
 		}
 		ids = append(ids, m.ID)
+
+		var names []string
+		for _, name := range arg.Fields {
+			if name = strings.TrimSpace(name); name == "" {
+				continue
+			}
+			f := m.Fields.FindByName(name)
+			if f == nil {
+				return fmt.Errorf("modules: module %q has no field %q", ref, name)
+			}
+			if !f.IsKnowledgeText() {
+				return fmt.Errorf("modules: field %q of module %q is a %s field; only String, Email, Url and Select fields are searched", name, ref, f.Kind)
+			}
+			names = append(names, f.Name)
+		}
+		if len(names) > 0 {
+			fields = append(fields, sysTypes.KnowledgeBaseModuleFields{ModuleID: m.ID, Fields: names})
+		}
 	}
 
-	kb.Context = kbContext(ns, ids)
+	kb.Context = kbContext(ns, ids, fields)
 	return nil
 }
 
-func kbContext(namespaceID uint64, moduleIDs []uint64) *sysTypes.KnowledgeBaseContext {
+func kbContext(namespaceID uint64, moduleIDs []uint64, fields []sysTypes.KnowledgeBaseModuleFields) *sysTypes.KnowledgeBaseContext {
 	return &sysTypes.KnowledgeBaseContext{Namespaces: []sysTypes.KnowledgeBaseNamespaceContext{
-		{NamespaceID: namespaceID, ModuleIDs: nonNil(moduleIDs)},
+		{NamespaceID: namespaceID, ModuleIDs: nonNil(moduleIDs), Fields: fields},
 	}}
+}
+
+// kbFieldsOf are the fields chosen for a module of the namespace a knowledge
+// base names.
+func kbFieldsOf(kb *sysTypes.KnowledgeBase, namespaceID, moduleID uint64) []string {
+	if kb.Context != nil {
+		for _, n := range kb.Context.Namespaces {
+			if n.NamespaceID == namespaceID {
+				if ff := n.FieldsOf(moduleID); ff != nil {
+					return ff
+				}
+			}
+		}
+	}
+	return []string{}
 }
 
 // kbModuleIDs are the modules of the namespace a knowledge base names.
@@ -366,6 +428,7 @@ func kbResult(ctx context.Context, p *sysTypes.Project, kb *sysTypes.KnowledgeBa
 		Handle:          kb.Handle,
 		Title:           kb.Title,
 		Description:     kb.Description,
+		AutoRetrieve:    kb.AutoRetrieve,
 		Modules:         []kbModuleItem{},
 		Labels:          labelargs.Keys(kb.Labels),
 		CreatedAt:       kb.CreatedAt,
@@ -383,7 +446,7 @@ func kbResult(ctx context.Context, p *sysTypes.Project, kb *sysTypes.KnowledgeBa
 		}
 	}
 	for _, id := range ids {
-		item := kbModuleItem{ModuleID: idStr(id)}
+		item := kbModuleItem{ModuleID: idStr(id), Fields: kbFieldsOf(kb, p.Config.NamespaceID, id)}
 		if m := named[id]; m != nil {
 			item.Handle, item.Name = m.Handle, m.Name
 		}

@@ -29,7 +29,7 @@ func withKBFakes(t *testing.T) *kbCalls {
 
 	calls := &kbCalls{}
 	kbs := map[uint64]*sysTypes.KnowledgeBase{
-		300: {ID: 300, ProjectID: draftProjectID, Handle: "topics", Title: "Topics", Context: kbContext(77, []uint64{21})},
+		300: {ID: 300, ProjectID: draftProjectID, Handle: "topics", Title: "Topics", AutoRetrieve: true, Context: kbContext(77, []uint64{21}, nil)},
 		400: {ID: 400, ProjectID: otherProjectID, Handle: "theirs", Title: "Theirs"},
 	}
 
@@ -78,7 +78,10 @@ func withKBFakes(t *testing.T) *kbCalls {
 	projectKnowledgeBases.module = func(_ context.Context, ns uint64, ref string) (*cmpTypes.Module, error) {
 		switch ref {
 		case "ticket", "21":
-			return &cmpTypes.Module{ID: 21, NamespaceID: 77, Handle: "ticket"}, nil
+			return &cmpTypes.Module{ID: 21, NamespaceID: 77, Handle: "ticket", Fields: cmpTypes.ModuleFieldSet{
+				{Name: "subject", Kind: "String"},
+				{Name: "priority", Kind: "Number"},
+			}}, nil
 		case "customer":
 			return &cmpTypes.Module{ID: 22, NamespaceID: 77, Handle: "customer"}, nil
 		case "99":
@@ -162,5 +165,59 @@ func TestProjectKnowledgeBaseWrites(t *testing.T) {
 		})
 		require.ErrorContains(t, err, "not a draft")
 		assert.Empty(t, calls.deleted)
+	})
+}
+
+func TestProjectKnowledgeBaseFieldsAndAutoRetrieve(t *testing.T) {
+	reg := projectTools(t)
+
+	t.Run("a module's searched fields are kept with it", func(t *testing.T) {
+		calls := withKBFakes(t)
+		out, err := reg.call(t, "system_project_knowledge_base_create", map[string]any{
+			"projectID": pid(draftProjectID), "title": "Support", "autoRetrieve": true,
+			"modules": `["customer", {"module":"ticket","fields":["subject"]}]`,
+		})
+		require.NoError(t, err)
+		require.Len(t, calls.created, 1)
+		kb := calls.created[0]
+		assert.True(t, kb.AutoRetrieve)
+		assert.Equal(t, []sysTypes.KnowledgeBaseNamespaceContext{{
+			NamespaceID: 77,
+			ModuleIDs:   sysTypes.KnowledgeBaseIDList{22, 21},
+			Fields:      []sysTypes.KnowledgeBaseModuleFields{{ModuleID: 21, Fields: []string{"subject"}}},
+		}}, kb.Context.Namespaces)
+		assert.Equal(t, true, out["autoRetrieve"])
+		mods := out["modules"].([]any)
+		assert.Equal(t, []any{}, mods[0].(map[string]any)["fields"])
+		assert.Equal(t, []any{"subject"}, mods[1].(map[string]any)["fields"])
+	})
+
+	t.Run("an unknown or non-text field is refused", func(t *testing.T) {
+		calls := withKBFakes(t)
+		_, err := reg.call(t, "system_project_knowledge_base_create", map[string]any{
+			"projectID": pid(draftProjectID), "title": "X", "modules": `[{"module":"ticket","fields":["nope"]}]`,
+		})
+		require.ErrorContains(t, err, `has no field "nope"`)
+		_, err = reg.call(t, "system_project_knowledge_base_create", map[string]any{
+			"projectID": pid(draftProjectID), "title": "X", "modules": `[{"module":"ticket","fields":["priority"]}]`,
+		})
+		require.ErrorContains(t, err, "is a Number field")
+		assert.Empty(t, calls.created)
+	})
+
+	t.Run("update keeps auto-retrieve unless it is sent", func(t *testing.T) {
+		calls := withKBFakes(t)
+		_, err := reg.call(t, "system_project_knowledge_base_update", map[string]any{
+			"projectID": pid(draftProjectID), "knowledgeBase": "topics", "title": "Renamed",
+		})
+		require.NoError(t, err)
+		_, err = reg.call(t, "system_project_knowledge_base_update", map[string]any{
+			"projectID": pid(draftProjectID), "knowledgeBase": "topics", "autoRetrieve": false,
+		})
+		require.NoError(t, err)
+		require.Len(t, calls.updated, 2)
+		assert.True(t, calls.updated[0].AutoRetrieve, "absent keeps it")
+		assert.False(t, calls.updated[1].AutoRetrieve, "false switches it off")
+		assert.Equal(t, sysTypes.KnowledgeBaseIDList{21}, calls.updated[0].Context.Namespaces[0].ModuleIDs, "absent modules keep the list")
 	})
 }
