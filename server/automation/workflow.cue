@@ -139,6 +139,11 @@ workflow: {
 			keep_sessions: {
 				goType: "int"
 				dal: {type: "Number", default: 0, meta: {"rdbms:type": "integer"}}
+				envoy: {
+					yaml: {
+						identKeyAlias: ["keepSessions", "keep_sessions"]
+					}
+				}
 			}
 			scope: {
 				goType: "*expr.Vars"

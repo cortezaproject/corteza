@@ -300,6 +300,17 @@ func (d *auxYamlDoc) unmarshalWorkflowNode(dctx documentContext, n *yaml.Node, m
 
 			break
 
+		case "keepsessions", "keepSessions", "keep_sessions":
+			// Handle field alias
+			//
+			// @todo consider adding an is empty check before overwriting
+			err = y7s.DecodeScalar(n, "keepSessions", &r.KeepSessions)
+			if err != nil {
+				return err
+			}
+
+			break
+
 		case "ownedby":
 			// Handle references
 			err = y7s.DecodeScalar(n, "ownedBy", &auxNodeValue)

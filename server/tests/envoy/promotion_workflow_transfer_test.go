@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -428,4 +429,78 @@ trigger:
 		req.Len(tt, 1, handle)
 		req.Equal(event, tt[0].EventType, handle)
 	}
+}
+
+func TestWorkflowTransferKeepsSessionsSetting(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+	)
+
+	cleanup(t)
+	_, err := wfImport(ctx, t, "workflow:\n  - { handle: wf_kept, enabled: true, keepSessions: 7, steps: [{ id: 1, kind: termination }] }\n", automationEnvoy.WorkflowImportOptions{})
+	req.NoError(err)
+	req.Equal(7, wfOne(ctx, t, "wf_kept").KeepSessions)
+
+	file := wfExport(ctx, t, wfOne(ctx, t, "wf_kept").ID)
+	cleanup(t)
+	_, err = wfImport(ctx, t, file, automationEnvoy.WorkflowImportOptions{})
+	req.NoError(err)
+	req.Equal(7, wfOne(ctx, t, "wf_kept").KeepSessions, "the export's own file")
+}
+
+func TestWorkflowTransferCallersFollowACopy(t *testing.T) {
+	var (
+		ctx = context.Background()
+		req = require.New(t)
+	)
+
+	const src = `
+workflow:
+  - handle: wf_caller
+    enabled: true
+    steps:
+      - { id: 1, kind: exec-workflow, arguments: [{ target: workflow, type: Handle, value: wf_callee }] }
+  - handle: wf_callee
+    enabled: true
+    steps: [{ id: 1, kind: termination }]
+`
+	// the handle of the workflow the caller's step runs, named by handle or ID
+	runs := func(handle string) string {
+		v := fmt.Sprint(wfOne(ctx, t, handle).Steps[0].Arguments[0].Value)
+		if wID, err := strconv.ParseUint(v, 10, 64); err == nil {
+			w, err := store.LookupAutomationWorkflowByID(ctx, defaultStore, wID)
+			require.NoError(t, err)
+			return w.Handle
+		}
+		return v
+	}
+
+	cleanup(t)
+	_, err := wfImport(ctx, t, src, automationEnvoy.WorkflowImportOptions{})
+	req.NoError(err)
+	req.Equal("wf_callee", runs("wf_caller"))
+
+	t.Run("an updated caller runs the copy", func(t *testing.T) {
+		_, err := wfImport(ctx, t, src, automationEnvoy.WorkflowImportOptions{Modes: map[string]automationEnvoy.WorkflowMode{"wf_callee": automationEnvoy.WorkflowModeCopy}})
+		require.NoError(t, err)
+		require.Equal(t, "wf_callee_copy", runs("wf_caller"))
+	})
+
+	t.Run("a copied caller runs the copy made with it", func(t *testing.T) {
+		_, err := wfImport(ctx, t, src, automationEnvoy.WorkflowImportOptions{Modes: map[string]automationEnvoy.WorkflowMode{
+			"wf_caller": automationEnvoy.WorkflowModeCopy, "wf_callee": automationEnvoy.WorkflowModeCopy,
+		}})
+		require.NoError(t, err)
+		require.Equal(t, "wf_callee_copy2", runs("wf_caller_copy"))
+	})
+
+	t.Run("a skipped caller is left alone", func(t *testing.T) {
+		before := runs("wf_caller")
+		_, err := wfImport(ctx, t, src, automationEnvoy.WorkflowImportOptions{Modes: map[string]automationEnvoy.WorkflowMode{
+			"wf_caller": automationEnvoy.WorkflowModeSkip, "wf_callee": automationEnvoy.WorkflowModeCopy,
+		}})
+		require.NoError(t, err)
+		require.Equal(t, before, runs("wf_caller"))
+	})
 }

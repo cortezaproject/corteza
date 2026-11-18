@@ -141,6 +141,9 @@ type (
 		copyOf   string
 		runAs    uint64
 
+		// copied are the identifiers the file knows a copied workflow by
+		copied envoyx.Identifiers
+
 		// keep are the IDs the file's triggers are stored under
 		keep map[uint64]bool
 	}
@@ -488,6 +491,8 @@ func PlanWorkflowImport(ctx context.Context, s store.Storer, nodes envoyx.NodeSe
 		}
 	}
 
+	wi.followCopies()
+
 	out = make(envoyx.NodeSet, 0, len(nodes))
 	for _, n := range nodes {
 		if !drop[n] {
@@ -495,6 +500,52 @@ func PlanWorkflowImport(ctx context.Context, s store.Storer, nodes envoyx.NodeSe
 		}
 	}
 	return
+}
+
+// followCopies points the sub-workflow steps of every workflow the import
+// writes at the copy, where the workflow they run is imported as one
+func (wi *WorkflowImport) followCopies() {
+	copies := map[string]string{}
+	for _, e := range wi.entries {
+		if e.copyOf == "" || e.res.Handle == "" {
+			continue
+		}
+		for _, was := range e.copied.Slice {
+			copies[strings.ToLower(was)] = e.res.Handle
+		}
+	}
+	if len(copies) == 0 {
+		return
+	}
+
+	for _, e := range wi.entries {
+		if e.mode == WorkflowModeSkip {
+			continue
+		}
+		for i, st := range e.res.Steps {
+			for _, a := range st.Arguments {
+				if types.WorkflowStepParamKinds(st)[a.Target] != resourceref.KindAutomationWorkflow {
+					continue
+				}
+				v, ok := constantArg(a)
+				if !ok {
+					continue
+				}
+				h, ok := copies[strings.ToLower(v)]
+				if !ok {
+					continue
+				}
+
+				a.Value = h
+				a.Type = "Handle"
+				key := fmt.Sprintf("Steps.%d.Arguments.%s", i, a.Target)
+				if ref, ok := e.node.References[key]; ok {
+					ref.Identifiers = envoyx.MakeIdentifiers(h)
+					e.node.References[key] = ref
+				}
+			}
+		}
+	}
 }
 
 // refersTo tells the node references the workflow by something other than a
@@ -536,7 +587,8 @@ func (e *workflowEntry) makeCopy(ctx context.Context, s store.Storer, nodes envo
 	e.res.ID = 0
 
 	old := e.node.Identifiers
-	fresh := envoyx.MakeIdentifiers(strconv.FormatUint(id.Next(), 10))
+	e.copied = old
+	fresh := envoyx.MakeIdentifiers(strconv.FormatUint(id.Next(), 10), e.res.Handle)
 	e.node.Identifiers = fresh
 
 	for _, n := range nodes {
@@ -665,6 +717,10 @@ func (wi *WorkflowImport) Settle(ctx context.Context, s store.Storer, userID uin
 		wf.DeletedAt = nil
 		wf.DeletedBy = 0
 		e.node.Resource = wf
+
+		// a step of another workflow in the file that runs this one holds
+		// its ID by now, and finds it in the import by that
+		e.node.Identifiers = e.node.Identifiers.Add(wf.ID)
 
 		e.keep = map[uint64]bool{}
 		for _, tn := range e.triggers {
