@@ -146,7 +146,21 @@ editor:
     label: Rules
     placeholder: e.g. Stay on topic
   safety:
-    pending: Runtime checks that apply to this agent, set under Govern › Runtime enforcement in its project, will be listed here.
+    unsaved: The checks that apply to this agent are listed once it is saved.
+    loadFailed: The checks on this agent could not be loaded.
+    'on': 'On'
+    'off': 'Off'
+    platform: Platform checks
+    injection:
+      label: Prompt-injection screen
+      hint: Built in. Every message the agent receives is screened for attempts to override its instructions.
+    classifier:
+      label: Llama Guard input screen
+      'on': 'Every message is also judged by the Llama Guard provider {provider}.'
+      'off': No LLM provider is set up as a Llama Guard, so messages are not judged by one.
+    project: Runtime enforcements in its project
+    none: No runtime enforcement in its project checks this agent. Add one under Govern › Runtime Enforcement.
+    global: A global agent belongs to no project, so only the platform checks above apply.
   deployment:
     help: Every place in {'@'}Human that puts this agent in front of people or calls it. Read only; change each in its own editor.
     kinds:

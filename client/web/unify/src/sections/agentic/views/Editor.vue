@@ -638,9 +638,16 @@
             :title="$t('agent.editor.panels.safety')"
             :description="$t('agent.editor.panels.safetyDescription')"
           >
-            <CNotice tone="info" class="!my-0" data-testid="safety-pending">
-              {{ $t('agent.editor.safety.pending') }}
-            </CNotice>
+            <p v-if="isCreate" class="text-caption" data-testid="agent-safety-unsaved">
+              {{ $t('agent.editor.safety.unsaved') }}
+            </p>
+            <AgentSafety
+              v-else
+              :agent-id="String(agent.agentID || '')"
+              :project-id="
+                agent.projectID && agent.projectID !== '0' ? String(agent.projectID) : ''
+              "
+            />
           </CEditorSection>
 
           <CEditorSection
@@ -937,6 +944,7 @@ import TokenUsage from '@/components/tokenUsage/TokenUsage.vue'
 import AgentToolDialog from '../components/AgentToolDialog.vue'
 import TokenLimitInput from '../components/TokenLimitInput.vue'
 import { BUDGET_PRESETS, OUTPUT_TOKEN_PRESETS } from '../tokenLimits'
+import AgentSafety from '../components/AgentSafety.vue'
 import { useEditorSplit } from '../composables/useEditorSplit'
 import {
   MODE_COLOURS,
