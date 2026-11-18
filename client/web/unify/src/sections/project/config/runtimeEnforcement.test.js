@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  actionsFor,
   blankEnforcement,
   checkedEntries,
   duplicateOf,
@@ -7,13 +8,19 @@ import {
   enforcementMatches,
   enforcementPayload,
   enforcementSnapshot,
+  hasChecks,
+  isClassifierProvider,
+  parsePatterns,
   parseTerms,
+  tryPatterns,
 } from './runtimeEnforcement'
 
 const raw = {
   projectRuntimeEnforcementID: '71',
   title: 'Restricted advice',
   status: 'active',
+  stage: 'output',
+  kind: 'terms',
   action: 'rephrase',
   matching: 'exact',
   aiSystemID: '5',
@@ -24,6 +31,10 @@ const raw = {
     icon: 'pi pi-shield',
     color: 'teal',
     terms: ['legal advice', 'you should sue'],
+    patterns: ['\\bINV-\\d+\\b'],
+    detectors: ['card'],
+    classifierProviderID: '12',
+    classifierCategories: ['privacy'],
     revealTerm: true,
     source: 'file',
     fileName: 'advice.csv',
@@ -48,6 +59,8 @@ describe('runtime enforcement records', () => {
     expect(enforcementPayload(e)).toEqual({
       title: 'Restricted advice',
       status: 'active',
+      stage: 'output',
+      kind: 'terms',
       action: 'rephrase',
       matching: 'exact',
       aiSystemID: '5',
@@ -55,6 +68,10 @@ describe('runtime enforcement records', () => {
       resourceRef: 'corteza::system:chatbot/9',
       ownerID: '3',
       terms: ['legal advice', 'you should sue'],
+      patterns: ['\\bINV-\\d+\\b'],
+      detectors: ['card'],
+      classifierProviderID: '12',
+      classifierCategories: ['privacy'],
       message: '',
       revealTerm: true,
       source: 'file',
@@ -83,8 +100,86 @@ describe('runtime enforcement records', () => {
     expect(e.terms).toHaveLength(2)
   })
 
-  it('starts as a draft that blocks and matches stems', () => {
-    expect(blankEnforcement()).toMatchObject({ status: 'draft', action: 'block', matching: 'stem' })
+  it('starts as a draft that blocks terms in the reply and matches stems', () => {
+    expect(blankEnforcement()).toMatchObject({
+      status: 'draft',
+      stage: 'output',
+      kind: 'terms',
+      action: 'block',
+      matching: 'stem',
+    })
+  })
+
+  it('reads a row from before stages as a term check on the reply', () => {
+    const { stage, kind, meta, ...old } = raw
+    const e = enforcementFromApi({ ...old, meta: { terms: meta.terms } })
+    expect(e).toMatchObject({ stage: 'output', kind: 'terms', patterns: [], detectors: [] })
+    expect(e.classifierProviderID).toBe('')
+    expect(enforcementPayload(e).classifierProviderID).toBe('0')
+  })
+
+  it('duplicates every kind of check as its own copy', () => {
+    const copy = duplicateOf(enforcementFromApi(raw), 'copy')
+    copy.patterns.push('x')
+    copy.detectors.push('email')
+    copy.classifierCategories.push('hate')
+    const e = enforcementFromApi(raw)
+    expect(e.patterns).toHaveLength(1)
+    expect(e.detectors).toEqual(['card'])
+    expect(e.classifierCategories).toEqual(['privacy'])
+  })
+})
+
+describe('actionsFor', () => {
+  it('rephrases only a reply', () => {
+    expect(actionsFor('output', 'terms')).toEqual(['block', 'rephrase', 'redact', 'flag'])
+    expect(actionsFor('input', 'terms')).toEqual(['block', 'redact', 'flag'])
+  })
+
+  it('has nothing to mask in a tool call or a classifier verdict', () => {
+    expect(actionsFor('toolCall', 'pii')).toEqual(['block', 'flag'])
+    expect(actionsFor('toolResult', 'classifier')).toEqual(['block', 'flag'])
+    expect(actionsFor('output', 'classifier')).toEqual(['block', 'rephrase', 'flag'])
+  })
+})
+
+describe('hasChecks', () => {
+  const base = blankEnforcement()
+
+  it('needs what each kind looks for', () => {
+    expect(hasChecks({ ...base, terms: ['x'] })).toBe(true)
+    expect(hasChecks({ ...base, kind: 'regex', terms: ['x'] })).toBe(false)
+    expect(hasChecks({ ...base, kind: 'regex', patterns: ['x'] })).toBe(true)
+    expect(hasChecks({ ...base, kind: 'pii', detectors: ['iban'] })).toBe(true)
+  })
+
+  it('needs only a provider for a classifier, any unsafe verdict counting', () => {
+    expect(hasChecks({ ...base, kind: 'classifier' })).toBe(false)
+    expect(hasChecks({ ...base, kind: 'classifier', classifierProviderID: '12' })).toBe(true)
+  })
+})
+
+describe('patterns', () => {
+  it('splits on lines only, keeping commas inside an expression', () => {
+    expect(parsePatterns(' a{1,3}\n\na{1,3}\n b;c ')).toEqual(['a{1,3}', 'b;c'])
+  })
+
+  it('tries each pattern on a sample, (?i) as case-insensitive', () => {
+    expect(
+      tryPatterns(['INV-\\d+', '(?i)secret', '(unclosed'], 'see inv-1 and INV-22, SECRET'),
+    ).toEqual([
+      { pattern: 'INV-\\d+', invalid: false, matches: ['INV-22'] },
+      { pattern: '(?i)secret', invalid: false, matches: ['SECRET'] },
+      { pattern: '(unclosed', invalid: true, matches: [] },
+    ])
+  })
+})
+
+describe('isClassifierProvider', () => {
+  it('is a provider set up as a Llama Guard', () => {
+    expect(isClassifierProvider({ config: { guard: { provider: 'llama-guard' } } })).toBe(true)
+    expect(isClassifierProvider({ config: { guard: { provider: 'openai' } } })).toBe(false)
+    expect(isClassifierProvider({ config: {} })).toBe(false)
   })
 })
 
@@ -118,9 +213,11 @@ describe('checkedEntries', () => {
 describe('enforcementMatches', () => {
   const e = enforcementFromApi(raw)
 
-  it('searches titles and terms', () => {
+  it('searches titles and what the check looks for', () => {
     expect(enforcementMatches(e, {}, 'SUE')).toBe(true)
     expect(enforcementMatches(e, {}, 'passport')).toBe(false)
+    expect(enforcementMatches({ ...e, kind: 'regex' }, {}, 'INV')).toBe(true)
+    expect(enforcementMatches({ ...e, kind: 'regex' }, {}, 'SUE')).toBe(false)
   })
 
   it('filters by AI system and state', () => {

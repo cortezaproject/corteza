@@ -1,11 +1,14 @@
 errors:
+  actionNotForStage: Only a reply can be rephrased, and nothing can be masked in a tool call or by a classifier. Choose another action.
   aiSystemNotInProject: The AI system must be one of this project's own.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   invalidID: The runtime enforcement ID is missing or isn't valid.
-  invalidValue: The state must be active, draft or paused, the action block or rephrase, and the matching stem or exact.
+  invalidClassifier: The classifier must be an LLM provider set up as a Llama Guard.
+  invalidPattern: A pattern is not a valid regular expression. Check it against RE2 syntax.
+  invalidValue: The state must be active, draft or paused; the stage input, toolCall, toolResult or output; the check terms, regex, pii or classifier; the action block, rephrase, redact or flag; the matching stem or exact; and each detector email, phone, iban or card.
   missingProject: A runtime enforcement needs a project.
   missingResource: An active runtime enforcement needs the agent or chatbot it checks. Choose one, or save it as a draft.
-  missingTerms: An active runtime enforcement needs at least one term on its blacklist. Add the terms, or save it as a draft.
+  missingTerms: An active runtime enforcement needs something to check for — a term, a pattern, a detector or the classifier it asks. Add it, or save it as a draft.
   notAllowedToCreate: You don't have permission to create runtime enforcements.
   notAllowedToDelete: You don't have permission to delete this runtime enforcement.
   notAllowedToRead: You don't have permission to view this runtime enforcement.
@@ -17,6 +20,7 @@ errors:
   riskScenarioNotInProject: The risk scenario must be one of this project's own.
   staleData: Someone else changed this runtime enforcement after you opened it. Refresh to see the latest version.
 notice:
+  input: Your message was withheld because it contained something this assistant may not take in. Nothing has been sent or stored.
   block: This reply was withheld because it contained restricted wording. Nothing has been sent or stored.
   rephrase: I could not answer that without using restricted wording, so this reply has been withheld. Rephrase your question and I will try again.
   revealed: 'Restricted wording: {{term}}.'

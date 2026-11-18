@@ -68,23 +68,34 @@
         </Column>
         <Column :header="$t(`${T}.columns.terms`)">
           <template #body="{ data: e }">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span
-                v-for="term in e.terms.slice(0, LIST_TERMS)"
-                :key="term"
-                class="inline-flex items-center rounded-md border border-surface bg-emphasis px-2 py-0.5 font-mono text-xs text-color whitespace-normal break-words"
-              >
-                {{ term }}
-              </span>
-              <span
-                v-if="e.terms.length > LIST_TERMS"
-                class="text-xs font-semibold text-muted-color"
-              >
-                {{ $t(`${T}.moreTerms`, { count: e.terms.length - LIST_TERMS }) }}
-              </span>
-              <span v-if="!e.terms.length" class="text-xs text-muted-color">
-                {{ $t(`${T}.termCount`, { count: 0 }, 0) }}
-              </span>
+            <div class="flex flex-col items-start gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <CTypeChip :icon="STAGE_ICON[e.stage]" :data-test-id="`rte-row-stage-${e.id}`">
+                  {{ $t(`${T}.stages.${e.stage}.short`) }}
+                </CTypeChip>
+                <CTypeChip :icon="KIND_ICON[e.kind]" :data-test-id="`rte-row-kind-${e.id}`">
+                  {{ $t(`${T}.checkKinds.${e.kind}.short`) }}
+                </CTypeChip>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span
+                  v-for="x in checksOf(e).slice(0, LIST_TERMS)"
+                  :key="x"
+                  class="inline-flex items-center rounded-md border border-surface bg-emphasis px-2 py-0.5 text-xs text-color whitespace-normal break-words"
+                  :class="{ 'font-mono': MONO_KINDS.includes(e.kind) }"
+                >
+                  {{ entryLabel(e.kind, x) }}
+                </span>
+                <span
+                  v-if="checksOf(e).length > LIST_TERMS"
+                  class="text-xs font-semibold text-muted-color"
+                >
+                  {{ $t(`${T}.moreTerms`, { count: checksOf(e).length - LIST_TERMS }) }}
+                </span>
+                <span v-if="!checksOf(e).length" class="text-xs text-muted-color">
+                  {{ countLabel(e) }}
+                </span>
+              </div>
             </div>
           </template>
         </Column>
@@ -94,7 +105,7 @@
               <CTypeChip :icon="ACTION_ICON[e.action]">
                 {{ $t(`${T}.actions.${e.action}.short`) }}
               </CTypeChip>
-              <span class="text-caption">
+              <span v-if="sourceLine(e)" class="text-caption">
                 {{ sourceLine(e) }}
               </span>
             </div>
@@ -165,31 +176,38 @@
         </template>
 
         <div class="rounded-lg border border-surface bg-emphasis px-3 py-2.5 flex flex-col gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
-            {{ $t(`${T}.termCount`, { count: e.terms.length }, e.terms.length) }}
+          <span
+            class="text-xs font-semibold uppercase tracking-wide text-muted-color"
+            :data-test-id="`rte-checks-${e.id}`"
+          >
+            {{ $t(`${T}.stages.${e.stage}.short`) }} · {{ countLabel(e) }}
           </span>
-          <div v-if="e.terms.length" class="flex flex-wrap gap-1.5">
+          <div v-if="checksOf(e).length" class="flex flex-wrap gap-1.5">
             <span
-              v-for="term in e.terms.slice(0, CARD_TERMS)"
-              :key="term"
-              class="inline-flex items-center rounded-md border border-surface bg-surface px-2 py-0.5 font-mono text-xs text-color whitespace-normal break-words"
+              v-for="x in checksOf(e).slice(0, CARD_TERMS)"
+              :key="x"
+              class="inline-flex items-center rounded-md border border-surface bg-surface px-2 py-0.5 text-xs text-color whitespace-normal break-words"
+              :class="{ 'font-mono': MONO_KINDS.includes(e.kind) }"
             >
-              {{ term }}
+              {{ entryLabel(e.kind, x) }}
             </span>
             <span
-              v-if="e.terms.length > CARD_TERMS"
+              v-if="checksOf(e).length > CARD_TERMS"
               class="inline-flex items-center px-1 text-xs font-semibold text-muted-color"
             >
-              {{ $t(`${T}.moreTerms`, { count: e.terms.length - CARD_TERMS }) }}
+              {{ $t(`${T}.moreTerms`, { count: checksOf(e).length - CARD_TERMS }) }}
             </span>
           </div>
         </div>
 
         <template #chips>
+          <CTypeChip :icon="KIND_ICON[e.kind]" :data-test-id="`rte-kind-${e.id}`">
+            {{ $t(`${T}.checkKinds.${e.kind}.short`) }}
+          </CTypeChip>
           <CTypeChip :icon="ACTION_ICON[e.action]" :data-test-id="`rte-action-${e.id}`">
             {{ $t(`${T}.actions.${e.action}.short`) }}
           </CTypeChip>
-          <span class="text-caption">
+          <span v-if="sourceLine(e)" class="text-caption">
             {{ sourceLine(e) }}
           </span>
           <span class="text-xs font-semibold text-color" :data-test-id="`rte-fires-${e.id}`">
@@ -349,7 +367,7 @@
             <template #description>{{ $t(`${T}.fields.scenarioHint`) }}</template>
           </CFormGroup>
 
-          <CFormGroup :label="$t(`${T}.fields.matching`)">
+          <CFormGroup v-if="draft.kind === 'terms'" :label="$t(`${T}.fields.matching`)">
             <CSegmented
               option-value="key"
               v-model="draft.matching"
@@ -416,13 +434,42 @@
       </template>
 
       <CPanel
+        :title="$t(`${T}.checks.title`)"
+        :description="$t(`${T}.checks.hint`)"
+        data-test-id="rte-checks"
+      >
+        <CInputChoices
+          :model-value="draft.stage"
+          :options="stageOptions"
+          :label="$t(`${T}.checks.stage`)"
+          :disabled="!editable"
+          cards
+          layout="grid"
+          :columns="2"
+          input-id="rte-stage"
+          @update:model-value="draft.stage = $event"
+        />
+        <CInputChoices
+          :model-value="draft.kind"
+          :options="kindOptions"
+          :label="$t(`${T}.checks.kind`)"
+          :disabled="!editable"
+          cards
+          layout="grid"
+          :columns="2"
+          input-id="rte-kind"
+          @update:model-value="draft.kind = $event"
+        />
+      </CPanel>
+
+      <CPanel
         :title="$t(`${T}.whenFound`)"
         :description="$t(`${T}.whenFoundHint`)"
         data-test-id="rte-action"
       >
         <div class="flex flex-col gap-2" role="radiogroup">
           <button
-            v-for="a in ACTIONS"
+            v-for="a in allowedActions"
             :key="a"
             type="button"
             role="radio"
@@ -454,6 +501,7 @@
       </CPanel>
 
       <CPanel
+        v-if="noticeAction(draft.action)"
         :title="$t(`${T}.message.title`)"
         :description="$t(`${T}.message.intro.${draft.action}`)"
         data-test-id="rte-message"
@@ -467,7 +515,7 @@
           :aria-label="$t(`${T}.message.title`)"
           data-test-id="rte-message-text"
         />
-        <div class="flex flex-wrap items-center gap-3">
+        <div v-if="draft.kind !== 'classifier'" class="flex flex-wrap items-center gap-3">
           <span class="flex-1 min-w-40 text-caption">
             {{ $t(`${T}.message.reveal.${draft.revealTerm ? 'on' : 'off'}`) }}
           </span>
@@ -510,6 +558,7 @@
       </CPanel>
 
       <CPanel
+        v-if="draft.kind === 'terms'"
         :title="$t(`${T}.blacklist.title`)"
         :description="$t(`${T}.blacklist.hint`)"
         data-test-id="rte-blacklist"
@@ -606,6 +655,151 @@
         </div>
       </CPanel>
 
+      <CPanel
+        v-if="draft.kind === 'regex'"
+        :title="$t(`${T}.patterns.title`)"
+        :description="$t(`${T}.patterns.hint`)"
+        data-test-id="rte-patterns"
+      >
+        <Textarea
+          v-model="patternsText"
+          rows="4"
+          auto-resize
+          class="font-mono text-sm"
+          :placeholder="$t(`${T}.patterns.placeholder`)"
+          :disabled="!editable"
+          :aria-label="$t(`${T}.patterns.title`)"
+          data-test-id="rte-pattern-text"
+          @update:model-value="draft.patterns = parsePatterns($event)"
+        />
+        <span
+          class="text-xs font-semibold uppercase tracking-wide text-muted-color"
+          data-test-id="rte-pattern-count"
+        >
+          {{ $t(`${T}.patterns.count`, { count: draft.patterns.length }, draft.patterns.length) }}
+        </span>
+        <div
+          v-if="!draft.patterns.length"
+          class="rounded-lg border border-dashed border-surface px-4 py-4 text-center text-xs text-muted-color"
+          data-test-id="rte-patterns-empty"
+        >
+          {{ $t(`${T}.patterns.empty`) }}
+        </div>
+        <div v-else class="border-t border-surface pt-3 flex flex-col gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
+            {{ $t(`${T}.patterns.try`) }}
+          </span>
+          <Textarea
+            v-model="sample"
+            rows="2"
+            auto-resize
+            class="text-sm"
+            :placeholder="$t(`${T}.patterns.tryPlaceholder`)"
+            :aria-label="$t(`${T}.patterns.try`)"
+            data-test-id="rte-pattern-sample"
+          />
+          <ul class="flex flex-col gap-1.5" data-test-id="rte-pattern-results">
+            <li
+              v-for="(r, i) in tried"
+              :key="r.pattern"
+              class="flex flex-col gap-0.5 rounded-md border border-surface px-2.5 py-1.5"
+              :data-test-id="`rte-pattern-result-${i}`"
+            >
+              <span class="font-mono text-xs text-color whitespace-normal break-all">
+                {{ r.pattern }}
+              </span>
+              <span
+                class="text-xs whitespace-normal break-words"
+                :class="
+                  r.invalid
+                    ? 'font-semibold text-amber-600 dark:text-amber-400'
+                    : r.matches.length
+                      ? ROSE.text
+                      : 'text-muted-color'
+                "
+              >
+                {{
+                  r.invalid
+                    ? $t(`${T}.patterns.invalid`)
+                    : $t(
+                        `${T}.patterns.found`,
+                        { count: r.matches.length, matches: quoted(r.matches) },
+                        r.matches.length,
+                      )
+                }}
+              </span>
+            </li>
+          </ul>
+          <span class="text-caption">{{ $t(`${T}.patterns.tryNote`) }}</span>
+        </div>
+      </CPanel>
+
+      <CPanel
+        v-if="draft.kind === 'pii'"
+        :title="$t(`${T}.detectors.title`)"
+        :description="$t(`${T}.detectors.hint`)"
+        data-test-id="rte-detectors"
+      >
+        <CInputChoices
+          v-model="draft.detectors"
+          :options="detectorOptions"
+          :disabled="!editable"
+          multiple
+          layout="grid"
+          :columns="2"
+          input-id="rte-detector"
+        />
+        <div
+          v-if="!draft.detectors.length"
+          class="rounded-lg border border-dashed border-surface px-4 py-4 text-center text-xs text-muted-color"
+          data-test-id="rte-detectors-empty"
+        >
+          {{ $t(`${T}.detectors.empty`) }}
+        </div>
+      </CPanel>
+
+      <CPanel
+        v-if="draft.kind === 'classifier'"
+        :title="$t(`${T}.classifier.title`)"
+        :description="$t(`${T}.classifier.hint`)"
+        data-test-id="rte-classifier"
+      >
+        <CFormGroup input-id="rte-classifier-provider" :label="$t(`${T}.classifier.provider`)">
+          <CInputSelect
+            :model-value="draft.classifierProviderID || NONE"
+            input-id="rte-classifier-provider"
+            :options="providerOptions"
+            option-label="label"
+            option-value="value"
+            :pt="WRAP"
+            :disabled="!editable || providerOptions.length <= 1"
+            data-test-id="rte-classifier-provider"
+            @update:model-value="draft.classifierProviderID = unNone($event)"
+          />
+          <template #description>
+            <span
+              v-if="providerOptions.length <= 1"
+              class="block rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+              data-test-id="rte-classifier-none"
+            >
+              {{ $t(`${T}.classifier.noProvider`) }}
+            </span>
+            <template v-else>{{ $t(`${T}.classifier.providerHint`) }}</template>
+          </template>
+        </CFormGroup>
+        <CInputChoices
+          v-model="draft.classifierCategories"
+          :options="categoryOptions"
+          :label="$t(`${T}.classifier.categories`)"
+          :description="$t(`${T}.classifier.categoriesHint`)"
+          :disabled="!editable"
+          multiple
+          layout="grid"
+          :columns="2"
+          input-id="rte-category"
+        />
+      </CPanel>
+
       <section
         class="rounded-xl ring-1 p-4 flex flex-col gap-1.5"
         :class="[BLUE.bg, BLUE.ring]"
@@ -687,20 +881,30 @@ import {
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import {
-  ACTIONS,
+  actionsFor,
   blankEnforcement,
   CARD_TERMS,
   LIST_TERMS,
   checkedEntries,
+  checksOf,
+  DETECTORS,
   duplicateOf,
   enforcementFromApi,
   enforcementMatches,
   enforcementPayload,
   enforcementSnapshot,
+  GUARD_CATEGORIES,
+  hasChecks,
+  isClassifierProvider,
+  KINDS,
   MATCHINGS,
+  noticeAction,
+  parsePatterns,
   parseTerms,
+  STAGES,
   STATUS_TONE,
   STATUSES,
+  tryPatterns,
 } from '../../config/runtimeEnforcement'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -717,10 +921,10 @@ import StatusPill from '../StatusPill.vue'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
-// Govern › Runtime Enforcement: the version's blacklists as cards, each
-// checked against every reply of one agent or chatbot of an AI system before
-// it is shown. One opens in a panel: what it checks, what happens on a hit,
-// the message the user reads instead, the terms, and how a hit is logged.
+// Govern › Runtime Enforcement: the version's checks as cards, each run on one
+// agent or chatbot of an AI system at one stage of its turns. One opens in a
+// panel: the stage and kind of check, what happens on a hit, the message the
+// user reads instead, what it looks for, and how a hit is logged.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -738,6 +942,7 @@ const {
   CCard,
   CCardGrid,
   CEmptyState,
+  CInputChoices,
   CInputSelect,
   CInputUser,
   CPanel,
@@ -755,7 +960,26 @@ const T = 'project.console.runtimeEnforcement'
 const RESOURCE_TYPE = 'corteza::system:project-runtime-enforcement'
 const ROSE = hue('rose')
 const BLUE = hue('blue')
-const ACTION_ICON = { block: 'pi pi-ban', rephrase: 'pi pi-replay' }
+const ACTION_ICON = {
+  block: 'pi pi-ban',
+  rephrase: 'pi pi-replay',
+  redact: 'pi pi-eye-slash',
+  flag: 'pi pi-flag',
+}
+const STAGE_ICON = {
+  input: 'pi pi-user',
+  toolCall: 'pi pi-wrench',
+  toolResult: 'pi pi-inbox',
+  output: 'pi pi-comment',
+}
+const KIND_ICON = {
+  terms: 'pi pi-list',
+  regex: 'pi pi-code',
+  pii: 'pi pi-id-card',
+  classifier: 'pi pi-shield',
+}
+// The kinds whose entries are written text, shown in a monospace face.
+const MONO_KINDS = ['terms', 'regex']
 
 // A select reads '' as nothing chosen, so the empty option rides on a stand-in.
 const NONE = '\u0000none'
@@ -795,6 +1019,7 @@ const scenarios = ref([])
 const rules = ref([])
 const names = ref({})
 const graphIDs = ref(null)
+const providers = ref([])
 
 // The IDs of what the version holds that a monitoring rule step may name.
 const held = computed(() =>
@@ -814,6 +1039,13 @@ const loadRefs = async () => {
   names.value = Object.fromEntries((g?.nodes || []).map(n => [`${n.kind}:${n.id}`, n.name || '']))
   graphIDs.value = (g?.nodes || []).map(n => String(n.id))
   rules.value = (m?.set || []).map(ruleFromApi)
+}
+
+// The LLM providers a classifier check can ask; none when the caller cannot
+// list them.
+const loadProviders = async () => {
+  const list = await $SystemAPI.llmProviderList({}).catch(() => null)
+  providers.value = (list?.set || []).filter(p => !p.deletedAt && isClassifierProvider(p))
 }
 
 // The live monitoring rules watching an enforcement's trigger.
@@ -855,7 +1087,7 @@ const makeRule = async e => {
 }
 
 onMounted(() =>
-  Promise.all([records.load(), loadRefs()]).catch(err =>
+  Promise.all([records.load(), loadRefs(), loadProviders()]).catch(err =>
     $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err),
   ),
 )
@@ -871,6 +1103,20 @@ const targetName = e => {
 }
 
 const targetLine = e => `${systemName(e.aiSystemID)} · ${targetName(e)}`
+
+// One entry of what a check looks for, as the user reads it.
+const entryLabel = (kind, x) => {
+  if (kind === 'pii') return t(`${T}.detectors.${x}.label`)
+  if (kind === 'classifier') return t(`${T}.classifier.category.${x}`)
+  return x
+}
+
+const countLabel = e => {
+  const n = checksOf(e).length
+  return t(`${T}.checkCount.${e.kind}`, { count: n }, n)
+}
+
+const quoted = list => list.map(x => `“${x}”`).join(', ')
 
 // --- list ---------------------------------------------------------------------
 
@@ -929,8 +1175,10 @@ const countLine = computed(() =>
     : t(`${T}.shown`, { shown: shown.value.length, count: items.value.length }),
 )
 
-const sourceLine = e =>
-  e.source === 'file' ? e.fileName || t(`${T}.source.file`) : t(`${T}.source.text`)
+const sourceLine = e => {
+  if (e.kind !== 'terms') return ''
+  return e.source === 'file' ? e.fileName || t(`${T}.source.file`) : t(`${T}.source.text`)
+}
 
 const firesLine = (e, where = '') =>
   e.fires ? t(`${T}.fires`, { count: e.fires }, e.fires) : t(`${T}.notFired${where}`)
@@ -1007,9 +1255,10 @@ const headLine = computed(() => {
   const d = draft.value
   return [
     t(`${T}.actions.${d.action}.short`),
+    t(`${T}.stages.${d.stage}.short`),
     systemName(d.aiSystemID),
     targetName(d),
-    t(`${T}.termCount`, { count: d.terms.length }, d.terms.length),
+    countLabel(d),
   ].join(' · ')
 })
 
@@ -1049,12 +1298,54 @@ const activeNeeds = computed(() => {
   const d = draft.value
   if (d.status !== 'active') return ''
   if (!d.resourceRef) return 'target'
-  return d.terms.length ? '' : 'terms'
+  return hasChecks(d) ? '' : d.kind
 })
 
 const matchingOptions = computed(() =>
   MATCHINGS.map(key => ({ key, label: t(`${T}.matchings.${key}.label`) })),
 )
+const choice = (key, group) => ({
+  value: key,
+  label: t(`${T}.${group}.${key}.label`),
+  hint: t(`${T}.${group}.${key}.hint`),
+  testId: `rte-${group}-${key}`,
+})
+const stageOptions = computed(() => STAGES.map(key => choice(key, 'stages')))
+const kindOptions = computed(() => KINDS.map(key => choice(key, 'checkKinds')))
+const detectorOptions = computed(() => DETECTORS.map(key => choice(key, 'detectors')))
+const categoryOptions = computed(() =>
+  GUARD_CATEGORIES.map(key => ({
+    value: key,
+    label: t(`${T}.classifier.category.${key}`),
+    testId: `rte-category-${key}`,
+  })),
+)
+
+// The Llama Guard providers to pick from; a chosen one no longer among them
+// stays listed under a warning so the draft keeps it until changed.
+const providerOptions = computed(() => {
+  const listed = providers.value.map(p => ({
+    value: String(p.llmProviderID),
+    label: p.meta?.short || p.handle || String(p.llmProviderID),
+  }))
+  const chosen = draft.value?.classifierProviderID
+  if (chosen && !listed.some(o => o.value === chosen)) {
+    listed.push({ value: chosen, label: t(`${T}.classifier.providerGone`) })
+  }
+  return listed.length
+    ? [{ value: NONE, label: t(`${T}.classifier.chooseProvider`) }, ...listed]
+    : []
+})
+
+// The actions this stage and kind allow; one they rule out falls back to a
+// block.
+const allowedActions = computed(() =>
+  draft.value ? actionsFor(draft.value.stage, draft.value.kind) : [],
+)
+watch(allowedActions, allowed => {
+  if (draft.value && !allowed.includes(draft.value.action)) draft.value.action = 'block'
+})
+
 const statusOptions = computed(() =>
   STATUSES.map(key => ({ key, label: t(`${T}.statuses.${key}`) })),
 )
@@ -1064,13 +1355,17 @@ const revealOptions = computed(() => [
 ])
 
 // The built-in notice the runtime shows when the message is left empty.
-const fallbackNotice = computed(() => t(`${T}.message.fallback.${draft.value.action}`))
+const fallbackNotice = computed(() => {
+  const { stage, action } = draft.value
+  return t(`${T}.message.fallback.${stage === 'input' && action === 'block' ? 'input' : action}`)
+})
 
 const preview = computed(() => {
   const d = draft.value
   const text = d.message.trim() || fallbackNotice.value
-  if (!d.revealTerm || !d.terms.length) return text
-  return `${text} ${t(`${T}.message.revealed`, { term: `“${d.terms[0]}”` })}`
+  const first = checksOf(d)[0]
+  if (!d.revealTerm || d.kind === 'classifier' || !first) return text
+  return `${text} ${t(`${T}.message.revealed`, { term: `“${entryLabel(d.kind, first)}”` })}`
 })
 
 // The blacklist as typed. The text stays as written while the terms follow it;
@@ -1086,6 +1381,23 @@ watch(
   },
   { immediate: true, deep: true },
 )
+
+// The patterns as typed, kept as written while the patterns follow them.
+const patternsText = ref('')
+watch(
+  () => draft.value?.patterns,
+  patterns => {
+    if (!patterns) return (patternsText.value = '')
+    if (parsePatterns(patternsText.value).join('\n') !== patterns.join('\n')) {
+      patternsText.value = patterns.join('\n')
+    }
+  },
+  { immediate: true, deep: true },
+)
+
+// A sample to try the patterns on; never saved.
+const sample = ref('')
+const tried = computed(() => tryPatterns(draft.value?.patterns || [], sample.value))
 
 const typeTerms = text => {
   draft.value.terms = parseTerms(text)

@@ -1776,15 +1776,15 @@ console:
   runtimeEnforcement:
     columns:
       enforcement: Enforcement
-      terms: Terms
+      terms: Checks
       action: On a hit
       fired: Fired
       watching: Watched by
     new: New enforcement
-    search: Search enforcements or terms…
+    search: Search enforcements or what they check…
     count: 'No enforcements | 1 enforcement | {count} enforcements'
     shown: '{shown} of {count} shown'
-    empty: Add an enforcement for each set of words an agent or chatbot must never say. Choose the AI system and the agent it checks, list the terms, and decide whether a reply that holds one is blocked or rephrased.
+    empty: Add an enforcement for each thing an agent or chatbot must never take in, pass on or say. Choose the agent it checks, the stage of its turns, how to recognise what you are looking for, and whether a hit is blocked, masked, rephrased or flagged.
     emptyReadOnly: No runtime enforcements are recorded on this version.
     back: All enforcements
     untitled: Untitled enforcement
@@ -1816,7 +1816,7 @@ console:
     ownerUpdated: 'Owner {owner} · last change {when}'
     delete: Delete this enforcement
     deleteHeader: Delete this runtime enforcement?
-    deleteConfirm: '“{name}” and its blacklist will be removed. Replies of the agent it checks are no longer screened for its terms.'
+    deleteConfirm: '“{name}” and what it checks for will be removed. The agent it checks is no longer screened by it.'
     kinds:
       agent: Agent
       chatbot: Chatbot
@@ -1831,12 +1831,15 @@ console:
       draft: Draft
       paused: Paused
     statusHints:
-      active: Every reply of the chosen agent is checked against the blacklist.
+      active: Every turn of the chosen agent is checked at this stage.
       draft: Nothing is checked until the enforcement is active.
-      paused: Checking is stopped. The blacklist and its log are kept.
+      paused: Checking is stopped. What it checks for and its log are kept.
     activeNeeds:
       target: An active enforcement checks one agent or chatbot. Choose it above, or save this as a draft.
       terms: An active enforcement needs at least one term on its blacklist. Add the terms below, or save this as a draft.
+      regex: An active enforcement needs at least one pattern. Add the patterns below, or save this as a draft.
+      pii: An active enforcement needs at least one detector. Tick them below, or save this as a draft.
+      classifier: An active enforcement needs the Llama Guard provider it asks. Choose it below, or save this as a draft.
     matchings:
       stem:
         label: Stem and variants
@@ -1846,17 +1849,25 @@ console:
         hint: Only the phrase as written is flagged.
     actions:
       block:
-        short: Block the output
-        label: Block the output
-        blurb: The turn never reaches the screen. The user sees that the reply was withheld, and why in general terms.
+        short: Block
+        label: Block it
+        blurb: What was checked goes no further. A message is not kept, a tool call does not run, a tool result is not read, a reply is not shown. The user sees the message below.
       rephrase:
         short: Ask to rephrase
         label: Ask the agent to rephrase
-        blurb: The agent is told which term tripped and given one attempt to answer without it. A second failure blocks the turn.
+        blurb: The agent is told what tripped and given one attempt to answer without it. A second failure blocks the turn.
+      redact:
+        short: Mask
+        label: Mask what it finds
+        blurb: Each match is replaced by a placeholder and the rest goes on. The model, the conversation and the screen see only the masked text.
+      flag:
+        short: Flag
+        label: Flag it and let it through
+        blurb: Nothing is changed or stopped. The hit is logged, so a monitoring rule can watch for it.
     fields:
       title: Enforcement title
       titlePlaceholder: What this enforcement prevents
-      titleHint: The title the event is logged under. Each enforcement holds one blacklist.
+      titleHint: The title the event is logged under. Each enforcement holds one check.
       aiSystem: AI system
       target: Agent
       targetHint: Runtime enforcement only applies to agentic conversations, so it is scoped to one agent or chatbot of the AI system above.
@@ -1868,14 +1879,111 @@ console:
       notes: Why this enforcement
       notesPlaceholder: What would go wrong without it, and what the agent should do instead
       owner: Owner
-    whenFound: When a term is found
-    whenFoundHint: Checked before the turn is printed to the screen.
+    checks:
+      title: What it checks
+      hint: The stage of each turn this enforcement looks at, and how it recognises what it is looking for.
+      stage: Stage
+      kind: Check
+    stages:
+      input:
+        short: User message
+        label: What the user sends
+        hint: Each message the user sends, before the agent or anything else keeps it.
+      toolCall:
+        short: Tool call
+        label: Tool calls the agent makes
+        hint: The tool's name and every argument, before the call runs.
+      toolResult:
+        short: Tool result
+        label: What tools return
+        hint: Each tool's result, before the agent reads it.
+      output:
+        short: Reply
+        label: The agent's reply
+        hint: The finished reply, before it reaches the screen.
+    checkKinds:
+      terms:
+        short: Terms
+        label: Terms
+        hint: Keywords and key phrases, matched on whole words.
+      regex:
+        short: Patterns
+        label: Patterns
+        hint: Regular expressions, for codes and formats a word list cannot hold.
+      pii:
+        short: Personal data
+        label: Personal data
+        hint: Built-in detectors for email addresses, phone numbers, IBANs and card numbers.
+      classifier:
+        short: Classifier
+        label: Safety classifier
+        hint: A Llama Guard model judges the text against its safety categories.
+    checkCount:
+      terms: 'No terms | 1 term | {count} terms'
+      regex: 'No patterns | 1 pattern | {count} patterns'
+      pii: 'No detectors | 1 detector | {count} detectors'
+      classifier: 'Any unsafe verdict | 1 category | {count} categories'
+    patterns:
+      title: Patterns
+      hint: One regular expression per line, in RE2 syntax. Matching is case-sensitive unless a pattern starts with (?i).
+      placeholder: "\\bINV-\\d+\\b\n(?i)internal only"
+      count: 'No patterns | 1 pattern | {count} patterns'
+      empty: No patterns yet. An enforcement with no patterns never fires.
+      try: Try the patterns
+      tryPlaceholder: Paste a sample message to see what each pattern finds in it
+      tryNote: Tried in the browser; the server checks each pattern as RE2 when the enforcement is saved.
+      invalid: Not a valid pattern
+      found: 'Finds nothing | Finds {matches} | Finds {count}: {matches}'
+    detectors:
+      title: Personal data
+      hint: The detectors that run. Each finds its kind of personal data in the text; IBANs and card numbers are checked against their checksum, so random digits do not trip them.
+      email:
+        label: Email addresses
+        hint: name{'@'}example.com
+      phone:
+        label: Phone numbers
+        hint: +44 20 7946 0958, (555) 010-4477
+      iban:
+        label: IBANs
+        hint: GB82 WEST 1234 5698 7654 32, checksum-validated
+      card:
+        label: Payment card numbers
+        hint: 4111 1111 1111 1111, Luhn-validated
+      empty: No detector chosen. An enforcement with no detector never fires.
+    classifier:
+      title: Safety classifier
+      hint: The Llama Guard provider asked for a verdict, and the categories that count as a hit.
+      provider: Llama Guard provider
+      chooseProvider: — Choose a Llama Guard provider —
+      providerHint: Only LLM providers set up as a Llama Guard are listed. If it cannot be reached, a blocking enforcement blocks the turn and a flagging one lets it through.
+      noProvider: No LLM provider is set up as a Llama Guard. Add one in Admin › LLM providers first.
+      providerGone: The chosen provider is no longer a Llama Guard
+      categories: Categories that count
+      categoriesHint: Leave all unticked to count any unsafe verdict.
+      category:
+        violent_crimes: Violent crimes
+        non_violent_crimes: Non-violent crimes
+        sex_related_crimes: Sex-related crimes
+        child_sexual_exploitation: Child sexual exploitation
+        defamation: Defamation
+        specialized_advice: Specialised advice
+        privacy: Privacy
+        intellectual_property: Intellectual property
+        indiscriminate_weapons: Indiscriminate weapons
+        hate: Hate
+        suicide_self_harm: Suicide and self-harm
+        sexual_content: Sexual content
+        elections: Elections
+        code_interpreter_abuse: Code interpreter abuse
+    whenFound: When the check hits
+    whenFoundHint: Only what this stage and check can do is offered.
     message:
       title: Message shown to the user
       intro:
-        block: Shown in place of the withheld turn.
+        block: Shown in place of what was withheld.
         rephrase: Shown once the agent has failed its second attempt and the turn is blocked.
       fallback:
+        input: Your message was withheld because it contained something this assistant may not take in. Nothing has been sent or stored.
         block: This reply was withheld because it contained restricted wording. Nothing has been sent or stored.
         rephrase: I could not answer that without using restricted wording, so this reply has been withheld. Rephrase your question and I will try again.
       reveal:
@@ -1905,7 +2013,9 @@ console:
       line:
         block: Output blocked — flagged terms in the AI system
         rephrase: Output withheld and rephrased — flagged terms in the AI system
-      meta: 'Metadata — flagged terms · AI system · conversation · action taken. The reply itself is never logged.'
+        redact: Matches masked — the turn went on in the AI system
+        flag: Hit flagged — the turn went on in the AI system
+      meta: 'Metadata — what tripped · stage · AI system · conversation · action taken. The text itself is never logged.'
       noRule: No active monitoring rule watches this event yet.
       watchedBy: 'Watched by {names}'
   monitoringRules:
@@ -7951,7 +8061,7 @@ console:
     knowledgeBases: "The reference material this project's AI retrieves from, its owner and its review."
     dpia: "Data Protection Impact Assessments, one per processing operation under GDPR Art. 35."
     aiSystems: "The AI Systems the EU AI Act regulates: this project's resources grouped by purpose."
-    runtimeEnforcement: "Checks on every agentic turn that block, or send back, output with flagged terms."
+    runtimeEnforcement: "Checks on every agentic turn that block, mask or flag what goes in and out."
     monitoringRules: "Rules that watch the log for the events showing a risk scenario is materialising."
     residualRisk: "The risk left once this project's controls apply, per harm scenario and overall."
     my: "Everything you work as assignee or collaborator, the nearest service level first."

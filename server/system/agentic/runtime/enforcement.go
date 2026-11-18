@@ -95,6 +95,7 @@ const (
 
 	// The built-in notices, in the system namespace of the server bundle.
 	noticeBlock    = "project-runtime-enforcement.notice.block"
+	noticeInput    = "project-runtime-enforcement.notice.input"
 	noticeRephrase = "project-runtime-enforcement.notice.rephrase"
 	noticeRevealed = "project-runtime-enforcement.notice.revealed"
 
@@ -367,8 +368,11 @@ func (e *enforcer) notice(ctx context.Context, mm []enforcementMatch) string {
 	msg := strings.TrimSpace(src.Meta.Message)
 	if msg == "" {
 		key := noticeBlock
-		if rephrased {
+		switch {
+		case rephrased:
 			key = noticeRephrase
+		case src.Stage == types.RuntimeEnforcementStageInput:
+			key = noticeInput
 		}
 		msg = locale.Global().T(ctx, "system", key)
 	}

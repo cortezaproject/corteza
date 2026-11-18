@@ -44,14 +44,14 @@ func TestEnforcementNoticesMatchThePanelPreview(t *testing.T) {
 		require.NoError(t, yaml.Unmarshal(raw, into))
 	}
 	var server struct {
-		Notice struct{ Block, Rephrase, Revealed string }
+		Notice struct{ Block, Input, Rephrase, Revealed string }
 	}
 	read("human-server/system/project-runtime-enforcement.yaml", &server)
 	var webapp struct {
 		Console struct {
 			RuntimeEnforcement struct {
 				Message struct {
-					Fallback struct{ Block, Rephrase string }
+					Fallback struct{ Block, Input, Rephrase string }
 					Revealed string
 				}
 			} `yaml:"runtimeEnforcement"`
@@ -63,6 +63,8 @@ func TestEnforcementNoticesMatchThePanelPreview(t *testing.T) {
 	require.NotEmpty(t, preview.Fallback.Block)
 	assert.Equal(t, preview.Fallback.Block, server.Notice.Block)
 	assert.Equal(t, preview.Fallback.Rephrase, server.Notice.Rephrase)
+	require.NotEmpty(t, preview.Fallback.Input)
+	assert.Equal(t, preview.Fallback.Input, server.Notice.Input)
 	assert.Equal(t, strings.ReplaceAll(preview.Revealed, "{term}", "{{term}}"), server.Notice.Revealed)
 }
 

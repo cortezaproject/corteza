@@ -109,7 +109,7 @@ func TestRun_InputBlockNeverAsksTheModel(t *testing.T) {
 
 	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "my password is hunter2"})
 	require.NoError(t, err)
-	assert.Equal(t, noticeText(t, noticeBlock), resp.Output)
+	assert.Equal(t, noticeText(t, noticeInput), resp.Output)
 	assert.Empty(t, llm.captured, "the model was asked")
 	assert.NotContains(t, stored(store), "hunter2")
 	assert.Contains(t, stored(store), withheldInput)
@@ -246,7 +246,7 @@ func TestRun_ClassifierFailsClosedOnlyWhenItBlocks(t *testing.T) {
 	rt.SetClassifier(down)
 	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
 	require.NoError(t, err)
-	assert.Equal(t, noticeText(t, noticeBlock), resp.Output)
+	assert.Equal(t, noticeText(t, noticeInput), resp.Output)
 	assert.Empty(t, llm.captured)
 	require.Len(t, enf.hits, 1)
 	assert.Equal(t, []string{classifierUnavailable}, enf.hits[0].Terms)
