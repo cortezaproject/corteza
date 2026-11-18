@@ -1101,10 +1101,9 @@ With the **Cite** platform rule on, the passages are numbered and the agent
 marks each claim with the number of the passage it came from. The reply shows
 those numbers, and the sources under it; a number opens its passage, and from
 there the file, page or record. A reply that cites nothing lists what it was
-given, under **Searched, not cited**. Replies in a chatbot are numbered too and
-keep their sources with the conversation, but the chatbot widget shows the
-text only; replies to automations carry no numbers. With the rule off, replies
-carry no numbers and no sources.
+given, under **Searched, not cited**. Replies in a chatbot and to automations
+carry no numbers, since nothing there shows the sources. With the rule off,
+replies carry no numbers and no sources.
 
 ### Tools & access
 
