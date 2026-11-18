@@ -58,7 +58,7 @@ or any service with an OpenAI-compatible API. Administrators add them once, and
 agents pick one.
 
 **Agent.** A model with instructions (the _system prompt_), rules, the
-tools it may call and the topics it knows about. People chat with agents, and
+tools it may call and the topics it answers from. People chat with agents, and
 automations and chatbots can run them.
 
 **Chatbot.** A chat widget you embed on a website. It follows a journey of

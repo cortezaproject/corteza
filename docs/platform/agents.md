@@ -93,8 +93,8 @@ sit above the sections; only active agents can be invoked.
   enforcement: what must never happen also needs a check in Govern › Runtime
   enforcement.
 - **Platform rules**: instructions @Human adds to every agent's prompt —
-  ground answers in what tools returned, cite the record an answer came from,
-  and confirm deletes in the chat. Each is on unless you turn it off.
+  ground answers in what tools returned, cite the record or passage an answer
+  came from, and confirm deletes in the chat. Each is on unless you turn it off.
 - **Handle** and **Labels**.
 
 **Inspect › Prompt** shows exactly what the model was given on the latest
@@ -104,12 +104,41 @@ prompt it ran with.
 
 ### Knowledge
 
-**Topics** give an agent domain context. A topic has a **Title**, a free-text
-**Description** (policies, context, instructions) and a **Compose Context**:
-namespaces and modules whose fields the agent should know. A topic's
-description and module fields are added to the agent's context on every turn;
-the agent does not search them. Topics are shared, so several agents can use
-the same one.
+**Topics** are what an agent answers from. The agent searches them for
+passages that answer a question, and its prompt names each topic with its
+**Description**, so the description should say what the topic covers and when
+to search it. Topics are shared, so several agents can use the same one.
+
+A topic searches three kinds of source, all managed in its dialog:
+
+- **Files**: text, Markdown, CSV, HTML, Word (`.docx`) and PDF files, up to
+  20 MB each. Each is split into passages, under its headings or pages.
+- **Web pages**: a public `http` or `https` address, fetched when it is added
+  and again with **Read it again**. Addresses on the instance's own restricted
+  networks are refused.
+- **Records**: under **Records**, the modules whose records the agent may
+  search and, for each, the text fields it searches. A module with no fields
+  chosen is not searched. Records are searched when the question is asked, as
+  the person asking, so the agent finds only records and fields that person
+  may read.
+
+A file or page whose text cannot be read is kept with the status **Failed** and
+the reason, so it can be fixed or removed. **Try a search** shows the passages
+an agent would be given for a few words.
+
+The agent searches with its **search knowledge** tool, which it always has
+when it has a topic. With **Give the agent the best passages before it
+answers** on, the three best passages for each message are also handed to the
+agent before it starts, so it need not search first.
+
+With the **Cite** platform rule on, the passages are numbered and the agent
+marks each claim with the number of the passage it came from. The reply shows
+those numbers, and the sources under it; a number opens its passage, and from
+there the file, page or record. A reply that cites nothing lists what it was
+given, under **Searched, not cited**. Replies in a chatbot are numbered too and
+keep their sources with the conversation, but the chatbot widget shows the
+text only; replies to automations carry no numbers. With the rule off, replies
+carry no numbers and no sources.
 
 ### Tools & access
 

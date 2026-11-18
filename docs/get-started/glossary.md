@@ -35,14 +35,14 @@ term read on screen can be found in the API without guessing.
 
 ## AI
 
-| Term             | Meaning                                                                                                                                      | In the web app             | API / MCP prefix      |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | --------------------- |
-| **LLM provider** | A connection to a model vendor, added once by an administrator and picked by agents.                                                         | Admin Area → LLM providers | `system_llm_provider` |
-| **Agent**        | A model with instructions, rules, the tools it may call and the topics it knows. People chat with agents; automations and chatbots run them. | Agents, the Assistant      | `system_agent`        |
-| **Skill**        | Working rules the MCP server hands an assistant before it uses a tool family.                                                                | not shown                  | `system_skill`        |
-| **Chatbot**      | A chat widget embedded on a website, following a journey of steps that can hand over to an agent or a person. Not an agent.                  | Chatbots                   | `system_chatbot`      |
-| **Assistant**    | The chat column on the home page, offering the agents your roles may see.                                                                    | Home                       | uses `system_agent`   |
-| **Discovery**    | Search across records and documents the caller may read.                                                                                     | Search                     | `discovery_search`    |
+| Term             | Meaning                                                                                                                                             | In the web app             | API / MCP prefix      |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | --------------------- |
+| **LLM provider** | A connection to a model vendor, added once by an administrator and picked by agents.                                                                | Admin Area → LLM providers | `system_llm_provider` |
+| **Agent**        | A model with instructions, rules, the tools it may call and the topics it answers from. People chat with agents; automations and chatbots run them. | Agents, the Assistant      | `system_agent`        |
+| **Skill**        | Working rules the MCP server hands an assistant before it uses a tool family.                                                                       | not shown                  | `system_skill`        |
+| **Chatbot**      | A chat widget embedded on a website, following a journey of steps that can hand over to an agent or a person. Not an agent.                         | Chatbots                   | `system_chatbot`      |
+| **Assistant**    | The chat column on the home page, offering the agents your roles may see.                                                                           | Home                       | uses `system_agent`   |
+| **Discovery**    | Search across records and documents the caller may read.                                                                                            | Search                     | `discovery_search`    |
 
 ## Governance
 
