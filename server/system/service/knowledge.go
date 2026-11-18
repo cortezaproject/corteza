@@ -647,7 +647,7 @@ func fetchPage(ctx context.Context, address string) ([]byte, string, error) {
 	if err != nil {
 		return nil, "", KnowledgeBaseErrInvalidURL()
 	}
-	req.Header.Set("User-Agent", "Human-Knowledge/1.0")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; knowledge-fetch/1.0)")
 	req.Header.Set("Accept", "text/html,text/plain,text/markdown,application/pdf;q=0.9,*/*;q=0.5")
 
 	rsp, err := httpRestricted.RestrictedClientWithTimeout(knowledgeFetchTimeout).Do(req)
