@@ -90,7 +90,21 @@
           </small>
         </CFormGroup>
 
-        <!-- Compose Context -->
+        <CInputToggleCard
+          v-model="dialogForm.autoRetrieve"
+          :label="t('agent.editor.knowledgeBases.autoRetrieve.label')"
+          :description="t('agent.editor.knowledgeBases.autoRetrieve.help')"
+          data-test-id="knowledge-auto-retrieve"
+        />
+
+        <CFormGroup :label="t('agent.editor.knowledgeBases.sources.label')">
+          <CKnowledgeSources v-if="editingKB" :knowledgeBaseID="editingKB.knowledgeBaseID" />
+          <small v-else class="text-description">
+            {{ t('agent.editor.knowledgeBases.sources.saveFirst') }}
+          </small>
+        </CFormGroup>
+
+        <!-- The modules whose records are searched, and in which fields -->
         <CFormGroup :label="composeContextLabel">
           <template #actions>
             <Button
@@ -128,6 +142,32 @@
                   :loading="nsCtx._loadingModules"
                   @show="fetchModulesForNamespace(nsCtx)"
                 />
+                <div
+                  v-for="mod in getModuleObjects(nsCtx)"
+                  :key="mod.moduleID"
+                  class="flex flex-col gap-1"
+                  data-test-id="knowledge-module-fields"
+                >
+                  <span class="text-caption">
+                    {{
+                      t('agent.editor.knowledgeBases.fields.label', {
+                        module: mod.name || mod.handle,
+                      })
+                    }}
+                  </span>
+                  <CInputSelect
+                    :model-value="fieldsOf(nsCtx, mod.moduleID)"
+                    multiple
+                    :options="textFields(mod)"
+                    option-label="label"
+                    option-value="name"
+                    :placeholder="t('agent.editor.knowledgeBases.fields.placeholder')"
+                    @update:model-value="setFields(nsCtx, mod.moduleID, $event)"
+                  />
+                  <small v-if="!fieldsOf(nsCtx, mod.moduleID).length" class="text-description">
+                    {{ t('agent.editor.knowledgeBases.fields.none') }}
+                  </small>
+                </div>
               </div>
             </template>
           </CFormList>
@@ -176,6 +216,10 @@ import CInputDelete from './CInputDelete.vue'
 import CFormList from './CFormList.vue'
 import CMarkdownEditor from './CMarkdownEditor.vue'
 import CMarkdownLine from '../CMarkdownLine.vue'
+import CInputSelect from './CInputSelect.vue'
+import CInputToggleCard from './CInputToggleCard.vue'
+import CKnowledgeSources from '../agent/CKnowledgeSources.vue'
+import { useI18n } from 'vue-i18n'
 
 defineOptions({ inheritAttrs: false })
 
@@ -219,6 +263,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue'])
 
+const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $ComposeAPI = inject('$ComposeAPI')
 
@@ -241,6 +286,7 @@ function emptyForm() {
   return {
     title: '',
     description: '',
+    autoRetrieve: false,
     context: { namespaces: [] },
   }
 }
@@ -385,6 +431,7 @@ function openEditDialog(kb) {
   dialogForm.value = {
     title: kb.title || '',
     description: kb.description || '',
+    autoRetrieve: !!kb.autoRetrieve,
     context: kb.context ? JSON.parse(JSON.stringify(kb.context)) : { namespaces: [] },
   }
   // Pre-fetch modules for each namespace context
@@ -404,10 +451,13 @@ async function saveKnowledgeBase() {
     const context = {
       namespaces: dialogForm.value.context.namespaces
         .filter(ns => ns.namespaceID)
-        .map(ns => ({
-          namespaceID: ns.namespaceID,
-          moduleIDs: ns.moduleIDs || [],
-        })),
+        .map(ns => {
+          const moduleIDs = ns.moduleIDs || []
+          const fields = (ns.fields || []).filter(
+            f => f.fields?.length && moduleIDs.some(id => String(id) === String(f.moduleID)),
+          )
+          return { namespaceID: ns.namespaceID, moduleIDs, ...(fields.length ? { fields } : {}) }
+        }),
     }
 
     let kb
@@ -416,6 +466,7 @@ async function saveKnowledgeBase() {
         knowledgeBaseID: editingKB.value.knowledgeBaseID,
         title: dialogForm.value.title,
         description: dialogForm.value.description,
+        autoRetrieve: dialogForm.value.autoRetrieve,
         context: context.namespaces.length > 0 ? context : undefined,
         updatedAt: editingKB.value.updatedAt,
       })
@@ -431,6 +482,7 @@ async function saveKnowledgeBase() {
       kb = await $SystemAPI.knowledgeBaseCreate({
         title: dialogForm.value.title,
         description: dialogForm.value.description,
+        autoRetrieve: dialogForm.value.autoRetrieve,
         context: context.namespaces.length > 0 ? context : undefined,
       })
 
@@ -438,6 +490,10 @@ async function saveKnowledgeBase() {
       allKnowledgeBases.value = [...allKnowledgeBases.value, kb]
       selectedEntries.value.push({ kb })
       emitValue()
+
+      // A new topic stays open, so its files and pages can be added
+      editingKB.value = kb
+      return
     }
 
     dialogVisible.value = false
@@ -509,6 +565,26 @@ function getModuleObjects(nsCtx) {
 function onNamespaceChange(nsCtx, namespaceID) {
   nsCtx.namespaceID = namespaceID
   nsCtx.moduleIDs = []
+  nsCtx.fields = []
+}
+
+// The fields of a module whose values a search matches as text.
+const TEXT_KINDS = ['String', 'Email', 'Url', 'Select']
+
+function textFields(mod) {
+  return (mod.fields || [])
+    .filter(f => TEXT_KINDS.includes(f.kind))
+    .map(f => ({ name: f.name, label: f.label || f.name }))
+}
+
+function fieldsOf(nsCtx, moduleID) {
+  const entry = (nsCtx.fields || []).find(f => String(f.moduleID) === String(moduleID))
+  return entry?.fields || []
+}
+
+function setFields(nsCtx, moduleID, names) {
+  const rest = (nsCtx.fields || []).filter(f => String(f.moduleID) !== String(moduleID))
+  nsCtx.fields = names?.length ? [...rest, { moduleID, fields: names }] : rest
 }
 
 function onModuleSelect(nsCtx, modules) {

@@ -55,16 +55,45 @@ editor:
     toolCall: Tool Call
     totalTokens: total tokens
   knowledgeBases:
-    composeContext: Compose Context
-    composeContextEmpty: No namespaces yet. Add one to get started.
+    autoRetrieve:
+      help: Before every answer, the three passages of this topic that best match the message are given to the agent, so it does not have to search first
+      label: Give the agent the best passages before it answers
+    composeContext: Records
+    composeContextEmpty: No modules yet. Add a namespace and choose the modules whose records the agent may search.
     createNew: Create new
     description: Description
-    descriptionHelp: Free-text knowledge — policies, domain context, instructions, or any information the agent should know
+    descriptionHelp: What the topic covers and when the agent should search it. The agent sees this description on every turn
     dialogCreate: Create Topic
     dialogEdit: Edit Topic
+    fields:
+      label: 'Fields of {module} that are searched'
+      none: No fields chosen, so the records of this module are not searched
+      placeholder: Choose text fields...
     handle: Handle
-    help: Each topic gives the agent its description, and the fields of the modules it names, as context on every turn. The agent does not search a topic; it is told what the topic says
+    help: The agent searches its topics' files, web pages and records for passages that answer a question, and can cite them. Records are searched as the person asking, so it finds only what they may read
     label: Topics
+    search:
+      help: Shows the passages an agent using this topic would be given for these words. Records are searched as you
+      label: Try a search
+      none: Nothing in this topic matches these words
+      placeholder: For example, how long do refunds take
+      run: Search
+    sources:
+      addPage: Add web page
+      empty: No files or web pages yet
+      kind:
+        file: File
+        url: Web page
+      label: Files and web pages
+      pagePlaceholder: https://example.com/returns
+      refresh: Read it again
+      remove: Remove from this topic
+      saveFirst: Save the topic first, then add its files and web pages here.
+      status:
+        failed: Failed
+        pending: Reading
+        ready: 'Ready · no passages | Ready · 1 passage | Ready · {count} passages'
+      upload: Upload files
     modulesPlaceholder: Select modules...
     namespacePlaceholder: Select namespace...
     placeholder: Select topics...
@@ -106,7 +135,7 @@ editor:
     instructions: Instructions
     instructionsDescription: The system prompt the agent runs on, the rules added to that prompt and the platform rules {'@'}Human adds.
     knowledgeBase: Knowledge
-    knowledgeBaseDescription: Topics whose descriptions and module fields are given to the agent as context on every turn.
+    knowledgeBaseDescription: Topics the agent searches for passages that answer a question, from their files, web pages and records, and cites.
     safety: Safety
     safetyDescription: The checks that run on what the agent does, outside its prompt.
   offer:
