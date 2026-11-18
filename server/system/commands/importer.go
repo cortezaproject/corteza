@@ -3,6 +3,8 @@ package commands
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -17,6 +19,7 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 		skipOnConflict    bool
 		panicOnConflict   bool
 		allowUnresolved   bool
+		prune             bool
 	)
 
 	cmd := &cobra.Command{
@@ -24,7 +27,9 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 		Short: "Import data from yaml sources.",
 		Long: "Import data from yaml sources in one transaction. Resources the import\n" +
 			"holds are matched to this instance's by handle or ID; references to\n" +
-			"resources neither the import nor this instance holds refuse the import.",
+			"resources neither the import nor this instance holds refuse the import.\n" +
+			"What a namespace the import updates holds beyond it is listed and kept;\n" +
+			"--prune removes it.",
 
 		Run: func(cmd *cobra.Command, args []string) {
 			// Init all of the sub services
@@ -77,7 +82,7 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 				// providers = append(providers, auxProviders...)
 			}
 
-			opt := ImportOptions{AllowUnresolved: allowUnresolved}
+			opt := ImportOptions{AllowUnresolved: allowUnresolved, Prune: prune}
 			if replaceOnConflict {
 				opt.Envoy.MergeAlg = envoyx.OnConflictReplace
 			}
@@ -88,8 +93,9 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 				opt.Envoy.MergeAlg = envoyx.OnConflictPanic
 			}
 
-			err = ImportNodes(ctx, s, dalSvc, envoySvc, providers, nodes, opt)
+			report, err := ImportNodesReport(ctx, s, dalSvc, envoySvc, providers, nodes, opt)
 			cli.HandleError(err)
+			printLeftovers(cmd.OutOrStdout(), report)
 		},
 	}
 
@@ -121,5 +127,32 @@ func Import(ctx context.Context, storeInit storeInitFnc, dalInit dalInitFnc, env
 		"import references to resources this instance does not hold as they are",
 	)
 
+	cmd.Flags().BoolVar(
+		&prune,
+		"prune",
+		false,
+		"remove what the updated namespaces hold that the import does not carry",
+	)
+
 	return cmd
+}
+
+// printLeftovers lists what the import left in, or removed from, the
+// namespaces it updated
+func printLeftovers(w io.Writer, report ImportReport) {
+	if len(report.Leftovers) == 0 {
+		return
+	}
+
+	if report.Pruned {
+		fmt.Fprintln(w, "not in the import (removed):")
+	} else {
+		fmt.Fprintln(w, "not in the import (kept):")
+	}
+	for _, l := range report.Leftovers {
+		fmt.Fprintf(w, "  %s\n", l.Label())
+	}
+	if !report.Pruned {
+		fmt.Fprintln(w, "import again with --prune to remove them")
+	}
 }

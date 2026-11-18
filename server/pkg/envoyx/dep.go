@@ -8,6 +8,9 @@ type (
 	// defined scope.
 	DepGraph struct {
 		graphs []*depSubgraph
+
+		// prepared tells the store preparers ran over the graph
+		prepared bool
 	}
 
 	// depSubgraph provides a bi-directional dependency graph

@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	composeEnvoy "github.com/crusttech/human/server/compose/envoy"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/store"
@@ -19,6 +20,18 @@ type (
 		// AllowUnresolved imports references neither the import nor this
 		// instance holds as they are
 		AllowUnresolved bool
+
+		// Prune removes what the namespaces the import updates hold beyond it
+		Prune bool
+	}
+
+	ImportReport struct {
+		// Leftovers are the resources the updated namespaces hold that the
+		// import does not carry
+		Leftovers composeEnvoy.LeftoverSet
+
+		// Pruned tells the leftovers were removed
+		Pruned bool
 	}
 )
 
@@ -27,6 +40,14 @@ type (
 // and a reference that neither the import nor the instance holds refuses the
 // import unless AllowUnresolved.
 func ImportNodes(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, providers []envoyx.Provider, nodes envoyx.NodeSet, opt ImportOptions) error {
+	_, err := ImportNodesReport(ctx, s, dl, svc, providers, nodes, opt)
+	return err
+}
+
+// ImportNodesReport imports as ImportNodes does and reports what the updated
+// namespaces hold beyond the import, removed in the same transaction with
+// Prune.
+func ImportNodesReport(ctx context.Context, s store.Storer, dl dal.FullService, svc *envoyx.Service, providers []envoyx.Provider, nodes envoyx.NodeSet, opt ImportOptions) (report ImportReport, err error) {
 	params := map[string]any{
 		"storer":          s,
 		"dal":             dl,
@@ -39,7 +60,7 @@ func ImportNodes(ctx context.Context, s store.Storer, dl dal.FullService, svc *e
 		Filter: map[string]envoyx.ResourceFilter{types.RoleResourceType: {}},
 	})
 	if err != nil {
-		return err
+		return
 	}
 	for _, r := range roles {
 		if carried(nodes, r) {
@@ -54,23 +75,39 @@ func ImportNodes(ctx context.Context, s store.Storer, dl dal.FullService, svc *e
 
 	gg, err := svc.Bake(ctx, ep, providers, nodes...)
 	if err != nil {
-		return err
+		return
 	}
 
 	if !opt.AllowUnresolved {
 		missing, err := unresolvedRefs(ctx, s, dl, svc, gg)
 		if err != nil {
-			return err
+			return report, err
 		}
 		if len(missing) > 0 {
-			return fmt.Errorf("references not found in the import or on this instance (import with --allow-unresolved to keep them as they are):\n  %s", strings.Join(missing, "\n  "))
+			return report, fmt.Errorf("references not found in the import or on this instance (import with --allow-unresolved to keep them as they are):\n  %s", strings.Join(missing, "\n  "))
 		}
 	}
 
-	return store.Tx(ctx, s, func(ctx context.Context, s store.Storer) error {
+	err = store.Tx(ctx, s, func(ctx context.Context, s store.Storer) (err error) {
 		ep.Params["storer"] = s
-		return svc.Encode(ctx, ep, gg)
+		if err = svc.Prepare(ctx, ep, gg); err != nil {
+			return
+		}
+		if report.Leftovers, err = composeEnvoy.Leftovers(ctx, s, gg, nodes); err != nil {
+			return
+		}
+		if err = svc.Encode(ctx, ep, gg); err != nil {
+			return
+		}
+		if opt.Prune && len(report.Leftovers) > 0 {
+			if err = composeEnvoy.PruneLeftovers(ctx, s, dl, report.Leftovers); err != nil {
+				return
+			}
+			report.Pruned = true
+		}
+		return
 	})
+	return
 }
 
 // carried tells whether the import holds a node for the same resource

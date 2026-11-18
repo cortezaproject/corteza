@@ -18,9 +18,14 @@ func (svc *Service) decodeStore(ctx context.Context, p DecodeParams) (nn NodeSet
 	return
 }
 
-func (svc *Service) encodeStore(ctx context.Context, dg *DepGraph, p EncodeParams) (err error) {
-	// Prepping
-	//
+// prepareStore matches the graph's nodes to what the store holds, giving a
+// matched node the stored resource's ID; it writes nothing and runs once per
+// graph
+func (svc *Service) prepareStore(ctx context.Context, dg *DepGraph, p EncodeParams) (err error) {
+	if dg.prepared {
+		return
+	}
+
 	// @note this is ok for now but if we add things like importing into
 	//       multiple instances at the same time, this won't be ok and each
 	//       encoder should get it's own thing
@@ -34,6 +39,15 @@ func (svc *Service) encodeStore(ctx context.Context, dg *DepGraph, p EncodeParam
 			}
 		}
 		shareStoredIDs(nn)
+	}
+
+	dg.prepared = true
+	return
+}
+
+func (svc *Service) encodeStore(ctx context.Context, dg *DepGraph, p EncodeParams) (err error) {
+	if err = svc.prepareStore(ctx, dg, p); err != nil {
+		return
 	}
 
 	// Encoding

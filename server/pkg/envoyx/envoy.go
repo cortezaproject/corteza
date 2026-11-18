@@ -198,6 +198,19 @@ func (svc *Service) Bake(ctx context.Context, p EncodeParams, providers []Provid
 	return
 }
 
+// Prepare matches the graph's resources to the ones the store holds without
+// writing: a matched node's resource takes the stored ID, the rest get new
+// ones. An Encode of the same graph does not match again.
+func (svc *Service) Prepare(ctx context.Context, p EncodeParams, dg *DepGraph) (err error) {
+	if err = p.validate(); err != nil {
+		return
+	}
+	if p.Type != EncodeTypeStore {
+		return fmt.Errorf("unsupported encoder type %s", p.Type)
+	}
+	return svc.prepareStore(ctx, dg, p)
+}
+
 // Encode encodes @Human resources bases on the provided encode params
 //
 // use the BuildDepGraph function to build the default dependency graph.
