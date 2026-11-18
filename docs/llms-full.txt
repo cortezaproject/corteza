@@ -808,6 +808,31 @@ from the command line. `human import` lists what the file left out and removes
 it only with `--prune`. Workflows have their own file; see
 [Moving workflows to another instance](./automation.md#moving-workflows-to-another-instance).
 
+### Exporting a whole instance
+
+To promote everything from one instance to another, for example from staging
+to production, export it in one go on the server:
+
+```sh
+human export instance -o release/
+```
+
+The folder holds:
+
+* `instance.yaml`: everything outside a project. Every namespace with its
+  modules, pages and charts, their permissions and translations, every
+  workflow with its triggers (disabled ones too), and the instance-wide
+  settings that may travel.
+* `projects/<handle>.json`: one [project package](./projects.md#packages) per
+  project, of its live version. A draft is not exported.
+* `manifest.json`: what the two hold, and the projects that were left out with
+  the reason. A project that was never published has no live version.
+
+On the target, load the file with `human import release/instance.yaml`, then
+install each package with `human projects install`, with `--into` for a project
+the target already has. Each project arrives as a draft for someone to review
+and publish.
+
 ## How people use an app
 
 An end user never sees modules or the page builder. They open the app from the
