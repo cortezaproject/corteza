@@ -674,6 +674,7 @@ func TestApplicationFlags_Flow1(t *testing.T) {
 
 func (h helper) repoMakeCustomApplication() *types.Application {
 	res := h.repoMakeApplication()
+	res.Enabled = true
 	res.Unify.Kind = service.ApplicationKindCustom
 	h.a.NoError(store.UpdateApplication(context.Background(), service.DefaultStore, res))
 	return res
@@ -989,4 +990,45 @@ func TestApplicationSourceSet_resolvesTheDeclaration(t *testing.T) {
 		Assert(jsonpath.Present(`$.response.sourceMeta.namespaceID`)).
 		Assert(jsonpath.Present(`$.response.sourceMeta.moduleIDs.Lead`)).
 		End()
+}
+
+// A disabled or deleted application's page is read only by whoever may change
+// it; someone who may merely open the app gets nothing.
+func TestApplicationSourceRead_disabledOrDeleted(t *testing.T) {
+	ctx := context.Background()
+
+	for _, tc := range []struct {
+		name  string
+		shape func(*types.Application)
+	}{
+		{"disabled", func(a *types.Application) { a.Enabled = false }},
+		{"deleted", func(a *types.Application) { now := time.Now(); a.DeletedAt = &now }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHelper(t)
+			app := h.repoMakeCustomApplication()
+			app.Source = "<p>secret page</p>"
+			tc.shape(app)
+			h.a.NoError(store.UpdateApplication(ctx, service.DefaultStore, app))
+
+			helpers.AllowMe(h, types.ApplicationRbacResource(0), "read", "access")
+			h.apiInit().
+				Get(fmt.Sprintf("/application/%d/source", app.ID)).
+				Header("Accept", "application/json").
+				Expect(t).
+				Status(http.StatusOK).
+				Assert(helpers.AssertError("application.errors.notAllowedToRead")).
+				End()
+
+			helpers.AllowMe(h, types.ApplicationRbacResource(0), "source.manage")
+			h.apiInit().
+				Get(fmt.Sprintf("/application/%d/source", app.ID)).
+				Header("Accept", "application/json").
+				Expect(t).
+				Status(http.StatusOK).
+				Assert(helpers.AssertNoErrors).
+				Assert(jsonpath.Equal(`$.response.source`, app.Source)).
+				End()
+		})
+	}
 }

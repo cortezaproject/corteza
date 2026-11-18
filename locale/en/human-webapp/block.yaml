@@ -426,6 +426,7 @@ custom:
   paramValue: Value
   noParams: No parameters — the page reads an empty object
   refused: The custom application this block shows is not available to you
+  switchedOff: The custom application this block shows is switched off, so the block shows nothing until it is switched on again
 field:
   noPermission: No permission to read field value
   selector:

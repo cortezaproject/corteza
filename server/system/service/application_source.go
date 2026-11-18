@@ -8,11 +8,14 @@ package service
 // the REST endpoint, the editor.
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/crusttech/human/server/system/types"
 )
 
 // The origin every page may load scripts from, listed or not.
@@ -275,4 +278,22 @@ func usesIdentifier(source, name string) bool {
 func isIdentifierByte(b byte) bool {
 	return b == '_' || b == '$' ||
 		(b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')
+}
+
+type applicationSourceAccess interface {
+	CanAccessApplication(context.Context, *types.Application) bool
+	CanManageSourceOnApplication(context.Context, *types.Application) bool
+}
+
+// CanReadApplicationSource is whether the caller may read app's page: whoever
+// may open the application, and for a disabled or deleted one only whoever may
+// change its page.
+func CanReadApplicationSource(ctx context.Context, ac applicationSourceAccess, app *types.Application) bool {
+	if !ac.CanAccessApplication(ctx, app) {
+		return false
+	}
+	if !app.Enabled || app.DeletedAt != nil {
+		return ac.CanManageSourceOnApplication(ctx, app)
+	}
+	return true
 }

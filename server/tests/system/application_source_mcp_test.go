@@ -127,3 +127,25 @@ func TestApplicationSourceFullscreenIsStoredAndKeptByAPatch(t *testing.T) {
 	call(map[string]any{"old_string": "hello", "new_string": "hey", "fullscreen": false})
 	require.False(t, stored())
 }
+
+func TestApplicationSourceGetToolRefusesADisabledAppToAViewer(t *testing.T) {
+	h := newHelper(t)
+	app := h.repoMakeCustomApplication()
+	app.Enabled = false
+	app.Source = "<p>secret page</p>"
+	h.a.NoError(store.UpdateApplication(h.secCtx(), service.DefaultStore, app))
+	helpers.AllowMe(h, types.ApplicationRbacResource(0), "read", "access")
+
+	tools := toolCapture{}
+	agentic.ApplicationHandler(tools)
+
+	req := mcp.CallToolRequest{}
+	req.Params.Name = "system_application_source_get"
+	req.Params.Arguments = map[string]any{"application": strconv.FormatUint(app.ID, 10)}
+
+	res, err := tools["system_application_source_get"](h.secCtx(), req)
+	if err == nil {
+		require.True(t, res.IsError, "a disabled app's page is not handed to a viewer")
+		require.NotContains(t, fmt.Sprint(res.Content), "secret page")
+	}
+}

@@ -190,15 +190,16 @@ func (ctrl *Application) Read(ctx context.Context, r *request.ApplicationRead) (
 	return ctrl.makePayload(ctx, app, err)
 }
 
-// SourceRead hands out the HTML to whoever may open the application; the
-// list and read payloads never carry it.
+// SourceRead hands out the HTML to whoever may open the application, and that
+// of a disabled or deleted one only to whoever may change it; the list and read
+// payloads never carry it.
 func (ctrl *Application) SourceRead(ctx context.Context, r *request.ApplicationSourceRead) (interface{}, error) {
 	app, err := ctrl.application.FindByID(ctx, r.ApplicationID)
 	if err != nil {
 		return nil, err
 	}
 
-	if !ctrl.ac.CanAccessApplication(ctx, app) {
+	if !service.CanReadApplicationSource(ctx, ctrl.ac, app) {
 		return nil, service.ApplicationErrNotAllowedToRead()
 	}
 

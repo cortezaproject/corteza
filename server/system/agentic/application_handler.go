@@ -346,9 +346,8 @@ func (h *applicationHandler) sourceGet(ctx context.Context, req mcp.CallToolRequ
 	}
 
 	// 'access' rather than the read that resolving already required: the source
-	// is the application as a user experiences it, so whoever may open it may
-	// read it. Same check REST makes.
-	if !sysService.DefaultAccessControl.CanAccessApplication(ctx, app) {
+	// is the application as a user experiences it. Same check REST makes.
+	if !sysService.CanReadApplicationSource(ctx, sysService.DefaultAccessControl, app) {
 		return nil, toolkit.Errf("application source read", sysService.ApplicationErrNotAllowedToRead())
 	}
 

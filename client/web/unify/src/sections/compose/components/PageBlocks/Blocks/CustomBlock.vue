@@ -104,6 +104,10 @@ async function fromApplication(id) {
     problem.value = t('block.custom.refused')
     return
   }
+  if (app.enabled === false || app.deletedAt) {
+    problem.value = t('block.custom.switchedOff')
+    return
+  }
 
   const read = await $SystemAPI.applicationSourceRead({ applicationID: id })
   if (!read.source) {
