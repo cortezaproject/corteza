@@ -40,6 +40,8 @@ component: schema.#component & {
 		"agent":                        agent
 		"ai-conversation":              ai_conversation
 		"knowledge-base":               knowledge_base
+		"knowledge-source":             knowledge_source
+		"knowledge-passage":            knowledge_passage
 		"label-definition":             label_definition
 		"chatbot":                      chatbot
 		"chatbot-session":              chatbot_session

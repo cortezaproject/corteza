@@ -799,15 +799,49 @@
   "context": {
   "namespaces": {
   "namespaceID": "uint64",
-  "moduleIDs": "KnowledgeBaseIDList"
+  "moduleIDs": "KnowledgeBaseIDList",
+  "fields": {
+  "moduleID": "uint64",
+  "fields": "string"
+}
 }
 },
+  "autoRetrieve": "bool",
   "createdAt": "time.Time",
   "updatedAt": "time.Time",
   "deletedAt": "time.Time",
   "createdBy": "uint64",
   "updatedBy": "uint64",
   "deletedBy": "uint64"
+} },
+  { "knowledge-source": {
+  "knowledgeSourceID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "knowledgeBaseID": "uint64",
+  "kind": "string",
+  "title": "string",
+  "attachmentID": "uint64",
+  "url": "string",
+  "status": "string",
+  "error": "string",
+  "passages": "int",
+  "contentHash": "string",
+  "indexedAt": "time.Time",
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedBy": "uint64"
+} },
+  { "knowledge-passage": {
+  "knowledgePassageID": "uint64",
+  "tenantID": "uint64",
+  "knowledgeBaseID": "uint64",
+  "sourceID": "uint64",
+  "ordinal": "int",
+  "ref": "string",
+  "heading": "string",
+  "text": "string"
 } },
   { "label-definition": {
   "labelDefinitionID": "uint64",

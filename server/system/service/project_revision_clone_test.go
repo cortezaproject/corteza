@@ -924,7 +924,11 @@ func TestCreateRevision_KnowledgeBasesFollowTheDraft(t *testing.T) {
 		Handle:    "handbook",
 		Title:     "Handbook",
 		Context: &types.KnowledgeBaseContext{Namespaces: []types.KnowledgeBaseNamespaceContext{
-			{NamespaceID: parentNs.ID, ModuleIDs: types.KnowledgeBaseIDList{customers.ID, invoices.ID}},
+			{
+				NamespaceID: parentNs.ID,
+				ModuleIDs:   types.KnowledgeBaseIDList{customers.ID, invoices.ID},
+				Fields:      []types.KnowledgeBaseModuleFields{{ModuleID: invoices.ID, Fields: []string{"Notes"}}},
+			},
 			{NamespaceID: otherNsID, ModuleIDs: types.KnowledgeBaseIDList{otherModID}},
 		}},
 		Labels:    map[string]labelTypes.LabelValue{"gdpr": {Val: ""}},
@@ -933,6 +937,15 @@ func TestCreateRevision_KnowledgeBasesFollowTheDraft(t *testing.T) {
 	shared := &types.KnowledgeBase{ID: nextID(), Handle: "shared-kb", Title: "Shared", CreatedAt: time.Now()}
 	require.NoError(t, store.CreateKnowledgeBase(ctx, s, owned, shared))
 	require.NoError(t, label.Create(ctx, s, owned))
+
+	file := &types.KnowledgeSource{
+		ID: nextID(), ProjectID: parent.ID, KnowledgeBaseID: owned.ID, Kind: types.KnowledgeSourceKindFile,
+		Title: "Refunds", AttachmentID: 4242, Status: types.KnowledgeSourceStatusReady, Passages: 1, CreatedAt: time.Now(),
+	}
+	require.NoError(t, store.CreateKnowledgeSource(ctx, s, file))
+	require.NoError(t, store.CreateKnowledgePassage(ctx, s, &types.KnowledgePassage{
+		ID: nextID(), KnowledgeBaseID: owned.ID, SourceID: file.ID, Ref: "Refunds", Text: "Refunds take 14 days.",
+	}))
 
 	require.NoError(t, store.CreateAgent(ctx, s, &types.Agent{
 		ID:        nextID(),
@@ -961,9 +974,25 @@ func TestCreateRevision_KnowledgeBasesFollowTheDraft(t *testing.T) {
 	require.NotEqual(t, owned.ID, cp.ID)
 	require.Equal(t, owned.Handle, cp.Handle, "the publish diff matches on kind + handle")
 	require.Equal(t, []types.KnowledgeBaseNamespaceContext{
-		{NamespaceID: rev.Config.NamespaceID, ModuleIDs: types.KnowledgeBaseIDList{draftModByHandle["kb-customers"], draftModByHandle["kb-invoices"]}},
+		{
+			NamespaceID: rev.Config.NamespaceID,
+			ModuleIDs:   types.KnowledgeBaseIDList{draftModByHandle["kb-customers"], draftModByHandle["kb-invoices"]},
+			Fields:      []types.KnowledgeBaseModuleFields{{ModuleID: draftModByHandle["kb-invoices"], Fields: []string{"Notes"}}},
+		},
 		{NamespaceID: otherNsID, ModuleIDs: types.KnowledgeBaseIDList{otherModID}},
 	}, cp.Context.Namespaces)
+
+	sources, _, err := store.SearchKnowledgeSources(ctx, s, types.KnowledgeSourceFilter{KnowledgeBaseID: []uint64{cp.ID}})
+	require.NoError(t, err)
+	require.Len(t, sources, 1, "the copy has the parent's files")
+	require.NotEqual(t, file.ID, sources[0].ID)
+	require.Equal(t, rev.ID, sources[0].ProjectID)
+	require.Equal(t, file.AttachmentID, sources[0].AttachmentID, "the copy reads the same stored file")
+	passages, _, err := store.SearchKnowledgePassages(ctx, s, types.KnowledgePassageFilter{SourceID: []uint64{sources[0].ID}})
+	require.NoError(t, err)
+	require.Len(t, passages, 1)
+	require.Equal(t, cp.ID, passages[0].KnowledgeBaseID)
+	require.Equal(t, "Refunds take 14 days.", passages[0].Text)
 
 	require.NoError(t, label.Load(ctx, s, cp))
 	require.Equal(t, map[string]labelTypes.LabelValue{"gdpr": {Val: ""}}, cp.Labels, "the copy keeps its labels")

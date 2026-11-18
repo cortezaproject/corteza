@@ -39,6 +39,8 @@ const (
 	AgentResourceType                       = "corteza::system:agent"
 	AiConversationResourceType              = "corteza::system:ai-conversation"
 	KnowledgeBaseResourceType               = "corteza::system:knowledge-base"
+	KnowledgeSourceResourceType             = "corteza::system:knowledge-source"
+	KnowledgePassageResourceType            = "corteza::system:knowledge-passage"
 	LabelDefinitionResourceType             = "corteza::system:label-definition"
 	ChatbotResourceType                     = "corteza::system:chatbot"
 	ChatbotSessionResourceType              = "corteza::system:chatbot-session"

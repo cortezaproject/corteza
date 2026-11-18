@@ -1679,6 +1679,8 @@ func (r *KnowledgeBase) GetValue(name string, pos uint) (any, error) {
 	}
 
 	switch name {
+	case "autoRetrieve", "AutoRetrieve":
+		return r.AutoRetrieve, nil
 	case "createdAt", "CreatedAt":
 		return r.CreatedAt, nil
 	case "createdBy", "CreatedBy":
@@ -1714,6 +1716,8 @@ func (r *KnowledgeBase) SetValue(name string, pos uint, value any) (err error) {
 	}
 
 	switch name {
+	case "autoRetrieve", "AutoRetrieve":
+		return cast2.Bool(value, &r.AutoRetrieve)
 	case "createdAt", "CreatedAt":
 		return cast2.Time(value, &r.CreatedAt)
 	case "createdBy", "CreatedBy":
@@ -1738,6 +1742,154 @@ func (r *KnowledgeBase) SetValue(name string, pos uint, value any) (err error) {
 		return cast2.TimePtr(value, &r.UpdatedAt)
 	case "updatedBy", "UpdatedBy":
 		return cast2.Uint64(value, &r.UpdatedBy)
+
+	}
+	return nil
+}
+
+func (r KnowledgeSource) GetID() uint64 { return r.ID }
+
+func (r *KnowledgeSource) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "attachmentID", "AttachmentID":
+		return r.AttachmentID, nil
+	case "contentHash", "ContentHash":
+		return r.ContentHash, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "error", "Error":
+		return r.Error, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "indexedAt", "IndexedAt":
+		return r.IndexedAt, nil
+	case "kind", "Kind":
+		return r.Kind, nil
+	case "knowledgeBaseID", "KnowledgeBaseID":
+		return r.KnowledgeBaseID, nil
+	case "passages", "Passages":
+		return r.Passages, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "status", "Status":
+		return r.Status, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "title", "Title":
+		return r.Title, nil
+	case "updatedAt", "UpdatedAt":
+		return r.UpdatedAt, nil
+	case "updatedBy", "UpdatedBy":
+		return r.UpdatedBy, nil
+	case "url", "URL":
+		return r.URL, nil
+
+	}
+	return nil, nil
+}
+
+func (r *KnowledgeSource) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &KnowledgeSource{}
+	}
+
+	switch name {
+	case "attachmentID", "AttachmentID":
+		return cast2.Uint64(value, &r.AttachmentID)
+	case "contentHash", "ContentHash":
+		return cast2.String(value, &r.ContentHash)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "error", "Error":
+		return cast2.String(value, &r.Error)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "indexedAt", "IndexedAt":
+		return cast2.TimePtr(value, &r.IndexedAt)
+	case "kind", "Kind":
+		return cast2.String(value, &r.Kind)
+	case "knowledgeBaseID", "KnowledgeBaseID":
+		return cast2.Uint64(value, &r.KnowledgeBaseID)
+	case "passages", "Passages":
+		return cast2.Int(value, &r.Passages)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "status", "Status":
+		return cast2.String(value, &r.Status)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "title", "Title":
+		return cast2.String(value, &r.Title)
+	case "updatedAt", "UpdatedAt":
+		return cast2.TimePtr(value, &r.UpdatedAt)
+	case "updatedBy", "UpdatedBy":
+		return cast2.Uint64(value, &r.UpdatedBy)
+	case "url", "URL":
+		return cast2.String(value, &r.URL)
+
+	}
+	return nil
+}
+
+func (r KnowledgePassage) GetID() uint64 { return r.ID }
+
+func (r *KnowledgePassage) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "heading", "Heading":
+		return r.Heading, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "knowledgeBaseID", "KnowledgeBaseID":
+		return r.KnowledgeBaseID, nil
+	case "ordinal", "Ordinal":
+		return r.Ordinal, nil
+	case "ref", "Ref":
+		return r.Ref, nil
+	case "sourceID", "SourceID":
+		return r.SourceID, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "text", "Text":
+		return r.Text, nil
+
+	}
+	return nil, nil
+}
+
+func (r *KnowledgePassage) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &KnowledgePassage{}
+	}
+
+	switch name {
+	case "heading", "Heading":
+		return cast2.String(value, &r.Heading)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "knowledgeBaseID", "KnowledgeBaseID":
+		return cast2.Uint64(value, &r.KnowledgeBaseID)
+	case "ordinal", "Ordinal":
+		return cast2.Int(value, &r.Ordinal)
+	case "ref", "Ref":
+		return cast2.String(value, &r.Ref)
+	case "sourceID", "SourceID":
+		return cast2.Uint64(value, &r.SourceID)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "text", "Text":
+		return cast2.String(value, &r.Text)
 
 	}
 	return nil

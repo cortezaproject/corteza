@@ -32,6 +32,8 @@ const (
 	AttachmentKindAvatarInitials string = "avatar-initials"
 	AttachmentKindChatbot        string = "chatbot"
 	AttachmentKindAutomation     string = "automation"
+	// AttachmentKindKnowledge is a file a knowledge base searches.
+	AttachmentKindKnowledge string = "knowledge"
 )
 
 func (a *Attachment) SetOriginalImageMeta(width, height int, animated bool) *AttachmentFileMeta {

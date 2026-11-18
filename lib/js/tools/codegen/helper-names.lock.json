@@ -454,7 +454,13 @@
       "agent safety": "agentSafety",
       "project exportPackage": "projectExportPackage",
       "project checkPackage": "projectCheckPackage",
-      "project installPackage": "projectInstallPackage"
+      "project installPackage": "projectInstallPackage",
+      "knowledgeBase sources": "knowledgeBaseSources",
+      "knowledgeBase sourceUpload": "knowledgeBaseSourceUpload",
+      "knowledgeBase sourceAddURL": "knowledgeBaseSourceAddUrl",
+      "knowledgeBase sourceRefresh": "knowledgeBaseSourceRefresh",
+      "knowledgeBase sourceDelete": "knowledgeBaseSourceDelete",
+      "knowledgeBase search": "knowledgeBaseSearch"
     },
     "compose": {
       "namespace list": "findNamespaces",

@@ -765,9 +765,53 @@ func (svc *project) cloneProjectKnowledgeBases(ctx context.Context, s store.Stor
 		c.reportDroppedRefs("knowledge-base", cp.ID, cp.Handle, dropped)
 
 		c.ids.set(resourceref.KindKnowledgeBase, src.ID, cp.ID)
+
+		if err = cloneKnowledgeSources(ctx, c.src, s, src.ID, &cp); err != nil {
+			return err
+		}
 	}
 
 	return
+}
+
+// cloneKnowledgeSources copies a knowledge base's files and pages, with their
+// passages, onto its copy. A copied file source reads the same stored file;
+// the file is deleted only once no source reads it.
+func cloneKnowledgeSources(ctx context.Context, src, s store.Storer, fromID uint64, to *types.KnowledgeBase) error {
+	sources, _, err := store.SearchKnowledgeSources(ctx, src, types.KnowledgeSourceFilter{KnowledgeBaseID: []uint64{fromID}})
+	if err != nil || len(sources) == 0 {
+		return err
+	}
+
+	ids := make([]uint64, len(sources))
+	newID := map[uint64]uint64{}
+	for i, from := range sources {
+		ids[i] = from.ID
+		cp := *from
+		cp.ID = nextID()
+		cp.KnowledgeBaseID = to.ID
+		cp.ProjectID = to.ProjectID
+		cp.TenantID = to.TenantID
+		newID[from.ID] = cp.ID
+		if err = store.CreateKnowledgeSource(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	passages, _, err := store.SearchKnowledgePassages(ctx, src, types.KnowledgePassageFilter{SourceID: ids})
+	if err != nil || len(passages) == 0 {
+		return err
+	}
+	copies := make([]*types.KnowledgePassage, len(passages))
+	for i, from := range passages {
+		cp := *from
+		cp.ID = nextID()
+		cp.KnowledgeBaseID = to.ID
+		cp.SourceID = newID[from.SourceID]
+		cp.TenantID = to.TenantID
+		copies[i] = &cp
+	}
+	return store.CreateKnowledgePassage(ctx, s, copies...)
 }
 
 // remapKnowledgeBaseContext repoints a copied knowledge base's namespaces and
@@ -797,6 +841,23 @@ func (c *projectClone) remapKnowledgeBaseContext(ctx context.Context, s store.St
 			mods = append(mods, mapped)
 		}
 		nsCtx.ModuleIDs = mods
+
+		// the fields chosen for each module follow it; a dropped module's go
+		fields := make([]types.KnowledgeBaseModuleFields, 0, len(nsCtx.Fields))
+		for _, mf := range nsCtx.Fields {
+			var (
+				mapped uint64
+				keep   bool
+			)
+			if mapped, keep, err = c.carryRef(ctx, s, resourceref.KindComposeModule, mf.ModuleID); err != nil {
+				return nil, err
+			}
+			if keep {
+				mf.ModuleID = mapped
+				fields = append(fields, mf)
+			}
+		}
+		nsCtx.Fields = fields
 	}
 
 	return dropped, nil

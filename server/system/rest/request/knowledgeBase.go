@@ -110,6 +110,11 @@ type (
 		// Compose context
 		Context types.KnowledgeBaseContext
 
+		// AutoRetrieve POST parameter
+		//
+		// Search this knowledge base for every question before the agent answers
+		AutoRetrieve bool
+
 		// Labels POST parameter
 		//
 		// Labels
@@ -149,6 +154,11 @@ type (
 		// Compose context
 		Context types.KnowledgeBaseContext
 
+		// AutoRetrieve POST parameter
+		//
+		// Search this knowledge base for every question before the agent answers
+		AutoRetrieve bool
+
 		// Labels POST parameter
 		//
 		// Labels
@@ -172,6 +182,88 @@ type (
 		//
 		// Knowledge Base ID
 		KnowledgeBaseID uint64 `json:",string"`
+	}
+
+	KnowledgeBaseSources struct {
+		// KnowledgeBaseID PATH parameter
+		//
+		// Knowledge Base ID
+		KnowledgeBaseID uint64 `json:",string"`
+	}
+
+	KnowledgeBaseSourceUpload struct {
+		// KnowledgeBaseID PATH parameter
+		//
+		// Knowledge Base ID
+		KnowledgeBaseID uint64 `json:",string"`
+
+		// Upload POST parameter
+		//
+		// The file
+		Upload *multipart.FileHeader
+
+		// Title POST parameter
+		//
+		// Title; the file name when empty
+		Title string
+	}
+
+	KnowledgeBaseSourceAddURL struct {
+		// KnowledgeBaseID PATH parameter
+		//
+		// Knowledge Base ID
+		KnowledgeBaseID uint64 `json:",string"`
+
+		// Url POST parameter
+		//
+		// The page's address
+		Url string
+
+		// Title POST parameter
+		//
+		// Title; the page's own title when empty
+		Title string
+	}
+
+	KnowledgeBaseSourceRefresh struct {
+		// KnowledgeBaseID PATH parameter
+		//
+		// Knowledge Base ID
+		KnowledgeBaseID uint64 `json:",string"`
+
+		// KnowledgeSourceID PATH parameter
+		//
+		// Knowledge Source ID
+		KnowledgeSourceID uint64 `json:",string"`
+	}
+
+	KnowledgeBaseSourceDelete struct {
+		// KnowledgeBaseID PATH parameter
+		//
+		// Knowledge Base ID
+		KnowledgeBaseID uint64 `json:",string"`
+
+		// KnowledgeSourceID PATH parameter
+		//
+		// Knowledge Source ID
+		KnowledgeSourceID uint64 `json:",string"`
+	}
+
+	KnowledgeBaseSearch struct {
+		// KnowledgeBaseID PATH parameter
+		//
+		// Knowledge Base ID
+		KnowledgeBaseID uint64 `json:",string"`
+
+		// Query GET parameter
+		//
+		// What to search for
+		Query string
+
+		// Limit GET parameter
+		//
+		// How many passages to return (default 5, at most 20)
+		Limit uint
 	}
 )
 
@@ -319,12 +411,13 @@ func NewKnowledgeBaseCreate() *KnowledgeBaseCreate {
 // Auditable returns all auditable/loggable parameters
 func (r KnowledgeBaseCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"handle":      r.Handle,
-		"projectID":   r.ProjectID,
-		"title":       r.Title,
-		"description": r.Description,
-		"context":     r.Context,
-		"labels":      r.Labels,
+		"handle":       r.Handle,
+		"projectID":    r.ProjectID,
+		"title":        r.Title,
+		"description":  r.Description,
+		"context":      r.Context,
+		"autoRetrieve": r.AutoRetrieve,
+		"labels":       r.Labels,
 	}
 }
 
@@ -351,6 +444,11 @@ func (r KnowledgeBaseCreate) GetDescription() string {
 // Auditable returns all auditable/loggable parameters
 func (r KnowledgeBaseCreate) GetContext() types.KnowledgeBaseContext {
 	return r.Context
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseCreate) GetAutoRetrieve() bool {
+	return r.AutoRetrieve
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -419,6 +517,13 @@ func (r *KnowledgeBaseCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["autoRetrieve"]; ok && len(val) > 0 {
+				r.AutoRetrieve, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["labels[]"]; ok {
 				r.Labels, err = label.ParseStrings(val)
 				if err != nil {
@@ -475,6 +580,13 @@ func (r *KnowledgeBaseCreate) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["context"]; ok {
 			r.Context, err = types.ParseKnowledgeBaseContext(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["autoRetrieve"]; ok && len(val) > 0 {
+			r.AutoRetrieve, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}
@@ -544,6 +656,7 @@ func (r KnowledgeBaseUpdate) Auditable() map[string]interface{} {
 		"title":           r.Title,
 		"description":     r.Description,
 		"context":         r.Context,
+		"autoRetrieve":    r.AutoRetrieve,
 		"labels":          r.Labels,
 		"updatedAt":       r.UpdatedAt,
 	}
@@ -572,6 +685,11 @@ func (r KnowledgeBaseUpdate) GetDescription() string {
 // Auditable returns all auditable/loggable parameters
 func (r KnowledgeBaseUpdate) GetContext() types.KnowledgeBaseContext {
 	return r.Context
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseUpdate) GetAutoRetrieve() bool {
+	return r.AutoRetrieve
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -638,6 +756,13 @@ func (r *KnowledgeBaseUpdate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["autoRetrieve"]; ok && len(val) > 0 {
+				r.AutoRetrieve, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["labels[]"]; ok {
 				r.Labels, err = label.ParseStrings(val)
 				if err != nil {
@@ -694,6 +819,13 @@ func (r *KnowledgeBaseUpdate) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["context"]; ok {
 			r.Context, err = types.ParseKnowledgeBaseContext(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["autoRetrieve"]; ok && len(val) > 0 {
+			r.AutoRetrieve, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}
@@ -788,6 +920,398 @@ func (r KnowledgeBaseUndelete) GetKnowledgeBaseID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *KnowledgeBaseUndelete) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "knowledgeBaseID")
+		r.KnowledgeBaseID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewKnowledgeBaseSources request
+func NewKnowledgeBaseSources() *KnowledgeBaseSources {
+	return &KnowledgeBaseSources{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSources) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"knowledgeBaseID": r.KnowledgeBaseID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSources) GetKnowledgeBaseID() uint64 {
+	return r.KnowledgeBaseID
+}
+
+// Fill processes request and fills internal variables
+func (r *KnowledgeBaseSources) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "knowledgeBaseID")
+		r.KnowledgeBaseID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewKnowledgeBaseSourceUpload request
+func NewKnowledgeBaseSourceUpload() *KnowledgeBaseSourceUpload {
+	return &KnowledgeBaseSourceUpload{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceUpload) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"knowledgeBaseID": r.KnowledgeBaseID,
+		"upload":          r.Upload,
+		"title":           r.Title,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceUpload) GetKnowledgeBaseID() uint64 {
+	return r.KnowledgeBaseID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceUpload) GetUpload() *multipart.FileHeader {
+	return r.Upload
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceUpload) GetTitle() string {
+	return r.Title
+}
+
+// Fill processes request and fills internal variables
+func (r *KnowledgeBaseSourceUpload) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			// Ignoring upload as its handled in the POST params section
+
+			if val, ok := req.MultipartForm.Value["title"]; ok && len(val) > 0 {
+				r.Title, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if _, r.Upload, err = req.FormFile("upload"); err != nil {
+			return fmt.Errorf("error processing uploaded file: %w", err)
+		}
+
+		if val, ok := req.Form["title"]; ok && len(val) > 0 {
+			r.Title, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "knowledgeBaseID")
+		r.KnowledgeBaseID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewKnowledgeBaseSourceAddURL request
+func NewKnowledgeBaseSourceAddURL() *KnowledgeBaseSourceAddURL {
+	return &KnowledgeBaseSourceAddURL{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceAddURL) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"knowledgeBaseID": r.KnowledgeBaseID,
+		"url":             r.Url,
+		"title":           r.Title,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceAddURL) GetKnowledgeBaseID() uint64 {
+	return r.KnowledgeBaseID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceAddURL) GetUrl() string {
+	return r.Url
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceAddURL) GetTitle() string {
+	return r.Title
+}
+
+// Fill processes request and fills internal variables
+func (r *KnowledgeBaseSourceAddURL) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["url"]; ok && len(val) > 0 {
+				r.Url, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["title"]; ok && len(val) > 0 {
+				r.Title, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["url"]; ok && len(val) > 0 {
+			r.Url, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["title"]; ok && len(val) > 0 {
+			r.Title, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "knowledgeBaseID")
+		r.KnowledgeBaseID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewKnowledgeBaseSourceRefresh request
+func NewKnowledgeBaseSourceRefresh() *KnowledgeBaseSourceRefresh {
+	return &KnowledgeBaseSourceRefresh{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceRefresh) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"knowledgeBaseID":   r.KnowledgeBaseID,
+		"knowledgeSourceID": r.KnowledgeSourceID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceRefresh) GetKnowledgeBaseID() uint64 {
+	return r.KnowledgeBaseID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceRefresh) GetKnowledgeSourceID() uint64 {
+	return r.KnowledgeSourceID
+}
+
+// Fill processes request and fills internal variables
+func (r *KnowledgeBaseSourceRefresh) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "knowledgeBaseID")
+		r.KnowledgeBaseID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "knowledgeSourceID")
+		r.KnowledgeSourceID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewKnowledgeBaseSourceDelete request
+func NewKnowledgeBaseSourceDelete() *KnowledgeBaseSourceDelete {
+	return &KnowledgeBaseSourceDelete{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceDelete) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"knowledgeBaseID":   r.KnowledgeBaseID,
+		"knowledgeSourceID": r.KnowledgeSourceID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceDelete) GetKnowledgeBaseID() uint64 {
+	return r.KnowledgeBaseID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSourceDelete) GetKnowledgeSourceID() uint64 {
+	return r.KnowledgeSourceID
+}
+
+// Fill processes request and fills internal variables
+func (r *KnowledgeBaseSourceDelete) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "knowledgeBaseID")
+		r.KnowledgeBaseID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "knowledgeSourceID")
+		r.KnowledgeSourceID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewKnowledgeBaseSearch request
+func NewKnowledgeBaseSearch() *KnowledgeBaseSearch {
+	return &KnowledgeBaseSearch{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSearch) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"knowledgeBaseID": r.KnowledgeBaseID,
+		"query":           r.Query,
+		"limit":           r.Limit,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSearch) GetKnowledgeBaseID() uint64 {
+	return r.KnowledgeBaseID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSearch) GetQuery() string {
+	return r.Query
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseSearch) GetLimit() uint {
+	return r.Limit
+}
+
+// Fill processes request and fills internal variables
+func (r *KnowledgeBaseSearch) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["query"]; ok && len(val) > 0 {
+			r.Query, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["limit"]; ok && len(val) > 0 {
+			r.Limit, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	{
 		var val string

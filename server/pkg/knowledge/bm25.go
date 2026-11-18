@@ -38,7 +38,10 @@ type (
 
 	// Hit is one passage a query matched, best first.
 	Hit struct {
-		ID    uint64
+		ID uint64
+		// Extra marks a hit on a text passed to SearchWith; ID is then its
+		// position in that list.
+		Extra bool
 		Score float64
 	}
 )
@@ -78,28 +81,71 @@ func (ix *Index) Len() int { return len(ix.docs) }
 // best first; passages that score the same keep the order they were indexed
 // in.
 func (ix *Index) Search(query string, limit int) []Hit {
-	if ix == nil || len(ix.docs) == 0 || limit <= 0 {
+	return ix.SearchWith(query, limit, nil)
+}
+
+// SearchWith ranks the index's passages together with extra texts that are
+// not indexed, such as records found for this one query, as if both were one
+// collection. A hit on an extra text has Extra set and its position in extra
+// as ID.
+func (ix *Index) SearchWith(query string, limit int, extra []string) []Hit {
+	if ix == nil {
+		ix = &Index{}
+	}
+	if limit <= 0 || len(ix.docs)+len(extra) == 0 {
 		return nil
 	}
 
-	n := float64(len(ix.docs))
-	scores := map[int]float64{}
-	seen := map[string]bool{}
+	type extraDoc struct {
+		freq   map[string]int
+		length int
+	}
+	var (
+		extras   = make([]extraDoc, len(extra))
+		extraDF  = map[string]int{}
+		totalLen = ix.avgLen * float64(len(ix.docs))
+	)
+	for i, text := range extra {
+		terms := Terms(text)
+		freq := map[string]int{}
+		for _, t := range terms {
+			freq[t]++
+		}
+		for t := range freq {
+			extraDF[t]++
+		}
+		extras[i] = extraDoc{freq: freq, length: len(terms)}
+		totalLen += float64(len(terms))
+	}
+
+	var (
+		n      = float64(len(ix.docs) + len(extra))
+		avgLen = totalLen / n
+		score  = func(f, length float64, idf float64) float64 {
+			lengthNorm := 1 - bm25B + bm25B*length/avgLen
+			return idf * f * (bm25K1 + 1) / (f + bm25K1*lengthNorm)
+		}
+		scores = map[int]float64{} // index docs at 0.., extra texts at len(ix.docs)..
+		seen   = map[string]bool{}
+	)
 	for _, t := range Terms(query) {
 		if seen[t] {
 			continue
 		}
 		seen[t] = true
 
-		df := float64(ix.df[t])
+		df := float64(ix.df[t] + extraDF[t])
 		if df == 0 {
 			continue
 		}
 		idf := math.Log(1 + (n-df+0.5)/(df+0.5))
 		for _, p := range ix.postings[t] {
-			f := float64(p.freq)
-			lengthNorm := 1 - bm25B + bm25B*float64(ix.docs[p.doc].length)/ix.avgLen
-			scores[p.doc] += idf * f * (bm25K1 + 1) / (f + bm25K1*lengthNorm)
+			scores[p.doc] += score(float64(p.freq), float64(ix.docs[p.doc].length), idf)
+		}
+		for i, e := range extras {
+			if f := e.freq[t]; f > 0 {
+				scores[len(ix.docs)+i] += score(float64(f), float64(e.length), idf)
+			}
 		}
 	}
 
@@ -119,7 +165,11 @@ func (ix *Index) Search(query string, limit int) []Hit {
 
 	out := make([]Hit, len(hits))
 	for i, d := range hits {
-		out[i] = Hit{ID: ix.docs[d].id, Score: scores[d]}
+		if d < len(ix.docs) {
+			out[i] = Hit{ID: ix.docs[d].id, Score: scores[d]}
+			continue
+		}
+		out[i] = Hit{ID: uint64(d - len(ix.docs)), Extra: true, Score: scores[d]}
 	}
 	return out
 }
@@ -154,6 +204,39 @@ func singular(t string) string {
 		return t[:n-1]
 	}
 	return t
+}
+
+// QueryWords are a query's words as a database text match takes them:
+// lower-case letters and digits, plurals folded, common English words left
+// out, accents kept (a stored "café" does not contain "cafe"). Each appears
+// once.
+func QueryWords(query string) []string {
+	var (
+		out  []string
+		seen = map[string]bool{}
+		b    strings.Builder
+	)
+	flush := func() {
+		w := b.String()
+		b.Reset()
+		if w == "" || stopwords[w] {
+			return
+		}
+		w = singular(w)
+		if !seen[w] {
+			seen[w] = true
+			out = append(out, w)
+		}
+	}
+	for _, r := range query {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(unicode.ToLower(r))
+			continue
+		}
+		flush()
+	}
+	flush()
+	return out
 }
 
 // Terms splits text into the terms the index matches on: lower-case words

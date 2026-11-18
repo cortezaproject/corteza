@@ -151,6 +151,7 @@ var (
 	DefaultAgent                     *agent
 	DefaultAiConversation            *aiConversation
 	DefaultKnowledgeBase             *knowledgeBase
+	DefaultKnowledge                 *knowledgeService
 	DefaultLabelDefinition           *labelDefinition
 	DefaultChatbot                   *chatbot
 	DefaultChatbotSession            *chatbotSession
@@ -351,6 +352,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultAgent = Agent()
 	DefaultAiConversation = AiConversation()
 	DefaultKnowledgeBase = KnowledgeBase()
+	DefaultKnowledge = Knowledge(DefaultStore, DefaultAccessControl, DefaultAttachment)
 	DefaultLabelDefinition = LabelDefinition()
 	DefaultChatbot = Chatbot()
 	DefaultChatbotSession = ChatbotSession()

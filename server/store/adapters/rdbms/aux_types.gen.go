@@ -769,19 +769,53 @@ type (
 
 	// auxKnowledgeBase is an auxiliary structure used for transporting to/from RDBMS store
 	auxKnowledgeBase struct {
-		ID          uint64                           `db:"id"`
-		TenantID    uint64                           `db:"tenant_id"`
-		ProjectID   uint64                           `db:"project_id"`
-		Handle      string                           `db:"handle"`
-		Title       string                           `db:"title"`
-		Description string                           `db:"description"`
-		Context     *systemType.KnowledgeBaseContext `db:"context"`
-		CreatedAt   time.Time                        `db:"created_at"`
-		UpdatedAt   *time.Time                       `db:"updated_at"`
-		DeletedAt   *time.Time                       `db:"deleted_at"`
-		CreatedBy   uint64                           `db:"created_by"`
-		UpdatedBy   uint64                           `db:"updated_by"`
-		DeletedBy   uint64                           `db:"deleted_by"`
+		ID           uint64                           `db:"id"`
+		TenantID     uint64                           `db:"tenant_id"`
+		ProjectID    uint64                           `db:"project_id"`
+		Handle       string                           `db:"handle"`
+		Title        string                           `db:"title"`
+		Description  string                           `db:"description"`
+		Context      *systemType.KnowledgeBaseContext `db:"context"`
+		AutoRetrieve bool                             `db:"auto_retrieve"`
+		CreatedAt    time.Time                        `db:"created_at"`
+		UpdatedAt    *time.Time                       `db:"updated_at"`
+		DeletedAt    *time.Time                       `db:"deleted_at"`
+		CreatedBy    uint64                           `db:"created_by"`
+		UpdatedBy    uint64                           `db:"updated_by"`
+		DeletedBy    uint64                           `db:"deleted_by"`
+	}
+
+	// auxKnowledgePassage is an auxiliary structure used for transporting to/from RDBMS store
+	auxKnowledgePassage struct {
+		ID              uint64 `db:"id"`
+		TenantID        uint64 `db:"tenant_id"`
+		KnowledgeBaseID uint64 `db:"knowledge_base_id"`
+		SourceID        uint64 `db:"source_id"`
+		Ordinal         int    `db:"ordinal"`
+		Ref             string `db:"ref"`
+		Heading         string `db:"heading"`
+		Text            string `db:"text"`
+	}
+
+	// auxKnowledgeSource is an auxiliary structure used for transporting to/from RDBMS store
+	auxKnowledgeSource struct {
+		ID              uint64     `db:"id"`
+		TenantID        uint64     `db:"tenant_id"`
+		ProjectID       uint64     `db:"project_id"`
+		KnowledgeBaseID uint64     `db:"knowledge_base_id"`
+		Kind            string     `db:"kind"`
+		Title           string     `db:"title"`
+		AttachmentID    uint64     `db:"attachment_id"`
+		URL             string     `db:"url"`
+		Status          string     `db:"status"`
+		Error           string     `db:"error"`
+		Passages        int        `db:"passages"`
+		ContentHash     string     `db:"content_hash"`
+		IndexedAt       *time.Time `db:"indexed_at"`
+		CreatedAt       time.Time  `db:"created_at"`
+		UpdatedAt       *time.Time `db:"updated_at"`
+		CreatedBy       uint64     `db:"created_by"`
+		UpdatedBy       uint64     `db:"updated_by"`
 	}
 
 	// auxLabel is an auxiliary structure used for transporting to/from RDBMS store
@@ -4221,6 +4255,7 @@ func (aux *auxKnowledgeBase) encode(res *systemType.KnowledgeBase) (_ error) {
 	aux.Title = res.Title
 	aux.Description = res.Description
 	aux.Context = res.Context
+	aux.AutoRetrieve = res.AutoRetrieve
 	aux.CreatedAt = res.CreatedAt
 	aux.UpdatedAt = res.UpdatedAt
 	aux.DeletedAt = res.DeletedAt
@@ -4242,6 +4277,7 @@ func (aux auxKnowledgeBase) decode() (res *systemType.KnowledgeBase, _ error) {
 	res.Title = aux.Title
 	res.Description = aux.Description
 	res.Context = aux.Context
+	res.AutoRetrieve = aux.AutoRetrieve
 	res.CreatedAt = aux.CreatedAt
 	res.UpdatedAt = aux.UpdatedAt
 	res.DeletedAt = aux.DeletedAt
@@ -4263,12 +4299,134 @@ func (aux *auxKnowledgeBase) scan(row scanner) error {
 		&aux.Title,
 		&aux.Description,
 		&aux.Context,
+		&aux.AutoRetrieve,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,
 		&aux.DeletedAt,
 		&aux.CreatedBy,
 		&aux.UpdatedBy,
 		&aux.DeletedBy,
+	)
+}
+
+// encodes KnowledgePassage to auxKnowledgePassage
+//
+// This function is auto-generated
+func (aux *auxKnowledgePassage) encode(res *systemType.KnowledgePassage) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.KnowledgeBaseID = res.KnowledgeBaseID
+	aux.SourceID = res.SourceID
+	aux.Ordinal = res.Ordinal
+	aux.Ref = res.Ref
+	aux.Heading = res.Heading
+	aux.Text = res.Text
+	return
+}
+
+// decodes KnowledgePassage from auxKnowledgePassage
+//
+// This function is auto-generated
+func (aux auxKnowledgePassage) decode() (res *systemType.KnowledgePassage, _ error) {
+	res = new(systemType.KnowledgePassage)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.KnowledgeBaseID = aux.KnowledgeBaseID
+	res.SourceID = aux.SourceID
+	res.Ordinal = aux.Ordinal
+	res.Ref = aux.Ref
+	res.Heading = aux.Heading
+	res.Text = aux.Text
+	return
+}
+
+// scans row and fills auxKnowledgePassage fields
+//
+// This function is auto-generated
+func (aux *auxKnowledgePassage) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.KnowledgeBaseID,
+		&aux.SourceID,
+		&aux.Ordinal,
+		&aux.Ref,
+		&aux.Heading,
+		&aux.Text,
+	)
+}
+
+// encodes KnowledgeSource to auxKnowledgeSource
+//
+// This function is auto-generated
+func (aux *auxKnowledgeSource) encode(res *systemType.KnowledgeSource) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.KnowledgeBaseID = res.KnowledgeBaseID
+	aux.Kind = res.Kind
+	aux.Title = res.Title
+	aux.AttachmentID = res.AttachmentID
+	aux.URL = res.URL
+	aux.Status = res.Status
+	aux.Error = res.Error
+	aux.Passages = res.Passages
+	aux.ContentHash = res.ContentHash
+	aux.IndexedAt = res.IndexedAt
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	return
+}
+
+// decodes KnowledgeSource from auxKnowledgeSource
+//
+// This function is auto-generated
+func (aux auxKnowledgeSource) decode() (res *systemType.KnowledgeSource, _ error) {
+	res = new(systemType.KnowledgeSource)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.KnowledgeBaseID = aux.KnowledgeBaseID
+	res.Kind = aux.Kind
+	res.Title = aux.Title
+	res.AttachmentID = aux.AttachmentID
+	res.URL = aux.URL
+	res.Status = aux.Status
+	res.Error = aux.Error
+	res.Passages = aux.Passages
+	res.ContentHash = aux.ContentHash
+	res.IndexedAt = aux.IndexedAt
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	return
+}
+
+// scans row and fills auxKnowledgeSource fields
+//
+// This function is auto-generated
+func (aux *auxKnowledgeSource) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.KnowledgeBaseID,
+		&aux.Kind,
+		&aux.Title,
+		&aux.AttachmentID,
+		&aux.URL,
+		&aux.Status,
+		&aux.Error,
+		&aux.Passages,
+		&aux.ContentHash,
+		&aux.IndexedAt,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
 	)
 }
 

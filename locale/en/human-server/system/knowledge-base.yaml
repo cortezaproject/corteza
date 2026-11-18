@@ -1,11 +1,17 @@
 errors:
+  fetchFailed: The page couldn't be fetched. Check that the address opens in a browser and doesn't need a sign-in.
+  fileTooLarge: This file is too large. Files of up to 20 MB can be added.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   invalidHandle: This handle isn't valid. A handle has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
   invalidID: The knowledge base ID is missing or isn't valid.
+  invalidURL: This isn't a web page address. Enter a full address that starts with https:// or http://.
+  noText: No text was found. A scanned PDF holds pictures of pages rather than text; add a version with selectable text.
   notAllowedToCreate: You don't have permission to create knowledge bases.
   notAllowedToDelete: You don't have permission to delete this knowledge base.
   notAllowedToRead: You don't have permission to view this knowledge base.
   notAllowedToSearch: You don't have permission to search or list knowledge bases.
   notAllowedToUpdate: You don't have permission to change this knowledge base.
   notFound: This knowledge base doesn't exist or has been deleted.
+  sourceNotFound: This file or page isn't part of the knowledge base, or has been removed.
   staleData: Someone else changed this knowledge base after you opened it. Refresh to see the latest version.
+  unsupportedFile: This kind of file can't be read. Add a text, Markdown, CSV, HTML, Word (.docx) or PDF file.

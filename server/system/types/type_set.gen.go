@@ -39,6 +39,8 @@ type (
 	AgentSet                       []*Agent
 	AiConversationSet              []*AiConversation
 	KnowledgeBaseSet               []*KnowledgeBase
+	KnowledgeSourceSet             []*KnowledgeSource
+	KnowledgePassageSet            []*KnowledgePassage
 	LabelDefinitionSet             []*LabelDefinition
 	ChatbotSet                     []*Chatbot
 	ChatbotSessionSet              []*ChatbotSession
@@ -1377,6 +1379,94 @@ func (set KnowledgeBaseSet) FindByID(ID uint64) *KnowledgeBase {
 }
 
 func (set KnowledgeBaseSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set KnowledgeSourceSet) Walk(w func(*KnowledgeSource) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set KnowledgeSourceSet) Filter(f func(*KnowledgeSource) (bool, error)) (out KnowledgeSourceSet, err error) {
+	var ok bool
+	out = KnowledgeSourceSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set KnowledgeSourceSet) FindByID(ID uint64) *KnowledgeSource {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set KnowledgeSourceSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set KnowledgePassageSet) Walk(w func(*KnowledgePassage) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set KnowledgePassageSet) Filter(f func(*KnowledgePassage) (bool, error)) (out KnowledgePassageSet, err error) {
+	var ok bool
+	out = KnowledgePassageSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set KnowledgePassageSet) FindByID(ID uint64) *KnowledgePassage {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set KnowledgePassageSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

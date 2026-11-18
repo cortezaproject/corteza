@@ -5144,6 +5144,9 @@ paths:
                         schema:
                             type: object
                             properties:
+                                autoRetrieve:
+                                    type: boolean
+                                    description: Search this knowledge base for every question before the agent answers
                                 context:
                                     type: object
                                     description: Compose context
@@ -5307,6 +5310,9 @@ paths:
                         schema:
                             type: object
                             properties:
+                                autoRetrieve:
+                                    type: boolean
+                                    description: Search this knowledge base for every question before the agent answers
                                 context:
                                     type: object
                                     description: Compose context
@@ -5326,6 +5332,197 @@ paths:
                                     type: string
                                     format: date-time
                                     description: Last update (used for stale data check)
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/knowledge-bases/{knowledgeBaseID}/search:
+        get:
+            operationId: knowledgeBase.search
+            summary: Search a knowledge base the way its agents do
+            tags:
+                - Knowledge Bases
+            parameters:
+                - name: knowledgeBaseID
+                  in: path
+                  required: true
+                  description: Knowledge Base ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: true
+                  description: What to search for
+                  schema:
+                    type: string
+                - name: limit
+                  in: query
+                  required: false
+                  description: How many passages to return (default 5, at most 20)
+                  schema:
+                    type: integer
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/knowledge-bases/{knowledgeBaseID}/sources:
+        get:
+            operationId: knowledgeBase.sources
+            summary: List the files and web pages a knowledge base searches
+            tags:
+                - Knowledge Bases
+            parameters:
+                - name: knowledgeBaseID
+                  in: path
+                  required: true
+                  description: Knowledge Base ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/knowledge-bases/{knowledgeBaseID}/sources/{knowledgeSourceID}:
+        delete:
+            operationId: knowledgeBase.sourceDelete
+            summary: Remove a file or web page from a knowledge base
+            tags:
+                - Knowledge Bases
+            parameters:
+                - name: knowledgeBaseID
+                  in: path
+                  required: true
+                  description: Knowledge Base ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: knowledgeSourceID
+                  in: path
+                  required: true
+                  description: Knowledge Source ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/knowledge-bases/{knowledgeBaseID}/sources/{knowledgeSourceID}/refresh:
+        post:
+            operationId: knowledgeBase.sourceRefresh
+            summary: Read a knowledge source again
+            tags:
+                - Knowledge Bases
+            parameters:
+                - name: knowledgeBaseID
+                  in: path
+                  required: true
+                  description: Knowledge Base ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: knowledgeSourceID
+                  in: path
+                  required: true
+                  description: Knowledge Source ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/knowledge-bases/{knowledgeBaseID}/sources/file:
+        post:
+            operationId: knowledgeBase.sourceUpload
+            summary: Add a file to a knowledge base
+            tags:
+                - Knowledge Bases
+            parameters:
+                - name: knowledgeBaseID
+                  in: path
+                  required: true
+                  description: Knowledge Base ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            properties:
+                                title:
+                                    type: string
+                                    description: Title; the file name when empty
+                                upload:
+                                    type: string
+                                    format: binary
+                                    description: The file
+                            required:
+                                - upload
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/knowledge-bases/{knowledgeBaseID}/sources/url:
+        post:
+            operationId: knowledgeBase.sourceAddURL
+            summary: Add a web page to a knowledge base
+            tags:
+                - Knowledge Bases
+            parameters:
+                - name: knowledgeBaseID
+                  in: path
+                  required: true
+                  description: Knowledge Base ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                title:
+                                    type: string
+                                    description: Title; the page's own title when empty
+                                url:
+                                    type: string
+                                    description: The page's address
+                            required:
+                                - url
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

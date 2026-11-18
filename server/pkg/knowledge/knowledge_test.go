@@ -320,3 +320,46 @@ func TestIndexSearch(t *testing.T) {
 		t.Errorf("nil index = %v", hits)
 	}
 }
+
+func TestIndexSearchWith(t *testing.T) {
+	ix := NewIndex([]uint64{10, 11}, []string{
+		"Refunds are paid within 14 days.",
+		"Our warehouse is open Monday to Friday.",
+	})
+	extra := []string{
+		"Notes: refund approved for the broken kettle",
+		"Notes: delivered",
+	}
+
+	hits := ix.SearchWith("kettle refund", 5, extra)
+	if len(hits) != 2 {
+		t.Fatalf("hits = %+v, want the record and the passage", hits)
+	}
+	if !hits[0].Extra || hits[0].ID != 0 {
+		t.Errorf("first = %+v, want extra text 0 (it holds both words)", hits[0])
+	}
+	if hits[1].Extra || hits[1].ID != 10 {
+		t.Errorf("second = %+v, want passage 10", hits[1])
+	}
+
+	// a term only an extra text holds still counts toward its rarity
+	if hits := ix.SearchWith("kettle", 5, extra); len(hits) != 1 || !hits[0].Extra {
+		t.Errorf("kettle = %+v, want only the extra text", hits)
+	}
+	if hits := (*Index)(nil).SearchWith("kettle", 5, extra); len(hits) != 1 || !hits[0].Extra {
+		t.Errorf("nil index with extras = %+v", hits)
+	}
+	if hits := ix.SearchWith("monday", 5, nil); len(hits) != 1 || hits[0].ID != 11 {
+		t.Errorf("no extras = %+v, want passage 11", hits)
+	}
+}
+
+func TestQueryWords(t *testing.T) {
+	got := strings.Join(QueryWords("How long do the Refunds take? refund, Café 14-day"), " ")
+	if want := "long refund take café 14 day"; got != want {
+		t.Errorf("QueryWords = %q, want %q", got, want)
+	}
+	if got := QueryWords("the and of"); got != nil {
+		t.Errorf("stopwords alone = %v", got)
+	}
+}

@@ -87,6 +87,8 @@ type (
 		FederationSharedModules
 		Flags
 		KnowledgeBases
+		KnowledgePassages
+		KnowledgeSources
 		Labels
 		LabelDefinitions
 		LlmProviders
@@ -702,6 +704,30 @@ type (
 		TruncateKnowledgeBases(ctx context.Context) error
 		LookupKnowledgeBaseByID(ctx context.Context, id uint64) (*systemType.KnowledgeBase, error)
 		LookupKnowledgeBaseByProjectIDHandle(ctx context.Context, projectID uint64, handle string) (*systemType.KnowledgeBase, error)
+	}
+
+	KnowledgePassages interface {
+		SearchKnowledgePassages(ctx context.Context, f systemType.KnowledgePassageFilter) (systemType.KnowledgePassageSet, systemType.KnowledgePassageFilter, error)
+		CreateKnowledgePassage(ctx context.Context, rr ...*systemType.KnowledgePassage) error
+		UpdateKnowledgePassage(ctx context.Context, rr ...*systemType.KnowledgePassage) error
+		UpsertKnowledgePassage(ctx context.Context, rr ...*systemType.KnowledgePassage) error
+		DeleteKnowledgePassage(ctx context.Context, rr ...*systemType.KnowledgePassage) error
+
+		DeleteKnowledgePassageByID(ctx context.Context, id uint64) error
+		TruncateKnowledgePassages(ctx context.Context) error
+		LookupKnowledgePassageByID(ctx context.Context, id uint64) (*systemType.KnowledgePassage, error)
+	}
+
+	KnowledgeSources interface {
+		SearchKnowledgeSources(ctx context.Context, f systemType.KnowledgeSourceFilter) (systemType.KnowledgeSourceSet, systemType.KnowledgeSourceFilter, error)
+		CreateKnowledgeSource(ctx context.Context, rr ...*systemType.KnowledgeSource) error
+		UpdateKnowledgeSource(ctx context.Context, rr ...*systemType.KnowledgeSource) error
+		UpsertKnowledgeSource(ctx context.Context, rr ...*systemType.KnowledgeSource) error
+		DeleteKnowledgeSource(ctx context.Context, rr ...*systemType.KnowledgeSource) error
+
+		DeleteKnowledgeSourceByID(ctx context.Context, id uint64) error
+		TruncateKnowledgeSources(ctx context.Context) error
+		LookupKnowledgeSourceByID(ctx context.Context, id uint64) (*systemType.KnowledgeSource, error)
 	}
 
 	Labels interface {
@@ -4148,6 +4174,118 @@ func LookupKnowledgeBaseByID(ctx context.Context, s KnowledgeBases, id uint64) (
 // This function is auto-generated
 func LookupKnowledgeBaseByProjectIDHandle(ctx context.Context, s KnowledgeBases, projectID uint64, handle string) (*systemType.KnowledgeBase, error) {
 	return s.LookupKnowledgeBaseByProjectIDHandle(ctx, projectID, handle)
+}
+
+// SearchKnowledgePassages returns all matching KnowledgePassages from store
+//
+// This function is auto-generated
+func SearchKnowledgePassages(ctx context.Context, s KnowledgePassages, f systemType.KnowledgePassageFilter) (systemType.KnowledgePassageSet, systemType.KnowledgePassageFilter, error) {
+	return s.SearchKnowledgePassages(ctx, f)
+}
+
+// CreateKnowledgePassage creates one or more KnowledgePassages in store
+//
+// This function is auto-generated
+func CreateKnowledgePassage(ctx context.Context, s KnowledgePassages, rr ...*systemType.KnowledgePassage) error {
+	return s.CreateKnowledgePassage(ctx, rr...)
+}
+
+// UpdateKnowledgePassage updates one or more (existing) KnowledgePassages in store
+//
+// This function is auto-generated
+func UpdateKnowledgePassage(ctx context.Context, s KnowledgePassages, rr ...*systemType.KnowledgePassage) error {
+	return s.UpdateKnowledgePassage(ctx, rr...)
+}
+
+// UpsertKnowledgePassage creates new or updates existing one or more KnowledgePassages in store
+//
+// This function is auto-generated
+func UpsertKnowledgePassage(ctx context.Context, s KnowledgePassages, rr ...*systemType.KnowledgePassage) error {
+	return s.UpsertKnowledgePassage(ctx, rr...)
+}
+
+// DeleteKnowledgePassage deletes one or more KnowledgePassages from store
+//
+// This function is auto-generated
+func DeleteKnowledgePassage(ctx context.Context, s KnowledgePassages, rr ...*systemType.KnowledgePassage) error {
+	return s.DeleteKnowledgePassage(ctx, rr...)
+}
+
+// DeleteKnowledgePassageByID deletes one or more KnowledgePassages from store
+//
+// This function is auto-generated
+func DeleteKnowledgePassageByID(ctx context.Context, s KnowledgePassages, id uint64) error {
+	return s.DeleteKnowledgePassageByID(ctx, id)
+}
+
+// TruncateKnowledgePassages Deletes all KnowledgePassages from store
+//
+// This function is auto-generated
+func TruncateKnowledgePassages(ctx context.Context, s KnowledgePassages) error {
+	return s.TruncateKnowledgePassages(ctx)
+}
+
+// LookupKnowledgePassageByID searches for a knowledge passage by ID
+//
+// This function is auto-generated
+func LookupKnowledgePassageByID(ctx context.Context, s KnowledgePassages, id uint64) (*systemType.KnowledgePassage, error) {
+	return s.LookupKnowledgePassageByID(ctx, id)
+}
+
+// SearchKnowledgeSources returns all matching KnowledgeSources from store
+//
+// This function is auto-generated
+func SearchKnowledgeSources(ctx context.Context, s KnowledgeSources, f systemType.KnowledgeSourceFilter) (systemType.KnowledgeSourceSet, systemType.KnowledgeSourceFilter, error) {
+	return s.SearchKnowledgeSources(ctx, f)
+}
+
+// CreateKnowledgeSource creates one or more KnowledgeSources in store
+//
+// This function is auto-generated
+func CreateKnowledgeSource(ctx context.Context, s KnowledgeSources, rr ...*systemType.KnowledgeSource) error {
+	return s.CreateKnowledgeSource(ctx, rr...)
+}
+
+// UpdateKnowledgeSource updates one or more (existing) KnowledgeSources in store
+//
+// This function is auto-generated
+func UpdateKnowledgeSource(ctx context.Context, s KnowledgeSources, rr ...*systemType.KnowledgeSource) error {
+	return s.UpdateKnowledgeSource(ctx, rr...)
+}
+
+// UpsertKnowledgeSource creates new or updates existing one or more KnowledgeSources in store
+//
+// This function is auto-generated
+func UpsertKnowledgeSource(ctx context.Context, s KnowledgeSources, rr ...*systemType.KnowledgeSource) error {
+	return s.UpsertKnowledgeSource(ctx, rr...)
+}
+
+// DeleteKnowledgeSource deletes one or more KnowledgeSources from store
+//
+// This function is auto-generated
+func DeleteKnowledgeSource(ctx context.Context, s KnowledgeSources, rr ...*systemType.KnowledgeSource) error {
+	return s.DeleteKnowledgeSource(ctx, rr...)
+}
+
+// DeleteKnowledgeSourceByID deletes one or more KnowledgeSources from store
+//
+// This function is auto-generated
+func DeleteKnowledgeSourceByID(ctx context.Context, s KnowledgeSources, id uint64) error {
+	return s.DeleteKnowledgeSourceByID(ctx, id)
+}
+
+// TruncateKnowledgeSources Deletes all KnowledgeSources from store
+//
+// This function is auto-generated
+func TruncateKnowledgeSources(ctx context.Context, s KnowledgeSources) error {
+	return s.TruncateKnowledgeSources(ctx)
+}
+
+// LookupKnowledgeSourceByID searches for a knowledge source by ID
+//
+// This function is auto-generated
+func LookupKnowledgeSourceByID(ctx context.Context, s KnowledgeSources, id uint64) (*systemType.KnowledgeSource, error) {
+	return s.LookupKnowledgeSourceByID(ctx, id)
 }
 
 // SearchLabels returns all matching Labels from store

@@ -159,6 +159,12 @@ type (
 		// optional knowledgeBase filter function called after the generated function
 		KnowledgeBase func(*Store, systemType.KnowledgeBaseFilter) ([]goqu.Expression, systemType.KnowledgeBaseFilter, error)
 
+		// optional knowledgePassage filter function called after the generated function
+		KnowledgePassage func(*Store, systemType.KnowledgePassageFilter) ([]goqu.Expression, systemType.KnowledgePassageFilter, error)
+
+		// optional knowledgeSource filter function called after the generated function
+		KnowledgeSource func(*Store, systemType.KnowledgeSourceFilter) ([]goqu.Expression, systemType.KnowledgeSourceFilter, error)
+
 		// optional label filter function called after the generated function
 		Label func(*Store, labelsType.LabelFilter) ([]goqu.Expression, labelsType.LabelFilter, error)
 
@@ -1759,6 +1765,50 @@ func KnowledgeBaseFilter(d drivers.Dialect, f systemType.KnowledgeBaseFilter) (e
 		qq = append(qq, goqu.C("handle").ILike("%"+f.Query+"%"))
 		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// KnowledgePassageFilter returns logical expressions
+//
+// This function is called from Store.QueryKnowledgePassages() and can be extended
+// by setting Store.Filters.KnowledgePassage. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func KnowledgePassageFilter(d drivers.Dialect, f systemType.KnowledgePassageFilter) (ee []goqu.Expression, _ systemType.KnowledgePassageFilter, err error) {
+
+	if len(f.KnowledgeBaseID) > 0 {
+		ee = append(ee, goqu.C("rel_knowledge_base").In(f.KnowledgeBaseID))
+	}
+
+	if len(f.SourceID) > 0 {
+		ee = append(ee, goqu.C("rel_source").In(f.SourceID))
+	}
+
+	return ee, f, err
+}
+
+// KnowledgeSourceFilter returns logical expressions
+//
+// This function is called from Store.QueryKnowledgeSources() and can be extended
+// by setting Store.Filters.KnowledgeSource. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func KnowledgeSourceFilter(d drivers.Dialect, f systemType.KnowledgeSourceFilter) (ee []goqu.Expression, _ systemType.KnowledgeSourceFilter, err error) {
+
+	if len(f.KnowledgeSourceID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.KnowledgeSourceID))
+	}
+
+	if len(f.KnowledgeBaseID) > 0 {
+		ee = append(ee, goqu.C("rel_knowledge_base").In(f.KnowledgeBaseID))
+	}
+
+	if f.AttachmentID > 0 {
+		ee = append(ee, goqu.C("rel_attachment").Eq(f.AttachmentID))
 	}
 
 	return ee, f, err

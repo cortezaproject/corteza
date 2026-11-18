@@ -53,6 +53,7 @@ type (
 		CreateAutomationAttachment(ctx context.Context, name string, size int64, fh io.ReadSeeker, labels map[string]string) (*types.Attachment, error)
 		CreateChatbotAttachment(ctx context.Context, chatbotID uint64, name string, size int64, fh io.ReadSeeker) (*types.Attachment, error)
 		CreateAuthAttachment(ctx context.Context, name string, size int64, fh io.ReadSeeker, labels map[string]string) (*types.Attachment, error)
+		CreateKnowledgeAttachment(ctx context.Context, knowledgeBaseID uint64, name string, size int64, fh io.ReadSeeker) (*types.Attachment, error)
 		OpenOriginal(att *types.Attachment) (io.ReadSeekCloser, error)
 		OpenPreview(att *types.Attachment) (io.ReadSeekCloser, error)
 		DeleteByID(ctx context.Context, ID uint64) error
@@ -280,6 +281,36 @@ func (svc attachment) CreateChatbotAttachment(ctx context.Context, chatbotID uin
 		}
 
 		return err
+	}()
+
+	return att, svc.recordAction(ctx, aaProps, AttachmentActionCreate, err)
+}
+
+// CreateKnowledgeAttachment stores a file added to a knowledge base. Whether
+// the caller may change that knowledge base is checked by the caller of this
+// method, before the file is stored.
+func (svc attachment) CreateKnowledgeAttachment(ctx context.Context, knowledgeBaseID uint64, name string, size int64, fh io.ReadSeeker) (att *types.Attachment, err error) {
+	var (
+		aaProps       = &attachmentActionProps{}
+		currentUserID = intAuth.GetIdentityFromContext(ctx).Identity()
+	)
+
+	err = func() (err error) {
+		if currentUserID == 0 {
+			return AttachmentErrNotAllowedToCreate()
+		}
+
+		att = &types.Attachment{
+			OwnerID: currentUserID,
+			Name:    strings.TrimSpace(name),
+			Kind:    types.AttachmentKindKnowledge,
+		}
+		att.Meta.Labels = map[string]string{
+			"knowledgeBaseID": strconv.FormatUint(knowledgeBaseID, 10),
+		}
+
+		aaProps.setAttachment(att)
+		return svc.create(ctx, name, size, fh, att)
 	}()
 
 	return att, svc.recordAction(ctx, aaProps, AttachmentActionCreate, err)

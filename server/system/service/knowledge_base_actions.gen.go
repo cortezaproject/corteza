@@ -788,6 +788,204 @@ func KnowledgeBaseErrInvalidHandle(mm ...*knowledgeBaseActionProps) *errors.Erro
 	return e
 }
 
+// KnowledgeBaseErrSourceNotFound returns "system:knowledge-base.sourceNotFound" as *errors.Error
+//
+// This function is auto-generated.
+func KnowledgeBaseErrSourceNotFound(mm ...*knowledgeBaseActionProps) *errors.Error {
+	var p = &knowledgeBaseActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("knowledge source not found", nil),
+
+		errors.Meta("type", "sourceNotFound"),
+		errors.Meta("resource", "system:knowledge-base"),
+
+		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "knowledge-base.errors.sourceNotFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// KnowledgeBaseErrUnsupportedFile returns "system:knowledge-base.unsupportedFile" as *errors.Error
+//
+// This function is auto-generated.
+func KnowledgeBaseErrUnsupportedFile(mm ...*knowledgeBaseActionProps) *errors.Error {
+	var p = &knowledgeBaseActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this kind of file cannot be read", nil),
+
+		errors.Meta("type", "unsupportedFile"),
+		errors.Meta("resource", "system:knowledge-base"),
+
+		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "knowledge-base.errors.unsupportedFile"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// KnowledgeBaseErrFileTooLarge returns "system:knowledge-base.fileTooLarge" as *errors.Error
+//
+// This function is auto-generated.
+func KnowledgeBaseErrFileTooLarge(mm ...*knowledgeBaseActionProps) *errors.Error {
+	var p = &knowledgeBaseActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the file is too large", nil),
+
+		errors.Meta("type", "fileTooLarge"),
+		errors.Meta("resource", "system:knowledge-base"),
+
+		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "knowledge-base.errors.fileTooLarge"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// KnowledgeBaseErrNoText returns "system:knowledge-base.noText" as *errors.Error
+//
+// This function is auto-generated.
+func KnowledgeBaseErrNoText(mm ...*knowledgeBaseActionProps) *errors.Error {
+	var p = &knowledgeBaseActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("no text was found", nil),
+
+		errors.Meta("type", "noText"),
+		errors.Meta("resource", "system:knowledge-base"),
+
+		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "knowledge-base.errors.noText"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// KnowledgeBaseErrInvalidURL returns "system:knowledge-base.invalidURL" as *errors.Error
+//
+// This function is auto-generated.
+func KnowledgeBaseErrInvalidURL(mm ...*knowledgeBaseActionProps) *errors.Error {
+	var p = &knowledgeBaseActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the address is not a web page address", nil),
+
+		errors.Meta("type", "invalidURL"),
+		errors.Meta("resource", "system:knowledge-base"),
+
+		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "knowledge-base.errors.invalidURL"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// KnowledgeBaseErrFetchFailed returns "system:knowledge-base.fetchFailed" as *errors.Error
+//
+// This function is auto-generated.
+func KnowledgeBaseErrFetchFailed(mm ...*knowledgeBaseActionProps) *errors.Error {
+	var p = &knowledgeBaseActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the page could not be fetched", nil),
+
+		errors.Meta("type", "fetchFailed"),
+		errors.Meta("resource", "system:knowledge-base"),
+
+		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "knowledge-base.errors.fetchFailed"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 

@@ -27,11 +27,12 @@ func (ctrl *KnowledgeBase) List(ctx context.Context, r *request.KnowledgeBaseLis
 
 func (ctrl *KnowledgeBase) Create(ctx context.Context, r *request.KnowledgeBaseCreate) (interface{}, error) {
 	res := &types.KnowledgeBase{
-		Handle:      r.Handle,
-		ProjectID:   r.ProjectID,
-		Title:       r.Title,
-		Description: r.Description,
-		Labels:      r.Labels,
+		Handle:       r.Handle,
+		ProjectID:    r.ProjectID,
+		Title:        r.Title,
+		Description:  r.Description,
+		AutoRetrieve: r.AutoRetrieve,
+		Labels:       r.Labels,
 	}
 
 	if err := ctrl.beforeCreate(ctx, res, r); err != nil {
@@ -49,12 +50,13 @@ func (ctrl *KnowledgeBase) Read(ctx context.Context, r *request.KnowledgeBaseRea
 
 func (ctrl *KnowledgeBase) Update(ctx context.Context, r *request.KnowledgeBaseUpdate) (interface{}, error) {
 	res := &types.KnowledgeBase{
-		ID:          r.KnowledgeBaseID,
-		Handle:      r.Handle,
-		Title:       r.Title,
-		Description: r.Description,
-		Labels:      r.Labels,
-		UpdatedAt:   r.UpdatedAt,
+		ID:           r.KnowledgeBaseID,
+		Handle:       r.Handle,
+		Title:        r.Title,
+		Description:  r.Description,
+		AutoRetrieve: r.AutoRetrieve,
+		Labels:       r.Labels,
+		UpdatedAt:    r.UpdatedAt,
 	}
 
 	if err := ctrl.beforeUpdate(ctx, res, r); err != nil {

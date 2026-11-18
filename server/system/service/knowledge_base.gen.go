@@ -182,6 +182,7 @@ func (svc *knowledgeBase) Update(ctx context.Context, upd *types.KnowledgeBase) 
 		res.Handle = upd.Handle
 		res.Title = upd.Title
 		res.Description = upd.Description
+		res.AutoRetrieve = upd.AutoRetrieve
 		res.UpdatedBy = upd.UpdatedBy
 		res.UpdatedAt = now()
 

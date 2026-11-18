@@ -601,6 +601,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	sysService.DefaultAgenticRuntime.SetTAQService(autService.DefaultNgAutomation)
 	sysService.DefaultAgenticRuntime.SetWorkflowService(autService.DefaultWorkflow)
 	sysService.DefaultAgenticRuntime.SetNsModResolver(cmpAgentic.NsModResolver())
+	sysService.DefaultKnowledge.SetRecordSearcher(cmpAgentic.KnowledgeRecords())
 
 	corredor.Service().SetUserFinder(sysService.DefaultUser)
 	corredor.Service().SetRoleFinder(sysService.DefaultRole)

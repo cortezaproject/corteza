@@ -85,3 +85,21 @@ errors:
   - error: invalidHandle
     message: "invalid handle"
     severity: warning
+  - error: sourceNotFound
+    message: "knowledge source not found"
+    severity: warning
+  - error: unsupportedFile
+    message: "this kind of file cannot be read"
+    severity: warning
+  - error: fileTooLarge
+    message: "the file is too large"
+    severity: warning
+  - error: noText
+    message: "no text was found"
+    severity: warning
+  - error: invalidURL
+    message: "the address is not a web page address"
+    severity: warning
+  - error: fetchFailed
+    message: "the page could not be fetched"
+    severity: warning

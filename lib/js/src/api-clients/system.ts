@@ -10281,7 +10281,7 @@ export default class System {
 
   // Create knowledge base
   async knowledgeBaseCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { handle, projectID, title, description, context, labels } = (a as KV) || {}
+    const { handle, projectID, title, description, context, autoRetrieve, labels } = (a as KV) || {}
     if (!title) {
       throw Error('field title is empty')
     }
@@ -10296,6 +10296,7 @@ export default class System {
       title,
       description,
       context,
+      autoRetrieve,
       labels,
     }
     return this.api()
@@ -10363,8 +10364,16 @@ export default class System {
 
   // Update knowledge base
   async knowledgeBaseUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { knowledgeBaseID, handle, title, description, context, labels, updatedAt } =
-      (a as KV) || {}
+    const {
+      knowledgeBaseID,
+      handle,
+      title,
+      description,
+      context,
+      autoRetrieve,
+      labels,
+      updatedAt,
+    } = (a as KV) || {}
     if (!knowledgeBaseID) {
       throw Error('field knowledgeBaseID is empty')
     }
@@ -10380,6 +10389,7 @@ export default class System {
       title,
       description,
       context,
+      autoRetrieve,
       labels,
       updatedAt,
     }
@@ -10484,6 +10494,267 @@ export default class System {
   knowledgeBaseUndeleteEndpoint(a: KV): string {
     const { knowledgeBaseID } = a || {}
     return `/knowledge-bases/${knowledgeBaseID}/undelete`
+  }
+
+  // List the files and web pages a knowledge base searches
+  async knowledgeBaseSources(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { knowledgeBaseID } = (a as KV) || {}
+    if (!knowledgeBaseID) {
+      throw Error('field knowledgeBaseID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.knowledgeBaseSourcesEndpoint({
+        knowledgeBaseID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  knowledgeBaseSourcesCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.knowledgeBaseSources(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  knowledgeBaseSourcesEndpoint(a: KV): string {
+    const { knowledgeBaseID } = a || {}
+    return `/knowledge-bases/${knowledgeBaseID}/sources`
+  }
+
+  // Add a file to a knowledge base
+  async knowledgeBaseSourceUpload(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { knowledgeBaseID, upload, title } = (a as KV) || {}
+    if (!knowledgeBaseID) {
+      throw Error('field knowledgeBaseID is empty')
+    }
+    if (!upload) {
+      throw Error('field upload is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.knowledgeBaseSourceUploadEndpoint({
+        knowledgeBaseID,
+      }),
+    }
+    cfg.data = {
+      upload,
+      title,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  knowledgeBaseSourceUploadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.knowledgeBaseSourceUpload(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  knowledgeBaseSourceUploadEndpoint(a: KV): string {
+    const { knowledgeBaseID } = a || {}
+    return `/knowledge-bases/${knowledgeBaseID}/sources/file`
+  }
+
+  // Add a web page to a knowledge base
+  async knowledgeBaseSourceAddUrl(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { knowledgeBaseID, url, title } = (a as KV) || {}
+    if (!knowledgeBaseID) {
+      throw Error('field knowledgeBaseID is empty')
+    }
+    if (!url) {
+      throw Error('field url is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.knowledgeBaseSourceAddUrlEndpoint({
+        knowledgeBaseID,
+      }),
+    }
+    cfg.data = {
+      url,
+      title,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  knowledgeBaseSourceAddUrlCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.knowledgeBaseSourceAddUrl(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  knowledgeBaseSourceAddUrlEndpoint(a: KV): string {
+    const { knowledgeBaseID } = a || {}
+    return `/knowledge-bases/${knowledgeBaseID}/sources/url`
+  }
+
+  // Read a knowledge source again
+  async knowledgeBaseSourceRefresh(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { knowledgeBaseID, knowledgeSourceID } = (a as KV) || {}
+    if (!knowledgeBaseID) {
+      throw Error('field knowledgeBaseID is empty')
+    }
+    if (!knowledgeSourceID) {
+      throw Error('field knowledgeSourceID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.knowledgeBaseSourceRefreshEndpoint({
+        knowledgeBaseID,
+        knowledgeSourceID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  knowledgeBaseSourceRefreshCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.knowledgeBaseSourceRefresh(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  knowledgeBaseSourceRefreshEndpoint(a: KV): string {
+    const { knowledgeBaseID, knowledgeSourceID } = a || {}
+    return `/knowledge-bases/${knowledgeBaseID}/sources/${knowledgeSourceID}/refresh`
+  }
+
+  // Remove a file or web page from a knowledge base
+  async knowledgeBaseSourceDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { knowledgeBaseID, knowledgeSourceID } = (a as KV) || {}
+    if (!knowledgeBaseID) {
+      throw Error('field knowledgeBaseID is empty')
+    }
+    if (!knowledgeSourceID) {
+      throw Error('field knowledgeSourceID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.knowledgeBaseSourceDeleteEndpoint({
+        knowledgeBaseID,
+        knowledgeSourceID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  knowledgeBaseSourceDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.knowledgeBaseSourceDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  knowledgeBaseSourceDeleteEndpoint(a: KV): string {
+    const { knowledgeBaseID, knowledgeSourceID } = a || {}
+    return `/knowledge-bases/${knowledgeBaseID}/sources/${knowledgeSourceID}`
+  }
+
+  // Search a knowledge base the way its agents do
+  async knowledgeBaseSearch(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { knowledgeBaseID, query, limit } = (a as KV) || {}
+    if (!knowledgeBaseID) {
+      throw Error('field knowledgeBaseID is empty')
+    }
+    if (!query) {
+      throw Error('field query is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.knowledgeBaseSearchEndpoint({
+        knowledgeBaseID,
+      }),
+    }
+    cfg.params = {
+      query,
+      limit,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  knowledgeBaseSearchCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.knowledgeBaseSearch(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  knowledgeBaseSearchEndpoint(a: KV): string {
+    const { knowledgeBaseID } = a || {}
+    return `/knowledge-bases/${knowledgeBaseID}/search`
   }
 
   // List labels in the catalogue

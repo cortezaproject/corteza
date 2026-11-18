@@ -5197,6 +5197,7 @@ var (
 			"title",
 			"description",
 			"context",
+			"auto_retrieve",
 			"created_at",
 			"updated_at",
 			"deleted_at",
@@ -5212,19 +5213,20 @@ var (
 	knowledgeBaseInsertQuery = func(d goqu.DialectWrapper, res *systemType.KnowledgeBase) *goqu.InsertDataset {
 		return d.Insert(knowledgeBaseTable).
 			Rows(goqu.Record{
-				"id":          res.ID,
-				"rel_tenant":  res.TenantID,
-				"rel_project": res.ProjectID,
-				"handle":      res.Handle,
-				"title":       res.Title,
-				"description": res.Description,
-				"context":     res.Context,
-				"created_at":  res.CreatedAt,
-				"updated_at":  res.UpdatedAt,
-				"deleted_at":  res.DeletedAt,
-				"created_by":  res.CreatedBy,
-				"updated_by":  res.UpdatedBy,
-				"deleted_by":  res.DeletedBy,
+				"id":            res.ID,
+				"rel_tenant":    res.TenantID,
+				"rel_project":   res.ProjectID,
+				"handle":        res.Handle,
+				"title":         res.Title,
+				"description":   res.Description,
+				"context":       res.Context,
+				"auto_retrieve": res.AutoRetrieve,
+				"created_at":    res.CreatedAt,
+				"updated_at":    res.UpdatedAt,
+				"deleted_at":    res.DeletedAt,
+				"created_by":    res.CreatedBy,
+				"updated_by":    res.UpdatedBy,
+				"deleted_by":    res.DeletedBy,
 			})
 	}
 
@@ -5238,18 +5240,19 @@ var (
 			OnConflict(
 				goqu.DoUpdate(target[1:],
 					goqu.Record{
-						"rel_tenant":  res.TenantID,
-						"rel_project": res.ProjectID,
-						"handle":      res.Handle,
-						"title":       res.Title,
-						"description": res.Description,
-						"context":     res.Context,
-						"created_at":  res.CreatedAt,
-						"updated_at":  res.UpdatedAt,
-						"deleted_at":  res.DeletedAt,
-						"created_by":  res.CreatedBy,
-						"updated_by":  res.UpdatedBy,
-						"deleted_by":  res.DeletedBy,
+						"rel_tenant":    res.TenantID,
+						"rel_project":   res.ProjectID,
+						"handle":        res.Handle,
+						"title":         res.Title,
+						"description":   res.Description,
+						"context":       res.Context,
+						"auto_retrieve": res.AutoRetrieve,
+						"created_at":    res.CreatedAt,
+						"updated_at":    res.UpdatedAt,
+						"deleted_at":    res.DeletedAt,
+						"created_by":    res.CreatedBy,
+						"updated_by":    res.UpdatedBy,
+						"deleted_by":    res.DeletedBy,
 					},
 				),
 			)
@@ -5261,18 +5264,19 @@ var (
 	knowledgeBaseUpdateQuery = func(d goqu.DialectWrapper, res *systemType.KnowledgeBase) *goqu.UpdateDataset {
 		return d.Update(knowledgeBaseTable).
 			Set(goqu.Record{
-				"rel_tenant":  res.TenantID,
-				"rel_project": res.ProjectID,
-				"handle":      res.Handle,
-				"title":       res.Title,
-				"description": res.Description,
-				"context":     res.Context,
-				"created_at":  res.CreatedAt,
-				"updated_at":  res.UpdatedAt,
-				"deleted_at":  res.DeletedAt,
-				"created_by":  res.CreatedBy,
-				"updated_by":  res.UpdatedBy,
-				"deleted_by":  res.DeletedBy,
+				"rel_tenant":    res.TenantID,
+				"rel_project":   res.ProjectID,
+				"handle":        res.Handle,
+				"title":         res.Title,
+				"description":   res.Description,
+				"context":       res.Context,
+				"auto_retrieve": res.AutoRetrieve,
+				"created_at":    res.CreatedAt,
+				"updated_at":    res.UpdatedAt,
+				"deleted_at":    res.DeletedAt,
+				"created_by":    res.CreatedBy,
+				"updated_by":    res.UpdatedBy,
+				"deleted_by":    res.DeletedBy,
 			}).
 			Where(knowledgeBasePrimaryKeys(res))
 	}
@@ -5295,6 +5299,242 @@ var (
 	//
 	// This function is auto-generated
 	knowledgeBasePrimaryKeys = func(res *systemType.KnowledgeBase) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// knowledgePassageTable represents knowledgePassages store table
+	//
+	// This value is auto-generated
+	knowledgePassageTable = goqu.T("knowledge_passages")
+
+	// knowledgePassageSelectQuery assembles select query for fetching knowledgePassages
+	//
+	// This function is auto-generated
+	knowledgePassageSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_knowledge_base",
+			"rel_source",
+			"ordinal",
+			"ref",
+			"heading",
+			"text",
+		).From(knowledgePassageTable)
+	}
+
+	// knowledgePassageInsertQuery assembles query inserting knowledgePassages
+	//
+	// This function is auto-generated
+	knowledgePassageInsertQuery = func(d goqu.DialectWrapper, res *systemType.KnowledgePassage) *goqu.InsertDataset {
+		return d.Insert(knowledgePassageTable).
+			Rows(goqu.Record{
+				"id":                 res.ID,
+				"rel_tenant":         res.TenantID,
+				"rel_knowledge_base": res.KnowledgeBaseID,
+				"rel_source":         res.SourceID,
+				"ordinal":            res.Ordinal,
+				"ref":                res.Ref,
+				"heading":            res.Heading,
+				"text":               res.Text,
+			})
+	}
+
+	// knowledgePassageUpsertQuery assembles (insert+on-conflict) query for replacing knowledgePassages
+	//
+	// This function is auto-generated
+	knowledgePassageUpsertQuery = func(d goqu.DialectWrapper, res *systemType.KnowledgePassage) *goqu.InsertDataset {
+		var target = `,id`
+
+		return knowledgePassageInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":         res.TenantID,
+						"rel_knowledge_base": res.KnowledgeBaseID,
+						"rel_source":         res.SourceID,
+						"ordinal":            res.Ordinal,
+						"ref":                res.Ref,
+						"heading":            res.Heading,
+						"text":               res.Text,
+					},
+				),
+			)
+	}
+
+	// knowledgePassageUpdateQuery assembles query for updating knowledgePassages
+	//
+	// This function is auto-generated
+	knowledgePassageUpdateQuery = func(d goqu.DialectWrapper, res *systemType.KnowledgePassage) *goqu.UpdateDataset {
+		return d.Update(knowledgePassageTable).
+			Set(goqu.Record{
+				"rel_tenant":         res.TenantID,
+				"rel_knowledge_base": res.KnowledgeBaseID,
+				"rel_source":         res.SourceID,
+				"ordinal":            res.Ordinal,
+				"ref":                res.Ref,
+				"heading":            res.Heading,
+				"text":               res.Text,
+			}).
+			Where(knowledgePassagePrimaryKeys(res))
+	}
+
+	// knowledgePassageDeleteQuery assembles delete query for removing knowledgePassages
+	//
+	// This function is auto-generated
+	knowledgePassageDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(knowledgePassageTable).Where(ee...)
+	}
+
+	// knowledgePassageDeleteQuery assembles delete query for removing knowledgePassages
+	//
+	// This function is auto-generated
+	knowledgePassageTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(knowledgePassageTable)
+	}
+
+	// knowledgePassagePrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	knowledgePassagePrimaryKeys = func(res *systemType.KnowledgePassage) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// knowledgeSourceTable represents knowledgeSources store table
+	//
+	// This value is auto-generated
+	knowledgeSourceTable = goqu.T("knowledge_sources")
+
+	// knowledgeSourceSelectQuery assembles select query for fetching knowledgeSources
+	//
+	// This function is auto-generated
+	knowledgeSourceSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"rel_knowledge_base",
+			"kind",
+			"title",
+			"rel_attachment",
+			"url",
+			"status",
+			"error",
+			"passages",
+			"content_hash",
+			"indexed_at",
+			"created_at",
+			"updated_at",
+			"created_by",
+			"updated_by",
+		).From(knowledgeSourceTable)
+	}
+
+	// knowledgeSourceInsertQuery assembles query inserting knowledgeSources
+	//
+	// This function is auto-generated
+	knowledgeSourceInsertQuery = func(d goqu.DialectWrapper, res *systemType.KnowledgeSource) *goqu.InsertDataset {
+		return d.Insert(knowledgeSourceTable).
+			Rows(goqu.Record{
+				"id":                 res.ID,
+				"rel_tenant":         res.TenantID,
+				"rel_project":        res.ProjectID,
+				"rel_knowledge_base": res.KnowledgeBaseID,
+				"kind":               res.Kind,
+				"title":              res.Title,
+				"rel_attachment":     res.AttachmentID,
+				"url":                res.URL,
+				"status":             res.Status,
+				"error":              res.Error,
+				"passages":           res.Passages,
+				"content_hash":       res.ContentHash,
+				"indexed_at":         res.IndexedAt,
+				"created_at":         res.CreatedAt,
+				"updated_at":         res.UpdatedAt,
+				"created_by":         res.CreatedBy,
+				"updated_by":         res.UpdatedBy,
+			})
+	}
+
+	// knowledgeSourceUpsertQuery assembles (insert+on-conflict) query for replacing knowledgeSources
+	//
+	// This function is auto-generated
+	knowledgeSourceUpsertQuery = func(d goqu.DialectWrapper, res *systemType.KnowledgeSource) *goqu.InsertDataset {
+		var target = `,id`
+
+		return knowledgeSourceInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":         res.TenantID,
+						"rel_project":        res.ProjectID,
+						"rel_knowledge_base": res.KnowledgeBaseID,
+						"kind":               res.Kind,
+						"title":              res.Title,
+						"rel_attachment":     res.AttachmentID,
+						"url":                res.URL,
+						"status":             res.Status,
+						"error":              res.Error,
+						"passages":           res.Passages,
+						"content_hash":       res.ContentHash,
+						"indexed_at":         res.IndexedAt,
+						"created_at":         res.CreatedAt,
+						"updated_at":         res.UpdatedAt,
+						"created_by":         res.CreatedBy,
+						"updated_by":         res.UpdatedBy,
+					},
+				),
+			)
+	}
+
+	// knowledgeSourceUpdateQuery assembles query for updating knowledgeSources
+	//
+	// This function is auto-generated
+	knowledgeSourceUpdateQuery = func(d goqu.DialectWrapper, res *systemType.KnowledgeSource) *goqu.UpdateDataset {
+		return d.Update(knowledgeSourceTable).
+			Set(goqu.Record{
+				"rel_tenant":         res.TenantID,
+				"rel_project":        res.ProjectID,
+				"rel_knowledge_base": res.KnowledgeBaseID,
+				"kind":               res.Kind,
+				"title":              res.Title,
+				"rel_attachment":     res.AttachmentID,
+				"url":                res.URL,
+				"status":             res.Status,
+				"error":              res.Error,
+				"passages":           res.Passages,
+				"content_hash":       res.ContentHash,
+				"indexed_at":         res.IndexedAt,
+				"created_at":         res.CreatedAt,
+				"updated_at":         res.UpdatedAt,
+				"created_by":         res.CreatedBy,
+				"updated_by":         res.UpdatedBy,
+			}).
+			Where(knowledgeSourcePrimaryKeys(res))
+	}
+
+	// knowledgeSourceDeleteQuery assembles delete query for removing knowledgeSources
+	//
+	// This function is auto-generated
+	knowledgeSourceDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(knowledgeSourceTable).Where(ee...)
+	}
+
+	// knowledgeSourceDeleteQuery assembles delete query for removing knowledgeSources
+	//
+	// This function is auto-generated
+	knowledgeSourceTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(knowledgeSourceTable)
+	}
+
+	// knowledgeSourcePrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	knowledgeSourcePrimaryKeys = func(res *systemType.KnowledgeSource) goqu.Ex {
 		return goqu.Ex{
 			"id": res.ID,
 		}

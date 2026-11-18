@@ -11,6 +11,13 @@ _knowledge_baseDefs: {
 			KnowledgeBaseNamespaceContext: { name: "KnowledgeBaseNamespaceContext", fields: [
 				{ name: "NamespaceID", type: "uint64", json: "namespaceID,string" },
 				{ name: "ModuleIDs", goType: "KnowledgeBaseIDList", json: "moduleIDs" },
+				// The fields of each module whose values a knowledge search
+				// reads; a module with none listed is not searched.
+				{ name: "Fields", slice: true, type: _knowledge_baseDefs.KnowledgeBaseModuleFields, json: "fields,omitempty" },
+			]}
+			KnowledgeBaseModuleFields: { name: "KnowledgeBaseModuleFields", fields: [
+				{ name: "ModuleID", type: "uint64", json: "moduleID,string" },
+				{ name: "Fields", slice: true, type: "string", json: "fields" },
 			]}
 		}
 
@@ -52,6 +59,15 @@ knowledge_base: {
 				// hand-written tag is `context,omitempty`; convention (non
 				// ID/ref/time) would drop omitempty
 				json: { field: "context", omitEmpty: true }
+			}
+
+			// Whether each question an agent is asked is searched in this
+			// knowledge base before the agent answers, rather than only when
+			// the agent calls its search tool.
+			auto_retrieve: {
+				goType: "bool"
+				dal: {type: "Boolean"}
+				json: {field: "autoRetrieve", omitEmpty: true}
 			}
 
 			created_at: schema.SortableTimestampNowField

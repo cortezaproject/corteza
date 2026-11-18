@@ -1826,6 +1826,48 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.knowledgeBaseUndelete(args, extra)
   }
 
+  // List the files and web pages a knowledge base searches
+  async knowledgeBaseSources(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'knowledgeBaseID')
+    args.knowledgeBaseID = await this.resolveRef('knowledgeBase', args.knowledgeBaseID, args)
+    return this.SystemAPI.knowledgeBaseSources(args, extra)
+  }
+
+  // Add a file to a knowledge base
+  async knowledgeBaseSourceUpload(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'knowledgeBaseID')
+    args.knowledgeBaseID = await this.resolveRef('knowledgeBase', args.knowledgeBaseID, args)
+    return this.SystemAPI.knowledgeBaseSourceUpload(args, extra)
+  }
+
+  // Add a web page to a knowledge base
+  async knowledgeBaseSourceAddUrl(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'knowledgeBaseID')
+    args.knowledgeBaseID = await this.resolveRef('knowledgeBase', args.knowledgeBaseID, args)
+    return this.SystemAPI.knowledgeBaseSourceAddUrl(args, extra)
+  }
+
+  // Read a knowledge source again
+  async knowledgeBaseSourceRefresh(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.knowledgeBaseID = await this.resolveRef('knowledgeBase', args.knowledgeBaseID, args)
+    return this.SystemAPI.knowledgeBaseSourceRefresh(args, extra)
+  }
+
+  // Remove a file or web page from a knowledge base
+  async knowledgeBaseSourceDelete(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.knowledgeBaseID = await this.resolveRef('knowledgeBase', args.knowledgeBaseID, args)
+    return this.SystemAPI.knowledgeBaseSourceDelete(args, extra)
+  }
+
+  // Search a knowledge base the way its agents do
+  async knowledgeBaseSearch(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'knowledgeBaseID')
+    args.knowledgeBaseID = await this.resolveRef('knowledgeBase', args.knowledgeBaseID, args)
+    return this.SystemAPI.knowledgeBaseSearch(args, extra)
+  }
+
   // List labels in the catalogue
   // Mirrors SystemAPI.labelDefinitionList.
   findLabelDefinitions(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

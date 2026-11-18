@@ -11,8 +11,9 @@ import (
 
 type (
 	KnowledgeBase struct {
-		svc knowledgeBaseService
-		ac  knowledgeBaseAccessController
+		svc       knowledgeBaseService
+		ac        knowledgeBaseAccessController
+		knowledge knowledgeSourceService
 	}
 
 	knowledgeBasePayload struct {
@@ -48,8 +49,9 @@ type (
 
 func (KnowledgeBase) New() *KnowledgeBase {
 	return &KnowledgeBase{
-		svc: service.DefaultKnowledgeBase,
-		ac:  service.DefaultAccessControl,
+		svc:       service.DefaultKnowledgeBase,
+		ac:        service.DefaultAccessControl,
+		knowledge: service.DefaultKnowledge,
 	}
 }
 

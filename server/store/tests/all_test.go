@@ -143,6 +143,12 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("knowledgeBase", func(t *testing.T) {
 		testKnowledgeBases(t, s)
 	})
+	t.Run("knowledgePassage", func(t *testing.T) {
+		testKnowledgePassages(t, s)
+	})
+	t.Run("knowledgeSource", func(t *testing.T) {
+		testKnowledgeSources(t, s)
+	})
 	t.Run("label", func(t *testing.T) {
 		testLabels(t, s)
 	})

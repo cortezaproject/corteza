@@ -4308,6 +4308,7 @@ endpoints:
     imports:
       - github.com/crusttech/human/server/pkg/label
       - github.com/crusttech/human/server/system/types
+      - mime/multipart
       - time
       - labelTypes github.com/crusttech/human/server/pkg/label/types
     apis:
@@ -4351,6 +4352,7 @@ endpoints:
                 title: Compose context,
                 parser: 'types.ParseKnowledgeBaseContext',
               }
+            - { type: bool, name: autoRetrieve, title: Search this knowledge base for every question before the agent answers }
             - {
                 type: 'map[string]labelTypes.LabelValue',
                 name: labels,
@@ -4381,6 +4383,7 @@ endpoints:
                 title: Compose context,
                 parser: 'types.ParseKnowledgeBaseContext',
               }
+            - { type: bool, name: autoRetrieve, title: Search this knowledge base for every question before the agent answers }
             - {
                 type: 'map[string]labelTypes.LabelValue',
                 name: labels,
@@ -4406,6 +4409,59 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: knowledgeBaseID, required: true, title: Knowledge Base ID }
+      - name: sources
+        method: GET
+        title: List the files and web pages a knowledge base searches
+        path: '/{knowledgeBaseID}/sources'
+        parameters:
+          path:
+            - { type: uint64, name: knowledgeBaseID, required: true, title: Knowledge Base ID }
+      - name: sourceUpload
+        method: POST
+        title: Add a file to a knowledge base
+        path: '/{knowledgeBaseID}/sources/file'
+        parameters:
+          path:
+            - { type: uint64, name: knowledgeBaseID, required: true, title: Knowledge Base ID }
+          post:
+            - { type: '*multipart.FileHeader', name: upload, required: true, title: The file }
+            - { type: string, name: title, title: Title; the file name when empty }
+      - name: sourceAddURL
+        method: POST
+        title: Add a web page to a knowledge base
+        path: '/{knowledgeBaseID}/sources/url'
+        parameters:
+          path:
+            - { type: uint64, name: knowledgeBaseID, required: true, title: Knowledge Base ID }
+          post:
+            - { type: string, name: url, required: true, title: The page's address }
+            - { type: string, name: title, title: Title; the page's own title when empty }
+      - name: sourceRefresh
+        method: POST
+        title: Read a knowledge source again
+        path: '/{knowledgeBaseID}/sources/{knowledgeSourceID}/refresh'
+        parameters:
+          path:
+            - { type: uint64, name: knowledgeBaseID, required: true, title: Knowledge Base ID }
+            - { type: uint64, name: knowledgeSourceID, required: true, title: Knowledge Source ID }
+      - name: sourceDelete
+        method: DELETE
+        title: Remove a file or web page from a knowledge base
+        path: '/{knowledgeBaseID}/sources/{knowledgeSourceID}'
+        parameters:
+          path:
+            - { type: uint64, name: knowledgeBaseID, required: true, title: Knowledge Base ID }
+            - { type: uint64, name: knowledgeSourceID, required: true, title: Knowledge Source ID }
+      - name: search
+        method: GET
+        title: Search a knowledge base the way its agents do
+        path: '/{knowledgeBaseID}/search'
+        parameters:
+          path:
+            - { type: uint64, name: knowledgeBaseID, required: true, title: Knowledge Base ID }
+          get:
+            - { type: string, name: query, required: true, title: What to search for }
+            - { type: uint, name: limit, title: 'How many passages to return (default 5, at most 20)' }
 
   # The label catalogue: the name, colour and icon each label key is shown
   # with. A definition in no project is global; one in a project applies only

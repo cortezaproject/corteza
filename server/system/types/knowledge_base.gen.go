@@ -19,20 +19,21 @@ import (
 
 type (
 	KnowledgeBase struct {
-		ID          uint64                           `json:"knowledgeBaseID,string"`
-		TenantID    uint64                           `json:"tenantID,string,omitempty"`
-		ProjectID   uint64                           `json:"projectID,string,omitempty"`
-		Handle      string                           `json:"handle"`
-		Title       string                           `json:"title"`
-		Description string                           `json:"description,omitempty"`
-		Context     *KnowledgeBaseContext            `json:"context,omitempty"`
-		CreatedAt   time.Time                        `json:"createdAt,omitempty"`
-		UpdatedAt   *time.Time                       `json:"updatedAt,omitempty"`
-		DeletedAt   *time.Time                       `json:"deletedAt,omitempty"`
-		CreatedBy   uint64                           `json:"createdBy,string"`
-		UpdatedBy   uint64                           `json:"updatedBy,string,omitempty"`
-		DeletedBy   uint64                           `json:"deletedBy,string,omitempty"`
-		Labels      map[string]labelTypes.LabelValue `json:"labels,omitempty"`
+		ID           uint64                           `json:"knowledgeBaseID,string"`
+		TenantID     uint64                           `json:"tenantID,string,omitempty"`
+		ProjectID    uint64                           `json:"projectID,string,omitempty"`
+		Handle       string                           `json:"handle"`
+		Title        string                           `json:"title"`
+		Description  string                           `json:"description,omitempty"`
+		Context      *KnowledgeBaseContext            `json:"context,omitempty"`
+		AutoRetrieve bool                             `json:"autoRetrieve,omitempty"`
+		CreatedAt    time.Time                        `json:"createdAt,omitempty"`
+		UpdatedAt    *time.Time                       `json:"updatedAt,omitempty"`
+		DeletedAt    *time.Time                       `json:"deletedAt,omitempty"`
+		CreatedBy    uint64                           `json:"createdBy,string"`
+		UpdatedBy    uint64                           `json:"updatedBy,string,omitempty"`
+		DeletedBy    uint64                           `json:"deletedBy,string,omitempty"`
+		Labels       map[string]labelTypes.LabelValue `json:"labels,omitempty"`
 	}
 
 	KnowledgeBaseContext struct {
@@ -40,8 +41,14 @@ type (
 	}
 
 	KnowledgeBaseNamespaceContext struct {
-		NamespaceID uint64              `json:"namespaceID,string"`
-		ModuleIDs   KnowledgeBaseIDList `json:"moduleIDs"`
+		NamespaceID uint64                      `json:"namespaceID,string"`
+		ModuleIDs   KnowledgeBaseIDList         `json:"moduleIDs"`
+		Fields      []KnowledgeBaseModuleFields `json:"fields,omitempty"`
+	}
+
+	KnowledgeBaseModuleFields struct {
+		ModuleID uint64   `json:"moduleID,string"`
+		Fields   []string `json:"fields"`
 	}
 
 	// KnowledgeBaseIDList is a []uint64 that serializes each element as a JSON string.
@@ -111,6 +118,10 @@ func (r KnowledgeBase) Diff(cmp *KnowledgeBase) []*revisions.Change {
 		}
 	}
 
+	if r.AutoRetrieve != cmp.AutoRetrieve {
+		out = append(out, &revisions.Change{Key: "autoRetrieve", Old: []any{cmp.AutoRetrieve}, New: []any{r.AutoRetrieve}})
+	}
+
 	if !reflect.DeepEqual(r.CreatedAt, cmp.CreatedAt) {
 		out = append(out, &revisions.Change{Key: "createdAt", Old: []any{cmp.CreatedAt}, New: []any{r.CreatedAt}})
 	}
@@ -170,6 +181,13 @@ func (r KnowledgeBaseContext) Value() (driver.Value, error) { return json.Marsha
 
 func (r KnowledgeBaseNamespaceContext) Clone() *KnowledgeBaseNamespaceContext {
 	dup := r
+	if r.Fields != nil {
+		dup.Fields = make([]KnowledgeBaseModuleFields, len(r.Fields))
+		for i := range r.Fields {
+			dup.Fields[i] = *r.Fields[i].Clone()
+		}
+	}
+
 	return &dup
 }
 
@@ -186,11 +204,44 @@ func (r KnowledgeBaseNamespaceContext) Diff(cmp *KnowledgeBaseNamespaceContext) 
 		out = append(out, &revisions.Change{Key: "moduleIDs", Old: []any{cmp.ModuleIDs}, New: []any{r.ModuleIDs}})
 	}
 
+	if !reflect.DeepEqual(r.Fields, cmp.Fields) {
+		out = append(out, &revisions.Change{Key: "fields", Old: []any{cmp.Fields}, New: []any{r.Fields}})
+	}
+
 	return out
 }
 
 func (r *KnowledgeBaseNamespaceContext) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r KnowledgeBaseNamespaceContext) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r KnowledgeBaseModuleFields) Clone() *KnowledgeBaseModuleFields {
+	dup := r
+	if r.Fields != nil {
+		dup.Fields = make([]string, len(r.Fields))
+		copy(dup.Fields, r.Fields)
+	}
+
+	return &dup
+}
+
+func (r KnowledgeBaseModuleFields) Diff(cmp *KnowledgeBaseModuleFields) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &KnowledgeBaseModuleFields{}
+	}
+	if r.ModuleID != cmp.ModuleID {
+		out = append(out, &revisions.Change{Key: "moduleID", Old: []any{cmp.ModuleID}, New: []any{r.ModuleID}})
+	}
+
+	if !reflect.DeepEqual(r.Fields, cmp.Fields) {
+		out = append(out, &revisions.Change{Key: "fields", Old: []any{cmp.Fields}, New: []any{r.Fields}})
+	}
+
+	return out
+}
+
+func (r *KnowledgeBaseModuleFields) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r KnowledgeBaseModuleFields) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (ll KnowledgeBaseIDList) MarshalJSON() ([]byte, error) {
 	ss := make([]string, len(ll))
