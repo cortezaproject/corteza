@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { byTestId, contextAs, expect, openApi, test } from '../../fixtures'
-import { removeProject } from './_members'
+import { byTestId, expect, test } from '../../fixtures'
+import { publishThroughOneGate, removeProject } from './_members'
 
 // Project packages (components/packages/InstallPackageDialog, VersionPicker):
 // a version exports as one file from the version picker, and Projects installs
@@ -78,36 +78,13 @@ test.describe.serial('Project packages', () => {
     })
     targetID = target.projectID
 
-    // Published past one gate: a member raises it, the administrator signs.
-    const groups = await api.system('userGroupList', { limit: 1 })
-    const user = await api.system('userCreate', {
-      email: SIGNER,
-      name: 'Pat Package',
-      userGroupID: groups.set[0].userGroupID,
-    })
-    userIDs.push(user.userID)
-    await api.system('projectAddMember', {
-      projectID: targetID,
-      userID: user.userID,
-      role: 'data-protection-officer',
-    })
-    await api.system('userSetPassword', { userID: user.userID, password: PASSWORD })
-    await api.system('projectUpdateGates', { projectID: targetID, keys: ['comply'], quorum: 'one' })
-    const context = await contextAs(browser, SIGNER, PASSWORD)
-    try {
-      const raised = await (
-        await openApi(context)
-      ).system('projectRaiseGateRequest', { projectID: targetID, gate: 'comply', note: 'Ready' })
-      const gate = raised.gates.find((g: any) => g.key === 'comply').request
-      await api.system('projectSignGateRequest', {
-        projectID: targetID,
-        requestID: gate.id,
-        note: 'Reviewed',
-      })
-    } finally {
-      await context.close()
-    }
-    await api.system('projectPublish', { projectID: targetID, confirm: true })
+    await publishThroughOneGate(
+      api,
+      browser,
+      targetID,
+      { email: SIGNER, password: PASSWORD },
+      userIDs,
+    )
   })
 
   test.afterAll(async ({ api }) => {
