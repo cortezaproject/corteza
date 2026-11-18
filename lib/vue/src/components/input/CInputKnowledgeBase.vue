@@ -266,14 +266,15 @@ async function fetchKnowledgeBases() {
 
   loading.value = true
   try {
-    const { response, cancel } = $SystemAPI.knowledgeBaseListCancellable({
-      limit: 100,
-      sort: 'title ASC',
-    })
+    const { response, cancel } = $SystemAPI.knowledgeBaseListCancellable({ limit: 100 })
     cancelCurrentRequest = cancel
 
+    // Sorted here: the server does not sort knowledge bases by title.
     const result = await response()
-    allKnowledgeBases.value = Array.isArray(result) ? result : result.set || []
+    const set = Array.isArray(result) ? result : result.set || []
+    allKnowledgeBases.value = [...set].sort((a, b) =>
+      getOptionLabel(a).localeCompare(getOptionLabel(b)),
+    )
   } catch (e) {
     if (e?.message !== 'canceled') {
       allKnowledgeBases.value = []
@@ -519,7 +520,7 @@ function onModuleSelect(nsCtx, modules) {
 watch(
   () => props.modelValue,
   () => syncFromModelValue(),
-  { deep: true },
+  { deep: true, immediate: true },
 )
 
 watch(
