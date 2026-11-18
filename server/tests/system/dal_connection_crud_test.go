@@ -2,6 +2,7 @@ package system
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"testing"
@@ -469,4 +470,43 @@ func Test_dal_connection_undelete_forbidden(t *testing.T) {
 		Status(http.StatusOK).
 		Assert(helpers.AssertError("dal-connection.errors.notAllowedToUndelete")).
 		End()
+}
+
+func Test_dal_connection_update_masks_dsn_password_in_action_log(t *testing.T) {
+	h := newHelper(t)
+	defer h.clearDalConnections()
+	h.clearActionLog()
+
+	c := h.createDalConnection(&types.DalConnection{
+		Handle: "test_connection",
+		Config: types.DalConnectionConfig{DAL: &types.DalConnectionConfigDAL{
+			Type:   "corteza::dal:connection:dsn",
+			Params: map[string]any{"dsn": "postgres://admin:OldHunter2@127.0.0.1:1/x"},
+		}},
+	})
+
+	helpers.AllowMe(h, types.DalConnectionRbacResource(0), "update", "dal-config.manage")
+
+	h.apiInit().
+		Put(fmt.Sprintf("/dal/connections/%d", c.ID)).
+		Header("Accept", "application/json").
+		Header("Content-Type", "application/json").
+		Body(`{"handle": "test_connection", "type": "corteza::system:dal-connection", "meta": {"name": "Moved"}, "config": {"dal": {"type": "corteza::dal:connection:dsn", "params": {"dsn": "postgres://admin:NewHunter2@127.0.0.1:2/x"}, "modelIdent": "compose_records_{{namespace}}_{{module}}"}}}`).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	aa, _, err := store.SearchActionlogs(context.Background(), service.DefaultStore, actionlog.Filter{
+		Resource: "system:dal-connection",
+		Action:   "update",
+	})
+	h.noError(err)
+	h.a.NotEmpty(aa)
+
+	delta, err := json.Marshal(aa[0].Delta)
+	h.noError(err)
+	h.a.Contains(string(delta), "127.0.0.1:2", "the DSN change is still logged")
+	h.a.NotContains(string(delta), "Hunter2")
+	h.a.NotContains(string(aa[0].OldState), "Hunter2")
 }
