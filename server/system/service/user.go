@@ -852,7 +852,21 @@ func (svc *user) onDelete(ctx context.Context, s store.Storer, res *types.User, 
 	}
 
 	_ = svc.services.eventbus.WaitForEach(ctx, event.UserAfterDelete(nil, res))
+	userID := res.ID
+	store.AfterCommit(ctx, func() { handOverChatRooms(context.WithoutCancel(ctx), userID) })
 	return nil
+}
+
+// handOverChatRooms gives the Messaging rooms userID owned alone to someone
+// still there; a failure is logged and leaves the person's own change done.
+func handOverChatRooms(ctx context.Context, userID uint64) {
+	if DefaultChat == nil {
+		return
+	}
+	if err := DefaultChat.HandOver(ctx, userID); err != nil && DefaultLogger != nil {
+		DefaultLogger.Named("chat").Warn("could not hand over the rooms of a person who left",
+			zap.Uint64("userID", userID), zap.Error(err))
+	}
 }
 
 func (svc *user) onUndelete(ctx context.Context, s store.Storer, res *types.User, aProps *userActionProps) error {
@@ -974,6 +988,7 @@ func (svc *user) onSuspend(ctx context.Context, aProps *userActionProps, userID 
 	}
 
 	_ = svc.services.eventbus.WaitForEach(ctx, event.UserAfterSuspend(u, &oldUser))
+	handOverChatRooms(context.WithoutCancel(ctx), u.ID)
 	return nil
 }
 

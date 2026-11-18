@@ -153,6 +153,10 @@ errors:
     message: "a message needs some text or a file"
     severity: warning
 
+  - error: messageTooLong
+    message: "a message can be at most 8,000 characters"
+    severity: warning
+
   - error: invalidTile
     message: "a room's icon and colour are one of the console's preset icons and palette hues"
     severity: warning

@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	gomail "gopkg.in/mail.v2"
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/weburl"
@@ -232,4 +234,71 @@ func TestChat_MentionEmailFollowsTheSetting(t *testing.T) {
 		require.NoError(t, err)
 		require.NotContains(t, string(raw), "salary")
 	}
+}
+
+// TL;DR: deleting a message takes its text off every bell it rang, read or
+// not, and calls off the emails still due for them.
+// Example: Ana mentions Bor and Cene with "salary"; Bor reads the room, Cene
+// does not. Ana deletes the message; neither bell holds "salary" any more and
+// neither has an email due.
+func TestChat_DeletingAMessageBlanksItsBells(t *testing.T) {
+	svc, _, _, as, ana, bor, cene, _ := newChatTest(t)
+	dropChatBells(t, svc)
+	r := require.New(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor, cene}, "", "")
+	r.NoError(err)
+	msg, err := svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" "+mentionOf(cene)+" salary review</p>")
+	r.NoError(err)
+	_, err = svc.MarkRead(as(bor), room.ID, msg.Seq)
+	r.NoError(err)
+	r.NotNil(chatBells(t, svc, bor, room.ID)[0].ReadAt)
+	r.Contains(chatBells(t, svc, cene, room.ID)[0].Config.Simple.Description, "salary")
+
+	_, err = svc.Delete(as(ana), room.ID, msg.ID)
+	r.NoError(err)
+	for _, who := range []uint64{bor, cene} {
+		bells := chatBells(t, svc, who, room.ID)
+		r.Len(bells, 1)
+		r.Empty(bells[0].Config.Simple.Description)
+		r.Nil(bells[0].EmailDueAt)
+		r.NotEmpty(bells[0].Config.Simple.Title, "the bell itself stays")
+	}
+}
+
+// TL;DR: a Messaging mention is emailed only while its recipient is still in
+// the room and the message still stands.
+// Example: Ana mentions Bor and Cene; Cene's email goes out. Bor leaves the
+// room and gets none; once Ana deletes the message, Cene gets none either.
+func TestChat_MentionEmailNeedsTheRoomAndTheMessage(t *testing.T) {
+	svc, _, _, as, ana, bor, cene, _ := newChatTest(t)
+	dropChatBells(t, svc)
+	r := require.New(t)
+	ctx := context.Background()
+	mailer := &notification{store: svc.store, services: &notificationServices{log: zap.NewNop()}}
+
+	var sent []string
+	defer func(orig func(*gomail.Message) error) { mentionMailSend = orig }(mentionMailSend)
+	mentionMailSend = func(m *gomail.Message) error {
+		sent = append(sent, strings.Join(m.GetHeader("To"), ","))
+		return nil
+	}
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor, cene}, "", "")
+	r.NoError(err)
+	msg, err := svc.Post(as(ana), room.ID, "<p>"+mentionOf(bor)+" "+mentionOf(cene)+" look</p>")
+	r.NoError(err)
+	borBell, ceneBell := chatBells(t, svc, bor, room.ID)[0], chatBells(t, svc, cene, room.ID)[0]
+
+	r.NoError(mailer.sendMentionEmail(ctx, ceneBell))
+	r.Len(sent, 1)
+
+	r.NoError(svc.RemoveMember(as(bor), room.ID, bor))
+	r.NoError(mailer.sendMentionEmail(ctx, borBell))
+	r.Len(sent, 1, "Bor left the room")
+
+	_, err = svc.Delete(as(ana), room.ID, msg.ID)
+	r.NoError(err)
+	r.NoError(mailer.sendMentionEmail(ctx, ceneBell))
+	r.Len(sent, 1, "the message is gone")
 }

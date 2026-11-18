@@ -40,6 +40,8 @@ const (
 	ChatAssistantReasonDenied      = "denied"
 	ChatAssistantReasonUnavailable = "unavailable"
 	ChatAssistantReasonInterrupted = "interrupted"
+	// Too many asks are waiting in the room, or the asker asked too often.
+	ChatAssistantReasonBusy = "busy"
 
 	// A tool call of the run.
 	ChatAssistantStepRunning = "running"
@@ -59,6 +61,12 @@ const (
 
 	// The longest a run in a conversation takes.
 	chatAssistantTimeout = 5 * time.Minute
+
+	// The most asks waiting or running in one room, and the most one person
+	// makes in chatAssistantAskWindow.
+	chatAssistantRoomAsks  = 3
+	chatAssistantAskerAsks = 10
+	chatAssistantAskWindow = 10 * time.Minute
 )
 
 type (
@@ -68,17 +76,19 @@ type (
 	}
 
 	// chatAssist is the answers being worked on in this process: one run at a
-	// time per room, and the answers queued or running.
+	// time per room, the answers queued or running with their rooms, and when
+	// each person last asked.
 	chatAssist struct {
 		mu    sync.Mutex
 		rooms map[uint64]*sync.Mutex
-		live  map[uint64]bool
+		live  map[uint64]uint64
+		asked map[uint64][]time.Time
 		wg    sync.WaitGroup
 	}
 )
 
 func newChatAssist() *chatAssist {
-	return &chatAssist{rooms: map[uint64]*sync.Mutex{}, live: map[uint64]bool{}}
+	return &chatAssist{rooms: map[uint64]*sync.Mutex{}, live: map[uint64]uint64{}, asked: map[uint64][]time.Time{}}
 }
 
 func (as *chatAssist) room(roomID uint64) *sync.Mutex {
@@ -90,11 +100,34 @@ func (as *chatAssist) room(roomID uint64) *sync.Mutex {
 	return as.rooms[roomID]
 }
 
-func (as *chatAssist) begin(messageID uint64) {
+// begin takes on the answer messageID in roomID, asked by askerID, unless
+// the room has chatAssistantRoomAsks waiting or running or the asker has
+// asked chatAssistantAskerAsks times within chatAssistantAskWindow.
+func (as *chatAssist) begin(roomID, askerID, messageID uint64) bool {
 	as.mu.Lock()
 	defer as.mu.Unlock()
-	as.live[messageID] = true
+
+	inRoom := 0
+	for _, id := range as.live {
+		if id == roomID {
+			inRoom++
+		}
+	}
+	at := *now()
+	recent := slices.DeleteFunc(as.asked[askerID], func(t time.Time) bool { return !t.After(at.Add(-chatAssistantAskWindow)) })
+	if len(recent) == 0 {
+		delete(as.asked, askerID)
+	} else {
+		as.asked[askerID] = recent
+	}
+	if inRoom >= chatAssistantRoomAsks || len(recent) >= chatAssistantAskerAsks {
+		return false
+	}
+
+	as.asked[askerID] = append(recent, at)
+	as.live[messageID] = roomID
 	as.wg.Add(1)
+	return true
 }
 
 func (as *chatAssist) end(messageID uint64) {
@@ -107,7 +140,8 @@ func (as *chatAssist) end(messageID uint64) {
 func (as *chatAssist) working(messageID uint64) bool {
 	as.mu.Lock()
 	defer as.mu.Unlock()
-	return as.live[messageID]
+	_, ok := as.live[messageID]
+	return ok
 }
 
 // WithAssistant gives the service the runtime that answers @Human.
@@ -177,10 +211,12 @@ func (svc *chat) roomContext(r *types.ChatRoom) int {
 // askAssistant answers ask, which calls on @Human in r: the answer is posted
 // at once as a message nobody wrote, still working, and the agent then runs
 // off the request, as the instance's run-as person or else as the asker, one
-// run at a time per room. The room sees each step as it happens and the
-// answer in place when the run ends.
+// run at a time per room. The asker must be allowed to run the agent either
+// way. The room sees each step as it happens and the answer in place when the
+// run ends.
 func (svc *chat) askAssistant(ctx context.Context, r *types.ChatRoom, ask *types.ChatMessage) {
 	agent := svc.roomAgent(ctx, r)
+	runAs := svc.runAs()
 	reply := &types.ChatAssistantReply{
 		Name:    chatAssistantName,
 		AskedBy: strconv.FormatUint(ask.CreatedBy, 10),
@@ -194,6 +230,10 @@ func (svc *chat) askAssistant(ctx context.Context, r *types.ChatRoom, ask *types
 		if name := strings.TrimSpace(agent.Meta.Short); name != "" {
 			reply.Name = name
 		}
+		// without a run-as person the run itself is refused
+		if runAs != 0 && !svc.ac.CanRunAgent(ctx, agent) {
+			reply.Status, reply.Reason = ChatAssistantFailed, ChatAssistantReasonDenied
+		}
 	}
 
 	card := &types.ChatMessage{
@@ -203,6 +243,11 @@ func (svc *chat) askAssistant(ctx context.Context, r *types.ChatRoom, ask *types
 		CreatedAt: *now(),
 		Meta:      types.ChatMessageMeta{Assistant: reply},
 	}
+	running := reply.Status == ChatAssistantWorking
+	if running && !svc.assist.begin(r.ID, ask.CreatedBy, card.ID) {
+		running = false
+		reply.Status, reply.Reason = ChatAssistantFailed, ChatAssistantReasonBusy
+	}
 	aProps := (&chatActionProps{}).setRoom(r).setMessageID(card.ID)
 	err := store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		if card.Seq, err = store.AdvanceChatRoom(ctx, s, r.ID, card.ID); err != nil {
@@ -211,6 +256,9 @@ func (svc *chat) askAssistant(ctx context.Context, r *types.ChatRoom, ask *types
 		return store.CreateChatMessage(ctx, s, card)
 	})
 	if err = svc.recordAction(ctx, aProps, ChatActionAskAssistant, err); err != nil {
+		if running {
+			svc.assist.end(card.ID)
+		}
 		svc.logAssistant(card, err)
 		return
 	}
@@ -218,20 +266,17 @@ func (svc *chat) askAssistant(ctx context.Context, r *types.ChatRoom, ask *types
 		"roomID":  strconv.FormatUint(r.ID, 10),
 		"message": card.Clone(),
 	}, svc.roomUserIDs(ctx, r.ID)...)
-	if agent == nil {
+	if !running {
 		return
 	}
 
 	// the run outlives the request, with the asker's sign-in unless the
 	// instance names whose access answers are read with
 	runCtx := context.WithoutCancel(ctx)
-	if svc.settings != nil {
-		if runAs, _ := strconv.ParseUint(svc.settings.Messaging.Assistant.RunAs, 10, 64); runAs != 0 {
-			runCtx = ImpersonateServiceAccount(runCtx, svc.store, runAs)
-		}
+	if runAs != 0 {
+		runCtx = ImpersonateServiceAccount(runCtx, svc.store, runAs)
 	}
 
-	svc.assist.begin(card.ID)
 	go func() {
 		defer svc.assist.end(card.ID)
 		turn := svc.assist.room(r.ID)
@@ -239,6 +284,15 @@ func (svc *chat) askAssistant(ctx context.Context, r *types.ChatRoom, ask *types
 		defer turn.Unlock()
 		svc.runAssistant(runCtx, r, agent, ask, card)
 	}()
+}
+
+// runAs is the instance's run-as person, 0 when answers run as the asker.
+func (svc *chat) runAs() uint64 {
+	if svc.settings == nil {
+		return 0
+	}
+	id, _ := strconv.ParseUint(svc.settings.Messaging.Assistant.RunAs, 10, 64)
+	return id
 }
 
 // runAssistant runs agent for ask and keeps card, the answer, up to date.
@@ -273,6 +327,7 @@ func (svc *chat) runAssistant(ctx context.Context, r *types.ChatRoom, agent *typ
 			AgentID:        agent.ID,
 			Input:          input,
 			Unattended:     true,
+			Private:        true,
 			OnConversation: func(id uint64) { convID = id },
 		}
 		if !agent.Meta.HideToolUsage {
@@ -460,7 +515,7 @@ func chatTextHTML(text string) string {
 	for _, p := range chatParagraphs.Split(text, -1) {
 		b.WriteString("<p>" + strings.ReplaceAll(html.EscapeString(p), "\n", "<br>") + "</p>")
 	}
-	return xss.RichText(b.String())
+	return xss.ChatText(b.String())
 }
 
 // settled is m as its room reads it: an answer still marked working that
@@ -513,6 +568,9 @@ func (svc *chat) SetRoomAssistant(ctx context.Context, roomID, agentID uint64, o
 			} else if err != nil {
 				return err
 			}
+			if err = svc.mayRunAs(ctx, me); err != nil {
+				return err
+			}
 			set.AgentID = strconv.FormatUint(agentID, 10)
 		}
 		if ownContext {
@@ -540,10 +598,32 @@ func (svc *chat) SetRoomAssistant(ctx context.Context, roomID, agentID uint64, o
 	return res, nil
 }
 
+// mayRunAs holds that the caller me, choosing what answers @Human, is the
+// instance's run-as person or may impersonate them, while one is set and the
+// assistant is on: every answer is then read with that person's access.
+func (svc *chat) mayRunAs(ctx context.Context, me uint64) error {
+	runAs := svc.runAs()
+	if runAs == 0 || runAs == me || svc.settings.Messaging.Assistant.Disabled {
+		return nil
+	}
+	u, err := store.LookupUserByID(ctx, svc.store, runAs)
+	if errors.IsNotFound(err) {
+		u = &types.User{ID: runAs}
+	} else if err != nil {
+		return err
+	}
+	if !svc.ac.CanImpersonateUser(ctx, u) {
+		return ChatErrNotAllowedToRunAs()
+	}
+	return nil
+}
+
 // checkMessagingAssistant holds a save of what answers @Human to what the
 // caller may set: an agent that exists for the whole instance, a count of
 // earlier messages within bounds, and a run-as person the caller is or may
 // impersonate, since every answer is then read with that person's access.
+// With someone else as run-as person, changing who that is, the agent or
+// whether the assistant is on takes impersonating them too.
 func checkMessagingAssistant(ctx context.Context, s store.Storer, mayActAs func(context.Context, *types.User) bool, v, current *types.SettingValue) error {
 	if v == nil || v.Name != "messaging.assistant" || v.Value == nil || s == nil {
 		return nil
@@ -571,20 +651,29 @@ func checkMessagingAssistant(ctx context.Context, s store.Storer, mayActAs func(
 			return err
 		}
 	}
-	if upd.RunAs != "" && upd.RunAs != cur.RunAs {
-		id, err := strconv.ParseUint(upd.RunAs, 10, 64)
-		if err != nil {
-			return ChatErrUnknownPerson()
-		}
-		u, err := store.LookupUserByID(ctx, s, id)
-		if errors.IsNotFound(err) || (err == nil && !u.Valid()) {
-			return ChatErrUnknownPerson()
-		} else if err != nil {
-			return err
-		}
-		if id != a.GetIdentityFromContext(ctx).Identity() && (mayActAs == nil || !mayActAs(ctx, u)) {
-			return ChatErrNotAllowedToRunAs()
-		}
+	if upd.RunAs == "" {
+		return nil
+	}
+	id, err := strconv.ParseUint(upd.RunAs, 10, 64)
+	if err != nil {
+		return ChatErrUnknownPerson()
+	}
+	var (
+		changed = upd.RunAs != cur.RunAs
+		other   = id != a.GetIdentityFromContext(ctx).Identity()
+		matters = changed || upd.AgentID != cur.AgentID || upd.Disabled != cur.Disabled
+	)
+	if !changed && !(other && matters) {
+		return nil
+	}
+	u, err := store.LookupUserByID(ctx, s, id)
+	if errors.IsNotFound(err) || (err == nil && changed && !u.Valid()) {
+		return ChatErrUnknownPerson()
+	} else if err != nil {
+		return err
+	}
+	if other && matters && (mayActAs == nil || !mayActAs(ctx, u)) {
+		return ChatErrNotAllowedToRunAs()
 	}
 	return nil
 }

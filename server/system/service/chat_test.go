@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -68,6 +70,7 @@ func newChatTest(t *testing.T) (svc *chat, log *memoryActionlog, wire *chatWire,
 // Example: Ana posts a bold word and a script; Bor reads the bold word only.
 func TestChat_MessageMarkupIsMadeSafe(t *testing.T) {
 	svc, _, _, as, ana, bor, _, _ := newChatTest(t)
+	dropChatBells(t, svc)
 
 	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
 	require.NoError(t, err)
@@ -84,6 +87,48 @@ func TestChat_MessageMarkupIsMadeSafe(t *testing.T) {
 	// markup with nothing to read in it is no message
 	_, err = svc.Post(as(ana), room.ID, `<script>alert(1)</script>`)
 	require.Error(t, err)
+
+	// only a message's own markup stays: no pictures, headings, tables,
+	// lists, classes or styles, and a link opens in place, never followed
+	msg, err := svc.Post(as(ana), room.ID, `<h1>Plan</h1><p class="x" style="color:red">see <img src="https://x.test/p.png"><a href="https://x.test" target="_blank">this</a></p><table><tr><td>cell</td></tr></table><ul><li>item</li></ul>`)
+	require.NoError(t, err)
+	require.Equal(t, `Plan<p>see <a href="https://x.test" rel="nofollow noopener">this</a></p>cellitem`, msg.Body)
+	edited, err := svc.Edit(as(ana), room.ID, msg.ID, `<p><img src="x"><a href="javascript:alert(1)" target="_top">no</a></p>`)
+	require.NoError(t, err)
+	require.Equal(t, `<p>no</p>`, edited.Body)
+
+	// a mention chip stays as the webapp writes it
+	chip := `<span data-type="mention" class="mention" data-id="` + strconv.FormatUint(bor, 10) + `" data-label="Bor" data-mention-suggestion-char="@">@Bor</span>`
+	msg, err = svc.Post(as(ana), room.ID, `<p>`+chip+` hi</p>`)
+	require.NoError(t, err)
+	require.Equal(t, `<p>`+chip+` hi</p>`, msg.Body)
+}
+
+// TL;DR: a message holds at most 8,000 characters of text and 32,000 bytes of
+// markup, written or edited.
+// Example: 8,000 letters post; 8,001 are refused, and so is an edit to them;
+// 8,000 "é" count as 8,000; 1,100 one-letter links, far under the text
+// limit, are refused for their markup.
+func TestChat_MessageLength(t *testing.T) {
+	svc, _, _, as, ana, bor, _, _ := newChatTest(t)
+	r := require.New(t)
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindDirect, "", []uint64{bor}, "", "")
+	r.NoError(err)
+
+	msg, err := svc.Post(as(ana), room.ID, strings.Repeat("a", ChatMaxMessageLength))
+	r.NoError(err)
+	_, err = svc.Post(as(ana), room.ID, strings.Repeat("a", ChatMaxMessageLength+1))
+	r.ErrorContains(err, "8,000")
+	_, err = svc.Edit(as(ana), room.ID, msg.ID, strings.Repeat("b", ChatMaxMessageLength+1))
+	r.ErrorContains(err, "8,000")
+	_, err = svc.Post(as(ana), room.ID, strings.Repeat("é", ChatMaxMessageLength))
+	r.NoError(err)
+
+	// 1,100 characters of text in 60,000 bytes of links
+	links := strings.Repeat(`<a href="https://x.test/">a</a>`, 1100)
+	_, err = svc.Post(as(ana), room.ID, "<p>"+links+"</p>")
+	r.ErrorContains(err, "8,000")
 }
 
 // TL;DR: a private conversation is read and written by the people in it and
@@ -574,13 +619,23 @@ func TestChat_RoomTile(t *testing.T) {
 	})
 }
 
-// chatMay answers whether the caller may start a room or a private conversation.
-type chatMay struct{ rooms, direct, assistant bool }
+// chatMay answers whether the caller may start a room or a private
+// conversation, choose a room's assistant and impersonate people; everyone
+// may run agents but the people in noRun.
+type chatMay struct {
+	rooms, direct, assistant, impersonate bool
+	noRun                                 []uint64
+}
 
 func (m chatMay) CanCreateChatRoom(context.Context) bool          { return m.rooms }
 func (m chatMay) CanCreateChatDirect(context.Context) bool        { return m.direct }
 func (m chatMay) CanManageChatRoomAssistant(context.Context) bool { return m.assistant }
-func (m chatMay) CanRunAgent(context.Context, *types.Agent) bool  { return true }
+func (m chatMay) CanImpersonateUser(context.Context, *types.User) bool {
+	return m.impersonate
+}
+func (m chatMay) CanRunAgent(ctx context.Context, _ *types.Agent) bool {
+	return !slices.Contains(m.noRun, a.GetIdentityFromContext(ctx).Identity())
+}
 
 // TL;DR: starting a room and starting a private conversation are each
 // permitted on their own; reopening a private conversation that exists is not
@@ -610,4 +665,71 @@ func TestChat_WhoMayStartConversations(t *testing.T) {
 	rooms, err := svc.Rooms(as(ana))
 	r.NoError(err)
 	r.Len(rooms, 2, "a refused start leaves nothing behind")
+}
+
+// TL;DR: a room whose only owner is deleted or suspended passes to whoever of
+// the people who can still sign in has been there longest; the one who left
+// stays a plain member.
+// Example: Ana owns Launch with Bor and Cene, Bor there first. Ana is deleted:
+// Bor owns Launch and renames it, Ana is a member. Bor is then suspended:
+// Cene owns it. A room with another owner who can sign in is left alone.
+func TestChat_AnOwnerWhoLeavesHandsTheRoomOver(t *testing.T) {
+	svc, _, wire, as, ana, bor, cene, _ := newChatTest(t)
+	r := require.New(t)
+	ctx := context.Background()
+
+	room, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Launch", []uint64{bor}, "", "")
+	r.NoError(err)
+	_, err = svc.AddMember(as(ana), room.ID, cene)
+	r.NoError(err)
+	// Cene came later, whatever the clock's resolution
+	late, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{room.ID}, UserID: cene})
+	r.NoError(err)
+	late[0].CreatedAt = late[0].CreatedAt.Add(time.Minute)
+	r.NoError(store.UpdateChatMember(ctx, svc.store, late[0]))
+	shared, err := svc.CreateRoom(as(ana), types.ChatRoomKindRoom, "Shared", []uint64{bor}, "", "")
+	r.NoError(err)
+	_, err = svc.UpdateRoom(as(bor), room.ID, "Taken", "", "")
+	r.Error(err, "Bor does not own Launch yet")
+
+	// Shared has a second owner who can sign in
+	owners := func(roomID uint64) (out []uint64) {
+		mm, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{roomID}})
+		r.NoError(err)
+		for _, m := range mm {
+			if m.Role == types.ChatMemberOwner {
+				out = append(out, m.UserID)
+			}
+		}
+		return
+	}
+	cm, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{shared.ID}, UserID: bor})
+	r.NoError(err)
+	cm[0].Role = types.ChatMemberOwner
+	r.NoError(store.UpdateChatMember(ctx, svc.store, cm[0]))
+
+	gone := func(id uint64, deleted bool) {
+		u, err := store.LookupUserByID(ctx, svc.store, id)
+		r.NoError(err)
+		if deleted {
+			u.DeletedAt = now()
+		} else {
+			u.SuspendedAt = now()
+		}
+		r.NoError(store.UpdateUser(ctx, svc.store, u))
+		r.NoError(svc.HandOver(ctx, id))
+	}
+
+	gone(ana, true)
+	r.Equal([]uint64{bor}, owners(room.ID))
+	r.ElementsMatch([]uint64{ana, bor}, owners(shared.ID), "Shared is left alone")
+	v, err := svc.UpdateRoom(as(bor), room.ID, "Taken", "", "")
+	r.NoError(err)
+	r.Equal("Taken", v.Name)
+	r.True(wire.heardBy(chatEventRoom, cene), "the room hears of it")
+
+	gone(bor, false)
+	r.Equal([]uint64{cene}, owners(room.ID))
+	_, err = svc.UpdateRoom(as(cene), room.ID, "Kept", "", "")
+	r.NoError(err)
 }

@@ -137,6 +137,29 @@ func (svc *chat) clearMentions(ctx context.Context, me, roomID uint64, seq int) 
 	return nil
 }
 
+// blankMentions takes a deleted message's text off every bell it rang, read
+// or not, and calls off the emails still due for them.
+func blankMentions(ctx context.Context, s store.Storer, messageID uint64) error {
+	set, _, err := store.SearchNotifications(ctx, s, types.NotificationFilter{
+		Kind:    []types.NotificationKind{types.NotificationKindSimple},
+		Read:    filter.StateInclusive,
+		Deleted: filter.StateInclusive,
+		Check: func(n *types.Notification) (bool, error) {
+			return n.Config.Chat.MessageID == messageID, nil
+		},
+	})
+	if err != nil {
+		return err
+	}
+	for _, n := range set {
+		n.Config.Simple.Description, n.EmailDueAt = "", nil
+		if err = store.UpdateNotification(ctx, s, n); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // logMentionNotice notes a bell that could not be rung; the message itself
 // stands.
 func (svc *chat) logMentionNotice(m *types.ChatMessage, err error) {

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
 	a "github.com/crusttech/human/server/pkg/auth"
@@ -32,6 +33,11 @@ const (
 	chatEventRead    = "chatRead"
 	// A message's emoji, all of them, after one was put on or taken off.
 	chatEventReactions = "chatReactions"
+
+	// The most characters a message's text holds, and the most bytes its
+	// stored markup does.
+	ChatMaxMessageLength = 8000
+	ChatMaxMessageMarkup = 32000
 )
 
 // chat is messaging between people: rooms and private conversations. Being in
@@ -51,12 +57,14 @@ type chat struct {
 }
 
 // chatAccessController answers whether the caller may start a room or a
-// private conversation, choose a room's assistant, and run an agent.
+// private conversation, choose a room's assistant, run an agent, and act as
+// another person.
 type chatAccessController interface {
 	CanCreateChatRoom(context.Context) bool
 	CanCreateChatDirect(context.Context) bool
 	CanManageChatRoomAssistant(context.Context) bool
 	CanRunAgent(context.Context, *types.Agent) bool
+	CanImpersonateUser(context.Context, *types.User) bool
 }
 
 func Chat(ws websocketSender) *chat {
@@ -404,6 +412,88 @@ func (svc *chat) RemoveMember(ctx context.Context, roomID, userID uint64) error 
 	return nil
 }
 
+// HandOver gives each room userID owns, where no other owner can still sign
+// in, to whoever among the people who can has been there longest, and makes
+// userID a member of it. It needs no caller: it runs when a person is
+// deleted or suspended.
+func (svc *chat) HandOver(ctx context.Context, userID uint64) error {
+	mine, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{UserID: userID})
+	if err != nil {
+		return err
+	}
+	for _, m := range mine {
+		if m.Role != types.ChatMemberOwner {
+			continue
+		}
+		var people types.ChatMemberSet
+		err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
+			people, err = svc.handOver(ctx, s, m.RoomID, userID)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		if len(people) > 0 {
+			svc.tellRoom(ctx, people, m.RoomID)
+		}
+	}
+	return nil
+}
+
+// handOver gives room roomID a new owner when userID owns it and no other
+// owner can sign in; it returns the room's people when it did.
+func (svc *chat) handOver(ctx context.Context, s store.Storer, roomID, userID uint64) (types.ChatMemberSet, error) {
+	r, err := store.LookupChatRoomByID(ctx, s, roomID)
+	if errors.IsNotFound(err) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	if r.DeletedAt != nil || r.Kind != types.ChatRoomKindRoom {
+		return nil, nil
+	}
+
+	people, _, err := store.SearchChatMembers(ctx, s, types.ChatMemberFilter{RoomID: []uint64{r.ID}})
+	if err != nil {
+		return nil, err
+	}
+	leaving := people.FindByUserID(userID)
+	if leaving == nil || leaving.Role != types.ChatMemberOwner {
+		return nil, nil
+	}
+
+	var staying types.ChatMemberSet
+	for _, m := range people {
+		if m.UserID == userID {
+			continue
+		}
+		u, err := store.LookupUserByID(ctx, s, m.UserID)
+		if errors.IsNotFound(err) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		if !u.Valid() {
+			continue
+		}
+		if m.Role == types.ChatMemberOwner {
+			return nil, nil
+		}
+		staying = append(staying, m)
+	}
+	if len(staying) == 0 {
+		return nil, nil
+	}
+
+	sort.SliceStable(staying, func(i, j int) bool { return staying[i].CreatedAt.Before(staying[j].CreatedAt) })
+	staying[0].Role = types.ChatMemberOwner
+	leaving.Role = types.ChatMemberMember
+	if err = store.UpdateChatMember(ctx, s, staying[0], leaving); err != nil {
+		return nil, err
+	}
+	return people, nil
+}
+
 // Messages is one page of a room's messages, newest first, to its people.
 func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) ([]*types.ChatMessageView, types.ChatMessageFilter, error) {
 	me, err := svc.caller(ctx, scope.CapRead)
@@ -479,11 +569,14 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 		}
 		aProps.setRoom(r)
 		// rich text, kept to the markup a message may carry
-		if body = xss.RichText(strings.TrimSpace(body)); mention.PlainText(body) == "" {
+		if body = xss.ChatText(strings.TrimSpace(body)); mention.PlainText(body) == "" {
 			if len(attachmentIDs) == 0 {
 				return ChatErrMessageEmpty()
 			}
 			body = ""
+		}
+		if chatTooLong(body) {
+			return ChatErrMessageTooLong()
 		}
 		if len(attachmentIDs) > types.ChatMaxAttachments {
 			return ChatErrTooManyFiles()
@@ -557,11 +650,14 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 		if res, people, err = svc.ownMessage(ctx, scope.CapWrite, roomID, messageID, aProps); err != nil {
 			return err
 		}
-		if body = xss.RichText(strings.TrimSpace(body)); mention.PlainText(body) == "" {
+		if body = xss.ChatText(strings.TrimSpace(body)); mention.PlainText(body) == "" {
 			if len(res.Meta.Attachments) == 0 {
 				return ChatErrMessageEmpty()
 			}
 			body = ""
+		}
+		if chatTooLong(body) {
+			return ChatErrMessageTooLong()
 		}
 		if body == res.Body {
 			return nil
@@ -616,6 +712,9 @@ func (svc *chat) Delete(ctx context.Context, roomID, messageID uint64) (res *typ
 			if err := svc.dropFiles(ctx, s, res.RoomID, files); err != nil {
 				return err
 			}
+			if err := blankMentions(ctx, s, res.ID); err != nil {
+				return err
+			}
 			return store.DeleteChatReactionsByMessageID(ctx, s, res.ID)
 		})
 	}()
@@ -625,6 +724,12 @@ func (svc *chat) Delete(ctx context.Context, roomID, messageID uint64) (res *typ
 
 	svc.tellChanged(res, people)
 	return res, nil
+}
+
+// chatTooLong is whether a message's stored markup is over either limit: its
+// text in characters, or the markup itself in bytes.
+func chatTooLong(body string) bool {
+	return len(body) > ChatMaxMessageMarkup || utf8.RuneCountInString(mention.PlainText(body)) > ChatMaxMessageLength
 }
 
 // ownMessage loads a message the caller wrote in a room they are in, and the

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -26,11 +27,12 @@ type chatRun struct {
 	as      uint64
 	input   string
 	tools   bool
+	private bool
 }
 
 // chatRunner stands in for the agent runtime: it keeps what it was asked,
 // calls one tool, leaves a conversation behind as a real run does, and
-// answers with output or err.
+// answers with output or err; while hold is open, a run waits on it.
 type chatRunner struct {
 	s      store.Storer
 	mu     sync.Mutex
@@ -38,12 +40,16 @@ type chatRunner struct {
 	output string
 	err    error
 	convs  []uint64
+	hold   chan struct{}
 }
 
 func (f *chatRunner) Run(ctx context.Context, req *runtime.AgentRequest) (*runtime.AgentResponse, error) {
+	if f.hold != nil {
+		<-f.hold
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.runs = append(f.runs, chatRun{agentID: req.AgentID, as: a.GetIdentityFromContext(ctx).Identity(), input: req.Input, tools: req.OnTool != nil})
+	f.runs = append(f.runs, chatRun{agentID: req.AgentID, as: a.GetIdentityFromContext(ctx).Identity(), input: req.Input, tools: req.OnTool != nil, private: req.Private})
 	if !req.Unattended {
 		return nil, fmt.Errorf("a run in a conversation has nobody to ask")
 	}
@@ -219,9 +225,12 @@ func TestChatAssistant_WhatCallsOnIt(t *testing.T) {
 }
 
 // TL;DR: an answer is read with the access of the instance's run-as person
-// when one is set, and of whoever asked otherwise.
+// when one is set, and of whoever asked otherwise; either way only someone
+// who may run the agent gets an answer, and the run is private.
 // Example: Bor asks and the run is Bor's; with Ana set as run-as, Bor's next
-// question runs as Ana.
+// question runs as Ana. Once Bor may not run the agent, his question with Ana
+// as run-as reads "denied" and runs nothing; with nobody set it goes to the
+// run, which refuses him itself.
 func TestChatAssistant_RunsAsTheRunAsPersonOrTheAsker(t *testing.T) {
 	svc, run, _, _, as, room, _, ana, bor, _ := newChatAssistantTest(t)
 	r := require.New(t)
@@ -230,6 +239,7 @@ func TestChatAssistant_RunsAsTheRunAsPersonOrTheAsker(t *testing.T) {
 	r.NoError(err)
 	chatAnswers(t, svc, as(bor), room.ID)
 	r.Equal(bor, run.runs[0].as)
+	r.True(run.runs[0].private, "the room's text stays out of the run's events")
 
 	svc.settings.Messaging.Assistant.RunAs = strconv.FormatUint(ana, 10)
 	_, err = svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" two</p>")
@@ -238,6 +248,29 @@ func TestChatAssistant_RunsAsTheRunAsPersonOrTheAsker(t *testing.T) {
 	r.Len(answers, 2)
 	r.Equal(ana, run.runs[1].as)
 	r.Equal(strconv.FormatUint(bor, 10), answers[1].Meta.Assistant.AskedBy)
+
+	svc.ac = chatMay{rooms: true, direct: true, assistant: true, noRun: []uint64{bor}}
+	_, err = svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" three</p>")
+	r.NoError(err)
+	answers = chatAnswers(t, svc, as(bor), room.ID)
+	r.Len(answers, 3)
+	r.Equal(ChatAssistantFailed, answers[2].Meta.Assistant.Status)
+	r.Equal(ChatAssistantReasonDenied, answers[2].Meta.Assistant.Reason)
+	r.Len(run.runs, 2, "nothing runs as Ana for someone who may not run the agent")
+
+	// Ana herself still may
+	_, err = svc.Post(as(ana), room.ID, "<p>"+chatHumanChip+" four</p>")
+	r.NoError(err)
+	answers = chatAnswers(t, svc, as(ana), room.ID)
+	r.Equal(ChatAssistantDone, answers[3].Meta.Assistant.Status)
+	r.Len(run.runs, 3)
+
+	svc.settings.Messaging.Assistant.RunAs = ""
+	_, err = svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" five</p>")
+	r.NoError(err)
+	chatAnswers(t, svc, as(bor), room.ID)
+	r.Len(run.runs, 4, "as himself the run decides")
+	r.Equal(bor, run.runs[3].as)
 }
 
 // TL;DR: a room's own agent and message count beat the instance's, and the
@@ -431,8 +464,18 @@ func TestChatAssistant_SettingsAreChecked(t *testing.T) {
 	r.NoError(check(types.MessagingAssistantSettings{AgentID: id(shipped.ID), RunAs: id(ana)}, false, nil))
 	r.Error(check(types.MessagingAssistantSettings{RunAs: id(bor)}, false, nil))
 	r.NoError(check(types.MessagingAssistantSettings{RunAs: id(bor)}, true, nil))
-	// someone already set stays, whoever saves the rest
-	r.NoError(check(types.MessagingAssistantSettings{RunAs: id(bor), Disabled: true}, false, val(types.MessagingAssistantSettings{RunAs: id(bor)})))
+	// someone already set stays while the rest that is saved leaves alone
+	// what runs as them; the agent and switching it on or off do not
+	ten, five := 10, 5
+	asBor := val(types.MessagingAssistantSettings{RunAs: id(bor), ContextMessages: &ten})
+	r.NoError(check(types.MessagingAssistantSettings{RunAs: id(bor), ContextMessages: &five}, false, asBor))
+	r.ErrorContains(check(types.MessagingAssistantSettings{RunAs: id(bor), AgentID: id(shipped.ID)}, false, asBor), "impersonate")
+	r.ErrorContains(check(types.MessagingAssistantSettings{RunAs: id(bor), Disabled: true}, false, asBor), "impersonate")
+	r.NoError(check(types.MessagingAssistantSettings{RunAs: id(bor), AgentID: id(shipped.ID)}, true, asBor))
+	r.NoError(check(types.MessagingAssistantSettings{RunAs: id(bor), Disabled: true}, true, asBor))
+	// with herself as run-as, Ana changes anything
+	asAna := val(types.MessagingAssistantSettings{RunAs: id(ana)})
+	r.NoError(check(types.MessagingAssistantSettings{RunAs: id(ana), AgentID: id(shipped.ID), Disabled: true}, false, asAna))
 	r.Error(check(types.MessagingAssistantSettings{RunAs: "12345"}, true, nil))
 	r.Error(check(types.MessagingAssistantSettings{AgentID: "12345"}, true, nil))
 	tooMany := 101
@@ -476,4 +519,118 @@ func TestChatAssistant_WhichAgentsRunAsTheRunAsPerson(t *testing.T) {
 
 	svc.settings.Messaging.Assistant.Disabled = true
 	r.Zero(runsAs(other))
+}
+
+// TL;DR: with someone else as run-as person, choosing a room's own agent is
+// choosing what runs as them, so it takes impersonating them.
+// Example: Bor is the run-as person; Ana, who owns Launch, may not name the
+// writer for it until she may impersonate Bor. Putting the room back on the
+// instance's, or choosing while the assistant is off or she is the run-as
+// person herself, needs nothing more.
+func TestChatAssistant_ARoomsAgentRunsAsTheRunAsPerson(t *testing.T) {
+	svc, _, _, _, as, room, _, ana, bor, _ := newChatAssistantTest(t)
+	r := require.New(t)
+	writer := chatTestAgent(t, svc, "release_writer_"+strconv.FormatUint(nextID(), 10), "Release notes writer")
+
+	svc.settings.Messaging.Assistant.RunAs = strconv.FormatUint(bor, 10)
+	_, err := svc.SetRoomAssistant(as(ana), room.ID, writer.ID, false, 0)
+	r.ErrorContains(err, "impersonate")
+	v, err := svc.Room(as(ana), room.ID)
+	r.NoError(err)
+	r.Nil(v.Meta.Assistant, "nothing was set")
+
+	_, err = svc.SetRoomAssistant(as(ana), room.ID, 0, true, 5)
+	r.NoError(err)
+
+	svc.settings.Messaging.Assistant.Disabled = true
+	_, err = svc.SetRoomAssistant(as(ana), room.ID, writer.ID, false, 0)
+	r.NoError(err)
+	svc.settings.Messaging.Assistant.Disabled = false
+
+	svc.settings.Messaging.Assistant.RunAs = strconv.FormatUint(ana, 10)
+	_, err = svc.SetRoomAssistant(as(ana), room.ID, writer.ID, false, 0)
+	r.NoError(err)
+
+	svc.settings.Messaging.Assistant.RunAs = strconv.FormatUint(bor, 10)
+	svc.ac = chatMay{rooms: true, direct: true, assistant: true, impersonate: true}
+	v, err = svc.SetRoomAssistant(as(ana), room.ID, writer.ID, false, 0)
+	r.NoError(err)
+	r.Equal(strconv.FormatUint(writer.ID, 10), v.Meta.Assistant.AgentID)
+}
+
+// TL;DR: a room holds at most three asks waiting or running; one more is
+// answered at once as busy and runs nothing.
+// Example: while the first run in Launch is held, Ana's and Bor's asks make
+// three; Bor's fourth reads "busy". Once they are done, the next one runs.
+func TestChatAssistant_ARoomTakesThreeAsksAtATime(t *testing.T) {
+	svc, run, _, _, as, room, _, ana, bor, _ := newChatAssistantTest(t)
+	r := require.New(t)
+
+	run.hold = make(chan struct{})
+	for i, who := range []uint64{ana, bor, ana} {
+		_, err := svc.Post(as(who), room.ID, fmt.Sprintf("<p>%s ask %d</p>", chatHumanChip, i))
+		r.NoError(err)
+	}
+	_, err := svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" one too many</p>")
+	r.NoError(err)
+
+	// the fourth card is failed already, while three still work
+	mm, _, err := svc.Messages(as(ana), types.ChatMessageFilter{RoomID: room.ID})
+	r.NoError(err)
+	r.NotNil(mm[0].Meta.Assistant)
+	r.Equal(ChatAssistantFailed, mm[0].Meta.Assistant.Status)
+	r.Equal(ChatAssistantReasonBusy, mm[0].Meta.Assistant.Reason)
+	working := 0
+	for _, m := range mm {
+		if m.Meta.Assistant != nil && m.Meta.Assistant.Status == ChatAssistantWorking {
+			working++
+		}
+	}
+	r.Equal(3, working)
+
+	close(run.hold)
+	answers := chatAnswers(t, svc, as(ana), room.ID)
+	r.Len(answers, 4)
+	r.Len(run.runs, 3)
+
+	run.hold = nil
+	_, err = svc.Post(as(bor), room.ID, "<p>"+chatHumanChip+" again</p>")
+	r.NoError(err)
+	answers = chatAnswers(t, svc, as(ana), room.ID)
+	r.Equal(ChatAssistantDone, answers[4].Meta.Assistant.Status)
+	r.Len(run.runs, 4)
+}
+
+// TL;DR: one person asks at most ten times in ten minutes, over all rooms;
+// the eleventh is answered at once as busy.
+// Example: Ana asks ten times and is answered; her eleventh reads "busy"
+// while Bor is still answered; ten minutes on, Ana is answered again.
+func TestChatAssistant_APersonAsksTenTimesInTenMinutes(t *testing.T) {
+	svc, run, _, _, as, room, _, ana, bor, _ := newChatAssistantTest(t)
+	r := require.New(t)
+
+	defer func(clock func() *time.Time) { now = clock }(now)
+	at := time.Now().Truncate(time.Second)
+	now = func() *time.Time { v := at; return &v }
+
+	ask := func(who uint64) *types.ChatMessage {
+		_, err := svc.Post(as(who), room.ID, "<p>"+chatHumanChip+" go</p>")
+		r.NoError(err)
+		answers := chatAnswers(t, svc, as(who), room.ID)
+		return answers[len(answers)-1]
+	}
+
+	for i := 0; i < chatAssistantAskerAsks; i++ {
+		r.Equal(ChatAssistantDone, ask(ana).Meta.Assistant.Status, "ask %d", i+1)
+	}
+	card := ask(ana)
+	r.Equal(ChatAssistantFailed, card.Meta.Assistant.Status)
+	r.Equal(ChatAssistantReasonBusy, card.Meta.Assistant.Reason)
+	r.Len(run.runs, chatAssistantAskerAsks)
+
+	r.Equal(ChatAssistantDone, ask(bor).Meta.Assistant.Status)
+
+	at = at.Add(chatAssistantAskWindow)
+	r.Equal(ChatAssistantDone, ask(ana).Meta.Assistant.Status)
+	r.Len(run.runs, chatAssistantAskerAsks+2)
 }

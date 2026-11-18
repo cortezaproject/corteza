@@ -154,6 +154,11 @@ func (svc *notification) sendMentionEmail(ctx context.Context, n *types.Notifica
 	if u.DeletedAt != nil || u.SuspendedAt != nil || u.Email == "" || (u.Meta != nil && u.Meta.MentionEmailsOff) {
 		return nil
 	}
+	if n.Config.Chat.RoomID != 0 {
+		if ok, err := svc.chatMentionStands(ctx, n); err != nil || !ok {
+			return err
+		}
+	}
 
 	payload := map[string]interface{}{
 		"Headline":    n.Config.Record.Title,
@@ -183,6 +188,22 @@ func (svc *notification) sendMentionEmail(ctx context.Context, n *types.Notifica
 	msg.SetHeader("Subject", subject)
 	msg.SetBody("text/html", content)
 	return mentionMailSend(msg)
+}
+
+// chatMentionStands is whether a Messaging mention is still the recipient's
+// to read: they are in the room, and the message is there and not deleted.
+func (svc *notification) chatMentionStands(ctx context.Context, n *types.Notification) (bool, error) {
+	there, _, err := store.SearchChatMembers(ctx, svc.store, types.ChatMemberFilter{RoomID: []uint64{n.Config.Chat.RoomID}, UserID: n.Recipient})
+	if err != nil || len(there) == 0 {
+		return false, err
+	}
+	m, err := store.LookupChatMessageByID(ctx, svc.store, n.Config.Chat.MessageID)
+	if errors.IsNotFound(err) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	return m.DeletedAt == nil && m.RoomID == n.Config.Chat.RoomID, nil
 }
 
 // mentionURL is the link a mention email opens: the record page or plain
