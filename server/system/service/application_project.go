@@ -265,7 +265,7 @@ func (c *projectClone) remapApplicationSource(cp *types.Application) (dropped []
 // draft. A copy starts disabled and never holds the instance home: the
 // parent's stays the one people open until the draft is published.
 func (svc *project) cloneProjectApplications(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	aa, _, err := store.SearchApplications(ctx, s, types.ApplicationFilter{
+	aa, _, err := store.SearchApplications(ctx, c.src, types.ApplicationFilter{
 		ProjectID: c.parent.ID,
 		Deleted:   filter.StateExcluded,
 	})
@@ -273,7 +273,7 @@ func (svc *project) cloneProjectApplications(ctx context.Context, s store.Storer
 		return err
 	}
 
-	if err = label.Load(ctx, s, toLabeledApplications(aa)...); err != nil {
+	if err = label.Load(ctx, c.src, toLabeledApplications(aa)...); err != nil {
 		return err
 	}
 

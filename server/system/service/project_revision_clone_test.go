@@ -336,18 +336,32 @@ func TestCreateRevision_AgentAllowNarrowsRatherThanWidens(t *testing.T) {
 // is worse than that. A draft holding a copy that still names the parent's
 // connection, module or agent looks complete in the editor and drives the LIVE
 // revision the moment it runs.
-func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
-	svc, s := newTestProjectRevisionService(t)
+// everyKindFixture is a project holding one of every kind a version carries,
+// with the references between them.
+type everyKindFixture struct {
+	parent     *types.Project
+	orders     *composeTypes.Module
+	conn       *types.ConfiguredConnection
+	agent      *types.Agent
+	taq        *automationTypes.NgAutomation
+	chatbot    *types.Chatbot
+	aiSystem   *types.ProjectAiSystem
+	formClient uint64
+}
+
+const connectorID = 42
+
+func seedEveryProjectKind(t *testing.T, s store.Storer, handle string) everyKindFixture {
+	t.Helper()
 	ctx := context.Background()
 
-	parent := seedRevisionProject(t, s, "project-revision-clone-kinds")
+	parent := seedRevisionProject(t, s, handle)
 	parentNs, err := store.LookupComposeNamespaceByID(ctx, s, parent.Config.NamespaceID)
 	require.NoError(t, err)
 
 	orders := seedCloneModule(t, s, parent.ID, parentNs.ID, "orders", "Orders")
 
 	// A configured connection, with the labels beforeCreate stamps on it.
-	const connectorID = 42
 	conn := &types.ConfiguredConnection{
 		ID:           nextID(),
 		ProjectID:    parent.ID,
@@ -402,7 +416,7 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		ProjectID: parent.ID,
 		Handle:    "kinds-chatbot",
 		Name:      "Kinds",
-		WidgetKey: "kinds-original-widget-key",
+		WidgetKey: "kinds-original-widget-key-" + handle,
 		Handoff: types.ChatbotHandoff{
 			Automation: types.ChatbotHandoffAutomation{
 				OnRequested: types.ChatbotAutomationHook{Automation: hook},
@@ -594,6 +608,16 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		// Names nothing the revision owns: it must survive untouched.
 		&rbac.Rule{RoleID: role.ID, Resource: "corteza::system:user/*", Operation: "read", Access: rbac.Allow},
 	))
+
+	return everyKindFixture{parent: parent, orders: orders, conn: conn, agent: agent, taq: taq, chatbot: chatbot, aiSystem: aiSystem, formClient: formClient}
+}
+
+func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+
+	fx := seedEveryProjectKind(t, s, "project-revision-clone-kinds")
+	parent, orders, conn, agent, taq, chatbot, aiSystem, formClient := fx.parent, fx.orders, fx.conn, fx.agent, fx.taq, fx.chatbot, fx.aiSystem, fx.formClient
 
 	rev, err := svc.CreateRevision(ctx, parent.ID)
 	require.NoError(t, err)

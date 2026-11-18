@@ -338,7 +338,13 @@ func (c *projectClone) carryRef(ctx context.Context, s store.Storer, kind string
 // Runs inside CreateRevision's flow AFTER the namespace clone, so the compose
 // side already has its new IDs.
 func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, parent, draft *types.Project, cloned composeTypes.NamespaceCloneIDs) (err error) {
-	c, err := newProjectClone(ctx, s, s, parent, draft, cloned)
+	return svc.cloneProjectResourcesFrom(ctx, s, s, parent, draft, cloned)
+}
+
+// cloneProjectResourcesFrom is cloneProjectResources with the parent revision
+// read from src.
+func (svc *project) cloneProjectResourcesFrom(ctx context.Context, src, s store.Storer, parent, draft *types.Project, cloned composeTypes.NamespaceCloneIDs) (err error) {
+	c, err := newProjectClone(ctx, src, s, parent, draft, cloned)
 	if err != nil {
 		return err
 	}

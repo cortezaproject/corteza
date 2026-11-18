@@ -28,6 +28,11 @@ type (
 		CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, composeTypes.NamespaceCloneIDs, error)
 	}
 
+	// projectNamespaceSourceCloner clones a namespace read from another store
+	projectNamespaceSourceCloner interface {
+		CloneFromSourceWithIDs(ctx context.Context, src store.Storer, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, composeTypes.NamespaceCloneIDs, error)
+	}
+
 	// A publish migrates every mapped module, but the modules are not
 	// independent: a record link has to be rewritten to the id its target was
 	// given in the new namespace, and that id may not exist until a later

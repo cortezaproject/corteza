@@ -353,6 +353,12 @@ func (svc namespace) Clone(ctx context.Context, namespaceID uint64, dup *types.N
 // clone copies a namespace and reports, per resource type, the ID each copied
 // module, module field, page, page layout and chart was given.
 func (svc namespace) clone(ctx context.Context, namespaceID uint64, dup *types.Namespace, decoder func() (envoyx.NodeSet, error)) (ns *types.Namespace, ids types.NamespaceCloneIDs, err error) {
+	return svc.cloneFrom(ctx, nil, namespaceID, dup, decoder)
+}
+
+// cloneFrom is clone with the source namespace read from src; nil reads it
+// from the service's own store, and checks that it may be exported
+func (svc namespace) cloneFrom(ctx context.Context, src store.Storer, namespaceID uint64, dup *types.Namespace, decoder func() (envoyx.NodeSet, error)) (ns *types.Namespace, ids types.NamespaceCloneIDs, err error) {
 	var (
 		aProps = &namespaceActionProps{namespace: dup}
 	)
@@ -361,7 +367,11 @@ func (svc namespace) clone(ctx context.Context, namespaceID uint64, dup *types.N
 		err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
 			// Preparation
 			// - target namespace
-			targetNs, err := loadNamespace(ctx, s, namespaceID)
+			from := src
+			if from == nil {
+				from = s
+			}
+			targetNs, err := loadNamespace(ctx, from, namespaceID)
 			if errors.IsNotFound(err) {
 				return NamespaceErrNotFound()
 			} else if err != nil {
@@ -381,8 +391,10 @@ func (svc namespace) clone(ctx context.Context, namespaceID uint64, dup *types.N
 			}
 
 			// Access control: reading everything copied, and creating the copy
-			if err = svc.canExport(ctx, targetNs); err != nil {
-				return err
+			if src == nil {
+				if err = svc.canExport(ctx, targetNs); err != nil {
+					return err
+				}
 			}
 			if err = svc.canImport(ctx); err != nil {
 				return err
@@ -868,7 +880,22 @@ func (svc namespace) CloneFromStore(ctx context.Context, sourceNsID uint64, dup 
 // CloneFromStoreWithIDs is CloneFromStore that also reports the ID each copied
 // child resource was given, per resource type.
 func (svc namespace) CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, types.NamespaceCloneIDs, error) {
-	srcNs, err := store.LookupComposeNamespaceByID(ctx, svc.store, sourceNsID)
+	return svc.cloneFromStore(ctx, nil, sourceNsID, dup)
+}
+
+// CloneFromSourceWithIDs is CloneFromStoreWithIDs with the source namespace
+// read from src, a store other than the one the copy is written to.
+func (svc namespace) CloneFromSourceWithIDs(ctx context.Context, src store.Storer, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, types.NamespaceCloneIDs, error) {
+	return svc.cloneFromStore(ctx, src, sourceNsID, dup)
+}
+
+func (svc namespace) cloneFromStore(ctx context.Context, src store.Storer, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, types.NamespaceCloneIDs, error) {
+	var from store.Storer = svc.store
+	if src != nil {
+		from = src
+	}
+
+	srcNs, err := store.LookupComposeNamespaceByID(ctx, from, sourceNsID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -900,11 +927,11 @@ func (svc namespace) CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint6
 		},
 	}
 
-	return svc.clone(ctx, sourceNsID, dup, func() (envoyx.NodeSet, error) {
+	return svc.cloneFrom(ctx, src, sourceNsID, dup, func() (envoyx.NodeSet, error) {
 		nn, _, err := svc.services.envoy.Decode(ctx, envoyx.DecodeParams{
 			Type: envoyx.DecodeTypeStore,
 			Params: map[string]any{
-				"storer": svc.store,
+				"storer": from,
 				"dal":    dal.Service(),
 			},
 			Filter: map[string]envoyx.ResourceFilter{

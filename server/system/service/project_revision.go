@@ -61,12 +61,24 @@ func (svc *project) createRevision(ctx context.Context, projectID uint64) (rev *
 		return
 	}
 
+	spec, err := svc.nextRevisionSpec(ctx, parent)
+	if err != nil {
+		return nil, err
+	}
+	spec.src, spec.parent = svc.store, parent
+
+	return svc.buildDraft(ctx, spec)
+}
+
+// nextRevisionSpec is the identity the next draft version of parent's chain
+// takes, once parent may be revised and its chain holds no draft.
+func (svc *project) nextRevisionSpec(ctx context.Context, parent *types.Project) (spec draftSpec, err error) {
 	if !svc.ac.CanReviseProject(ctx, parent) {
-		return nil, ProjectErrNotAllowedToRevise()
+		return spec, ProjectErrNotAllowedToRevise()
 	}
 
 	if parent.Status != types.ProjectStatusActive {
-		return nil, fmt.Errorf("can only revise active projects")
+		return spec, fmt.Errorf("can only revise active projects")
 	}
 
 	// One draft per chain at a time.
@@ -91,22 +103,22 @@ func (svc *project) createRevision(ctx context.Context, projectID uint64) (rev *
 		Archived: filter.StateInclusive,
 	})
 	if err != nil {
-		return nil, err
+		return spec, err
 	}
 	if len(existing) > 0 {
-		return nil, errors.DuplicateData("a draft revision already exists for this project")
+		return spec, errors.DuplicateData("a draft revision already exists for this project")
 	}
 
 	// Load the parent's namespace so we can clone it.
 	oldNs, err := store.LookupComposeNamespaceByID(ctx, svc.store, parent.Config.NamespaceID)
 	if err != nil {
-		return nil, fmt.Errorf("load namespace for project: %w", err)
+		return spec, fmt.Errorf("load namespace for project: %w", err)
 	}
 
 	// Identity is the ROOT's, not the branched-from revision's -- see chainRoot.
 	root, err := chainRoot(ctx, svc.store, parent)
 	if err != nil {
-		return nil, fmt.Errorf("load chain root for revision identity: %w", err)
+		return spec, fmt.Errorf("load chain root for revision identity: %w", err)
 	}
 
 	newRevision := parent.Revision + 1
@@ -128,6 +140,35 @@ func (svc *project) createRevision(ctx context.Context, projectID uint64) (rev *
 		revHandle, revSlug = rootFallback, rootFallback
 	}
 
+	return draftSpec{
+		namespaceName:    namespaceBaseName(oldNs.Name) + " (revision " + strconv.Itoa(newRevision) + ")",
+		slug:             revSlug,
+		handle:           revHandle,
+		rootID:           rootID,
+		parentRevisionID: parent.ID,
+		revision:         newRevision,
+	}, nil
+}
+
+// draftSpec describes a draft built as a copy of a project version: where
+// that version is read from, and the identity the draft takes.
+type draftSpec struct {
+	// The store holding the copied version, and the version itself
+	src    store.Storer
+	parent *types.Project
+
+	namespaceName, slug, handle string
+
+	// The draft's place in a chain; all zero for a project of its own
+	rootID, parentRevisionID uint64
+	revision                 int
+}
+
+// buildDraft copies spec.parent, read from spec.src, into a new draft in the
+// service's store: its namespace, then everything scoped by project.
+func (svc *project) buildDraft(ctx context.Context, spec draftSpec) (rev *types.Project, err error) {
+	parent := spec.parent
+
 	if svc.services.nsSvc == nil {
 		return nil, fmt.Errorf("project revision deps not initialised (nsSvc)")
 	}
@@ -137,14 +178,24 @@ func (svc *project) createRevision(ctx context.Context, projectID uint64) (rev *
 	// ID right after cloning -- see the comment below.
 	revID := nextID()
 
-	// The draft's namespace is the project's name with its revision number.
 	dup := &composeTypes.Namespace{
-		TenantID: oldNs.TenantID,
-		Name:     namespaceBaseName(oldNs.Name) + " (revision " + strconv.Itoa(newRevision) + ")",
-		Slug:     revSlug,
+		TenantID: parent.TenantID,
+		Name:     spec.namespaceName,
+		Slug:     spec.slug,
 	}
 	copyCtx := actionlog.RequestOriginToContext(ctx, actionlog.RequestOrigin_ProjectCopy)
-	clonedNs, clonedIDs, err := svc.services.nsSvc.CloneFromStoreWithIDs(copyCtx, parent.Config.NamespaceID, dup)
+
+	var (
+		clonedNs  *composeTypes.Namespace
+		clonedIDs composeTypes.NamespaceCloneIDs
+	)
+	if spec.src == svc.store {
+		clonedNs, clonedIDs, err = svc.services.nsSvc.CloneFromStoreWithIDs(copyCtx, parent.Config.NamespaceID, dup)
+	} else if from, ok := svc.services.nsSvc.(projectNamespaceSourceCloner); ok {
+		clonedNs, clonedIDs, err = from.CloneFromSourceWithIDs(copyCtx, spec.src, parent.Config.NamespaceID, dup)
+	} else {
+		err = fmt.Errorf("namespace service cannot clone from another store")
+	}
 	if err != nil {
 		return nil, fmt.Errorf("clone namespace for revision: %w", err)
 	}
@@ -177,10 +228,10 @@ func (svc *project) createRevision(ctx context.Context, projectID uint64) (rev *
 	rev = &types.Project{
 		ID:               revID,
 		TenantID:         parent.TenantID,
-		ProjectID:        rootID,
-		ParentRevisionID: parent.ID,
-		Revision:         newRevision,
-		Handle:           revHandle,
+		ProjectID:        spec.rootID,
+		ParentRevisionID: spec.parentRevisionID,
+		Revision:         spec.revision,
+		Handle:           spec.handle,
 		Status:           types.ProjectStatusDraft,
 		// A branch inherits the parent's resources and gate set, not its
 		// sign-offs: the parent was signed for what IT shipped. Approvals are
@@ -210,7 +261,7 @@ func (svc *project) createRevision(ctx context.Context, projectID uint64) (rev *
 	// The compose clone and the copies below do not share a transaction (
 	// CloneFromStore opens and commits its own), so this is a compensating
 	// delete rather than a rollback.
-	if err = svc.cloneProjectResources(ctx, svc.store, parent, rev, clonedIDs); err != nil {
+	if err = svc.cloneProjectResourcesFrom(ctx, spec.src, svc.store, parent, rev, clonedIDs); err != nil {
 		svc.discardHalfBuiltRevision(ctx, rev)
 		return nil, err
 	}

@@ -1,0 +1,350 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"regexp"
+	"strconv"
+	"testing"
+
+	"github.com/spf13/cast"
+	"github.com/stretchr/testify/require"
+
+	automationTypes "github.com/crusttech/human/server/automation/types"
+	composeTypes "github.com/crusttech/human/server/compose/types"
+	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+)
+
+// sourceCopyingCloner stands in for the compose namespace service where a
+// namespace is cloned out of another store: it copies the namespace and its
+// modules under new IDs and reports them, which is what the copy of a
+// project's own resources is remapped against.
+type sourceCopyingCloner struct {
+	fakeProjectNamespaceCloner
+}
+
+func (c sourceCopyingCloner) CloneFromSourceWithIDs(ctx context.Context, src store.Storer, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, composeTypes.NamespaceCloneIDs, error) {
+	dup.ID = nextID()
+	if err := store.CreateComposeNamespace(ctx, c.s, dup); err != nil {
+		return nil, nil, err
+	}
+
+	mm, _, err := store.SearchComposeModules(ctx, src, composeTypes.ModuleFilter{NamespaceID: sourceNsID})
+	if err != nil {
+		return nil, nil, err
+	}
+
+	ids := composeTypes.NamespaceCloneIDs{composeTypes.ModuleResourceType: {}}
+	for _, m := range mm {
+		cp := *m
+		cp.ID = nextID()
+		cp.NamespaceID = dup.ID
+		if err = store.CreateComposeModule(ctx, c.s, &cp); err != nil {
+			return nil, nil, err
+		}
+		ids[composeTypes.ModuleResourceType][m.ID] = cp.ID
+	}
+
+	return dup, ids, nil
+}
+
+// newPackageTargetService is a project service on a store of its own: the
+// instance a package is installed on.
+func newPackageTargetService(t *testing.T) (*project, store.Storer) {
+	t.Helper()
+
+	s, closeStore, err := newPackageStore(context.Background())
+	require.NoError(t, err)
+	t.Cleanup(closeStore)
+
+	return &project{
+		store:    s,
+		ac:       permissiveProjectAccess{},
+		services: &projectServices{nsSvc: sourceCopyingCloner{fakeProjectNamespaceCloner{s: s}}},
+	}, s
+}
+
+var (
+	packageIDs = regexp.MustCompile(`\d{15,}`)
+	// A step's ID names it inside its own automation, and a copy keeps it
+	packageStepIDs = regexp.MustCompile(`"stepID":"\d+"`)
+)
+
+func idsIn(t *testing.T, v any) map[string]bool {
+	raw, err := json.Marshal(v)
+	require.NoError(t, err)
+	raw = packageStepIDs.ReplaceAll(raw, nil)
+	out := map[string]bool{}
+	for _, id := range packageIDs.FindAllString(string(raw), -1) {
+		out[id] = true
+	}
+	return out
+}
+
+func packageCounts(pkg *ProjectPackage) map[string]int {
+	out := map[string]int{}
+	for key, raw := range pkg.Resources {
+		var set []json.RawMessage
+		_ = json.Unmarshal(raw, &set)
+		out[key] = len(set)
+	}
+	return out
+}
+
+// seedPackageSource is a project with one of every kind, bound to what a
+// package has to leave behind: a user, an LLM provider, a connector and a
+// credential.
+func seedPackageSource(t *testing.T, s store.Storer) (everyKindFixture, []byte) {
+	t.Helper()
+	ctx := context.Background()
+
+	fx := seedEveryProjectKind(t, s, "package-source-"+strconv.FormatUint(nextID(), 10))
+
+	owner := &types.User{ID: nextID(), Email: "owner@package.tld", Handle: "pkgowner" + strconv.FormatUint(nextID(), 10), CreatedAt: *now()}
+	if _, err := store.LookupUserByEmail(ctx, s, owner.Email); err != nil {
+		require.NoError(t, store.CreateUser(ctx, s, owner))
+	} else {
+		owner, _ = store.LookupUserByEmail(ctx, s, owner.Email)
+	}
+	pp, _, err := store.SearchProjectPolicys(ctx, s, types.ProjectPolicyFilter{ProjectID: fx.parent.ID})
+	require.NoError(t, err)
+	require.NotEmpty(t, pp)
+	pp[0].OwnerID = owner.ID
+	require.NoError(t, store.UpdateProjectPolicy(ctx, s, pp[0]))
+
+	fx.conn.Connection = types.Connection{ID: connectorID, Handle: "warehouse-api", Meta: types.ConnectionMeta{Short: "Warehouse API"}}
+	fx.conn.Config.Params = []types.ConfiguredConnectionParam{{Name: "token", Value: "package-secret-token"}}
+	require.NoError(t, store.UpdateConfiguredConnection(ctx, s, fx.conn))
+
+	provider := &types.LlmProvider{ID: nextID(), Handle: "pkg-llm-" + strconv.FormatUint(nextID(), 36), Provider: "anthropic", Status: "active", CreatedAt: *now()}
+	provider.Meta.Short = "Package model"
+	require.NoError(t, store.CreateLlmProvider(ctx, s, provider))
+	t.Cleanup(func() { _ = store.DeleteLlmProviderByID(ctx, s, provider.ID) })
+	fx.agent.Execution.Model.LLMProviderID = provider.ID
+	require.NoError(t, store.UpdateAgent(ctx, s, fx.agent))
+
+	wf := seedCloneWorkflow(t, s, fx.parent.ID, "package-workflow")
+	require.NoError(t, store.CreateAutomationTrigger(ctx, s, &automationTypes.Trigger{
+		ID: nextID(), ProjectID: fx.parent.ID, WorkflowID: wf.ID, ResourceType: "compose:record", EventType: "afterCreate", CreatedAt: *now(),
+	}))
+	require.NoError(t, store.CreateKnowledgeBase(ctx, s, &types.KnowledgeBase{
+		ID: nextID(), ProjectID: fx.parent.ID, Handle: "package-kb-" + strconv.FormatUint(nextID(), 36), Title: "Package knowledge", CreatedAt: *now(),
+	}))
+	require.NoError(t, store.CreateApplication(ctx, s, &types.Application{
+		ID: nextID(), ProjectID: fx.parent.ID, Name: "Package app", CreatedAt: *now(),
+	}))
+
+	svc := &project{store: s, ac: permissiveProjectAccess{}, services: &projectServices{}}
+	exported, err := svc.ExportPackage(ctx, fx.parent.ID)
+	require.NoError(t, err)
+	doc, err := json.Marshal(exported)
+	require.NoError(t, err)
+	return fx, doc
+}
+
+// seedPackageTarget gives the installing instance its own of what the
+// package refers to.
+func seedPackageTarget(t *testing.T, ts store.Storer, doc []byte) (owner *types.User, connector *types.Connection, provider *types.LlmProvider) {
+	t.Helper()
+	ctx := context.Background()
+
+	pkg := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, pkg))
+
+	owner = &types.User{ID: nextID(), Email: "owner@package.tld", Handle: "elsewhere", CreatedAt: *now()}
+	require.NoError(t, store.CreateUser(ctx, ts, owner))
+	connector = &types.Connection{ID: nextID(), Handle: "warehouse-api", Status: "active", CreatedAt: *now()}
+	require.NoError(t, store.CreateConnection(ctx, ts, connector))
+	provider = &types.LlmProvider{ID: nextID(), Handle: pkg.Requires.LLMProviders[0].Handle, Provider: "anthropic", Status: "active", CreatedAt: *now()}
+	require.NoError(t, store.CreateLlmProvider(ctx, ts, provider))
+	return
+}
+
+func TestProjectPackage_InstallsAsAProjectOfItsOwn(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+
+	fx, doc := seedPackageSource(t, s)
+	exported := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, exported))
+
+	require.NotContains(t, string(doc), "kinds-original-widget-key")
+	require.NotContains(t, string(doc), "package-secret-token")
+	require.Contains(t, string(doc), "owner@package.tld")
+	require.Equal(t, []ProjectPackageConnection{{Name: "Warehouse", Credentials: []string{"token"}}}, exported.Requires.Connections)
+	require.Len(t, exported.Requires.Connectors, 1)
+	require.Len(t, exported.Requires.LLMProviders, 1)
+	require.NotContains(t, string(doc), strconv.FormatUint(fx.formClient, 10), "the auth client stays with its instance")
+	require.NotEmpty(t, exported.Requires.AuthClients)
+
+	// The fixture holds every kind a package carries, but what the namespace
+	// clone copies beside modules
+	var (
+		empty   []string
+		compose = map[string]bool{"pages": true, "pageLayouts": true, "charts": true}
+	)
+	for _, k := range packageKinds {
+		if !compose[k.key] && packageCounts(exported)[k.key] == 0 {
+			empty = append(empty, k.key)
+		}
+	}
+	require.Empty(t, empty, "kinds the package came out without")
+
+	target, ts := newPackageTargetService(t)
+	sameOwner, connector, provider := seedPackageTarget(t, ts, doc)
+	installer := nextID()
+	tctx := a.SetIdentityToContext(ctx, a.Authenticated(installer))
+
+	pkg := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, pkg))
+
+	res, err := target.InstallPackage(tctx, ProjectPackageInstall{Package: pkg, Name: "Installed"})
+	require.NoError(t, err)
+
+	got := res.Project
+	require.Equal(t, types.ProjectStatusDraft, got.Status)
+	require.Equal(t, "Installed", got.Meta.Short)
+	require.Zero(t, got.ParentRevisionID)
+	require.NotEqual(t, fx.parent.ID, got.ID)
+
+	mm, _, err := store.SearchProjectMembers(ctx, ts, types.ProjectMemberFilter{ProjectID: got.ID})
+	require.NoError(t, err)
+	require.Len(t, mm, 1)
+	require.Equal(t, installer, mm[0].UserID)
+
+	// The installed project holds one of everything the source did
+	installed, err := exportProjectPackage(ctx, ts, got)
+	require.NoError(t, err)
+	require.Equal(t, packageCounts(exported), packageCounts(installed))
+
+	// and nothing in it names a resource of the instance it came from
+	theirs := idsIn(t, exported)
+	instDoc, _ := json.Marshal(installed)
+	for id := range idsIn(t, installed) {
+		if theirs[id] {
+			at := regexp.MustCompile(`.{0,90}` + id + `.{0,30}`)
+			t.Errorf("installed project still names %s of the source instance\n  there: %s\n  here:  %s", id, at.FindString(string(doc)), at.FindString(string(instDoc)))
+		}
+	}
+
+	policies, _, err := store.SearchProjectPolicys(ctx, ts, types.ProjectPolicyFilter{ProjectID: got.ID})
+	require.NoError(t, err)
+	require.Len(t, policies, 1)
+	require.Equal(t, sameOwner.ID, policies[0].OwnerID, "an owner is found by email")
+
+	agents, _, err := store.SearchAgents(ctx, ts, types.AgentFilter{ProjectID: got.ID})
+	require.NoError(t, err)
+	require.Len(t, agents, 1)
+	require.Equal(t, provider.ID, agents[0].Execution.Model.LLMProviderID, "an LLM provider is found by handle")
+
+	conns, _, err := store.SearchConfiguredConnections(ctx, ts, types.ConfiguredConnectionFilter{ProjectID: got.ID})
+	require.NoError(t, err)
+	require.Len(t, conns, 1)
+	require.Equal(t, connector.ID, conns[0].ConnectionID, "a connector is found by handle")
+	require.Equal(t, "", conns[0].Config.Params[0].Value)
+
+	taqs, _, err := store.SearchAutomationNgAutomations(ctx, ts, automationTypes.NgAutomationFilter{ProjectID: got.ID, Disabled: filter.StateInclusive})
+	require.NoError(t, err)
+	require.Len(t, taqs, 1)
+	require.Equal(t, "conn_"+strconv.FormatUint(connector.ID, 10)+"_list", taqs[0].Steps[0].Ref)
+	require.Equal(t, strconv.FormatUint(conns[0].ID, 10), cast.ToString(taqs[0].Steps[0].Arguments[0].Value))
+}
+
+func TestProjectPackage_RefusesWhatTheInstanceCannotSupply(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	_, doc := seedPackageSource(t, s)
+
+	target, ts := newPackageTargetService(t)
+	pkg := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, pkg))
+
+	check, err := target.CheckPackage(ctx, ProjectPackageInstall{Package: pkg})
+	require.NoError(t, err)
+	require.Len(t, check.Requires.LLMProviders, 1)
+	require.Zero(t, check.Requires.LLMProviders[0].ResolvedID)
+	require.Zero(t, check.Requires.Connectors[0].ResolvedID)
+	require.Len(t, check.Requires.Users, 1, "the owner has no account here")
+	require.Equal(t, 1, check.Counts["agents"])
+
+	_, err = target.InstallPackage(ctx, ProjectPackageInstall{Package: pkg})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), `"Package model"`)
+	require.Contains(t, err.Error(), `connectors not installed here: "Warehouse API" (warehouse-api)`)
+
+	pp, _, err := store.SearchProjects(ctx, ts, types.ProjectFilter{})
+	require.NoError(t, err)
+	require.Empty(t, pp, "nothing is written by an install that is refused")
+	nss, _, err := store.SearchComposeNamespaces(ctx, ts, composeTypes.NamespaceFilter{})
+	require.NoError(t, err)
+	require.Empty(t, nss)
+
+	// A provider chosen by hand stands in for the one the package names
+	_, connector, _ := seedPackageTarget(t, ts, doc)
+	_ = connector
+	other := &types.LlmProvider{ID: nextID(), Handle: "house-model", Provider: "anthropic", Status: "active", CreatedAt: *now()}
+	require.NoError(t, store.CreateLlmProvider(ctx, ts, other))
+	installer := nextID()
+	res, err := target.InstallPackage(a.SetIdentityToContext(ctx, a.Authenticated(installer)), ProjectPackageInstall{
+		Package:      pkg,
+		LLMProviders: map[uint64]uint64{pkg.Requires.LLMProviders[0].Ref: other.ID},
+	})
+	require.NoError(t, err)
+	agents, _, err := store.SearchAgents(ctx, ts, types.AgentFilter{ProjectID: res.Project.ID})
+	require.NoError(t, err)
+	require.Equal(t, other.ID, agents[0].Execution.Model.LLMProviderID)
+}
+
+func TestProjectPackage_InstallsAsTheNextVersionOfAProject(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	_, doc := seedPackageSource(t, s)
+
+	target, ts := newPackageTargetService(t)
+	seedPackageTarget(t, ts, doc)
+	live := seedRevisionProject(t, ts, "live-project")
+	live.Meta.Short = "Live project"
+	require.NoError(t, store.UpdateProject(ctx, ts, live))
+
+	pkg := &ProjectPackage{}
+	require.NoError(t, json.Unmarshal(doc, pkg))
+	tctx := a.SetIdentityToContext(ctx, a.Authenticated(nextID()))
+
+	res, err := target.InstallPackage(tctx, ProjectPackageInstall{Package: pkg, ProjectID: live.ID})
+	require.NoError(t, err)
+
+	got := res.Project
+	require.Equal(t, types.ProjectStatusDraft, got.Status)
+	require.Equal(t, live.ID, got.ParentRevisionID)
+	require.Equal(t, live.ID, got.RootProjectID())
+	require.Equal(t, live.Revision+1, got.Revision)
+	require.Equal(t, "live-project-rev1", got.Handle)
+	require.Equal(t, "Live project", got.Meta.Short, "a version keeps its project's name")
+
+	agents, _, err := store.SearchAgents(ctx, ts, types.AgentFilter{ProjectID: got.ID})
+	require.NoError(t, err)
+	require.Len(t, agents, 1)
+
+	mm, _, err := store.SearchProjectMembers(ctx, ts, types.ProjectMemberFilter{ProjectID: got.ID})
+	require.NoError(t, err)
+	require.Empty(t, mm, "members belong to the chain, not to a version")
+
+	// One draft per chain: a second install is refused like a second branch
+	_, err = target.InstallPackage(tctx, ProjectPackageInstall{Package: pkg, ProjectID: live.ID})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "a draft revision already exists")
+}
+
+func TestProjectPackage_RefusesWhatIsNotAPackage(t *testing.T) {
+	target, _ := newPackageTargetService(t)
+	ctx := context.Background()
+
+	_, err := target.InstallPackage(ctx, ProjectPackageInstall{Package: &ProjectPackage{Format: "something-else"}})
+	require.ErrorContains(t, err, "not a project package")
+
+	_, err = target.InstallPackage(ctx, ProjectPackageInstall{Package: &ProjectPackage{Format: ProjectPackageFormat, Version: 99}})
+	require.ErrorContains(t, err, "version 99 is not supported")
+}
