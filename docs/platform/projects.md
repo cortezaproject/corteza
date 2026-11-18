@@ -89,8 +89,8 @@ A published version of a project is **live** and cannot be edited. Changes go
 into a **draft**, which becomes the next version when it is published; the
 version it replaces is archived. A project has at most one draft at a time.
 
-To start the next version, open the live project and choose **Start draft
-v…**, either on the band that says the version is live or in the version
+To start the next version, open the live project and choose **New draft**,
+either on the band that says the version is live or in the version
 picker in the top bar. The draft opens on the section you were on. It starts
 as a copy of the live version without its records; publishing carries the
 live data over.
@@ -123,8 +123,8 @@ stay on the instance they were issued on.
 
 ### Exporting
 
-Open the project, open the version picker and choose **Export … as a
-package**. The file holds the version you are viewing. Exporting needs
+Open the project, open the version picker and choose **Export v…**. A
+package file is saved; it holds the version you are viewing. Exporting needs
 permission to update the project.
 
 From the command line:
