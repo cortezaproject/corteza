@@ -17,6 +17,7 @@
         :current="version"
         @versions="goVersions"
         @select-version="selectVersion"
+        @export-version="exportVersion"
       />
     </span>
   </Teleport>
@@ -198,6 +199,7 @@ import { components, hue, useAgentScreen } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { saveAs } from 'file-saver'
 import BuildGraphPanel from '../components/BuildGraphPanel.vue'
 import GraphButton from '../components/GraphButton.vue'
 import PaneHeader from '../components/PaneHeader.vue'
@@ -261,6 +263,7 @@ const router = useRouter()
 const { t, te } = useI18n()
 const store = useConsoleStore()
 const $SystemAPI = inject('$SystemAPI')
+const $toast = inject('$toast', null)
 
 const loading = ref(false)
 const loadedId = ref('')
@@ -608,6 +611,20 @@ const goVersions = () => {
 
 const selectVersion = v => {
   if (v.id !== projectId.value) go(stageKey.value, sectionKey.value, false, v.id)
+}
+
+// The open version, saved as a project package file named by handle and version.
+const exportVersion = async () => {
+  const p = project.value
+  if (!p) return
+  try {
+    const pkg = await $SystemAPI.projectExportPackage({ projectID: String(p.projectID) })
+    const blob = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' })
+    const base = `${p.handle || 'project'}-v${(Number(p.revision) || 0) + 1}`
+    saveAs(blob, `${base.replace(/[/\\?%*:|"<>]/g, '')}.package.json`)
+  } catch (err) {
+    $toast?.toastErrorHandler(t('project.console.version.exportFailed'))(err)
+  }
 }
 
 watch(

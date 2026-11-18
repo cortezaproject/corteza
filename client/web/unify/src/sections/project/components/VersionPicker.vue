@@ -43,6 +43,18 @@
           {{ stateLabel(v.state) }}
         </StatusPill>
       </button>
+      <div v-if="exportable && current" class="mt-1 pt-1 border-t border-surface">
+        <Button
+          :label="$t('project.console.version.export', { version: current.label })"
+          icon="pi pi-download"
+          severity="secondary"
+          text
+          size="small"
+          class="w-full justify-start"
+          data-test-id="version-export"
+          @click="exportVersion"
+        />
+      </div>
     </div>
   </Popover>
 </template>
@@ -56,13 +68,16 @@ import StatusPill from './StatusPill.vue'
 // The Versions button, labelled with the open version and its state's pill.
 // Outside versions mode a click enters it; inside, it opens the list of every
 // version with its state, the live one reading "Current". Picking one emits it.
+// `exportable` adds a row under the list that asks to export the open version
+// as a project package.
 const props = defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
   active: { type: Boolean, default: false },
+  exportable: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select', 'enter'])
+const emit = defineEmits(['select', 'enter', 'export'])
 
 const { t } = useI18n()
 const popover = ref(null)
@@ -83,6 +98,11 @@ const onClick = event => (props.active ? popover.value?.toggle(event) : emit('en
 
 const pick = v => {
   emit('select', v)
+  popover.value?.hide()
+}
+
+const exportVersion = () => {
+  emit('export', props.current)
   popover.value?.hide()
 }
 </script>

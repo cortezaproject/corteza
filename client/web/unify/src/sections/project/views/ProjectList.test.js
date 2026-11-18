@@ -139,6 +139,22 @@ describe('ProjectList', () => {
     expect(w.find('[data-test-id="landing-empty"]').text()).toContain('landing.noneCannotCreate')
   })
 
+  it('offers to install a package beside adding a project to someone who may create one', async () => {
+    const w = mountList(api)
+    await flushPromises()
+
+    expect(w.find('[data-test-id="landing-add"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="landing-install"]').exists()).toBe(true)
+  })
+
+  it('offers no package install to someone who may not create a project', async () => {
+    mayCreate = false
+    const w = mountList(api)
+    await flushPromises()
+
+    expect(w.find('[data-test-id="landing-install"]').exists()).toBe(false)
+  })
+
   it('says the search matched nothing when projects exist', async () => {
     const w = mountList(api)
     await flushPromises()

@@ -69,8 +69,23 @@
               :loading="creating"
               @click="openCreate"
             />
+            <Button
+              v-if="canCreateProject"
+              :label="$t('project.console.landing.install')"
+              icon="pi pi-upload"
+              severity="secondary"
+              size="small"
+              data-test-id="landing-install"
+              @click="installing = true"
+            />
           </template>
         </RegisterToolbar>
+
+        <InstallPackageDialog
+          v-model:visible="installing"
+          :projects="installTargets"
+          @installed="onInstalled"
+        />
 
         <div class="flex-1 min-h-0 overflow-y-auto" data-test-id="landing-scroll">
           <CPanel v-if="shownView === 'list'" flush>
@@ -258,6 +273,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PaneHeader from '../components/PaneHeader.vue'
 import ProjectCard from '../components/ProjectCard.vue'
+import InstallPackageDialog from '../components/packages/InstallPackageDialog.vue'
 import RegisterToolbar from '../components/shared/RegisterToolbar.vue'
 import SectionLead from '../components/shared/SectionLead.vue'
 import { useProjectFace } from '../composables/useProjectFace'
@@ -402,6 +418,27 @@ const openProject = project =>
   router.push({ name: 'project.open', params: { projectId: project.projectID } })
 
 const creating = ref(false)
+const installing = ref(false)
+
+// The live projects with no draft open, which a package may become the next version of.
+const installTargets = computed(() =>
+  store.heads.filter(p => p.status === 'active' && !store.draftFor(p)),
+)
+
+// An installed package opens on its Summary, as a new project does.
+const onInstalled = async project => {
+  if (!project?.projectID) return
+  $toast?.toastSuccess?.(
+    t('project.console.packages.install.installed', { name: projectName(project, t) }),
+  )
+  await store
+    .load()
+    .catch(err => $toast?.toastErrorHandler(t('project.console.landing.loadFailed'))(err))
+  router.push({
+    name: 'project.stage',
+    params: { projectId: String(project.projectID), stage: 'setup', section: 'summary' },
+  })
+}
 
 // A new project starts unnamed with the default tile and opens on its Summary,
 // where it is named.
