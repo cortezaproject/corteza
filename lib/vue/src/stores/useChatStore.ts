@@ -52,6 +52,9 @@ function addMessages(have: any[], add: any[]): any[] {
   return fresh.length ? mergeMessages(have, fresh) : have
 }
 
+// When a message was last edited, as a time; 0 for never.
+const editedAt = (m: any) => Date.parse(m?.updatedAt || '') || 0
+
 // The highest seq among messages the server holds; 0 for none.
 const newestSeq = (messages: any[]) =>
   messages.reduce((n, m) => (!unsent(m) && m.seq > n ? m.seq : n), 0)
@@ -297,9 +300,7 @@ export const useChatStore = defineStore('chat', () => {
     if (!message?.messageID) return
     const id = String(message.messageID)
     const fresher = (held: any) =>
-      !held?.deletedAt &&
-      (message.deletedAt ||
-        String(message.updatedAt || '').localeCompare(String(held?.updatedAt || '')) >= 0)
+      !held?.deletedAt && (message.deletedAt || editedAt(message) >= editedAt(held))
 
     const th = threads.value[roomID]
     if (th) {

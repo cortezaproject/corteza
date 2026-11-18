@@ -471,6 +471,17 @@ describe('useChatStore', () => {
       })
     })
 
+    it('takes a later edit whose time is written with more digits', async () => {
+      const store = await loaded()
+      store.handleRealtime(
+        changed(message(2, ME, { body: '<p>first</p>', updatedAt: '2026-11-16T10:05:05.12Z' })),
+      )
+      store.handleRealtime(
+        changed(message(2, ME, { body: '<p>second</p>', updatedAt: '2026-11-16T10:05:05.123Z' })),
+      )
+      expect(store.thread('10').messages[1].body).toBe('<p>second</p>')
+    })
+
     it('changes nothing for a message the screen does not hold', async () => {
       const store = await loaded()
       store.handleRealtime(changed(message(9, OTHER, { body: '<p>far back</p>', updatedAt: 'x' })))
