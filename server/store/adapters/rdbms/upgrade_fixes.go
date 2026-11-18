@@ -129,6 +129,7 @@ var (
 		fix_2026_11_09_restateStatutoryClocksOnProjectRequests,
 		fix_2026_11_09_addMetaOnProjectPrivacyNoticeVersions,
 		fix_2026_10_27_addStageAndKindOnProjectRuntimeEnforcements,
+		fix_2026_11_18_addAutoRetrieveOnKnowledgeBases,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -674,6 +675,17 @@ func fix_2026_10_08_addDescriptionOnChatbots(ctx context.Context, s *Store) erro
 // no tile.
 // A privacy notice version keeps the contents its author ticked as covered.
 // Existing versions have none ticked.
+// A knowledge base may hand an agent its best passages before every answer.
+func fix_2026_11_18_addAutoRetrieveOnKnowledgeBases(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.KnowledgeBase.Ident,
+		&dal.Attribute{
+			Ident: "AutoRetrieve",
+			Type:  &dal.TypeBoolean{HasDefault: true, DefaultValue: false},
+			Store: &dal.CodecAlias{Ident: "auto_retrieve"},
+		},
+	)
+}
+
 func fix_2026_11_09_addMetaOnProjectPrivacyNoticeVersions(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.ProjectPrivacyNoticeVersion.Ident, systemModel.ProjectPrivacyNoticeVersion.Attributes.FindByIdent("Meta"))
 }
