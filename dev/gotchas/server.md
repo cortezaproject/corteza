@@ -175,6 +175,16 @@ A full import runs only on a store with zero RBAC rules. `provisionPartialBase` 
 
 The listener is up while a first boot on an old database is still migrating, so a script that waits for `/version` and then stops the server kills the upgrade ("could not upgrade primary store: context canceled"); wait for `/healthcheck`. Provisioning reads `provision/*` relative to the working directory, so a server started anywhere but `server/` (or `/human` in the image) silently imports nothing. For a Corteza database, `corteza auth jwt` prints the token on stderr and bakes the user's roles in at mint time, so mint after role changes.
 
+### Project packages: a project version as a document
+
+`system/service/project_package.go` exports one version of a project as JSON and installs it as a draft: a project of its own, or with a project ID the next draft version of that project's chain. Envoy is not involved outside the namespace: the package is loaded into an in-memory SQLite store of its own (`newPackageStore`, a named `file:` DSN, since the plain in-memory DSN is one shared database) and the draft is built by `buildDraft`, the same code a revision branch runs, with `draftSpec.src` naming the store the parent is read from. So anything `cloneProjectResources` learns to copy travels in a package once it has an entry in `packageKinds` (`project_package_kinds.go`).
+
+- A kind in `packageKinds` is read with the project's rows, written as JSON by its own `json` tags and created in the package store. A field tagged `json:"-"` does not survive: a module field's `Place` is restored from its position, an AI system entry gets a new ID.
+- What stays behind is decided by field name in `packageRefs.walk`: `OwnerID`, `OwnedBy`, `RunAs`, `AssigneeID`, `DpoUserID` are users (found by email on install, else the installer; `RunAs` is cleared instead), `LLMProviderID` is found by handle or chosen in the request, `ClientID`/`AuthClientID` and the audit users are zeroed. A new user-reference field under another name is carried as a raw ID until it is added there.
+- Connectors have per-instance IDs. A package names each by handle (`requires.connectors`), install resolves it, rewrites `conn_{id}_` in every resource and replaces the connection's snapshot; a connector or provider the instance lacks refuses the install before anything is written.
+- Credentials: `CredentialParams()` reads the connector snapshot on the row; a connection without one has every param value blanked.
+- `tests/compose/project_package_test.go` is the only test through the real namespace clone; the `system/service` tests use a cloner that copies modules alone.
+
 ## Settings
 
 Writes (`PATCH /settings/`) use the kebab `kv:` name (`ui.main-logo`), reads (`/settings/current`, `$Settings.get`) the camel `json:` name (`ui.mainLogo`); a write under the read name stores a row nothing decodes and reports success.
