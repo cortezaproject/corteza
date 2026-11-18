@@ -297,3 +297,11 @@ for are gone and fail silently: `slotLabelFormat` is `slotHeaderFormat`, event
 `updateSize()` no longer exists (the calendar resizes itself). In a month grid
 a timed event draws as a dot unless `eventDisplay: 'block'` is set at the top
 level; set inside `views.dayGridMonth` it is ignored.
+
+### An editor's rail item scrolls to a section; a view replaces the page
+
+`CEditorSections` marks a section's rail item `[data-editor-sections-item="<id>"]` and a whole-pane view's (History, Inspect, Usage) `[data-editor-sections-view="<id>"]`. A spec that clicks `data-editor-sections-view="knowledgeBase"` waits for an element that never exists; the agent editor's Knowledge section is `data-editor-sections-item="knowledgeBase"` and its card `[data-editor-section="knowledgeBase"]`.
+
+### A list sorted by a column the server cannot sort fails whole
+
+The REST list of a resource refuses a `sort` naming anything its model does not mark sortable (`could not generate order expression for KnowledgeBase: invalid column name: title`) and returns no rows, and a picker that swallows the error shows an empty list. `CInputKnowledgeBase` asked for `title ASC` and so never showed an agent's topics. Sort a short list in the browser, or make the column sortable in its `.cue` model; and sync a picker's selection from its `modelValue` with `immediate`, so a failed list does not hide what is already chosen.

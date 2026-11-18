@@ -111,3 +111,7 @@ The default Mistral provider here answers as `zai-glm-5-3`, which reasons before
 ### The stored Claude key answers 401; Mistral runs agents here
 
 Every checkout's `claude` LLM provider carries the same credential, and Anthropic refuses it (`invalid x-api-key`). A live agent run that needs a model works on the Mistral provider: permit it on the project (`PUT /system/projects/{id}/ai-providers`) and point the agent's `execution.model` at it.
+
+### An e2e spec answers an agent run itself, without a model
+
+The agent chat runs a turn through `POST /api/system/agents/<id>/exec-stream`, and the reply is the `done` event's data: the same response the plain `exec` route returns. A spec that checks how a reply is shown (sources, markers, notices) fulfils that route with `event: done\ndata: <response JSON>\n\n` and `Content-Type: text/event-stream`, and the plain route with `{ response }` for a client without streaming (`e2e/sections/agentic/knowledge.spec.ts`). No model is called, so the spec does not depend on a provider's key or its wording.
