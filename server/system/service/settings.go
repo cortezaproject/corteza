@@ -199,6 +199,10 @@ func (svc *settings) Set(ctx context.Context, v *types.SettingValue) (err error)
 		return serr
 	}
 
+	if aerr := guardMessagingAssistant(ctx, v, current); aerr != nil {
+		return aerr
+	}
+
 	if errors.IsNotFound(err) {
 		v.UpdatedAt = *now()
 		err = store.CreateSettingValue(ctx, svc.store, v)
@@ -236,6 +240,12 @@ func (svc *settings) BulkSet(ctx context.Context, vv types.SettingValueSet) (err
 	} else {
 		if err = vv.Walk(func(v *types.SettingValue) error {
 			return v.StampCodeSnippets(current.FindByName(v.Name), nextSnippetID, *now())
+		}); err != nil {
+			return
+		}
+
+		if err = vv.Walk(func(v *types.SettingValue) error {
+			return guardMessagingAssistant(ctx, v, current.FindByName(v.Name))
 		}); err != nil {
 			return
 		}
@@ -379,4 +389,14 @@ func check(vv ...*types.SettingValue) (ok bool, err error) {
 	}
 
 	return true, nil
+}
+
+// guardMessagingAssistant checks a save of messaging.assistant against the
+// instance's agents and people, and what the caller may do as them.
+func guardMessagingAssistant(ctx context.Context, v, current *types.SettingValue) error {
+	var mayActAs func(context.Context, *types.User) bool
+	if DefaultAccessControl != nil {
+		mayActAs = DefaultAccessControl.CanImpersonateUser
+	}
+	return checkMessagingAssistant(ctx, DefaultStore, mayActAs, v, current)
 }

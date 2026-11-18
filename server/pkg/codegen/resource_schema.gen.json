@@ -1694,7 +1694,12 @@
   "meta": {
   "topic": "string",
   "icon": "string",
-  "color": "string"
+  "color": "string",
+  "assistant": {
+  "agentID": "string",
+  "ownContext": "bool",
+  "contextMessages": "int"
+}
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",
@@ -1724,6 +1729,20 @@
   "width": "int",
   "height": "int",
   "preview": "bool"
+},
+  "assistant": {
+  "agentID": "string",
+  "name": "string",
+  "askedBy": "string",
+  "askedIn": "string",
+  "status": "string",
+  "reason": "string",
+  "steps": {
+  "tool": "string",
+  "title": "string",
+  "status": "string"
+},
+  "durationMs": "int"
 }
 },
   "createdAt": "time.Time",

@@ -495,6 +495,44 @@ func ChatActionDiscardFile(props ...*chatActionProps) *chatAction {
 	return a
 }
 
+// ChatActionAskAssistant returns "system:chat-room.askAssistant" action
+//
+// This function is auto-generated.
+func ChatActionAskAssistant(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "askAssistant",
+		log:       "called on @Human in {{room}}, answered as message {{messageID}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ChatActionSetRoomAssistant returns "system:chat-room.setRoomAssistant" action
+//
+// This function is auto-generated.
+func ChatActionSetRoomAssistant(props ...*chatActionProps) *chatAction {
+	a := &chatAction{
+		timestamp: time.Now(),
+		resource:  "system:chat-room",
+		action:    "setRoomAssistant",
+		log:       "chose the assistant of {{room}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 // Error constructors
@@ -524,6 +562,171 @@ func ChatErrGeneric(mm ...*chatActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.generic"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrNotAllowedToSetAssistant returns "system:chat-room.notAllowedToSetAssistant" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotAllowedToSetAssistant(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("your access does not include choosing a room's assistant", nil),
+
+		errors.Meta("type", "notAllowedToSetAssistant"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notAllowedToSetAssistant"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrUnknownAssistant returns "system:chat-room.unknownAssistant" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrUnknownAssistant(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this assistant does not exist, or you may not run it", nil),
+
+		errors.Meta("type", "unknownAssistant"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.unknownAssistant"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrInvalidAssistantContext returns "system:chat-room.invalidAssistantContext" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrInvalidAssistantContext(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an assistant is given between 0 and 100 earlier messages", nil),
+
+		errors.Meta("type", "invalidAssistantContext"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.invalidAssistantContext"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrInvalidAssistantSettings returns "system:chat-room.invalidAssistantSettings" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrInvalidAssistantSettings(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("these are not settings for @Human in conversations", nil),
+
+		errors.Meta("type", "invalidAssistantSettings"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.invalidAssistantSettings"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatErrNotAllowedToRunAs returns "system:chat-room.notAllowedToRunAs" as *errors.Error
+//
+// This function is auto-generated.
+func ChatErrNotAllowedToRunAs(mm ...*chatActionProps) *errors.Error {
+	var p = &chatActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("answers can be read with another person's access only by someone who may impersonate that person", nil),
+
+		errors.Meta("type", "notAllowedToRunAs"),
+		errors.Meta("resource", "system:chat-room"),
+
+		errors.Meta(chatPropsMetaKey{}, p),
+		errors.Meta(chatSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chat.errors.notAllowedToRunAs"),
 
 		errors.StackSkip(1),
 	)

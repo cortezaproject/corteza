@@ -13,6 +13,16 @@ _chat_roomDefs: {
 		// both optional. A private conversation has none; it shows its people.
 		{name: "Icon", type: "string", json: "icon,omitempty"},
 		{name: "Color", type: "string", json: "color,omitempty"},
+		// The room's own answer to @Human; unset, the instance's.
+		{name: "Assistant", ptr: true, type: _chat_roomDefs.ChatRoomAssistant, json: "assistant,omitempty"},
+	]}
+	// What a room sets apart from the instance for @Human: the agent that
+	// answers (empty for the instance's), and how many earlier messages it is
+	// given when the room counts its own.
+	ChatRoomAssistant: {name: "ChatRoomAssistant", fields: [
+		{name: "AgentID", type: "string", json: "agentID,omitempty"},
+		{name: "OwnContext", type: "bool", json: "ownContext,omitempty"},
+		{name: "ContextMessages", type: "int", json: "contextMessages,omitempty"},
 	]}
 }
 

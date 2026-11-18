@@ -575,10 +575,12 @@ func TestChat_RoomTile(t *testing.T) {
 }
 
 // chatMay answers whether the caller may start a room or a private conversation.
-type chatMay struct{ rooms, direct bool }
+type chatMay struct{ rooms, direct, assistant bool }
 
-func (m chatMay) CanCreateChatRoom(context.Context) bool   { return m.rooms }
-func (m chatMay) CanCreateChatDirect(context.Context) bool { return m.direct }
+func (m chatMay) CanCreateChatRoom(context.Context) bool          { return m.rooms }
+func (m chatMay) CanCreateChatDirect(context.Context) bool        { return m.direct }
+func (m chatMay) CanManageChatRoomAssistant(context.Context) bool { return m.assistant }
+func (m chatMay) CanRunAgent(context.Context, *types.Agent) bool  { return true }
 
 // TL;DR: starting a room and starting a private conversation are each
 // permitted on their own; reopening a private conversation that exists is not

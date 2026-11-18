@@ -4655,6 +4655,17 @@ endpoints:
             - { type: string, name: name, required: true, title: Room name }
             - { type: string, name: icon, title: 'Icon of the room''s tile, one of the preset icons; empty for none' }
             - { type: string, name: color, title: 'Palette hue of the room''s tile; empty for none' }
+      - name: roomAssistant
+        method: PUT
+        title: Set which assistant answers @Human in a room, and how many earlier messages it is given
+        path: '/rooms/{roomID}/assistant'
+        parameters:
+          path:
+            - { type: uint64, name: roomID, required: true, title: Room ID }
+          post:
+            - { type: uint64, name: agentID, title: 'Agent that answers in this room; 0 for the instance''s' }
+            - { type: bool, name: ownContext, title: 'Whether the room counts its own earlier messages' }
+            - { type: int, name: contextMessages, title: 'Earlier messages the assistant is given, 0 to 100; read only with ownContext' }
       - name: memberAdd
         method: POST
         title: Add a person to a room

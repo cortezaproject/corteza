@@ -11452,6 +11452,49 @@ export default class System {
     return `/chat/rooms/${roomID}`
   }
 
+  // Set which assistant answers @Human in a room, and how many earlier messages it is given
+  async chatRoomAssistant(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { roomID, agentID, ownContext, contextMessages } = (a as KV) || {}
+    if (!roomID) {
+      throw Error('field roomID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.chatRoomAssistantEndpoint({
+        roomID,
+      }),
+    }
+    cfg.data = {
+      agentID,
+      ownContext,
+      contextMessages,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chatRoomAssistantCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chatRoomAssistant(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chatRoomAssistantEndpoint(a: KV): string {
+    const { roomID } = a || {}
+    return `/chat/rooms/${roomID}/assistant`
+  }
+
   // Add a person to a room
   async chatMemberAdd(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { roomID, userID } = (a as KV) || {}

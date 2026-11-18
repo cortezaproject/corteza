@@ -23,3 +23,8 @@ errors:
   fileEmpty: This file is empty.
   tooManyFiles: A message can carry at most 10 files.
   tooManyLinks: At most 50 links can be named at once.
+  notAllowedToSetAssistant: Your access does not include choosing a room's assistant.
+  unknownAssistant: This assistant doesn't exist, or you may not run it.
+  invalidAssistantContext: An assistant can be given between 0 and 100 earlier messages.
+  invalidAssistantSettings: These settings for @Human in conversations could not be read.
+  notAllowedToRunAs: Answers can be read with another person's access only by someone who may impersonate that person.

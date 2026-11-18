@@ -31,6 +31,7 @@ type (
 		Unread(ctx context.Context) (int, error)
 		CreateRoom(ctx context.Context, kind, name string, userIDs []uint64, icon, color string) (*types.ChatRoomView, error)
 		UpdateRoom(ctx context.Context, roomID uint64, name, icon, color string) (*types.ChatRoomView, error)
+		SetRoomAssistant(ctx context.Context, roomID, agentID uint64, ownContext bool, contextMessages int) (*types.ChatRoomView, error)
 		AddMember(ctx context.Context, roomID, userID uint64) (*types.ChatRoomView, error)
 		RemoveMember(ctx context.Context, roomID, userID uint64) error
 		Messages(ctx context.Context, f types.ChatMessageFilter) ([]*types.ChatMessageView, types.ChatMessageFilter, error)
@@ -89,6 +90,10 @@ func (ctrl *Chat) RoomRead(ctx context.Context, r *request.ChatRoomRead) (interf
 
 func (ctrl *Chat) RoomUpdate(ctx context.Context, r *request.ChatRoomUpdate) (interface{}, error) {
 	return ctrl.svc.UpdateRoom(ctx, r.RoomID, r.Name, r.Icon, r.Color)
+}
+
+func (ctrl *Chat) RoomAssistant(ctx context.Context, r *request.ChatRoomAssistant) (interface{}, error) {
+	return ctrl.svc.SetRoomAssistant(ctx, r.RoomID, r.AgentID, r.OwnContext, r.ContextMessages)
 }
 
 func (ctrl *Chat) MemberAdd(ctx context.Context, r *request.ChatMemberAdd) (interface{}, error) {

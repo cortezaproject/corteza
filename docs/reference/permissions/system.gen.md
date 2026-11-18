@@ -68,6 +68,7 @@ Every operation is denied unless a role is granted it.
 | `chatbots.search` | List, search or filter chatbots |
 | `chat-room.create` | Create rooms in Messaging |
 | `chat-direct.create` | Start private conversations in Messaging |
+| `chat-room-assistant.manage` | Choose a room's assistant in Messaging |
 | `chatbot-session.create` | Create chatbot sessions |
 | `chatbot-sessions.search` | List, search or filter chatbot sessions |
 | `chatbot-session-step.create` | Create chatbot session steps |

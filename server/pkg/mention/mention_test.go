@@ -28,3 +28,11 @@ func TestEveryone(t *testing.T) {
 	require.False(t, Everyone(`<p>data-id="0" is not a mention</p>`))
 	require.False(t, Everyone(`<span data-id="0">@room</span>`))
 }
+
+func TestAssistant(t *testing.T) {
+	require.True(t, Assistant(`<p><span data-type="mention" data-id="human">@Human</span> hi</p>`))
+	require.False(t, Assistant(`<p>@Human hi, data-id="human" typed out</p>`))
+	require.False(t, Assistant(`<span data-id="human">@Human</span>`))
+	require.False(t, Assistant(`<p><span data-type="mention" data-id="10">@Human</span></p>`))
+	require.Empty(t, UserIDs(`<p><span data-type="mention" data-id="human">@Human</span></p>`))
+}

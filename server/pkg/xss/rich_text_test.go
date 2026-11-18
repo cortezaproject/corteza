@@ -84,3 +84,13 @@ func TestRichTextKeepsEmoji(t *testing.T) {
 	}
 	require.NotContains(t, RichText(`<span data-name="a b" data-type="emoji">x</span>`), "data-name")
 }
+
+// TL;DR: a mention chip names a user by number or the assistant, nothing else.
+func TestRichTextKeepsMentionChips(t *testing.T) {
+	human := `<span data-type="mention" class="mention" data-id="human" data-mention-suggestion-char="@">@Human</span>`
+	require.Equal(t, human, RichText(human))
+	person := `<span data-type="mention" class="mention" data-id="12" data-label="Ana" data-mention-suggestion-char="@">@Ana</span>`
+	require.Equal(t, person, RichText(person))
+	require.NotContains(t, RichText(`<span data-type="mention" data-id="humans">@x</span>`), "data-id")
+	require.NotContains(t, RichText(`<span data-type="mention" data-id="javascript:1">@x</span>`), "data-id")
+}

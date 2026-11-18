@@ -33,9 +33,16 @@ type (
 	}
 
 	ChatRoomMeta struct {
-		Topic string `json:"topic,omitempty"`
-		Icon  string `json:"icon,omitempty"`
-		Color string `json:"color,omitempty"`
+		Topic     string             `json:"topic,omitempty"`
+		Icon      string             `json:"icon,omitempty"`
+		Color     string             `json:"color,omitempty"`
+		Assistant *ChatRoomAssistant `json:"assistant,omitempty"`
+	}
+
+	ChatRoomAssistant struct {
+		AgentID         string `json:"agentID,omitempty"`
+		OwnContext      bool   `json:"ownContext,omitempty"`
+		ContextMessages int    `json:"contextMessages,omitempty"`
 	}
 )
 
@@ -124,6 +131,10 @@ func (r ChatRoom) Diff(cmp *ChatRoom) []*revisions.Change {
 
 func (r ChatRoomMeta) Clone() *ChatRoomMeta {
 	dup := r
+	if r.Assistant != nil {
+		dup.Assistant = r.Assistant.Clone()
+	}
+
 	return &dup
 }
 
@@ -144,11 +155,48 @@ func (r ChatRoomMeta) Diff(cmp *ChatRoomMeta) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "color", Old: []any{cmp.Color}, New: []any{r.Color}})
 	}
 
+	if (r.Assistant == nil) != (cmp.Assistant == nil) {
+		out = append(out, &revisions.Change{Key: "assistant", Old: []any{cmp.Assistant}, New: []any{r.Assistant}})
+	} else if r.Assistant != nil {
+		for _, c := range r.Assistant.Diff(cmp.Assistant) {
+			c.Key = "assistant." + c.Key
+			out = append(out, c)
+		}
+	}
+
 	return out
 }
 
 func (r *ChatRoomMeta) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ChatRoomMeta) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ChatRoomAssistant) Clone() *ChatRoomAssistant {
+	dup := r
+	return &dup
+}
+
+func (r ChatRoomAssistant) Diff(cmp *ChatRoomAssistant) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ChatRoomAssistant{}
+	}
+	if r.AgentID != cmp.AgentID {
+		out = append(out, &revisions.Change{Key: "agentID", Old: []any{cmp.AgentID}, New: []any{r.AgentID}})
+	}
+
+	if r.OwnContext != cmp.OwnContext {
+		out = append(out, &revisions.Change{Key: "ownContext", Old: []any{cmp.OwnContext}, New: []any{r.OwnContext}})
+	}
+
+	if r.ContextMessages != cmp.ContextMessages {
+		out = append(out, &revisions.Change{Key: "contextMessages", Old: []any{cmp.ContextMessages}, New: []any{r.ContextMessages}})
+	}
+
+	return out
+}
+
+func (r *ChatRoomAssistant) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ChatRoomAssistant) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func ParseChatRoomMeta(ss []string) (p ChatRoomMeta, err error) {
 	if len(ss) == 0 {

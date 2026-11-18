@@ -22,6 +22,17 @@ type (
 		ReviewOn string `json:"reviewOn"`
 	}
 
+	// MessagingAssistantSettings say what a mention of @Human in a conversation
+	// does: whether anything answers, which agent (the shipped assistant when
+	// unset), whose access the answer is read with (the asker's when unset),
+	// and how many earlier messages the agent is given (20 when unset).
+	MessagingAssistantSettings struct {
+		Disabled        bool   `json:"disabled,omitempty"`
+		AgentID         string `json:"agentID,omitempty"`
+		RunAs           string `json:"runAs,omitempty"`
+		ContextMessages *int   `json:"contextMessages,omitempty"`
+	}
+
 	// DeskSLASettings are the Service Desk's service levels: the standard
 	// policy's targets by priority, the percent of a target that warns, and
 	// whether each wait stops the clocks. Each unset part takes its default.
@@ -118,6 +129,9 @@ type (
 
 			// Turns @room off: a mention of a whole room tells nobody
 			RoomMentionsDisabled bool `kv:"room-mentions-disabled" json:"roomMentionsDisabled"`
+
+			// What answers a mention of @Human in a conversation.
+			Assistant MessagingAssistantSettings `kv:"assistant,final" json:"assistant"`
 		} `kv:"messaging" json:"messaging"`
 
 		SMTP struct {

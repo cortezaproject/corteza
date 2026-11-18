@@ -92,6 +92,28 @@ type (
 		Color string
 	}
 
+	ChatRoomAssistant struct {
+		// RoomID PATH parameter
+		//
+		// Room ID
+		RoomID uint64 `json:",string"`
+
+		// AgentID POST parameter
+		//
+		// Agent that answers in this room; 0 for the instance's
+		AgentID uint64 `json:",string"`
+
+		// OwnContext POST parameter
+		//
+		// Whether the room counts its own earlier messages
+		OwnContext bool
+
+		// ContextMessages POST parameter
+		//
+		// Earlier messages the assistant is given, 0 to 100; read only with ownContext
+		ContextMessages int
+	}
+
 	ChatMemberAdd struct {
 		// RoomID PATH parameter
 		//
@@ -580,6 +602,129 @@ func (r *ChatRoomUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["color"]; ok && len(val) > 0 {
 			r.Color, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "roomID")
+		r.RoomID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewChatRoomAssistant request
+func NewChatRoomAssistant() *ChatRoomAssistant {
+	return &ChatRoomAssistant{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomAssistant) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"roomID":          r.RoomID,
+		"agentID":         r.AgentID,
+		"ownContext":      r.OwnContext,
+		"contextMessages": r.ContextMessages,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomAssistant) GetRoomID() uint64 {
+	return r.RoomID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomAssistant) GetAgentID() uint64 {
+	return r.AgentID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomAssistant) GetOwnContext() bool {
+	return r.OwnContext
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatRoomAssistant) GetContextMessages() int {
+	return r.ContextMessages
+}
+
+// Fill processes request and fills internal variables
+func (r *ChatRoomAssistant) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["agentID"]; ok && len(val) > 0 {
+				r.AgentID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["ownContext"]; ok && len(val) > 0 {
+				r.OwnContext, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["contextMessages"]; ok && len(val) > 0 {
+				r.ContextMessages, err = payload.ParseInt(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["agentID"]; ok && len(val) > 0 {
+			r.AgentID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["ownContext"]; ok && len(val) > 0 {
+			r.OwnContext, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["contextMessages"]; ok && len(val) > 0 {
+			r.ContextMessages, err = payload.ParseInt(val[0]), nil
 			if err != nil {
 				return err
 			}

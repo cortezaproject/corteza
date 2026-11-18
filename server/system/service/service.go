@@ -450,6 +450,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	// Wire preview service deps now that runtime + agent + conv are constructed.
 	DefaultChatbotPreview.WithDeps(DefaultAgenticRuntime, DefaultAgent, DefaultAiConversation, DefaultStore)
 	DefaultChatbotSession.WithDeps(DefaultObsBus, DefaultAgenticRuntime, DefaultAgent, DefaultAiConversation)
+	DefaultChat.WithAssistant(DefaultAgenticRuntime)
 
 	DefaultApigwRoute = Route()
 	DefaultApigwProfiler = Profiler()

@@ -76,7 +76,35 @@ actions:
     title: "Take back an unsent file"
     log: "took back file {{attachmentID}} from {{room}}"
 
+  - action: askAssistant
+    title: "Call on @Human"
+    log: "called on @Human in {{room}}, answered as message {{messageID}}"
+
+  - action: setRoomAssistant
+    title: "Choose a room's assistant"
+    log: "chose the assistant of {{room}}"
+
 errors:
+  - error: notAllowedToSetAssistant
+    message: "your access does not include choosing a room's assistant"
+    severity: warning
+
+  - error: unknownAssistant
+    message: "this assistant does not exist, or you may not run it"
+    severity: warning
+
+  - error: invalidAssistantContext
+    message: "an assistant is given between 0 and 100 earlier messages"
+    severity: warning
+
+  - error: invalidAssistantSettings
+    message: "these are not settings for @Human in conversations"
+    severity: warning
+
+  - error: notAllowedToRunAs
+    message: "answers can be read with another person's access only by someone who may impersonate that person"
+    severity: warning
+
   - error: notFound
     message: "conversation not found"
     severity: warning

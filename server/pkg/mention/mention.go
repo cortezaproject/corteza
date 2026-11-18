@@ -46,6 +46,22 @@ func Everyone(content string) bool {
 	return false
 }
 
+// AssistantID is the data-id of the chip that calls on the assistant,
+// written @Human.
+const AssistantID = "human"
+
+var spanAssistant = regexp.MustCompile(`\bdata-id="` + AssistantID + `"`)
+
+// Assistant is whether a rich-text value calls on the assistant.
+func Assistant(content string) bool {
+	for _, s := range span.FindAllString(content, -1) {
+		if spanAssistant.MatchString(s) {
+			return true
+		}
+	}
+	return false
+}
+
 // PlainText is a rich-text value as one line of text.
 func PlainText(content string) string {
 	text := htmlTag.ReplaceAllString(blockTag.ReplaceAllString(content, " "), "")

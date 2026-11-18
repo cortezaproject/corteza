@@ -67,6 +67,8 @@ type (
 		CanUpdate        bool `json:"canUpdate"`
 		CanManageMembers bool `json:"canManageMembers"`
 		CanLeave         bool `json:"canLeave"`
+		// An owner who may choose rooms' assistants.
+		CanSetAssistant bool `json:"canSetAssistant"`
 	}
 )
 

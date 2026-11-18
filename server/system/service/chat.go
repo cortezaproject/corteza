@@ -45,13 +45,18 @@ type chat struct {
 	settings  *types.AppSettings
 	// keeps the files sent with messages
 	files *attachment
+	// answers a mention of @Human; nothing does while runtime is unset
+	runtime chatAssistantRunner
+	assist  *chatAssist
 }
 
 // chatAccessController answers whether the caller may start a room or a
-// private conversation.
+// private conversation, choose a room's assistant, and run an agent.
 type chatAccessController interface {
 	CanCreateChatRoom(context.Context) bool
 	CanCreateChatDirect(context.Context) bool
+	CanManageChatRoomAssistant(context.Context) bool
+	CanRunAgent(context.Context, *types.Agent) bool
 }
 
 func Chat(ws websocketSender) *chat {
@@ -63,6 +68,7 @@ func Chat(ws websocketSender) *chat {
 		ws:        ws,
 		settings:  CurrentSettings,
 		files:     files,
+		assist:    newChatAssist(),
 	}
 }
 
@@ -427,7 +433,7 @@ func (svc *chat) Messages(ctx context.Context, f types.ChatMessageFilter) ([]*ty
 	out := make([]*types.ChatMessageView, len(set))
 	ids := make([]uint64, len(set))
 	for i, m := range set {
-		out[i] = &types.ChatMessageView{ChatMessage: m, Reactions: []*types.ChatReactionGroup{}}
+		out[i] = &types.ChatMessageView{ChatMessage: svc.settled(m), Reactions: []*types.ChatReactionGroup{}}
 		ids[i] = m.ID
 	}
 	if len(ids) == 0 {
@@ -459,6 +465,7 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 		people   types.ChatMemberSet
 		fresh    []uint64
 		everyone bool
+		asks     bool
 	)
 
 	err = func() error {
@@ -509,6 +516,7 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 			}
 			fresh, everyone = svc.chatMentions(res, people)
 			noteMentioned(res, fresh, everyone)
+			asks = svc.asksAssistant(res, false)
 			if err = store.CreateChatMessage(ctx, s, res); err != nil {
 				return err
 			}
@@ -528,6 +536,9 @@ func (svc *chat) Post(ctx context.Context, roomID uint64, body string, attachmen
 		"message": res,
 	}, chatUserIDs(people)...)
 	svc.tellMentioned(ctx, r, res, fresh, everyone)
+	if asks {
+		svc.askAssistant(ctx, r, res)
+	}
 	return res, nil
 }
 
@@ -539,6 +550,7 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 		people   types.ChatMemberSet
 		fresh    []uint64
 		everyone bool
+		asks     bool
 	)
 
 	err = func() error {
@@ -556,8 +568,10 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 		}
 		res.Body = body
 		res.UpdatedAt = now()
+		asked := chatAsked(res)
 		fresh, everyone = svc.chatMentions(res, people)
 		noteMentioned(res, fresh, everyone)
+		asks = svc.asksAssistant(res, asked)
 		return store.UpdateChatMessage(ctx, svc.store, res)
 	}()
 	if err = svc.recordAction(ctx, aProps, ChatActionEditMessage, err); err != nil {
@@ -565,12 +579,15 @@ func (svc *chat) Edit(ctx context.Context, roomID, messageID uint64, body string
 	}
 
 	svc.tellChanged(res, people)
-	if len(fresh) > 0 {
+	if len(fresh) > 0 || asks {
 		r, err := store.LookupChatRoomByID(ctx, svc.store, res.RoomID)
 		if err != nil {
 			svc.logMentionNotice(res, err)
-		} else {
-			svc.tellMentioned(ctx, r, res, fresh, everyone)
+			return res, nil
+		}
+		svc.tellMentioned(ctx, r, res, fresh, everyone)
+		if asks {
+			svc.askAssistant(ctx, r, res)
 		}
 	}
 	return res, nil
@@ -940,7 +957,7 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 	}
 
 	for _, r := range rooms {
-		v := &types.ChatRoomView{ChatRoom: r, Members: byRoom[r.ID], LastMessage: last[r.LastMessageID]}
+		v := &types.ChatRoomView{ChatRoom: r, Members: byRoom[r.ID], LastMessage: svc.settled(last[r.LastMessageID])}
 		mine := types.ChatMemberSet(v.Members).FindByUserID(me)
 		if mine == nil {
 			continue
@@ -952,6 +969,7 @@ func (svc *chat) views(ctx context.Context, me uint64, rooms types.ChatRoomSet) 
 		v.Unread = max(r.LastSeq-mine.LastReadSeq, 0)
 		v.CanUpdate = owns
 		v.CanManageMembers = owns
+		v.CanSetAssistant = owns && svc.ac.CanManageChatRoomAssistant(ctx)
 		v.CanLeave = r.Kind == types.ChatRoomKindRoom
 		out = append(out, v)
 	}

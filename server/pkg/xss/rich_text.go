@@ -43,7 +43,8 @@ func init() {
 	p.AllowAttrs("data-name").Matching(regexp.MustCompile(`^[\w+\-]+$`)).OnElements("span")
 
 	// allow mention attributes
-	p.AllowAttrs("data-id").Matching(regexp.MustCompile(`^\d+$`)).OnElements("span")
+	// a user ID, or the assistant written @Human
+	p.AllowAttrs("data-id").Matching(regexp.MustCompile(`^(\d+|human)$`)).OnElements("span")
 	p.AllowAttrs("data-label").OnElements("span")
 	p.AllowAttrs("data-mention-suggestion-char").Matching(regexp.MustCompile(`^@$`)).OnElements("span")
 

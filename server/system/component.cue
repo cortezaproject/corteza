@@ -166,6 +166,7 @@ component: schema.#component & {
 
 		"chat-room.create": description:   "Create rooms in Messaging"
 		"chat-direct.create": description: "Start private conversations in Messaging"
+		"chat-room-assistant.manage": description: "Choose a room's assistant in Messaging"
 
 		"chatbot-session.create": description:  "Create chatbot sessions"
 		"chatbot-sessions.search": description: "List, search or filter chatbot sessions"

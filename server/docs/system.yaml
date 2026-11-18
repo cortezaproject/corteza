@@ -3277,6 +3277,45 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/chat/rooms/{roomID}/assistant:
+        put:
+            operationId: chat.roomAssistant
+            summary: Set which assistant answers @Human in a room, and how many earlier messages it is given
+            tags:
+                - Messaging
+            parameters:
+                - name: roomID
+                  in: path
+                  required: true
+                  description: Room ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                agentID:
+                                    type: string
+                                    format: uint64
+                                    description: Agent that answers in this room; 0 for the instance's
+                                contextMessages:
+                                    type: integer
+                                    description: Earlier messages the assistant is given, 0 to 100; read only with ownContext
+                                ownContext:
+                                    type: boolean
+                                    description: Whether the room counts its own earlier messages
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/chat/rooms/{roomID}/attachments:
         post:
             operationId: chat.attachmentUpload

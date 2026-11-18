@@ -23,6 +23,7 @@ type (
 		RoomCreate(context.Context, *request.ChatRoomCreate) (interface{}, error)
 		RoomRead(context.Context, *request.ChatRoomRead) (interface{}, error)
 		RoomUpdate(context.Context, *request.ChatRoomUpdate) (interface{}, error)
+		RoomAssistant(context.Context, *request.ChatRoomAssistant) (interface{}, error)
 		MemberAdd(context.Context, *request.ChatMemberAdd) (interface{}, error)
 		MemberRemove(context.Context, *request.ChatMemberRemove) (interface{}, error)
 		MessageList(context.Context, *request.ChatMessageList) (interface{}, error)
@@ -46,6 +47,7 @@ type (
 		RoomCreate         func(http.ResponseWriter, *http.Request)
 		RoomRead           func(http.ResponseWriter, *http.Request)
 		RoomUpdate         func(http.ResponseWriter, *http.Request)
+		RoomAssistant      func(http.ResponseWriter, *http.Request)
 		MemberAdd          func(http.ResponseWriter, *http.Request)
 		MemberRemove       func(http.ResponseWriter, *http.Request)
 		MessageList        func(http.ResponseWriter, *http.Request)
@@ -123,6 +125,22 @@ func NewChat(h ChatAPI) *Chat {
 			}
 
 			value, err := h.RoomUpdate(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		RoomAssistant: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewChatRoomAssistant()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.RoomAssistant(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -380,6 +398,7 @@ func (h Chat) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.H
 		r.Post("/chat/rooms", h.RoomCreate)
 		r.Get("/chat/rooms/{roomID}", h.RoomRead)
 		r.Put("/chat/rooms/{roomID}", h.RoomUpdate)
+		r.Put("/chat/rooms/{roomID}/assistant", h.RoomAssistant)
 		r.Post("/chat/rooms/{roomID}/members", h.MemberAdd)
 		r.Delete("/chat/rooms/{roomID}/members/{userID}", h.MemberRemove)
 		r.Get("/chat/rooms/{roomID}/messages", h.MessageList)

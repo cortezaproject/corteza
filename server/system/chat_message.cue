@@ -11,6 +11,30 @@ _chat_messageDefs: {
 		{name: "Mentioned", slice: true, type: "string", json: "mentioned,omitempty"},
 		// The files sent with the message, in the order they were attached.
 		{name: "Attachments", slice: true, type: _chat_messageDefs.ChatAttachment, json: "attachments,omitempty"},
+		// Set on an assistant's answer, which no person wrote.
+		{name: "Assistant", ptr: true, type: _chat_messageDefs.ChatAssistantReply, json: "assistant,omitempty"},
+	]}
+	// An assistant's answer to a message that tagged @Human: who answers, who
+	// asked, how far the run is and what it did on the way.
+	ChatAssistantReply: {name: "ChatAssistantReply", fields: [
+		{name: "AgentID", type: "string", json: "agentID"},
+		{name: "Name", type: "string", json: "name"},
+		{name: "AskedBy", type: "string", json: "askedBy"},
+		// The message that tagged @Human.
+		{name: "AskedIn", type: "string", json: "askedIn"},
+		// working, done or failed
+		{name: "Status", type: "string", json: "status"},
+		// Why a failed run has no answer: failed, denied, unavailable, interrupted.
+		{name: "Reason", type: "string", json: "reason,omitempty"},
+		// The tools called, in order; none for an agent that hides its tool usage.
+		{name: "Steps", slice: true, type: _chat_messageDefs.ChatAssistantStep, json: "steps,omitempty"},
+		{name: "DurationMs", type: "int", json: "durationMs,omitempty"},
+	]}
+	// One tool call of an assistant's run: running, done or failed.
+	ChatAssistantStep: {name: "ChatAssistantStep", fields: [
+		{name: "Tool", type: "string", json: "tool"},
+		{name: "Title", type: "string", json: "title,omitempty"},
+		{name: "Status", type: "string", json: "status"},
 	]}
 	// A file sent with a message, as it was when sent; served only to the
 	// room's people.

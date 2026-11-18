@@ -1989,6 +1989,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.chatRoomUpdate(args, extra)
   }
 
+  // Set which assistant answers @Human in a room, and how many earlier messages it is given
+  async chatRoomAssistant(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'roomID')
+    args.roomID = await this.resolveRef('chat', args.roomID, args)
+    return this.SystemAPI.chatRoomAssistant(args, extra)
+  }
+
   // Add a person to a room
   async chatMemberAdd(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'roomID')

@@ -479,7 +479,8 @@
       "chat attachmentDiscard": "chatAttachmentDiscard",
       "chat attachmentOriginal": "chatAttachmentOriginal",
       "chat attachmentPreview": "chatAttachmentPreview",
-      "chat links": "chatLinks"
+      "chat links": "chatLinks",
+      "chat roomAssistant": "chatRoomAssistant"
     },
     "compose": {
       "namespace list": "findNamespaces",

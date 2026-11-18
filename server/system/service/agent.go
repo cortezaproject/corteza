@@ -326,9 +326,9 @@ func orRefused(err, refusal error) error {
 	return refusal
 }
 
-// mayActAsRunners is false when a chatbot scenario naming agent ID, or a
-// workflow or TAQ naming it by ID or by handle, runs it as a user other than
-// the caller whom the caller may not impersonate. An ID of 0 looks for the
+// mayActAsRunners is false when a chatbot scenario naming agent ID, Messaging
+// answering @Human with it, or a workflow or TAQ naming it by ID or by handle,
+// runs it as a user other than the caller whom the caller may not impersonate. An ID of 0 looks for the
 // handle only.
 func (svc *agent) mayActAsRunners(ctx context.Context, s store.Storer, ID uint64, handle string) (bool, error) {
 	caller := a.GetIdentityFromContext(ctx).Identity()
@@ -359,6 +359,12 @@ func (svc *agent) mayActAsRunners(ctx context.Context, s store.Storer, ID uint64
 				}
 			}
 		}
+	}
+
+	if runAs, err := chatRunsAgentAs(ctx, s, CurrentSettings, ID, handle); err != nil {
+		return false, err
+	} else if !mayActAs(runAs) {
+		return false, nil
 	}
 
 	ww, _, err := store.SearchAutomationWorkflows(ctx, s, automationTypes.WorkflowFilter{
